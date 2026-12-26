@@ -10,6 +10,8 @@ using Tum.Trust.Security.Core.Models.Logging;
 using Tum.Siem.Application.Contracts.Ingestion;
 using Tum.Siem.Application.Ports.Ingestion;
 using Tum.Siem.Application.Ports.Detection;
+using Tum.Siem.Application.Ports.Operations;
+using Tum.Siem.Domain.Entities.Identity;
 using Tum.Trust.Security.Core.Models.Risk;
 using Tum.Siem.Domain.Configuration;
 using Tum.Siem.Infrastructure.Detection;
@@ -38,6 +40,8 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
     private readonly IOtTelemetryStore? _otTelemetry;
     private readonly OtActuationLock? _otLock;
     private readonly Tum.Trust.Security.Core.Interfaces.Logging.ITumPiiSanitizer? _pii;
+    private readonly ILogSourceActivityTracker? _sourceTracker;
+    private readonly IIocMatcher? _ioc;
 
     public EventIngestionPipeline(
         ITumLogEngine engine,
@@ -55,10 +59,14 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
         IOtTelemetryStore? otTelemetry = null,
         Tum.Trust.Security.Core.Interfaces.Logging.ITumPiiSanitizer? piiSanitizer = null,
         Tum.Siem.Application.Ports.Identity.ITenantContext? tenants = null,
-        OtActuationLock? otLock = null)
+        OtActuationLock? otLock = null,
+        ILogSourceActivityTracker? sourceTracker = null,
+        IIocMatcher? ioc = null)
     {
+        _ioc = ioc;
         _tenants = tenants;
         _otLock = otLock;
+        _sourceTracker = sourceTracker;
         _otDrift = otDrift;
         _otTelemetry = otTelemetry;
         _pii = piiSanitizer;
@@ -91,6 +99,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
         // 1. Process log through TUMLog Core first (PII masking, Inbound threat detection, WORM Merkle chaining)
         // ISO-27001 guarantee: 100% of logs are committed to immutable WORM storage before downstream sampling.
         var processed = await _engine.LogAsync(entry, cancellationToken);
+        _sourceTracker?.RecordEntry(_tenants?.TenantId ?? TenantIds.Default, processed);
         if (otSnapshot != null)
         {
             _otLock?.RecordRecentTelemetry(_tenants?.TenantId, otSnapshot);
@@ -100,6 +109,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
             await _canaries!.ReportTriggerAsync(canary, "telemetry", processed.ClientIp, $"event {processed.LogId} {processed.EventName}", cancellationToken);
         }
 
+        ObserveIoc(processed);
         return WithBehavior(processed, EvaluateSealed(processed));
     }
 
@@ -177,6 +187,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
             try
             {
                 sealedEntry = await sealing[i]!.ConfigureAwait(false);
+                _sourceTracker?.RecordEntry(_tenants?.TenantId ?? TenantIds.Default, sealedEntry);
                 if (otSnapshots[i] is { } otSnapshot)
                 {
                     _otLock?.RecordRecentTelemetry(_tenants?.TenantId, otSnapshot);
@@ -222,6 +233,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
             await _canaries!.ReportTriggerAsync(canary, "telemetry", sealedEntry.ClientIp, $"event {sealedEntry.LogId} {sealedEntry.EventName}", cancellationToken).ConfigureAwait(false);
         }
 
+        ObserveIoc(sealedEntry);
         return WithBehavior(sealedEntry, EvaluateSealed(sealedEntry));
     }
 
@@ -265,6 +277,47 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
         }
 
         return response with { BehavioralFindings = findings };
+    }
+
+    /// <summary>
+    /// Threat-intelligence matching on every sealed event (before sampling could hide it): one alert per matched
+    /// indicator, carrying the feed, indicator type and value, dispatched in the event's tenant.
+    /// </summary>
+    private void ObserveIoc(TumLogEntry entry)
+    {
+        var matches = _ioc?.Match(entry);
+        if (matches is not { Count: > 0 })
+        {
+            return;
+        }
+
+        foreach (var match in matches)
+        {
+            string type = match.Type.ToString().ToLowerInvariant();
+            var alert = new AlertNotification
+            {
+                Title = $"Threat intel match: {type} {match.Value} ({match.Feed})",
+                Description = $"Event field {match.Field} matched {type} indicator {match.Value} from feed {match.Feed}.",
+                RiskScore = 80,
+                SeverityBand = RiskSeverityBand.High,
+                ClientIp = entry.ClientIp,
+                Environment = entry.Environment,
+                StandardAction = "THREAT_INTEL_IOC_MATCH",
+                TimestampUtc = entry.TimestampUtc,
+                LogEntry = entry
+            };
+            _ = InCallerTenant(async () =>
+            {
+                try
+                {
+                    await _alertDispatcher.DispatchAlertAsync(alert);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Failed to dispatch IOC alert for EventId: {EventId}", LogText.Sanitize(entry.LogId));
+                }
+            });
+        }
     }
 
     /// <summary>OT drift and hygiene: alerts for unauthorized writes, off-shift setpoints and baseline drift.</summary>
@@ -335,6 +388,9 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
         if (stored)
         {
             _otLock?.RecordRecentTelemetry(_tenants?.TenantId, entry);
+            // A routed sample never reaches the ledger path, so its source is marked alive here (masked attributes).
+            _sourceTracker?.RecordEntry(_tenants?.TenantId ?? TenantIds.Default,
+                new TumLogEntry { ApplicationName = entry.ApplicationName, ClientIp = entry.ClientIp, Attributes = masked.Attributes });
         }
 
         return new IngestLogResponse

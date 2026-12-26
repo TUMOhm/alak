@@ -6,6 +6,7 @@ using System.IO.Compression;
 using System.Text;
 using Tum.Siem.Application.Contracts.Operations;
 using Tum.Siem.Application.Ports.Operations;
+using Tum.Trust.Security.Infrastructure.Adapters.ClickHouse;
 
 namespace Tum.Siem.Infrastructure.Operations;
 
@@ -34,14 +35,16 @@ public sealed class DeploymentGeneratorService : IDeploymentGeneratorService
             config.ClickHousePassword = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24));
         }
 
+        string adminPassword = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24));
+
         ValidateConfig(config);
 
         return config.Tier switch
         {
-            ArchitectureTier.SingleNodeLab => GenerateSingleNodeBundle(config),
-            ArchitectureTier.EnterpriseCluster => GenerateEnterpriseClusterBundle(config),
+            ArchitectureTier.SingleNodeLab => GenerateSingleNodeBundle(config, adminPassword),
+            ArchitectureTier.EnterpriseCluster => GenerateEnterpriseClusterBundle(config, adminPassword),
             ArchitectureTier.NationalFlashCrowd => GenerateNationalFlashCrowdBundle(config),
-            _ => GenerateSingleNodeBundle(config)
+            _ => GenerateSingleNodeBundle(config, adminPassword)
         };
     }
 
@@ -101,7 +104,7 @@ public sealed class DeploymentGeneratorService : IDeploymentGeneratorService
         return memoryStream.ToArray();
     }
 
-    private static DeploymentBundleResponse GenerateSingleNodeBundle(DeploymentConfigDto c)
+    private static DeploymentBundleResponse GenerateSingleNodeBundle(DeploymentConfigDto c, string adminPassword)
     {
         var files = new List<DeploymentFileDto>();
 
@@ -148,25 +151,38 @@ services:
         soft: 262144
         hard: 262144
 
+  ledger-permissions:
+    image: busybox:1.36
+    user: ""0:0""
+    command: [""sh"", ""-c"", ""find /ledger ! -user 1000 -exec chown 1000:1000 {{}} +""]
+    volumes:
+      - tum_worm_storage:/ledger
+    restart: ""no""
+
   tum-siem-appliance:
-    image: ghcr.io/tumohm/tum-opensiem:2.0.1
+    image: ghcr.io/tumohm/tum-opensiem:2.1.0
     container_name: tum-siem-appliance
     hostname: {c.DomainName.Split('.')[0]}
     networks:
       - tum-mesh
     ports:
-      - ""{c.HttpPort}:5200""         # Hallmark Console Web HUD & REST Ingestion API
-      - ""{c.SyslogUdpPort}:514/udp"" # Syslog RFC 5424/3164 (UDP)
-      - ""{c.SyslogTcpPort}:514/tcp"" # Syslog RFC 5424/3164 (TCP)
+      - ""{c.HttpPort}:5200""          # Web Console & REST Ingestion API
+      - ""{c.SyslogUdpPort}:5514/udp"" # Syslog RFC 5424/3164 mapped to non-root port 5514 (UDP)
+      - ""{c.SyslogTcpPort}:5514/tcp"" # Syslog RFC 5424/3164 mapped to non-root port 5514 (TCP)
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
       - ASPNETCORE_URLS=http://+:5200
-      - CLICKHOUSE_ENDPOINT=http://clickhouse:8123
-      - CLICKHOUSE_DATABASE=tum_siem
-      - CLICKHOUSE_USER=tum_admin
-      - CLICKHOUSE_PASSWORD={c.ClickHousePassword}
-      - TUM_WORM_RETENTION_DAYS={c.WormRetentionDays}
-      - TUM_NTP_SERVER_HOST={c.NtpServerHost}
+      - Siem__Syslog__UdpPort=5514
+      - Siem__Syslog__TcpPort=5514
+      - Siem__Storage__ClickHouse__Endpoint=http://clickhouse:8123
+      - Siem__Storage__ClickHouse__Database=tum_siem
+      - Siem__Storage__ClickHouse__Username=tum_admin
+      - Siem__Storage__ClickHouse__Password={c.ClickHousePassword}
+      - Siem__Storage__ClickHouse__AllowInsecureTransport=true
+      - Siem__WormRetentionDays={c.WormRetentionDays}
+      - Siem__NtpServerHost={c.NtpServerHost}
+      - Siem__AlertRiskThreshold=70.0
+      - TUM_ADMIN_PASSWORD=${{TUM_ADMIN_PASSWORD:?Set TUM_ADMIN_PASSWORD in .env or environment}}
       - TUM_RISK_THRESHOLD=70.0
       - TUM_DEFENSE_MODE=ActiveMitigation
       - TZ={(string.IsNullOrWhiteSpace(c.TimeZone) ? "UTC" : c.TimeZone.Trim())}
@@ -174,6 +190,8 @@ services:
       - tum_worm_storage:/app/tum_logs
       - ./rules:/app/rules:ro
     depends_on:
+      ledger-permissions:
+        condition: service_completed_successfully
       clickhouse:
         condition: service_healthy
     healthcheck:
@@ -210,6 +228,7 @@ SIEM_HTTP_PORT={c.HttpPort}
 SIEM_SYSLOG_UDP={c.SyslogUdpPort}
 SIEM_SYSLOG_TCP={c.SyslogTcpPort}
 CLICKHOUSE_PASSWORD={c.ClickHousePassword}
+TUM_ADMIN_PASSWORD={adminPassword}
 WORM_RETENTION_DAYS={c.WormRetentionDays}
 NTP_SERVER={c.NtpServerHost}
 TZ={(string.IsNullOrWhiteSpace(c.TimeZone) ? "UTC" : c.TimeZone.Trim())}
@@ -223,33 +242,10 @@ TZ={(string.IsNullOrWhiteSpace(c.TimeZone) ? "UTC" : c.TimeZone.Trim())}
         });
 
         // 3. init-clickhouse.sql
-        string sql = @"-- TUM-OpenSIEM Core Telemetry Table DDL (ReplacingMergeTree)
+        string sql = $@"-- TUM-OpenSIEM Core Telemetry Table DDL (ReplacingMergeTree)
 CREATE DATABASE IF NOT EXISTS tum_siem;
 
-CREATE TABLE IF NOT EXISTS tum_siem.tum_events (
-    log_id UUID,
-    timestamp DateTime64(3, 'UTC'),
-    event_name LowCardinality(String),
-    category LowCardinality(String),
-    severity LowCardinality(String),
-    application_name LowCardinality(String),
-    environment LowCardinality(String),
-    user_id Nullable(String),
-    client_ip IPv4,
-    request_path String,
-    http_method LowCardinality(String),
-    status_code Nullable(UInt16),
-    execution_duration_ms Float32,
-    risk_score Float32,
-    tamper_proof_hash FixedString(64),
-    merkle_root FixedString(64),
-    pii_redacted_count UInt32,
-    matched_rules Array(String),
-    raw_payload String
-) ENGINE = ReplacingMergeTree()
-PARTITION BY toYYYYMM(timestamp)
-ORDER BY (category, timestamp, log_id)
-SETTINGS index_granularity = 8192;
+{ClickHouseSinkAdapter.BuildSchemaDefinitionSql("tum_siem", "tum_events", c.WormRetentionDays, settingsClause: "SETTINGS index_granularity = 8192")}
 ";
         files.Add(new DeploymentFileDto
         {
@@ -345,7 +341,7 @@ Access the Web Console at `http://localhost:{c.HttpPort}`.
         };
     }
 
-    private static DeploymentBundleResponse GenerateEnterpriseClusterBundle(DeploymentConfigDto c)
+    private static DeploymentBundleResponse GenerateEnterpriseClusterBundle(DeploymentConfigDto c, string adminPassword)
     {
         var files = new List<DeploymentFileDto>();
 
@@ -433,28 +429,40 @@ services:
     command: redis-server --maxmemory 2gb --maxmemory-policy allkeys-lru --save """"
     restart: unless-stopped
 
-  # 4. OpenSIEM Ingestion Gateway & Hallmark Web Console
+  # 4. OpenSIEM Ingestion Gateway & Web Console
+  ledger-permissions:
+    image: busybox:1.36
+    user: ""0:0""
+    command: [""sh"", ""-c"", ""find /ledger ! -user 1000 -exec chown 1000:1000 {{}} +""]
+    volumes:
+      - tum_worm_storage:/ledger
+    restart: ""no""
+
   tum-siem-gateway:
-    image: ghcr.io/tumohm/tum-opensiem:2.0.1
+    image: ghcr.io/tumohm/tum-opensiem:2.1.0
     container_name: tum-siem-gateway
     hostname: {c.DomainName.Split('.')[0]}
     networks:
       - tum-cluster-mesh
     ports:
       - ""{c.HttpPort}:5200""
-      - ""{c.SyslogUdpPort}:514/udp""
-      - ""{c.SyslogTcpPort}:514/tcp""
+      - ""{c.SyslogUdpPort}:5514/udp""
+      - ""{c.SyslogTcpPort}:5514/tcp""
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
       - ASPNETCORE_URLS=http://+:5200
-      - CLICKHOUSE_ENDPOINT=http://clickhouse:8123
-      - CLICKHOUSE_DATABASE=tum_siem
-      - CLICKHOUSE_USER=tum_admin
-      - CLICKHOUSE_PASSWORD={c.ClickHousePassword}
+      - Siem__Syslog__UdpPort=5514
+      - Siem__Syslog__TcpPort=5514
+      - Siem__Storage__ClickHouse__Endpoint=http://clickhouse:8123
+      - Siem__Storage__ClickHouse__Database=tum_siem
+      - Siem__Storage__ClickHouse__Username=tum_admin
+      - Siem__Storage__ClickHouse__Password={c.ClickHousePassword}
+      - Siem__Storage__ClickHouse__AllowInsecureTransport=true
+      - Siem__WormRetentionDays={c.WormRetentionDays}
+      - Siem__NtpServerHost={c.NtpServerHost}
+      - TUM_ADMIN_PASSWORD={adminPassword}
       - KAFKA_BOOTSTRAP_SERVERS=redpanda:9092
       - REDIS_ENDPOINT=redis:6379
-      - TUM_WORM_RETENTION_DAYS={c.WormRetentionDays}
-      - TUM_NTP_SERVER_HOST={c.NtpServerHost}
       - TUM_SURGE_GOVERNOR_ENABLED=true
       - TUM_SURGE_THRESHOLD_EPS=10000
       - TZ={(string.IsNullOrWhiteSpace(c.TimeZone) ? "UTC" : c.TimeZone.Trim())}
@@ -462,6 +470,8 @@ services:
       - tum_worm_storage:/app/tum_logs
       - ./rules:/app/rules:ro
     depends_on:
+      ledger-permissions:
+        condition: service_completed_successfully
       redpanda:
         condition: service_healthy
       clickhouse:
@@ -470,7 +480,7 @@ services:
 
   # 5. Dedicated Ingestion Worker 1 (Scalable Sigma Evaluation Engine)
   tum-siem-worker-1:
-    image: ghcr.io/tumohm/tum-opensiem:2.0.1
+    image: ghcr.io/tumohm/tum-opensiem:2.1.0
     container_name: tum-siem-worker-1
     networks:
       - tum-cluster-mesh
@@ -478,8 +488,11 @@ services:
       - ASPNETCORE_ENVIRONMENT=Production
       - SIEM_ROLE=Worker
       - KAFKA_BOOTSTRAP_SERVERS=redpanda:9092
-      - CLICKHOUSE_ENDPOINT=http://clickhouse:8123
-      - CLICKHOUSE_PASSWORD={c.ClickHousePassword}
+      - Siem__Storage__ClickHouse__Endpoint=http://clickhouse:8123
+      - Siem__Storage__ClickHouse__Database=tum_siem
+      - Siem__Storage__ClickHouse__Username=tum_admin
+      - Siem__Storage__ClickHouse__Password={c.ClickHousePassword}
+      - Siem__Storage__ClickHouse__AllowInsecureTransport=true
     volumes:
       - ./rules:/app/rules:ro
     depends_on:
@@ -489,7 +502,7 @@ services:
 
   # 6. Dedicated Ingestion Worker 2 (Scalable Sigma Evaluation Engine)
   tum-siem-worker-2:
-    image: ghcr.io/tumohm/tum-opensiem:2.0.1
+    image: ghcr.io/tumohm/tum-opensiem:2.1.0
     container_name: tum-siem-worker-2
     networks:
       - tum-cluster-mesh
@@ -497,8 +510,11 @@ services:
       - ASPNETCORE_ENVIRONMENT=Production
       - SIEM_ROLE=Worker
       - KAFKA_BOOTSTRAP_SERVERS=redpanda:9092
-      - CLICKHOUSE_ENDPOINT=http://clickhouse:8123
-      - CLICKHOUSE_PASSWORD={c.ClickHousePassword}
+      - Siem__Storage__ClickHouse__Endpoint=http://clickhouse:8123
+      - Siem__Storage__ClickHouse__Database=tum_siem
+      - Siem__Storage__ClickHouse__Username=tum_admin
+      - Siem__Storage__ClickHouse__Password={c.ClickHousePassword}
+      - Siem__Storage__ClickHouse__AllowInsecureTransport=true
     volumes:
       - ./rules:/app/rules:ro
     depends_on:
@@ -547,32 +563,9 @@ vm.max_map_count = 262144
         });
 
         // ClickHouse table
-        string sql = @"CREATE DATABASE IF NOT EXISTS tum_siem;
+        string sql = $@"CREATE DATABASE IF NOT EXISTS tum_siem;
 
-CREATE TABLE IF NOT EXISTS tum_siem.tum_events (
-    log_id UUID,
-    timestamp DateTime64(3, 'UTC'),
-    event_name LowCardinality(String),
-    category LowCardinality(String),
-    severity LowCardinality(String),
-    application_name LowCardinality(String),
-    environment LowCardinality(String),
-    user_id Nullable(String),
-    client_ip IPv4,
-    request_path String,
-    http_method LowCardinality(String),
-    status_code Nullable(UInt16),
-    execution_duration_ms Float32,
-    risk_score Float32,
-    tamper_proof_hash FixedString(64),
-    merkle_root FixedString(64),
-    pii_redacted_count UInt32,
-    matched_rules Array(String),
-    raw_payload String
-) ENGINE = ReplacingMergeTree()
-PARTITION BY toYYYYMM(timestamp)
-ORDER BY (category, timestamp, log_id)
-SETTINGS index_granularity = 8192;
+{ClickHouseSinkAdapter.BuildSchemaDefinitionSql("tum_siem", "tum_events", c.WormRetentionDays, settingsClause: "SETTINGS index_granularity = 8192")}
 ";
         files.Add(new DeploymentFileDto
         {
@@ -640,7 +633,7 @@ replicaCount: {Math.Max(4, c.ReplicaCount)}
 
 image:
   repository: ghcr.io/tumohm/tum-opensiem
-  tag: ""2.0.1""
+  tag: ""2.1.0""
   pullPolicy: IfNotPresent
 
 service:
@@ -810,36 +803,19 @@ spec:
         });
 
         // 4. clickhouse-cluster.sql
-        string chCluster = @"-- ClickHouse Distributed Cluster DDL with ReplicatedReplacingMergeTree
-CREATE DATABASE IF NOT EXISTS tum_siem ON CLUSTER '{cluster}';
+        string chCluster = $@"-- ClickHouse Distributed Cluster DDL with ReplicatedReplacingMergeTree
+CREATE DATABASE IF NOT EXISTS tum_siem ON CLUSTER '{{cluster}}';
 
-CREATE TABLE IF NOT EXISTS tum_siem.tum_events_local ON CLUSTER '{cluster}' (
-    log_id UUID,
-    timestamp DateTime64(3, 'UTC'),
-    event_name LowCardinality(String),
-    category LowCardinality(String),
-    severity LowCardinality(String),
-    application_name LowCardinality(String),
-    environment LowCardinality(String),
-    user_id Nullable(String),
-    client_ip IPv4,
-    request_path String,
-    http_method LowCardinality(String),
-    status_code Nullable(UInt16),
-    execution_duration_ms Float32,
-    risk_score Float32,
-    tamper_proof_hash FixedString(64),
-    merkle_root FixedString(64),
-    pii_redacted_count UInt32,
-    matched_rules Array(String),
-    raw_payload String
-) ENGINE = ReplicatedReplacingMergeTree('/clickhouse/tables/{shard}/tum_events', '{replica}')
-PARTITION BY toYYYYMM(timestamp)
-ORDER BY (category, timestamp, log_id)
-SETTINGS index_granularity = 8192;
+{ClickHouseSinkAdapter.BuildSchemaDefinitionSql(
+    "tum_siem",
+    "tum_events_local",
+    c.WormRetentionDays,
+    onClusterClause: "ON CLUSTER '{cluster}'",
+    engineClause: "ReplicatedReplacingMergeTree('/clickhouse/tables/{shard}/tum_events', '{replica}')",
+    settingsClause: "SETTINGS index_granularity = 8192")}
 
-CREATE TABLE IF NOT EXISTS tum_siem.tum_events ON CLUSTER '{cluster}' AS tum_siem.tum_events_local
-ENGINE = Distributed('{cluster}', tum_siem, tum_events_local, rand());
+CREATE TABLE IF NOT EXISTS tum_siem.tum_events ON CLUSTER '{{cluster}}' AS tum_siem.tum_events_local
+ENGINE = Distributed('{{cluster}}', tum_siem, tum_events_local, rand());
 ";
         files.Add(new DeploymentFileDto
         {

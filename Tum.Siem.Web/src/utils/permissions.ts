@@ -537,6 +537,12 @@ export const PERMISSION_MATRIX_ROWS: readonly PermissionMatrixRow[] = [
     operate: PERMISSIONS.DECODERS_READ,
   },
   {
+    resourceKey: 'purple',
+    titleTh: 'กฎจาก AI & Purple Team',
+    titleEn: 'AI & Purple-Synthesized Rules',
+    operate: PERMISSIONS.PURPLE_OPERATE,
+  },
+  {
     resourceKey: 'posture',
     titleTh: 'SCA & สแกนช่องโหว่ CVE',
     titleEn: 'SCA Posture & CVE',
@@ -669,6 +675,7 @@ export const TAB_ORDER: readonly ActiveTab[] = [
   'incidents',
   'rules',
   'decoders',
+  'decoderStudio',
   'posture',
   'agents',
   'fim',
@@ -734,6 +741,8 @@ export function getRequiredPermissionForTab(tab: ActiveTab): PermissionCode | re
       return PERMISSIONS.RULES_READ;
     case 'decoders':
       return PERMISSIONS.DECODERS_READ;
+    case 'decoderStudio':
+      return PERMISSIONS.SETTINGS_MANAGE;
     case 'posture':
       return PERMISSIONS.POSTURE_READ;
     case 'agents':

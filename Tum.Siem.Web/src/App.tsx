@@ -2,11 +2,25 @@
 // Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { registerUiExtensions } from '@tum-ui-extensions';
+import { fetchSystemCapabilities, type SystemCapabilities } from './api/capabilitiesApi';
+import {
+  bootstrapUiExtensions,
+  findEnabledUiExtensionByPath,
+  getEnabledUiExtensions,
+  hasRegisteredUiExtensionPath,
+  resolveActiveExtension,
+  resolvePopStateTarget,
+  type UiExtensionModule,
+} from './extensions/extensionRegistry';
+import { ExtensionSlotView } from './components/extensions/ExtensionSlotView';
 import { ShieldAlert, ArrowLeft, LogOut } from 'lucide-react';
 import { resolveIdleTimeoutMs, startIdleSessionMonitor } from './utils/idleSession';
 import { Sidebar, type ActiveTab } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
+import { SelfMonitoringBanner } from './components/layout/SelfMonitoringBanner';
+import { isSharedSessionChange } from './utils/selfMonitoringFreshness';
 import { CommandPalette } from './components/layout/CommandPalette';
 import { MobileBottomNav } from './components/layout/MobileBottomNav';
 import { MetricCards } from './components/dashboard/MetricCards';
@@ -19,6 +33,8 @@ import { MitreMatrixView } from './components/mitre/MitreMatrixView';
 import { LogExplorerView } from './components/explorer/LogExplorerView';
 import { SigmaRulesView } from './components/rules/SigmaRulesView';
 import { DecodersView } from './components/decoders/DecodersView';
+import { DecoderStudioView } from './components/decoders/DecoderStudioView';
+import { decoderStudioViewKey } from './components/decoders/decoderStudioState';
 import { PostureCveView } from './components/posture/PostureCveView';
 import { AiThreatAnalyzerView } from './components/ai/AiThreatAnalyzerView';
 import { ComplianceView } from './components/compliance/ComplianceView';
@@ -49,6 +65,7 @@ import {
   USER_STORAGE_KEY,
 } from './api/oidcApi';
 import type {
+  SelfMonitoringSnapshot,
   SystemStatus,
   ThreatDashboardSummary,
   AttackGraphData,
@@ -59,6 +76,7 @@ import type {
 import type { UserProfile } from './types/auth';
 import { fmt, tr, translations, type Language } from './i18n/translations';
 import { getInitialTab, navigateToTab, parseTabFromPath, TAB_ROUTES } from './utils/router';
+import { getShowOtSidebar, setShowOtSidebarPreference } from './utils/otVisibility';
 import {
   ALL_PERMISSION_CODES,
   canAccessTab,
@@ -76,6 +94,9 @@ export interface ScanResultData {
   errors: string[];
   scannedAtUtc: string;
 }
+
+bootstrapUiExtensions(registerUiExtensions);
+const DEFAULT_CAPABILITIES: SystemCapabilities = { edition: 'oss', features: [], licensedOrganization: null };
 
 function computeObservedRiskIndex(summary: ThreatDashboardSummary): number {
   const weightedAlerts =
@@ -112,6 +133,12 @@ export const App: React.FC = () => {
     localStorage.setItem('tum_siem_lang', newLang);
   };
 
+  const [showOtSidebar, setShowOtSidebar] = useState<boolean>(() => getShowOtSidebar());
+  const handleShowOtSidebarChange = (show: boolean) => {
+    setShowOtSidebarPreference(show);
+    setShowOtSidebar(show);
+  };
+
   const [revocationIncomplete, setRevocationIncomplete] = useState(false);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -129,6 +156,21 @@ export const App: React.FC = () => {
   }, []);
   const latestLogout = useRef(0);
   const sessionGenerationRef = useRef(0);
+  // Bumped when the shared session changes, so tenant-scoped views remount instead of keeping the old session's state.
+  const [sessionEpoch, setSessionEpoch] = useState(0);
+  const [selfMonitoring, setSelfMonitoring] = useState<SelfMonitoringSnapshot | null>(null);
+  const [selfMonitoringCheckedAt, setSelfMonitoringCheckedAt] = useState(() => Date.now());
+  const [activeTab, setActiveTab] = useState<ActiveTab>(() => getInitialTab());
+  const [capabilities, setCapabilities] = useState<SystemCapabilities>(DEFAULT_CAPABILITIES);
+  const [activeExtensionId, setActiveExtensionId] = useState<string | null>(null);
+  const enabledExtensions = useMemo(
+    () => (user ? getEnabledUiExtensions(capabilities) : []),
+    [capabilities, user],
+  );
+  const activeExtension = useMemo(
+    () => (user ? resolveActiveExtension(capabilities, activeExtensionId) : null),
+    [activeExtensionId, capabilities, user],
+  );
   const handleLogout = useCallback(() => {
     sessionGenerationRef.current += 1;
     const logoutId = ++latestLogout.current;
@@ -136,6 +178,10 @@ export const App: React.FC = () => {
     setSessionExpired(false);
     setInspectedEvent(null);
     setIsCommandPaletteOpen(false);
+    // The snapshot names one tenant's assets: it must not outlive the session.
+    setSelfMonitoring(null);
+    setCapabilities(DEFAULT_CAPABILITIES);
+    setActiveExtensionId(null);
     void siemApi.logout().then((complete) => {
       if (logoutId === latestLogout.current) {
         setRevocationIncomplete(!complete); // an older logout finishing late must not overwrite the newest result
@@ -143,16 +189,22 @@ export const App: React.FC = () => {
     });
     setUser(null);
   }, []);
-
-  const [activeTab, setActiveTab] = useState<ActiveTab>(() => getInitialTab());
   const [selectedEventForAi, setSelectedEventForAi] = useState<TumLogEntry | null>(null);
   const [selectedEventsForAi, setSelectedEventsForAi] = useState<TumLogEntry[]>([]);
   const [selectedEventForIncident, setSelectedEventForIncident] = useState<TumLogEntry | null>(null);
   const [selectedEventsForIncident, setSelectedEventsForIncident] = useState<TumLogEntry[]>([]);
 
   const handleTabChange = useCallback((tab: ActiveTab) => {
+    setActiveExtensionId(null);
     setActiveTab(tab);
     navigateToTab(tab);
+  }, []);
+
+  const handleSelectExtension = useCallback((ext: UiExtensionModule) => {
+    setActiveExtensionId(ext.id);
+    if (typeof window !== 'undefined' && window.location.pathname !== ext.routePath) {
+      window.history.pushState({ extId: ext.id }, '', ext.routePath);
+    }
   }, []);
 
   const handleLoginSuccess = useCallback(
@@ -160,8 +212,11 @@ export const App: React.FC = () => {
       sessionGenerationRef.current += 1;
       setSessionExpired(false);
       setRevocationIncomplete(false);
+      setSelfMonitoring(null);
       setUser(loggedInUser);
-      if (!canAccessTab(loggedInUser, activeTab)) {
+      const isExtensionDeepLink =
+        typeof window !== 'undefined' && hasRegisteredUiExtensionPath(window.location.pathname);
+      if (!isExtensionDeepLink && !canAccessTab(loggedInUser, activeTab)) {
         const fallbackTab = getFirstAllowedTab(loggedInUser);
         if (fallbackTab) {
           setActiveTab(fallbackTab);
@@ -199,6 +254,8 @@ export const App: React.FC = () => {
         clearAuthSessionStorage();
         setInspectedEvent(null);
         setIsCommandPaletteOpen(false);
+        setCapabilities(DEFAULT_CAPABILITIES);
+        setActiveExtensionId(null);
         setUser(null);
       }
     }
@@ -240,6 +297,7 @@ export const App: React.FC = () => {
       if (!canAnalyzeAi) return;
       setSelectedEventForAi(event);
       setSelectedEventsForAi([event]);
+      setActiveExtensionId(null);
       setActiveTab('ai');
       navigateToTab('ai');
     },
@@ -251,6 +309,7 @@ export const App: React.FC = () => {
       if (!canAnalyzeAi || events.length === 0) return;
       setSelectedEventForAi(events[0]);
       setSelectedEventsForAi(events);
+      setActiveExtensionId(null);
       setActiveTab('ai');
       navigateToTab('ai');
     },
@@ -262,6 +321,7 @@ export const App: React.FC = () => {
       if (!canWriteIncidents) return;
       setSelectedEventForIncident(event);
       setSelectedEventsForIncident([event]);
+      setActiveExtensionId(null);
       setActiveTab('incidents');
       navigateToTab('incidents');
     },
@@ -273,6 +333,7 @@ export const App: React.FC = () => {
       if (!canWriteIncidents || events.length === 0) return;
       setSelectedEventForIncident(events[0]);
       setSelectedEventsForIncident(events);
+      setActiveExtensionId(null);
       setActiveTab('incidents');
       navigateToTab('incidents');
     },
@@ -280,12 +341,26 @@ export const App: React.FC = () => {
   );
 
   useEffect(() => {
+    if (!user) return;
+    const controller = new AbortController();
+    void fetchSystemCapabilities(controller.signal).then((caps) => {
+      if (controller.signal.aborted) return;
+      setCapabilities(caps);
+      const matched = findEnabledUiExtensionByPath(caps, window.location.pathname);
+      setActiveExtensionId(matched ? matched.id : null);
+    });
+    return () => controller.abort();
+  }, [user]);
+
+  useEffect(() => {
     const handlePopState = () => {
-      setActiveTab(parseTabFromPath(window.location.pathname));
+      const { extensionId } = resolvePopStateTarget(capabilities, window.location.pathname);
+      setActiveExtensionId(extensionId);
+      if (!extensionId) setActiveTab(parseTabFromPath(window.location.pathname));
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+  }, [capabilities]);
 
   useEffect(() => {
     if (!user) return;
@@ -315,6 +390,7 @@ export const App: React.FC = () => {
       incidents: t.navIncidents,
       rules: t.navRules,
       decoders: t.navDecoders,
+      decoderStudio: t.navDecoderStudio,
       posture: t.navPosture,
       agents: t.navAgents,
       fim: t.navFim,
@@ -326,13 +402,15 @@ export const App: React.FC = () => {
       integrations: t.navIntegrations,
       settings: t.navSettings,
     };
-    const isAllowed = canAccessTab(user, activeTab);
+    const isAllowed = Boolean(activeExtension) || canAccessTab(user, activeTab);
     document.title = user
-      ? isAllowed
-        ? `${titles[activeTab]} — TUM-OpenSIEM`
-        : `403 Access Denied — TUM-OpenSIEM`
+      ? activeExtension
+        ? `${activeExtension.navLabel} — TUM-OpenSIEM`
+        : isAllowed
+          ? `${titles[activeTab]} — TUM-OpenSIEM`
+          : `403 Access Denied — TUM-OpenSIEM`
       : 'TUM-OpenSIEM — Operations Console';
-  }, [activeTab, lang, user]);
+  }, [activeTab, activeExtension, lang, user]);
 
   const [status, setStatus] = useState<SystemStatus | null>(null);
   // Simulator, datasets and cyber range exist only when the server enables demo tools (TS-118).
@@ -353,6 +431,7 @@ export const App: React.FC = () => {
       setAttackGraph(null);
       setTelemetryError(null);
       setStatus(null);
+      setSelfMonitoring(null);
       setChartData([]);
       setScanResult(null);
       setSelectedEventForAi(null);
@@ -361,11 +440,39 @@ export const App: React.FC = () => {
       setSelectedEventsForIncident([]);
       setInspectedEvent(null);
       setIsCommandPaletteOpen(false);
+      setCapabilities(DEFAULT_CAPABILITIES);
+      setActiveExtensionId(null);
       setSessionExpired(true);
     };
     window.addEventListener(AUTH_EXPIRED_EVENT, onAuthExpired);
     return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onAuthExpired);
   }, []);
+
+  // The session token is shared by every tab. When another tab signs in as someone else, refreshes, or signs out,
+  // drop what this tab fetched under the old token and re-resolve the user, so it never shows another tenant's data.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.storageArea !== localStorage || !isSharedSessionChange(e.key, e.oldValue, e.newValue, TOKEN_STORAGE_KEY)) {
+        return;
+      }
+
+      sessionGenerationRef.current += 1;
+      setSessionEpoch((epoch) => epoch + 1);
+      setSelfMonitoring(null);
+      setSummary(null);
+      setLiveEvents([]);
+      setAttackGraph(null);
+      setInspectedEvent(null);
+      if (!localStorage.getItem(TOKEN_STORAGE_KEY)) {
+        window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT));
+        return;
+      }
+
+      void syncCurrentUser();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [syncCurrentUser]);
 
   useEffect(() => {
     if (!user) return undefined;
@@ -478,6 +585,49 @@ export const App: React.FC = () => {
     };
   }, [user, fetchTelemetry]);
 
+  // Self-monitoring is polled on its own: a stalled monitoring request must neither hold back the live telemetry above
+  // nor be skipped because that poll is still in flight.
+  const isSelfMonitoringInFlightRef = useRef(false);
+
+  const fetchSelfMonitoring = useCallback(async () => {
+    if (!user || isSelfMonitoringInFlightRef.current) return;
+    if (!canReadRadar) {
+      setSelfMonitoring(null);
+      return;
+    }
+    isSelfMonitoringInFlightRef.current = true;
+    const gen = sessionGenerationRef.current;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
+    try {
+      const snapshot = await siemApi.getSelfMonitoring(controller.signal);
+      if (gen !== sessionGenerationRef.current) return;
+      setSelfMonitoring(snapshot);
+    } catch {
+      // A failed poll keeps the last snapshot; its age then marks it stale in the banner.
+    } finally {
+      clearTimeout(timeoutId);
+      isSelfMonitoringInFlightRef.current = false;
+    }
+    if (gen === sessionGenerationRef.current) {
+      setSelfMonitoringCheckedAt(Date.now());
+    }
+  }, [user, canReadRadar]);
+
+  useEffect(() => {
+    if (!user) return;
+    const initTimer = setTimeout(() => {
+      void fetchSelfMonitoring();
+    }, 0);
+    const interval = setInterval(() => {
+      void fetchSelfMonitoring();
+    }, 3000);
+    return () => {
+      clearTimeout(initTimer);
+      clearInterval(interval);
+    };
+  }, [user, fetchSelfMonitoring]);
+
   const handleAttackInjected = (response: IngestLogResponse) => {
     setChartData((prev) => [...prev.slice(-29), Math.min(100, Math.max(0, response.riskScore))]);
     void fetchTelemetry();
@@ -565,12 +715,13 @@ export const App: React.FC = () => {
           onLoginSuccess={handleLoginSuccess}
           lang={lang}
           onLanguageChange={handleLanguageChange}
+          capabilities={capabilities}
         />
       </>
     );
   }
 
-  const isAuthorizedForActiveTab = canAccessTab(user, activeTab);
+  const isAuthorizedForActiveTab = Boolean(activeExtension) || canAccessTab(user, activeTab);
   const firstAllowedTab = getFirstAllowedTab(user);
   const requiredPerms = formatRequiredPermissions(activeTab);
   const grantedPermCount = getEffectivePermissions(user).length;
@@ -585,12 +736,19 @@ export const App: React.FC = () => {
         lang={lang}
         isMobileOpen={isMobileMenuOpen}
         onCloseMobile={() => setIsMobileMenuOpen(false)}
+        enabledExtensions={enabledExtensions}
+        activeExtensionId={activeExtension?.id ?? null}
+        onSelectExtension={handleSelectExtension}
+        edition={user ? capabilities.edition : undefined}
+        capabilities={capabilities}
+        showOtSidebar={showOtSidebar}
       />
 
       <div className="flex-1 flex flex-col min-w-0">
         <Header
           activeTab={activeTab}
           status={status}
+          selfMonitoring={selfMonitoring}
           user={user}
           telemetryError={telemetryError}
           onOpenSimulator={() => {
@@ -619,6 +777,16 @@ export const App: React.FC = () => {
               {tr(lang).appTelemetryPollingDegraded}
               {telemetryError}
             </div>
+          )}
+
+          {isAuthorizedForActiveTab && (
+            <SelfMonitoringBanner
+              snapshot={selfMonitoring}
+              user={user}
+              lang={lang}
+              onNavigateTab={handleTabChange}
+              checkedAtMs={selfMonitoringCheckedAt}
+            />
           )}
 
           {!isAuthorizedForActiveTab ? (
@@ -695,6 +863,8 @@ export const App: React.FC = () => {
                 </div>
               </div>
             </section>
+          ) : activeExtension ? (
+            <ExtensionSlotView extension={activeExtension} lang={lang} user={user} />
           ) : (
             <>
               {activeTab === 'radar' && (
@@ -743,6 +913,7 @@ export const App: React.FC = () => {
 
               {activeTab === 'incidents' && (
                 <IncidentsView
+                  key={`${sessionEpoch}:${user?.username ?? ''}`}
                   lang={lang}
                   user={user}
                   prefillEvent={selectedEventForIncident}
@@ -761,6 +932,10 @@ export const App: React.FC = () => {
                 <DecodersView lang={lang} user={user} onIngested={() => void fetchTelemetry()} />
               )}
 
+              {activeTab === 'decoderStudio' && (
+                <DecoderStudioView key={decoderStudioViewKey(sessionEpoch, user)} lang={lang} user={user} />
+              )}
+
               {activeTab === 'posture' && <PostureCveView lang={lang} status={status} user={user} />}
 
               {activeTab === 'agents' && <AgentsView lang={lang} user={user} />}
@@ -769,7 +944,14 @@ export const App: React.FC = () => {
                 <FimView lang={lang} user={user} onOpenAgents={() => handleTabChange('agents')} />
               )}
 
-              {activeTab === 'ot' && <OtDriftView lang={lang} user={user} />}
+              {activeTab === 'ot' && (
+                <OtDriftView
+                  lang={lang}
+                  user={user}
+                  showOtSidebar={showOtSidebar}
+                  onShowOtSidebarChange={handleShowOtSidebarChange}
+                />
+              )}
 
               {activeTab === 'audit' && <WebAuditView lang={lang} user={user} />}
 
@@ -800,6 +982,8 @@ export const App: React.FC = () => {
                   user={user}
                   onSystemSettingsUpdated={() => void fetchTelemetry()}
                   onCurrentUserUpdated={() => void syncCurrentUser()}
+                  showOtSidebar={showOtSidebar}
+                  onShowOtSidebarChange={handleShowOtSidebarChange}
                 />
               )}
             </>

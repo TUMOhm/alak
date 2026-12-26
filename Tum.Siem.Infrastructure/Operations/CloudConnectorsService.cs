@@ -13,6 +13,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Tum.Trust.Security.Core.Interfaces.Logging;
@@ -22,6 +23,7 @@ using Tum.Siem.Domain.Configuration;
 using Tum.Siem.Domain.Entities.Identity;
 using Tum.Siem.Domain.Entities.Operations;
 using Tum.Siem.Infrastructure.Identity;
+using Tum.Siem.Infrastructure.Security;
 using Tum.Siem.Infrastructure.Serialization;
 
 namespace Tum.Siem.Infrastructure.Operations;
@@ -33,6 +35,7 @@ namespace Tum.Siem.Infrastructure.Operations;
 public sealed class CloudConnectorsService : ICloudConnectorsService
 {
     private const string StoreFileName = "cloud_connectors_config.json";
+    private const string AccessTokenPurposePrefix = "tum-siem:cloud-connector-access-token:v1:";
     public const string HttpClientName = "CloudConnectors";
 
     internal sealed class PersistedConnectorConfig
@@ -64,6 +67,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
     private readonly ITumPiiSanitizer? _piiSanitizer;
     private readonly ILogger<CloudConnectorsService> _logger;
     private readonly TimeProvider _timeProvider;
+    private readonly SecretProtector _secretProtector;
     private readonly string _storePath;
     private readonly object _lock = new();
     private readonly Dictionary<string, PersistedConnectorConfig> _configs = new(StringComparer.OrdinalIgnoreCase);
@@ -74,8 +78,9 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         IOptions<SiemServerOptions> options,
         ILogger<CloudConnectorsService> logger,
         ITumPiiSanitizer? piiSanitizer = null,
-        TimeProvider? timeProvider = null)
-        : this(options, wormStorage, logger, piiSanitizer, timeProvider)
+        TimeProvider? timeProvider = null,
+        SecretProtector? secretProtector = null)
+        : this(options, wormStorage, logger, piiSanitizer, timeProvider, secretProtector)
     {
         _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
     }
@@ -86,8 +91,9 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         IOptions<SiemServerOptions> options,
         ILogger<CloudConnectorsService> logger,
         ITumPiiSanitizer? piiSanitizer = null,
-        TimeProvider? timeProvider = null)
-        : this(options, wormStorage, logger, piiSanitizer, timeProvider)
+        TimeProvider? timeProvider = null,
+        SecretProtector? secretProtector = null)
+        : this(options, wormStorage, logger, piiSanitizer, timeProvider, secretProtector)
     {
         _directHttpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
     }
@@ -97,7 +103,8 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         ITamperProofLogStorage wormStorage,
         ILogger<CloudConnectorsService> logger,
         ITumPiiSanitizer? piiSanitizer,
-        TimeProvider? timeProvider)
+        TimeProvider? timeProvider,
+        SecretProtector? secretProtector)
     {
         var opts = options?.Value ?? new SiemServerOptions();
         string storageDir = Path.IsPathRooted(opts.StorageDirectory)
@@ -110,6 +117,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _piiSanitizer = piiSanitizer;
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _secretProtector = secretProtector ?? SecretProtector.Create(new ConfigurationBuilder().Build(), storageDir);
 
         LoadFromDisk();
         SeedDefaults();
@@ -149,6 +157,15 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         lock (_lock)
         {
             var cfg = _configs[key];
+            if (!string.IsNullOrWhiteSpace(cfg.EndpointUrl) &&
+                !string.Equals(cfg.EndpointUrl, endpoint, StringComparison.OrdinalIgnoreCase) &&
+                !string.IsNullOrWhiteSpace(cfg.AccessToken) &&
+                !request.ClearAccessToken &&
+                string.IsNullOrWhiteSpace(request.AccessToken))
+            {
+                throw new ArgumentException("Cannot retain existing AccessToken when EndpointUrl changes; provide a new AccessToken or set ClearAccessToken=true.");
+            }
+
             cfg.Enabled = request.Enabled;
             cfg.EndpointUrl = endpoint;
             cfg.TargetScope = (request.TargetScope ?? string.Empty).Trim();
@@ -360,7 +377,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         return cfg.EndpointUrl;
     }
 
-    private static List<string> ExtractSummarySamples(string connectorId, string body)
+    internal List<string> ExtractSummarySamples(string connectorId, string body)
     {
         var items = new List<string>();
         if (string.IsNullOrWhiteSpace(body)) return items;
@@ -380,12 +397,11 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
                         string state = TryProp(el, "State") ?? TryProp(el, "Status") ?? "unknown";
                         string id = (TryProp(el, "Id") ?? string.Empty);
                         if (id.Length > 12) id = id[..12];
-                        items.Add($"docker container={id} image={image} state={state}");
+                        items.Add(SanitizeAndTruncate($"docker container={id} image={image} state={state}", 300));
                     }
                     else
                     {
-                        string raw = el.GetRawText();
-                        items.Add(raw.Length > 300 ? raw[..300] : raw);
+                        items.Add(SanitizeAndTruncate(el.GetRawText(), 300));
                     }
                 }
             }
@@ -395,23 +411,28 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
                 {
                     foreach (var el in arr.EnumerateArray().Take(50))
                     {
-                        string raw = el.GetRawText();
-                        items.Add(raw.Length > 300 ? raw[..300] : raw);
+                        items.Add(SanitizeAndTruncate(el.GetRawText(), 300));
                     }
                 }
                 else
                 {
-                    string raw = root.GetRawText();
-                    items.Add(raw.Length > 300 ? raw[..300] : raw);
+                    items.Add(SanitizeAndTruncate(root.GetRawText(), 300));
                 }
             }
         }
         catch (JsonException)
         {
-            items.Add(body.Length > 240 ? body[..240] : body);
+            string bounded = body.Length > 4096 ? body[..4096] : body;
+            items.Add(SanitizeAndTruncate(bounded, 240));
         }
 
         return items;
+    }
+
+    private string SanitizeAndTruncate(string raw, int maxLength)
+    {
+        string sanitized = _piiSanitizer != null ? _piiSanitizer.SanitizeText(raw).SanitizedText : raw;
+        return sanitized.Length > maxLength ? sanitized[..maxLength] : sanitized;
     }
 
     private static string? TryProp(JsonElement obj, string name) =>
@@ -489,14 +510,46 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
     private void LoadFromDisk()
     {
         if (!File.Exists(_storePath)) return;
+        OutboundHttpSecurity.RestrictUnixFilePermissions(_storePath);
         try
         {
             string json = File.ReadAllText(_storePath, Encoding.UTF8);
             var loaded = AotJson.Deserialize<Dictionary<string, PersistedConnectorConfig>>(json, JsonOptions);
             if (loaded == null) return;
+
+            bool needsReencryption = false;
             foreach (var kvp in loaded)
             {
+                if (!string.IsNullOrWhiteSpace(kvp.Value.AccessToken))
+                {
+                    if (SecretProtector.IsProtected(kvp.Value.AccessToken))
+                    {
+                        if (_secretProtector.TryUnprotect(kvp.Value.AccessToken, AccessTokenPurposePrefix + kvp.Key, out string? plaintext))
+                        {
+                            kvp.Value.AccessToken = plaintext;
+                        }
+                        else
+                        {
+                            _logger.LogError(
+                                "Stored access token for cloud connector '{ConnectorId}' could not be decrypted (different {Variable}, or value was altered); ignoring stored token.",
+                                kvp.Key,
+                                SecretProtector.KeyEnvironmentVariable);
+                            kvp.Value.AccessToken = null;
+                        }
+                    }
+                    else
+                    {
+                        // Legacy plaintext token: keep in memory for backwards compatibility and re-encrypt on disk.
+                        needsReencryption = true;
+                    }
+                }
+
                 _configs[kvp.Key] = kvp.Value;
+            }
+
+            if (needsReencryption)
+            {
+                PersistAtomically();
             }
         }
         catch (Exception ex)
@@ -507,16 +560,53 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
 
     private void PersistAtomically()
     {
+        var persisted = new Dictionary<string, PersistedConnectorConfig>(_configs.Count, StringComparer.OrdinalIgnoreCase);
+        foreach (var kvp in _configs)
+        {
+            var src = kvp.Value;
+            persisted[kvp.Key] = new PersistedConnectorConfig
+            {
+                ConnectorId = src.ConnectorId,
+                DisplayName = src.DisplayName,
+                Category = src.Category,
+                Description = src.Description,
+                Enabled = src.Enabled,
+                EndpointUrl = src.EndpointUrl,
+                TargetScope = src.TargetScope,
+                AccessToken = string.IsNullOrWhiteSpace(src.AccessToken)
+                    ? null
+                    : _secretProtector.Protect(src.AccessToken, AccessTokenPurposePrefix + kvp.Key),
+                Status = src.Status,
+                LastStatusMessage = src.LastStatusMessage,
+                LastSyncUtc = src.LastSyncUtc,
+                LastSyncedEventsCount = src.LastSyncedEventsCount,
+                UpdatedAtUtc = src.UpdatedAtUtc
+            };
+        }
+
         string tmp = $"{_storePath}.{Guid.NewGuid():N}.tmp";
         try
         {
-            byte[] bytes = Encoding.UTF8.GetBytes(AotJson.Serialize(_configs, JsonOptions));
-            using (var fs = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, FileOptions.WriteThrough))
+            byte[] bytes = Encoding.UTF8.GetBytes(AotJson.Serialize(persisted, JsonOptions));
+            var options = new FileStreamOptions
+            {
+                Mode = FileMode.CreateNew,
+                Access = FileAccess.Write,
+                Share = FileShare.None,
+                Options = FileOptions.WriteThrough
+            };
+            if (!OperatingSystem.IsWindows())
+            {
+                options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+            }
+
+            using (var fs = new FileStream(tmp, options))
             {
                 fs.Write(bytes, 0, bytes.Length);
                 fs.Flush(flushToDisk: true);
             }
             File.Move(tmp, _storePath, overwrite: true);
+            OutboundHttpSecurity.RestrictUnixFilePermissions(_storePath);
         }
         finally
         {

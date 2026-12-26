@@ -119,13 +119,26 @@ public sealed class PostgresControlPlaneStore : IControlPlaneStore, IDisposable,
         CREATE TABLE IF NOT EXISTS alert_channels (
             channel_id      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
             name            VARCHAR(128) NOT NULL,
-            channel_type    VARCHAR(32) NOT NULL CHECK (channel_type IN ('discord', 'slack', 'webhook', 'email')),
+            channel_type    VARCHAR(32) NOT NULL CHECK (channel_type IN ('discord', 'slack', 'teams', 'webhook', 'email')),
             endpoint_url    TEXT NOT NULL,
             min_severity    VARCHAR(32) NOT NULL DEFAULT 'high',
             enabled         BOOLEAN NOT NULL DEFAULT TRUE,
             created_at_utc  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             updated_at_utc  TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
+        DO $$
+        BEGIN
+            IF EXISTS (
+                SELECT 1 FROM pg_constraint
+                WHERE conname = 'alert_channels_channel_type_check'
+                  AND conrelid = 'alert_channels'::regclass
+                  AND pg_get_constraintdef(oid) NOT LIKE '%teams%'
+            ) THEN
+                ALTER TABLE alert_channels DROP CONSTRAINT alert_channels_channel_type_check;
+                ALTER TABLE alert_channels ADD CONSTRAINT alert_channels_channel_type_check
+                    CHECK (channel_type IN ('discord', 'slack', 'teams', 'webhook', 'email'));
+            END IF;
+        END $$;
         ALTER TABLE alert_channels ADD COLUMN IF NOT EXISTS external_id VARCHAR(64);
         ALTER TABLE alert_channels ADD COLUMN IF NOT EXISTS min_risk_score INT NOT NULL DEFAULT 70;
         ALTER TABLE alert_channels ADD COLUMN IF NOT EXISTS last_tested_at_utc TIMESTAMPTZ;
@@ -171,9 +184,75 @@ public sealed class PostgresControlPlaneStore : IControlPlaneStore, IDisposable,
         ALTER TABLE security_incidents ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT '';
         ALTER TABLE security_incidents ADD COLUMN IF NOT EXISTS created_by VARCHAR(64) NOT NULL DEFAULT 'system';
         ALTER TABLE security_incidents ADD COLUMN IF NOT EXISTS source_ip VARCHAR(64);
+        ALTER TABLE security_incidents ADD COLUMN IF NOT EXISTS category VARCHAR(64);
         ALTER TABLE security_incidents ADD COLUMN IF NOT EXISTS notes_json JSONB NOT NULL DEFAULT '[]'::jsonb;
+        ALTER TABLE security_incidents ADD COLUMN IF NOT EXISTS assigned_tier VARCHAR(16);
+        ALTER TABLE security_incidents ADD COLUMN IF NOT EXISTS resolution_reason_code VARCHAR(64);
+        ALTER TABLE security_incidents ADD COLUMN IF NOT EXISTS acknowledged_at_utc TIMESTAMPTZ;
+        ALTER TABLE security_incidents ADD COLUMN IF NOT EXISTS resolved_at_utc TIMESTAMPTZ;
+        ALTER TABLE security_incidents ADD COLUMN IF NOT EXISTS resolved_by TEXT;
+        ALTER TABLE security_incidents ALTER COLUMN resolved_by TYPE TEXT;
+        ALTER TABLE security_incidents ADD COLUMN IF NOT EXISTS sla_breach_escalated BOOLEAN NOT NULL DEFAULT FALSE;
+        ALTER TABLE security_incidents ADD COLUMN IF NOT EXISTS sla_breach_escalated_at_utc TIMESTAMPTZ;
+        ALTER TABLE security_incidents ADD COLUMN IF NOT EXISTS sla_breach_notified_at_utc TIMESTAMPTZ;
+        ALTER TABLE security_incidents ADD COLUMN IF NOT EXISTS sla_breach_claimed_at_utc TIMESTAMPTZ;
+        ALTER TABLE security_incidents ADD COLUMN IF NOT EXISTS assignment_history_json JSONB NOT NULL DEFAULT '[]'::jsonb;
+        ALTER TABLE security_incidents ADD COLUMN IF NOT EXISTS transition_history_json JSONB NOT NULL DEFAULT '[]'::jsonb;
         CREATE INDEX IF NOT EXISTS idx_incidents_status ON security_incidents (status, created_at_utc DESC);
         CREATE UNIQUE INDEX IF NOT EXISTS idx_security_incidents_external_id ON security_incidents (external_id) WHERE external_id IS NOT NULL;
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS report_templates (
+            template_id     VARCHAR(64) PRIMARY KEY,
+            name            VARCHAR(160) NOT NULL,
+            description     TEXT NOT NULL DEFAULT '',
+            audience        VARCHAR(32) NOT NULL DEFAULT 'executive',
+            font_preset     VARCHAR(40) NOT NULL DEFAULT 'sarabun',
+            window_days     INT NOT NULL DEFAULT 30 CHECK (window_days BETWEEN 1 AND 365),
+            document_json   JSONB NOT NULL,
+            is_built_in     BOOLEAN NOT NULL DEFAULT FALSE,
+            created_by      VARCHAR(64) NOT NULL DEFAULT 'system',
+            created_at_utc  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at_utc  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE INDEX IF NOT EXISTS idx_report_templates_updated ON report_templates (updated_at_utc DESC);
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS report_schedules (
+            schedule_id      VARCHAR(64) PRIMARY KEY,
+            template_id      VARCHAR(64) NOT NULL,
+            name             VARCHAR(160) NOT NULL,
+            frequency        VARCHAR(16) NOT NULL CHECK (frequency IN ('daily', 'weekly', 'monthly')),
+            day_of_week      INT,
+            day_of_month     INT,
+            hour_utc         INT NOT NULL DEFAULT 8 CHECK (hour_utc BETWEEN 0 AND 23),
+            minute_utc       INT NOT NULL DEFAULT 0 CHECK (minute_utc BETWEEN 0 AND 59),
+            enabled          BOOLEAN NOT NULL DEFAULT TRUE,
+            delivery_channel VARCHAR(16) NOT NULL CHECK (delivery_channel IN ('email', 's3')),
+            email_recipients JSONB NOT NULL DEFAULT '[]'::jsonb,
+            s3_prefix        VARCHAR(256),
+            last_run_at_utc  TIMESTAMPTZ,
+            next_run_at_utc  TIMESTAMPTZ,
+            last_status      VARCHAR(32),
+            created_by       VARCHAR(64) NOT NULL DEFAULT 'system',
+            created_at_utc   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at_utc   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE INDEX IF NOT EXISTS idx_report_schedules_updated ON report_schedules (updated_at_utc DESC);
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS report_delivery_runs (
+            run_id            VARCHAR(64) PRIMARY KEY,
+            schedule_id       VARCHAR(64) NOT NULL,
+            template_id       VARCHAR(64) NOT NULL,
+            delivery_channel  VARCHAR(16) NOT NULL,
+            status            VARCHAR(32) NOT NULL,
+            summary           TEXT NOT NULL DEFAULT '',
+            artifact_location TEXT,
+            triggered_by      VARCHAR(64) NOT NULL DEFAULT 'system',
+            executed_at_utc   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE INDEX IF NOT EXISTS idx_report_delivery_runs_executed ON report_delivery_runs (executed_at_utc DESC);
         """
     };
 
@@ -200,6 +279,16 @@ public sealed class PostgresControlPlaneStore : IControlPlaneStore, IDisposable,
             permissions_json = EXCLUDED.permissions_json,
             updated_at_utc = EXCLUDED.updated_at_utc,
             tenant_id = EXCLUDED.tenant_id;
+        """;
+
+    private const string SqlInsertUserIfAbsent = """
+        INSERT INTO app_users (
+            username, full_name, role, department, password_salt, password_hash, is_active, permissions_json, created_at_utc, updated_at_utc, tenant_id
+        )
+        VALUES (
+            @username, @full_name, @role, @department, @password_salt, @password_hash, @is_active, @permissions_json, @created_at_utc, @updated_at_utc, @tenant_id
+        )
+        ON CONFLICT (username) DO NOTHING;
         """;
 
     private const string SqlUpdatePermissionsIfUnchanged = """
@@ -244,6 +333,10 @@ public sealed class PostgresControlPlaneStore : IControlPlaneStore, IDisposable,
             setting_value = EXCLUDED.setting_value,
             updated_by = EXCLUDED.updated_by,
             updated_at_utc = EXCLUDED.updated_at_utc;
+        """;
+
+    private const string SqlDeleteSetting = """
+        DELETE FROM system_settings WHERE setting_key = @setting_key;
         """;
 
     private const string SqlSelectAiConfig = """
@@ -383,25 +476,35 @@ public sealed class PostgresControlPlaneStore : IControlPlaneStore, IDisposable,
     private const string SqlSelectIncidents = """
         SELECT COALESCE(external_id, incident_id::text) AS resolved_id,
                title, severity, status, description, assigned_to, created_by, source_ip,
-               related_log_ids::text, mitre_tags::text, notes_json::text, created_at_utc, updated_at_utc
+               related_log_ids::text, mitre_tags::text, notes_json::text, created_at_utc, updated_at_utc,
+               assigned_tier, resolution_reason_code, acknowledged_at_utc, resolved_at_utc, resolved_by,
+               sla_breach_escalated, sla_breach_escalated_at_utc,
+               assignment_history_json::text, transition_history_json::text, sla_breach_notified_at_utc, category
         FROM security_incidents
         ORDER BY updated_at_utc DESC;
         """;
 
     private const string SqlUpsertIncident = """
         INSERT INTO security_incidents (
-            incident_id, external_id, title, severity, status, description, assigned_to, created_by,
-            source_ip, related_log_ids, mitre_tags, notes, notes_json, created_at_utc, updated_at_utc
+            incident_id, external_id, title, severity, status, category, description, assigned_to, created_by,
+            source_ip, related_log_ids, mitre_tags, notes, notes_json, created_at_utc, updated_at_utc,
+            assigned_tier, resolution_reason_code, acknowledged_at_utc, resolved_at_utc, resolved_by,
+            sla_breach_escalated, sla_breach_escalated_at_utc, assignment_history_json, transition_history_json,
+            sla_breach_notified_at_utc
         )
         VALUES (
-            @incident_id, @external_id, @title, @severity, @status, @description, @assigned_to, @created_by,
-            @source_ip, @related_log_ids, @mitre_tags, @notes, @notes_json, @created_at_utc, @updated_at_utc
+            @incident_id, @external_id, @title, @severity, @status, @category, @description, @assigned_to, @created_by,
+            @source_ip, @related_log_ids, @mitre_tags, @notes, @notes_json, @created_at_utc, @updated_at_utc,
+            @assigned_tier, @resolution_reason_code, @acknowledged_at_utc, @resolved_at_utc, @resolved_by,
+            @sla_breach_escalated, @sla_breach_escalated_at_utc, @assignment_history_json, @transition_history_json,
+            @sla_breach_notified_at_utc
         )
         ON CONFLICT (incident_id) DO UPDATE SET
             external_id = EXCLUDED.external_id,
             title = EXCLUDED.title,
             severity = EXCLUDED.severity,
             status = EXCLUDED.status,
+            category = EXCLUDED.category,
             description = EXCLUDED.description,
             assigned_to = EXCLUDED.assigned_to,
             created_by = EXCLUDED.created_by,
@@ -410,7 +513,53 @@ public sealed class PostgresControlPlaneStore : IControlPlaneStore, IDisposable,
             mitre_tags = EXCLUDED.mitre_tags,
             notes = EXCLUDED.notes,
             notes_json = EXCLUDED.notes_json,
-            updated_at_utc = EXCLUDED.updated_at_utc;
+            updated_at_utc = EXCLUDED.updated_at_utc,
+            assigned_tier = EXCLUDED.assigned_tier,
+            resolution_reason_code = EXCLUDED.resolution_reason_code,
+            acknowledged_at_utc = EXCLUDED.acknowledged_at_utc,
+            resolved_at_utc = EXCLUDED.resolved_at_utc,
+            resolved_by = EXCLUDED.resolved_by,
+            sla_breach_escalated = security_incidents.sla_breach_escalated OR EXCLUDED.sla_breach_escalated,
+            sla_breach_escalated_at_utc = COALESCE(security_incidents.sla_breach_escalated_at_utc, EXCLUDED.sla_breach_escalated_at_utc),
+            sla_breach_notified_at_utc = COALESCE(security_incidents.sla_breach_notified_at_utc, EXCLUDED.sla_breach_notified_at_utc),
+            assignment_history_json = EXCLUDED.assignment_history_json,
+            transition_history_json = EXCLUDED.transition_history_json
+        """;
+
+    // Status and owner checks ran against a cached copy; commit only if the stored row still matches it.
+    private const string SqlUpsertIncidentIfUnchanged = SqlUpsertIncident + """
+
+        WHERE security_incidents.status = @expected_status
+          AND security_incidents.assigned_to IS NOT DISTINCT FROM @expected_assigned_to
+        """;
+
+    private const string SqlClaimIncidentSlaBreach = """
+        UPDATE security_incidents SET sla_breach_claimed_at_utc = @now_utc
+        WHERE incident_id = @incident_id
+          AND (sla_breach_escalated = FALSE OR sla_breach_notified_at_utc IS NULL)
+          AND (sla_breach_claimed_at_utc IS NULL OR sla_breach_claimed_at_utc <= @stale_before_utc)
+        RETURNING sla_breach_escalated, sla_breach_notified_at_utc IS NOT NULL, sla_breach_claimed_at_utc;
+        """;
+
+    private const string SqlReadIncidentSlaBreachProgress = """
+        SELECT sla_breach_escalated_at_utc, sla_breach_notified_at_utc, sla_breach_escalated
+        FROM security_incidents
+        WHERE incident_id = @incident_id;
+        """;
+
+    private const string SqlReleaseIncidentSlaBreachClaim = """
+        UPDATE security_incidents SET sla_breach_claimed_at_utc = NULL
+        WHERE incident_id = @incident_id AND sla_breach_claimed_at_utc = @claimed_at_utc;
+        """;
+
+    // Touches only the SLA progress columns: it never rewrites notes or histories and never recreates a deleted row.
+    private const string SqlMarkIncidentSlaBreachProgress = """
+        UPDATE security_incidents SET
+            sla_breach_escalated = sla_breach_escalated OR (@escalated_at_utc IS NOT NULL),
+            sla_breach_escalated_at_utc = COALESCE(sla_breach_escalated_at_utc, @escalated_at_utc),
+            sla_breach_notified_at_utc = COALESCE(sla_breach_notified_at_utc, @notified_at_utc),
+            updated_at_utc = GREATEST(updated_at_utc, @updated_at_utc)
+        WHERE incident_id = @incident_id;
         """;
 
     private const string SqlDeleteIncident = """
@@ -572,23 +721,40 @@ public sealed class PostgresControlPlaneStore : IControlPlaneStore, IDisposable,
         ExecuteFailClosed("UpsertUser", conn =>
         {
             using var cmd = CreateCommand(SqlUpsertUser, conn);
-            cmd.Parameters.Add(new NpgsqlParameter("username", NpgsqlDbType.Varchar) { Value = Truncate(user.Username.Trim(), 64) });
-            cmd.Parameters.Add(new NpgsqlParameter("full_name", NpgsqlDbType.Varchar) { Value = Truncate(user.FullName.Trim(), 160) });
-            cmd.Parameters.Add(new NpgsqlParameter("role", NpgsqlDbType.Varchar) { Value = NormalizeDbRole(user.Role) });
-            cmd.Parameters.Add(new NpgsqlParameter("department", NpgsqlDbType.Varchar) { Value = Truncate((user.Department ?? string.Empty).Trim(), 128) });
-            cmd.Parameters.Add(new NpgsqlParameter("password_salt", NpgsqlDbType.Bytea) { Value = user.Salt });
-            cmd.Parameters.Add(new NpgsqlParameter("password_hash", NpgsqlDbType.Bytea) { Value = user.PasswordHash });
-            cmd.Parameters.Add(new NpgsqlParameter("is_active", NpgsqlDbType.Boolean) { Value = user.IsActive });
-            cmd.Parameters.Add(new NpgsqlParameter("permissions_json", NpgsqlDbType.Jsonb)
-            {
-                Value = AotJson.Serialize(user.Permissions ?? Array.Empty<string>(), JsonOptions)
-            });
-            cmd.Parameters.Add(new NpgsqlParameter("created_at_utc", NpgsqlDbType.TimestampTz) { Value = user.CreatedAtUtc.ToUniversalTime() });
-            cmd.Parameters.Add(new NpgsqlParameter("updated_at_utc", NpgsqlDbType.TimestampTz) { Value = user.UpdatedAtUtc.ToUniversalTime() });
-            cmd.Parameters.Add(new NpgsqlParameter("tenant_id", NpgsqlDbType.Varchar) { Value = TenantIds.Normalize(user.TenantId) });
+            BindUserParameters(cmd, user);
             cmd.ExecuteNonQuery();
             return 0;
         });
+    }
+
+    public bool TryInsertUser(ControlPlaneUserRecord user)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+
+        return ExecuteFailClosed("TryInsertUser", conn =>
+        {
+            using var cmd = CreateCommand(SqlInsertUserIfAbsent, conn);
+            BindUserParameters(cmd, user);
+            return cmd.ExecuteNonQuery() == 1;
+        });
+    }
+
+    private static void BindUserParameters(NpgsqlCommand cmd, ControlPlaneUserRecord user)
+    {
+        cmd.Parameters.Add(new NpgsqlParameter("username", NpgsqlDbType.Varchar) { Value = Truncate(user.Username.Trim(), 64) });
+        cmd.Parameters.Add(new NpgsqlParameter("full_name", NpgsqlDbType.Varchar) { Value = Truncate(user.FullName.Trim(), 160) });
+        cmd.Parameters.Add(new NpgsqlParameter("role", NpgsqlDbType.Varchar) { Value = NormalizeDbRole(user.Role) });
+        cmd.Parameters.Add(new NpgsqlParameter("department", NpgsqlDbType.Varchar) { Value = Truncate((user.Department ?? string.Empty).Trim(), 128) });
+        cmd.Parameters.Add(new NpgsqlParameter("password_salt", NpgsqlDbType.Bytea) { Value = user.Salt });
+        cmd.Parameters.Add(new NpgsqlParameter("password_hash", NpgsqlDbType.Bytea) { Value = user.PasswordHash });
+        cmd.Parameters.Add(new NpgsqlParameter("is_active", NpgsqlDbType.Boolean) { Value = user.IsActive });
+        cmd.Parameters.Add(new NpgsqlParameter("permissions_json", NpgsqlDbType.Jsonb)
+        {
+            Value = AotJson.Serialize(user.Permissions ?? Array.Empty<string>(), JsonOptions)
+        });
+        cmd.Parameters.Add(new NpgsqlParameter("created_at_utc", NpgsqlDbType.TimestampTz) { Value = user.CreatedAtUtc.ToUniversalTime() });
+        cmd.Parameters.Add(new NpgsqlParameter("updated_at_utc", NpgsqlDbType.TimestampTz) { Value = user.UpdatedAtUtc.ToUniversalTime() });
+        cmd.Parameters.Add(new NpgsqlParameter("tenant_id", NpgsqlDbType.Varchar) { Value = TenantIds.Normalize(user.TenantId) });
     }
 
     /// <inheritdoc />
@@ -720,6 +886,21 @@ public sealed class PostgresControlPlaneStore : IControlPlaneStore, IDisposable,
             cmd.Parameters.Add(new NpgsqlParameter("updated_at_utc", NpgsqlDbType.TimestampTz) { Value = updatedAtUtc.ToUniversalTime() });
             cmd.ExecuteNonQuery();
             return 0;
+        });
+    }
+
+    public bool DeleteSettingJson(string settingKey)
+    {
+        if (string.IsNullOrWhiteSpace(settingKey))
+        {
+            return false;
+        }
+
+        return ExecuteFailClosed("DeleteSettingJson", conn =>
+        {
+            using var cmd = CreateCommand(SqlDeleteSetting, conn);
+            cmd.Parameters.Add(new NpgsqlParameter("setting_key", NpgsqlDbType.Varchar) { Value = Truncate(settingKey.Trim(), 96) });
+            return cmd.ExecuteNonQuery() > 0;
         });
     }
 
@@ -1123,7 +1304,18 @@ public sealed class PostgresControlPlaneStore : IControlPlaneStore, IDisposable,
                     MitreTechniques = DeserializeStringList(reader.IsDBNull(9) ? null : reader.GetString(9)),
                     Notes = DeserializeNotesList(reader.IsDBNull(10) ? null : reader.GetString(10)),
                     CreatedAtUtc = reader.GetFieldValue<DateTimeOffset>(11),
-                    UpdatedAtUtc = reader.GetFieldValue<DateTimeOffset>(12)
+                    UpdatedAtUtc = reader.GetFieldValue<DateTimeOffset>(12),
+                    AssignedTier = reader.IsDBNull(13) ? null : reader.GetString(13),
+                    ResolutionReasonCode = reader.IsDBNull(14) ? null : reader.GetString(14),
+                    AcknowledgedAtUtc = reader.IsDBNull(15) ? null : reader.GetFieldValue<DateTimeOffset>(15),
+                    ResolvedAtUtc = reader.IsDBNull(16) ? null : reader.GetFieldValue<DateTimeOffset>(16),
+                    ResolvedBy = reader.IsDBNull(17) ? null : reader.GetString(17),
+                    SlaBreachEscalated = !reader.IsDBNull(18) && reader.GetBoolean(18),
+                    SlaBreachEscalatedAtUtc = reader.IsDBNull(19) ? null : reader.GetFieldValue<DateTimeOffset>(19),
+                    AssignmentHistory = DeserializeAssignmentHistory(reader.IsDBNull(20) ? null : reader.GetString(20)),
+                    TransitionHistory = DeserializeTransitionHistory(reader.IsDBNull(21) ? null : reader.GetString(21)),
+                    SlaBreachNotifiedAtUtc = reader.IsDBNull(22) ? null : reader.GetFieldValue<DateTimeOffset>(22),
+                    Category = reader.FieldCount > 23 && !reader.IsDBNull(23) ? reader.GetString(23) : null
                 });
             }
 
@@ -1131,7 +1323,12 @@ public sealed class PostgresControlPlaneStore : IControlPlaneStore, IDisposable,
         });
     }
 
-    public void UpsertIncident(ControlPlaneIncidentRecord incident)
+    public void UpsertIncident(ControlPlaneIncidentRecord incident) => UpsertIncidentCore(incident, conditional: false, null, null);
+
+    public bool UpsertIncidentIfUnchanged(ControlPlaneIncidentRecord incident, string expectedStatus, string? expectedAssignedTo)
+        => UpsertIncidentCore(incident, conditional: true, expectedStatus, expectedAssignedTo) > 0;
+
+    private int UpsertIncidentCore(ControlPlaneIncidentRecord incident, bool conditional, string? expectedStatus, string? expectedAssignedTo)
     {
         ArgumentNullException.ThrowIfNull(incident);
 
@@ -1141,14 +1338,27 @@ public sealed class PostgresControlPlaneStore : IControlPlaneStore, IDisposable,
             ? string.Empty
             : string.Join("\n", notes.Select(n => $"[{n.CreatedAtUtc:O}] {n.Author}: {n.Content}"));
 
-        ExecuteFailClosed("UpsertIncident", conn =>
+        return ExecuteFailClosed("UpsertIncident", conn =>
         {
-            using var cmd = CreateCommand(SqlUpsertIncident, conn);
+            using var cmd = CreateCommand(conditional ? SqlUpsertIncidentIfUnchanged : SqlUpsertIncident, conn);
+            if (conditional)
+            {
+                cmd.Parameters.Add(new NpgsqlParameter("expected_status", NpgsqlDbType.Varchar) { Value = NormalizeIncidentStatus(expectedStatus) });
+                cmd.Parameters.Add(new NpgsqlParameter("expected_assigned_to", NpgsqlDbType.Varchar)
+                {
+                    Value = string.IsNullOrWhiteSpace(expectedAssignedTo) ? DBNull.Value : Truncate(expectedAssignedTo.Trim(), 64)
+                });
+            }
+
             cmd.Parameters.Add(new NpgsqlParameter("incident_id", NpgsqlDbType.Uuid) { Value = ToDeterministicUuid(id) });
             cmd.Parameters.Add(new NpgsqlParameter("external_id", NpgsqlDbType.Varchar) { Value = Truncate(id, 64) });
             cmd.Parameters.Add(new NpgsqlParameter("title", NpgsqlDbType.Varchar) { Value = Truncate(incident.Title.Trim(), 256) });
             cmd.Parameters.Add(new NpgsqlParameter("severity", NpgsqlDbType.Varchar) { Value = Truncate(incident.Severity.Trim(), 32) });
             cmd.Parameters.Add(new NpgsqlParameter("status", NpgsqlDbType.Varchar) { Value = NormalizeIncidentStatus(incident.Status) });
+            cmd.Parameters.Add(new NpgsqlParameter("category", NpgsqlDbType.Varchar)
+            {
+                Value = string.IsNullOrWhiteSpace(incident.Category) ? DBNull.Value : Truncate(incident.Category.Trim(), 64)
+            });
             cmd.Parameters.Add(new NpgsqlParameter("description", NpgsqlDbType.Text) { Value = incident.Description ?? string.Empty });
             cmd.Parameters.Add(new NpgsqlParameter("assigned_to", NpgsqlDbType.Varchar)
             {
@@ -1177,8 +1387,127 @@ public sealed class PostgresControlPlaneStore : IControlPlaneStore, IDisposable,
             });
             cmd.Parameters.Add(new NpgsqlParameter("created_at_utc", NpgsqlDbType.TimestampTz) { Value = incident.CreatedAtUtc.ToUniversalTime() });
             cmd.Parameters.Add(new NpgsqlParameter("updated_at_utc", NpgsqlDbType.TimestampTz) { Value = incident.UpdatedAtUtc.ToUniversalTime() });
-            cmd.ExecuteNonQuery();
-            return 0;
+            cmd.Parameters.Add(new NpgsqlParameter("assigned_tier", NpgsqlDbType.Varchar)
+            {
+                Value = string.IsNullOrWhiteSpace(incident.AssignedTier) ? DBNull.Value : Truncate(incident.AssignedTier.Trim(), 16)
+            });
+            cmd.Parameters.Add(new NpgsqlParameter("resolution_reason_code", NpgsqlDbType.Varchar)
+            {
+                Value = string.IsNullOrWhiteSpace(incident.ResolutionReasonCode) ? DBNull.Value : Truncate(incident.ResolutionReasonCode.Trim(), 64)
+            });
+            cmd.Parameters.Add(new NpgsqlParameter("acknowledged_at_utc", NpgsqlDbType.TimestampTz)
+            {
+                Value = incident.AcknowledgedAtUtc.HasValue ? incident.AcknowledgedAtUtc.Value.ToUniversalTime() : DBNull.Value
+            });
+            cmd.Parameters.Add(new NpgsqlParameter("resolved_at_utc", NpgsqlDbType.TimestampTz)
+            {
+                Value = incident.ResolvedAtUtc.HasValue ? incident.ResolvedAtUtc.Value.ToUniversalTime() : DBNull.Value
+            });
+            cmd.Parameters.Add(new NpgsqlParameter("resolved_by", NpgsqlDbType.Text)
+            {
+                Value = string.IsNullOrWhiteSpace(incident.ResolvedBy) ? DBNull.Value : incident.ResolvedBy.Trim()
+            });
+            cmd.Parameters.Add(new NpgsqlParameter("sla_breach_escalated", NpgsqlDbType.Boolean) { Value = incident.SlaBreachEscalated });
+            cmd.Parameters.Add(new NpgsqlParameter("sla_breach_escalated_at_utc", NpgsqlDbType.TimestampTz)
+            {
+                Value = incident.SlaBreachEscalatedAtUtc.HasValue ? incident.SlaBreachEscalatedAtUtc.Value.ToUniversalTime() : DBNull.Value
+            });
+            cmd.Parameters.Add(new NpgsqlParameter("sla_breach_notified_at_utc", NpgsqlDbType.TimestampTz)
+            {
+                Value = incident.SlaBreachNotifiedAtUtc.HasValue ? incident.SlaBreachNotifiedAtUtc.Value.ToUniversalTime() : DBNull.Value
+            });
+            cmd.Parameters.Add(new NpgsqlParameter("assignment_history_json", NpgsqlDbType.Jsonb)
+            {
+                Value = AotJson.Serialize(incident.AssignmentHistory ?? Array.Empty<IncidentAssignmentAuditDto>(), JsonOptions)
+            });
+            cmd.Parameters.Add(new NpgsqlParameter("transition_history_json", NpgsqlDbType.Jsonb)
+            {
+                Value = AotJson.Serialize(incident.TransitionHistory ?? Array.Empty<IncidentTransitionAuditDto>(), JsonOptions)
+            });
+            return cmd.ExecuteNonQuery();
+        });
+    }
+
+    public IncidentSlaBreachClaim? ClaimIncidentSlaBreach(string incidentId, DateTimeOffset nowUtc, TimeSpan lease)
+    {
+        string trimmed = incidentId.Trim();
+        return ExecuteFailClosed("ClaimIncidentSlaBreach", conn =>
+        {
+            using var cmd = CreateCommand(SqlClaimIncidentSlaBreach, conn);
+            cmd.Parameters.Add(new NpgsqlParameter("incident_id", NpgsqlDbType.Uuid) { Value = ToDeterministicUuid(trimmed) });
+            cmd.Parameters.Add(new NpgsqlParameter("now_utc", NpgsqlDbType.TimestampTz) { Value = nowUtc.ToUniversalTime() });
+            cmd.Parameters.Add(new NpgsqlParameter("stale_before_utc", NpgsqlDbType.TimestampTz) { Value = nowUtc.ToUniversalTime() - lease });
+            using var reader = cmd.ExecuteReader();
+            return reader.Read()
+                ? new IncidentSlaBreachClaim(reader.GetBoolean(0), reader.GetBoolean(1), reader.GetFieldValue<DateTimeOffset>(2))
+                : null;
+        });
+    }
+
+    public IncidentSlaBreachProgress? ReadIncidentSlaBreachProgress(string incidentId)
+    {
+        string trimmed = incidentId.Trim();
+        return ExecuteFailClosed("ReadIncidentSlaBreachProgress", conn =>
+        {
+            using var cmd = CreateCommand(SqlReadIncidentSlaBreachProgress, conn);
+            cmd.Parameters.Add(new NpgsqlParameter("incident_id", NpgsqlDbType.Uuid) { Value = ToDeterministicUuid(trimmed) });
+            using var reader = cmd.ExecuteReader();
+            if (!reader.Read())
+            {
+                return null;
+            }
+
+            // An escalation flag set without a stored time still counts as escalated.
+            DateTimeOffset? escalatedAt = reader.IsDBNull(0) ? null : reader.GetFieldValue<DateTimeOffset>(0);
+            if (escalatedAt == null && !reader.IsDBNull(2) && reader.GetBoolean(2))
+            {
+                escalatedAt = DateTimeOffset.UnixEpoch;
+            }
+
+            return new IncidentSlaBreachProgress(
+                escalatedAt,
+                reader.IsDBNull(1) ? null : reader.GetFieldValue<DateTimeOffset>(1));
+        });
+    }
+
+    public void ReleaseIncidentSlaBreachClaim(string incidentId, DateTimeOffset? claimedAtUtc)
+    {
+        if (claimedAtUtc == null)
+        {
+            return; // not a claim this store issued
+        }
+
+        string trimmed = incidentId.Trim();
+        ExecuteFailClosed("ReleaseIncidentSlaBreachClaim", conn =>
+        {
+            using var cmd = CreateCommand(SqlReleaseIncidentSlaBreachClaim, conn);
+            cmd.Parameters.Add(new NpgsqlParameter("incident_id", NpgsqlDbType.Uuid) { Value = ToDeterministicUuid(trimmed) });
+            cmd.Parameters.Add(new NpgsqlParameter("claimed_at_utc", NpgsqlDbType.TimestampTz) { Value = claimedAtUtc.Value.ToUniversalTime() });
+            return cmd.ExecuteNonQuery();
+        });
+    }
+
+    public bool MarkIncidentSlaBreachProgress(
+        string incidentId,
+        DateTimeOffset? escalatedAtUtc,
+        DateTimeOffset? notifiedAtUtc,
+        DateTimeOffset updatedAtUtc)
+    {
+        string trimmed = incidentId.Trim();
+        return ExecuteFailClosed("MarkIncidentSlaBreachProgress", conn =>
+        {
+            using var cmd = CreateCommand(SqlMarkIncidentSlaBreachProgress, conn);
+            cmd.Parameters.Add(new NpgsqlParameter("incident_id", NpgsqlDbType.Uuid) { Value = ToDeterministicUuid(trimmed) });
+            cmd.Parameters.Add(new NpgsqlParameter("escalated_at_utc", NpgsqlDbType.TimestampTz)
+            {
+                Value = escalatedAtUtc.HasValue ? escalatedAtUtc.Value.ToUniversalTime() : DBNull.Value
+            });
+            cmd.Parameters.Add(new NpgsqlParameter("notified_at_utc", NpgsqlDbType.TimestampTz)
+            {
+                Value = notifiedAtUtc.HasValue ? notifiedAtUtc.Value.ToUniversalTime() : DBNull.Value
+            });
+            cmd.Parameters.Add(new NpgsqlParameter("updated_at_utc", NpgsqlDbType.TimestampTz) { Value = updatedAtUtc.ToUniversalTime() });
+            return cmd.ExecuteNonQuery() > 0;
         });
     }
 
@@ -1390,6 +1719,341 @@ public sealed class PostgresControlPlaneStore : IControlPlaneStore, IDisposable,
             return Array.Empty<IncidentNoteDto>();
         }
     }
+
+    private static IReadOnlyList<IncidentAssignmentAuditDto> DeserializeAssignmentHistory(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return Array.Empty<IncidentAssignmentAuditDto>();
+        }
+
+        try
+        {
+            return AotJson.Deserialize<List<IncidentAssignmentAuditDto>>(json, JsonOptions) ?? new List<IncidentAssignmentAuditDto>();
+        }
+        catch (JsonException)
+        {
+            return Array.Empty<IncidentAssignmentAuditDto>();
+        }
+    }
+
+    private static IReadOnlyList<IncidentTransitionAuditDto> DeserializeTransitionHistory(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return Array.Empty<IncidentTransitionAuditDto>();
+        }
+
+        try
+        {
+            return AotJson.Deserialize<List<IncidentTransitionAuditDto>>(json, JsonOptions) ?? new List<IncidentTransitionAuditDto>();
+        }
+        catch (JsonException)
+        {
+            return Array.Empty<IncidentTransitionAuditDto>();
+        }
+    }
+
+    private NpgsqlConnection OpenStoreConnection()
+    {
+        if (_autoEnsureSchema && !_schemaEnsured)
+        {
+            EnsureSchemaSync();
+        }
+        return _dataSource.OpenConnection();
+    }
+
+    public IReadOnlyList<ControlPlaneReportTemplateRecord> LoadReportTemplates()
+    {
+        return ExecuteFailClosed("LoadReportTemplates", conn =>
+        {
+            var list = new List<ControlPlaneReportTemplateRecord>();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = """
+                SELECT template_id, name, description, audience, font_preset, window_days, document_json::text, is_built_in, created_by, created_at_utc, updated_at_utc
+                FROM report_templates
+                ORDER BY is_built_in DESC, updated_at_utc DESC;
+                """;
+            cmd.CommandTimeout = DefaultCommandTimeoutSeconds;
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                list.Add(ReadReportTemplate(reader));
+            }
+            return list;
+        });
+    }
+
+    internal static ControlPlaneReportTemplateRecord ReadReportTemplate(System.Data.IDataRecord reader) => new()
+    {
+        TemplateId = reader.GetString(0),
+        Name = reader.GetString(1),
+        Description = reader.GetString(2),
+        Audience = reader.GetString(3),
+        FontPreset = reader.GetString(4),
+        WindowDays = reader.GetInt32(5),
+        DocumentJson = reader.GetString(6),
+        IsBuiltIn = reader.GetBoolean(7),
+        CreatedBy = reader.GetString(8),
+        CreatedAtUtc = new DateTimeOffset(reader.GetDateTime(9), TimeSpan.Zero),
+        UpdatedAtUtc = new DateTimeOffset(reader.GetDateTime(10), TimeSpan.Zero)
+    };
+
+    public void UpsertReportTemplate(ControlPlaneReportTemplateRecord template)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+        ExecuteFailClosed("UpsertReportTemplate", conn =>
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = """
+                INSERT INTO report_templates (
+                    template_id, name, description, audience, font_preset, window_days, document_json, is_built_in, created_by, created_at_utc, updated_at_utc
+                )
+                VALUES (
+                    @template_id, @name, @description, @audience, @font_preset, @window_days, @document_json, @is_built_in, @created_by, @created_at_utc, @updated_at_utc
+                )
+                ON CONFLICT (template_id) DO UPDATE SET
+                    name = EXCLUDED.name,
+                    description = EXCLUDED.description,
+                    audience = EXCLUDED.audience,
+                    font_preset = EXCLUDED.font_preset,
+                    window_days = EXCLUDED.window_days,
+                    document_json = EXCLUDED.document_json,
+                    updated_at_utc = EXCLUDED.updated_at_utc;
+                """;
+            cmd.CommandTimeout = DefaultCommandTimeoutSeconds;
+            cmd.Parameters.AddWithValue("template_id", template.TemplateId);
+            cmd.Parameters.AddWithValue("name", template.Name);
+            cmd.Parameters.AddWithValue("description", template.Description);
+            cmd.Parameters.AddWithValue("audience", template.Audience);
+            cmd.Parameters.AddWithValue("font_preset", template.FontPreset);
+            cmd.Parameters.AddWithValue("window_days", template.WindowDays);
+            cmd.Parameters.Add(new NpgsqlParameter("document_json", NpgsqlDbType.Jsonb) { Value = template.DocumentJson });
+            cmd.Parameters.AddWithValue("is_built_in", template.IsBuiltIn);
+            cmd.Parameters.AddWithValue("created_by", template.CreatedBy);
+            cmd.Parameters.AddWithValue("created_at_utc", template.CreatedAtUtc);
+            cmd.Parameters.AddWithValue("updated_at_utc", template.UpdatedAtUtc);
+            return cmd.ExecuteNonQuery();
+        });
+    }
+
+    public bool DeleteReportTemplate(string templateId)
+    {
+        return ExecuteFailClosed("DeleteReportTemplate", conn =>
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "DELETE FROM report_templates WHERE template_id = @template_id AND is_built_in = FALSE;";
+            cmd.CommandTimeout = DefaultCommandTimeoutSeconds;
+            cmd.Parameters.AddWithValue("template_id", templateId);
+            return cmd.ExecuteNonQuery() > 0;
+        });
+    }
+
+    public IReadOnlyList<ControlPlaneReportScheduleRecord> LoadReportSchedules()
+    {
+        return ExecuteFailClosed("LoadReportSchedules", conn =>
+        {
+            var list = new List<ControlPlaneReportScheduleRecord>();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = """
+                SELECT schedule_id, template_id, name, frequency, day_of_week, day_of_month, hour_utc, minute_utc,
+                       enabled, delivery_channel, email_recipients::text, s3_prefix, last_run_at_utc, next_run_at_utc,
+                       last_status, created_by, created_at_utc, updated_at_utc
+                FROM report_schedules
+                ORDER BY updated_at_utc DESC;
+                """;
+            cmd.CommandTimeout = DefaultCommandTimeoutSeconds;
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                list.Add(ReadReportSchedule(reader));
+            }
+            return list;
+        });
+    }
+
+    internal static ControlPlaneReportScheduleRecord ReadReportSchedule(System.Data.IDataRecord reader)
+    {
+        string scheduleId = reader.GetString(0);
+        string recipientsJson = reader.GetString(10);
+        List<string> recipients;
+        try
+        {
+            recipients = AotJson.Deserialize<List<string>>(recipientsJson, JsonOptions)
+                ?? throw new ControlPlanePersistenceException(
+                    $"Report schedule '{scheduleId}' has a null email_recipients payload.");
+        }
+        catch (JsonException ex)
+        {
+            throw new ControlPlanePersistenceException(
+                $"Report schedule '{scheduleId}' has an unreadable email_recipients JSON payload.",
+                ex);
+        }
+
+        return new ControlPlaneReportScheduleRecord
+        {
+            ScheduleId = scheduleId,
+            TemplateId = reader.GetString(1),
+            Name = reader.GetString(2),
+            Frequency = reader.GetString(3),
+            DayOfWeek = reader.IsDBNull(4) ? null : reader.GetInt32(4),
+            DayOfMonth = reader.IsDBNull(5) ? null : reader.GetInt32(5),
+            HourUtc = reader.GetInt32(6),
+            MinuteUtc = reader.GetInt32(7),
+            Enabled = reader.GetBoolean(8),
+            DeliveryChannel = reader.GetString(9),
+            EmailRecipients = recipients,
+            S3Prefix = reader.IsDBNull(11) ? null : reader.GetString(11),
+            LastRunAtUtc = reader.IsDBNull(12) ? null : new DateTimeOffset(reader.GetDateTime(12), TimeSpan.Zero),
+            NextRunAtUtc = reader.IsDBNull(13) ? null : new DateTimeOffset(reader.GetDateTime(13), TimeSpan.Zero),
+            LastStatus = reader.IsDBNull(14) ? null : reader.GetString(14),
+            CreatedBy = reader.GetString(15),
+            CreatedAtUtc = new DateTimeOffset(reader.GetDateTime(16), TimeSpan.Zero),
+            UpdatedAtUtc = new DateTimeOffset(reader.GetDateTime(17), TimeSpan.Zero)
+        };
+    }
+
+    public void UpsertReportSchedule(ControlPlaneReportScheduleRecord schedule)
+    {
+        ArgumentNullException.ThrowIfNull(schedule);
+        ExecuteFailClosed("UpsertReportSchedule", conn =>
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = """
+                INSERT INTO report_schedules (
+                    schedule_id, template_id, name, frequency, day_of_week, day_of_month, hour_utc, minute_utc,
+                    enabled, delivery_channel, email_recipients, s3_prefix, last_run_at_utc, next_run_at_utc,
+                    last_status, created_by, created_at_utc, updated_at_utc
+                )
+                VALUES (
+                    @schedule_id, @template_id, @name, @frequency, @day_of_week, @day_of_month, @hour_utc, @minute_utc,
+                    @enabled, @delivery_channel, @email_recipients, @s3_prefix, @last_run_at_utc, @next_run_at_utc,
+                    @last_status, @created_by, @created_at_utc, @updated_at_utc
+                )
+                ON CONFLICT (schedule_id) DO UPDATE SET
+                    template_id = EXCLUDED.template_id,
+                    name = EXCLUDED.name,
+                    frequency = EXCLUDED.frequency,
+                    day_of_week = EXCLUDED.day_of_week,
+                    day_of_month = EXCLUDED.day_of_month,
+                    hour_utc = EXCLUDED.hour_utc,
+                    minute_utc = EXCLUDED.minute_utc,
+                    enabled = EXCLUDED.enabled,
+                    delivery_channel = EXCLUDED.delivery_channel,
+                    email_recipients = EXCLUDED.email_recipients,
+                    s3_prefix = EXCLUDED.s3_prefix,
+                    last_run_at_utc = EXCLUDED.last_run_at_utc,
+                    next_run_at_utc = EXCLUDED.next_run_at_utc,
+                    last_status = EXCLUDED.last_status,
+                    updated_at_utc = EXCLUDED.updated_at_utc;
+                """;
+            cmd.CommandTimeout = DefaultCommandTimeoutSeconds;
+            cmd.Parameters.AddWithValue("schedule_id", schedule.ScheduleId);
+            cmd.Parameters.AddWithValue("template_id", schedule.TemplateId);
+            cmd.Parameters.AddWithValue("name", schedule.Name);
+            cmd.Parameters.AddWithValue("frequency", schedule.Frequency);
+            cmd.Parameters.AddWithValue("day_of_week", (object?)schedule.DayOfWeek ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("day_of_month", (object?)schedule.DayOfMonth ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("hour_utc", schedule.HourUtc);
+            cmd.Parameters.AddWithValue("minute_utc", schedule.MinuteUtc);
+            cmd.Parameters.AddWithValue("enabled", schedule.Enabled);
+            cmd.Parameters.AddWithValue("delivery_channel", schedule.DeliveryChannel);
+            cmd.Parameters.Add(new NpgsqlParameter("email_recipients", NpgsqlDbType.Jsonb)
+            {
+                Value = AotJson.Serialize(schedule.EmailRecipients ?? new List<string>(), JsonOptions)
+            });
+            cmd.Parameters.AddWithValue("s3_prefix", (object?)schedule.S3Prefix ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("last_run_at_utc", (object?)schedule.LastRunAtUtc ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("next_run_at_utc", (object?)schedule.NextRunAtUtc ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("last_status", (object?)schedule.LastStatus ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("created_by", schedule.CreatedBy);
+            cmd.Parameters.AddWithValue("created_at_utc", schedule.CreatedAtUtc);
+            cmd.Parameters.AddWithValue("updated_at_utc", schedule.UpdatedAtUtc);
+            return cmd.ExecuteNonQuery();
+        });
+    }
+
+    public bool DeleteReportSchedule(string scheduleId)
+    {
+        return ExecuteFailClosed("DeleteReportSchedule", conn =>
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "DELETE FROM report_schedules WHERE schedule_id = @schedule_id;";
+            cmd.CommandTimeout = DefaultCommandTimeoutSeconds;
+            cmd.Parameters.AddWithValue("schedule_id", scheduleId);
+            return cmd.ExecuteNonQuery() > 0;
+        });
+    }
+
+    public void UpsertReportDeliveryRun(ControlPlaneReportDeliveryRunRecord run)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        ExecuteFailClosed("UpsertReportDeliveryRun", conn =>
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = """
+                INSERT INTO report_delivery_runs (
+                    run_id, schedule_id, template_id, delivery_channel, status, summary, artifact_location, triggered_by, executed_at_utc
+                )
+                VALUES (
+                    @run_id, @schedule_id, @template_id, @delivery_channel, @status, @summary, @artifact_location, @triggered_by, @executed_at_utc
+                )
+                ON CONFLICT (run_id) DO UPDATE SET
+                    status = EXCLUDED.status,
+                    summary = EXCLUDED.summary,
+                    artifact_location = EXCLUDED.artifact_location,
+                    executed_at_utc = EXCLUDED.executed_at_utc;
+                """;
+            cmd.CommandTimeout = DefaultCommandTimeoutSeconds;
+            cmd.Parameters.AddWithValue("run_id", run.RunId);
+            cmd.Parameters.AddWithValue("schedule_id", run.ScheduleId);
+            cmd.Parameters.AddWithValue("template_id", run.TemplateId);
+            cmd.Parameters.AddWithValue("delivery_channel", run.DeliveryChannel);
+            cmd.Parameters.AddWithValue("status", run.Status);
+            cmd.Parameters.AddWithValue("summary", run.Summary);
+            cmd.Parameters.AddWithValue("artifact_location", (object?)run.ArtifactLocation ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("triggered_by", run.TriggeredBy);
+            cmd.Parameters.AddWithValue("executed_at_utc", run.ExecutedAtUtc);
+            return cmd.ExecuteNonQuery();
+        });
+    }
+
+    public IReadOnlyList<ControlPlaneReportDeliveryRunRecord> LoadRecentReportDeliveryRuns(int limit = 50)
+    {
+        int bounded = Math.Clamp(limit, 1, 200);
+        return ExecuteFailClosed("LoadRecentReportDeliveryRuns", conn =>
+        {
+            var list = new List<ControlPlaneReportDeliveryRunRecord>();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = """
+                SELECT run_id, schedule_id, template_id, delivery_channel, status, summary, artifact_location, triggered_by, executed_at_utc
+                FROM report_delivery_runs
+                ORDER BY executed_at_utc DESC
+                LIMIT @limit;
+                """;
+            cmd.CommandTimeout = DefaultCommandTimeoutSeconds;
+            cmd.Parameters.AddWithValue("limit", bounded);
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                list.Add(ReadReportDeliveryRun(reader));
+            }
+            return list;
+        });
+    }
+
+    internal static ControlPlaneReportDeliveryRunRecord ReadReportDeliveryRun(System.Data.IDataRecord reader) => new()
+    {
+        RunId = reader.GetString(0),
+        ScheduleId = reader.GetString(1),
+        TemplateId = reader.GetString(2),
+        DeliveryChannel = reader.GetString(3),
+        Status = reader.GetString(4),
+        Summary = reader.GetString(5),
+        ArtifactLocation = reader.IsDBNull(6) ? null : reader.GetString(6),
+        TriggeredBy = reader.GetString(7),
+        ExecutedAtUtc = new DateTimeOffset(reader.GetDateTime(8), TimeSpan.Zero)
+    };
 
     public void Dispose()
     {

@@ -4,6 +4,7 @@
 
 using System.Buffers;
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.IO.Pipelines;
 using System.Net;
 using System.Net.Security;
@@ -49,7 +50,10 @@ public sealed class SyslogListenerService : BackgroundService
     private readonly ILogger<SyslogListenerService> _logger;
     private readonly Channel<SyslogMessage> _queue;
     private readonly QueueByteBudget _byteBudget;
-    private readonly SemaphoreSlim _connectionSlots;
+    private readonly SemaphoreSlim _tcpConnectionSlots;
+    private readonly SemaphoreSlim _tlsConnectionSlots;
+    private readonly object _peerLock = new();
+    private readonly Dictionary<IPAddress, int> _peerConnections = new();
     private readonly ConcurrentDictionary<Guid, Task> _connections = new();
     private readonly CancellationTokenSource _drainCts = new();
 
@@ -83,73 +87,25 @@ public sealed class SyslogListenerService : BackgroundService
             FullMode = BoundedChannelFullMode.Wait
         });
         _byteBudget = new QueueByteBudget(Math.Max(1, _options.MaxQueueBytes));
-        _connectionSlots = new SemaphoreSlim(Math.Max(1, _options.MaxTcpConnections));
-        _tenantSources = ParseTenantSources(_options.TenantSources);
+        int maxPerTransport = Math.Max(1, _options.MaxTcpConnections);
+        _tcpConnectionSlots = new SemaphoreSlim(maxPerTransport);
+        _tlsConnectionSlots = new SemaphoreSlim(maxPerTransport);
+        _tenantSources = UdpListenerSupport.ParseCidrs(
+            _options.TenantSources,
+            static s => s.Cidr,
+            static s => s.TenantId,
+            "Siem:Syslog:TenantSources");
     }
 
-    private readonly IReadOnlyList<(IPNetwork Range, string TenantId)> _tenantSources;
-
-    /// <summary>Bad ranges or tenant ids stop startup instead of silently sending a tenant's logs to the default tenant.</summary>
-    private static List<(IPNetwork Range, string TenantId)> ParseTenantSources(IEnumerable<SyslogTenantSource>? sources)
-    {
-        var parsed = new List<(IPNetwork Range, string TenantId)>();
-        foreach (var source in sources ?? Enumerable.Empty<SyslogTenantSource>())
-        {
-            if (!IPNetwork.TryParse(source.Cidr?.Trim(), out var range))
-            {
-                throw new InvalidOperationException($"Siem:Syslog:TenantSources: '{source.Cidr}' is not a CIDR range.");
-            }
-
-            string tenant = TenantIds.Normalize(source.TenantId);
-            if (!TenantIds.IsValid(tenant))
-            {
-                throw new InvalidOperationException($"Siem:Syslog:TenantSources: '{source.TenantId}' is not a valid tenant id.");
-            }
-
-            // Peers arrive as plain IPv4 (mapped ones are unmapped in TenantFor), so ::ffff:a.b.c.d/n becomes a.b.c.d/(n-96).
-            if (range.BaseAddress.IsIPv4MappedToIPv6 && range.PrefixLength >= 96)
-            {
-                range = new IPNetwork(range.BaseAddress.MapToIPv4(), range.PrefixLength - 96);
-            }
-
-            parsed.Add((range, tenant));
-        }
-
-        return parsed.OrderByDescending(s => s.Range.PrefixLength).ToList();   // most specific first
-    }
+    private readonly IReadOnlyList<CidrRule> _tenantSources;
 
     /// <summary>Indexes 0..count-1 split into runs of consecutive items with the same tenant, in order.</summary>
     public static List<(string Tenant, List<int> Indexes)> TenantRuns(int count, Func<int, string> tenantOf)
-    {
-        var runs = new List<(string Tenant, List<int> Indexes)>();
-        for (int i = 0; i < count; i++)
-        {
-            string tenant = tenantOf(i);
-            if (runs.Count == 0 || runs[^1].Tenant != tenant)
-            {
-                runs.Add((tenant, new List<int>()));
-            }
-
-            runs[^1].Indexes.Add(i);
-        }
-
-        return runs;
-    }
+        => UdpListenerSupport.TenantRuns(count, tenantOf);
 
     /// <summary>The tenant a sender belongs to (most specific matching range), or the default tenant.</summary>
     public string TenantFor(IPAddress peer)
-    {
-        IPAddress address = peer.IsIPv4MappedToIPv6 ? peer.MapToIPv4() : peer;
-        foreach (var (range, tenant) in _tenantSources)
-        {
-            if (range.Contains(address))
-            {
-                return tenant;
-            }
-        }
-
-        return TenantIds.Default;
-    }
+        => UdpListenerSupport.ResolveTenantId(_tenantSources, peer);
 
     /// <summary>Bound UDP endpoint, once started (useful when the configured port is 0).</summary>
     public IPEndPoint? UdpEndpoint { get; private set; }
@@ -162,6 +118,12 @@ public sealed class SyslogListenerService : BackgroundService
 
     /// <summary>UDP messages discarded because the queue was full or the datagram was oversized.</summary>
     public long DroppedMessages => Interlocked.Read(ref _droppedMessages);
+
+    /// <summary>Current number of syslog messages buffered awaiting ingestion.</summary>
+    public int QueueDepth => _queue.Reader.Count;
+
+    /// <summary>Configured maximum capacity of the syslog receive queue.</summary>
+    public int QueueCapacity => Math.Max(1, _options.QueueCapacity);
 
     /// <summary>Messages handed to the ingestion pipeline and processed cleanly (including post-seal resumes).</summary>
     public long IngestedMessages => Interlocked.Read(ref _ingestedMessages);
@@ -305,7 +267,8 @@ public sealed class SyslogListenerService : BackgroundService
                 intermediate.Dispose();
             }
         }
-        _connectionSlots.Dispose();
+        _tcpConnectionSlots.Dispose();
+        _tlsConnectionSlots.Dispose();
         base.Dispose();
     }
 
@@ -399,7 +362,7 @@ public sealed class SyslogListenerService : BackgroundService
                             continue;
                         }
 
-                        var peer = ResolvePeerAddress(remoteAddress, cachedIpBytes, ref cachedIpLen, ref cachedScopeId, ref cachedPeer);
+                        var peer = UdpListenerSupport.ResolvePeerAddress(remoteAddress, cachedIpBytes, ref cachedIpLen, ref cachedScopeId, ref cachedPeer, out _);
                         if (!TryEnqueueUdp(raw, peer))
                         {
                             RecordDrop("queue full");
@@ -432,46 +395,6 @@ public sealed class SyslogListenerService : BackgroundService
         return done.Task;
     }
 
-    private static IPAddress ResolvePeerAddress(
-        SocketAddress remoteAddress,
-        byte[] cachedIpBytes,
-        ref int cachedIpLen,
-        ref long cachedScopeId,
-        ref IPAddress cachedPeer)
-    {
-        ReadOnlySpan<byte> addrSpan = ReadOnlySpan<byte>.Empty;
-        long scopeId = 0;
-        var span = remoteAddress.Buffer.Span;
-        if (remoteAddress.Family == AddressFamily.InterNetwork && remoteAddress.Size >= 8)
-        {
-            addrSpan = span.Slice(4, 4);
-        }
-        else if (remoteAddress.Family == AddressFamily.InterNetworkV6 && remoteAddress.Size >= 24)
-        {
-            addrSpan = span.Slice(8, 16);
-            if (remoteAddress.Size >= 28)
-            {
-                scopeId = BitConverter.ToUInt32(span.Slice(24, 4));
-            }
-        }
-
-        if (addrSpan.IsEmpty)
-        {
-            return IPAddress.None;
-        }
-
-        if (addrSpan.Length == cachedIpLen && scopeId == cachedScopeId && addrSpan.SequenceEqual(cachedIpBytes.AsSpan(0, cachedIpLen)))
-        {
-            return cachedPeer;
-        }
-
-        addrSpan.CopyTo(cachedIpBytes);
-        cachedIpLen = addrSpan.Length;
-        cachedScopeId = scopeId;
-        cachedPeer = addrSpan.Length == 16 ? new IPAddress(addrSpan, scopeId) : new IPAddress(addrSpan);
-        return cachedPeer;
-    }
-
     private async Task AcceptTcpAsync(TcpListener? listener, SslStreamCertificateContext? tlsContext, CancellationToken stoppingToken)
     {
         if (listener == null)
@@ -498,10 +421,11 @@ public sealed class SyslogListenerService : BackgroundService
                 continue;
             }
 
+            var transportSlots = tlsContext != null ? _tlsConnectionSlots : _tcpConnectionSlots;
             bool acquired;
             try
             {
-                acquired = await _connectionSlots.WaitAsync(0, stoppingToken).ConfigureAwait(false);
+                acquired = await transportSlots.WaitAsync(0, stoppingToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -511,8 +435,19 @@ public sealed class SyslogListenerService : BackgroundService
 
             if (!acquired)
             {
-                _logger.LogWarning("Syslog TCP connection from {Peer} rejected: {Max} concurrent connections reached.",
-                    socket.RemoteEndPoint, _options.MaxTcpConnections);
+                _logger.LogWarning("Syslog {Transport} connection from {Peer} rejected: {Max} concurrent connections reached.",
+                    tlsContext != null ? "TLS" : "TCP", socket.RemoteEndPoint, _options.MaxTcpConnections);
+                socket.Dispose();
+                continue;
+            }
+
+            var peer = (socket.RemoteEndPoint as IPEndPoint)?.Address ?? IPAddress.None;
+            int maxPerPeer = Math.Max(1, _options.MaxTcpConnectionsPerPeer);
+            if (!TryAcquirePeerSlot(peer, maxPerPeer))
+            {
+                _logger.LogWarning("Syslog {Transport} connection from {Peer} rejected: per-peer limit ({MaxPerPeer}) reached.",
+                    tlsContext != null ? "TLS" : "TCP", peer, maxPerPeer);
+                ReleaseSemaphoreSafely(transportSlots);
                 socket.Dispose();
                 continue;
             }
@@ -522,22 +457,61 @@ public sealed class SyslogListenerService : BackgroundService
             var id = Guid.NewGuid();
             var handler = HandleConnectionAsync(socket, tlsContext, stoppingToken);
             _connections[id] = handler;
-            _ = handler.ContinueWith(_ => ReleaseConnection(id), CancellationToken.None,
+            _ = handler.ContinueWith(_ => ReleaseConnection(id, transportSlots, peer), CancellationToken.None,
                 TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         }
     }
 
-    private void ReleaseConnection(Guid id)
+    private bool TryAcquirePeerSlot(IPAddress peer, int maxPerPeer)
     {
-        _connections.TryRemove(id, out _);
+        lock (_peerLock)
+        {
+            _peerConnections.TryGetValue(peer, out int current);
+            if (current >= maxPerPeer)
+            {
+                return false;
+            }
+
+            _peerConnections[peer] = current + 1;
+            return true;
+        }
+    }
+
+    private void ReleasePeerSlot(IPAddress peer)
+    {
+        lock (_peerLock)
+        {
+            if (_peerConnections.TryGetValue(peer, out int current))
+            {
+                if (current <= 1)
+                {
+                    _peerConnections.Remove(peer);
+                }
+                else
+                {
+                    _peerConnections[peer] = current - 1;
+                }
+            }
+        }
+    }
+
+    private static void ReleaseSemaphoreSafely(SemaphoreSlim semaphore)
+    {
         try
         {
-            _connectionSlots.Release();
+            semaphore.Release();
         }
         catch (ObjectDisposedException)
         {
             // Service already disposed during shutdown.
         }
+    }
+
+    private void ReleaseConnection(Guid id, SemaphoreSlim transportSlots, IPAddress peer)
+    {
+        _connections.TryRemove(id, out _);
+        ReleasePeerSlot(peer);
+        ReleaseSemaphoreSafely(transportSlots);
     }
 
     /// <summary>Open TCP connections (for diagnostics and tests).</summary>
@@ -547,6 +521,7 @@ public sealed class SyslogListenerService : BackgroundService
     {
         var peer = (socket.RemoteEndPoint as IPEndPoint)?.Address ?? IPAddress.None;
         var idleTimeout = TimeSpan.FromSeconds(Math.Max(1, _options.TcpIdleTimeoutSeconds));
+        var partialFrameTimeout = TimeSpan.FromSeconds(Math.Max(1, _options.PartialFrameTimeoutSeconds));
 
         await using var network = new NetworkStream(socket, ownsSocket: true);
         Stream stream = network;
@@ -584,12 +559,29 @@ public sealed class SyslogListenerService : BackgroundService
 
         await using var tlsScope = tls;
         var reader = PipeReader.Create(stream);
+        long? incompleteFrameStart = null;
         try
         {
             while (true)
             {
+                TimeSpan readTimeout = idleTimeout;
+                if (incompleteFrameStart is { } startTs)
+                {
+                    TimeSpan remaining = partialFrameTimeout - Stopwatch.GetElapsedTime(startTs);
+                    if (remaining <= TimeSpan.Zero)
+                    {
+                        _logger.LogWarning("Syslog TCP connection from {Peer} closed: incomplete frame exceeded {Timeout} deadline.", peer, partialFrameTimeout);
+                        return;
+                    }
+
+                    if (remaining < readTimeout)
+                    {
+                        readTimeout = remaining;
+                    }
+                }
+
                 using var idle = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
-                idle.CancelAfter(idleTimeout);
+                idle.CancelAfter(readTimeout);
 
                 ReadResult result;
                 try
@@ -598,11 +590,19 @@ public sealed class SyslogListenerService : BackgroundService
                 }
                 catch (OperationCanceledException) when (!stoppingToken.IsCancellationRequested)
                 {
-                    _logger.LogDebug("Syslog TCP connection from {Peer} closed after {Timeout} idle.", peer, idleTimeout);
+                    if (incompleteFrameStart is not null)
+                    {
+                        _logger.LogWarning("Syslog TCP connection from {Peer} closed: incomplete frame exceeded {Timeout} deadline.", peer, partialFrameTimeout);
+                    }
+                    else
+                    {
+                        _logger.LogDebug("Syslog TCP connection from {Peer} closed after {Timeout} idle.", peer, idleTimeout);
+                    }
                     return;
                 }
 
                 var buffer = result.Buffer;
+                bool completedAnyFrame = false;
                 while (true)
                 {
                     var status = SyslogFrameReader.TryReadFrame(ref buffer, LogDecoderPipeline.MaxRawLogLength, out string? message);
@@ -617,10 +617,34 @@ public sealed class SyslogListenerService : BackgroundService
                         return;
                     }
 
+                    completedAnyFrame = true;
                     if (!string.IsNullOrEmpty(message))
                     {
                         // Backpressure: a slow pipeline slows the sender instead of dropping its messages.
                         await EnqueueTcpAsync(message, peer, _drainCts.Token).ConfigureAwait(false);
+                    }
+                }
+
+                if (buffer.IsEmpty)
+                {
+                    incompleteFrameStart = null;
+                }
+                else
+                {
+                    if (completedAnyFrame)
+                    {
+                        // Frame A finished and frame B started in this same read: anchor the deadline to B's start.
+                        incompleteFrameStart = Stopwatch.GetTimestamp();
+                    }
+                    else
+                    {
+                        incompleteFrameStart ??= Stopwatch.GetTimestamp();
+                    }
+
+                    if (Stopwatch.GetElapsedTime(incompleteFrameStart.Value) >= partialFrameTimeout)
+                    {
+                        _logger.LogWarning("Syslog TCP connection from {Peer} closed: incomplete frame exceeded {Timeout} deadline.", peer, partialFrameTimeout);
+                        return;
                     }
                 }
 
@@ -953,7 +977,7 @@ public sealed class SyslogListenerService : BackgroundService
     private bool TryEnqueueUdp(string raw, IPAddress peer)
     {
         long bytes = EstimateBytes(raw);
-        if (!_byteBudget.TryAcquire(bytes))
+        if (!_byteBudget.TryAcquire(bytes, allowOversizedWhenEmpty: true))
         {
             return false;
         }
@@ -992,68 +1016,4 @@ public sealed class SyslogListenerService : BackgroundService
     }
 
     private readonly record struct SyslogMessage(string Raw, IPAddress Peer, long EstimatedBytes);
-
-    /// <summary>
-    /// Byte budget bounding queued syslog payloads so large count capacities stay within a fixed memory ceiling
-    /// even under 32 KiB adversarial messages. Always admits at least one message when empty to avoid deadlock.
-    /// </summary>
-    private sealed class QueueByteBudget
-    {
-        private readonly long _limit;
-        private readonly object _gate = new();
-        private long _used;
-        private TaskCompletionSource _spaceAvailable = NewWaiter();
-
-        public QueueByteBudget(long limit) => _limit = Math.Max(1, limit);
-
-        public bool TryAcquire(long bytes)
-        {
-            lock (_gate)
-            {
-                if (_used > 0 && _used + bytes > _limit)
-                {
-                    return false;
-                }
-
-                _used += bytes;
-                return true;
-            }
-        }
-
-        public async ValueTask AcquireAsync(long bytes, CancellationToken cancellationToken)
-        {
-            while (true)
-            {
-                Task wait;
-                lock (_gate)
-                {
-                    if (_used == 0 || _used + bytes <= _limit)
-                    {
-                        _used += bytes;
-                        return;
-                    }
-
-                    wait = _spaceAvailable.Task;
-                }
-
-                await wait.WaitAsync(cancellationToken).ConfigureAwait(false);
-            }
-        }
-
-        public void Release(long bytes)
-        {
-            TaskCompletionSource toWake;
-            lock (_gate)
-            {
-                _used = Math.Max(0, _used - bytes);
-                toWake = _spaceAvailable;
-                _spaceAvailable = NewWaiter();
-            }
-
-            toWake.TrySetResult();
-        }
-
-        private static TaskCompletionSource NewWaiter()
-            => new(TaskCreationOptions.RunContinuationsAsynchronously);
-    }
 }

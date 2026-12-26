@@ -12,6 +12,7 @@
 | **Tier 1: WORM Ledger (Source of Truth)** | Daily `tumlog_YYYYMMDD.jsonl` in `Siem:StorageDirectory` | Synchronous disk append with `HashVersion = 2` SHA-256 chain & Merkle root. Configured retention policy `WormRetentionDays >= 90`. Recent RAM read limit `RecentEntryCacheSize = 10,000` (batch trimming with 25% slack retains up to `12,500` entries in memory between trims). | `IMPLEMENTED` |
 | **Tier 2: ClickHouse Analytical Store** | `ReplacingMergeTree()` keyed on `(timestamp, log_id)` partitioned by `toYYYYMM(timestamp)` | Async file-tailing via `ColumnarLedgerReplicator`; per-destination checkpoint `clickhouse-{hash12}.checkpoint.json`; `LedgerFileReader` tracks SHA-256 first-line fingerprint to detect purges/recreation safely. | `IMPLEMENTED` *(multi-hour live disk soak: `PARTIAL`)* |
 | **Tier 3: DuckDB Embedded Adapter** | Local DuckDB file via `DuckDB.NET.Data.Full` `1.5.6.1` | Compiles and unit-tests in `Tum.Log`; opt-in adapter only (not default Server storage). | `PARTIAL` |
+| **Tier 4: WORM Cold Archive & DR Drill** | Copied sealed `tumlog_YYYYMMDD.jsonl` + atomic `archive-manifest.json` in `Siem:WormArchive:ArchiveDirectory` | Copy-only archiving (never moves/deletes live files), configurable `RequireArchiveBeforePurge` retention guard, isolated DR restore-and-verify drill (`ledger dr-drill` & `/api/worm/archive/dr-drill`) emitting signed-off JSON reports. See [WORM_ARCHIVE_DR_RUNBOOK.md](WORM_ARCHIVE_DR_RUNBOOK.md). | `IMPLEMENTED` |
 
 ---
 
@@ -52,3 +53,14 @@ dotnet run --project Tum.Siem.Server -- ledger scrub-raw-pii --storage /path/to/
 | SOC / Auditor appendix | analysts, auditors | serious events in the window with Sigma rule ids, MITRE techniques and WORM hashes, plus the chain-integrity result |
 
 Thresholds are constants in `PersonaReportService`; periods are measured over the most recent 20,000 ledger entries (a ClickHouse aggregate is the upgrade path for exact month-over-month figures at high volume). Rule matches for the appendix come from a sandbox engine, so the live engine's correlation state is untouched. The brief is deterministic text from verified data; an AI-written brief (guarded by TS-42 redaction and TS-49 grounding) is planned.
+
+## Reports Center (`IMPLEMENTED`)
+
+Report templates, schedules and delivery history under `/api/reports/center`, kept separately for each tenant.
+
+- **Schedules** run on their own: a worker checks every 30 seconds and sends each enabled schedule that is due. `daily`, `weekly` (`dayOfWeek` 0 = Sunday to 6, default Monday) and `monthly` (`dayOfMonth` 1 to 31, default 1; a shorter month uses its last day), at `hourUtc`:`minuteUtc`. After downtime, a missed schedule is sent once, not once per missed day. The due check is per server process, so run one replica.
+- **Content:** the template's document as plain text, with each KPI chip replaced by its value for the template's period. Email and archive receive the same text.
+- **Email** goes through the enabled SMTP alert channel, to at most 20 recipients. Creating, changing or running an email schedule, or changing a template that one uses, needs `alerts:manage` as well as `compliance:write` (otherwise `403`). The mail server must be allowed by `Notification:AllowedHosts` when that list is set.
+- **Archive** goes to `Siem:WormArchive:S3` when configured, otherwise to `Siem:WormArchive:ArchiveDirectory`; other tenants' files are below `tenants/{id}/`. Every run writes its own file. `s3Prefix` accepts only folder names of letters, digits, `.`, `_` and `-`, separated by `/`; a link below the archive directory is refused.
+- **Templates:** built-in templates cannot be changed or deleted (save a copy), and a template used by a schedule cannot be deleted (`400`).
+- **Storage failures:** an unreadable store is never overwritten; requests fail until it can be read. A run is recorded before its schedule moves on and before it is sent: if either cannot be saved, nothing is sent and the schedule stays due. A server that stops while sending leaves the run as `queued`; it is not sent again. An audit entry that cannot be written is logged as an error and retried from memory, so a restart before the retry loses it.

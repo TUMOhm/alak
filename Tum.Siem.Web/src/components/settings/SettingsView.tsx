@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Users,
   Bell,
@@ -24,6 +24,8 @@ import {
   ChevronRight,
   FolderLock,
   Palette,
+  Activity,
+  Factory,
 } from 'lucide-react';
 import { ThemeSwitcher } from '../../theme/ThemeSwitcher';
 import { ReadOnlyApiKeysPanel } from './ReadOnlyApiKeysPanel';
@@ -52,25 +54,38 @@ import {
 import {
   ALL_PERMISSION_CODES,
   DEFAULT_ROLE_PRESETS,
+  canAccessTab,
   hasAnyPermission,
+  hasPermission,
   PERMISSIONS,
 } from '../../utils/permissions';
+import { SigmaEnginePanel } from './SigmaEnginePanel';
+import { SigmaLogsourceHealthBanner } from '../rules/SigmaLogsourceHealthBanner';
 import { PermissionMatrixEditor } from './PermissionMatrixEditor';
 import { PermissionGroupsPanel } from './PermissionGroupsPanel';
 import { OidcSsoSettingsTab } from './OidcSsoSettingsTab';
+import { DiagnosticsTab } from './DiagnosticsTab';
 
-type SettingsTab = 'users' | 'alerts' | 'system' | 'oidc';
+type SettingsTab = 'users' | 'alerts' | 'system' | 'oidc' | 'diagnostics';
 
 interface SettingsViewProps {
   lang: Language;
   user: UserProfile | null;
   onSystemSettingsUpdated?: () => void;
   onCurrentUserUpdated?: () => void;
+  showOtSidebar?: boolean;
+  onShowOtSidebarChange?: (show: boolean) => void;
 }
 
 function parseInitialTab(): SettingsTab {
   const param = getQueryParam('section') ?? getQueryParam('tab');
-  if (param === 'alerts' || param === 'system' || param === 'users' || param === 'oidc') {
+  if (
+    param === 'alerts' ||
+    param === 'system' ||
+    param === 'users' ||
+    param === 'oidc' ||
+    param === 'diagnostics'
+  ) {
     return param;
   }
   return 'users';
@@ -107,8 +122,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   user,
   onSystemSettingsUpdated,
   onCurrentUserUpdated,
+  showOtSidebar = false,
+  onShowOtSidebarChange,
 }) => {
   const isTh = lang === 'th';
+  const [showCreateUserModal, setShowCreateUserModal] = useState(false);
+  const createTriggerRef = useRef<HTMLButtonElement>(null);
+  const createModalRef = useRef<HTMLDivElement>(null);
+  const wasCreateModalOpenRef = useRef(false);
 
   const canManageUsers = hasAnyPermission(user, [
     PERMISSIONS.USERS_READ,
@@ -133,6 +154,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   if (canManageSettings) {
     allowedTabs.push('system');
     allowedTabs.push('oidc');
+    allowedTabs.push('diagnostics');
   }
 
   const [requestedTab, setRequestedTab] = useState<SettingsTab>(() => parseInitialTab());
@@ -247,6 +269,54 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [editingUser]);
+
+  // Manage focus trap, Escape key, and focus restoration for Create User modal
+  useEffect(() => {
+    if (!showCreateUserModal) {
+      if (wasCreateModalOpenRef.current) {
+        wasCreateModalOpenRef.current = false;
+        createTriggerRef.current?.focus();
+      }
+      return;
+    }
+
+    wasCreateModalOpenRef.current = true;
+    const modalEl = createModalRef.current;
+    const focusableSelector =
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+    if (modalEl) {
+      const firstFocusable = modalEl.querySelector<HTMLElement>(focusableSelector);
+      (firstFocusable ?? modalEl).focus();
+    }
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (!creatingUser) {
+          setShowCreateUserModal(false);
+        }
+        return;
+      }
+      if (e.key === 'Tab' && modalEl) {
+        const focusables = Array.from(modalEl.querySelectorAll<HTMLElement>(focusableSelector));
+        if (focusables.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [showCreateUserModal, creatingUser]);
 
   // ============================================================================
   // Alert Channels State
@@ -390,9 +460,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       setNewUsername('');
       setNewFullName('');
       setNewPassword('');
-      setNewPermissions(getPresetForRole(newRole));
+      setNewRole('SOCAnalyst');
+      setNewDepartment('Security Operations');
+      setNewPermissions(getPresetForRole('SOCAnalyst'));
       setNewGroupIds([]);
+      setShowNewPassword(false);
       setShowCreateMatrix(false);
+      setShowCreateUserModal(false);
       setUserNotice({
         type: 'success',
         text: tr(lang).settingsUserAccountAndGranularRBACPermissions,
@@ -729,15 +803,51 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   return (
     <div className="space-y-5">
       {/* Appearance: every user, whatever their permissions */}
-      <section className="dispatch-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]">
-          <Palette className="w-4 h-4 text-[var(--accent-dispatch)]" />
-          {tr(lang).settingsAppearance}
-          <span className="text-xs font-normal text-[var(--ink-muted)]">
-            {tr(lang).settingsSavedInThisBrowser}
-          </span>
+      <section className="dispatch-surface px-4 py-3 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]">
+            <Palette className="w-4 h-4 text-[var(--accent-dispatch)]" />
+            {tr(lang).settingsAppearance}
+            <span className="text-xs font-normal text-[var(--ink-muted)]">
+              {tr(lang).settingsSavedInThisBrowser}
+            </span>
+          </div>
+          <ThemeSwitcher lang={lang} />
         </div>
-        <ThemeSwitcher lang={lang} />
+
+        {canAccessTab(user, 'ot') && onShowOtSidebarChange && (
+          <div className="pt-3 border-t border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5 min-w-0">
+              <Factory className="w-4 h-4 text-[var(--ink-muted)] mt-0.5 shrink-0" />
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-[var(--ink-primary)]">
+                  {tr(lang).settingsShowOtSidebar}
+                </div>
+                <p className="text-[11px] text-[var(--ink-muted)]">
+                  {tr(lang).settingsShowOtSidebarHint}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showOtSidebar}
+              aria-label={tr(lang).settingsShowOtSidebar}
+              onClick={() => onShowOtSidebarChange(!showOtSidebar)}
+              className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
+                showOtSidebar
+                  ? 'bg-[var(--accent-dispatch)] border-[var(--accent-dispatch)]'
+                  : 'bg-[var(--bg-well)] border-[var(--border-strong)]'
+              }`}
+            >
+              <span
+                className={`inline-block h-3.5 w-3.5 transform rounded-full bg-[var(--bg-ground)] transition-transform ${
+                  showOtSidebar ? 'translate-x-4' : 'translate-x-0.5'
+                }`}
+              />
+            </button>
+          </div>
+        )}
       </section>
 
       {/* Sub-navigation bar */}
@@ -811,6 +921,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               >
                 <KeyRound className="w-3.5 h-3.5 text-[var(--accent-dispatch)] shrink-0" />
                 <span>OAuth 2.0 / OIDC SSO</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'diagnostics'}
+                onClick={() => handleTabChange('diagnostics')}
+                className={`px-3 py-1.5 rounded-[2px] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  activeTab === 'diagnostics'
+                    ? 'bg-[var(--bg-elevated)] text-[var(--ink-primary)] font-semibold'
+                    : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                }`}
+              >
+                <Activity className="w-3.5 h-3.5 text-[var(--accent-dispatch)] shrink-0" />
+                <span>{tr(lang).settingsDiagnostics}</span>
               </button>
             </>
           )}
@@ -945,20 +1070,31 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               ) : (
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
                 {/* Users Directory */}
-                <section className="xl:col-span-8 dispatch-surface overflow-hidden min-w-0">
-                  <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2">
+                <section className="xl:col-span-12 dispatch-surface overflow-hidden min-w-0">
+                  <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
                       {tr(lang).settingsRBACUserDirectoryGrants}
                     </h2>
-                    <button
-                      type="button"
-                      onClick={() => void loadUsersAndCatalog()}
-                      disabled={usersLoading}
-                      className="px-2.5 py-1 rounded-[3px] bg-[var(--bg-elevated)] hover:bg-[var(--border-hairline)] border border-[var(--border-strong)] text-xs text-[var(--ink-primary)] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                    >
-                      <RefreshCw className={`w-3.5 h-3.5 ${usersLoading ? 'animate-spin' : ''}`} />
-                      <span>{tr(lang).settingsRefresh}</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        ref={createTriggerRef}
+                        type="button"
+                        onClick={() => setShowCreateUserModal(true)}
+                        className="px-3 py-1.5 rounded-[3px] bg-[var(--accent-dispatch)] hover:opacity-90 text-[var(--bg-ground)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>{tr(lang).settingsCreateUserAccount}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void loadUsersAndCatalog()}
+                        disabled={usersLoading}
+                        className="px-2.5 py-1.5 rounded-[3px] bg-[var(--bg-elevated)] hover:bg-[var(--border-hairline)] border border-[var(--border-strong)] text-xs text-[var(--ink-primary)] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${usersLoading ? 'animate-spin' : ''}`} />
+                        <span>{tr(lang).settingsRefresh}</span>
+                      </button>
+                    </div>
                   </div>
 
                   {/* Mobile stacked list */}
@@ -1209,14 +1345,34 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   </div>
                 </section>
 
-                {/* Create User Form (with Role Preset + Collapsible Permission Matrix) */}
-                <section className="xl:col-span-4 dispatch-surface overflow-hidden min-w-0">
-                  <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex items-center gap-2">
-                    <Plus className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
-                    <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
-                      {tr(lang).settingsCreateUserAccount}
-                    </h2>
-                  </div>
+                {/* Create User Modal (with Role Preset + Collapsible Permission Matrix) */}
+                {showCreateUserModal && (
+                  <div
+                    ref={createModalRef}
+                    tabIndex={-1}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={tr(lang).settingsCreateUserAccount}
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+                  >
+                    <section className="w-full max-w-[95vw] xl:max-w-6xl max-h-[90vh] overflow-y-auto dispatch-surface shadow-2xl min-w-0">
+                      <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2 sticky top-0 bg-[var(--bg-surface)] z-10">
+                        <div className="flex items-center gap-2">
+                          <Plus className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
+                          <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
+                            {tr(lang).settingsCreateUserAccount}
+                          </h2>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={creatingUser}
+                          onClick={() => setShowCreateUserModal(false)}
+                          className="p-1 rounded hover:bg-[var(--bg-elevated)] text-[var(--ink-secondary)] cursor-pointer disabled:opacity-40"
+                          aria-label="Close"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
 
                   <form onSubmit={(e) => void handleCreateUser(e)} className="p-4 space-y-3 text-xs">
                     <div>
@@ -1362,7 +1518,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
                       {showCreateMatrix && (
                         <div className="mt-3">
-                          {permissionGroups.length > 0 && (
+                          {/* Permission Group Memberships inside Edit Modal */}
+              {permissionGroups.length > 0 && (
                 <div className="p-3 rounded-[3px] bg-[var(--bg-rail)] border border-[var(--border-hairline)]">
                   <div className="text-[11px] font-semibold text-[var(--ink-primary)] mb-2">
                     {tr(lang).settingsPermissionGroupMembershipsAddRemove}
@@ -1424,6 +1581,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     </button>
                   </form>
                 </section>
+              </div>
+                )}
               </div>
               )}
             </>
@@ -1547,6 +1706,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </label>
               )}
 
+              {/* Permission Group Memberships inside Edit Modal */}
               {permissionGroups.length > 0 && (
                 <div className="p-3 rounded-[3px] bg-[var(--bg-rail)] border border-[var(--border-hairline)]">
                   <div className="text-[11px] font-semibold text-[var(--ink-primary)] mb-2">
@@ -1897,6 +2057,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* ==================================================================== */}
       {activeTab === 'system' && canManageSettings && (
         <div className="space-y-5">
+          {/* The engine config API is platform-Administrator only. */}
+          {user?.role === 'Administrator' && hasPermission(user, PERMISSIONS.SETTINGS_READ) && (
+            <>
+              <SigmaLogsourceHealthBanner
+                lang={lang}
+                canApplyFix={hasPermission(user, PERMISSIONS.SETTINGS_MANAGE)}
+                canOpenExplain={hasPermission(user, PERMISSIONS.RULES_WRITE)}
+              />
+              <SigmaEnginePanel lang={lang} canManage={hasPermission(user, PERMISSIONS.SETTINGS_MANAGE)} />
+            </>
+          )}
+
           {settingsError && (
             <div className="px-4 py-3 rounded-[3px] bg-[var(--state-critical-tint)] border border-[var(--state-critical-border)] text-[var(--state-critical)] text-xs font-tabular flex items-center gap-2 break-words">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -2219,6 +2391,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* ==================================================================== */}
       {activeTab === 'oidc' && canManageSettings && (
         <OidcSsoSettingsTab lang={lang} canManageSettings={canManageSettings} />
+      )}
+
+      {/* ==================================================================== */}
+      {/* TAB 5: APPLIANCE SELF-DIAGNOSTICS & DAY-0 CHECKLIST                  */}
+      {/* ==================================================================== */}
+      {activeTab === 'diagnostics' && canManageSettings && (
+        <DiagnosticsTab lang={lang} />
       )}
     </div>
   );

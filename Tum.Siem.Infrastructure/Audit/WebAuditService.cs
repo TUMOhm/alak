@@ -31,8 +31,20 @@ namespace Tum.Siem.Infrastructure.Audit;
 /// </summary>
 public sealed class WebAuditService : IWebAuditService
 {
+    /// <summary>
+    /// True for the WORM archive API itself (<c>/api/worm</c> or anything below it), on a path-segment boundary so an
+    /// unrelated route such as <c>/api/wormhole</c> is neither mirrored nor classified as compliance audit.
+    /// </summary>
+    public static bool IsWormRoute(string? path)
+    {
+        const string prefix = "/api/worm";
+        return path is not null &&
+               path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) &&
+               (path.Length == prefix.Length || path[prefix.Length] is '/' or '?');
+    }
+
     private const string AuditLogFileName = "web_audit_logs.jsonl";
-    private const int MaxInMemoryCache = 20_000;
+    private const int DefaultMaxInMemoryRecords = 20_000;
     private static readonly string GenesisHash = new('0', 64);
 
     private static readonly JsonSerializerOptions JsonLineOptions = new()
@@ -47,6 +59,10 @@ public sealed class WebAuditService : IWebAuditService
         WriteIndented = true
     };
 
+    /// <summary>Size of the in-memory query window; a test seam so eviction can be exercised with a few records.</summary>
+    internal int MaxInMemoryRecords { get; init; } = DefaultMaxInMemoryRecords;
+
+    private readonly TimeSpan _mirrorWaitLimit;
     private readonly string _auditFilePath;
     private readonly ITamperProofLogStorage? _wormStorage;
     private readonly ITumPiiSanitizer? _piiSanitizer;
@@ -68,8 +84,10 @@ public sealed class WebAuditService : IWebAuditService
         ILogger<WebAuditService> logger,
         ITamperProofLogStorage? wormStorage = null,
         ITumPiiSanitizer? piiSanitizer = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        TimeSpan? wormMirrorWaitLimit = null)
     {
+        _mirrorWaitLimit = wormMirrorWaitLimit is { } limit && limit > TimeSpan.Zero ? limit : TimeSpan.FromSeconds(5);
         var opts = options?.Value ?? new SiemServerOptions();
         string storageDir = Path.IsPathRooted(opts.StorageDirectory)
             ? opts.StorageDirectory
@@ -132,6 +150,7 @@ public sealed class WebAuditService : IWebAuditService
                 QueryStringMasked = safeQuery,
                 ClientIp = safeIp,
                 WormMirrored = shouldMirrorToWorm && _wormStorage != null,
+                WormMirror = null,   // delivery status is service-owned and memory-only: never taken from the caller
                 HashVersion = 2,
                 PreviousHashSha256 = prevHash,
                 IntegrityHashSha256 = string.Empty
@@ -159,6 +178,17 @@ public sealed class WebAuditService : IWebAuditService
 
         if (shouldMirrorToWorm && _wormStorage != null)
         {
+            DateTimeOffset attemptedAt = _timeProvider.GetUtcNow();
+            // The status returned with the record. It is carried here, not read back from the bounded cache, because a
+            // large batch can evict the record before its mirror completes.
+            WormMirrorDeliveryStatus returnedStatus = new()
+            {
+                State = WormMirrorStates.Pending,
+                AttemptCount = 1,
+                LastAttemptUtc = attemptedAt
+            };
+            SetMirrorStatus(chained.IntegrityHashSha256, returnedStatus);
+
             try
             {
                 string severity = chained.StatusCode is 401 or 403 ? "Warning" : "Information";
@@ -181,16 +211,138 @@ public sealed class WebAuditService : IWebAuditService
                         $"auditHash={chained.IntegrityHashSha256[..16]}"
                 };
 
-                await _wormStorage.AppendEntryAsync(wormEntry, cancellationToken).ConfigureAwait(false);
+                // Invariant: the caller never waits on the mirror longer than its own deadline, started only now (the
+                // caller's may have run out while the JSONL write was syncing). The token only stops an append that is
+                // still queued; once the ledger has selected it, a stalled write or flush cannot be cancelled, so the
+                // wait itself is bounded. An expired wait leaves the mirror unconfirmed (it may still commit) and its
+                // eventual outcome is observed, never abandoned as an unobserved fault.
+                var mirrorDeadline = new CancellationTokenSource(_mirrorWaitLimit);
+                string mirroredEventId = chained.EventId;
+                string mirroredHash = chained.IntegrityHashSha256;
+                // The task awaited below is the one that publishes the terminal status, so a completed task always means
+                // a published status (no separate callback to race with). It never faults: every outcome is recorded.
+                Task<WormMirrorDeliveryStatus> mirror = Task.Run(async () =>
+                {
+                    WormMirrorDeliveryStatus outcome;
+                    try
+                    {
+                        await _wormStorage.AppendEntryAsync(wormEntry, mirrorDeadline.Token).ConfigureAwait(false);
+                        outcome = new WormMirrorDeliveryStatus { State = WormMirrorStates.Confirmed, AttemptCount = 1, LastAttemptUtc = attemptedAt };
+                    }
+                    catch (Exception ex)
+                    {
+                        outcome = MirrorFaultOutcome(mirroredEventId, attemptedAt, ex);
+                    }
+                    finally
+                    {
+                        mirrorDeadline.Dispose();
+                    }
+
+                    // The eventual outcome always wins, including over an Unconfirmed set when the wait expired.
+                    SetMirrorStatus(mirroredHash, outcome);
+                    return outcome;
+                }, CancellationToken.None);
+                // Explicitly not the caller's token: the record is already durable and mirrored, a client that disconnects
+                // must not abandon the mirror's outcome; the time limit alone bounds this wait.
+                returnedStatus = await mirror.WaitAsync(_mirrorWaitLimit + TimeSpan.FromMilliseconds(250), CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (TimeoutException ex)
+            {
+                _logger.LogWarning(ex, "WORM mirror of web audit event '{EventId}' was not confirmed in time; it may still be recorded.", chained.EventId);
+                returnedStatus = new WormMirrorDeliveryStatus
+                {
+                    State = WormMirrorStates.Unconfirmed,
+                    AttemptCount = 1,
+                    LastAttemptUtc = attemptedAt
+                };
+                SetMirrorStatus(chained.IntegrityHashSha256, returnedStatus, onlyIfPending: true);
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Failed mirroring critical web audit event '{EventId}' into WORM ledger.", chained.EventId);
+                // Failed before any append was handed to the ledger: nothing was written.
+                returnedStatus = new WormMirrorDeliveryStatus
+                {
+                    State = WormMirrorStates.Failed,
+                    AttemptCount = 1,
+                    LastAttemptUtc = attemptedAt,
+                    LastError = MirrorFailedReason
+                };
+                SetMirrorStatus(chained.IntegrityHashSha256, returnedStatus);
             }
+
+            chained = chained with { WormMirror = returnedStatus };
         }
 
         return chained;
     }
+
+    private const string MirrorFailedReason = "mirror_append_failed";
+    private const string MirrorCancelledReason = "mirror_append_cancelled";
+
+    /// <summary>
+    /// The terminal delivery status of a faulted mirror append. A cancellation proves the append never started
+    /// (the token only stops a queued append), so only that is <see cref="WormMirrorStates.Failed"/>. Any other fault
+    /// is indeterminate: the ledger can keep the entry bytes when its flush and rollback both fail, so it is reported as
+    /// <see cref="WormMirrorStates.Unconfirmed"/> and never as proof of absence. The reason is a fixed code for readers
+    /// (exception text can carry internal paths), the detail goes to the service log only.
+    /// </summary>
+    private WormMirrorDeliveryStatus MirrorFaultOutcome(string eventId, DateTimeOffset attemptedAt, Exception ex)
+    {
+        _logger.LogWarning(ex, "WORM mirror append of web audit event '{EventId}' failed.", eventId);
+
+        bool cancelled = ex is OperationCanceledException;
+        return new WormMirrorDeliveryStatus
+        {
+            State = cancelled ? WormMirrorStates.Failed : WormMirrorStates.Unconfirmed,
+            AttemptCount = 1,
+            LastAttemptUtc = attemptedAt,
+            LastError = cancelled ? MirrorCancelledReason : MirrorFailedReason
+        };
+    }
+
+    /// <summary>
+    /// Records a mirror delivery status on the in-memory copy of the record (newest first: the record was just
+    /// written). The persisted line and the integrity hash are untouched. A record that already left the in-memory
+    /// window has nothing to update. The record is matched by its integrity hash, unique per chained record, never by
+    /// <c>EventId</c>, which a caller can repeat: a status must not land on another record that shares the id.
+    /// </summary>
+    private void SetMirrorStatus(string integrityHash, WormMirrorDeliveryStatus status, bool onlyIfPending = false)
+    {
+        lock (_lock)
+        {
+            for (int i = _records.Count - 1; i >= 0; i--)
+            {
+                if (!string.Equals(_records[i].IntegrityHashSha256, integrityHash, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                if (onlyIfPending && _records[i].WormMirror?.State != WormMirrorStates.Pending)
+                {
+                    return;
+                }
+
+                _records[i] = _records[i] with { WormMirror = status };
+                return;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The record as query and export report it: a record without a tracked status is <c>NotApplicable</c> when no
+    /// mirror was requested and <c>Unknown</c> when one was (this process has no delivery history for it).
+    /// </summary>
+    private static WebAuditEventRecord WithReportedMirrorStatus(WebAuditEventRecord record)
+        => record.WormMirror != null
+            ? record
+            : record with
+            {
+                WormMirror = new WormMirrorDeliveryStatus
+                {
+                    State = record.WormMirrored ? WormMirrorStates.Unknown : WormMirrorStates.NotApplicable
+                }
+            };
 
     public WebAuditQueryResponse Query(WebAuditQueryFilter filter)
     {
@@ -219,6 +371,8 @@ public sealed class WebAuditService : IWebAuditService
             UniqueUsersCount = snapshot.Select(r => r.Username).Where(u => !string.IsNullOrWhiteSpace(u)).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
             UniqueIpsCount = snapshot.Select(r => r.ClientIp).Where(ip => !string.IsNullOrWhiteSpace(ip) && ip != "unknown").Distinct(StringComparer.OrdinalIgnoreCase).Count(),
             WormMirroredCount = snapshot.Count(r => r.WormMirrored),
+            WormMirrorConfirmedCount = snapshot.Count(r => r.WormMirror?.State == WormMirrorStates.Confirmed),
+            WormMirrorUndeliveredCount = snapshot.Count(r => r.WormMirror?.State is WormMirrorStates.Pending or WormMirrorStates.Unconfirmed or WormMirrorStates.Failed),
             HighSeverityCount = snapshot.Count(r => string.Equals(r.EventSeverity, "High", StringComparison.OrdinalIgnoreCase) || string.Equals(r.EventSeverity, "Critical", StringComparison.OrdinalIgnoreCase)),
             PollingFilteredCount = snapshot.Count(r => r.IsNoisePolling),
             HashChainValid = chainValid,
@@ -249,7 +403,7 @@ public sealed class WebAuditService : IWebAuditService
             Limit = limit,
             Offset = offset,
             Summary = summary,
-            Events = ordered.Skip(offset).Take(limit).ToList()
+            Events = ordered.Skip(offset).Take(limit).Select(WithReportedMirrorStatus).ToList()
         };
     }
 
@@ -267,6 +421,7 @@ public sealed class WebAuditService : IWebAuditService
         var rows = ApplyFilter(snapshot, filter)
             .OrderByDescending(r => r.TimestampUtc)
             .Take(cap)
+            .Select(WithReportedMirrorStatus)
             .ToList();
 
         if (string.Equals(format?.Trim(), "json", StringComparison.OrdinalIgnoreCase))
@@ -275,7 +430,7 @@ public sealed class WebAuditService : IWebAuditService
         }
 
         var sb = new StringBuilder();
-        sb.AppendLine("timestampUtc,eventId,eventType,eventSeverity,username,userRole,authScheme,sessionId,httpMethod,requestPath,targetResource,actionDescription,actionCategory,statusCode,outcome,durationMs,clientIp,isNoisePolling,wormMirrored,integrityHashSha256");
+        sb.AppendLine("timestampUtc,eventId,eventType,eventSeverity,username,userRole,authScheme,sessionId,httpMethod,requestPath,targetResource,actionDescription,actionCategory,statusCode,outcome,durationMs,clientIp,isNoisePolling,wormMirrored,integrityHashSha256,wormMirrorState");
         foreach (var r in rows)
         {
             sb.Append(CsvCell(r.TimestampUtc.ToString("O", CultureInfo.InvariantCulture))).Append(',');
@@ -297,7 +452,8 @@ public sealed class WebAuditService : IWebAuditService
             sb.Append(CsvCell(r.ClientIp)).Append(',');
             sb.Append(r.IsNoisePolling ? "true" : "false").Append(',');
             sb.Append(r.WormMirrored ? "true" : "false").Append(',');
-            sb.AppendLine(CsvCell(r.IntegrityHashSha256));
+            sb.Append(CsvCell(r.IntegrityHashSha256)).Append(',');
+            sb.AppendLine(CsvCell(r.WormMirror?.State ?? string.Empty));
         }
 
         return Encoding.UTF8.GetBytes(sb.ToString());
@@ -398,6 +554,12 @@ public sealed class WebAuditService : IWebAuditService
                     continue;
                 }
 
+                // A delivery status is never trusted from disk: this process has no delivery history for the record.
+                if (rec.WormMirror != null)
+                {
+                    rec = rec with { WormMirror = null };
+                }
+
                 string expectedHash = ComputeRecordHash(rec with { IntegrityHashSha256 = string.Empty });
                 if (!string.Equals(rec.PreviousHashSha256, expectedPrev, StringComparison.Ordinal) ||
                     !string.Equals(rec.IntegrityHashSha256, expectedHash, StringComparison.Ordinal))
@@ -410,9 +572,9 @@ public sealed class WebAuditService : IWebAuditService
                 _records.Add(rec);
             }
 
-            if (_records.Count > MaxInMemoryCache)
+            if (_records.Count > MaxInMemoryRecords)
             {
-                _records.RemoveRange(0, _records.Count - MaxInMemoryCache);
+                _records.RemoveRange(0, _records.Count - MaxInMemoryRecords);
             }
         }
         catch (Exception ex)
@@ -423,7 +585,7 @@ public sealed class WebAuditService : IWebAuditService
     }
 
     private static byte[] SerializeLine(WebAuditEventRecord record)
-        => Encoding.UTF8.GetBytes(AotJson.Serialize(record, JsonLineOptions) + "\n");
+        => Encoding.UTF8.GetBytes(AotJson.Serialize(record.WormMirror == null ? record : record with { WormMirror = null }, JsonLineOptions) + "\n");
 
     /// <summary>
     /// Group commit (TS-124): every API request is audited, and one fsync per request under the lock capped the whole API
@@ -540,9 +702,9 @@ public sealed class WebAuditService : IWebAuditService
             {
                 _lastDurableHashSha256 = batch[^1].Record.IntegrityHashSha256;
                 _records.AddRange(batch.Select(b => b.Record));
-                if (_records.Count > MaxInMemoryCache)
+                if (_records.Count > MaxInMemoryRecords)
                 {
-                    _records.RemoveRange(0, _records.Count - MaxInMemoryCache);
+                    _records.RemoveRange(0, _records.Count - MaxInMemoryRecords);
                 }
             }
 
@@ -618,6 +780,7 @@ public sealed class WebAuditService : IWebAuditService
                entry.RequestPath.StartsWith("/api/agents", StringComparison.OrdinalIgnoreCase) ||
                entry.RequestPath.StartsWith("/api/agent-groups", StringComparison.OrdinalIgnoreCase) ||
                entry.RequestPath.StartsWith("/api/compliance", StringComparison.OrdinalIgnoreCase) ||
+               IsWormRoute(entry.RequestPath) ||
                entry.RequestPath.StartsWith("/api/incidents", StringComparison.OrdinalIgnoreCase) ||
                entry.RequestPath.StartsWith("/api/alerts", StringComparison.OrdinalIgnoreCase) ||
                entry.RequestPath.StartsWith("/api/ai/config", StringComparison.OrdinalIgnoreCase) ||

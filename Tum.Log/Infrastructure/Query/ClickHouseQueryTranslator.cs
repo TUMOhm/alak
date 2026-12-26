@@ -5,6 +5,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
 using System.Text.RegularExpressions;
 using Tum.Trust.Security.Core.Models.Logging;
 
@@ -112,6 +114,7 @@ namespace Tum.Trust.Security.Infrastructure.Query
             QueryField.ApplicationName => "application_name",
             QueryField.Environment => "environment",
             QueryField.LogId => "log_id",
+            QueryField.CorrelationId => "correlation_id",
             QueryField.StatusCode => "status_code",
             QueryField.Payload => "payload_sanitized",
             QueryField.ParentImage => AttributeColumn(TumLogAttributes.ParentImage),
@@ -131,6 +134,20 @@ namespace Tum.Trust.Security.Infrastructure.Query
 
         private sealed class Builder
         {
+            public const int MaxSqlLength = 131_072;
+
+            private enum EmitOpKind { Node, Text }
+
+            private readonly struct EmitOp
+            {
+                public EmitOpKind Kind { get; init; }
+                public QueryNode? Node { get; init; }
+                public string? Text { get; init; }
+
+                public static EmitOp ForNode(QueryNode node) => new() { Kind = EmitOpKind.Node, Node = node };
+                public static EmitOp ForText(string text) => new() { Kind = EmitOpKind.Text, Text = text };
+            }
+
             private readonly string _prefix;
             private readonly List<ClickHouseQueryParameter> _parameters = new();
 
@@ -138,22 +155,122 @@ namespace Tum.Trust.Security.Infrastructure.Query
 
             public IReadOnlyList<ClickHouseQueryParameter> Parameters => _parameters;
 
-            public string Emit(QueryNode node) => node switch
+            public string Emit(QueryNode root)
             {
-                MatchAllNode => "1",
-                MatchNoneNode => "0",
-                AndNode and => $"({Emit(and.Left)} AND {Emit(and.Right)})",
-                OrNode or => $"({Emit(or.Left)} OR {Emit(or.Right)})",
-                NotNode not => $"NOT ({Emit(not.Inner)})",
-                FreeTextNode text => EmitFreeText(text.Term),
-                FieldNode field => EmitField(field),
-                _ => throw new NotSupportedException(node.GetType().Name)
-            };
+                var sb = new System.Text.StringBuilder();
+                var stack = new Stack<EmitOp>();
+                stack.Push(EmitOp.ForNode(root));
+                int visitedNodes = 0;
+
+                while (stack.Count > 0)
+                {
+                    var op = stack.Pop();
+                    if (op.Kind == EmitOpKind.Text)
+                    {
+                        sb.Append(op.Text);
+                        if (sb.Length > MaxSqlLength)
+                        {
+                            throw new ArgumentException($"Translated ClickHouse SQL exceeds maximum length of {MaxSqlLength} characters.");
+                        }
+
+                        continue;
+                    }
+
+                    var node = op.Node!;
+                    if (++visitedNodes > EventQueryParser.MaxNodeCount)
+                    {
+                        throw new ArgumentException($"Query exceeds maximum AST node count of {EventQueryParser.MaxNodeCount}.");
+                    }
+
+                    switch (node)
+                    {
+                        case MatchAllNode:
+                            sb.Append('1');
+                            break;
+                        case MatchNoneNode:
+                            sb.Append('0');
+                            break;
+                        case AndNode and:
+                            stack.Push(EmitOp.ForText(")"));
+                            stack.Push(EmitOp.ForNode(and.Right));
+                            stack.Push(EmitOp.ForText(" AND "));
+                            stack.Push(EmitOp.ForNode(and.Left));
+                            stack.Push(EmitOp.ForText("("));
+                            break;
+                        case OrNode or:
+                            stack.Push(EmitOp.ForText(")"));
+                            stack.Push(EmitOp.ForNode(or.Right));
+                            stack.Push(EmitOp.ForText(" OR "));
+                            stack.Push(EmitOp.ForNode(or.Left));
+                            stack.Push(EmitOp.ForText("("));
+                            break;
+                        case NotNode not:
+                            stack.Push(EmitOp.ForText(")"));
+                            stack.Push(EmitOp.ForNode(not.Inner));
+                            stack.Push(EmitOp.ForText("NOT ("));
+                            break;
+                        case FreeTextNode text:
+                            sb.Append(EmitFreeText(text.Term));
+                            break;
+                        case FieldNode field:
+                            sb.Append(EmitField(field));
+                            break;
+                        default:
+                            throw new NotSupportedException(node.GetType().Name);
+                    }
+
+                    if (sb.Length > MaxSqlLength)
+                    {
+                        throw new ArgumentException($"Translated ClickHouse SQL exceeds maximum length of {MaxSqlLength} characters.");
+                    }
+                }
+
+                return sb.ToString();
+            }
 
             private string EmitFreeText(string term)
             {
-                string p = Bind("String", "%" + EscapeLike(term) + "%");
-                return $"({PayloadContains(term)} OR ilike(event_name, {p}) OR ilike(ifNull(request_path, ''), {p}) OR ilike(client_ip, {p}))";
+                if (term.Length == 0)
+                {
+                    return "1";
+                }
+
+                if (System.Text.Ascii.IsValid(term))
+                {
+                    // Reuse one bound lowercase pattern across lowerUTF8()-indexed columns so ClickHouse
+                    // can evaluate skip indexes across every OR branch instead of falling back to a full scan.
+                    string p = Bind("String", "%" + EscapeLike(term.ToLowerInvariant()) + "%");
+                    string expr = $"like(lowerUTF8(payload_sanitized), {p}) OR like(lowerUTF8(event_name), {p}) OR like(lowerUTF8(ifNull(request_path, '')), {p})";
+                    if (IsIpSubstringCandidate(term))
+                    {
+                        expr += $" OR like(lowerUTF8(client_ip), {p})";
+                    }
+
+                    return $"({expr})";
+                }
+
+                string raw = Bind("String", "%" + EscapeLike(term) + "%");
+                return $"({PayloadContains(term)} OR ilike(event_name, {raw}) OR ilike(ifNull(request_path, ''), {raw}))";
+            }
+
+            private static bool IsIpSubstringCandidate(string term)
+            {
+                for (int i = 0; i < term.Length; i++)
+                {
+                    char c = term[i];
+                    bool ok = (c >= '0' && c <= '9')
+                        || (c >= 'a' && c <= 'f')
+                        || (c >= 'A' && c <= 'F')
+                        || c == '.'
+                        || c == ':'
+                        || c == '%';
+                    if (!ok)
+                    {
+                        return false;
+                    }
+                }
+
+                return true;
             }
 
             /// <summary>
@@ -173,6 +290,11 @@ namespace Tum.Trust.Security.Infrastructure.Query
             private string EmitField(FieldNode node)
             {
                 string column = ColumnOf(node.Field);
+                if (node.Field is QueryField.ClientIp or QueryField.UserId)
+                {
+                    return EmitIndexedIdentifierOrIpField(node, column);
+                }
+
                 switch (EventQueryParser.MatchKindOf(node.Field))
                 {
                     case MatchKind.Integer:
@@ -201,6 +323,40 @@ namespace Tum.Trust.Security.Infrastructure.Query
                 string name = _prefix + _parameters.Count.ToString(CultureInfo.InvariantCulture);
                 _parameters.Add(new ClickHouseQueryParameter(name, type, value));
                 return "{" + name + ":" + type + "}";
+            }
+
+            private string EmitIndexedIdentifierOrIpField(FieldNode node, string column)
+            {
+                if (node.Value.Length == 0)
+                {
+                    return $"{column} = {Bind("String", string.Empty)}";
+                }
+
+                if (node.Field == QueryField.ClientIp
+                    && node.Value.Contains('/', StringComparison.Ordinal)
+                    && IPNetwork.TryParse(node.Value, out var network))
+                {
+                    string cidrTypeCheck = network.BaseAddress.AddressFamily == AddressFamily.InterNetwork
+                        ? "isIPv4String(client_ip)"
+                        : "isIPv6String(client_ip)";
+                    return $"({cidrTypeCheck} AND isIPAddressInRange(client_ip, {Bind("String", node.Value)}))";
+                }
+
+                if (!node.Value.Contains('*', StringComparison.Ordinal))
+                {
+                    return System.Text.Ascii.IsValid(node.Value)
+                        ? $"lowerUTF8({column}) = {Bind("String", node.Value.ToLowerInvariant())}"
+                        : $"({column} != '' AND ilike({column}, {Bind("String", EscapeLike(node.Value))}))";
+                }
+
+                if (node.Value.Trim('*').Length == 0)
+                {
+                    return $"{column} != ''";
+                }
+
+                return System.Text.Ascii.IsValid(node.Value)
+                    ? $"({column} != '' AND like(lowerUTF8({column}), {Bind("String", WildcardToLikePattern(node.Value.ToLowerInvariant()))}))"
+                    : $"({column} != '' AND ilike({column}, {Bind("String", WildcardToLikePattern(node.Value))}))";
             }
         }
     }

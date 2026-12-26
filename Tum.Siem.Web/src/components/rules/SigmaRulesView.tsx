@@ -21,13 +21,16 @@ import {
   Power,
 } from 'lucide-react';
 import { siemApi } from '../../api/siemApi';
-import { operationsApi, type SigmaRuleTestResult } from '../../api/operationsApi';
+import { operationsApi, type SigmaRuleGroupSummary, type SigmaRuleTestResult } from '../../api/operationsApi';
 import type { SigmaRuleItem, SigmaRulesSummary, UploadSigmaRulesResult } from '../../types/siem';
 import type { UserProfile } from '../../types/auth';
 import { fmt, tr, type Language } from '../../i18n/translations';
 import { getQueryParam, setQueryParam } from '../../utils/router';
 import { hasPermission, PERMISSIONS } from '../../utils/permissions';
 import { SigmaBacktestPanel } from './SigmaBacktestPanel';
+import { SigmaExternalReportPanel } from './SigmaExternalReportPanel';
+import { SigmaExplainPanel } from './SigmaExplainPanel';
+import { SigmaLogsourceHealthBanner } from './SigmaLogsourceHealthBanner';
 
 interface SigmaRulesViewProps {
   user?: UserProfile | null;
@@ -218,15 +221,35 @@ export const SigmaRulesView: React.FC<SigmaRulesViewProps> = ({ user = null, lan
   const [sandboxError, setSandboxError] = useState<string | null>(null);
   const [sandboxResult, setSandboxResult] = useState<SigmaRuleTestResult | null>(null);
 
+  const [ruleGroups, setRuleGroups] = useState<SigmaRuleGroupSummary[]>([]);
+  const [togglingGroup, setTogglingGroup] = useState<string | null>(null);
+
   const loadRulesSummary = useCallback(async () => {
     try {
-      const data = await siemApi.getSigmaRulesSummary();
+      const [data, groups] = await Promise.all([
+        siemApi.getSigmaRulesSummary(),
+        operationsApi.getSigmaRuleGroups().catch(() => [] as SigmaRuleGroupSummary[]),
+      ]);
       setRulesSummary(data);
+      setRuleGroups(groups);
       setSummaryError(null);
     } catch (err) {
       setSummaryError(err instanceof Error ? err.message : 'Unable to fetch detection rules summary');
     }
   }, []);
+
+  const handleToggleGroup = async (group: string, enabled: boolean) => {
+    if (!canWriteRules) return;
+    setTogglingGroup(group);
+    try {
+      await operationsApi.toggleSigmaRuleGroup(group, enabled);
+      await loadRulesSummary();
+    } catch (err) {
+      setSummaryError(err instanceof Error ? err.message : `Failed to toggle ${group} group`);
+    } finally {
+      setTogglingGroup(null);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -241,6 +264,18 @@ export const SigmaRulesView: React.FC<SigmaRulesViewProps> = ({ user = null, lan
         if (!active) return;
         setSummaryError(err instanceof Error ? err.message : 'Unable to fetch detection rules summary');
       });
+
+    operationsApi
+      .getSigmaRuleGroups()
+      .then((groups) => {
+        if (!active) return;
+        setRuleGroups(groups);
+      })
+      .catch(() => {
+        if (!active) return;
+        setRuleGroups([]);
+      });
+
     return () => {
       active = false;
     };
@@ -475,7 +510,21 @@ export const SigmaRulesView: React.FC<SigmaRulesViewProps> = ({ user = null, lan
 
   return (
     <div className="space-y-5">
+      <SigmaLogsourceHealthBanner
+        lang={lang}
+        canApplyFix={user?.role === 'Administrator' && hasPermission(user, PERMISSIONS.SETTINGS_MANAGE)}
+        canOpenExplain={canWriteRules}
+        refreshKey={rulesSummary}
+      />
+      {canWriteRules && <SigmaExternalReportPanel lang={lang} onReloaded={loadRulesSummary} />}
       {canWriteRules && <SigmaBacktestPanel lang={lang} />}
+      {canWriteRules && (
+        <SigmaExplainPanel
+          lang={lang}
+          canReadLogs={hasPermission(user, PERMISSIONS.LOGS_READ)}
+          canApplyFix={user?.role === 'Administrator' && hasPermission(user, PERMISSIONS.SETTINGS_MANAGE)}
+        />
+      )}
       {summaryError && (
         <div className="px-4 py-3 rounded-[3px] bg-[var(--state-critical-tint)] border border-[var(--state-critical-border)] text-[var(--state-critical)] text-xs font-tabular flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
@@ -554,7 +603,57 @@ export const SigmaRulesView: React.FC<SigmaRulesViewProps> = ({ user = null, lan
               <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
                 {fmt(tr(lang).sigmaRulesDetectionRules, { filteredRulesCount: filteredRules.length, allRulesCount: allRules.length })}
               </h2>
+              <span
+                className="text-[11px] text-[var(--ink-muted)]"
+                title={
+                  lang === 'th'
+                    ? 'อีก 2.7% (86 กฎ) ถูกบล็อกเพื่อกัน ReDoS/regex ผิดพลาด และ filter ค่าว่าง'
+                    : 'Remaining 2.7% (86 rules) are blocked to prevent ReDoS/invalid regexes and empty-filter ambiguity.'
+                }
+              >
+                {lang === 'th'
+                  ? 'SigmaHQ: รองรับ 97.3% (3,077 / 3,163 กฎ)'
+                  : 'SigmaHQ: 97.3% (3,077 / 3,163 rules)'}
+              </span>
             </div>
+
+            {ruleGroups.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {ruleGroups.map((g) => {
+                  const allEnabled = g.totalRules > 0 && g.enabledRules === g.totalRules;
+                  const label = `${g.group.toUpperCase()} (${g.enabledRules}/${g.totalRules})`;
+                  if (!canWriteRules) {
+                    return (
+                      <span
+                        key={g.group}
+                        className={`px-2 py-0.5 rounded-[3px] border text-[11px] font-medium ${
+                          allEnabled
+                            ? 'bg-[var(--accent-dispatch)]/15 border-[var(--accent-dispatch)] text-[var(--ink-primary)]'
+                            : 'bg-[var(--bg-well)] border-[var(--border-hairline)] text-[var(--ink-muted)]'
+                        }`}
+                      >
+                        {label}
+                      </span>
+                    );
+                  }
+                  return (
+                    <button
+                      key={g.group}
+                      type="button"
+                      disabled={g.totalRules === 0 || togglingGroup === g.group}
+                      onClick={() => void handleToggleGroup(g.group, !allEnabled)}
+                      className={`px-2 py-0.5 rounded-[3px] border text-[11px] font-medium transition cursor-pointer disabled:opacity-40 ${
+                        allEnabled
+                          ? 'bg-[var(--accent-dispatch)]/15 border-[var(--accent-dispatch)] text-[var(--ink-primary)]'
+                          : 'bg-[var(--bg-well)] border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center gap-1 bg-[var(--bg-well)] p-0.5 rounded-[3px] border border-[var(--border-hairline)] max-w-full">
               {(['all', 'critical', 'high', 'medium', 'low'] as const).map((lvl) => (
@@ -645,7 +744,11 @@ export const SigmaRulesView: React.FC<SigmaRulesViewProps> = ({ user = null, lan
                       <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
                         <span
                           className={`stamp uppercase ${
-                            sourceLabel === 'custom' ? 'stamp-warning' : ''
+                            sourceLabel === 'custom'
+                              ? 'stamp-warning'
+                              : sourceLabel === 'external'
+                              ? 'stamp-info'
+                              : ''
                           }`}
                         >
                           {sourceLabel}

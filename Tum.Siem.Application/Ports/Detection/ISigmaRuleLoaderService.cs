@@ -54,4 +54,34 @@ public interface ISigmaRuleLoaderService
     /// Gets the absolute directory path where Sigma rules reside.
     /// </summary>
     string? ResolveRulesDirectory();
+
+    /// <summary>
+    /// Rescans built-in, custom, and configured/persisted external Sigma rule directories, validates compatibility,
+    /// resolves ID collisions deterministically (built-in wins), atomically rebuilds the rule engine, and returns the report.
+    /// </summary>
+    SigmaExternalLoadReport ReloadExternalRules();
+
+    /// <summary>
+    /// Validates and imports external Sigma YAML rules from uploaded <c>.yml</c>/<c>.yaml</c> files or <c>.zip</c> archives
+    /// with strict file-size, entry-count, decompression, and path-traversal guards, persists accepted external rules,
+    /// atomically rebuilds the rule engine, and returns the compatibility report.
+    /// </summary>
+    SigmaExternalLoadReport ImportExternalRules(IReadOnlyList<(string FileName, Stream Content)> files);
+
+    /// <summary>
+    /// Records a request-level rejection (rejected before any file is opened) as the latest import report, so the
+    /// console shows the attempt after a refresh. The catalog is not touched.
+    /// </summary>
+    SigmaExternalLoadReport RecordRejectedImport(string skipCode, string skipReason);
+
+    /// <summary>
+    /// Returns the compatibility report from the most recent startup scan, external reload, or external import.
+    /// </summary>
+    SigmaExternalLoadReport GetLastExternalLoadReport();
+
+    /// <summary>
+    /// Computes the unmapped logsource values of the loaded rules (capped lists, allowlisted alias suggestions) and the
+    /// count of rules the last load quarantined. Read-only: nothing is applied or persisted.
+    /// </summary>
+    SigmaLogsourceHealthResponse GetLogsourceHealth();
 }

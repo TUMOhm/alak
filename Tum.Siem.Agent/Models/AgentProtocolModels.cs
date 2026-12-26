@@ -47,6 +47,12 @@ public sealed record AgentEventDto
     public string? FileHashAfter { get; init; }
     public string Category { get; init; } = "AuditTrail";
     public DateTimeOffset TimestampUtc { get; init; } = DateTimeOffset.UtcNow;
+
+    /// <summary>YARA rule names that matched <see cref="SourcePath"/> (FIM.YARA_MATCH events only).</summary>
+    public IReadOnlyList<string>? YaraRules { get; init; }
+
+    /// <summary>Tags of the matched YARA rules (FIM.YARA_MATCH events only).</summary>
+    public IReadOnlyList<string>? YaraTags { get; init; }
 }
 
 /// <summary>
@@ -272,6 +278,98 @@ public sealed record AgentFimSnapshotPayload
 }
 
 /// <summary>
+/// Authentic live OS socket entry correlated with its owning process (when accessible).
+/// Any field that cannot be read from authentic OS/kernel interfaces is null rather than fabricated.
+/// </summary>
+public sealed record AgentSocketConnectionItem
+{
+    public string Protocol { get; init; } = "TCP";
+    public string LocalAddress { get; init; } = string.Empty;
+    public int LocalPort { get; init; }
+    public string? RemoteAddress { get; init; }
+    public int? RemotePort { get; init; }
+    public string State { get; init; } = string.Empty;
+    public int? Pid { get; init; }
+    public string? ProcessName { get; init; }
+    public string? CommandLine { get; init; }
+    public ulong? Inode { get; init; }
+
+    public AgentEventDto ToAgentEvent(DateTimeOffset? capturedAtUtc = null)
+    {
+        string remote = RemoteAddress is not null && RemotePort.HasValue
+            ? $"{RemoteAddress}:{RemotePort.Value}"
+            : "none";
+        string pidText = Pid.HasValue ? Pid.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "unavailable";
+        string procText = string.IsNullOrWhiteSpace(ProcessName) ? "unavailable" : ProcessName;
+        string cmdText = string.IsNullOrWhiteSpace(CommandLine) ? "unavailable" : CommandLine;
+
+        return new AgentEventDto
+        {
+            EventName = "AGENT.SOCKET_CONNECTION",
+            Severity = "Information",
+            Message = $"Socket {Protocol} {LocalAddress}:{LocalPort} -> {remote} state={State} pid={pidText} proc={procText} cmd={cmdText}",
+            SourcePath = !string.IsNullOrWhiteSpace(CommandLine) ? CommandLine : ProcessName,
+            Category = "AuditTrail",
+            TimestampUtc = capturedAtUtc ?? DateTimeOffset.UtcNow
+        };
+    }
+}
+
+/// <summary>
+/// Snapshot of live OS socket-to-process correlations collected from authentic host interfaces.
+/// </summary>
+public sealed record SocketCorrelationSnapshot
+{
+    public DateTimeOffset CollectedAtUtc { get; init; } = DateTimeOffset.UtcNow;
+    public bool PlatformSupported { get; init; }
+    public IReadOnlyList<AgentSocketConnectionItem> Connections { get; init; } = Array.Empty<AgentSocketConnectionItem>();
+    public IReadOnlyList<string> Warnings { get; init; } = Array.Empty<string>();
+}
+
+/// <summary>
+/// Single read-only, allowlist-only OS security posture observation.
+/// Never fabricated: inaccessible or unconfigured settings report Available = false and Value = null.
+/// </summary>
+public sealed record OsPostureObservation
+{
+    public string CheckKey { get; init; } = string.Empty;
+    public string Platform { get; init; } = string.Empty;
+    public string Source { get; init; } = string.Empty;
+    public bool Available { get; init; }
+    public string? Value { get; init; }
+    public string? UnavailableReason { get; init; }
+
+    public AgentEventDto ToAgentEvent(DateTimeOffset? capturedAtUtc = null)
+    {
+        string valuePart = Available
+            ? $"value={Value ?? string.Empty}"
+            : $"unavailable={UnavailableReason ?? "unavailable"}";
+
+        return new AgentEventDto
+        {
+            EventName = "AGENT.OS_POSTURE",
+            Severity = "Information",
+            Message = $"Posture check key={CheckKey} platform={Platform} available={Available} {valuePart} source={Source}",
+            SourcePath = Source,
+            Category = "AuditTrail",
+            TimestampUtc = capturedAtUtc ?? DateTimeOffset.UtcNow
+        };
+    }
+}
+
+/// <summary>
+/// Snapshot of opt-in, allowlist-only OS security posture observations collected locally.
+/// </summary>
+public sealed record OsPostureSnapshot
+{
+    public DateTimeOffset CollectedAtUtc { get; init; } = DateTimeOffset.UtcNow;
+    public string Platform { get; init; } = string.Empty;
+    public bool PlatformSupported { get; init; }
+    public IReadOnlyList<OsPostureObservation> Observations { get; init; } = Array.Empty<OsPostureObservation>();
+    public IReadOnlyList<string> Warnings { get; init; } = Array.Empty<string>();
+}
+
+/// <summary>
 /// Source-generated System.Text.Json serialization context ensuring full Native AOT compatibility.
 /// </summary>
 [JsonSourceGenerationOptions(
@@ -292,6 +390,12 @@ public sealed record AgentFimSnapshotPayload
 [JsonSerializable(typeof(AgentInventoryReportPayload))]
 [JsonSerializable(typeof(AgentFimBaselineItem))]
 [JsonSerializable(typeof(AgentFimSnapshotPayload))]
+[JsonSerializable(typeof(AgentSocketConnectionItem))]
+[JsonSerializable(typeof(IReadOnlyList<AgentSocketConnectionItem>))]
+[JsonSerializable(typeof(SocketCorrelationSnapshot))]
+[JsonSerializable(typeof(OsPostureObservation))]
+[JsonSerializable(typeof(IReadOnlyList<OsPostureObservation>))]
+[JsonSerializable(typeof(OsPostureSnapshot))]
 public sealed partial class AgentJsonContext : JsonSerializerContext
 {
 }

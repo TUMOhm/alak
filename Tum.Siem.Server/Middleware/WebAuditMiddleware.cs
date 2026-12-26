@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Security.Claims;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Controllers;
@@ -81,11 +82,11 @@ public sealed class WebAuditMiddleware
             try
             {
                 WebAuditEventRecord entry = BuildAuditRecord(context, path, sw.Elapsed.TotalMilliseconds, exceptionType);
-                await auditService.RecordAsync(entry, context.RequestAborted).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
-            {
-                // Ignore client disconnect during audit flush
+                // Contract: the response waits until the record is durable in the audit file (the service's group commit
+                // does not observe a token for that wait, so a timer here would bound nothing); the optional WORM mirror
+                // is bounded inside the service. Deliberately not tied to the request's abort token, so a client that
+                // disconnects never costs an audit record.
+                await auditService.RecordAsync(entry, CancellationToken.None).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -308,7 +309,8 @@ public sealed class WebAuditMiddleware
         if (path.StartsWith("/api/posture", StringComparison.OrdinalIgnoreCase) ||
             path.StartsWith("/api/vulnerabilities", StringComparison.OrdinalIgnoreCase)) return "PostureAndCve";
         if (path.StartsWith("/api/audit", StringComparison.OrdinalIgnoreCase) ||
-            path.StartsWith("/api/compliance", StringComparison.OrdinalIgnoreCase)) return "ComplianceAndAudit";
+            path.StartsWith("/api/compliance", StringComparison.OrdinalIgnoreCase) ||
+            Tum.Siem.Infrastructure.Audit.WebAuditService.IsWormRoute(path)) return "ComplianceAndAudit";
         if (path.StartsWith("/api/integrations", StringComparison.OrdinalIgnoreCase)) return "Integrations";
         if (path.StartsWith("/api/threat-hunting", StringComparison.OrdinalIgnoreCase) ||
             path.StartsWith("/api/mitre", StringComparison.OrdinalIgnoreCase) ||
@@ -408,7 +410,7 @@ public sealed class WebAuditMiddleware
         return "Informational";
     }
 
-    private static (string Description, string? TargetResource) DescribeAction(
+    internal static (string Description, string? TargetResource) DescribeAction(
         string method,
         string path,
         string? maskedQuery,
@@ -475,6 +477,51 @@ public sealed class WebAuditMiddleware
         {
             string? targetUser = ExtractThirdSegment(path, "/api/users/");
             return ($"{method} RBAC user account {(targetUser ?? "directory")}", targetUser != null ? $"user:{targetUser}" : "users");
+        }
+
+        // ASP.NET Core routes accept a trailing slash, so compare the diagnostic routes without it.
+        string routePath = path.Length > 1 ? path.TrimEnd('/') : path;
+        if (routePath.Equals("/api/sigma/engine/config/dry-run", StringComparison.OrdinalIgnoreCase))
+        {
+            return (statusCode < 400
+                ? "Dry-run previewed Sigma engine configuration impact"
+                : $"Sigma engine configuration dry-run failed (HTTP {statusCode})", "sigma:engine-config:dry-run");
+        }
+
+        if (routePath.StartsWith("/api/decoders/studio", StringComparison.OrdinalIgnoreCase))
+        {
+            // The pasted sample is never part of the path, query or description.
+            if (routePath.EndsWith("/analyze", StringComparison.OrdinalIgnoreCase))
+            {
+                return (statusCode < 400 ? "Analyzed a pasted sample in the Decoder Studio (sample not stored)" : $"Decoder Studio sample analysis failed (HTTP {statusCode})", "decoder-studio:analyze");
+            }
+
+            if (routePath.EndsWith("/preview", StringComparison.OrdinalIgnoreCase))
+            {
+                return (statusCode < 400 ? "Previewed a draft decoder pack in the Decoder Studio (sample not stored)" : $"Decoder Studio preview failed (HTTP {statusCode})", "decoder-studio:preview");
+            }
+
+            string? studioPack = ExtractThirdSegment(routePath, "/api/decoders/studio/packs/");
+            string verb = method switch
+            {
+                "GET" => "Inspected",
+                "DELETE" => "Deleted",
+                "PUT" => "Replaced",
+                _ => "Modified"
+            };
+            return ($"{verb} Decoder Studio pack {(studioPack ?? "inventory")}", studioPack != null ? $"decoder-studio:pack:{studioPack}" : "decoder-studio:packs");
+        }
+
+        if (path.StartsWith("/api/sigma/engine/config", StringComparison.OrdinalIgnoreCase))
+        {
+            return ($"{(method == "GET" ? "Inspected" : "Updated")} Sigma engine logsource routing configuration", "sigma:engine-config");
+        }
+
+        if (routePath.Equals("/api/sigma/explain", StringComparison.OrdinalIgnoreCase))
+        {
+            return (statusCode < 400
+                ? "Ran Sigma sandbox Test & Explain trace"
+                : $"Sigma sandbox Test & Explain request failed (HTTP {statusCode})", "sigma:explain");
         }
 
         if (path.StartsWith("/api/sigma", StringComparison.OrdinalIgnoreCase))

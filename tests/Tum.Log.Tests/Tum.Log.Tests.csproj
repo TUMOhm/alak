@@ -63,4 +63,9 @@
     <ProjectReference Include="..\..\Tum.Siem.Agent\Tum.Siem.Agent.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="Fixtures\DecoderPacks\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Fixtures\ThreatIntel\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

@@ -10,8 +10,59 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Detect Changed Modules
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      dotnet: ${{ steps.filter.outputs.dotnet }}
+      web: ${{ steps.filter.outputs.web }}
+      docker: ${{ steps.filter.outputs.docker }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Classify Changed Paths
+        id: filter
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          filters: |
+            dotnet:
+              - '**/*.cs'
+              - '**/*.csproj'
+              - '*.sln'
+              - 'Directory.Build.props'
+              - 'global.json'
+              - 'Tum.Siem.Server/appsettings*.json'
+              - 'rules/**'
+              - 'tests/Tum.Log.Tests/**'
+              - '.github/workflows/ci.yml'
+            web:
+              - 'Tum.Siem.Web/**'
+              - 'tests/Tum.Siem.Web*/**'
+              - 'integrations/n8n-nodes-tum-opensiem/**'
+              - '.github/workflows/ci.yml'
+            docker:
+              - 'Dockerfile*'
+              - '.dockerignore'
+              - 'docker-compose.yml'
+              - 'docker-compose.ci.yml'
+              - 'verify-system.ps1'
+              - 'deploy/**'
+              - 'Directory.Build.props'
+              - 'global.json'
+              - 'Tum.Siem.Server/appsettings*.json'
+              - 'rules/**'
+              - '**/*.cs'
+              - '**/*.csproj'
+              - 'Tum.Siem.Web/**'
+              - '.github/workflows/ci.yml'
+
   dotnet-build-and-test:
     name: Build & Test (.NET 8.0 LTS)
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.dotnet == 'true' || needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -21,7 +72,7 @@ jobs:
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
-          dotnet-version: '8.0.x'
+          global-json-file: global.json
 
       - name: Restore Dependencies
         run: dotnet restore Tum.Socs.sln
@@ -41,6 +92,11 @@ jobs:
       - name: Publish OpenSIEM Server Artifacts
         run: dotnet publish Tum.Siem.Server/Tum.Siem.Server.csproj -c Release --no-build -o artifacts/server
 
+      - name: Publish & Smoke Test OpenSIEM Agent
+        run: |
+          dotnet publish Tum.Siem.Agent/Tum.Siem.Agent.csproj -c Release --no-build -o artifacts/agent
+          dotnet artifacts/agent/Tum.Siem.Agent.dll --help
+
       - name: Upload Published Server Artifact for E2E Smoke
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -50,6 +106,8 @@ jobs:
 
   clickhouse-integration:
     name: ClickHouse Integration (live server)
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.dotnet == 'true'
     runs-on: ubuntu-latest
 
     services:
@@ -73,18 +131,20 @@ jobs:
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
-          dotnet-version: '8.0.x'
+          global-json-file: global.json
 
       - name: Build Solution (Release Mode)
         run: dotnet build Tum.Socs.sln -c Release
 
-      - name: Run ClickHouse integration tests
+      - name: Run ClickHouse, WORM, Autonomous Hunt, OT Collector & Deployment DDL integration tests
         env:
           TUM_TEST_CLICKHOUSE_ENDPOINT: http://localhost:8123
-        run: dotnet test tests/Tum.Log.Tests/Tum.Log.Tests.csproj -c Release --no-build --filter "Category=ClickHouseIntegration" --verbosity normal
+        run: dotnet test tests/Tum.Log.Tests/Tum.Log.Tests.csproj -c Release --no-build --filter "Category=ClickHouseIntegration" --verbosity normal --blame-hang-timeout 120s
 
   postgres-integration:
     name: PostgreSQL Integration (live server)
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.dotnet == 'true'
     runs-on: ubuntu-latest
 
     services:
@@ -111,20 +171,22 @@ jobs:
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
-          dotnet-version: '8.0.x'
+          global-json-file: global.json
 
       - name: Build Solution (Release Mode)
         run: dotnet build Tum.Socs.sln -c Release
 
-      - name: Run PostgreSQL integration tests
+      - name: Run PostgreSQL control-plane & live server integration tests
         env:
           PG_PW: ${{ format('ci-{0}-{1}', github.run_id, github.run_attempt) }}
         run: |
           export TUM_TEST_POSTGRES_CONN="Host=localhost;Port=5432;Username=tum_it;Password=${PG_PW};Database=tum_it"
-          dotnet test tests/Tum.Log.Tests/Tum.Log.Tests.csproj -c Release --no-build --filter "Category=PostgresIntegration" --verbosity normal
+          dotnet test tests/Tum.Log.Tests/Tum.Log.Tests.csproj -c Release --no-build --filter "Category=PostgresIntegration" --verbosity normal --blame-hang-timeout 120s
 
   docker-compose-smoke:
     name: Docker Compose Smoke (full stack)
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.docker == 'true'
     runs-on: ubuntu-latest
     env:
       # Throwaway CI-only credentials for an ephemeral stack.
@@ -154,6 +216,54 @@ jobs:
           docker compose exec -T tum-siem-appliance sh -c "grep -l -- '$SIEM_VERIFY_MARKER' /app/tum_logs/*.jsonl" || { echo "Test event not in the ledger"; exit 1; }
           if docker compose exec -T tum-siem-appliance sh -c "grep -l -- '1100500123451' /app/tum_logs/*.jsonl"; then echo "Raw national ID written to the ledger"; exit 1; fi
 
+      - name: Verify signed WORM checkpoint and generated Compose bundles against live container
+        run: |
+          set -euo pipefail
+          TMP_DEPLOY="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DEPLOY"' EXIT
+
+          curl -fsS -X POST http://127.0.0.1:5200/api/auth/login \
+            -H 'Content-Type: application/json' \
+            -d "{\"username\":\"admin\",\"password\":\"$TUM_ADMIN_PASSWORD\"}" \
+            -o "$TMP_DEPLOY/login.json"
+          TOKEN="$(jq -er '.token' "$TMP_DEPLOY/login.json")"
+
+          # 1. Signed WORM ledger checkpoint creation & verification against the running container
+          curl -fsS -X POST http://127.0.0.1:5200/api/audit/ledger-checkpoint \
+            -H "Authorization: Bearer $TOKEN" \
+            -o "$TMP_DEPLOY/checkpoint.json"
+          curl -fsS -X POST http://127.0.0.1:5200/api/audit/ledger-checkpoint/verify \
+            -H "Authorization: Bearer $TOKEN" \
+            -H 'Content-Type: application/json' \
+            --data-binary "@$TMP_DEPLOY/checkpoint.json" \
+            -o "$TMP_DEPLOY/verify.json"
+          VALID="$(jq -er '.valid' "$TMP_DEPLOY/verify.json")"
+          test "$VALID" = "true"
+
+          # 2. Deployment generator Compose bundles downloaded from live container and validated with docker compose config
+          for SPEC in "1:docker-compose.yml" "2:docker-compose.enterprise.yml"; do
+            TIER="${SPEC%%:*}"
+            FILE="${SPEC#*:}"
+            SUB="$TMP_DEPLOY/tier-$TIER"
+            mkdir -p "$SUB/rules"
+            curl -fsS -X POST http://127.0.0.1:5200/api/deployment/download \
+              -H "Authorization: Bearer $TOKEN" \
+              -H 'Content-Type: application/json' \
+              -d "{\"tier\":$TIER,\"domainName\":\"siem-ci-smoke.example.internal\",\"httpPort\":15200,\"wormRetentionDays\":90}" \
+              -o "$SUB/bundle.zip"
+            python3 - "$SUB/bundle.zip" "$SUB" <<'PY'
+          import os, sys, zipfile
+          root = os.path.realpath(sys.argv[2])
+          with zipfile.ZipFile(sys.argv[1]) as zf:
+              for info in zf.infolist():
+                  target = os.path.realpath(os.path.join(root, info.filename))
+                  if os.path.commonpath([root, target]) != root:
+                      raise ValueError(f"Unsafe zip entry: {info.filename}")
+              zf.extractall(root)
+          PY
+            docker compose --project-name "ci-deploy-validate-$TIER" -f "$SUB/$FILE" config -q
+          done
+
       - name: Stack logs on failure
         if: failure()
         run: docker compose -f docker-compose.yml -f docker-compose.ci.yml logs --no-color --tail 300
@@ -164,6 +274,8 @@ jobs:
 
   web-lint-typecheck-build:
     name: Lint, Typecheck & Build (Tum.Siem.Web)
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.web == 'true' || needs.changes.outputs.dotnet == 'true'
     runs-on: ubuntu-latest
 
     defaults:
@@ -209,7 +321,8 @@ jobs:
   web-e2e-smoke:
     name: Playwright Web UI Smoke (Live Server)
     runs-on: ubuntu-latest
-    needs: [dotnet-build-and-test, web-lint-typecheck-build]
+    needs: [changes, dotnet-build-and-test, web-lint-typecheck-build]
+    if: github.event_name != 'pull_request' || needs.changes.outputs.web == 'true' || needs.changes.outputs.dotnet == 'true'
 
     steps:
       - name: Checkout Repository
@@ -218,7 +331,7 @@ jobs:
       - name: Setup .NET Runtime
         uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
-          dotnet-version: '8.0.x'
+          global-json-file: global.json
 
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -239,12 +352,21 @@ jobs:
           npm ci --ignore-scripts
           ./node_modules/.bin/playwright install --with-deps chromium
 
+      - name: Build Web Console From This Commit
+        # Like the container image: test the UI built from source, not the committed bundle in the published artifact.
+        working-directory: Tum.Siem.Web
+        run: npm run build
+
       - name: Run Playwright Smoke Suite Against Live Server
         env:
           ASPNETCORE_ENVIRONMENT: Production
           TUM_AUTH_SECRET: playwright-ci-ephemeral-signing-key-32bytes
           PLAYWRIGHT_BASE_URL: http://localhost:5200
           PLAYWRIGHT_SKIP_WEBSERVER: "1"
+          # The whole suite drives one server from one IP, and every page load fetches /api/status (anonymous,
+          # limited per IP to Status:RateLimitPerMinute, default 60). Back-to-back tests exceed that and get 429,
+          # which the console reports as an offline engine. Raise it for this single-client test server only.
+          Status__RateLimitPerMinute: "6000"
         run: |
           set -euo pipefail
           STORAGE_DIR="$(mktemp -d)"
@@ -254,7 +376,7 @@ jobs:
           export TUM_ADMIN_PASSWORD="$E2E_ADMIN_PASSWORD"
           export TUM_ANALYST_PASSWORD="$E2E_ANALYST_PASSWORD"
           export Siem__StorageDirectory="$STORAGE_DIR"
-          dotnet artifacts/server/Tum.Siem.Server.dll --urls http://localhost:5200 --webroot "$PWD/artifacts/server/wwwroot" > /tmp/siem-e2e.log 2>&1 &
+          dotnet artifacts/server/Tum.Siem.Server.dll --urls http://localhost:5200 --webroot "$PWD/Tum.Siem.Server/wwwroot" > /tmp/siem-e2e.log 2>&1 &
           SERVER_PID=$!
           trap 'kill "$SERVER_PID" 2>/dev/null || true; rm -rf "$STORAGE_DIR"' EXIT
           for _ in $(seq 1 30); do
@@ -353,3 +475,34 @@ jobs:
         run: |
           python scripts/check-leakage.py --self-test
           python scripts/check-leakage.py
+
+  ci-gate:
+    name: Core CI Gate
+    needs:
+      - changes
+      - dotnet-build-and-test
+      - clickhouse-integration
+      - postgres-integration
+      - docker-compose-smoke
+      - web-lint-typecheck-build
+      - web-e2e-smoke
+      - infra-and-scripts-check
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify All Executed Jobs Succeeded
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          RESULTS_JSON: ${{ toJson(needs.*.result) }}
+        run: |
+          python - <<'PY'
+          import json, os, sys
+          if os.environ["CHANGES_RESULT"] != "success":
+              print("changes job did not succeed:", os.environ["CHANGES_RESULT"])
+              sys.exit(1)
+          results = json.loads(os.environ["RESULTS_JSON"])
+          bad = [r for r in results if r not in ("success", "skipped")]
+          print("Job results:", results)
+          if bad:
+              sys.exit(1)
+          PY

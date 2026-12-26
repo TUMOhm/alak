@@ -22,12 +22,18 @@ import {
   Boxes,
   CloudCog,
   Settings,
+  PencilRuler,
+  Layers,
   X,
 } from 'lucide-react';
+import { formatEditionBadge, type UiExtensionModule } from '../../extensions/extensionRegistry';
+import type { SystemCapabilities } from '../../api/capabilitiesApi';
+import { getFooterLicenseDisplay } from '../../utils/footerLicense';
 import type { SystemStatus } from '../../types/siem';
 import type { UserProfile } from '../../types/auth';
 import { fmt, tr, translations, type Language } from '../../i18n/translations';
 import { TAB_ROUTES } from '../../utils/router';
+import { isOtNavVisible } from '../../utils/otVisibility';
 import { ALL_PERMISSION_CODES, canAccessTab, getEffectivePermissions } from '../../utils/permissions';
 
 export type ActiveTab =
@@ -39,6 +45,7 @@ export type ActiveTab =
   | 'incidents'
   | 'rules'
   | 'decoders'
+  | 'decoderStudio'
   | 'posture'
   | 'agents'
   | 'fim'
@@ -58,6 +65,12 @@ interface SidebarProps {
   lang: Language;
   isMobileOpen?: boolean;
   onCloseMobile?: () => void;
+  enabledExtensions?: UiExtensionModule[];
+  activeExtensionId?: string | null;
+  onSelectExtension?: (ext: UiExtensionModule) => void;
+  edition?: string;
+  capabilities?: SystemCapabilities | null;
+  showOtSidebar?: boolean;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -68,6 +81,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   lang,
   isMobileOpen = false,
   onCloseMobile,
+  enabledExtensions = [],
+  activeExtensionId = null,
+  onSelectExtension,
+  edition,
+  capabilities,
+  showOtSidebar = false,
 }) => {
   const t = translations[lang];
 
@@ -121,6 +140,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       items: [
         { id: 'rules', label: t.navRules, icon: FileCode },
         { id: 'decoders', label: t.navDecoders, icon: Workflow },
+        { id: 'decoderStudio', label: t.navDecoderStudio, icon: PencilRuler },
         { id: 'posture', label: t.navPosture, icon: ShieldCheck },
         { id: 'agents', label: t.navAgents, icon: Server },
         { id: 'fim', label: t.navFim, icon: FileCheck2 },
@@ -151,7 +171,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const visibleGroups = navGroups
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => canAccessTab(user, item.id)),
+      items: group.items.filter(
+        (item) => canAccessTab(user, item.id) && (item.id !== 'ot' || isOtNavVisible(showOtSidebar, activeTab))
+      ),
     }))
     .filter((group) => group.items.length > 0);
   const grantedPermCount = getEffectivePermissions(user).length;
@@ -174,6 +196,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <span className="text-sm font-semibold tracking-tight text-[var(--ink-primary)] truncate">
             {t.brandName}
           </span>
+          {formatEditionBadge(edition) && (
+            <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-[2px] bg-[var(--accent-dispatch)] text-[var(--accent-dispatch-ink)] shrink-0">
+              {formatEditionBadge(edition)}
+            </span>
+          )}
         </div>
 
         {onCloseMobile && (
@@ -197,7 +224,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
             {group.items.map((item) => {
               const Icon = item.icon;
-              const isActive = activeTab === item.id;
+              const isActive = !activeExtensionId && activeTab === item.id;
               return (
                 <a
                   key={item.id}
@@ -226,6 +253,41 @@ export const Sidebar: React.FC<SidebarProps> = ({
             })}
           </div>
         ))}
+        {enabledExtensions.length > 0 && onSelectExtension && (
+          <div className="space-y-0.5">
+            <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+              {enabledExtensions[0]?.groupLabel ?? 'Extensions'}
+            </div>
+            {enabledExtensions.map((ext) => {
+              const isActive = activeExtensionId === ext.id;
+              return (
+                <a
+                  key={ext.id}
+                  href={ext.routePath}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    onSelectExtension(ext);
+                    onCloseMobile?.();
+                  }}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[3px] text-left text-[12.5px] leading-snug transition-colors duration-150 cursor-pointer ${
+                    isActive
+                      ? 'bg-[var(--bg-elevated)] text-[var(--ink-primary)] font-semibold border-l-2 border-[var(--accent-dispatch)]'
+                      : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-surface)] font-normal'
+                  }`}
+                >
+                  <Layers
+                    className={`w-4 h-4 shrink-0 ${
+                      isActive ? 'text-[var(--accent-dispatch)]' : 'text-[var(--ink-muted)]'
+                    }`}
+                  />
+                  <span className="break-words">{ext.navLabel}</span>
+                </a>
+              );
+            })}
+          </div>
+        )}
       </nav>
 
       {/* Bottom Custody & Operator Readout (flat hairline rows, no nested boxes) */}
@@ -304,15 +366,34 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
 
         <div className="pt-2 border-t border-[var(--border-hairline)] text-[10px] text-[var(--ink-muted)] flex items-center justify-between gap-2">
-          <span>AGPL-3.0-or-later</span>
-          <a
-            href="https://github.com/TUMOhm/tum-socs"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline hover:text-[var(--ink-primary)] truncate"
-          >
-            {tr(lang).sidebarSource}
-          </a>
+          {(() => {
+            const footer = getFooterLicenseDisplay(
+              capabilities ?? (edition ? { edition, features: [] } : null),
+            );
+            if (footer.isCommercial) {
+              return (
+                <>
+                  <span className="truncate">{footer.label}</span>
+                  {footer.organization && (
+                    <span className="truncate text-[var(--ink-secondary)]">{footer.organization}</span>
+                  )}
+                </>
+              );
+            }
+            return (
+              <>
+                <span>{footer.label}</span>
+                <a
+                  href="https://github.com/TUMOhm/tum-socs"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline hover:text-[var(--ink-primary)] truncate"
+                >
+                  {tr(lang).sidebarSource}
+                </a>
+              </>
+            );
+          })()}
         </div>
       </div>
     </div>

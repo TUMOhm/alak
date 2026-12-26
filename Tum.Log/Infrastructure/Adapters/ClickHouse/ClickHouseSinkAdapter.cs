@@ -26,6 +26,15 @@ using Tum.Trust.Security.Infrastructure.Serialization;
 
 namespace Tum.Trust.Security.Infrastructure.Adapters.ClickHouse
 {
+    /// <summary>
+    /// Disk capacity metrics reported by ClickHouse <c>system.disks</c>.
+    /// </summary>
+    public sealed record ClickHouseDiskUsageInfo(
+        string DiskName,
+        long FreeBytes,
+        long TotalBytes,
+        double UsedPercent);
+
     public sealed class ClickHouseLogRow
     {
         [JsonPropertyName("log_id")]
@@ -243,19 +252,11 @@ namespace Tum.Trust.Security.Infrastructure.Adapters.ClickHouse
                 var indexResponse = await _httpClient.PostAsync($"{endpoint}/", indexContent, cancellationToken).ConfigureAwait(false);
                 indexResponse.EnsureSuccessStatusCode();
 
-                using var ttlContent = new StringContent(GetRetentionMigrationSql(), Encoding.UTF8, "text/plain");
-                var ttlResponse = await _httpClient.PostAsync($"{endpoint}/", ttlContent, cancellationToken).ConfigureAwait(false);
-                if (!ttlResponse.IsSuccessStatusCode)
-                {
-                    string ttlError = await ttlResponse.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-                    bool noExistingTtl = _options.RetentionDays <= 0 &&
-                        (ttlError.Contains("Table doesn't have any table TTL expression", StringComparison.OrdinalIgnoreCase) ||
-                         ttlError.Contains("There is no TTL in table", StringComparison.OrdinalIgnoreCase));
-                    if (!noExistingTtl)
-                    {
-                        ttlResponse.EnsureSuccessStatusCode();
-                    }
-                }
+                using var skipIndexContent = new StringContent(GetSelectiveSkipIndexesMigrationSql(), Encoding.UTF8, "text/plain");
+                var skipIndexResponse = await _httpClient.PostAsync($"{endpoint}/", skipIndexContent, cancellationToken).ConfigureAwait(false);
+                skipIndexResponse.EnsureSuccessStatusCode();
+
+                await ExecuteRetentionMigrationAsync(endpoint, cancellationToken).ConfigureAwait(false);
 
                 _isInitialized = true;
                 _logger.LogInformation("ClickHouse table '{Database}.{TableName}' successfully initialized",
@@ -368,15 +369,76 @@ namespace Tum.Trust.Security.Infrastructure.Adapters.ClickHouse
         /// <summary>Lists table names in <paramref name="database"/> starting with <paramref name="prefix"/>.</summary>
         public async Task<IReadOnlyList<string>> ListTablesAsync(string database, string prefix, CancellationToken cancellationToken = default)
         {
+            ArgumentNullException.ThrowIfNull(database);
+            ArgumentNullException.ThrowIfNull(prefix);
+
+            const string sql = "SELECT name FROM system.tables WHERE database = {database:String} AND startsWith(name, {prefix:String}) FORMAT TabSeparatedRaw";
+            var parameters = new[]
+            {
+                new ClickHouseQueryParameter("database", "String", database),
+                new ClickHouseQueryParameter("prefix", "String", prefix)
+            };
+            var (body, _) = await SendQueryAsync(sql, parameters, cancellationToken).ConfigureAwait(false);
+            return body.Split(LineSeparators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        }
+
+        /// <summary>
+        /// Queries ClickHouse <c>system.disks</c> for authentic disk space metrics (used by self-monitoring watermarks).
+        /// </summary>
+        public async Task<IReadOnlyList<ClickHouseDiskUsageInfo>> GetDiskUsageAsync(CancellationToken cancellationToken = default)
+        {
+            if (!_options.IsEnabled)
+            {
+                return Array.Empty<ClickHouseDiskUsageInfo>();
+            }
+
             ValidateTransportSecurity(_options);
-            string escapedDb = database.Replace("'", "''", StringComparison.Ordinal);
-            string escapedPrefix = prefix.Replace("'", "''", StringComparison.Ordinal);
-            string sql = $"SELECT name FROM system.tables WHERE database = '{escapedDb}' AND startsWith(name, '{escapedPrefix}') FORMAT TabSeparatedRaw";
+            const string sql = "SELECT name, free_space, total_space FROM system.disks FORMAT TabSeparatedRaw";
             using var content = new StringContent(sql, Encoding.UTF8, "text/plain");
-            var response = await _httpClient.PostAsync($"{_options.EndpointUri.TrimEnd('/')}/", content, cancellationToken).ConfigureAwait(false);
+            using var response = await _httpClient.PostAsync($"{_options.EndpointUri.TrimEnd('/')}/", content, cancellationToken).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
             string body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-            return body.Split(LineSeparators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            return ParseSystemDisksTsv(body);
+        }
+
+        /// <summary>Parses <c>SELECT name, free_space, total_space FROM system.disks FORMAT TabSeparatedRaw</c> output.</summary>
+        public static IReadOnlyList<ClickHouseDiskUsageInfo> ParseSystemDisksTsv(string body)
+        {
+            if (string.IsNullOrWhiteSpace(body))
+            {
+                return Array.Empty<ClickHouseDiskUsageInfo>();
+            }
+
+            var results = new List<ClickHouseDiskUsageInfo>();
+            string[] lines = body.Split(LineSeparators, StringSplitOptions.RemoveEmptyEntries);
+            foreach (string line in lines)
+            {
+                string[] cols = line.Split('\t');
+                if (cols.Length < 3)
+                {
+                    continue;
+                }
+
+                string name = cols[0].Trim();
+                if (string.IsNullOrEmpty(name))
+                {
+                    continue;
+                }
+
+                if (!long.TryParse(cols[1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out long freeBytes) ||
+                    !long.TryParse(cols[2].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out long totalBytes) ||
+                    totalBytes <= 0 ||
+                    freeBytes < 0)
+                {
+                    continue;
+                }
+
+                long clampedFree = Math.Min(freeBytes, totalBytes);
+                double usedPct = Math.Round((double)(totalBytes - clampedFree) / totalBytes * 100.0, 1);
+                results.Add(new ClickHouseDiskUsageInfo(name, clampedFree, totalBytes, usedPct));
+            }
+
+            return results;
         }
 
         /// <inheritdoc />
@@ -407,12 +469,28 @@ namespace Tum.Trust.Security.Infrastructure.Adapters.ClickHouse
         /// a batch re-sent after a crash (between insert and checkpoint) collapses to one row per entry on merge.
         /// </remarks>
         public string GetSchemaDefinitionSql()
-        {
-            string ttlClause = _options.RetentionDays > 0
-                ? $"\nTTL toDateTime(timestamp) + INTERVAL {Math.Max(90, _options.RetentionDays)} DAY DELETE"
-                : string.Empty;
+            => BuildSchemaDefinitionSql(_options.Database, _options.TableName, _options.RetentionDays);
 
-            return $@"CREATE TABLE IF NOT EXISTS {_options.Database}.{_options.TableName} (
+        /// <summary>
+        /// Builds the canonical ClickHouse <c>tum_events</c> DDL shared by runtime initialization and
+        /// deployment bundle generation so schema, skip indexes, partitioning, and sort key never drift.
+        /// </summary>
+        public static string BuildSchemaDefinitionSql(
+            string database,
+            string tableName,
+            int retentionDays,
+            string? onClusterClause = null,
+            string? engineClause = null,
+            string? settingsClause = null)
+        {
+            string cluster = string.IsNullOrWhiteSpace(onClusterClause) ? string.Empty : $" {onClusterClause.Trim()}";
+            string engine = string.IsNullOrWhiteSpace(engineClause) ? "ReplacingMergeTree()" : engineClause.Trim();
+            string ttlClause = retentionDays > 0
+                ? $"\nTTL toDateTime(timestamp) + INTERVAL {Math.Max(90, retentionDays)} DAY DELETE"
+                : string.Empty;
+            string settings = string.IsNullOrWhiteSpace(settingsClause) ? string.Empty : $"\n{settingsClause.Trim()}";
+
+            return $@"CREATE TABLE IF NOT EXISTS {database}.{tableName}{cluster} (
     log_id String,
     timestamp DateTime64(3, 'UTC'),
     event_name LowCardinality(String),
@@ -436,10 +514,15 @@ namespace Tum.Trust.Security.Infrastructure.Adapters.ClickHouse
     defense_mode LowCardinality(String),
     compliance_flags UInt32,
     attributes Map(String, String),
-    INDEX payload_ngram lowerUTF8(payload_sanitized) TYPE ngrambf_v1(3, 65536, 3, 0) GRANULARITY 4
-) ENGINE = ReplacingMergeTree()
+    INDEX payload_ngram lowerUTF8(payload_sanitized) TYPE ngrambf_v1(3, 65536, 3, 0) GRANULARITY 4,
+    INDEX idx_client_ip lowerUTF8(client_ip) TYPE tokenbf_v1(16384, 3, 0) GRANULARITY 4,
+    INDEX idx_user_id lowerUTF8(ifNull(user_id, '')) TYPE tokenbf_v1(16384, 3, 0) GRANULARITY 4,
+    INDEX idx_correlation_id correlation_id TYPE bloom_filter(0.01) GRANULARITY 4,
+    INDEX idx_event_name_ngram lowerUTF8(event_name) TYPE ngrambf_v1(3, 8192, 2, 0) GRANULARITY 4,
+    INDEX idx_request_path_ngram lowerUTF8(ifNull(request_path, '')) TYPE ngrambf_v1(3, 16384, 2, 0) GRANULARITY 4
+) ENGINE = {engine}
 PARTITION BY toYYYYMMDD(timestamp)
-ORDER BY (timestamp, log_id){ttlClause};";
+ORDER BY (timestamp, log_id){ttlClause}{settings};";
         }
 
         /// <summary>Adds the <c>attributes</c> column to a table created by an earlier version.</summary>
@@ -455,11 +538,70 @@ ORDER BY (timestamp, log_id){ttlClause};";
         public string GetPayloadIndexMigrationSql()
             => $"ALTER TABLE {_options.Database}.{_options.TableName} ADD INDEX IF NOT EXISTS payload_ngram lowerUTF8(payload_sanitized) TYPE ngrambf_v1(3, 65536, 3, 0) GRANULARITY 4;";
 
+        /// <summary>
+        /// Idempotent <c>ALTER TABLE ... ADD INDEX IF NOT EXISTS</c> statement for the selective skip indexes
+        /// (<c>client_ip</c>, <c>user_id</c>, <c>correlation_id</c>, <c>event_name</c>, <c>request_path</c>).
+        /// </summary>
+        public string GetSelectiveSkipIndexesMigrationSql()
+        {
+            string target = $"{_options.Database}.{_options.TableName}";
+            return $"ALTER TABLE {target} " +
+                   "ADD INDEX IF NOT EXISTS idx_client_ip lowerUTF8(client_ip) TYPE tokenbf_v1(16384, 3, 0) GRANULARITY 4, " +
+                   "ADD INDEX IF NOT EXISTS idx_user_id lowerUTF8(ifNull(user_id, '')) TYPE tokenbf_v1(16384, 3, 0) GRANULARITY 4, " +
+                   "ADD INDEX IF NOT EXISTS idx_correlation_id correlation_id TYPE bloom_filter(0.01) GRANULARITY 4, " +
+                   "ADD INDEX IF NOT EXISTS idx_event_name_ngram lowerUTF8(event_name) TYPE ngrambf_v1(3, 8192, 2, 0) GRANULARITY 4, " +
+                   "ADD INDEX IF NOT EXISTS idx_request_path_ngram lowerUTF8(ifNull(request_path, '')) TYPE ngrambf_v1(3, 16384, 2, 0) GRANULARITY 4;";
+        }
+
         /// <summary>Updates the table-level TTL on an existing ClickHouse table to match <see cref="ClickHouseSinkOptions.RetentionDays"/>.</summary>
         public string GetRetentionMigrationSql()
             => _options.RetentionDays > 0
                 ? $"ALTER TABLE {_options.Database}.{_options.TableName} MODIFY TTL toDateTime(timestamp) + INTERVAL {Math.Max(90, _options.RetentionDays)} DAY DELETE;"
                 : $"ALTER TABLE {_options.Database}.{_options.TableName} REMOVE TTL;";
+
+        /// <summary>
+        /// Updates <see cref="ClickHouseSinkOptions.RetentionDays"/> at runtime and issues
+        /// <c>ALTER TABLE ... MODIFY TTL</c> (or <c>REMOVE TTL</c> when 0) against ClickHouse.
+        /// </summary>
+        public async Task UpdateRetentionDaysAsync(int retentionDays, CancellationToken cancellationToken = default)
+        {
+            if (retentionDays < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(retentionDays), "RetentionDays must be >= 0.");
+            }
+
+            _options.RetentionDays = retentionDays;
+            if (string.IsNullOrWhiteSpace(_options.EndpointUri))
+            {
+                return;
+            }
+
+            ValidateTransportSecurity(_options);
+            string endpoint = _options.EndpointUri.TrimEnd('/');
+            await ExecuteRetentionMigrationAsync(endpoint, cancellationToken).ConfigureAwait(false);
+            _logger.LogInformation(
+                "Updated ClickHouse table '{Database}.{TableName}' TTL to {RetentionDays} days.",
+                _options.Database,
+                _options.TableName,
+                retentionDays > 0 ? Math.Max(90, retentionDays) : 0);
+        }
+
+        private async Task ExecuteRetentionMigrationAsync(string endpoint, CancellationToken cancellationToken)
+        {
+            using var ttlContent = new StringContent(GetRetentionMigrationSql(), Encoding.UTF8, "text/plain");
+            var ttlResponse = await _httpClient.PostAsync($"{endpoint}/", ttlContent, cancellationToken).ConfigureAwait(false);
+            if (!ttlResponse.IsSuccessStatusCode)
+            {
+                string ttlError = await ttlResponse.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+                bool noExistingTtl = _options.RetentionDays <= 0 &&
+                    (ttlError.Contains("Table doesn't have any table TTL expression", StringComparison.OrdinalIgnoreCase) ||
+                     ttlError.Contains("There is no TTL in table", StringComparison.OrdinalIgnoreCase));
+                if (!noExistingTtl)
+                {
+                    ttlResponse.EnsureSuccessStatusCode();
+                }
+            }
+        }
 
         /// <summary>
         /// Formats a batch of log entries into newline-delimited ClickHouse JSONEachRow format
@@ -534,8 +676,7 @@ ORDER BY (timestamp, log_id){ttlClause};";
                 }
             }
 
-            string key = string.Join('\u001f', request.Query, request.FromUtc?.UtcTicks, request.ToUtc?.UtcTicks, request.Category,
-                request.Limit, request.Offset);
+            string key = BuildSharedQueryKey(request);
 
             SharedQuery shared;
             lock (_recentLock)
@@ -620,6 +761,15 @@ ORDER BY (timestamp, log_id){ttlClause};";
         // A shared query outlives a caller that gave up on it while others still wait; this bounds how long it can run.
         private static readonly TimeSpan SharedQueryTimeout = TimeSpan.FromSeconds(30);
 
+        internal static string BuildSharedQueryKey(EventQueryRequest request)
+        {
+            string logIdsKey = request.LogIds is null
+                ? "<null>"
+                : $"[{request.LogIds.Count}:{string.Join('\u001e', request.LogIds.Select(static id => $"{id.Length}:{id}"))}]";
+            return string.Join('\u001f', request.Query, request.FromUtc?.UtcTicks, request.ToUtc?.UtcTicks, request.Category,
+                request.Limit, request.Offset, logIdsKey);
+        }
+
         private async Task<EventQueryResult> RunQueryAsync(EventQueryRequest request, CancellationToken abandoned)
         {
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(abandoned);
@@ -668,6 +818,30 @@ ORDER BY (timestamp, log_id){ttlClause};";
             {
                 where.Append(" AND category = {r_category:String}");
                 parameters.Add(new ClickHouseQueryParameter("r_category", "String", category.ToString()));
+            }
+
+            if (request.LogIds is { } logIds)
+            {
+                if (logIds.Count == 0)
+                {
+                    where.Append(" AND 0");
+                }
+                else
+                {
+                    where.Append(" AND log_id IN (");
+                    for (int i = 0; i < logIds.Count; i++)
+                    {
+                        if (i > 0)
+                        {
+                            where.Append(", ");
+                        }
+
+                        string paramName = $"r_id_{i}";
+                        where.Append('{').Append(paramName).Append(":String}");
+                        parameters.Add(new ClickHouseQueryParameter(paramName, "String", logIds[i]));
+                    }
+                    where.Append(')');
+                }
             }
 
             int limit = Math.Clamp(request.Limit, 1, 10_000);

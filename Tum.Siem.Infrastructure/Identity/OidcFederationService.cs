@@ -589,9 +589,9 @@ public sealed class OidcFederationService : IOidcFederationService
         OAuth2TokenResponse localTokens = _oidcProvider.IssueTokensForFederatedUser(user, issuerBaseUrl);
 
         _logger.LogInformation(
-            "Federated {Protocol} login succeeded for external user '{Username}' mapped to role '{Role}' via provider '{Provider}'.",
+            "Federated {Protocol} login succeeded for subject '{SubjectHash}' mapped to role '{Role}' via provider '{Provider}'.",
             pending.Discovery.UseOidcDiscovery ? "OIDC" : "OAuth2",
-            user.Username,
+            ComputeOpaqueIdentifier(user.Username),
             user.Role,
             pending.ProviderName);
 
@@ -676,6 +676,17 @@ public sealed class OidcFederationService : IOidcFederationService
         }
 
         return false;
+    }
+
+    internal static string ComputeOpaqueIdentifier(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return "none";
+        }
+
+        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(value.Trim()));
+        return "sha256:" + Convert.ToHexString(hash)[..12].ToLowerInvariant();
     }
 
     internal static string? MaskSecret(string? secret)
@@ -1250,46 +1261,95 @@ public sealed class OidcFederationService : IOidcFederationService
     private static HashSet<string> ExtractExternalRoleValues(ClaimsPrincipal principal, string configuredClaimName)
     {
         var values = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var claimNamesToInspect = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        if (string.IsNullOrWhiteSpace(configuredClaimName))
         {
-            configuredClaimName,
-            "groups",
-            "roles",
-            "role"
-        };
+            return values;
+        }
+
+        string selected = configuredClaimName.Trim();
+        string[] segments = selected.Split('.', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
         foreach (var claim in principal.Claims)
         {
-            if (claimNamesToInspect.Contains(claim.Type))
+            if (string.Equals(claim.Type, selected, StringComparison.OrdinalIgnoreCase))
             {
-                AddClaimValueOrJsonArray(claim.Value, values);
+                if (string.Equals(selected, "realm_access", StringComparison.OrdinalIgnoreCase))
+                {
+                    AddNestedJsonRoleValues(claim.Value, ["roles"], values);
+                }
+                else
+                {
+                    AddClaimValueOrJsonArray(claim.Value, values);
+                }
             }
-            else if (string.Equals(claim.Type, "realm_access", StringComparison.OrdinalIgnoreCase))
+            else if (segments.Length > 1 && string.Equals(claim.Type, segments[0], StringComparison.OrdinalIgnoreCase))
             {
-                // Keycloak standard nested claim: { "roles": ["siem-admin", ...] }
-                try
-                {
-                    using var doc = JsonDocument.Parse(claim.Value);
-                    if (doc.RootElement.TryGetProperty("roles", out var rolesEl) &&
-                        rolesEl.ValueKind == JsonValueKind.Array)
-                    {
-                        foreach (var item in rolesEl.EnumerateArray())
-                        {
-                            if (item.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(item.GetString()))
-                            {
-                                values.Add(item.GetString()!.Trim());
-                            }
-                        }
-                    }
-                }
-                catch (JsonException)
-                {
-                    // Ignore malformed nested claim
-                }
+                AddNestedJsonRoleValues(claim.Value, segments[1..], values);
             }
         }
 
         return values;
+    }
+
+    private static void AddNestedJsonRoleValues(string rawJson, string[] pathSegments, HashSet<string> target)
+    {
+        if (string.IsNullOrWhiteSpace(rawJson) || pathSegments.Length == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(rawJson);
+            JsonElement current = doc.RootElement;
+            foreach (string segment in pathSegments)
+            {
+                if (current.ValueKind != JsonValueKind.Object ||
+                    !TryGetPropertyCaseInsensitive(current, segment, out current))
+                {
+                    return;
+                }
+            }
+
+            if (current.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in current.EnumerateArray())
+                {
+                    if (item.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(item.GetString()))
+                    {
+                        target.Add(item.GetString()!.Trim());
+                    }
+                }
+            }
+            else if (current.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(current.GetString()))
+            {
+                target.Add(current.GetString()!.Trim());
+            }
+        }
+        catch (JsonException)
+        {
+            // Ignore malformed nested claim
+        }
+    }
+
+    private static bool TryGetPropertyCaseInsensitive(JsonElement obj, string name, out JsonElement value)
+    {
+        if (obj.TryGetProperty(name, out value))
+        {
+            return true;
+        }
+
+        foreach (var prop in obj.EnumerateObject())
+        {
+            if (string.Equals(prop.Name, name, StringComparison.OrdinalIgnoreCase))
+            {
+                value = prop.Value;
+                return true;
+            }
+        }
+
+        value = default;
+        return false;
     }
 
     private static void AddClaimValueOrJsonArray(string rawValue, HashSet<string> target)
@@ -1471,7 +1531,10 @@ public sealed class OidcFederationService : IOidcFederationService
 
         string roleClaimName = !string.IsNullOrWhiteSpace(request.RoleClaimName)
             ? request.RoleClaimName.Trim()
-            : existing.RoleClaimName;
+            : (string.Equals(providerType, ExternalOidcProviderTypes.Keycloak, StringComparison.OrdinalIgnoreCase) &&
+               string.Equals(existing.RoleClaimName, "groups", StringComparison.OrdinalIgnoreCase))
+                ? "realm_access.roles"
+                : existing.RoleClaimName;
 
         return new PersistedFederationConfig
         {
@@ -1756,8 +1819,16 @@ public sealed class OidcFederationService : IOidcFederationService
         }
 
         string trimmed = returnUrl.Trim();
+        if (trimmed.Any(char.IsControl))
+        {
+            return null;
+        }
+
         // Prevent open-redirect: only allow single-leading-slash relative paths
-        if (trimmed.StartsWith('/') && !trimmed.StartsWith("//", StringComparison.Ordinal) && !trimmed.StartsWith("/\\", StringComparison.Ordinal))
+        if (trimmed.StartsWith('/') &&
+            !trimmed.StartsWith("//", StringComparison.Ordinal) &&
+            !trimmed.StartsWith("/\\", StringComparison.Ordinal) &&
+            Uri.TryCreate(trimmed, UriKind.Relative, out _))
         {
             return trimmed;
         }

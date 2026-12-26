@@ -6,6 +6,7 @@
 #
 # Required environment variables (set in .env or shell before running):
 #   CLICKHOUSE_PASSWORD=<strong-password>
+#   TUM_ADMIN_PASSWORD=<strong-admin-password>  # seeds initial 'admin' user
 # ==============================================================================
 
 networks:
@@ -62,7 +63,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: ghcr.io/tumohm/tum-opensiem:2.0.1
+    image: ghcr.io/tumohm/tum-opensiem:2.1.0
     container_name: tum-siem-appliance
     hostname: tum-siem
     networks:
@@ -84,12 +85,14 @@ services:
       - Siem__Storage__ClickHouse__Password=${CLICKHOUSE_PASSWORD:?Set CLICKHOUSE_PASSWORD in .env or environment}
       - Siem__Storage__ClickHouse__AllowInsecureTransport=true  # plain HTTP stays inside the private tum-mesh network
       - Siem__CorsOrigins__0=${SIEM_CORS_ORIGIN:-http://localhost:5200}
+      - TUM_ADMIN_PASSWORD=${TUM_ADMIN_PASSWORD:?Set TUM_ADMIN_PASSWORD in .env or environment}
       - TUM_RISK_THRESHOLD=70.0
       - TUM_DEFENSE_MODE=ActiveMitigation
       - TZ=Asia/Bangkok
     volumes:
       - tum_worm_storage:/app/tum_logs
       - ./rules:/app/rules:ro
+      - ./decoder-packs:/app/decoder-packs:ro
     depends_on:
       ledger-permissions:
         condition: service_completed_successfully

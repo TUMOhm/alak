@@ -26,11 +26,23 @@ namespace Tum.Log.Infrastructure.Decoders
         private static readonly string[] Formats = ["Syslog-RFC5424", "Syslog-RFC3164"];
 
         // RFC 5424: <PRI>VERSION SP TIMESTAMP SP HOSTNAME SP APP-NAME SP PROCID SP MSGID SP STRUCTURED-DATA [SP MSG]
+        // A structured-data element ends at the first "]" that is not inside a quoted PARAM-VALUE. Inside a quoted value
+        // a backslash escapes the next character (RFC 5424 section 6.3.3: \", \\ and \]); outside quotes a backslash is a
+        // literal character, so "[abc\]" is still a complete element. Any character (including a line feed) may follow a backslash
+        // inside quotes; an escape that RFC 5424 does not define is kept verbatim. The branches start on disjoint characters, so matching is linear.
         [GeneratedRegex(
-            @"^<(?<pri>\d{1,3})>(?<ver>[1-9]\d{0,2})\s+(?<ts>\S+)\s+(?<host>\S+)\s+(?<app>\S+)\s+(?<proc>\S+)\s+(?<msgid>\S+)\s+(?<sd>-|(?:\[[^\]]*\])+)(?:\s+(?<msg>.*))?$",
+            @"^<(?<pri>\d{1,3})>(?<ver>[1-9]\d{0,2})\s+(?<ts>\S+)\s+(?<host>\S+)\s+(?<app>\S+)\s+(?<proc>\S+)\s+(?<msgid>\S+)\s+(?<sd>-|(?:\[(?:[^\]""]|""(?:[^""\\]|\\[\s\S])*"")*\])+)(?:\s+(?<msg>[\s\S]*))?$",
             RegexOptions.CultureInvariant,
             matchTimeoutMilliseconds: 100)]
         private static partial Regex Rfc5424Regex();
+
+        // Same envelope when the structured data cannot be parsed (for example an unbalanced quote): the header fields are kept
+        // and everything from the opening "[" onwards is treated as message text.
+        [GeneratedRegex(
+            @"^<(?<pri>\d{1,3})>(?<ver>[1-9]\d{0,2})\s+(?<ts>\S+)\s+(?<host>\S+)\s+(?<app>\S+)\s+(?<proc>\S+)\s+(?<msgid>\S+)\s+(?<msg>\[[\s\S]*)$",
+            RegexOptions.CultureInvariant,
+            matchTimeoutMilliseconds: 100)]
+        private static partial Regex Rfc5424UnparsedSdRegex();
 
         // RFC 3164: <PRI>Mmm dd HH:MM:SS HOSTNAME TAG[PID]: MSG
         [GeneratedRegex(
@@ -78,6 +90,11 @@ namespace Tum.Log.Infrastructure.Decoders
             {
                 // 1. Try RFC 5424 first
                 var m5424 = Rfc5424Regex().Match(trimmed);
+                if (!m5424.Success)
+                {
+                    m5424 = Rfc5424UnparsedSdRegex().Match(trimmed);
+                }
+
                 if (m5424.Success && TryParsePri(m5424.Groups["pri"].Value, out int pri, out int facility, out int sevCode))
                 {
                     string version = m5424.Groups["ver"].Value;
@@ -107,6 +124,8 @@ namespace Tum.Log.Infrastructure.Decoders
                         Success = true,
                         DecoderName = Name,
                         Format = "Syslog-RFC5424",
+                        LogSourceProduct = "tumlog",
+                        LogSourceService = "syslog",
                         EventName = "SYSLOG.EVENT",
                         StandardAction = "SYSLOG.EVENT",
                         Category = MapFacilityToCategory(facility, sevCode),
@@ -144,6 +163,8 @@ namespace Tum.Log.Infrastructure.Decoders
                         Success = true,
                         DecoderName = Name,
                         Format = "Syslog-RFC3164",
+                        LogSourceProduct = "tumlog",
+                        LogSourceService = "syslog",
                         EventName = "SYSLOG.EVENT",
                         StandardAction = "SYSLOG.EVENT",
                         Category = MapFacilityToCategory(fac3164, sev3164),

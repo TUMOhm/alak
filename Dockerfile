@@ -1,5 +1,5 @@
 # ==============================================================================
-# TUM-OpenSIEM Enterprise Commercial Appliance Dockerfile
+# TUM-OpenSIEM Open-Source SIEM Appliance Dockerfile (GNU AGPLv3)
 # Multi-stage Turnkey Container Build:
 #   Stage 1: Web HUD Build (Node.js 22 Alpine)
 #   Stage 2: .NET 8.0 SDK Publish (Tum.Siem.Server with Web HUD and Sigma Rules)
@@ -21,7 +21,7 @@ RUN npm run build
 
 # STAGE 2: .NET 8.0 SDK Publish (Debian glibc for native DuckDB + Npgsql compatibility)
 FROM mcr.microsoft.com/dotnet/sdk:8.0-bookworm-slim AS dotnet-builder
-ARG SIEM_RELEASE_VERSION=2.0.0
+ARG SIEM_RELEASE_VERSION=2.1.0
 WORKDIR /src
 
 # Copy solution and project files for layer caching
@@ -43,6 +43,7 @@ COPY Tum.Siem.Application/ ./Tum.Siem.Application/
 COPY Tum.Siem.Infrastructure/ ./Tum.Siem.Infrastructure/
 COPY Tum.Siem.Server/ ./Tum.Siem.Server/
 COPY rules/ ./rules/
+COPY decoder-packs/ ./decoder-packs/
 
 # Copy compiled Web HUD from Stage 1 into Tum.Siem.Server/wwwroot
 COPY --from=web-builder /Tum.Siem.Server/wwwroot ./Tum.Siem.Server/wwwroot
@@ -66,11 +67,12 @@ RUN apt-get update && \
 # Upgrading from an image that used an auto-allocated UID: existing ledger volumes are re-owned by the compose
 # ledger-permissions step (Helm: fsGroup 1000). Elsewhere: chown -R 1000:1000 the volume once before starting.
 RUN groupadd -r -g 1000 tumsiem && useradd -r -u 1000 -g 1000 -d /app -s /sbin/nologin tumsiem && \
-    mkdir -p /app/tum_logs /app/rules /app/certs && \
+    mkdir -p /app/tum_logs /app/rules /app/decoder-packs /app/certs && \
     chown -R tumsiem:tumsiem /app
 
 COPY --from=dotnet-builder --chown=tumsiem:tumsiem /app/publish .
 COPY --chown=tumsiem:tumsiem rules ./rules
+COPY --chown=tumsiem:tumsiem decoder-packs ./decoder-packs
 
 USER tumsiem
 

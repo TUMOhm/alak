@@ -38,6 +38,39 @@ Supported status filters validated fail-closed via `IncidentTaxonomy.TryNormaliz
 
 ---
 
+### SLA breach alerts and notification delivery (`IMPLEMENTED`)
+
+A breached SLA target is recorded once in the WORM ledger and then sent through the tenant's alert channels (`IncidentSlaChannelNotifier` over `ExternalNotificationService`). Both steps are retried until they succeed; the contract below is enforced in code (`NotificationRetryPolicy`) and covered by `NotificationRetryContractTests`.
+
+**Retry contract (one alert to one channel):**
+
+| Aspect | Behavior |
+| :--- | :--- |
+| Attempts | `Notification:MaxRetries` is the **total** number of attempts, first try included, clamped to 1-5 (a value outside the range is clamped, not rejected) |
+| Retried | HTTP 429 and 5xx; an attempt that times out (`Notification:TimeoutSeconds`, clamped to 1-60 s); a transport failure; temporary SMTP statuses (service unavailable, mailbox busy, insufficient storage, local error, general failure), resending only the recipients that failed temporarily |
+| Not retried | a destination refused by the SSRF or HTTPS checks; an incomplete SMTP configuration; any other HTTP status (4xx including 408, and 3xx); a permanent SMTP status; cancellation by the caller |
+| Backoff | the wait before attempt n+1 is `Notification:InitialBackoffMs` (clamped to 0-10000) doubled n-1 times, no jitter, no wait after the last attempt: at most 10 s, 20 s, 40 s, 80 s. `Retry-After` is not honored |
+| Idempotency | every HTTP attempt carries `Idempotency-Key: {alertId}.{channelId}` (signed or not), the same on every attempt and on every later redelivery of the same alert to the same channel, so a receiver can drop a repeat; `X-Tum-Delivery` is the per-delivery audit id. Email has no such key: it is at-least-once |
+| Exhausted | the channel is reported failed and audited (`NOTIFICATION_DELIVERY`); the caller decides whether to try later |
+
+**Per-channel delivery state.** The breach alert is delivered only when every eligible channel has accepted it. A retry (after a five-minute pause) goes only to the channels that have not accepted it yet, so one channel succeeding neither hides another one failing nor makes the retry resend to it. A channel deleted or disabled in the meantime is no longer owed the alert. A channel that keeps failing is retried every five minutes until it is fixed or removed.
+
+**Replicas and restarts (operator implications).**
+
+- Shared in the PostgreSQL store (`security_incidents`): the claim that keeps replicas from double-emitting, and the escalated / notified marks. A replica that loses the claim, or is about to retry a notification, first reads the stored marks, so it takes over what another replica finished and does not send for a case another replica deleted.
+- Held in each process only: which channels have already accepted an alert, the five-minute retry timer, the breach details of a breach whose notification is still pending, and the incident list snapshot (loaded once; cases created by another replica appear after a restart). After a restart, or when another replica takes over a breach whose notification is only partly delivered, the record of accepting channels is empty: a channel that already accepted the alert may receive it once more. HTTP receivers can drop it by its `Idempotency-Key`; email recipients may see a duplicate. A breach whose notification is still pending across a restart is described from the current SLA policy again (its recorded details are not persisted), so a policy change between the failed send and the retry can change its wording.
+- Not stored in PostgreSQL on purpose: no schema change was made for the accepting-channel record. Running more than one replica therefore gives exactly-once recording and at-least-once delivery, not exactly-once delivery.
+
+**Ledger record after a notification.** A notification can succeed while the ledger append fails, so the stored "notified" mark does not prove the escalation was recorded. A case that is notified but not escalated stays owed its ledger record: it is a retry candidate on every scan (also after a restart, and whatever the case looks like now), and a replica that learns of notification-only progress from the shared store keeps that record pending instead of dropping it. The retry only writes the ledger entry (found again by its deterministic id if it was sealed meanwhile); it never sends the alert again. Covered by `IncidentCaseWorkflowTests`; the PostgreSQL read and the `resolved_by` widening run against a real server in the `PostgresIntegration` tests (CI job), not in the default suite.
+
+**Decided limits (not implemented; each needs a REST, RBAC, schema or ledger-interface change).**
+
+- *No-owner filter.* `GET /api/incidents?assignee=unassigned` means "no owner", so a local user literally named `unassigned` cannot be listed by exact name. A separate no-owner parameter would not remove the ambiguity of the existing value, and changing the meaning of `assignee=unassigned` would break existing callers, so the contract is kept and the reserved word is the documented limit.
+- *Ledger lookup for breaches.* Recording a new breach reads the sealed ledger entries again to learn whether another writer sealed it, so a large batch of new breaches on a very large ledger costs one verified read per new breach. A tenant-scoped lookup or incremental index needs a new method on the ledger storage interface of the `Tum.Log` SDK, which is a public contract; it is deferred.
+- *Breach details.* The breach kinds and due times of a breach whose notification is still pending live in memory. After a restart the retry describes the breach from the current SLA policy, so a policy change in between can change the reason text. Persisting them needs new `security_incidents` columns in every schema script; deferred (the sealed ledger record carries the original text for audit).
+- *Reading the SLA policy.* `GET /api/incidents/sla-config` requires `settings:read`, the update requires `settings:manage`. A custom user with `settings:manage` but without `settings:read` can save the policy but cannot open the editor. An either-permission policy plus the console visibility checks is an RBAC change that is deferred; built-in administrators hold both permissions.
+- *Unreadable incident store in self-monitoring.* While the incident list cannot be read at start-up, a silence condition that has an open case from before the restart is treated as having none until the next successful read, and a new-episode alert may be dispatched again. A distinct "unknown" condition status (and deduplication across restarts) changes the snapshot contract and is deferred.
+
 ## 3. SOAR Containment Playbooks (`IMPLEMENTED`; multi-tenant case isolation and a playbook editor UI `PLANNED`)
 
 `SoarPlaybookService` runs containment playbooks against live alerts (every alert passes through `SoarTriggerDispatcher` after the alert-storm shield):

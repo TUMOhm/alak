@@ -44,7 +44,7 @@ public sealed class OidcProviderService : IOidcProviderService, IDisposable
     public const int DefaultRefreshTokenLifetimeSeconds = 43200; // 12 hours (SOC shift cap)
     public const int DefaultAbsoluteSessionLifetimeSeconds = 43200; // 12 hours max session from auth_time
 
-    private const string SigningKeyFileName = "oidc_signing_key.pem";
+    internal const string SigningKeyFileName = "oidc_signing_key.pem";
     private const string TokenUseClaim = "token_use";
     private const string AccessTokenUse = "access";
     private const string IdTokenUse = "id";
@@ -508,6 +508,8 @@ public sealed class OidcProviderService : IOidcProviderService, IDisposable
                 Permissions = permissions,
                 IsLocalAccount = isLocalAccount,
                 AccountId = isLocalAccount ? accountId : null,
+                ExternalProvider = isLocalAccount ? null : principal.FindFirst("ext_provider")?.Value,
+                ExternalSubject = isLocalAccount ? null : principal.FindFirst("ext_sub")?.Value,
                 IssuedAtUtc = new DateTimeOffset(jwt.ValidFrom, TimeSpan.Zero),
                 ExpiresAtUtc = new DateTimeOffset(jwt.ValidTo, TimeSpan.Zero)
             };
@@ -970,6 +972,19 @@ public sealed class OidcProviderService : IOidcProviderService, IDisposable
             new("permissions", AotJson.Serialize(permissions), JsonClaimValueTypes.JsonArray)
         };
 
+        if (!user.IsLocalAccount)
+        {
+            if (!string.IsNullOrWhiteSpace(user.ExternalProvider))
+            {
+                accessClaims.Add(new Claim("ext_provider", user.ExternalProvider));
+            }
+
+            if (!string.IsNullOrWhiteSpace(user.ExternalSubject))
+            {
+                accessClaims.Add(new Claim("ext_sub", user.ExternalSubject));
+            }
+        }
+
         var accessDescriptor = new SecurityTokenDescriptor
         {
             Issuer = issuer,
@@ -1268,7 +1283,7 @@ public sealed class OidcProviderService : IOidcProviderService, IDisposable
         return result;
     }
 
-    private RSA LoadOrCreateSigningKey(string? storageDirectory)
+    internal RSA LoadOrCreateSigningKey(string? storageDirectory)
     {
         string? pemPath = string.IsNullOrWhiteSpace(storageDirectory)
             ? null
@@ -1278,6 +1293,22 @@ public sealed class OidcProviderService : IOidcProviderService, IDisposable
         {
             try
             {
+                if (!OperatingSystem.IsWindows())
+                {
+                    UnixFileMode mode = File.GetUnixFileMode(pemPath);
+                    const UnixFileMode disallowed =
+                        UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute |
+                        UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute;
+                    if ((mode & disallowed) != 0)
+                    {
+                        File.SetUnixFileMode(pemPath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+                        _logger.LogWarning(
+                            "Tightened overly permissive Unix file mode ({Mode}) on existing OIDC signing key at {Path} to owner-only (0600).",
+                            mode,
+                            pemPath);
+                    }
+                }
+
                 string pem = File.ReadAllText(pemPath, Encoding.UTF8);
                 var existing = RSA.Create();
                 existing.ImportFromPem(pem);
@@ -1307,25 +1338,40 @@ public sealed class OidcProviderService : IOidcProviderService, IDisposable
         return rsa;
     }
 
-    private static void PersistPemAtomically(string filePath, string pemContent)
+    internal static void PersistPemAtomically(string filePath, string pemContent)
     {
         string? dir = Path.GetDirectoryName(filePath);
         if (!string.IsNullOrEmpty(dir))
         {
-            Directory.CreateDirectory(dir);
+            if (OperatingSystem.IsWindows())
+            {
+                Directory.CreateDirectory(dir);
+            }
+            else
+            {
+                Directory.CreateDirectory(dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
         }
 
         string tempPath = $"{filePath}.{Guid.NewGuid():N}.tmp";
         try
         {
             byte[] bytes = Encoding.UTF8.GetBytes(pemContent);
-            using (var fs = new FileStream(
-                       tempPath,
-                       FileMode.CreateNew,
-                       FileAccess.Write,
-                       FileShare.None,
-                       bufferSize: 4096,
-                       options: FileOptions.WriteThrough))
+            var options = new FileStreamOptions
+            {
+                Mode = FileMode.CreateNew,
+                Access = FileAccess.Write,
+                Share = FileShare.None,
+                BufferSize = 4096,
+                Options = FileOptions.WriteThrough
+            };
+            if (!OperatingSystem.IsWindows())
+            {
+                // Owner-only from creation: no window in which another local user can read the signing key.
+                options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+            }
+
+            using (var fs = new FileStream(tempPath, options))
             {
                 fs.Write(bytes, 0, bytes.Length);
                 fs.Flush(flushToDisk: true);

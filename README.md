@@ -6,10 +6,11 @@
   <a href="https://dotnet.microsoft.com/"><img src="https://img.shields.io/badge/.NET-8.0%20LTS-512BD4?style=flat-square" alt=".NET 8.0 LTS" /></a>
   <a href="Tum.Siem.Web/package.json"><img src="https://img.shields.io/badge/Frontend-React%2019%20%2B%20TS-087EA4?style=flat-square" alt="React 19 + TypeScript" /></a>
   <a href="docs/architecture/SYSTEM_ARCHITECTURE.md"><img src="https://img.shields.io/badge/Architecture-Clean%204--Layer-0F766E?style=flat-square" alt="Clean Architecture" /></a>
+  <a href="docs/development/TESTING.md"><img src="https://img.shields.io/badge/Tests-3202%20Passing-16A34A?style=flat-square" alt="3202 Passing Tests" /></a>
+  <br />
   <a href="LICENSE"><img src="https://img.shields.io/badge/Core_License-AGPLv3-DC2626?style=flat-square" alt="Core GNU AGPLv3 License" /></a>
   <a href="Tum.Log/LICENSE"><img src="https://img.shields.io/badge/Tum.Log_SDK-Apache%202.0-2563EB?style=flat-square" alt="Tum.Log Apache 2.0 License" /></a>
-  <a href="docs/development/TESTING.md"><img src="https://img.shields.io/badge/Tests-454%20Passing-16A34A?style=flat-square" alt="454 Passing Tests" /></a>
-  <a href="https://sonarcloud.io/summary/new_code?id=TUMOhm_tum-socs"><img src="https://sonarcloud.io/images/project_badges/sonarcloud-light.svg" alt="SonarQube Cloud" /></a>
+  <a href="https://sonarcloud.io/summary/new_code?id=TUMOhm_tum-socs"><img src="https://img.shields.io/sonar/quality_gate/TUMOhm_tum-socs?server=https%3A%2F%2Fsonarcloud.io&style=flat-square&logo=sonarcloud&label=SonarQube%20Cloud" alt="SonarQube Cloud Quality Gate" /></a>
   <a href="https://discord.gg/btPSWtQnX"><img src="https://img.shields.io/badge/Discord-Community-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord Community" /></a>
 </p>
 
@@ -30,7 +31,7 @@
 </h3>
 
 <p align="center">
-  <img src="docs/assets/screenshot-radar-hud.jpg" alt="TUM-OpenSIEM live Threat Detection Radar & Security HUD showing ingested events, intercepted threats, PDPA redactions, Dynamic Risk Index, and correlated topology graph" width="960" />
+  <img src="docs/assets/screenshot-threat-map.jpg" alt="TUM-OpenSIEM Global Threat Map showing live attack origins, geo-telemetry, and threat severity distribution" width="960" />
 </p>
 
 ---
@@ -75,7 +76,7 @@ Bounded `Channel<T>` ring-buffer ingestion pairs with a non-blocking UDP/TCP Sys
 
 ### Sigma Rules, Risk Scoring & MITRE Hunting
 
-Run real-time rule matching across 38 built-in Sigma YAML signatures—including Sigma v2 temporal correlation (`event_count` / `value_count`), custom rule persistence, and an ephemeral dry-run sandbox (`POST /api/sigma/rules/test`)—combined with a 0–100 `DynamicRiskEngine`. Analysts gain a 15-tactic MITRE ATT&CK threat-hunting workspace, passive host FIM and OSV CVE posture inspection (`Tum.Siem.Agent`), multi-framework compliance posture evaluators, and integrated incident case workflows.
+Run real-time rule matching across 38 built-in Sigma YAML signatures—including Sigma v2 temporal correlation (`event_count` / `value_count`), custom rule persistence, and an ephemeral dry-run sandbox (`POST /api/sigma/rules/test`)—combined with a 0–100 `DynamicRiskEngine`. External SigmaHQ compatibility is verified at **97.3% (3,077 / 3,163 rules)** in external SigmaHQ parser compatibility testing (rules are not bundled) via dynamic `Attributes` fallback, `1 of` / `all of` / `N of` quantifiers, and keyword-only selectors; the remaining 2.7% (86 rules) are intentionally blocked to prevent ReDoS/invalid regexes and empty-filter ambiguity. Analysts gain a 15-tactic MITRE ATT&CK threat-hunting workspace, passive host FIM and OSV CVE posture inspection (`Tum.Siem.Agent`), multi-framework compliance posture evaluators, and integrated incident case workflows.
 
 [Detection Engine](docs/features/DETECTION_ENGINE.md) &middot; [Sigma Integration](docs/features/SIGMA_INTEGRATION.md) &middot; [Incidents](docs/features/INCIDENT_MANAGEMENT.md)
 
@@ -117,7 +118,7 @@ TUM-OpenSIEM strictly distinguishes verified runtime behavior from opt-in or in-
 | Component / Area | Status | Verified Reality & Engineering Scope |
 | :--- | :--- | :--- |
 | **4-Layer Clean Architecture & SDK** | `IMPLEMENTED` | Strict `Server -> Infrastructure -> Application -> Domain` layering verified by `CleanArchitectureTests`, standalone `Tum.Log` SDK, `Tum.Siem.Agent`, and `Tum.Siem.Web` (React 19, grouped 5-domain console, `Ctrl+K` palette, clustered feed, investigation drawer, and WCAG-checked custom accent/density themes). |
-| **WORM Ledger, Syslog & Decoders** | `IMPLEMENTED` | Append-only SHA-256 Merkle chain, PII boundary redaction, UDP/TCP/TLS Syslog listener, 14 structured log decoders (incl. CEF, LEEF, Generic JSON, Kubernetes Audit, Windows Event XML), native EventLog/journald agent readers, one-liner agent installer with signed manifest, and offline `ledger scrub-raw-pii` CLI. *(Third-party legal certification not yet performed.)* |
+| **WORM Ledger, Syslog & Decoders** | `IMPLEMENTED` | Append-only SHA-256 Merkle chain, PII boundary redaction, UDP/TCP/TLS Syslog listener, 14 structured log decoders (incl. CEF, LEEF, Generic JSON, Kubernetes Audit, Windows Event XML), 33 built-in declarative vendor decoder packs, native EventLog/journald agent readers, one-liner agent installer with signed manifest, and offline `ledger scrub-raw-pii` CLI. *(Note: built-in vendor decoder packs, Suricata EVE, Falco adapter, YARA FIM, and IOC feed matcher are verified on synthetic fixtures / test doubles unless live-validated in production environments; third-party legal certification not yet performed.)* |
 | **Sigma, Hunting, RBAC & OIDC** | `IMPLEMENTED` | 38 built-in Sigma rules (with correlation) + sandbox, 15-tactic MITRE hunting, Global Threat Map + Grafana Infinity dashboard, scoped read-only telemetry API & view presets, global warn-only WORM retention safeguards, OAuth 2.0 PKCE/RS256 OIDC + IdP SSO, and 40 granular RBAC permissions in single-instance scope. |
 | **ClickHouse Storage & Pushdown** | `PARTIAL` | Parameterized `ReplacingMergeTree FINAL` query pushdown & background replicator; `v2.0.1` completed a 24 h `300 EPS` `udp-syslog` soak (`docs/audits/2026-12-08-v201-24h-soak.md`), while peak multi-format saturation (>300 EPS) and a fresh `develop` 24 h soak remain uncertified. |
 | **DuckDB, Native AOT & BYOM AI** | `PARTIAL` | the DuckDB analytical projection is opt-in (`Siem:Storage:DuckDb:DatabasePath`, replicated from the WORM ledger like ClickHouse; not yet a query store); `PublishAot` is not enabled on `Tum.Siem.Server`; BYOM AI triage works locally or via cloud APIs without automated fine-tuning loops. |
@@ -137,11 +138,14 @@ Full capability matrix: **[`docs/FEATURES.md`](docs/FEATURES.md)**
 ```bash
 git clone https://github.com/TUMOhm/tum-socs.git
 cd tum-socs
+cp .env.example .env
+# Edit .env (or export CLICKHOUSE_PASSWORD and TUM_ADMIN_PASSWORD) with strong passwords
 export CLICKHOUSE_PASSWORD="your-strong-clickhouse-password"
+export TUM_ADMIN_PASSWORD="your-strong-admin-password"
 docker compose up -d
 ```
 
-- **Web Console & API:** `http://localhost:5200`
+- **Web Console & API:** `http://localhost:5200` (initial bootstrap username: `admin`, password from `TUM_ADMIN_PASSWORD`)
 - **Syslog Receiver:** Host port `514` (UDP/TCP) forwarded to container port `5514`
 - **Offline Ledger Maintenance** *(stop the server first and mount a persistent backup volume)*:
   ```bash
@@ -153,6 +157,8 @@ docker compose up -d
   ```
 
 ### Option 2 — Local Build & Verification (.NET 8 SDK)
+
+`global.json` pins `.NET SDK 8.0.428` (`rollForward: latestPatch`, runtime `8.0.34`), the final .NET 8 baseline following `.NET 8.0` EOL on `2026-11-10` while a future `.NET 10 LTS` migration is planned.
 
 ```bash
 dotnet build Tum.Socs.sln
@@ -188,5 +194,13 @@ For full Windows/Linux/macOS build options, frontend dev server setup (`Tum.Siem
 TUM-OpenSIEM uses a clear module-level open-source licensing boundary:
 - **TUM-OpenSIEM Core (`Tum.Siem.*`, `Tum.Siem.Agent`, `Tum.Siem.Web`, `rules/`, `tests/`):** Licensed under the **[GNU Affero General Public License v3.0 (AGPL-3.0-or-later)](LICENSE)**.
 - **`Tum.Log` Application SDK (`Tum.Log/`):** Licensed permissively under the **[Apache License 2.0](Tum.Log/LICENSE)** so applications can embed logging & PII boundary guards without copyleft propagation.
+
+### Free core and commercial licensing
+
+All project-authored code in this repository is free open-source software under the licenses listed above (`AGPL-3.0-or-later` for the core platform, `Apache-2.0` for `Tum.Log`), and no project-authored feature is paywalled. Bundled third-party code (e.g. the React runtime in the web bundle) stays under its own licenses, listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+Organizations that cannot accept AGPL-3.0 obligations can ask the maintainers for a separate commercial license; the [Contributor License Agreement](CLA.md) is what enables the maintainers to offer that option. For commercial licensing inquiries, use the maintainer contact addresses in [`SECURITY.md`](SECURITY.md); for general licensing questions, open a [GitHub issue](https://github.com/TUMOhm/tum-socs/issues).
+
+Contributions to this repository are accepted under the CLA; see [`CONTRIBUTING.md`](CONTRIBUTING.md#contributor-license-agreement-cla) for signing details.
 
 Copyright &copy; 2026 **Pasit Boonpanase** and **Patchanon Wongtangton**.
