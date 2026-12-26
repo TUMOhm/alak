@@ -20,7 +20,7 @@ COPY Tum.Siem.Web/ ./
 RUN npm run build
 
 # STAGE 2: .NET 8.0 SDK Publish (Debian glibc for native DuckDB + Npgsql compatibility)
-FROM mcr.microsoft.com/dotnet/sdk:8.0-bookworm-slim AS dotnet-builder
+FROM mcr.microsoft.com/dotnet/sdk:9.0-bookworm-slim AS dotnet-builder
 ARG SIEM_RELEASE_VERSION=2.1.0
 WORKDIR /src
 
