@@ -56,7 +56,7 @@ RUN dotnet publish Tum.Siem.Server/Tum.Siem.Server.csproj \
     /p:UseAppHost=false
 
 # STAGE 3: Minimal Hardened Runtime (glibc Debian bookworm-slim for native DuckDB bindings)
-FROM mcr.microsoft.com/dotnet/aspnet:8.0-bookworm-slim AS final
+FROM mcr.microsoft.com/dotnet/aspnet:9.0-bookworm-slim AS final
 WORKDIR /app
 
 RUN apt-get update && \
