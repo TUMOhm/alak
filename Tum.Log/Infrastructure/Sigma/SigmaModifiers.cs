@@ -31,6 +31,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         internal static readonly MethodInfo CidrContainsMethod =
             typeof(SigmaModifiers).GetMethod(nameof(CidrContains), BindingFlags.NonPublic | BindingFlags.Static)!;
 
+        internal static readonly MethodInfo WildcardMatchMethod =
+            typeof(SigmaModifiers).GetMethod(nameof(WildcardMatch), BindingFlags.NonPublic | BindingFlags.Static)!;
+
         private static readonly string[] DashVariants = { "-", "/", "–", "—", "―" };
         private static readonly Regex WindowsDashRegex = new(@"(?<!\w)[-/–—―](?=\w)", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
 
@@ -39,6 +42,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         public bool Base64 { get; private set; }
         public bool Base64Offset { get; private set; }
         public bool WindowsDash { get; private set; }
+        public bool IgnoreCase { get; private set; }
 
         public static bool TryParse(IEnumerable<string> rawModifiers, out SigmaModifiers modifiers, out string? error)
         {
@@ -58,6 +62,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                     case "base64": modifiers.Base64 = true; break;
                     case "base64offset": modifiers.Base64Offset = true; break;
                     case "windash": modifiers.WindowsDash = true; break;
+                    case "i": modifiers.IgnoreCase = true; break;
                     default:
                         error = $"unsupported Sigma modifier '{raw.Trim()}'";
                         break;
@@ -67,6 +72,12 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 {
                     return false;
                 }
+            }
+
+            if (modifiers.IgnoreCase && modifiers.Match != SigmaMatch.Regex)
+            {
+                error = "modifier 'i' can only be used with 're'";
+                return false;
             }
 
             if ((modifiers.Base64 || modifiers.Base64Offset) && modifiers.Match is SigmaMatch.Regex or SigmaMatch.Cidr)
@@ -167,10 +178,14 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         }
 
         internal static bool TryCreateRegex(string pattern, out Regex regex, out string? error)
+            => TryCreateRegex(pattern, ignoreCase: false, out regex, out error);
+
+        internal static bool TryCreateRegex(string pattern, bool ignoreCase, out Regex regex, out string? error)
         {
             try
             {
-                regex = new Regex(pattern, RegexOptions.CultureInvariant, RegexTimeout);
+                var options = RegexOptions.CultureInvariant | (ignoreCase ? RegexOptions.IgnoreCase : RegexOptions.None);
+                regex = new Regex(pattern, options, RegexTimeout);
                 error = null;
                 return true;
             }
@@ -180,6 +195,140 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 error = $"invalid regular expression '{pattern}': {ex.Message}";
                 return false;
             }
+        }
+
+        internal enum WildcardKind : byte { Literal, AnyChar, AnySeq }
+        internal readonly record struct WildcardToken(WildcardKind Kind, char Char);
+
+        internal static bool ContainsWildcardOrEscape(string value)
+            => value.IndexOfAny(['*', '?']) >= 0;
+
+        /// <summary>
+        /// Compiles a Sigma string value containing <c>*</c>/<c>?</c> wildcards (or <c>\*</c>/<c>\?</c> escapes)
+        /// into a token sequence for linear glob matching, or returns <paramref name="unescapedLiteral"/> when
+        /// all wildcard characters were escaped.
+        /// </summary>
+        internal static bool TryCompileWildcard(
+            string pattern,
+            SigmaMatch matchMode,
+            bool normalizeLiterals,
+            out WildcardToken[] tokens,
+            out string? unescapedLiteral)
+        {
+            var list = new List<WildcardToken>(pattern.Length + 2);
+            bool hasWildcard = false;
+
+            if (matchMode is SigmaMatch.Contains or SigmaMatch.EndsWith)
+            {
+                list.Add(new WildcardToken(WildcardKind.AnySeq, '\0'));
+            }
+
+            for (int i = 0; i < pattern.Length; i++)
+            {
+                char c = pattern[i];
+                if (c == '\\' && i + 1 < pattern.Length && pattern[i + 1] is '*' or '?' or '\\')
+                {
+                    char escaped = pattern[++i];
+                    AppendLiteralChar(list, escaped, normalizeLiterals);
+                }
+                else if (c == '*')
+                {
+                    hasWildcard = true;
+                    if (list.Count == 0 || list[^1].Kind != WildcardKind.AnySeq)
+                    {
+                        list.Add(new WildcardToken(WildcardKind.AnySeq, '\0'));
+                    }
+                }
+                else if (c == '?')
+                {
+                    hasWildcard = true;
+                    list.Add(new WildcardToken(WildcardKind.AnyChar, '\0'));
+                }
+                else
+                {
+                    AppendLiteralChar(list, c, normalizeLiterals);
+                }
+            }
+
+            if (matchMode is SigmaMatch.Contains or SigmaMatch.StartsWith)
+            {
+                if (list.Count == 0 || list[^1].Kind != WildcardKind.AnySeq)
+                {
+                    list.Add(new WildcardToken(WildcardKind.AnySeq, '\0'));
+                }
+            }
+
+            if (!hasWildcard)
+            {
+                var sb = new StringBuilder(pattern.Length);
+                foreach (var t in list)
+                {
+                    if (t.Kind == WildcardKind.Literal)
+                    {
+                        sb.Append(t.Char);
+                    }
+                }
+                unescapedLiteral = sb.ToString();
+                tokens = Array.Empty<WildcardToken>();
+                return false;
+            }
+
+            unescapedLiteral = null;
+            tokens = list.ToArray();
+            return true;
+        }
+
+        private static void AppendLiteralChar(List<WildcardToken> list, char c, bool normalize)
+        {
+            if (!normalize)
+            {
+                list.Add(new WildcardToken(WildcardKind.Literal, c));
+                return;
+            }
+
+            string norm = SigmaEvasionNormalizer.Normalize(c.ToString());
+            foreach (char nc in norm)
+            {
+                list.Add(new WildcardToken(WildcardKind.Literal, nc));
+            }
+        }
+
+        private static bool WildcardMatch(WildcardToken[] tokens, string input)
+        {
+            ReadOnlySpan<char> text = input.AsSpan();
+            int ti = 0, pi = 0, starPi = -1, starTi = 0;
+
+            while (ti < text.Length)
+            {
+                if (pi < tokens.Length && (tokens[pi].Kind == WildcardKind.AnyChar ||
+                    (tokens[pi].Kind == WildcardKind.Literal &&
+                     char.ToUpperInvariant(text[ti]) == char.ToUpperInvariant(tokens[pi].Char))))
+                {
+                    ti++;
+                    pi++;
+                }
+                else if (pi < tokens.Length && tokens[pi].Kind == WildcardKind.AnySeq)
+                {
+                    starPi = pi++;
+                    starTi = ti;
+                }
+                else if (starPi != -1)
+                {
+                    pi = starPi + 1;
+                    ti = ++starTi;
+                }
+                else
+                {
+                    return false;
+                }
+            }
+
+            while (pi < tokens.Length && tokens[pi].Kind == WildcardKind.AnySeq)
+            {
+                pi++;
+            }
+
+            return pi == tokens.Length;
         }
 
         /// <summary>A match that runs out of its time budget counts as no match rather than stalling ingestion.</summary>

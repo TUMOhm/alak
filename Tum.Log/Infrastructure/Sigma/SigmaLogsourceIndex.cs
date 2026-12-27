@@ -378,18 +378,66 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             }
 
             if (meta.Service != null && resolvedService != null &&
-                !string.Equals(meta.Service, resolvedService, StringComparison.Ordinal))
+                !IsCompatibleService(meta.Service, meta.Product, resolvedService, resolvedProduct))
             {
                 return false;
             }
 
             if (meta.Category != null && resolvedCategory != null &&
-                !string.Equals(meta.Category, resolvedCategory, StringComparison.Ordinal))
+                !IsCompatibleCategory(meta.Category, resolvedProduct, resolvedService, resolvedCategory))
             {
                 return false;
             }
 
             return true;
+        }
+
+        private static bool IsCompatibleService(
+            string ruleService,
+            string? ruleProduct,
+            string entryService,
+            string? entryProduct)
+        {
+            if (string.Equals(ruleService, entryService, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            // NginxAccessLogDecoder emits product=tumlog, service=webserver, category=webserver;
+            // allow product-less SigmaHQ nginx/apache service rules to match it.
+            if (ruleProduct == null &&
+                string.Equals(entryProduct, SigmaLogsourceRoutingConfig.BuiltInGlobalProduct, StringComparison.Ordinal) &&
+                string.Equals(entryService, "webserver", StringComparison.Ordinal) &&
+                ruleService is "nginx" or "apache")
+            {
+                return true;
+            }
+
+            return false;
+        }
+
+        private static bool IsCompatibleCategory(
+            string ruleCategory,
+            string? entryProduct,
+            string? entryService,
+            string entryCategory)
+        {
+            if (string.Equals(ruleCategory, entryCategory, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            // KubernetesAuditDecoder emits product=kubernetes, service=audit, category=kubernetes_audit
+            // while SigmaHQ kubernetes audit rules use category=application.
+            if (string.Equals(entryProduct, "kubernetes", StringComparison.Ordinal) &&
+                string.Equals(entryService, "audit", StringComparison.Ordinal) &&
+                string.Equals(entryCategory, "kubernetes_audit", StringComparison.Ordinal) &&
+                string.Equals(ruleCategory, "application", StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -416,13 +464,13 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 }
 
                 if (scoped.Service != null && resolvedService != null &&
-                    !string.Equals(scoped.Service, resolvedService, StringComparison.Ordinal))
+                    !IsCompatibleService(scoped.Service, scoped.Product, resolvedService, resolvedProduct))
                 {
                     continue;
                 }
 
                 if (scoped.Category != null && resolvedCategory != null &&
-                    !string.Equals(scoped.Category, resolvedCategory, StringComparison.Ordinal))
+                    !IsCompatibleCategory(scoped.Category, resolvedProduct, resolvedService, resolvedCategory))
                 {
                     continue;
                 }

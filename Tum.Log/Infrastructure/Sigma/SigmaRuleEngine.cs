@@ -162,6 +162,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
         private static readonly MethodInfo AttributeGetMethod = typeof(TumLogAttributes).GetMethod(nameof(TumLogAttributes.Get))!;
 
+        private static readonly MethodInfo GetStatusOrAttributeMethod = typeof(SigmaFieldMap).GetMethod(nameof(SigmaFieldMap.GetStatusOrAttribute))!;
+
         private static readonly MethodInfo StringContainsMethod = typeof(string).GetMethod(
             nameof(string.Contains),
             new[] { typeof(string), typeof(StringComparison) })!;
@@ -1760,8 +1762,14 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
             if (mappedName.StartsWith(SigmaFieldMap.AttributePrefix, StringComparison.Ordinal))
             {
+                string attrKey = mappedName[SigmaFieldMap.AttributePrefix.Length..];
+                if (string.Equals(attrKey, "status", StringComparison.Ordinal))
+                {
+                    return Expression.Call(GetStatusOrAttributeMethod, entryParam);
+                }
+
                 // A structured attribute: compared as text, like any other string field (null when absent).
-                return Expression.Call(AttributeGetMethod, entryParam, Expression.Constant(mappedName[SigmaFieldMap.AttributePrefix.Length..]));
+                return Expression.Call(AttributeGetMethod, entryParam, Expression.Constant(attrKey));
             }
 
             var prop = typeof(TumLogEntry).GetProperty(mappedName);
@@ -1778,8 +1786,28 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             // Handle string properties
             if (propExpr.Type == typeof(string))
             {
-                var valConst = Expression.Constant(value, typeof(string));
                 var notNullCheck = Expression.NotEqual(propExpr, Expression.Constant(null, typeof(string)));
+
+                if (modifiers.Match is SigmaMatch.Exact or SigmaMatch.Contains or SigmaMatch.StartsWith or SigmaMatch.EndsWith &&
+                    SigmaModifiers.ContainsWildcardOrEscape(value))
+                {
+                    bool normalizeWildcard = normalized && modifiers.Match == SigmaMatch.Contains;
+                    if (SigmaModifiers.TryCompileWildcard(value, modifiers.Match, normalizeWildcard, out var wildcardTokens, out var unescapedLiteral))
+                    {
+                        Expression targetExpr = normalizeWildcard
+                            ? Expression.Call(SigmaEvasionNormalizer.NormalizeMethod, propExpr)
+                            : propExpr;
+                        Expression wildcardExpr = Expression.Call(
+                            SigmaModifiers.WildcardMatchMethod,
+                            Expression.Constant(wildcardTokens),
+                            targetExpr);
+                        return Expression.AndAlso(notNullCheck, wildcardExpr);
+                    }
+
+                    value = unescapedLiteral!;
+                }
+
+                var valConst = Expression.Constant(value, typeof(string));
 
                 Expression matchExpr;
                 switch (modifiers.Match)
@@ -1804,7 +1832,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                         matchExpr = Expression.Call(propExpr, StringEndsWithMethod, valConst, comparisonConst);
                         break;
                     case SigmaMatch.Regex:
-                        if (!SigmaModifiers.TryCreateRegex(value, out var regex, out error))
+                        if (!SigmaModifiers.TryCreateRegex(value, modifiers.IgnoreCase, out var regex, out error))
                         {
                             return null;
                         }
