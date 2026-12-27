@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using Tum.Trust.Security.Core.Interfaces.Logging;
@@ -39,6 +40,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
         };
 
         private readonly TumLogOptions? _options;
+        private readonly IPiiDetector[] _packDetectors = Array.Empty<IPiiDetector>();
 
         /// <summary>
         /// Initializes a new instance of <see cref="TumPiiSanitizer"/> with optional live PDPA policy options.
@@ -46,6 +48,17 @@ namespace Tum.Trust.Security.Infrastructure.Logging
         public TumPiiSanitizer(TumLogOptions? options = null)
         {
             _options = options;
+        }
+
+        /// <summary>
+        /// Same, plus the identifier detectors of the registered jurisdiction packs. The Thai national ID is always
+        /// detected, with or without a pack.
+        /// </summary>
+        public TumPiiSanitizer(TumLogOptions? options, IEnumerable<IJurisdictionPack> jurisdictionPacks)
+            : this(options)
+        {
+            ArgumentNullException.ThrowIfNull(jurisdictionPacks);
+            _packDetectors = jurisdictionPacks.SelectMany(p => p.PiiDetectors).Where(d => d is not ThaiNationalIdDetector).ToArray();
         }
 
         private bool IsCategoryEnabled(PiiType type)
@@ -197,24 +210,10 @@ namespace Tum.Trust.Security.Infrastructure.Logging
             }
 
             // 3. Thai National ID (13 Digits with Modulo-11 Checksum Validation)
-            if (asciiDigits >= 13 && IsCategoryEnabled(PiiType.ThaiNationalId))
-            sanitized = MaskInDigitRuns(sanitized, 13, 13, (digits, offset) =>
+            if (asciiDigits >= ThaiNationalIdDetector.Instance.MinDigits && IsCategoryEnabled(PiiType.ThaiNationalId))
             {
-                if (!IsValidThaiNationalId(digits))
-                {
-                    return null;
-                }
-
-                string masked = $"{digits[0]}-XXXX-XXXXX-XX-{digits[12]}";
-                detections.Add(new PiiDetectionResult
-                {
-                    Type = PiiType.ThaiNationalId,
-                    MaskedSnippet = masked,
-                    ConfidenceScore = 0.99,
-                    CharacterOffset = offset
-                });
-                return masked;
-            });
+                sanitized = ThaiNationalIdDetector.Instance.Mask(sanitized, detections);
+            }
 
             // 4. Credit / Debit Cards (with Luhn Validation)
             if (asciiDigits >= 15 && IsCategoryEnabled(PiiType.CreditCardNumber))
@@ -235,6 +234,16 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                 });
                 return masked;
             });
+
+            // Identifiers of other registered jurisdictions. After the checksum-validated numbers above, so a loose
+            // pattern in a pack cannot break up a card or a Thai ID and leave the rest of it readable.
+            foreach (var detector in _packDetectors)
+            {
+                if (asciiDigits >= detector.MinDigits && IsCategoryEnabled(detector.Type))
+                {
+                    sanitized = detector.Mask(sanitized, detections);
+                }
+            }
 
             // 5. Thai Mobile Phone Numbers
             if (totalDigits >= 10 && IsCategoryEnabled(PiiType.PhoneNumber))
@@ -603,7 +612,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
         /// <param name="minDigits">Fewest digits in a candidate.</param>
         /// <param name="maxDigits">Most digits in a candidate.</param>
         /// <param name="tryMask">Gets the digits and their offset; returns the mask, or null when validation fails.</param>
-        private static string MaskInDigitRuns(string text, int minDigits, int maxDigits, Func<string, int, string?> tryMask)
+        internal static string MaskInDigitRuns(string text, int minDigits, int maxDigits, Func<string, int, string?> tryMask)
             => DigitRunRegex.Replace(text, run =>
             {
                 if (run.Length < minDigits)
@@ -663,30 +672,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
         }
 
         /// <inheritdoc />
-        public bool IsValidThaiNationalId(string nationalId)
-        {
-            if (string.IsNullOrWhiteSpace(nationalId))
-            {
-                return false;
-            }
-
-            string digits = nationalId.Replace("-", string.Empty).Trim();
-            if (digits.Length != 13 || !long.TryParse(digits, out _))
-            {
-                return false;
-            }
-
-            int sum = 0;
-            for (int i = 0; i < 12; i++)
-            {
-                sum += (digits[i] - '0') * (13 - i);
-            }
-
-            int remainder = sum % 11;
-            int checkDigit = (11 - remainder) % 10;
-
-            return checkDigit == (digits[12] - '0');
-        }
+        public bool IsValidThaiNationalId(string nationalId) => ThaiNationalIdDetector.IsValid(nationalId);
 
         [GeneratedRegex(@"[ -]")]
         private static partial Regex CardSeparatorRegex();

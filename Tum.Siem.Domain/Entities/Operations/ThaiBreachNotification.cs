@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Tum.Trust.Security.Infrastructure.Logging;
 
 namespace Tum.Siem.Domain.Entities.Operations;
 
@@ -50,7 +51,7 @@ public static class ThaiBreachNotification
 
     /// <summary>An unresolved High/Critical case opened 72 hours or more before <paramref name="now"/>.</summary>
     public static bool IsPastPdpaDeadline(SecurityIncidentDto incident, DateTimeOffset now)
-        => IsUnresolved(incident) && IsHighOrCritical(incident) && incident.CreatedAtUtc.AddHours(72) <= now;
+        => IsUnresolved(incident) && IsHighOrCritical(incident) && incident.CreatedAtUtc.AddHours(ThailandJurisdictionPack.PdpaBreachNotificationHours) <= now;
 
     /// <summary>
     /// Proposed Cybersecurity Act B.E. 2562 s.60 threat level from SIEM severity. The CII operator and regulator
@@ -91,7 +92,7 @@ public static class ThaiBreachNotification
             Status = incident.Status,
             ProposedCsaLevel = ProposedCsaLevel(incident.Severity),
             CaseOpenedAtUtc = incident.CreatedAtUtc,
-            NotifyByUtc = pdpa ? incident.CreatedAtUtc.AddHours(72) : null,
+            NotifyByUtc = pdpa ? incident.CreatedAtUtc.AddHours(ThailandJurisdictionPack.PdpaBreachNotificationHours) : null,
             Deadline = pdpa
                 ? "Within 72 hours of becoming aware of the breach, unless it is unlikely to risk data subjects' rights. Counted here from case opening: use the earlier time if the organization knew sooner."
                 : "Without delay once a threat to a CII system is found.",

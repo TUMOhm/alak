@@ -142,7 +142,7 @@ public static class DependencyInjection
         Tum.Trust.Security.Infrastructure.Logging.CompliancePolicyPersistence.ApplyIfPresent(persistedWorm);
         if (persistedWorm.WormRetentionDays >= 0)
         {
-            clickHouseOptions.RetentionDays = persistedWorm.WormRetentionDays > 0 ? Math.Max(90, persistedWorm.WormRetentionDays) : 0;
+            clickHouseOptions.RetentionDays = persistedWorm.WormRetentionDays > 0 ? Math.Max(ThailandJurisdictionPack.CcaMinRetentionDays, persistedWorm.WormRetentionDays) : 0;
             services.PostConfigure<ClickHouseStorageOptions>(opts => opts.RetentionDays = clickHouseOptions.RetentionDays);
         }
         if (useClickHouse)

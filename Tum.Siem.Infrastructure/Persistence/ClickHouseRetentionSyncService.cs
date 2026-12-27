@@ -13,6 +13,7 @@ using Tum.Siem.Application.Ports.Persistence;
 using Tum.Siem.Domain.Configuration;
 using Tum.Siem.Infrastructure.Tenancy;
 using Tum.Trust.Security.Infrastructure.Adapters.ClickHouse;
+using Tum.Trust.Security.Infrastructure.Logging;
 
 namespace Tum.Siem.Infrastructure.Persistence;
 
@@ -58,7 +59,7 @@ public sealed class ClickHouseRetentionSyncService : IClickHouseRetentionSyncPor
             throw new ArgumentOutOfRangeException(nameof(retentionDays), "RetentionDays must be >= 0.");
         }
 
-        int effectiveDays = retentionDays > 0 ? Math.Max(90, retentionDays) : 0;
+        int effectiveDays = retentionDays > 0 ? Math.Max(ThailandJurisdictionPack.CcaMinRetentionDays, retentionDays) : 0;
         _storageOptions.RetentionDays = effectiveDays;
 
         if (!_storageOptions.IsConfigured || _sinkAdapter == null)

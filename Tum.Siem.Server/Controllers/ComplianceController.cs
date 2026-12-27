@@ -13,6 +13,7 @@ using Tum.Siem.Application.Ports.Persistence;
 using Tum.Siem.Domain.Authorization;
 using Tum.Siem.Domain.Configuration;
 using Tum.Siem.Domain.Entities.Identity;
+using Tum.Trust.Security.Infrastructure.Logging;
 
 namespace Tum.Siem.Server.Controllers;
 
@@ -123,6 +124,7 @@ public sealed class ComplianceController : ControllerBase
     private readonly ITamperProofLogStorage _storage;
     private readonly IClickHouseRetentionSyncPort? _clickHouseRetentionSync;
     private readonly ITenantContext? _tenantContext;
+    private readonly IEnumerable<IJurisdictionPack>? _jurisdictionPacks;
 
     public ComplianceController(
         TumLogOptions options,
@@ -130,7 +132,8 @@ public sealed class ComplianceController : ControllerBase
         ITamperProofLogStorage storage,
         IOptions<SiemServerOptions>? siemOptions = null,
         IClickHouseRetentionSyncPort? clickHouseRetentionSync = null,
-        ITenantContext? tenantContext = null)
+        ITenantContext? tenantContext = null,
+        IEnumerable<IJurisdictionPack>? jurisdictionPacks = null)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _piiSanitizer = piiSanitizer ?? throw new ArgumentNullException(nameof(piiSanitizer));
@@ -138,6 +141,7 @@ public sealed class ComplianceController : ControllerBase
         _siemOptions = siemOptions?.Value ?? new SiemServerOptions();
         _clickHouseRetentionSync = clickHouseRetentionSync;
         _tenantContext = tenantContext;
+        _jurisdictionPacks = jurisdictionPacks;
     }
 
     [Authorize(Policy = SiemPermissions.ComplianceRead)]
@@ -322,7 +326,7 @@ public sealed class ComplianceController : ControllerBase
 
             if (_clickHouseRetentionSync != null)
             {
-                int effectiveTarget = request.WormRetentionDays > 0 ? Math.Max(90, request.WormRetentionDays) : 0;
+                int effectiveTarget = request.WormRetentionDays > 0 ? Math.Max(ThailandJurisdictionPack.CcaMinRetentionDays, request.WormRetentionDays) : 0;
                 bool outOfSync = _clickHouseRetentionSync.LastSyncedRetentionDays is { } lastSynced && lastSynced != effectiveTarget;
                 if (retentionChanged || _clickHouseRetentionSync.HasPendingSync || outOfSync)
                 {
@@ -466,9 +470,7 @@ public sealed class ComplianceController : ControllerBase
             : "นโยบายตัดกำบังข้อมูลส่วนบุคคล PDPA และสายโซ่แฮช SHA-256 WORM ทำงานสมบูรณ์";
 
         int advisoryMin = Math.Max(0, _siemOptions.AdvisoryMinRetentionDays);
-        string? retentionWarning = advisoryMin > 0 && _options.WormRetentionDays < advisoryMin
-            ? $"Warning: WORM retention ({_options.WormRetentionDays}d) is below advisory minimum ({advisoryMin}d) for policy '{_siemOptions.RetentionPolicyName}'."
-            : null;
+        string? retentionWarning = RetentionPolicyGate.Warning(_options.WormRetentionDays, advisoryMin, _siemOptions.RetentionPolicyName, _jurisdictionPacks);
 
         return new CompliancePolicyResponse
         {

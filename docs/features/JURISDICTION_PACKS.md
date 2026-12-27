@@ -1,0 +1,29 @@
+# Jurisdiction packs
+
+A jurisdiction pack holds the rules one country adds: how long logs must be kept, how fast a breach must be reported,
+and which national identifiers to mask. Thailand is built in (`ThailandJurisdictionPack`): 90 days under the Computer
+Crime Act s.26, 72 hours under PDPA s.37(4), and the 13-digit national ID with its check digit.
+
+## Add a pack
+
+Implement `IJurisdictionPack` (and `IPiiDetector` for each identifier) from `Tum.Log`, then register it:
+
+```csharp
+services.AddSingleton<IJurisdictionPack, MyJurisdictionPack>();
+```
+
+| Pack member | Effect |
+| :--- | :--- |
+| `PiiDetectors` | Run by `TumPiiSanitizer` wherever the registered sanitizer is used, after Thai IDs and cards. Reported as `PiiType.NationalId`. |
+| `MinRetentionDays` | A shorter WORM retention shows a warning in the retention policy and system settings. |
+| `BreachNotificationHours` | Informational. |
+
+## Limits
+
+- Every registered pack applies to all tenants. There is no per-tenant selection.
+- The minimum retention is a warning: it does not change the WORM retention or the ClickHouse TTL, whose floor stays 90 days.
+- The Thai national ID is always detected. A pack adds detectors and cannot remove built-in ones.
+- Pack detectors follow the automatic masking switch. The mandatory redaction before AI calls and external
+  notifications (`AiEgressRedactor`) runs the built-in detectors only, so with automatic masking off, identifiers from
+  other packs can leave the system.
+- Breach notification drafts and compliance framework reports cover the built-in rules only.

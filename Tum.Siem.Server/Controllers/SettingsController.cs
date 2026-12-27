@@ -21,6 +21,7 @@ using Tum.Siem.Application.Ports.Persistence;
 using Tum.Siem.Domain.Authorization;
 using Tum.Siem.Domain.Configuration;
 using Tum.Siem.Domain.Entities.Identity;
+using Tum.Trust.Security.Infrastructure.Logging;
 
 namespace Tum.Siem.Server.Controllers;
 
@@ -82,6 +83,7 @@ public sealed class SettingsController : ControllerBase
     private readonly ITimeSyncStatus? _timeSync;
     private readonly IClickHouseRetentionSyncPort? _clickHouseRetentionSync;
     private readonly IStorageDiskProbe? _diskProbe;
+    private readonly IEnumerable<IJurisdictionPack>? _jurisdictionPacks;
     private readonly string _settingsFilePath;
 
     public SettingsController(
@@ -93,7 +95,8 @@ public sealed class SettingsController : ControllerBase
         IOptions<ClickHouseStorageOptions>? clickHouseOptions = null,
         ITimeSyncStatus? timeSync = null,
         IClickHouseRetentionSyncPort? clickHouseRetentionSync = null,
-        IStorageDiskProbe? diskProbe = null)
+        IStorageDiskProbe? diskProbe = null,
+        IEnumerable<IJurisdictionPack>? jurisdictionPacks = null)
     {
         _tumLogOptions = tumLogOptions ?? throw new ArgumentNullException(nameof(tumLogOptions));
         _siemOptions = siemOptions?.Value ?? throw new ArgumentNullException(nameof(siemOptions));
@@ -104,6 +107,7 @@ public sealed class SettingsController : ControllerBase
         _timeSync = timeSync;
         _clickHouseRetentionSync = clickHouseRetentionSync;
         _diskProbe = diskProbe;
+        _jurisdictionPacks = jurisdictionPacks;
         _settingsFilePath = ResolveSettingsFilePath(_tumLogOptions.StorageDirectory, _siemOptions.StorageDirectory);
     }
 
@@ -534,7 +538,7 @@ public sealed class SettingsController : ControllerBase
 
                 if (_clickHouseRetentionSync != null)
                 {
-                    int effectiveTarget = resolvedRetention > 0 ? Math.Max(90, resolvedRetention) : 0;
+                    int effectiveTarget = resolvedRetention > 0 ? Math.Max(ThailandJurisdictionPack.CcaMinRetentionDays, resolvedRetention) : 0;
                     bool outOfSync = _clickHouseRetentionSync.LastSyncedRetentionDays is { } lastSynced && lastSynced != effectiveTarget;
                     if (resolvedRetention != previousRetention || _clickHouseRetentionSync.HasPendingSync || outOfSync)
                     {
@@ -618,9 +622,7 @@ public sealed class SettingsController : ControllerBase
     {
         int retentionDays = _tumLogOptions.WormRetentionDays;
         int advisoryMin = Math.Max(0, _siemOptions.AdvisoryMinRetentionDays);
-        string? retentionWarning = advisoryMin > 0 && retentionDays < advisoryMin
-            ? $"Warning: WORM retention ({retentionDays}d) is below advisory minimum ({advisoryMin}d) for policy '{_siemOptions.RetentionPolicyName}'."
-            : null;
+        string? retentionWarning = RetentionPolicyGate.Warning(retentionDays, advisoryMin, _siemOptions.RetentionPolicyName, _jurisdictionPacks);
 
         (double? diskUsagePct, string? diskAlert, double? estDaysRemaining) = InspectDiskCapacity();
         string? clockSkewWarning = InspectClockSkew();
