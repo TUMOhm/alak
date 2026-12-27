@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="docs/assets/logo.svg" alt="TUM-OpenSIEM" width="48" valign="middle" /> TUM-OpenSIEM
+  <img src="docs/assets/tum-opensiem-logo.png" alt="TUM-OpenSIEM" width="48" valign="middle" /> TUM-OpenSIEM
 </h1>
 
 <p align="center">
