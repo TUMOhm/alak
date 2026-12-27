@@ -100,7 +100,11 @@ public sealed class WaveCComplianceAndConnectorsTests
             var svc = new CloudConnectorsService(
                 client,
                 worm,
-                Options.Create(new SiemServerOptions { StorageDirectory = dir }),
+                Options.Create(new SiemServerOptions
+                {
+                    StorageDirectory = dir,
+                    CloudConnectorAllowedHosts = ["localhost"]
+                }),
                 NullLogger<CloudConnectorsService>.Instance);
 
             // 1. SSRF cloud metadata blocked
@@ -466,11 +470,32 @@ public sealed class WaveCComplianceAndConnectorsTests
             var factory = provider.GetRequiredService<IHttpClientFactory>();
             using var client = factory.CreateClient(CloudConnectorsService.HttpClientName);
 
-            // 1. Metadata IP blocked at connect time
+            // 1. Metadata IP and loopback addresses blocked at connect time by default
             await Assert.ThrowsAsync<HttpRequestException>(() =>
                 client.GetAsync("http://169.254.169.254/latest/meta-data/"));
+            await Assert.ThrowsAsync<HttpRequestException>(() =>
+                client.GetAsync("http://127.0.0.1:8123/ping"));
+            await Assert.ThrowsAsync<HttpRequestException>(() =>
+                client.GetAsync("http://[::1]:8123/ping"));
+            await Assert.ThrowsAsync<HttpRequestException>(() =>
+                client.GetAsync("http://localhost:8123/ping"));
+            await Assert.ThrowsAsync<HttpRequestException>(() =>
+                client.GetAsync("http://[::ffff:127.0.0.1]:8123/ping"));
 
-            // 2. HTTP redirects are NOT followed (AllowAutoRedirect = false)
+            // 2. HTTP redirects are NOT followed (AllowAutoRedirect = false) even when host is explicitly allowlisted
+            var allowlistedConfig = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Siem:StorageDirectory"] = dir,
+                ["Siem:CloudConnectorAllowedHosts:0"] = "127.0.0.1"
+            }).Build();
+            var allowlistedServices = new ServiceCollection();
+            allowlistedServices.AddLogging();
+            allowlistedServices.AddSingleton<IConfiguration>(allowlistedConfig);
+            allowlistedServices.AddSiemInfrastructure(allowlistedConfig);
+            await using var allowlistedProvider = allowlistedServices.BuildServiceProvider();
+            using var allowlistedClient = allowlistedProvider.GetRequiredService<IHttpClientFactory>()
+                .CreateClient(CloudConnectorsService.HttpClientName);
+
             using var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
             listener.Start();
             int port = ((IPEndPoint)listener.LocalEndpoint).Port;
@@ -485,7 +510,7 @@ public sealed class WaveCComplianceAndConnectorsTests
                 await stream.WriteAsync(resp);
             });
 
-            var response = await client.GetAsync($"http://127.0.0.1:{port}/redirect");
+            var response = await allowlistedClient.GetAsync($"http://127.0.0.1:{port}/redirect");
             Assert.Equal(HttpStatusCode.Found, response.StatusCode);
             await acceptTask;
         }

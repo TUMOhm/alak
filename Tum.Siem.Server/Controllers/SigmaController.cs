@@ -677,15 +677,43 @@ public sealed class SigmaController : ControllerBase
         }
 
         string normalizedGroup = group.Trim().ToLowerInvariant();
-        var targets = _sigmaEngine.GetRules()
-            .Where(r => string.Equals(ResolveRuleGroup(r), normalizedGroup, StringComparison.OrdinalIgnoreCase))
-            .ToList();
+        bool isPurpleSynthesizedGroup = normalizedGroup is "purple-synthesized" or PurpleRuleSynthesisService.SynthesizedTag;
+        bool isAiSuggestedGroup = normalizedGroup is "ai-suggested" or SigmaRuleLoaderService.AiSuggestedTag;
+        bool isProtectedGroup = isPurpleSynthesizedGroup || isAiSuggestedGroup;
 
         bool hasPurpleOperate = User?.HasClaim(c =>
             string.Equals(c.Type, SiemPermissions.ClaimType, StringComparison.OrdinalIgnoreCase)
             && string.Equals(c.Value, SiemPermissions.PurpleOperate, StringComparison.OrdinalIgnoreCase)) ?? false;
 
+        if (request.Enabled && isProtectedGroup && !hasPurpleOperate)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
+            {
+                Title = "Approval Permission Required",
+                Detail = "AI-suggested and purple-synthesized rule groups can only be enabled with the purple:operate permission.",
+                Status = StatusCodes.Status403Forbidden
+            });
+        }
+
+        var targets = _sigmaEngine.GetRules()
+            .Where(r =>
+            {
+                if (isPurpleSynthesizedGroup)
+                {
+                    return r.Tags.Contains(PurpleRuleSynthesisService.SynthesizedTag, StringComparer.OrdinalIgnoreCase);
+                }
+
+                if (isAiSuggestedGroup)
+                {
+                    return r.Tags.Contains(SigmaRuleLoaderService.AiSuggestedTag, StringComparer.OrdinalIgnoreCase);
+                }
+
+                return string.Equals(ResolveRuleGroup(r), normalizedGroup, StringComparison.OrdinalIgnoreCase);
+            })
+            .ToList();
+
         int updatedCount = 0;
+        int skippedProtectedCount = 0;
         foreach (var rule in targets)
         {
             if (request.Enabled
@@ -693,6 +721,7 @@ public sealed class SigmaController : ControllerBase
                 && (rule.Tags.Contains(SigmaRuleLoaderService.AiSuggestedTag, StringComparer.OrdinalIgnoreCase)
                     || rule.Tags.Contains(PurpleRuleSynthesisService.SynthesizedTag, StringComparer.OrdinalIgnoreCase)))
             {
+                skippedProtectedCount++;
                 continue;
             }
 
@@ -700,6 +729,16 @@ public sealed class SigmaController : ControllerBase
             {
                 updatedCount++;
             }
+        }
+
+        if (request.Enabled && !hasPurpleOperate && updatedCount == 0 && skippedProtectedCount > 0)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
+            {
+                Title = "Approval Permission Required",
+                Detail = "AI-suggested and purple-synthesized rules can only be enabled with the purple:operate permission.",
+                Status = StatusCodes.Status403Forbidden
+            });
         }
 
         return Ok(new ToggleSigmaRuleGroupResponse(

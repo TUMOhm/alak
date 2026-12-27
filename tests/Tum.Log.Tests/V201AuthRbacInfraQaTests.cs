@@ -1327,6 +1327,22 @@ public sealed class V201AuthRbacInfraQaTests
                 AccessToken = "ghp_supersecrettoken12345"
             }));
 
+            foreach (string blockedLoopback in new[]
+            {
+                "http://127.0.0.1:8123/ping",
+                "https://127.0.0.1:8123/ping",
+                "http://[::1]:8123/ping",
+                "http://localhost:8123/ping",
+                "http://[::ffff:127.0.0.1]:8123/ping"
+            })
+            {
+                Assert.Throws<OidcFederationValidationException>(() => service.UpdateConnector("ms-graph-security", new UpdateCloudConnectorRequest
+                {
+                    Enabled = true,
+                    EndpointUrl = blockedLoopback
+                }));
+            }
+
             var updated = service.UpdateConnector("github-audit", new UpdateCloudConnectorRequest
             {
                 Enabled = false,
