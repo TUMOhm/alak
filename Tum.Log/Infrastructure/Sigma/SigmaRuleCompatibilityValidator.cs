@@ -371,7 +371,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                             {
                                 foreach (string variant in expanded)
                                 {
-                                    var regexCheck = ValidateRegexSafety(variant);
+                                    var regexCheck = ValidateRegexSafety(variant, modifiers.IgnoreCase);
                                     if (!regexCheck.IsAccepted)
                                     {
                                         return Skipped(
@@ -485,9 +485,15 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         /// detection, <see cref="RegexOptions.NonBacktracking"/> compatibility, and bounded adversarial probe evaluation.
         /// </summary>
         public static (bool IsAccepted, string? SkipCode, string? Reason, SigmaCompatibilityWarning? Warning) ValidateRegexSafety(string pattern)
-            => ValidateRegexSafety(pattern, Stopwatch.GetTimestamp);
+            => ValidateRegexSafety(pattern, ignoreCase: false, Stopwatch.GetTimestamp);
+
+        public static (bool IsAccepted, string? SkipCode, string? Reason, SigmaCompatibilityWarning? Warning) ValidateRegexSafety(string pattern, bool ignoreCase)
+            => ValidateRegexSafety(pattern, ignoreCase, Stopwatch.GetTimestamp);
 
         internal static (bool IsAccepted, string? SkipCode, string? Reason, SigmaCompatibilityWarning? Warning) ValidateRegexSafety(string pattern, Func<long> timestamp)
+            => ValidateRegexSafety(pattern, ignoreCase: false, timestamp);
+
+        internal static (bool IsAccepted, string? SkipCode, string? Reason, SigmaCompatibilityWarning? Warning) ValidateRegexSafety(string pattern, bool ignoreCase, Func<long> timestamp)
         {
             if (string.IsNullOrEmpty(pattern))
             {
@@ -499,7 +505,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 return (false, "UnsafeRegex", $"Regular expression exceeds maximum safe length ({MaxRegexPatternLength} characters).", null);
             }
 
-            if (!SigmaModifiers.TryCreateRegex(pattern, out var compiled, out string? syntaxError))
+            if (!SigmaModifiers.TryCreateRegex(pattern, ignoreCase, out var compiled, out string? syntaxError))
             {
                 return (false, "InvalidRegex", syntaxError ?? $"Invalid regular expression '{pattern}'.", null);
             }
@@ -509,11 +515,13 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 return (false, "UnsafeRegex", $"Rejected potentially catastrophic regular expression '{pattern}': {staticReason}", null);
             }
 
+            var regexOptions = RegexOptions.CultureInvariant | (ignoreCase ? RegexOptions.IgnoreCase : RegexOptions.None);
+
             // Probe under a tight timeout so overlapping alternations like (a|a)+$ or (a|aa)+$ are rejected before loading.
             Regex probeRegex;
             try
             {
-                probeRegex = new Regex(pattern, RegexOptions.CultureInvariant, ValidationProbeTimeout);
+                probeRegex = new Regex(pattern, regexOptions, ValidationProbeTimeout);
             }
             catch (ArgumentException ex)
             {
@@ -560,7 +568,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             // backreferences) additionally carry a warning; a clean result is not a linear-time guarantee.
             try
             {
-                _ = new Regex(pattern, RegexOptions.NonBacktracking | RegexOptions.CultureInvariant, ValidationProbeTimeout);
+                _ = new Regex(pattern, RegexOptions.NonBacktracking | regexOptions, ValidationProbeTimeout);
                 return (true, null, null, null);
             }
             catch (NotSupportedException)

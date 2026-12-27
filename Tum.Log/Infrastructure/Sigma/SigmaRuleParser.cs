@@ -292,9 +292,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                         }
                         else if (colonIdx > 0)
                         {
-                            string field = trimmed.Substring(0, colonIdx).Trim();
+                            string field = DecodeRootScalar(trimmed.Substring(0, colonIdx).Trim());
                             string rawFieldValue = trimmed.Substring(colonIdx + 1).Trim();
-                            string val = rawFieldValue.Trim('\'', '"');
+                            string val = DecodeRootScalar(rawFieldValue);
 
                             currentField = field;
                             if (!rule.Selections[currentSelector].TryGetValue(field, out var fieldValues))
@@ -322,7 +322,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                                 // instead of matching the literal first line.
                                 fieldValues.Clear();
                             }
-                            else if (!string.IsNullOrEmpty(val))
+                            else if (!string.IsNullOrEmpty(val) || IsQuotedScalar(rawFieldValue))
                             {
                                 fieldValues.Add(val);
                             }
@@ -634,6 +634,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             value = string.Empty;
             return false;
         }
+
+        private static bool IsQuotedScalar(string raw)
+            => raw.Length >= 2 && raw[0] == raw[^1] && raw[0] is '\'' or '"';
 
         /// <summary>
         /// Decodes a root-level scalar. A fully quoted value is decoded as a pair (single quotes: '' is an apostrophe;

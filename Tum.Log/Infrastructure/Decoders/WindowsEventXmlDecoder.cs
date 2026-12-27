@@ -160,6 +160,7 @@ namespace Tum.Log.Infrastructure.Decoders
                                 {
                                     providerName = nameAttr.Trim();
                                     extracted["provider"] = providerName;
+                                    extracted["Provider_Name"] = providerName;
                                 }
                             }
                             else if (string.Equals(localName, "TimeCreated", StringComparison.OrdinalIgnoreCase))
@@ -183,6 +184,7 @@ namespace Tum.Log.Infrastructure.Decoders
                                 {
                                     eventId = id;
                                     extracted["event_id"] = text;
+                                    extracted["EventID"] = text;
                                 }
                             }
                             else if (string.Equals(localName, "Level", StringComparison.OrdinalIgnoreCase))

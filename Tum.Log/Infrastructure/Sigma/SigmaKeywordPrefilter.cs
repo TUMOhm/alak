@@ -379,7 +379,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             foreach (string variant in modifiers.ExpandValue(value))
             {
                 sawVariant = true;
-                if (string.IsNullOrEmpty(variant) || ContainsSurrogate(variant))
+                if (string.IsNullOrEmpty(variant) || ContainsSurrogate(variant) || SigmaModifiers.ContainsWildcardOrEscape(variant))
                 {
                     return false;
                 }
