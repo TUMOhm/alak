@@ -84,4 +84,11 @@ public sealed class SiemServerOptions
 
     /// <summary>Optional external HTTPS origin (e.g. when behind a TLS-terminating reverse proxy) used for agent enrollment URLs.</summary>
     public string? PublicBaseUrl { get; set; }
+
+    /// <summary>
+    /// Optional SSRF allowlist of hosts (exact or <c>*.suffix</c>, e.g. <c>localhost</c> or <c>127.0.0.1</c>)
+    /// permitted for Cloud Connectors when targeting loopback or private-network endpoints in controlled test or local setups.
+    /// Empty by default, which blocks all loopback, link-local, metadata, and private-network connector endpoints.
+    /// </summary>
+    public System.Collections.Generic.List<string> CloudConnectorAllowedHosts { get; set; } = new();
 }

@@ -11,13 +11,12 @@
 
 networks:
   tum-mesh:
-    name: tum-enterprise-mesh
+    name: ${TUM_NETWORK_NAME:-${COMPOSE_PROJECT_NAME:-tum-enterprise}-mesh}
     driver: bridge
 
 services:
   clickhouse:
     image: clickhouse/clickhouse-server:24.3-alpine
-    container_name: tum-clickhouse-sink
     hostname: clickhouse
     networks:
       - tum-mesh
@@ -49,22 +48,22 @@ services:
         soft: 262144
         hard: 262144
 
-  # One-shot: images before 2.0.0 ran as an auto-allocated system UID. Hand an existing ledger volume to the
-  # fixed runtime UID 1000 so upgrades keep appending; a no-op once everything is owned by 1000.
+  # One-shot: images before 2.0.0 ran as an auto-allocated system UID. Hand existing ledger and DataProtection
+  # key volumes to the fixed runtime UID 1000 so upgrades and restarts keep appending/decrypting; a no-op once owned by 1000.
   ledger-permissions:
     image: busybox:1.36
     user: "0:0"
-    command: ["sh", "-c", "find /ledger ! -user 1000 -exec chown 1000:1000 {} +"]
+    command: ["sh", "-c", "find /ledger /dpkeys ! -user 1000 -exec chown 1000:1000 {} +"]
     volumes:
       - tum_worm_storage:/ledger
+      - data_protection_keys:/dpkeys
     restart: "no"
 
   tum-siem-appliance:
     build:
       context: .
       dockerfile: Dockerfile
-    image: ghcr.io/tumohm/tum-opensiem:2.1.0
-    container_name: tum-siem-appliance
+    image: ghcr.io/tumohm/tum-opensiem:2.1.1
     hostname: tum-siem
     networks:
       - tum-mesh
@@ -86,11 +85,13 @@ services:
       - Siem__Storage__ClickHouse__AllowInsecureTransport=true  # plain HTTP stays inside the private tum-mesh network
       - Siem__CorsOrigins__0=${SIEM_CORS_ORIGIN:-http://localhost:5200}
       - TUM_ADMIN_PASSWORD=${TUM_ADMIN_PASSWORD:?Set TUM_ADMIN_PASSWORD in .env or environment}
+      - TUM_AUTH_SECRET=${TUM_AUTH_SECRET:-}
       - TUM_RISK_THRESHOLD=70.0
       - TUM_DEFENSE_MODE=ActiveMitigation
       - TZ=Asia/Bangkok
     volumes:
       - tum_worm_storage:/app/tum_logs
+      - data_protection_keys:/app/.aspnet/DataProtection-Keys
       - ./rules:/app/rules:ro
       - ./decoder-packs:/app/decoder-packs:ro
     depends_on:
@@ -112,8 +113,10 @@ services:
 
 volumes:
   clickhouse_data:
-    name: tum_siem_clickhouse_data
+    name: ${TUM_CH_DATA_VOLUME:-${COMPOSE_PROJECT_NAME:-tum_siem}_clickhouse_data}
   clickhouse_logs:
-    name: tum_siem_clickhouse_logs
+    name: ${TUM_CH_LOGS_VOLUME:-${COMPOSE_PROJECT_NAME:-tum_siem}_clickhouse_logs}
   tum_worm_storage:
-    name: tum_siem_worm_storage
+    name: ${TUM_WORM_VOLUME:-${COMPOSE_PROJECT_NAME:-tum_siem}_worm_storage}
+  data_protection_keys:
+    name: ${TUM_DP_KEYS_VOLUME:-${COMPOSE_PROJECT_NAME:-tum_siem}_data_protection_keys}

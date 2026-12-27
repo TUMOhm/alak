@@ -51,13 +51,15 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 "destinationport" or "destination_port" or "dst_port" or "dest_port" => AttributePrefix + TumLogAttributes.DestinationPort,
                 "bytesreceived" or "bytes_received" or "bytes_in" => AttributePrefix + TumLogAttributes.BytesReceived,
                 "hostname" or "host" or "computer" => AttributePrefix + TumLogAttributes.Hostname,
+                "provider_name" or "providername" or "provider" => AttributePrefix + "provider",
                 "processid" or "process_id" or "pid" => AttributePrefix + TumLogAttributes.ProcessId,
                 "eventname" or "event_name" => nameof(TumLogEntry.EventName),
                 "payload" or "payloadsanitized" or "commandline" or "message" => nameof(TumLogEntry.PayloadSanitized),
                 "clientip" or "client_ip" or "ip" or "src_ip" => nameof(TumLogEntry.ClientIp),
                 "requestpath" or "request_path" or "path" or "uri" or "url" => nameof(TumLogEntry.RequestPath),
                 "httpmethod" or "http_method" or "method" => nameof(TumLogEntry.HttpMethod),
-                "statuscode" or "status_code" or "status" => nameof(TumLogEntry.StatusCode),
+                "statuscode" or "status_code" => nameof(TumLogEntry.StatusCode),
+                "status" => AttributePrefix + "status",
                 "userid" or "user_id" or "user" or "username" => nameof(TumLogEntry.UserId),
                 "severity" => nameof(TumLogEntry.Severity),
                 "standardaction" or "action" => nameof(TumLogEntry.StandardAction),
@@ -68,6 +70,16 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
             return propertyName.Length > 0;
         }
+
+        /// <summary>Reads <c>Attributes["provider"]</c>, falling back to <paramref name="originalFieldName"/>.</summary>
+        public static string? GetProviderOrAttribute(TumLogEntry entry, string originalFieldName)
+            => TumLogAttributes.Get(entry, "provider")
+               ?? TumLogAttributes.Get(entry, originalFieldName);
+
+        /// <summary>Reads <c>Attributes["status"]</c>, falling back to <see cref="TumLogEntry.StatusCode"/>.</summary>
+        public static string? GetStatusOrAttribute(TumLogEntry entry)
+            => TumLogAttributes.Get(entry, "status")
+               ?? entry.StatusCode?.ToString(CultureInfo.InvariantCulture);
 
         /// <summary>Reads a mapped field as text (null when unset); returns false for unknown fields.</summary>
         public static bool TryGetValue(TumLogEntry entry, string fieldName, out string? value)
@@ -80,7 +92,19 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
             if (property.StartsWith(AttributePrefix, System.StringComparison.Ordinal))
             {
-                value = TumLogAttributes.Get(entry, property[AttributePrefix.Length..]);
+                string attrKey = property[AttributePrefix.Length..];
+                if (string.Equals(attrKey, "status", System.StringComparison.Ordinal))
+                {
+                    value = GetStatusOrAttribute(entry);
+                }
+                else if (string.Equals(attrKey, "provider", System.StringComparison.Ordinal))
+                {
+                    value = GetProviderOrAttribute(entry, fieldName.Trim());
+                }
+                else
+                {
+                    value = TumLogAttributes.Get(entry, attrKey);
+                }
                 return true;
             }
 

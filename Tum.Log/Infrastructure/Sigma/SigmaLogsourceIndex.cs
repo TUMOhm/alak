@@ -378,18 +378,77 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             }
 
             if (meta.Service != null && resolvedService != null &&
-                !string.Equals(meta.Service, resolvedService, StringComparison.Ordinal))
+                !IsCompatibleService(meta.Service, meta.Product, resolvedService, resolvedProduct, _aliases))
             {
                 return false;
             }
 
             if (meta.Category != null && resolvedCategory != null &&
-                !string.Equals(meta.Category, resolvedCategory, StringComparison.Ordinal))
+                !IsCompatibleCategory(meta.Category, resolvedProduct, resolvedService, resolvedCategory, _aliases))
             {
                 return false;
             }
 
             return true;
+        }
+
+        private static bool IsCompatibleService(
+            string ruleService,
+            string? ruleProduct,
+            string entryService,
+            string? entryProduct,
+            IReadOnlyDictionary<string, string> aliases)
+        {
+            if (string.Equals(ruleService, entryService, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            // NginxAccessLogDecoder emits product=tumlog, service=webserver, category=webserver;
+            // allow product-less SigmaHQ nginx/apache service rules to match it.
+            string? canonicalGlobalProduct = ResolveAlias(SigmaLogsourceRoutingConfig.BuiltInGlobalProduct, aliases);
+            string? canonicalWebserver = ResolveAlias("webserver", aliases);
+            string? canonicalNginx = ResolveAlias("nginx", aliases);
+            string? canonicalApache = ResolveAlias("apache", aliases);
+            if (ruleProduct == null &&
+                string.Equals(entryProduct, canonicalGlobalProduct, StringComparison.Ordinal) &&
+                string.Equals(entryService, canonicalWebserver, StringComparison.Ordinal) &&
+                (string.Equals(ruleService, canonicalNginx, StringComparison.Ordinal) ||
+                 string.Equals(ruleService, canonicalApache, StringComparison.Ordinal)))
+            {
+                return true;
+            }
+
+            return false;
+        }
+
+        private static bool IsCompatibleCategory(
+            string ruleCategory,
+            string? entryProduct,
+            string? entryService,
+            string entryCategory,
+            IReadOnlyDictionary<string, string> aliases)
+        {
+            if (string.Equals(ruleCategory, entryCategory, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            // KubernetesAuditDecoder emits product=kubernetes, service=audit, category=kubernetes_audit
+            // while SigmaHQ kubernetes audit rules use category=application.
+            string? canonicalK8s = ResolveAlias("kubernetes", aliases);
+            string? canonicalAudit = ResolveAlias("audit", aliases);
+            string? canonicalK8sAudit = ResolveAlias("kubernetes_audit", aliases);
+            string? canonicalApplication = ResolveAlias("application", aliases);
+            if (string.Equals(entryProduct, canonicalK8s, StringComparison.Ordinal) &&
+                string.Equals(entryService, canonicalAudit, StringComparison.Ordinal) &&
+                string.Equals(entryCategory, canonicalK8sAudit, StringComparison.Ordinal) &&
+                string.Equals(ruleCategory, canonicalApplication, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -416,13 +475,13 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 }
 
                 if (scoped.Service != null && resolvedService != null &&
-                    !string.Equals(scoped.Service, resolvedService, StringComparison.Ordinal))
+                    !IsCompatibleService(scoped.Service, scoped.Product, resolvedService, resolvedProduct, _aliases))
                 {
                     continue;
                 }
 
                 if (scoped.Category != null && resolvedCategory != null &&
-                    !string.Equals(scoped.Category, resolvedCategory, StringComparison.Ordinal))
+                    !IsCompatibleCategory(scoped.Category, resolvedProduct, resolvedService, resolvedCategory, _aliases))
                 {
                     continue;
                 }

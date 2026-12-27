@@ -1899,5 +1899,69 @@ namespace Tum.Trust.Security.Tests
             public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
                 => _entries.Enqueue((logLevel, formatter(state, exception)));
         }
+
+        [Fact]
+        public async Task Short_Udp_And_Tcp_Syslog_Messages_Log_First_Ingest_And_Warn_On_Truncated_Octet_Tail()
+        {
+            var options = new SyslogListenerOptions { BindAddress = "127.0.0.1", UdpPort = 0, TcpPort = 0 };
+            var pipeline = new RecordingPipeline();
+            var services = new ServiceCollection();
+            services.AddScoped<IEventIngestionPipeline>(_ => pipeline);
+            var provider = services.BuildServiceProvider();
+            var logger = new RecordingLogger<SyslogListenerService>();
+
+            var service = new SyslogListenerService(
+                Options.Create(options),
+                provider.GetRequiredService<IServiceScopeFactory>(),
+                LogDecoderPipeline.CreateDefault(),
+                logger);
+
+            await service.StartAsync(CancellationToken.None);
+            try
+            {
+                using var udp = new UdpClient();
+                byte[] udpPayload = Encoding.UTF8.GetBytes("<14>1 2026-12-26T17:00:00Z host smoke-syslog - - - smoke-syslog udp");
+                await udp.SendAsync(udpPayload, udpPayload.Length, service.UdpEndpoint!);
+
+                using (var tcp = new TcpClient())
+                {
+                    await tcp.ConnectAsync(service.TcpEndpoint!);
+                    await using var stream = tcp.GetStream();
+                    byte[] tcpPayload = Encoding.UTF8.GetBytes("<14>1 2026-12-26T17:00:00Z host smoke-syslog - - - smoke-syslog tcp\n");
+                    await stream.WriteAsync(tcpPayload);
+                    await stream.FlushAsync();
+                }
+
+                await pipeline.WaitForAsync(2);
+                Assert.Contains(logger.Entries, e => e.Level == LogLevel.Information && e.Message.Contains("First syslog message ingested", StringComparison.Ordinal));
+                Assert.All(pipeline.Entries, entry =>
+                {
+                    Assert.Equal("smoke-syslog", entry.ApplicationName);
+                    Assert.Contains("smoke-syslog", entry.PayloadSanitized, StringComparison.Ordinal);
+                });
+
+                using (var truncatedTcp = new TcpClient())
+                {
+                    await truncatedTcp.ConnectAsync(service.TcpEndpoint!);
+                    await using var stream = truncatedTcp.GetStream();
+                    byte[] truncated = Encoding.UTF8.GetBytes("50 <14>truncated");
+                    await stream.WriteAsync(truncated);
+                    await stream.FlushAsync();
+                }
+
+                var deadline = DateTime.UtcNow.AddSeconds(3);
+                while (DateTime.UtcNow < deadline &&
+                       !logger.Entries.Any(e => e.Level == LogLevel.Warning && e.Message.Contains("truncated or oversized trailing frame", StringComparison.Ordinal)))
+                {
+                    await Task.Delay(25);
+                }
+
+                Assert.Contains(logger.Entries, e => e.Level == LogLevel.Warning && e.Message.Contains("truncated or oversized trailing frame", StringComparison.Ordinal));
+            }
+            finally
+            {
+                await service.StopAsync(CancellationToken.None);
+            }
+        }
     }
 }

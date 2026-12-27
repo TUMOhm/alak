@@ -396,7 +396,19 @@ public static class DependencyInjection
         services.AddHttpClient(OidcFederationService.HttpClientName)
             .ConfigurePrimaryHttpMessageHandler(() => OutboundHttpSecurity.CreateSsrfProtectedHandler());
         services.AddHttpClient(CloudConnectorsService.HttpClientName)
-            .ConfigurePrimaryHttpMessageHandler(() => OutboundHttpSecurity.CreateSsrfProtectedHandler());
+            .ConfigurePrimaryHttpMessageHandler(sp =>
+            {
+                var allowedHosts = sp.GetService<IOptions<SiemServerOptions>>()?.Value?.CloudConnectorAllowedHosts;
+                return OutboundHttpSecurity.CreateSsrfProtectedHandler((host, ip) =>
+                {
+                    if (OutboundHttpSecurity.IsHostAllowlisted(host, allowedHosts))
+                    {
+                        return !OutboundHttpSecurity.IsBlockedMetadataOrLinkLocalAddress(ip);
+                    }
+
+                    return !OutboundHttpSecurity.IsPrivateOrLoopbackAddress(ip);
+                });
+            });
         services.AddHttpClient(KevPrioritizerService.HttpClientName)
             .ConfigurePrimaryHttpMessageHandler(() => OutboundHttpSecurity.CreateSsrfProtectedHandler());
         services.AddSingleton<IKevPrioritizerService, KevPrioritizerService>();

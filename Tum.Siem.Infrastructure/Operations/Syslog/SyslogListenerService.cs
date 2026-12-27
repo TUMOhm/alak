@@ -652,14 +652,22 @@ public sealed class SyslogListenerService : BackgroundService
                 {
                     // A final newline-framed message without trailing LF is still a message (common with
                     // `logger --tcp`). A truncated octet-counted frame is not: its length says bytes are missing.
-                    if (!buffer.IsEmpty &&
-                        buffer.Length <= LogDecoderPipeline.MaxRawLogLength &&
-                        !SyslogFrameReader.StartsWithOctetCount(buffer))
+                    if (!buffer.IsEmpty)
                     {
-                        string tail = SyslogFrameReader.Decode(buffer);
-                        if (tail.Length > 0)
+                        if (buffer.Length <= LogDecoderPipeline.MaxRawLogLength &&
+                            !SyslogFrameReader.StartsWithOctetCount(buffer))
                         {
-                            await EnqueueTcpAsync(tail, peer, _drainCts.Token).ConfigureAwait(false);
+                            string tail = SyslogFrameReader.Decode(buffer);
+                            if (tail.Length > 0)
+                            {
+                                await EnqueueTcpAsync(tail, peer, _drainCts.Token).ConfigureAwait(false);
+                            }
+                        }
+                        else
+                        {
+                            _logger.LogWarning(
+                                "Syslog TCP connection from {Peer} closed with truncated or oversized trailing frame ({Bytes} bytes).",
+                                peer, buffer.Length);
                         }
                     }
 
@@ -771,7 +779,12 @@ public sealed class SyslogListenerService : BackgroundService
                     {
                         if (results[r].Error is not { } error)
                         {
-                            Interlocked.Increment(ref _ingestedMessages);
+                            if (Interlocked.Increment(ref _ingestedMessages) == 1)
+                            {
+                                _logger.LogInformation(
+                                    "First syslog message ingested from {Peer} (event={EventName}, app={ApplicationName}).",
+                                    peers[indexes[r]], entries[indexes[r]].EventName, entries[indexes[r]].ApplicationName);
+                            }
                             continue;
                         }
 

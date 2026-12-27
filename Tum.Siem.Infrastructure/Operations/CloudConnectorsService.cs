@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
@@ -68,6 +69,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
     private readonly ILogger<CloudConnectorsService> _logger;
     private readonly TimeProvider _timeProvider;
     private readonly SecretProtector _secretProtector;
+    private readonly IReadOnlyList<string> _allowedHosts;
     private readonly string _storePath;
     private readonly object _lock = new();
     private readonly Dictionary<string, PersistedConnectorConfig> _configs = new(StringComparer.OrdinalIgnoreCase);
@@ -118,6 +120,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         _piiSanitizer = piiSanitizer;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _secretProtector = secretProtector ?? SecretProtector.Create(new ConfigurationBuilder().Build(), storageDir);
+        _allowedHosts = opts.CloudConnectorAllowedHosts ?? [];
 
         LoadFromDisk();
         SeedDefaults();
@@ -147,7 +150,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         string endpoint = (request.EndpointUrl ?? string.Empty).Trim().TrimEnd('/');
         if (!string.IsNullOrWhiteSpace(endpoint))
         {
-            OidcFederationService.ValidateEndpointUrl(endpoint, "EndpointUrl");
+            ValidateConnectorEndpointUrl(endpoint, "EndpointUrl", _allowedHosts);
         }
         else if (request.Enabled)
         {
@@ -236,9 +239,9 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
             };
         }
 
-        OidcFederationService.ValidateEndpointUrl(snapshot.EndpointUrl, "EndpointUrl");
+        ValidateConnectorEndpointUrl(snapshot.EndpointUrl, "EndpointUrl", _allowedHosts);
         string probeUrl = ResolveProbeUrl(snapshot);
-        OidcFederationService.ValidateEndpointUrl(probeUrl, "ProbeUrl");
+        ValidateConnectorEndpointUrl(probeUrl, "ProbeUrl", _allowedHosts);
 
         var sw = Stopwatch.StartNew();
         try
@@ -433,6 +436,30 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
     {
         string sanitized = _piiSanitizer != null ? _piiSanitizer.SanitizeText(raw).SanitizedText : raw;
         return sanitized.Length > maxLength ? sanitized[..maxLength] : sanitized;
+    }
+
+    internal static void ValidateConnectorEndpointUrl(string url, string fieldName, IReadOnlyList<string>? allowedHosts = null)
+    {
+        OidcFederationService.ValidateEndpointUrl(url, fieldName);
+
+        if (!Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri))
+        {
+            return;
+        }
+
+        string host = uri.DnsSafeHost.Trim().TrimEnd('.');
+        if (OutboundHttpSecurity.IsHostAllowlisted(host, allowedHosts))
+        {
+            return;
+        }
+
+        if (string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)
+            || host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase)
+            || (IPAddress.TryParse(host, out var ip) && OutboundHttpSecurity.IsPrivateOrLoopbackAddress(ip)))
+        {
+            throw new OidcFederationValidationException(
+                $"{fieldName} host '{host}' is blocked by SSRF loopback and private-network protection.");
+        }
     }
 
     private static string? TryProp(JsonElement obj, string name) =>
