@@ -129,62 +129,41 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                 }
             }
 
-            // Addresses are masked by now; an identifier next to or in the domain of one was left for this scan.
-            if (_packDetectors.Length > 0 && IsCategoryEnabled(PiiType.EmailAddress) && sanitized.Contains('@', StringComparison.Ordinal))
+            // Addresses are masked by now, so a passport number in the domain of one can go too.
+            if (sanitized.Contains('@', StringComparison.Ordinal) && IsCategoryEnabled(PiiType.EmailAddress) && IsCategoryEnabled(PiiType.PassportNumber))
             {
-                sanitized = MaskPackIdentifiers(sanitized, detections);
+                sanitized = MaskPassports(sanitized, detections);
+            }
+
+            // Identifiers of other registered jurisdictions, strictly after every built-in rule: whatever a pack
+            // matches, it cannot break up a value that a built-in rule would have masked.
+            if (_packDetectors.Length > 0)
+            {
+                int digits = sanitized.Count(char.IsAsciiDigit);
+                foreach (var detector in _packDetectors)
+                {
+                    if (digits >= detector.MinDigits && IsCategoryEnabled(detector.Type))
+                    {
+                        sanitized = detector.Mask(sanitized, detections);
+                    }
+                }
             }
 
             return (sanitized, detections);
         }
 
-        /// <summary>Runs <paramref name="mask"/> on <paramref name="input"/> outside e-mail addresses.</summary>
-        /// <param name="obfuscatedOnly">Leave out only addresses the e-mail rule cannot see before the second pass.</param>
-        /// <param name="input">Text to mask.</param>
-        /// <param name="detections">Receives one entry per masked value.</param>
-        /// <param name="mask">Masks one stretch of text.</param>
-        private static string MaskOutsideEmails(string input, List<PiiDetectionResult> detections, Func<string, List<PiiDetectionResult>, string> mask, bool obfuscatedOnly)
+        /// <summary>Masks passport numbers outside addresses: one replaced inside an address would leave the rest of it readable.</summary>
+        private static string MaskPassportsOutsideEmails(string input, List<PiiDetectionResult> detections)
         {
             var output = new StringBuilder(input.Length);
             int copied = 0;
             foreach (Match address in RawEmailRegex.Matches(input))
             {
-                if (obfuscatedOnly && Ascii.IsValid(address.ValueSpan))
-                {
-                    continue;
-                }
-
-                AppendMasked(copied, address.Index);
-                output.Append(address.Value);
+                output.Append(MaskPassports(input[copied..address.Index], detections, copied)).Append(address.ValueSpan);
                 copied = address.Index + address.Length;
             }
 
-            AppendMasked(copied, input.Length);
-            return output.ToString();
-
-            void AppendMasked(int start, int end)
-            {
-                int known = detections.Count;
-                output.Append(mask(input[start..end], detections));
-                for (int i = known; i < detections.Count; i++)
-                {
-                    detections[i].CharacterOffset += start;
-                }
-            }
-        }
-
-        private string MaskPackIdentifiers(string text, List<PiiDetectionResult> detections)
-        {
-            int digits = text.Count(char.IsAsciiDigit);
-            foreach (var detector in _packDetectors)
-            {
-                if (digits >= detector.MinDigits && IsCategoryEnabled(detector.Type))
-                {
-                    text = detector.Mask(text, detections);
-                }
-            }
-
-            return text;
+            return output.Append(MaskPassports(input[copied..], detections, copied)).ToString();
         }
 
         /// <param name="canonicalPass">
@@ -299,16 +278,6 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                 return masked;
             });
 
-            // Identifiers of other registered jurisdictions. After the checksum-validated numbers above, so a loose
-            // pattern in a pack cannot break up a card or a Thai ID and leave the rest of it readable. Not inside an
-            // address either, for the same reason; the built-in rules below keep their order, with or without packs.
-            if (_packDetectors.Length > 0)
-            {
-                sanitized = IsCategoryEnabled(PiiType.EmailAddress)
-                    ? MaskOutsideEmails(sanitized, detections, MaskPackIdentifiers, obfuscatedOnly: false)
-                    : MaskPackIdentifiers(sanitized, detections);
-            }
-
             // 5. Thai Mobile Phone Numbers
             if (totalDigits >= 10 && IsCategoryEnabled(PiiType.PhoneNumber))
             sanitized = ThaiPhoneRegex.Replace(sanitized, match =>
@@ -335,24 +304,24 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                 return masked;
             });
 
-            // 6. Emails, before passports: a passport number masked inside an address would leave the rest of it readable
+            // 6. Passport Numbers
+            if (hasAsciiUpper && totalDigits >= 7 && sanitized.Length >= 8 && IsCategoryEnabled(PiiType.PassportNumber))
+            {
+                sanitized = sanitized.AsSpan().IndexOfAny('@', '\uFF20') >= 0 && IsCategoryEnabled(PiiType.EmailAddress)
+                    ? MaskPassportsOutsideEmails(sanitized, detections)
+                    : MaskPassports(sanitized, detections);
+            }
+
+            // 7. Emails
             if (hasAt && hasDot && IsCategoryEnabled(PiiType.EmailAddress))
             {
                 sanitized = MaskEmails(sanitized, detections, ref emailMasks, canonicalPass);
             }
 
-            // 7. Passport Numbers
-            if (hasAsciiUpper && totalDigits >= 7 && sanitized.Length >= 8 && IsCategoryEnabled(PiiType.PassportNumber))
-            {
-                sanitized = hasNonAscii && IsCategoryEnabled(PiiType.EmailAddress)
-                    ? MaskOutsideEmails(sanitized, detections, MaskPassports, obfuscatedOnly: true)
-                    : MaskPassports(sanitized, detections);
-            }
-
             return sanitized;
         }
 
-        private static string MaskPassports(string text, List<PiiDetectionResult> detections)
+        private static string MaskPassports(string text, List<PiiDetectionResult> detections, int start = 0)
             => PassportRegex.Replace(text, match =>
             {
                 string raw = match.Value;
@@ -362,7 +331,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                     Type = PiiType.PassportNumber,
                     MaskedSnippet = masked,
                     ConfidenceScore = 0.85,
-                    CharacterOffset = match.Index
+                    CharacterOffset = start + match.Index
                 });
                 return masked;
             });

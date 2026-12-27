@@ -14,7 +14,7 @@ services.AddSingleton<IJurisdictionPack, MyJurisdictionPack>();
 
 | Pack member | Effect |
 | :--- | :--- |
-| `PiiDetectors` | Run by the registered `TumPiiSanitizer` after Thai IDs and cards and outside email addresses, and by the mandatory redaction before AI calls and external notifications. Reported as `PiiType.NationalId`. |
+| `PiiDetectors` | Run by the registered `TumPiiSanitizer` after every built-in rule, so a pack cannot weaken those (an identifier that looks like a passport or phone number is masked as one), and by the mandatory redaction before AI calls and external notifications. Reported as `PiiType.NationalId`. |
 | `MinRetentionDays` | A shorter WORM retention shows a warning in the retention policy and system settings. |
 | `BreachNotificationHours` | Informational. |
 

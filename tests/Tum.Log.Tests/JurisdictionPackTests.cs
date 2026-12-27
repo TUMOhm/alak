@@ -40,7 +40,7 @@ public sealed class JurisdictionPackTests
         });
     }
 
-    internal sealed class FictionalPack(string pattern = @"\bZZ\d{7}\b", int minDigits = 7) : IJurisdictionPack
+    internal sealed class FictionalPack(string pattern = @"\bZZ-\d{7}\b", int minDigits = 7) : IJurisdictionPack
     {
         public string Code => "ZZ";
         public string Name => "Zedland";
@@ -84,8 +84,8 @@ public sealed class JurisdictionPackTests
     }
 
     [Theory]
-    [InlineData("member ZZ1234567 logged in")]
-    [InlineData("member ZZ1\u200B234567 logged in")]   // zero-width space inside the number
+    [InlineData("member ZZ-1234567 logged in")]
+    [InlineData("member ZZ-1\u200B234567 logged in")]   // zero-width space inside the number
     public void A_Registered_Pack_Adds_Its_Own_Identifier(string input)
     {
         var (text, detections) = Sanitizer(null, new FictionalPack()).SanitizeText(input);
@@ -96,7 +96,7 @@ public sealed class JurisdictionPackTests
 
     [Fact]
     public void Pack_Detectors_Follow_The_Automatic_Masking_Switch()
-        => Assert.Equal("ZZ1234567", Sanitizer(o => o.EnableAutoPiiMasking = false, new FictionalPack()).SanitizeText("ZZ1234567").SanitizedText);
+        => Assert.Equal("ZZ-1234567", Sanitizer(o => o.EnableAutoPiiMasking = false, new FictionalPack()).SanitizeText("ZZ-1234567").SanitizedText);
 
     [Fact]
     public void A_Greedy_Pack_Cannot_Take_Digits_From_A_Card_Or_A_Thai_Id()
@@ -110,22 +110,22 @@ public sealed class JurisdictionPackTests
     [Fact]
     public void An_Identifier_Inside_An_Email_Does_Not_Leave_The_Address_Readable()
     {
-        var (text, detections) = Sanitizer(null, new FictionalPack()).SanitizeText("alice.ZZ1234567@example.com");
+        var (text, detections) = Sanitizer(null, new FictionalPack()).SanitizeText("alice.ZZ-1234567@example.com");
 
         Assert.Equal("a***7@example.com", text);
         Assert.Equal(PiiType.EmailAddress, Assert.Single(detections).Type);
     }
 
     [Theory]
-    [InlineData("alice.ZZ1234567\uFF20example.com", "a***7@example.com")]           // fullwidth @
-    [InlineData("alice.ZZ1234567\u200B@example.com", "a***7@example.com")]
-    [InlineData("alice.ZZ1234567@example\uFF0Ecom", "a***7@example.com")]
+    [InlineData("alice.ZZ-1234567\uFF20example.com", "a***7@example.com")]           // fullwidth @
+    [InlineData("alice.ZZ-1234567\u200B@example.com", "a***7@example.com")]
+    [InlineData("alice.ZZ-1234567@example\uFF0Ecom", "a***7@example.com")]
     [InlineData("alice.zz1234567@example.com", "a***7@example.com")]
     [InlineData("bob.lee@zz1234567.com", "b***e@[ZZ-ID].com")]
-    [InlineData("ZZ1234567 bob.lee@example.com ZZ7654321", "[ZZ-ID] b***e@example.com [ZZ-ID]")]
+    [InlineData("ZZ-1234567 bob.lee@example.com ZZ-7654321", "[ZZ-ID] b***e@example.com [ZZ-ID]")]
     [InlineData("081 234 5678@example.com", "0***8@example.com")]                    // the phone rule still runs before the e-mail rule
     public void Pack_Identifiers_And_Addresses_Do_Not_Break_Each_Other(string input, string expected)
-        => Assert.Equal(expected, Sanitizer(null, new FictionalPack(@"\b(?i:zz)\d{7}\b")).SanitizeText(input).SanitizedText);
+        => Assert.Equal(expected, Sanitizer(null, new FictionalPack(@"\b(?i:zz)-?\d{7}\b")).SanitizeText(input).SanitizedText);
 
     [Theory]
     [InlineData("alice.AA1234567@example.com", "a***7@example.com")]
@@ -143,14 +143,16 @@ public sealed class JurisdictionPackTests
         }
     }
 
-    [Fact]
-    public void Offsets_Of_Pack_Identifiers_After_An_Address_Are_Kept()
-    {
-        const string text = "bob.lee@example.com ZZ1234567";
-        var (_, detections) = Sanitizer(null, new FictionalPack()).SanitizeText(text);
+    [Theory]
+    [InlineData("call 081 234 5678 now", @"\b234 5678\b")]
+    [InlineData("passport AA1234567", @"1234")]
+    [InlineData("081 234\u200B 5678", @"\b234")]
+    public void An_Overlapping_Pack_Cannot_Weaken_A_Built_In_Mask(string input, string pattern)
+        => Assert.Equal(new TumPiiSanitizer().SanitizeText(input).SanitizedText, Sanitizer(null, new FictionalPack(pattern, 3)).SanitizeText(input).SanitizedText);
 
-        Assert.Equal(text.IndexOf("ZZ", StringComparison.Ordinal), Assert.Single(detections, d => d.Type == PiiType.NationalId).CharacterOffset);
-    }
+    [Fact]
+    public void A_Passport_After_An_Address_Keeps_Its_Offset()
+        => Assert.Equal(20, Assert.Single(new TumPiiSanitizer().SanitizeText("bob.lee@example.com AA1234567").Detections, d => d.Type == PiiType.PassportNumber).CharacterOffset);
 
     [Fact]
     public async Task Analysis_Masks_Pack_Identifiers_With_Automatic_Masking_Off()
@@ -170,11 +172,11 @@ public sealed class JurisdictionPackTests
                 new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(),
                 jurisdictionPacks: [new FictionalPack()]);
             await service.UpdateConfigAsync(new UpdateAiProviderConfigRequest { Enabled = true, Provider = "ollama", BaseUrl = "http://localhost:11434", Model = "m" });
-            await service.AnalyzeAsync(new AnalyzeAttackRequest { Mode = "event", Event = new AnalyzeInlineEventDto { EventName = "HTTP.TEST", PayloadSanitized = "member ZZ1234567" } });
+            await service.AnalyzeAsync(new AnalyzeAttackRequest { Mode = "event", Event = new AnalyzeInlineEventDto { EventName = "HTTP.TEST", PayloadSanitized = "member ZZ-1234567" } });
 
             string body = Assert.Single(provider.Bodies);
             Assert.Contains("[ZZ-ID]", body, StringComparison.Ordinal);
-            Assert.DoesNotContain("ZZ1234567", body, StringComparison.Ordinal);
+            Assert.DoesNotContain("ZZ-1234567", body, StringComparison.Ordinal);
         }
         finally
         {
@@ -202,13 +204,13 @@ public sealed class JurisdictionPackTests
         using var http = new HttpClient(siem) { BaseAddress = new Uri("http://siem.test/") };
         var sanitizer = new TumPiiSanitizer(new TumLogOptions { EnableAutoPiiMasking = true }, [new FictionalPack()]);
 
-        var result = await new TumAiGuard(http, "app", AiGuardMode.Redact, sanitizer).CheckAsync("member ZZ1234567 mail bob.lee@example.com");
+        var result = await new TumAiGuard(http, "app", AiGuardMode.Redact, sanitizer).CheckAsync("member ZZ-1234567 mail bob.lee@example.com");
 
         Assert.True(result.Reported);
         Assert.Contains("NationalId", result.PiiCategories);
         Assert.Equal(2, siem.Bodies.Count);
         Assert.Contains("EmailAddress", siem.Bodies[1], StringComparison.Ordinal);
-        Assert.All(siem.Bodies, b => Assert.DoesNotContain("ZZ1234567", b, StringComparison.Ordinal));
+        Assert.All(siem.Bodies, b => Assert.DoesNotContain("ZZ-1234567", b, StringComparison.Ordinal));
     }
 
     /// <summary>An app's own sanitizer around a pack-aware one.</summary>
@@ -220,19 +222,21 @@ public sealed class JurisdictionPackTests
         public bool IsValidCreditCard(string cardNumber) => inner.IsValidCreditCard(cardNumber);
     }
 
-    [Fact]
-    public async Task The_Ai_Guard_Preview_Masks_What_A_Custom_Sanitizer_Masks()
+    [Theory]
+    [InlineData("member ZZ-1234567 mail bob.lee@example.com", null)]          // the pack identifier is unknown to the built-in rules
+    [InlineData("alice.ZZ-1234567@example.com", null)]
+    [InlineData("card 4111 1111 1111 1111, bob.lee@example.com", "card 4111-XXXX-XXXX-1111, b***e@example.com")]
+    [InlineData("hello", "hello")]
+    public async Task The_Ai_Guard_Preview_Never_Shows_What_A_Custom_Sanitizer_Masks(string text, string? preview)
     {
         var siem = new Recorder(_ => new HttpResponseMessage(HttpStatusCode.Accepted));
         using var http = new HttpClient(siem) { BaseAddress = new Uri("http://siem.test/") };
         var sanitizer = new Wrapper(new TumPiiSanitizer(new TumLogOptions { EnableAutoPiiMasking = true, MaskEmailAddress = false }, [new FictionalPack()]));
 
-        await new TumAiGuard(http, "app", AiGuardMode.Monitor, sanitizer).CheckAsync("member ZZ1234567 mail bob.lee@example.com");
+        await new TumAiGuard(http, "app", AiGuardMode.Monitor, sanitizer).CheckAsync(text);
 
-        string body = Assert.Single(siem.Bodies);
-        Assert.Contains("ZZ-ID", body, StringComparison.Ordinal);
-        Assert.DoesNotContain("ZZ1234567", body, StringComparison.Ordinal);
-        Assert.DoesNotContain("bob.lee", body, StringComparison.Ordinal);
+        using var body = System.Text.Json.JsonDocument.Parse(Assert.Single(siem.Bodies));
+        Assert.Equal(preview, body.RootElement.TryGetProperty("preview", out var sent) ? sent.GetString() : null);
     }
 
     [Fact]

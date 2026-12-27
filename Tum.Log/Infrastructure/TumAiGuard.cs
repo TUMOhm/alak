@@ -66,7 +66,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
         /// <summary>Masks the preview with every PII rule on (jurisdiction packs included), whatever the caller switched off for its own redaction.</summary>
         private readonly TumPiiSanitizer _previewSanitizer;
 
-        /// <summary>The app's own <see cref="ITumPiiSanitizer"/>: what it recognizes is unknown here, so the preview starts from its output.</summary>
+        /// <summary>The app's own <see cref="ITumPiiSanitizer"/>: what it recognizes is unknown here.</summary>
         private readonly bool _customSanitizer;
 
         /// <param name="http">The caller's client: BaseAddress, bearer token and a short Timeout set.</param>
@@ -111,8 +111,14 @@ namespace Tum.Trust.Security.Infrastructure.Logging
             {
                 try
                 {
-                    preview = _previewSanitizer.SanitizeText(_customSanitizer ? masked : text).SanitizedText;
-                    preview = preview.Length > MaxPreviewLength ? preview[..MaxPreviewLength] : preview;
+                    preview = _previewSanitizer.SanitizeText(text).SanitizedText;
+                    if (_customSanitizer && masked != text && _previewSanitizer.SanitizeText(masked).SanitizedText != preview)
+                    {
+                        // The app masked something the built-in rules leave readable. Neither text hides both, and
+                        // masking one on top of the other can break up a match, so send no preview.
+                        preview = null;
+                    }
+                    preview = preview?.Length > MaxPreviewLength ? preview[..MaxPreviewLength] : preview;
                 }
                 catch (System.Text.RegularExpressions.RegexMatchTimeoutException)
                 {
