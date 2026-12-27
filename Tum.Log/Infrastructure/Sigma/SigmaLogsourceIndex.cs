@@ -378,13 +378,13 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             }
 
             if (meta.Service != null && resolvedService != null &&
-                !IsCompatibleService(meta.Service, meta.Product, resolvedService, resolvedProduct))
+                !IsCompatibleService(meta.Service, meta.Product, resolvedService, resolvedProduct, _aliases))
             {
                 return false;
             }
 
             if (meta.Category != null && resolvedCategory != null &&
-                !IsCompatibleCategory(meta.Category, resolvedProduct, resolvedService, resolvedCategory))
+                !IsCompatibleCategory(meta.Category, resolvedProduct, resolvedService, resolvedCategory, _aliases))
             {
                 return false;
             }
@@ -396,7 +396,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             string ruleService,
             string? ruleProduct,
             string entryService,
-            string? entryProduct)
+            string? entryProduct,
+            IReadOnlyDictionary<string, string> aliases)
         {
             if (string.Equals(ruleService, entryService, StringComparison.Ordinal))
             {
@@ -405,10 +406,15 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
             // NginxAccessLogDecoder emits product=tumlog, service=webserver, category=webserver;
             // allow product-less SigmaHQ nginx/apache service rules to match it.
+            string? canonicalGlobalProduct = ResolveAlias(SigmaLogsourceRoutingConfig.BuiltInGlobalProduct, aliases);
+            string? canonicalWebserver = ResolveAlias("webserver", aliases);
+            string? canonicalNginx = ResolveAlias("nginx", aliases);
+            string? canonicalApache = ResolveAlias("apache", aliases);
             if (ruleProduct == null &&
-                string.Equals(entryProduct, SigmaLogsourceRoutingConfig.BuiltInGlobalProduct, StringComparison.Ordinal) &&
-                string.Equals(entryService, "webserver", StringComparison.Ordinal) &&
-                ruleService is "nginx" or "apache")
+                string.Equals(entryProduct, canonicalGlobalProduct, StringComparison.Ordinal) &&
+                string.Equals(entryService, canonicalWebserver, StringComparison.Ordinal) &&
+                (string.Equals(ruleService, canonicalNginx, StringComparison.Ordinal) ||
+                 string.Equals(ruleService, canonicalApache, StringComparison.Ordinal)))
             {
                 return true;
             }
@@ -420,7 +426,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             string ruleCategory,
             string? entryProduct,
             string? entryService,
-            string entryCategory)
+            string entryCategory,
+            IReadOnlyDictionary<string, string> aliases)
         {
             if (string.Equals(ruleCategory, entryCategory, StringComparison.Ordinal))
             {
@@ -429,10 +436,14 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
             // KubernetesAuditDecoder emits product=kubernetes, service=audit, category=kubernetes_audit
             // while SigmaHQ kubernetes audit rules use category=application.
-            if (string.Equals(entryProduct, "kubernetes", StringComparison.Ordinal) &&
-                string.Equals(entryService, "audit", StringComparison.Ordinal) &&
-                string.Equals(entryCategory, "kubernetes_audit", StringComparison.Ordinal) &&
-                string.Equals(ruleCategory, "application", StringComparison.Ordinal))
+            string? canonicalK8s = ResolveAlias("kubernetes", aliases);
+            string? canonicalAudit = ResolveAlias("audit", aliases);
+            string? canonicalK8sAudit = ResolveAlias("kubernetes_audit", aliases);
+            string? canonicalApplication = ResolveAlias("application", aliases);
+            if (string.Equals(entryProduct, canonicalK8s, StringComparison.Ordinal) &&
+                string.Equals(entryService, canonicalAudit, StringComparison.Ordinal) &&
+                string.Equals(entryCategory, canonicalK8sAudit, StringComparison.Ordinal) &&
+                string.Equals(ruleCategory, canonicalApplication, StringComparison.Ordinal))
             {
                 return true;
             }
@@ -464,13 +475,13 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 }
 
                 if (scoped.Service != null && resolvedService != null &&
-                    !IsCompatibleService(scoped.Service, scoped.Product, resolvedService, resolvedProduct))
+                    !IsCompatibleService(scoped.Service, scoped.Product, resolvedService, resolvedProduct, _aliases))
                 {
                     continue;
                 }
 
                 if (scoped.Category != null && resolvedCategory != null &&
-                    !IsCompatibleCategory(scoped.Category, resolvedProduct, resolvedService, resolvedCategory))
+                    !IsCompatibleCategory(scoped.Category, resolvedProduct, resolvedService, resolvedCategory, _aliases))
                 {
                     continue;
                 }

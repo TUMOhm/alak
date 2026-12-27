@@ -164,6 +164,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
         private static readonly MethodInfo GetStatusOrAttributeMethod = typeof(SigmaFieldMap).GetMethod(nameof(SigmaFieldMap.GetStatusOrAttribute))!;
 
+        private static readonly MethodInfo GetProviderOrAttributeMethod = typeof(SigmaFieldMap).GetMethod(nameof(SigmaFieldMap.GetProviderOrAttribute))!;
+
         private static readonly MethodInfo StringContainsMethod = typeof(string).GetMethod(
             nameof(string.Contains),
             new[] { typeof(string), typeof(StringComparison) })!;
@@ -1766,6 +1768,11 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 if (string.Equals(attrKey, "status", StringComparison.Ordinal))
                 {
                     return Expression.Call(GetStatusOrAttributeMethod, entryParam);
+                }
+                if (string.Equals(attrKey, "provider", StringComparison.Ordinal) &&
+                    !string.Equals(fieldName.Trim(), "provider", StringComparison.OrdinalIgnoreCase))
+                {
+                    return Expression.Call(GetProviderOrAttributeMethod, entryParam, Expression.Constant(fieldName.Trim()));
                 }
 
                 // A structured attribute: compared as text, like any other string field (null when absent).

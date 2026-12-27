@@ -71,6 +71,11 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             return propertyName.Length > 0;
         }
 
+        /// <summary>Reads <c>Attributes["provider"]</c>, falling back to <paramref name="originalFieldName"/>.</summary>
+        public static string? GetProviderOrAttribute(TumLogEntry entry, string originalFieldName)
+            => TumLogAttributes.Get(entry, "provider")
+               ?? TumLogAttributes.Get(entry, originalFieldName);
+
         /// <summary>Reads <c>Attributes["status"]</c>, falling back to <see cref="TumLogEntry.StatusCode"/>.</summary>
         public static string? GetStatusOrAttribute(TumLogEntry entry)
             => TumLogAttributes.Get(entry, "status")
@@ -88,9 +93,18 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             if (property.StartsWith(AttributePrefix, System.StringComparison.Ordinal))
             {
                 string attrKey = property[AttributePrefix.Length..];
-                value = string.Equals(attrKey, "status", System.StringComparison.Ordinal)
-                    ? GetStatusOrAttribute(entry)
-                    : TumLogAttributes.Get(entry, attrKey);
+                if (string.Equals(attrKey, "status", System.StringComparison.Ordinal))
+                {
+                    value = GetStatusOrAttribute(entry);
+                }
+                else if (string.Equals(attrKey, "provider", System.StringComparison.Ordinal))
+                {
+                    value = GetProviderOrAttribute(entry, fieldName.Trim());
+                }
+                else
+                {
+                    value = TumLogAttributes.Get(entry, attrKey);
+                }
                 return true;
             }
 

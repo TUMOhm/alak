@@ -383,4 +383,178 @@ public sealed class SigmaHqCompatFixesTests
         Assert.Single(engine.EvaluateLinear(winProcEntry));
         Assert.Single(engine.Evaluate(winProcEntry));
     }
+
+    [Fact]
+    public void ProviderName_FallsBackToOriginalAttributeSpelling_WhenProviderAbsent()
+    {
+        var entry = new TumLogEntry
+        {
+            Attributes = new Dictionary<string, string>
+            {
+                [TumLogAttributes.LogSourceProduct] = "windows",
+                [TumLogAttributes.LogSourceService] = "system",
+                ["Provider_Name"] = "Service Control Manager"
+            }
+        };
+
+        Assert.True(SigmaFieldMap.TryGetValue(entry, "Provider_Name", out string? val));
+        Assert.Equal("Service Control Manager", val);
+
+        const string yaml = """
+            title: ProviderName Fallback
+            id: 11111111-1111-1111-1111-111111111114
+            logsource:
+                product: windows
+                service: system
+            detection:
+                selection:
+                    Provider_Name: 'Service Control Manager'
+                condition: selection
+            """;
+
+        var rule = SigmaRuleParser.ParseYaml(yaml);
+        var engine = new SigmaRuleEngine();
+        engine.ReplaceRules(new[] { rule });
+        Assert.Single(engine.Evaluate(entry));
+    }
+
+    [Fact]
+    public void LogsourceIndex_ResolvesCompatibilityConstantsThroughAliases()
+    {
+        var routing = SigmaLogsourceRoutingConfig.Create(
+            new Dictionary<string, string>
+            {
+                ["application"] = "app",
+                ["tumlog"] = "local"
+            },
+            rawGlobalProducts: null);
+
+        const string k8sYaml = """
+            title: K8s Aliased Category
+            id: 11111111-1111-1111-1111-111111111115
+            logsource:
+                product: kubernetes
+                service: audit
+                category: application
+            detection:
+                selection:
+                    k8s_verb: 'create'
+                condition: selection
+            """;
+
+        const string nginxYaml = """
+            title: Nginx Aliased Global Product
+            id: 11111111-1111-1111-1111-111111111116
+            logsource:
+                service: nginx
+            detection:
+                selection:
+                    request_path|contains: 'admin'
+                condition: selection
+            """;
+
+        var engine = new SigmaRuleEngine();
+        engine.UpdateLogsourceRouting(routing);
+        engine.ReplaceRules(
+            new[] { SigmaRuleParser.ParseYaml(k8sYaml), SigmaRuleParser.ParseYaml(nginxYaml) });
+
+        var k8sEntry = new TumLogEntry
+        {
+            Attributes = new Dictionary<string, string>
+            {
+                [TumLogAttributes.LogSourceProduct] = "kubernetes",
+                [TumLogAttributes.LogSourceService] = "audit",
+                [TumLogAttributes.LogSourceCategory] = "kubernetes_audit",
+                ["k8s_verb"] = "create"
+            }
+        };
+        Assert.Single(engine.Evaluate(k8sEntry));
+
+        var nginxEntry = new TumLogEntry
+        {
+            RequestPath = "/admin/login",
+            Attributes = new Dictionary<string, string>
+            {
+                [TumLogAttributes.LogSourceProduct] = "tumlog",
+                [TumLogAttributes.LogSourceService] = "webserver",
+                [TumLogAttributes.LogSourceCategory] = "webserver"
+            }
+        };
+        Assert.Single(engine.Evaluate(nginxEntry));
+    }
+
+    [Fact]
+    public void WildcardExact_LongRepeatedPrefixWithTrailingMismatch_RejectsLinearly()
+    {
+        string pattern = "*" + new string('a', 1000) + "b";
+        string input = new string('a', 1000);
+
+        Assert.True(SigmaModifiers.TryCompileWildcard(pattern, SigmaMatch.Exact, normalizeLiterals: false, out var plan, out _));
+        Assert.False(SigmaModifiers.WildcardMatchPlan(plan, input));
+    }
+
+    [Fact]
+    public void Parser_DecodesEscapedSingleQuoteScalar_AndPreservesEmptyQuotes()
+    {
+        const string yaml = """
+            title: Quote Decoding Test
+            id: 11111111-1111-1111-1111-111111111117
+            logsource:
+                product: windows
+            detection:
+                sel_apos:
+                    CommandLine: ''''
+                sel_empty_sq:
+                    CommandLine: ''
+                sel_empty_dq:
+                    CommandLine: ""
+                condition: sel_apos
+            """;
+
+        var rule = SigmaRuleParser.ParseYaml(yaml);
+        Assert.Equal("'", Assert.Single(rule.Selections["sel_apos"]["CommandLine"]));
+        Assert.Equal(string.Empty, Assert.Single(rule.Selections["sel_empty_sq"]["CommandLine"]));
+        Assert.Equal(string.Empty, Assert.Single(rule.Selections["sel_empty_dq"]["CommandLine"]));
+    }
+
+    [Fact]
+    public void ExplainTracer_HonorsRegexIgnoreCaseAndWildcards_MatchingEngine()
+    {
+        const string yaml = """
+            title: Explain Parity Regex IgnoreCase And Wildcards
+            id: 11111111-1111-1111-1111-111111111118
+            logsource:
+                product: windows
+                category: process_creation
+            detection:
+                sel_re:
+                    CommandLine|re|i: 'hklm\\sam'
+                sel_wc:
+                    Image|endswith: '\cmd?.exe'
+                condition: sel_re and sel_wc
+            """;
+
+        var rule = SigmaRuleParser.ParseYaml(yaml);
+        var entry = new TumLogEntry
+        {
+            PayloadSanitized = "reg save HKLM\\SAM out.hiv",
+            Attributes = new Dictionary<string, string>
+            {
+                [TumLogAttributes.LogSourceProduct] = "windows",
+                [TumLogAttributes.LogSourceCategory] = "process_creation",
+                [TumLogAttributes.Image] = "C:\\Windows\\System32\\cmd1.exe"
+            }
+        };
+
+        var engine = new SigmaRuleEngine();
+        engine.ReplaceRules(new[] { rule });
+        Assert.Single(engine.Evaluate(entry));
+
+        var trace = SigmaExplainTracer.Trace(
+            entry,
+            new[] { rule },
+            SigmaLogsourceRoutingConfig.Empty,
+            SigmaEngineRuntimeMode.Default);
+        Assert.Equal(1, trace.MatchedRuleCount);
+    }
 }

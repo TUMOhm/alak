@@ -1117,6 +1117,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                         actualValue,
                         variant,
                         modifiers.Match,
+                        modifiers.IgnoreCase,
                         isNumericField,
                         normalized,
                         out bool regexTimedOut,
@@ -1174,6 +1175,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             string actualValue,
             string pattern,
             SigmaMatch matchKind,
+            bool ignoreCase,
             bool isNumericField,
             bool normalized,
             out bool regexTimedOut,
@@ -1189,6 +1191,28 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 return int.TryParse(actualValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out int actualInt) &&
                        int.TryParse(pattern, NumberStyles.Integer, CultureInfo.InvariantCulture, out int targetInt) &&
                        actualInt == targetInt;
+            }
+
+            if (matchKind is SigmaMatch.Exact or SigmaMatch.Contains or SigmaMatch.StartsWith or SigmaMatch.EndsWith &&
+                SigmaModifiers.ContainsWildcardOrEscape(pattern))
+            {
+                bool normalizeWildcard = normalized && matchKind == SigmaMatch.Contains;
+                if (SigmaModifiers.TryCompileWildcard(pattern, matchKind, normalizeWildcard, out var wildcardPlan, out var unescapedLiteral))
+                {
+                    string target = normalizeWildcard ? SigmaEvasionNormalizer.Normalize(actualValue) : actualValue;
+                    bool hit = SigmaModifiers.WildcardMatchPlan(wildcardPlan, target);
+                    usedNormalized = hit && normalizeWildcard;
+                    return hit;
+                }
+
+                pattern = unescapedLiteral!;
+                if (normalizeWildcard)
+                {
+                    bool hit = SigmaEvasionNormalizer.Normalize(actualValue)
+                        .Contains(pattern, StringComparison.OrdinalIgnoreCase);
+                    usedNormalized = hit;
+                    return hit;
+                }
             }
 
             switch (matchKind)
@@ -1216,7 +1240,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                     return actualValue.EndsWith(pattern, StringComparison.OrdinalIgnoreCase);
                 case SigmaMatch.Regex:
                 {
-                    if (!SigmaModifiers.TryCreateRegex(pattern, out var regex, out _))
+                    if (!SigmaModifiers.TryCreateRegex(pattern, ignoreCase, out var regex, out _))
                     {
                         return false;
                     }

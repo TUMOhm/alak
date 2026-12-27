@@ -32,7 +32,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             typeof(SigmaModifiers).GetMethod(nameof(CidrContains), BindingFlags.NonPublic | BindingFlags.Static)!;
 
         internal static readonly MethodInfo WildcardMatchMethod =
-            typeof(SigmaModifiers).GetMethod(nameof(WildcardMatch), BindingFlags.NonPublic | BindingFlags.Static)!;
+            typeof(SigmaModifiers).GetMethod(nameof(WildcardMatchPlan), BindingFlags.NonPublic | BindingFlags.Static)!;
 
         private static readonly string[] DashVariants = { "-", "/", "–", "—", "―" };
         private static readonly Regex WindowsDashRegex = new(@"(?<!\w)[-/–—―](?=\w)", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
@@ -197,30 +197,70 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             }
         }
 
-        internal enum WildcardKind : byte { Literal, AnyChar, AnySeq }
-        internal readonly record struct WildcardToken(WildcardKind Kind, char Char);
+        internal sealed class WildcardPlan
+        {
+            public readonly bool HasStar;
+            public readonly WildcardSegment? Prefix;
+            public readonly WildcardSegment? Suffix;
+            public readonly WildcardSegment[] Middle;
+
+            public WildcardPlan(bool hasStar, WildcardSegment? prefix, WildcardSegment? suffix, WildcardSegment[] middle)
+            {
+                HasStar = hasStar;
+                Prefix = prefix;
+                Suffix = suffix;
+                Middle = middle;
+            }
+        }
+
+        internal sealed class WildcardSegment
+        {
+            public readonly string? Literal; // non-null when the segment has no '?' wildcards
+            public readonly char[] Chars;    // used when '?' is present
+            public readonly bool[] IsAny;    // true at positions with '?'
+            public int Length => Literal?.Length ?? Chars.Length;
+
+            public WildcardSegment(string literal)
+            {
+                Literal = literal;
+                Chars = Array.Empty<char>();
+                IsAny = Array.Empty<bool>();
+            }
+
+            public WildcardSegment(char[] chars, bool[] isAny)
+            {
+                Literal = null;
+                Chars = chars;
+                IsAny = isAny;
+            }
+        }
 
         internal static bool ContainsWildcardOrEscape(string value)
             => value.IndexOfAny(['*', '?']) >= 0;
 
         /// <summary>
         /// Compiles a Sigma string value containing <c>*</c>/<c>?</c> wildcards (or <c>\*</c>/<c>\?</c> escapes)
-        /// into a token sequence for linear glob matching, or returns <paramref name="unescapedLiteral"/> when
-        /// all wildcard characters were escaped.
+        /// into a segment-based linear-time <see cref="WildcardPlan"/>, or returns <paramref name="unescapedLiteral"/>
+        /// when all wildcard characters were escaped.
         /// </summary>
         internal static bool TryCompileWildcard(
             string pattern,
             SigmaMatch matchMode,
             bool normalizeLiterals,
-            out WildcardToken[] tokens,
+            out WildcardPlan plan,
             out string? unescapedLiteral)
         {
-            var list = new List<WildcardToken>(pattern.Length + 2);
+            var segments = new List<WildcardSegment>();
+            var segChars = new List<char>();
+            var segIsAny = new List<bool>();
+            var literalRun = new StringBuilder(pattern.Length);
             bool hasWildcard = false;
+            bool hasStar = false;
 
             if (matchMode is SigmaMatch.Contains or SigmaMatch.EndsWith)
             {
-                list.Add(new WildcardToken(WildcardKind.AnySeq, '\0'));
+                hasStar = true;
+                segments.Add(new WildcardSegment(string.Empty));
             }
 
             for (int i = 0; i < pattern.Length; i++)
@@ -228,107 +268,200 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 char c = pattern[i];
                 if (c == '\\' && i + 1 < pattern.Length && pattern[i + 1] is '*' or '?' or '\\')
                 {
-                    char escaped = pattern[++i];
-                    AppendLiteralChar(list, escaped, normalizeLiterals);
+                    literalRun.Append(pattern[++i]);
                 }
                 else if (c == '*')
                 {
                     hasWildcard = true;
-                    if (list.Count == 0 || list[^1].Kind != WildcardKind.AnySeq)
-                    {
-                        list.Add(new WildcardToken(WildcardKind.AnySeq, '\0'));
-                    }
+                    hasStar = true;
+                    FlushSegmentLiteralRun(literalRun, segChars, segIsAny, normalizeLiterals);
+                    segments.Add(BuildSegment(segChars, segIsAny));
+                    segChars.Clear();
+                    segIsAny.Clear();
                 }
                 else if (c == '?')
                 {
                     hasWildcard = true;
-                    list.Add(new WildcardToken(WildcardKind.AnyChar, '\0'));
+                    FlushSegmentLiteralRun(literalRun, segChars, segIsAny, normalizeLiterals);
+                    segChars.Add('\0');
+                    segIsAny.Add(true);
                 }
                 else
                 {
-                    AppendLiteralChar(list, c, normalizeLiterals);
+                    literalRun.Append(c);
                 }
             }
 
+            FlushSegmentLiteralRun(literalRun, segChars, segIsAny, normalizeLiterals);
+
             if (matchMode is SigmaMatch.Contains or SigmaMatch.StartsWith)
             {
-                if (list.Count == 0 || list[^1].Kind != WildcardKind.AnySeq)
-                {
-                    list.Add(new WildcardToken(WildcardKind.AnySeq, '\0'));
-                }
+                hasStar = true;
+                segments.Add(BuildSegment(segChars, segIsAny));
+                segChars.Clear();
+                segIsAny.Clear();
+                segments.Add(new WildcardSegment(string.Empty));
+            }
+            else
+            {
+                segments.Add(BuildSegment(segChars, segIsAny));
             }
 
             if (!hasWildcard)
             {
-                var sb = new StringBuilder(pattern.Length);
-                foreach (var t in list)
-                {
-                    if (t.Kind == WildcardKind.Literal)
-                    {
-                        sb.Append(t.Char);
-                    }
-                }
-                unescapedLiteral = sb.ToString();
-                tokens = Array.Empty<WildcardToken>();
+                // When Contains/EndsWith added a leading empty segment, the literal is in segments[^1] (or segChars before EndsWith/Contains).
+                // For Contains, segments[^2] holds the literal before the trailing empty segment; for EndsWith/Exact, segments[^1] holds it.
+                int literalIdx = matchMode == SigmaMatch.Contains ? segments.Count - 2 : segments.Count - 1;
+                unescapedLiteral = segments[literalIdx].Literal ?? string.Empty;
+                plan = null!;
                 return false;
             }
 
             unescapedLiteral = null;
-            tokens = list.ToArray();
+            if (!hasStar)
+            {
+                plan = new WildcardPlan(hasStar: false, prefix: segments[0], suffix: null, middle: Array.Empty<WildcardSegment>());
+                return true;
+            }
+
+            WildcardSegment prefix = segments[0];
+            WildcardSegment suffix = segments[^1];
+            var middleList = new List<WildcardSegment>(Math.Max(0, segments.Count - 2));
+            for (int i = 1; i < segments.Count - 1; i++)
+            {
+                if (segments[i].Length > 0)
+                {
+                    middleList.Add(segments[i]);
+                }
+            }
+
+            plan = new WildcardPlan(hasStar: true, prefix, suffix, middleList.ToArray());
             return true;
         }
 
-        private static void AppendLiteralChar(List<WildcardToken> list, char c, bool normalize)
+        private static void FlushSegmentLiteralRun(
+            StringBuilder literalRun,
+            List<char> segChars,
+            List<bool> segIsAny,
+            bool normalize)
         {
-            if (!normalize)
+            if (literalRun.Length == 0)
             {
-                list.Add(new WildcardToken(WildcardKind.Literal, c));
                 return;
             }
 
-            string norm = SigmaEvasionNormalizer.Normalize(c.ToString());
-            foreach (char nc in norm)
+            string text = literalRun.ToString();
+            literalRun.Clear();
+            if (normalize)
             {
-                list.Add(new WildcardToken(WildcardKind.Literal, nc));
+                text = SigmaEvasionNormalizer.Normalize(text);
+            }
+
+            foreach (char ch in text)
+            {
+                segChars.Add(ch);
+                segIsAny.Add(false);
             }
         }
 
-        private static bool WildcardMatch(WildcardToken[] tokens, string input)
+        private static WildcardSegment BuildSegment(List<char> segChars, List<bool> segIsAny)
+        {
+            if (segChars.Count == 0)
+            {
+                return new WildcardSegment(string.Empty);
+            }
+
+            for (int i = 0; i < segIsAny.Count; i++)
+            {
+                if (segIsAny[i])
+                {
+                    return new WildcardSegment(segChars.ToArray(), segIsAny.ToArray());
+                }
+            }
+
+            return new WildcardSegment(new string(segChars.ToArray()));
+        }
+
+        internal static bool WildcardMatchPlan(WildcardPlan plan, string input)
         {
             ReadOnlySpan<char> text = input.AsSpan();
-            int ti = 0, pi = 0, starPi = -1, starTi = 0;
-
-            while (ti < text.Length)
+            if (!plan.HasStar)
             {
-                if (pi < tokens.Length && (tokens[pi].Kind == WildcardKind.AnyChar ||
-                    (tokens[pi].Kind == WildcardKind.Literal &&
-                     char.ToUpperInvariant(text[ti]) == char.ToUpperInvariant(tokens[pi].Char))))
+                var exact = plan.Prefix!;
+                return text.Length == exact.Length && SegmentMatchesAt(text, 0, exact);
+            }
+
+            int pos = 0;
+            if (plan.Prefix is { Length: > 0 } prefix)
+            {
+                if (text.Length < prefix.Length || !SegmentMatchesAt(text, 0, prefix))
                 {
-                    ti++;
-                    pi++;
+                    return false;
                 }
-                else if (pi < tokens.Length && tokens[pi].Kind == WildcardKind.AnySeq)
+                pos = prefix.Length;
+            }
+
+            int end = text.Length;
+            if (plan.Suffix is { Length: > 0 } suffix)
+            {
+                int suffixStart = text.Length - suffix.Length;
+                if (suffixStart < pos || !SegmentMatchesAt(text, suffixStart, suffix))
                 {
-                    starPi = pi++;
-                    starTi = ti;
+                    return false;
                 }
-                else if (starPi != -1)
+                end = suffixStart;
+            }
+
+            foreach (var seg in plan.Middle)
+            {
+                if (seg.Literal != null)
                 {
-                    pi = starPi + 1;
-                    ti = ++starTi;
+                    int idx = text.Slice(pos, end - pos).IndexOf(seg.Literal.AsSpan(), StringComparison.OrdinalIgnoreCase);
+                    if (idx < 0)
+                    {
+                        return false;
+                    }
+                    pos += idx + seg.Length;
                 }
                 else
+                {
+                    int limit = end - seg.Length;
+                    int found = -1;
+                    for (int p = pos; p <= limit; p++)
+                    {
+                        if (SegmentMatchesAt(text, p, seg))
+                        {
+                            found = p;
+                            break;
+                        }
+                    }
+                    if (found < 0)
+                    {
+                        return false;
+                    }
+                    pos = found + seg.Length;
+                }
+            }
+
+            return true;
+        }
+
+        private static bool SegmentMatchesAt(ReadOnlySpan<char> text, int offset, WildcardSegment seg)
+        {
+            if (seg.Literal != null)
+            {
+                return text.Slice(offset, seg.Literal.Length).Equals(seg.Literal.AsSpan(), StringComparison.OrdinalIgnoreCase);
+            }
+
+            for (int i = 0; i < seg.Chars.Length; i++)
+            {
+                if (!seg.IsAny[i] && char.ToUpperInvariant(text[offset + i]) != char.ToUpperInvariant(seg.Chars[i]))
                 {
                     return false;
                 }
             }
 
-            while (pi < tokens.Length && tokens[pi].Kind == WildcardKind.AnySeq)
-            {
-                pi++;
-            }
-
-            return pi == tokens.Length;
+            return true;
         }
 
         /// <summary>A match that runs out of its time budget counts as no match rather than stalling ingestion.</summary>

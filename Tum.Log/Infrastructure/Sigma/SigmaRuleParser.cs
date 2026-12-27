@@ -294,7 +294,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                         {
                             string field = DecodeRootScalar(trimmed.Substring(0, colonIdx).Trim());
                             string rawFieldValue = trimmed.Substring(colonIdx + 1).Trim();
-                            string val = rawFieldValue.Trim('\'', '"');
+                            string val = DecodeRootScalar(rawFieldValue);
 
                             currentField = field;
                             if (!rule.Selections[currentSelector].TryGetValue(field, out var fieldValues))
