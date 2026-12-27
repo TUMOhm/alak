@@ -212,8 +212,20 @@ public sealed class ExternalNotificationService : IExternalNotificationService
         string redactedTitle = AiEgressRedactor.Redact(alert.Title ?? string.Empty, _egressPii);
         string redactedDesc = AiEgressRedactor.Redact(alert.Description ?? string.Empty, _egressPii);
         var redactedRules = alert.MatchedRules
-            .Select(r => string.IsNullOrWhiteSpace(r.RuleId) ? AiEgressRedactor.Redact(r.RuleTitle, _egressPii) : r.RuleId)
+            .Select(r => AiEgressRedactor.Redact(string.IsNullOrWhiteSpace(r.RuleId) ? r.RuleTitle : r.RuleId, _egressPii))
             .ToList();
+
+        // What the payloads are built from. Channels are matched on the original below.
+        var outbound = new AlertNotification
+        {
+            AlertId = alert.AlertId,
+            RiskScore = alert.RiskScore,
+            SeverityBand = alert.SeverityBand,
+            TimestampUtc = alert.TimestampUtc,
+            ClientIp = AiEgressRedactor.Redact(alert.ClientIp, _egressPii),
+            ApplicationName = AiEgressRedactor.Redact(alert.ApplicationName, _egressPii),
+            StandardAction = AiEgressRedactor.Redact(alert.StandardAction, _egressPii)
+        };
 
         // Channels are independent destinations: deliver to all of them at once, so a slow or unresponsive one cannot
         // use up the caller's deadline before the others are even tried.
@@ -221,7 +233,7 @@ public sealed class ExternalNotificationService : IExternalNotificationService
             .Where(channel => !skipChannelIds.Contains(channel.Id) && MatchesChannel(channel, alert))
             .ToArray();
         var deliveries = attempted
-            .Select(channel => DeliverAndAuditAsync(tid, channel, alert, redactedTitle, redactedDesc, redactedRules, cancellationToken))
+            .Select(channel => DeliverAndAuditAsync(tid, channel, outbound, redactedTitle, redactedDesc, redactedRules, cancellationToken))
             .ToArray();
         try
         {

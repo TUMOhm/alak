@@ -116,6 +116,42 @@ public sealed class JurisdictionPackTests
         Assert.Equal(PiiType.EmailAddress, Assert.Single(detections).Type);
     }
 
+    [Theory]
+    [InlineData("alice.ZZ1234567\uFF20example.com", "a***7@example.com")]           // fullwidth @
+    [InlineData("alice.ZZ1234567\u200B@example.com", "a***7@example.com")]
+    [InlineData("alice.ZZ1234567@example\uFF0Ecom", "a***7@example.com")]
+    [InlineData("alice.zz1234567@example.com", "a***7@example.com")]
+    [InlineData("bob.lee@zz1234567.com", "b***e@[ZZ-ID].com")]
+    [InlineData("ZZ1234567 bob.lee@example.com ZZ7654321", "[ZZ-ID] b***e@example.com [ZZ-ID]")]
+    [InlineData("081 234 5678@example.com", "0***8@example.com")]                    // the phone rule still runs before the e-mail rule
+    public void Pack_Identifiers_And_Addresses_Do_Not_Break_Each_Other(string input, string expected)
+        => Assert.Equal(expected, Sanitizer(null, new FictionalPack(@"\b(?i:zz)\d{7}\b")).SanitizeText(input).SanitizedText);
+
+    [Theory]
+    [InlineData("alice.AA1234567@example.com", "a***7@example.com")]
+    [InlineData("alice.AA1234567\uFF20example.com", "a***7@example.com")]
+    [InlineData("ผู้ใช้ bob.lee@AA1234567.com", "ผู้ใช้ b***e@AA***67.com")]
+    public void A_Passport_Number_Inside_An_Address_Does_Not_Leave_The_Rest_Readable(string input, string expected)
+        => Assert.Equal(expected, new TumPiiSanitizer().SanitizeText(input).SanitizedText);
+
+    [Fact]
+    public void A_Pack_Does_Not_Change_Text_Its_Detector_Never_Matches()
+    {
+        foreach (string text in new[] { "081 234 5678@example.com", "call 081 234 5678 or bob.lee@example.com", "AA1234567@example.com", "alice\uFF20example.com" })
+        {
+            Assert.Equal(new TumPiiSanitizer().SanitizeText(text).SanitizedText, Sanitizer(null, new FictionalPack()).SanitizeText(text).SanitizedText);
+        }
+    }
+
+    [Fact]
+    public void Offsets_Of_Pack_Identifiers_After_An_Address_Are_Kept()
+    {
+        const string text = "bob.lee@example.com ZZ1234567";
+        var (_, detections) = Sanitizer(null, new FictionalPack()).SanitizeText(text);
+
+        Assert.Equal(text.IndexOf("ZZ", StringComparison.Ordinal), Assert.Single(detections, d => d.Type == PiiType.NationalId).CharacterOffset);
+    }
+
     [Fact]
     public async Task Analysis_Masks_Pack_Identifiers_With_Automatic_Masking_Off()
     {
@@ -173,6 +209,30 @@ public sealed class JurisdictionPackTests
         Assert.Equal(2, siem.Bodies.Count);
         Assert.Contains("EmailAddress", siem.Bodies[1], StringComparison.Ordinal);
         Assert.All(siem.Bodies, b => Assert.DoesNotContain("ZZ1234567", b, StringComparison.Ordinal));
+    }
+
+    /// <summary>An app's own sanitizer around a pack-aware one.</summary>
+    private sealed class Wrapper(ITumPiiSanitizer inner) : ITumPiiSanitizer
+    {
+        public (string SanitizedText, List<PiiDetectionResult> Detections) SanitizeText(string input) => inner.SanitizeText(input);
+        public List<PiiDetectionResult> DetectPii(string input) => inner.DetectPii(input);
+        public bool IsValidThaiNationalId(string nationalId) => inner.IsValidThaiNationalId(nationalId);
+        public bool IsValidCreditCard(string cardNumber) => inner.IsValidCreditCard(cardNumber);
+    }
+
+    [Fact]
+    public async Task The_Ai_Guard_Preview_Masks_What_A_Custom_Sanitizer_Masks()
+    {
+        var siem = new Recorder(_ => new HttpResponseMessage(HttpStatusCode.Accepted));
+        using var http = new HttpClient(siem) { BaseAddress = new Uri("http://siem.test/") };
+        var sanitizer = new Wrapper(new TumPiiSanitizer(new TumLogOptions { EnableAutoPiiMasking = true, MaskEmailAddress = false }, [new FictionalPack()]));
+
+        await new TumAiGuard(http, "app", AiGuardMode.Monitor, sanitizer).CheckAsync("member ZZ1234567 mail bob.lee@example.com");
+
+        string body = Assert.Single(siem.Bodies);
+        Assert.Contains("ZZ-ID", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("ZZ1234567", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("bob.lee", body, StringComparison.Ordinal);
     }
 
     [Fact]

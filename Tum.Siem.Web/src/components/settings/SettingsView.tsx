@@ -789,8 +789,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
   };
 
-  // The server also knows the minimums of installed jurisdiction packs; its warning is about the saved value.
-  const savedRetentionWarning = settings?.wormRetentionDays === wormRetentionDays ? settings.retentionWarning : null;
+  // Only the server knows the minimums of installed jurisdiction packs; its warning is about the saved value.
+  const packRetentionWarning = settings?.wormRetentionDays === wormRetentionDays ? settings.packRetentionWarning : null;
   const activeUsersCount = users.filter((u) => u.isActive).length;
   const customPermUsersCount = users.filter((u) =>
     isCustomPermissionSet(
@@ -2192,13 +2192,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <span className="block text-[10px] text-[var(--ink-muted)] mt-1">
                     Mode: {enforcePolicyFloor ? 'Floor Enforced' : 'Warn-Only'} · Advisory min: {advisoryMinRetentionDays}d · Hot Search: {settings?.hotSearchRetentionDays ?? 90}d · OT: {settings?.otTelemetryRetentionDays ?? 90}d
                   </span>
-                  {!savedRetentionWarning && advisoryMinRetentionDays > 0 && wormRetentionDays < advisoryMinRetentionDays && (
+                  {advisoryMinRetentionDays > 0 && wormRetentionDays < advisoryMinRetentionDays && (
                     <span className="block text-[11px] text-[var(--state-warning)] mt-1">
                       {`Warning: ${wormRetentionDays}d is below advisory minimum (${advisoryMinRetentionDays}d) for policy '${retentionPolicyName}'.`}
                     </span>
                   )}
-                  {savedRetentionWarning && (
-                    <span className="block text-[11px] text-[var(--state-warning)] mt-1">{savedRetentionWarning}</span>
+                  {packRetentionWarning && (
+                    <span className="block text-[11px] text-[var(--state-warning)] mt-1">{packRetentionWarning}</span>
                   )}
                   {wormRetentionDays < (settings?.wormRetentionDays ?? 90) && (
                     <label className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] text-[var(--state-warning)] cursor-pointer">

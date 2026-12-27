@@ -643,6 +643,7 @@ public sealed class SettingsController : ControllerBase
             HotSearchRetentionDays = _clickHouseOptions?.RetentionDays ?? 90,
             OtTelemetryRetentionDays = _clickHouseOptions?.OtTelemetryRetentionDays ?? 90,
             RetentionWarning = retentionWarning,
+            PackRetentionWarning = RetentionPolicyGate.Warning(retentionDays, 0, _siemOptions.RetentionPolicyName, _jurisdictionPacks),
             DiskUsagePercent = diskUsagePct,
             DiskWatermarkAlert = diskAlert,
             EstimatedDaysRemaining = estDaysRemaining,

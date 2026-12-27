@@ -330,6 +330,8 @@ public sealed record SystemSettingsDto
     public int HotSearchRetentionDays { get; init; } = 90;
     public int OtTelemetryRetentionDays { get; init; } = 90;
     public string? RetentionWarning { get; init; }
+    /// <summary>The part of <see cref="RetentionWarning"/> that comes from installed jurisdiction packs.</summary>
+    public string? PackRetentionWarning { get; init; }
     public double? DiskUsagePercent { get; init; }
     public string? DiskWatermarkAlert { get; init; }
     public double? EstimatedDaysRemaining { get; init; }
