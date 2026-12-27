@@ -11,6 +11,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/Core_License-AGPLv3-DC2626?style=flat-square" alt="Core GNU AGPLv3 License" /></a>
   <a href="Tum.Log/LICENSE"><img src="https://img.shields.io/badge/Tum.Log_SDK-Apache%202.0-2563EB?style=flat-square" alt="Tum.Log Apache 2.0 License" /></a>
   <a href="https://sonarcloud.io/summary/new_code?id=TUMOhm_tum-socs"><img src="https://img.shields.io/sonar/quality_gate/TUMOhm_tum-socs?server=https%3A%2F%2Fsonarcloud.io&style=flat-square&logo=sonarcloud&label=SonarQube%20Cloud" alt="SonarQube Cloud Quality Gate" /></a>
+  <a href="https://securityscorecards.dev/viewer/?uri=github.com/TUMOhm/tum-socs"><img src="https://api.securityscorecards.dev/projects/github.com/TUMOhm/tum-socs/badge" alt="OpenSSF Scorecard" /></a>
   <a href="https://discord.gg/btPSWtQnX"><img src="https://img.shields.io/badge/Discord-Community-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord Community" /></a>
 </p>
 
