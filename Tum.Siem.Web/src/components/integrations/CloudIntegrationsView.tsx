@@ -236,14 +236,15 @@ export const CloudIntegrationsView: React.FC<CloudIntegrationsViewProps> = ({ la
                       </label>
                       <input
                         id={id}
-                        type={field.writeOnly ? 'password' : field.format === 'uri' ? 'url' : 'text'}
+                        type={name === 'accessToken' ? 'password' : field.format === 'uri' ? 'url' : 'text'}
                         value={d[name]}
                         disabled={!canOperate}
                         required={d.enabled && required && !saved}
                         pattern={field.pattern}
                         maxLength={field.maxLength}
                         title={field.description}
-                        onChange={(e) => updateDraft(c.connectorId, { [name]: e.target.value })}
+                        // The pattern is checked on the raw text, and the server trims the scope: trim it here too.
+                        onChange={(e) => updateDraft(c.connectorId, { [name]: name === 'targetScope' ? e.target.value.trim() : e.target.value })}
                         placeholder={saved ? 'Leave blank to keep saved token' : field.format === 'uri' ? 'https://...' : undefined}
                         autoComplete="off"
                         className="w-full px-2.5 py-1.5 bg-[var(--bg-well)] border border-[var(--border-strong)] rounded-[3px] font-tabular text-xs"

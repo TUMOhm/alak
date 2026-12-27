@@ -358,6 +358,9 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         }
     }
 
+    /// <summary>Throws when a pack is invalid or two share an id. Run at startup, before any request needs the packs.</summary>
+    public static void ValidatePacks(IEnumerable<IConnectorPack> packs) => _ = IndexPacks(packs);
+
     private static Dictionary<string, IConnectorPack> IndexPacks(IEnumerable<IConnectorPack> packs)
     {
         var index = new Dictionary<string, IConnectorPack>(StringComparer.OrdinalIgnoreCase);
@@ -376,6 +379,12 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
                 throw new InvalidOperationException($"Connector pack '{id}' has the unsupported setting '{unknown}'.");
             }
 
+            // Only the token is stored encrypted and withheld from responses.
+            if (pack.ConfigSchema.Properties.Any(p => p.Value.WriteOnly != (p.Key == ConnectorConfigSchema.AccessToken)))
+            {
+                throw new InvalidOperationException($"Connector pack '{id}' must mark '{ConnectorConfigSchema.AccessToken}', and nothing else, as write-only.");
+            }
+
             if (!index.TryAdd(id, pack))
             {
                 throw new InvalidOperationException($"Two connector packs use the id '{id}'.");
@@ -392,7 +401,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
     private static void ValidateAgainstSchema(ConnectorConfigSchema schema, UpdateCloudConnectorRequest request, string endpoint, bool hasStoredToken)
     {
         string scope = (request.TargetScope ?? string.Empty).Trim();
-        string token = (request.AccessToken ?? string.Empty).Trim();
+        string token = request.ClearAccessToken ? string.Empty : (request.AccessToken ?? string.Empty).Trim();   // clearing wins over a new token
         foreach (var (name, value) in new[] { (ConnectorConfigSchema.EndpointUrl, endpoint), (ConnectorConfigSchema.TargetScope, scope), (ConnectorConfigSchema.AccessToken, token) })
         {
             var field = schema.Properties.GetValueOrDefault(name);
@@ -454,7 +463,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
             {
                 foreach (var el in list.EnumerateArray().Take(50))
                 {
-                    items.Add(SanitizeAndTruncate(pack.Summarize(el) ?? el.GetRawText(), 300));
+                    items.Add(SanitizeAndTruncate(Summarize(pack, el) ?? el.GetRawText(), 300));
                 }
             }
             else if (root.ValueKind == JsonValueKind.Object)
@@ -467,13 +476,21 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
             string bounded = body.Length > 4096 ? body[..4096] : body;
             items.Add(SanitizeAndTruncate(bounded, 240));
         }
-        catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException or FormatException)
-        {
-            // A pack that expects another shape (JsonElement throws these): the caller fails the sync closed.
-            throw new JsonException($"The '{pack.ConnectorId}' connector pack could not read the response.", ex);
-        }
 
         return items;
+    }
+
+    private static string? Summarize(IConnectorPack pack, JsonElement item)
+    {
+        try
+        {
+            return pack.Summarize(item);
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException or FormatException)
+        {
+            // The pack expects another shape. Not a JsonException, which would keep the raw body as a sample: the caller fails the sync closed.
+            throw new OidcFederationValidationException($"The '{pack.ConnectorId}' connector pack could not read the response.");
+        }
     }
 
     private string SanitizeAndTruncate(string raw, int maxLength)

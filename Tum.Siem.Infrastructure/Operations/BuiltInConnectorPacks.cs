@@ -64,13 +64,17 @@ internal sealed record BuiltInConnectorPack(
     private static string GitHubUrl(string endpoint, string targetScope)
     {
         if (string.IsNullOrWhiteSpace(targetScope) ||
-            endpoint.Contains(targetScope, StringComparison.OrdinalIgnoreCase) ||
             !endpoint.StartsWith("https://api.github.com", StringComparison.OrdinalIgnoreCase))
         {
             return endpoint;
         }
 
         string scope = targetScope.Trim('/');
+        if ($"{new Uri(endpoint).AbsolutePath}/".Contains($"/{scope}/", StringComparison.OrdinalIgnoreCase))
+        {
+            return endpoint;   // the operator already entered the full path
+        }
+
         return scope.Contains('/')
             ? $"{endpoint}/repos/{scope}/events"
             : $"{endpoint}/orgs/{scope}/audit-log?per_page=25";

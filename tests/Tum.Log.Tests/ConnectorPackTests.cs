@@ -3,21 +3,31 @@
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Tum.Siem.Application.Contracts.Identity;
 using Tum.Siem.Application.Ports.Operations;
 using Tum.Siem.Domain.Configuration;
 using Tum.Siem.Domain.Entities.Identity;
 using Tum.Siem.Domain.Entities.Operations;
 using Tum.Siem.Infrastructure.Operations;
+using Tum.Siem.Server.Controllers;
+using Tum.Siem.Server.Extensions;
 using Tum.Trust.Security.Core.Models.Logging;
 using Tum.Trust.Security.Infrastructure.Logging;
 using Xunit;
@@ -70,7 +80,11 @@ public sealed class ConnectorPackTests : IDisposable
         public string BuildRequestUrl(string endpointUrl, string targetScope)
             => (RequestBase.Length > 0 ? RequestBase : endpointUrl) + "/v1/events";
 
-        public string? Summarize(JsonElement item) => $"acme {item.GetProperty("name").GetString()}";
+        public string? Summarize(JsonElement item)
+        {
+            string name = item.GetProperty("name").GetString()!;
+            return name == "bad" ? throw new JsonException("pack") : $"acme {name}";
+        }
     }
 
     private CloudConnectorsService Service(params IConnectorPack[]? packs) => new(
@@ -119,6 +133,7 @@ public sealed class ConnectorPackTests : IDisposable
     [Theory]
     [InlineData("""{"events":["not an object"]}""")]
     [InlineData("""{"events":[{"title":"no name"}]}""")]
+    [InlineData("""{"events":[{"name":"ok"},{"name":"bad"}]}""")]
     public async Task A_Pack_That_Misreads_The_Response_Fails_Closed(string body)
     {
         var service = Service(new FeedPack());
@@ -138,6 +153,7 @@ public sealed class ConnectorPackTests : IDisposable
 
         Assert.Contains("required", Assert.Throws<ArgumentException>(() => service.UpdateConnector("acme-feed", Settings(token: null))).Message, StringComparison.Ordinal);
         Assert.Contains("targetScope", Assert.Throws<ArgumentException>(() => service.UpdateConnector("acme-feed", Settings(scope: "x"))).Message, StringComparison.Ordinal);
+        Assert.Contains("required", Assert.Throws<ArgumentException>(() => service.UpdateConnector("acme-feed", Settings() with { ClearAccessToken = true })).Message, StringComparison.Ordinal);
         string tooLong = new('k', 8193);
         Assert.DoesNotContain(tooLong, Assert.Throws<ArgumentException>(() => service.UpdateConnector("acme-feed", Settings(token: tooLong))).Message, StringComparison.Ordinal);
 
@@ -168,6 +184,69 @@ public sealed class ConnectorPackTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData("https://api.github.com", "api", "/orgs/api/audit-log?per_page=25")]
+    [InlineData("https://api.github.com", "api/github", "/repos/api/github/events")]
+    [InlineData("https://api.github.com/orgs/tum-sec/audit-log", "tum-sec", "/orgs/tum-sec/audit-log")]
+    public async Task A_GitHub_Scope_Is_Added_Unless_The_Endpoint_Path_Has_It(string endpoint, string scope, string expected)
+    {
+        var service = Service(null);
+        service.UpdateConnector("github-audit", new UpdateCloudConnectorRequest { Enabled = true, EndpointUrl = endpoint, TargetScope = scope });
+        await service.TestConnectorAsync("github-audit");
+
+        Assert.Equal(expected, _handler.Requested!.PathAndQuery);
+    }
+
+    private WebApplication Host(params IConnectorPack[] packs)
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Siem:StorageDirectory"] = _dir,
+            ["Auth:SigningKey"] = "connector-pack-test-signing-key-32-bytes!!!!",
+            ["Auth:AdminPassword"] = "ConnectorAdmin!2026"
+        });
+        builder.Services.AddSiemInfrastructure(builder.Configuration);
+        builder.Services.AddMvcCore().AddApplicationPart(typeof(CloudConnectorsController).Assembly);
+        foreach (var pack in packs)
+        {
+            builder.Services.AddSingleton(pack);
+        }
+
+        return builder.Build();
+    }
+
+    [Fact]
+    public async Task The_Api_Lists_A_Registered_Pack_And_Enforces_Its_Schema()
+    {
+        await using var app = Host(new FeedPack());
+        app.UseSiemPipeline();
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.First()) };
+        var login = await (await client.PostAsJsonAsync("/api/auth/login", new LoginRequest { Username = "admin", Password = "ConnectorAdmin!2026" })).Content.ReadFromJsonAsync<LoginResponse>();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login!.Token);
+
+        string listed = await client.GetStringAsync("/api/integrations/connectors");
+        var refused = await client.PutAsJsonAsync("/api/integrations/connectors/acme-feed", Settings(token: null));
+        var saved = await client.PutAsJsonAsync("/api/integrations/connectors/acme-feed", Settings());
+        string savedBody = await saved.Content.ReadAsStringAsync();
+        await app.StopAsync();
+
+        Assert.Contains("\"acme-feed\"", listed, StringComparison.Ordinal);
+        Assert.Contains("\"writeOnly\":true", listed, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        Assert.DoesNotContain(Token, savedBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Two_Packs_With_One_Id_Stop_The_Server_From_Starting()
+    {
+        await using var app = Host(new FeedPack(), new FeedPack());
+        Assert.Contains("acme-feed", Assert.Throws<InvalidOperationException>(() => app.UseSiemPipeline()).Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Settings_Of_A_Pack_That_Is_Not_Installed_Are_Kept_But_Not_Listed()
     {
@@ -186,5 +265,13 @@ public sealed class ConnectorPackTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => Service(new FeedPack(), new FeedPack()));
         Assert.Throws<InvalidOperationException>(() => Service(new FeedPack { ConnectorId = "Acme Feed" }));
         Assert.Throws<InvalidOperationException>(() => Service(new FeedPack { ConfigSchema = new ConnectorConfigSchema { Required = ["region"] } }));
+
+        // A secret the host would store and return in plain text, and a token it would show while typing.
+        Assert.Throws<InvalidOperationException>(() => Service(new FeedPack { ConfigSchema = OneField("targetScope", writeOnly: true) }));
+        Assert.Throws<InvalidOperationException>(() => Service(new FeedPack { ConfigSchema = OneField("accessToken", writeOnly: false) }));
+        static ConnectorConfigSchema OneField(string name, bool writeOnly) => new()
+        {
+            Properties = new Dictionary<string, ConnectorFieldSchema> { [name] = new() { WriteOnly = writeOnly } }
+        };
     }
 }

@@ -1,4 +1,4 @@
-# Connector packs
+# Connector packs (`IMPLEMENTED`)
 
 A connector pack describes one inbound source for **Integrations**: the settings it needs, the URL to read and how to
 summarize an item. Docker, GitHub, Microsoft Graph, AWS CloudTrail relay and Google Cloud Logging are built in.
@@ -20,7 +20,9 @@ Schema: the console builds the form from it, and the server enforces the same ru
 - The request URL must stay on the scheme, host and port the operator configured, and passes the SSRF check.
 - Tokens are stored encrypted and never returned. Error messages name a setting, never its value.
 - At most 50 items per sync, each masked for personal data and cut to 300 characters.
-- A duplicate id, an invalid id or an unknown setting stops startup.
+- A duplicate id, an invalid id, an unknown setting or a secret other than `accessToken` stops startup.
+- If a pack cannot read an item, the whole sync fails and nothing is stored. A response object without the pack's
+  `ItemsProperty` is kept as one item.
 
 ## Limits
 
