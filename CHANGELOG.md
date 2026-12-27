@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [2.1.1] - 2026-12-27
+
+### Fixed
+- **SigmaHQ Compatibility & Engine Accuracy:** Improved SigmaHQ field mapping (`SigmaFieldMap`), logsource alignment, parser handling, and wildcard matching (`#389`).
+- **Security & RBAC Hardening:** Blocked loopback SSRF on cloud connectors and enforced `403 Forbidden` on protected Sigma group toggles (`#390`).
+- **Docker Compose & Syslog Operations:** Persisted ASP.NET Core DataProtection keys across container restarts, wired `TUM_AUTH_SECRET`, parameterized Compose project/service naming, and documented syslog query/framing behavior (`#388`).
+
+### Changed
+- **Dependencies & Release Hygiene:** Updated GitHub Actions and `Tum.Siem.Web` npm dependencies (`#384`, `#385`), ignored `.NET 9+` major updates in Dependabot (`#387`), and bumped unified release version manifests to `2.1.1`.
+
+---
+
 ## [2.1.0] - 2026-12-26
 
 ### Added
