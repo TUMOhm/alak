@@ -86,6 +86,8 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
+    private const string RedactedDelimiter = "[REDACTED_DELIMITER]";
+
     private static readonly Regex UntrustedDelimiterRegex = new(
         @"</?\s*untrusted_(?:telemetry_evidence|analyst_question)\s*>",
         RegexOptions.IgnoreCase | RegexOptions.Compiled,
@@ -446,6 +448,10 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
             throw new AiProviderValidationException($"CustomQuestion cannot exceed {MaxCustomQuestionLength} characters.");
         }
 
+        string? sanitizedQuestion = string.IsNullOrWhiteSpace(request.CustomQuestion)
+            ? null
+            : GateAnalystQuestion(request.CustomQuestion);
+
         List<SanitizedTelemetryEvent> sanitizedEvents = await CollectAndSanitizeEventsAsync(request, mode, cancellationToken).ConfigureAwait(false);
         var quarantinedFields = new List<string>();
         var originalEvents = sanitizedEvents;
@@ -459,10 +465,6 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         {
             await RaiseQuarantineAlertAsync(originalEvents, sanitizedEvents, quarantinedFields, cancellationToken).ConfigureAwait(false);
         }
-
-        string? sanitizedQuestion = string.IsNullOrWhiteSpace(request.CustomQuestion)
-            ? null
-            : SanitizeUntrustedText(request.CustomQuestion.Trim());
 
         var pseudonyms = config.PseudonymizeIdentifiers ? new AiPseudonymizer(_pseudonymKey) : null;
         var evidenceAsStored = sanitizedEvents;   // grounding checks the restored answer against the real values
@@ -726,7 +728,29 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         // the egress profile again over whatever site policy produced. Runtime masking toggles cannot switch it off.
         var (sanitized, _) = _piiSanitizer.SanitizeText(AiEgressRedactor.Redact(input));
         sanitized = AiEgressRedactor.Redact(sanitized);
-        return UntrustedDelimiterRegex.Replace(sanitized, "[REDACTED_DELIMITER]");
+        return UntrustedDelimiterRegex.Replace(sanitized, RedactedDelimiter);
+    }
+
+    /// <summary>
+    /// The pre-LLM gate for free text typed (or pasted) by an analyst: redacts it, then refuses it when it still reads
+    /// as prompt injection. Unlike a telemetry field it is not replaced by a placeholder: an analysis that silently
+    /// ignored the question would look like an answer to it.
+    /// </summary>
+    private string GateAnalystQuestion(string question)
+    {
+        string sanitized = SanitizeUntrustedText(question.Trim());
+
+        // A forged prompt delimiter is already neutralized here, so it is not refused by itself; the text around it is still checked.
+        var rules = PromptInjectionInspector.Inspect(sanitized.Replace(RedactedDelimiter, " ", StringComparison.Ordinal));
+        if (rules.Count == 0)
+        {
+            return sanitized;
+        }
+
+        string reason = string.Join(", ", rules);
+        _logger.LogWarning("AI_PROMPT_INJECTION_BLOCKED question ({Rules}): nothing was sent to the AI provider.", reason);
+        throw new AiProviderValidationException(
+            $"The question was not sent to the AI provider: it reads as a prompt injection ({reason}). Rephrase it without instructions to the model.");
     }
 
     /// <inheritdoc />
@@ -759,7 +783,7 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         EnsureEgressAllowed(config);
         var huntPseudonyms = config.PseudonymizeIdentifiers ? new AiPseudonymizer(_pseudonymKey) : null;
 
-        string sanitizedHuntQuestion = SanitizeUntrustedText(question.Trim());
+        string sanitizedHuntQuestion = GateAnalystQuestion(question);
         string userPrompt = BuildHuntQueryUserPrompt(huntPseudonyms?.Text(sanitizedHuntQuestion) ?? sanitizedHuntQuestion, nowUtc);
         if (AiEgressRedactor.ContainsSecret(userPrompt))
         {
