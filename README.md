@@ -17,7 +17,7 @@
 <h2 align="center">Sovereign SIEM telemetry, cryptographic integrity, and detection in one architecture.</h2>
 
 <p align="center">
-  Open source under <strong>GNU AGPLv3</strong> (Core SIEM) and <strong>Apache 2.0</strong> (<code>Tum.Log</code> SDK). Built on <strong>.NET 8 Clean Architecture</strong>, <strong>ClickHouse</strong>, <strong>PostgreSQL</strong>, and an append-only <strong>SHA-256 Merkle WORM ledger</strong>—engineered to give teams full ownership of security telemetry without per-GB ingest limits, while providing the modular headroom to grow from single-node Docker appliances into distributed SOC pipelines.
+  Open source under <strong>GNU AGPLv3</strong> (Core SIEM) and <strong>Apache 2.0</strong> (<code>Tum.Log</code> SDK). Built on <strong>.NET 8 Clean Architecture</strong>, <strong>ClickHouse</strong>, an append-only <strong>SHA-256 Merkle WORM ledger</strong>, and optional <strong>PostgreSQL</strong> control-plane persistence—engineered to give teams full ownership of security telemetry without per-GB ingest limits, while providing the modular headroom to grow from single-node Docker appliances into distributed SOC pipelines.
 </p>
 
 <h3 align="center">
@@ -44,7 +44,7 @@
 
 ### Immutable WORM Ledger & Boundary PII Shield
 
-Every accepted log stream passes through deterministic boundary redaction before persistence into an append-only JSONL ledger (`TamperProofLogChain`). Versioned SHA-256 chaining (`HashVersion` v1/v2) and binary Merkle root proofs allow independent offline tamper verification (`ledger scrub-raw-pii`), while `TumPiiSanitizer` redacts Thai National IDs (Modulo-11), Credit Cards (Luhn), phones, emails, Bearer JWTs, and JSON secrets before disk writes.
+Every accepted log stream passes through deterministic boundary redaction before persistence into an append-only JSONL ledger (`TamperProofLogChain`). Versioned SHA-256 chaining (`HashVersion` v1/v2/v3) and binary Merkle root proofs allow independent offline tamper verification (`ledger scrub-raw-pii`), while `TumPiiSanitizer` redacts Thai National IDs (Modulo-11), Credit Cards (Luhn), phones, emails, Bearer JWTs, and JSON secrets before disk writes.
 
 [Audit & Merkle Spec](docs/security/AUDIT_LOGGING.md) &middot; [Data Retention](docs/features/DATA_RETENTION.md) &middot; [Log Parsing](docs/features/LOG_PARSING.md)
 
@@ -60,7 +60,7 @@ Every accepted log stream passes through deterministic boundary redaction before
 
 ### Multi-Source Ingestion & Columnar Pushdown
 
-Bounded `Channel<T>` ring-buffer ingestion pairs with a non-blocking UDP/TCP Syslog receiver (`RFC 5426` / `RFC 6587`) and five built-in parsers (`Syslog`, `Nginx`, `OpenSSH`, `Firewall`, `WindowsEventXml`). Repetitive benign surges are throttled safely by `SmartSamplingGovernor` *after* WORM ledger persistence, while `ColumnarLedgerReplicator` and parameterized `ClickHouseQueryTranslator` project queryable records into ClickHouse (`ReplacingMergeTree FINAL`).
+Bounded `Channel<T>` ring-buffer ingestion pairs with a non-blocking UDP/TCP Syslog receiver (`RFC 5426` / `RFC 6587`), 14 built-in structured log decoders (including `Syslog`, `Nginx`, `OpenSSH`, `Firewall`, `WindowsEventXml`, `CEF`, `LEEF`, `GenericJson`, and `KubernetesAudit`), and 33 built-in declarative vendor decoder packs (verified on synthetic samples). Repetitive benign surges are throttled safely by `SmartSamplingGovernor` *after* WORM ledger persistence, while `ColumnarLedgerReplicator` and parameterized `ClickHouseQueryTranslator` project queryable records into ClickHouse (`ReplacingMergeTree FINAL`).
 
 [Log Ingestion](docs/features/LOG_INGESTION.md) &middot; [Data Flow](docs/architecture/DATA_FLOW.md) &middot; [Platform Guide](README-PLATFORMS.md)
 
@@ -74,9 +74,9 @@ Bounded `Channel<T>` ring-buffer ingestion pairs with a non-blocking UDP/TCP Sys
 <tr>
 <td width="50%" valign="middle">
 
-### Sigma Rules, Risk Scoring & MITRE Hunting
+### Sigma Rules, Attack Graph & MITRE Hunting
 
-Run real-time rule matching across 38 built-in Sigma YAML signatures—including Sigma v2 temporal correlation (`event_count` / `value_count`), custom rule persistence, and an ephemeral dry-run sandbox (`POST /api/sigma/rules/test`)—combined with a 0–100 `DynamicRiskEngine`. External SigmaHQ compatibility is verified at **97.3% (3,077 / 3,163 rules)** in external SigmaHQ parser compatibility testing (rules are not bundled) via dynamic `Attributes` fallback, `1 of` / `all of` / `N of` quantifiers, and keyword-only selectors; the remaining 2.7% (86 rules) are intentionally blocked to prevent ReDoS/invalid regexes and empty-filter ambiguity. Analysts gain a 15-tactic MITRE ATT&CK threat-hunting workspace, passive host FIM and OSV CVE posture inspection (`Tum.Siem.Agent`), multi-framework compliance posture evaluators, and integrated incident case workflows.
+Run real-time rule matching across 38 built-in Sigma YAML signatures—including Sigma v2 temporal correlation (`event_count` / `value_count`), custom rule persistence, and an ephemeral dry-run sandbox (`POST /api/sigma/rules/test`)—combined with a 0–100 `DynamicRiskEngine`. External SigmaHQ compatibility is verified at **97.3% (3,077 / 3,163 rules)** in external SigmaHQ parser compatibility testing (rules are not bundled) via dynamic `Attributes` fallback, `1 of` / `all of` / `N of` quantifiers, and keyword-only selectors; the remaining 2.7% (86 rules) are intentionally blocked to prevent ReDoS/invalid regexes and empty-filter ambiguity. Analysts gain an interactive **Attack Graph** (`GET /api/dashboard/attack-graph` with `kill-chain`, `radial`, and `threat-map` modes across `AttackerIp`, `MitreTechnique`, `TargetAsset`, and `Application` nodes, offline GeoIP metadata, and saved view presets), a 15-tactic MITRE ATT&CK threat-hunting workspace, passive host FIM and OSV CVE posture inspection (`Tum.Siem.Agent`), multi-framework compliance posture evaluators, and integrated incident case workflows.
 
 [Detection Engine](docs/features/DETECTION_ENGINE.md) &middot; [Sigma Integration](docs/features/SIGMA_INTEGRATION.md) &middot; [Incidents](docs/features/INCIDENT_MANAGEMENT.md)
 
@@ -90,16 +90,16 @@ Run real-time rule matching across 38 built-in Sigma YAML signatures—including
 <tr>
 <td width="50%" valign="middle">
 
-### Zero-Trust Identity, 35-Permission RBAC & Sovereign AI
+### Zero-Trust Identity, 40-Permission RBAC & Sovereign AI
 
-Protect console and API boundaries with PBKDF2-SHA256 credentials, OAuth 2.0 PKCE (`S256`) + RS256 OIDC issuance, external SSO federation, 35 granular CRUD+Action permissions with permission groups, and an OWASP ASVS V7 web audit trail. Built-in BYOM threat analysis (`AiThreatAnalyzerService`) connects to local air-gapped **Ollama** or external **OpenAI-compatible / Gemini / Anthropic** endpoints behind PII re-redaction, delimiter isolation, and SSRF metadata guards.
+Protect console and API boundaries with PBKDF2-SHA256 credentials, OAuth 2.0 PKCE (`S256`) + RS256 OIDC issuance, external SSO federation, 40 granular CRUD+Action permissions with permission groups, and an OWASP ASVS V7 web audit trail. Built-in BYOM threat analysis (`AiThreatAnalyzerService`) connects to an external or opt-in local air-gapped **Ollama** instance (available via `--profile local-ai` in the TLS sandbox) or external **OpenAI-compatible / Gemini / Anthropic** endpoints behind PII re-redaction, delimiter isolation, and SSRF metadata guards.
 
 [Auth & OIDC](docs/security/AUTHENTICATION_AUTHORIZATION.md) &middot; [RBAC Matrix](docs/security/RBAC.md) &middot; [AI Architecture](docs/ai/AI_ARCHITECTURE.md)
 
 </td>
 <td width="50%">
   <a href="docs/ai/AI_ARCHITECTURE.md">
-    <img src="docs/assets/screenshot-rbac-sso.jpg" alt="TUM-OpenSIEM Users, 35-permission RBAC directory, and OAuth 2.0 OIDC SSO administration view" width="100%" />
+    <img src="docs/assets/screenshot-rbac-sso.jpg" alt="TUM-OpenSIEM Users, 40-permission RBAC directory, and OAuth 2.0 OIDC SSO administration view" width="100%" />
   </a>
 </td>
 </tr>
@@ -119,7 +119,7 @@ TUM-OpenSIEM strictly distinguishes verified runtime behavior from opt-in or in-
 | :--- | :--- | :--- |
 | **4-Layer Clean Architecture & SDK** | `IMPLEMENTED` | Strict `Server -> Infrastructure -> Application -> Domain` layering verified by `CleanArchitectureTests`, standalone `Tum.Log` SDK, `Tum.Siem.Agent`, and `Tum.Siem.Web` (React 19, grouped 5-domain console, `Ctrl+K` palette, clustered feed, investigation drawer, and WCAG-checked custom accent/density themes). |
 | **WORM Ledger, Syslog & Decoders** | `IMPLEMENTED` | Append-only SHA-256 Merkle chain, PII boundary redaction, UDP/TCP/TLS Syslog listener, 14 structured log decoders (incl. CEF, LEEF, Generic JSON, Kubernetes Audit, Windows Event XML), 33 built-in declarative vendor decoder packs, native EventLog/journald agent readers, one-liner agent installer with signed manifest, and offline `ledger scrub-raw-pii` CLI. *(Note: built-in vendor decoder packs, Suricata EVE, Falco adapter, YARA FIM, and IOC feed matcher are verified on synthetic fixtures / test doubles unless live-validated in production environments; third-party legal certification not yet performed.)* |
-| **Sigma, Hunting, RBAC & OIDC** | `IMPLEMENTED` | 38 built-in Sigma rules (with correlation) + sandbox, 15-tactic MITRE hunting, Global Threat Map + Grafana Infinity dashboard, scoped read-only telemetry API & view presets, global warn-only WORM retention safeguards, OAuth 2.0 PKCE/RS256 OIDC + IdP SSO, and 40 granular RBAC permissions in single-instance scope. |
+| **Sigma, Hunting, RBAC & OIDC** | `IMPLEMENTED` | 38 built-in Sigma rules (with correlation) + sandbox, Attack Graph + 15-tactic MITRE hunting, Global Threat Map + exportable Grafana Infinity dashboard preset (`docs/integrations/grafana/tum-opensiem-telemetry.json`), scoped read-only telemetry API & view presets, global warn-only WORM retention safeguards, OAuth 2.0 PKCE/RS256 OIDC + IdP SSO, and 40 granular RBAC permissions in single-instance scope. |
 | **ClickHouse Storage & Pushdown** | `PARTIAL` | Parameterized `ReplacingMergeTree FINAL` query pushdown & background replicator; `v2.0.1` completed a 24 h `300 EPS` `udp-syslog` soak (`docs/audits/2026-12-08-v201-24h-soak.md`), while peak multi-format saturation (>300 EPS) and a fresh `develop` 24 h soak remain uncertified. |
 | **DuckDB, Native AOT & BYOM AI** | `PARTIAL` | the DuckDB analytical projection is opt-in (`Siem:Storage:DuckDb:DatabasePath`, replicated from the WORM ledger like ClickHouse; not yet a query store); `PublishAot` is not enabled on `Tum.Siem.Server`; BYOM AI triage works locally or via cloud APIs without automated fine-tuning loops. |
 | **Kernel eBPF Monitors** | `IN_PROGRESS` | `EbpfPacketSniffer` and `EbpfFileHookMonitor` operate as user-space prototype monitors rather than attached OS kernel probes. |
