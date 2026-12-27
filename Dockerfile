@@ -7,7 +7,7 @@
 # ==============================================================================
 
 # STAGE 1: Web HUD Production Bundle
-FROM node:22-alpine AS web-builder
+FROM node:26-alpine AS web-builder
 WORKDIR /web
 ENV ELECTRON_SKIP_BINARY_DOWNLOAD=1
 
