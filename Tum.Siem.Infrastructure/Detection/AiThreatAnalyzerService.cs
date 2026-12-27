@@ -126,6 +126,7 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ITamperProofLogStorage _storage;
     private readonly ITumPiiSanitizer _piiSanitizer;
+    private readonly TumPiiSanitizer _egressPii;
     private readonly ILogger<AiThreatAnalyzerService> _logger;
     private readonly IAlertDispatcher? _alertDispatcher;
     private readonly IControlPlaneStore? _controlPlaneStore;
@@ -171,8 +172,10 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         IConfiguration configuration,
         ILogger<AiThreatAnalyzerService>? logger = null,
         IControlPlaneStore? controlPlaneStore = null,
-        IAlertDispatcher? alertDispatcher = null)
+        IAlertDispatcher? alertDispatcher = null,
+        IEnumerable<IJurisdictionPack>? jurisdictionPacks = null)
     {
+        _egressPii = AiEgressRedactor.WithPacks(jurisdictionPacks);
         _alertDispatcher = alertDispatcher;
         _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
         _storage = storage ?? throw new ArgumentNullException(nameof(storage));
@@ -724,8 +727,8 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         // The mandatory egress profile runs on the raw input first: the site sanitizer's JSON secret rule stops at an
         // escaped quote and would leave the tail of a value behind. Then site policy (it may add masking rules), then
         // the egress profile again over whatever site policy produced. Runtime masking toggles cannot switch it off.
-        var (sanitized, _) = _piiSanitizer.SanitizeText(AiEgressRedactor.Redact(input));
-        sanitized = AiEgressRedactor.Redact(sanitized);
+        var (sanitized, _) = _piiSanitizer.SanitizeText(AiEgressRedactor.Redact(input, _egressPii));
+        sanitized = AiEgressRedactor.Redact(sanitized, _egressPii);
         return UntrustedDelimiterRegex.Replace(sanitized, "[REDACTED_DELIMITER]");
     }
 

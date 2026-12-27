@@ -8,6 +8,7 @@ using System.Text.Json.Serialization;
 using System.Security.Cryptography;
 using System.Text;
 using Tum.Trust.Security.Core.Interfaces.Logging;
+using Tum.Trust.Security.Core.Models.Logging;
 
 namespace Tum.Trust.Security.Infrastructure.Logging
 {
@@ -62,8 +63,8 @@ namespace Tum.Trust.Security.Infrastructure.Logging
         private readonly bool _sendPreview;
         private readonly string _sdkVersion = typeof(TumAiGuard).Assembly.GetName().Version?.ToString() ?? "0";
 
-        /// <summary>Masks the preview with every PII rule on, whatever the caller configured for its own redaction.</summary>
-        private static readonly TumPiiSanitizer PreviewSanitizer = new();
+        /// <summary>Masks the preview with every PII rule on (jurisdiction packs included), whatever the caller switched off for its own redaction.</summary>
+        private readonly TumPiiSanitizer _previewSanitizer;
 
         /// <param name="http">The caller's client: BaseAddress, bearer token and a short Timeout set.</param>
         /// <param name="app">Stable application id.</param>
@@ -77,6 +78,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
             _app = string.IsNullOrWhiteSpace(app) ? throw new ArgumentException("An app id is required.", nameof(app)) : app;
             _mode = mode;
             _sanitizer = sanitizer ?? new TumPiiSanitizer();
+            _previewSanitizer = (_sanitizer as TumPiiSanitizer)?.WithEveryRuleOn() ?? new TumPiiSanitizer();
         }
 
         /// <summary>Checks <paramref name="text"/>, reports the event and returns what to pass on.</summary>
@@ -105,7 +107,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
             {
                 try
                 {
-                    preview = PreviewSanitizer.SanitizeText(text).SanitizedText;
+                    preview = _previewSanitizer.SanitizeText(text).SanitizedText;
                     preview = preview.Length > MaxPreviewLength ? preview[..MaxPreviewLength] : preview;
                 }
                 catch (System.Text.RegularExpressions.RegexMatchTimeoutException)
@@ -122,6 +124,14 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                     System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds, DateTimeOffset.UtcNow);
                 // Source-generated metadata: works in trimmed / Native AOT callers (Tum.Log is AOT-compatible).
                 var response = await _http.PostAsJsonAsync("api/ai-guard/events", evt, AiGuardJsonContext.Default.AiGuardEvent, cancellationToken).ConfigureAwait(false);
+                if (response.StatusCode == System.Net.HttpStatusCode.BadRequest && pii.Contains(nameof(PiiType.NationalId)))
+                {
+                    // A SIEM older than jurisdiction packs refuses the whole event over this category: report the rest.
+                    response.Dispose();
+                    evt = evt with { PiiCategories = pii.Where(c => c != nameof(PiiType.NationalId)).ToList() };
+                    response = await _http.PostAsJsonAsync("api/ai-guard/events", evt, AiGuardJsonContext.Default.AiGuardEvent, cancellationToken).ConfigureAwait(false);
+                }
+
                 reported = response.IsSuccessStatusCode;
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)

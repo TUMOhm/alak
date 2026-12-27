@@ -61,6 +61,11 @@ namespace Tum.Trust.Security.Infrastructure.Logging
             _packDetectors = jurisdictionPacks.SelectMany(p => p.PiiDetectors).Where(d => d is not ThaiNationalIdDetector).ToArray();
         }
 
+        private TumPiiSanitizer(IPiiDetector[] packDetectors) => _packDetectors = packDetectors;
+
+        /// <summary>The same detectors with every masking switch on.</summary>
+        internal TumPiiSanitizer WithEveryRuleOn() => new(_packDetectors);
+
         private bool IsCategoryEnabled(PiiType type)
         {
             if (_options == null) return true;
@@ -235,6 +240,13 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                 return masked;
             });
 
+            // With packs installed, addresses go first: an identifier replaced inside one would leave the rest readable.
+            bool maskEmails = hasAt && hasDot && IsCategoryEnabled(PiiType.EmailAddress);
+            if (maskEmails && _packDetectors.Length > 0)
+            {
+                sanitized = MaskEmails(sanitized, detections, ref emailMasks, canonicalPass);
+            }
+
             // Identifiers of other registered jurisdictions. After the checksum-validated numbers above, so a loose
             // pattern in a pack cannot break up a card or a Thai ID and leave the rest of it readable.
             foreach (var detector in _packDetectors)
@@ -288,53 +300,58 @@ namespace Tum.Trust.Security.Infrastructure.Logging
             });
 
             // 7. Emails
-            if (hasAt && hasDot && IsCategoryEnabled(PiiType.EmailAddress))
+            if (maskEmails && _packDetectors.Length == 0)
             {
-                string beforeEmails = sanitized;
-                var localEmailMasks = emailMasks;
-                sanitized = EmailRegex.Replace(sanitized, match =>
-                {
-                    string raw = match.Value;
-                    if (canonicalPass && match.Index >= 4 && localEmailMasks != null)
-                    {
-                        // The tail of an address the first pass masked (a***z@...) matches again here. Skip it only if this
-                        // call wrote that exact mask; a '*' the caller wrote proves nothing.
-                        int own = localEmailMasks.IndexOf(beforeEmails.Substring(match.Index - 4, match.Length + 4));
-                        if (own >= 0)
-                        {
-                            localEmailMasks.RemoveAt(own);
-                            return raw;
-                        }
-                    }
-
-                    int atIdx = raw.IndexOf('@');
-                    if (atIdx > 0)
-                    {
-                        string name = raw.Substring(0, atIdx);
-                        string domain = raw.Substring(atIdx);
-                        string maskedName = name.Length > 2 ? $"{name[0]}***{name[name.Length - 1]}" : "***";
-                        string masked = $"{maskedName}{domain}";
-                        if (!canonicalPass)
-                        {
-                            localEmailMasks ??= new List<string>();
-                            localEmailMasks.Add(masked);
-                        }
-
-                        detections.Add(new PiiDetectionResult
-                        {
-                            Type = PiiType.EmailAddress,
-                            MaskedSnippet = masked,
-                            ConfidenceScore = 0.95,
-                            CharacterOffset = match.Index
-                        });
-                        return masked;
-                    }
-                    return raw;
-                });
-                emailMasks = localEmailMasks;
+                sanitized = MaskEmails(sanitized, detections, ref emailMasks, canonicalPass);
             }
 
             return sanitized;
+        }
+
+        private static string MaskEmails(string input, List<PiiDetectionResult> detections, ref List<string>? emailMasks, bool canonicalPass)
+        {
+            var localEmailMasks = emailMasks;
+            string masked = EmailRegex.Replace(input, match =>
+            {
+                string raw = match.Value;
+                if (canonicalPass && match.Index >= 4 && localEmailMasks != null)
+                {
+                    // The tail of an address the first pass masked (a***z@...) matches again here. Skip it only if this
+                    // call wrote that exact mask; a '*' the caller wrote proves nothing.
+                    int own = localEmailMasks.IndexOf(input.Substring(match.Index - 4, match.Length + 4));
+                    if (own >= 0)
+                    {
+                        localEmailMasks.RemoveAt(own);
+                        return raw;
+                    }
+                }
+
+                int atIdx = raw.IndexOf('@');
+                if (atIdx > 0)
+                {
+                    string name = raw.Substring(0, atIdx);
+                    string domain = raw.Substring(atIdx);
+                    string maskedName = name.Length > 2 ? $"{name[0]}***{name[name.Length - 1]}" : "***";
+                    string address = $"{maskedName}{domain}";
+                    if (!canonicalPass)
+                    {
+                        localEmailMasks ??= new List<string>();
+                        localEmailMasks.Add(address);
+                    }
+
+                    detections.Add(new PiiDetectionResult
+                    {
+                        Type = PiiType.EmailAddress,
+                        MaskedSnippet = address,
+                        ConfidenceScore = 0.95,
+                        CharacterOffset = match.Index
+                    });
+                    return address;
+                }
+                return raw;
+            });
+            emailMasks = localEmailMasks;
+            return masked;
         }
 
         private static string MaskJsonSecrets(string input, List<PiiDetectionResult> detections, bool canonicalPass)

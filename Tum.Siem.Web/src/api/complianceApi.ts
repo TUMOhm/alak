@@ -17,6 +17,7 @@ export interface CompliancePolicyState {
   enableAutoPiiMasking: boolean;
   enableMerkleChaining: boolean;
   wormRetentionDays: number;
+  retentionWarning?: string | null;
   ntpServerHost: string;
   chainIntegrityVerified: boolean;
   storedEventsSampled: number;

@@ -276,6 +276,23 @@ public sealed class ExternalNotificationServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task DispatchAsync_MasksIdentifiersOfAnInstalledJurisdictionPack()
+    {
+        var handler = new StubHttpHandler((_, _, _) => new HttpResponseMessage(HttpStatusCode.OK));
+        var opts = new ExternalNotificationOptions { InitialBackoffMs = 0 };
+        var mgr = CreateChannelManager(handler, opts);
+        Assert.Null(mgr.CreateChannel(new CreateAlertChannelRequest { Name = "SOC Slack", Type = "slack", EndpointUrl = "https://hooks.slack.com/services/T00/B00/XXX", MinRiskScore = 1 }).Error);
+        var svc = new ExternalNotificationService(mgr, directHttpClient: new HttpClient(handler), options: Options.Create(opts),
+            jurisdictionPacks: [new Tum.Trust.Security.Tests.JurisdictionPackTests.FictionalPack()]);
+
+        Assert.Equal(1, await svc.DispatchAsync("default", new AlertNotification { AlertId = "a", Title = "Case ZZ1234567", Description = "member ZZ1234567", RiskScore = 90, SeverityBand = RiskSeverityBand.Critical }));
+
+        string body = Assert.Single(handler.Requests).Body;
+        Assert.Contains("ZZ-ID", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("ZZ1234567", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task DispatchAsync_AnUnresponsiveChannelDoesNotKeepLaterChannelsFromTheAlert()
     {
         var handler = new HangingHttpHandler(host => host == "slow.example.com");

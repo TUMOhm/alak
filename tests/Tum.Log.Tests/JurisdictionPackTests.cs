@@ -4,9 +4,16 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
+using Tum.Siem.Domain.Entities.Detection;
 using Tum.Siem.Server.Controllers;
 using Tum.Log;
 using Tum.Trust.Security.Core.Interfaces.Logging;
@@ -22,7 +29,7 @@ public sealed class JurisdictionPackTests
     private const string ThaiId = "1-1017-00207-03-0";
     private const string Card = "4111 1111 1111 1111";
 
-    private sealed class RegexDetector(string pattern, int minDigits) : IPiiDetector
+    internal sealed class RegexDetector(string pattern, int minDigits) : IPiiDetector
     {
         public PiiType Type => PiiType.NationalId;
         public int MinDigits => minDigits;
@@ -33,7 +40,7 @@ public sealed class JurisdictionPackTests
         });
     }
 
-    private sealed class FictionalPack(string pattern = @"\bZZ\d{7}\b", int minDigits = 7) : IJurisdictionPack
+    internal sealed class FictionalPack(string pattern = @"\bZZ\d{7}\b", int minDigits = 7) : IJurisdictionPack
     {
         public string Code => "ZZ";
         public string Name => "Zedland";
@@ -98,6 +105,74 @@ public sealed class JurisdictionPackTests
 
         Assert.Contains(detections, d => d.Type == PiiType.ThaiNationalId);
         Assert.Contains(detections, d => d.Type == PiiType.CreditCardNumber);
+    }
+
+    [Fact]
+    public void An_Identifier_Inside_An_Email_Does_Not_Leave_The_Address_Readable()
+    {
+        var (text, detections) = Sanitizer(null, new FictionalPack()).SanitizeText("alice.ZZ1234567@example.com");
+
+        Assert.Equal("a***7@example.com", text);
+        Assert.Equal(PiiType.EmailAddress, Assert.Single(detections).Type);
+    }
+
+    [Fact]
+    public async Task Analysis_Masks_Pack_Identifiers_With_Automatic_Masking_Off()
+    {
+        string dir = Directory.CreateTempSubdirectory("tum_packs_").FullName;
+        try
+        {
+            var provider = new Recorder(_ => new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"message":{"role":"assistant","content":"{\"summary\":\"ok\"}"}}""", Encoding.UTF8, "application/json")
+            });
+            var service = new Tum.Siem.Infrastructure.Detection.AiThreatAnalyzerService(
+                provider,
+                new TamperProofLogChain(new TumLogOptions { StorageDirectory = dir }),
+                new TumPiiSanitizer(new TumLogOptions { EnableAutoPiiMasking = false }),
+                Microsoft.Extensions.Options.Options.Create(new Tum.Siem.Domain.Configuration.SiemServerOptions { StorageDirectory = dir }),
+                new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(),
+                jurisdictionPacks: [new FictionalPack()]);
+            await service.UpdateConfigAsync(new UpdateAiProviderConfigRequest { Enabled = true, Provider = "ollama", BaseUrl = "http://localhost:11434", Model = "m" });
+            await service.AnalyzeAsync(new AnalyzeAttackRequest { Mode = "event", Event = new AnalyzeInlineEventDto { EventName = "HTTP.TEST", PayloadSanitized = "member ZZ1234567" } });
+
+            string body = Assert.Single(provider.Bodies);
+            Assert.Contains("[ZZ-ID]", body, StringComparison.Ordinal);
+            Assert.DoesNotContain("ZZ1234567", body, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    /// <summary>Answers every request and keeps the bodies it was sent.</summary>
+    private sealed class Recorder(Func<string, HttpResponseMessage> answer) : HttpMessageHandler, IHttpClientFactory
+    {
+        public List<string> Bodies { get; } = [];
+        public HttpClient CreateClient(string name) => new(this, disposeHandler: false);
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Bodies.Add(await request.Content!.ReadAsStringAsync(cancellationToken));
+            return answer(Bodies[^1]);
+        }
+    }
+
+    [Fact]
+    public async Task The_Ai_Guard_Masks_Its_Preview_And_Still_Reports_To_An_Older_Siem()
+    {
+        // An older SIEM answers 400 to a category name it does not know.
+        var siem = new Recorder(body => new HttpResponseMessage(body.Contains("NationalId", StringComparison.Ordinal) ? HttpStatusCode.BadRequest : HttpStatusCode.Accepted));
+        using var http = new HttpClient(siem) { BaseAddress = new Uri("http://siem.test/") };
+        var sanitizer = new TumPiiSanitizer(new TumLogOptions { EnableAutoPiiMasking = true }, [new FictionalPack()]);
+
+        var result = await new TumAiGuard(http, "app", AiGuardMode.Redact, sanitizer).CheckAsync("member ZZ1234567 mail bob.lee@example.com");
+
+        Assert.True(result.Reported);
+        Assert.Contains("NationalId", result.PiiCategories);
+        Assert.Equal(2, siem.Bodies.Count);
+        Assert.Contains("EmailAddress", siem.Bodies[1], StringComparison.Ordinal);
+        Assert.All(siem.Bodies, b => Assert.DoesNotContain("ZZ1234567", b, StringComparison.Ordinal));
     }
 
     [Fact]

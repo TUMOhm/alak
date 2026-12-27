@@ -25,6 +25,7 @@ using Tum.Siem.Infrastructure.Detection;
 using Tum.Trust.Security.Core.Interfaces.Logging;
 using Tum.Trust.Security.Core.Models.Alerts;
 using Tum.Trust.Security.Core.Models.Logging;
+using Tum.Trust.Security.Infrastructure.Logging;
 
 namespace Tum.Siem.Infrastructure.Operations;
 
@@ -157,6 +158,7 @@ public sealed class ExternalNotificationService : IExternalNotificationService
     private readonly ExternalNotificationOptions _options;
     private readonly ILogger<ExternalNotificationService> _logger;
     private readonly TimeProvider _time;
+    private readonly TumPiiSanitizer _egressPii;
     private readonly object _auditLock = new();
     private readonly LinkedList<NotificationDeliveryAuditRecord> _deliveries = new();
 
@@ -168,8 +170,10 @@ public sealed class ExternalNotificationService : IExternalNotificationService
         ITamperProofLogStorage? wormStorage = null,
         IOptions<ExternalNotificationOptions>? options = null,
         ILogger<ExternalNotificationService>? logger = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        IEnumerable<IJurisdictionPack>? jurisdictionPacks = null)
     {
+        _egressPii = AiEgressRedactor.WithPacks(jurisdictionPacks);
         _channelManager = channelManager ?? throw new ArgumentNullException(nameof(channelManager));
         _httpClientFactory = httpClientFactory;
         _directHttpClient = directHttpClient;
@@ -205,10 +209,10 @@ public sealed class ExternalNotificationService : IExternalNotificationService
             return Array.Empty<ChannelDispatchOutcome>();
         }
 
-        string redactedTitle = AiEgressRedactor.Redact(alert.Title ?? string.Empty);
-        string redactedDesc = AiEgressRedactor.Redact(alert.Description ?? string.Empty);
+        string redactedTitle = AiEgressRedactor.Redact(alert.Title ?? string.Empty, _egressPii);
+        string redactedDesc = AiEgressRedactor.Redact(alert.Description ?? string.Empty, _egressPii);
         var redactedRules = alert.MatchedRules
-            .Select(r => string.IsNullOrWhiteSpace(r.RuleId) ? AiEgressRedactor.Redact(r.RuleTitle) : r.RuleId)
+            .Select(r => string.IsNullOrWhiteSpace(r.RuleId) ? AiEgressRedactor.Redact(r.RuleTitle, _egressPii) : r.RuleId)
             .ToList();
 
         // Channels are independent destinations: deliver to all of them at once, so a slow or unresponsive one cannot
