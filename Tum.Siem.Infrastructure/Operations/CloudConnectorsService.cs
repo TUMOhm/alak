@@ -12,6 +12,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
@@ -71,6 +72,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
     private readonly SecretProtector _secretProtector;
     private readonly IReadOnlyList<string> _allowedHosts;
     private readonly string _storePath;
+    private readonly Dictionary<string, IConnectorPack> _packs;
     private readonly object _lock = new();
     private readonly Dictionary<string, PersistedConnectorConfig> _configs = new(StringComparer.OrdinalIgnoreCase);
 
@@ -81,8 +83,9 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         ILogger<CloudConnectorsService> logger,
         ITumPiiSanitizer? piiSanitizer = null,
         TimeProvider? timeProvider = null,
-        SecretProtector? secretProtector = null)
-        : this(options, wormStorage, logger, piiSanitizer, timeProvider, secretProtector)
+        SecretProtector? secretProtector = null,
+        IEnumerable<IConnectorPack>? packs = null)
+        : this(options, wormStorage, logger, piiSanitizer, timeProvider, secretProtector, packs)
     {
         _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
     }
@@ -94,8 +97,9 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         ILogger<CloudConnectorsService> logger,
         ITumPiiSanitizer? piiSanitizer = null,
         TimeProvider? timeProvider = null,
-        SecretProtector? secretProtector = null)
-        : this(options, wormStorage, logger, piiSanitizer, timeProvider, secretProtector)
+        SecretProtector? secretProtector = null,
+        IEnumerable<IConnectorPack>? packs = null)
+        : this(options, wormStorage, logger, piiSanitizer, timeProvider, secretProtector, packs)
     {
         _directHttpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
     }
@@ -106,8 +110,10 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         ILogger<CloudConnectorsService> logger,
         ITumPiiSanitizer? piiSanitizer,
         TimeProvider? timeProvider,
-        SecretProtector? secretProtector)
+        SecretProtector? secretProtector,
+        IEnumerable<IConnectorPack>? packs)
     {
+        _packs = IndexPacks(packs ?? BuiltInConnectorPack.All);
         var opts = options?.Value ?? new SiemServerOptions();
         string storageDir = Path.IsPathRooted(opts.StorageDirectory)
             ? opts.StorageDirectory
@@ -130,7 +136,8 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
     {
         lock (_lock)
         {
-            return _configs.Values
+            return _packs.Keys
+                .Select(id => _configs[id])
                 .OrderBy(c => c.Category, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(c => c.DisplayName, StringComparer.OrdinalIgnoreCase)
                 .Select(ToDto)
@@ -141,12 +148,8 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
     public CloudConnectorDto UpdateConnector(string connectorId, UpdateCloudConnectorRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (string.IsNullOrWhiteSpace(connectorId) || !CloudConnectorIds.Allowed.Contains(connectorId.Trim()))
-        {
-            throw new ArgumentException($"Unsupported connector '{connectorId}'.");
-        }
-
-        string key = connectorId.Trim().ToLowerInvariant();
+        IConnectorPack pack = FindPack(connectorId);
+        string key = pack.ConnectorId;
         string endpoint = (request.EndpointUrl ?? string.Empty).Trim().TrimEnd('/');
         if (!string.IsNullOrWhiteSpace(endpoint))
         {
@@ -160,6 +163,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         lock (_lock)
         {
             var cfg = _configs[key];
+            ValidateAgainstSchema(pack.ConfigSchema, request, endpoint, hasStoredToken: !string.IsNullOrWhiteSpace(cfg.AccessToken));
             if (!string.IsNullOrWhiteSpace(cfg.EndpointUrl) &&
                 !string.Equals(cfg.EndpointUrl, endpoint, StringComparison.OrdinalIgnoreCase) &&
                 !string.IsNullOrWhiteSpace(cfg.AccessToken) &&
@@ -207,15 +211,11 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         bool ingestEvents,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(connectorId) || !CloudConnectorIds.Allowed.Contains(connectorId.Trim()))
-        {
-            throw new ArgumentException($"Unsupported connector '{connectorId}'.");
-        }
-
+        IConnectorPack pack = FindPack(connectorId);
         PersistedConnectorConfig snapshot;
         lock (_lock)
         {
-            var src = _configs[connectorId.Trim().ToLowerInvariant()];
+            var src = _configs[pack.ConnectorId];
             snapshot = new PersistedConnectorConfig
             {
                 ConnectorId = src.ConnectorId,
@@ -240,8 +240,9 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         }
 
         ValidateConnectorEndpointUrl(snapshot.EndpointUrl, "EndpointUrl", _allowedHosts);
-        string probeUrl = ResolveProbeUrl(snapshot);
+        string probeUrl = pack.BuildRequestUrl(snapshot.EndpointUrl, snapshot.TargetScope);
         ValidateConnectorEndpointUrl(probeUrl, "ProbeUrl", _allowedHosts);
+        EnsureSameOrigin(snapshot.EndpointUrl, probeUrl);
 
         var sw = Stopwatch.StartNew();
         try
@@ -275,7 +276,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
                 };
             }
 
-            var samples = ExtractSummarySamples(snapshot.ConnectorId, body);
+            var samples = ExtractSummarySamples(pack, body);
             int ingested = 0;
 
             if (ingestEvents)
@@ -357,30 +358,84 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         }
     }
 
-    private static string ResolveProbeUrl(PersistedConnectorConfig cfg)
+    private static Dictionary<string, IConnectorPack> IndexPacks(IEnumerable<IConnectorPack> packs)
     {
-        if (cfg.ConnectorId == CloudConnectorIds.Docker)
+        var index = new Dictionary<string, IConnectorPack>(StringComparer.OrdinalIgnoreCase);
+        foreach (var pack in packs)
         {
-            return cfg.EndpointUrl.EndsWith("/containers/json", StringComparison.OrdinalIgnoreCase)
-                ? cfg.EndpointUrl
-                : $"{cfg.EndpointUrl}/containers/json?all=true";
+            string id = pack.ConnectorId;
+            if (id is not { Length: > 0 and <= 64 } || !id.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-'))
+            {
+                throw new InvalidOperationException($"Connector pack {pack.GetType().Name} has the invalid id '{id}': use lowercase letters, digits and dashes, 64 at most.");
+            }
+
+            string? unknown = pack.ConfigSchema.Properties.Keys.Concat(pack.ConfigSchema.Required)
+                .FirstOrDefault(k => k is not (ConnectorConfigSchema.EndpointUrl or ConnectorConfigSchema.TargetScope or ConnectorConfigSchema.AccessToken));
+            if (unknown != null)
+            {
+                throw new InvalidOperationException($"Connector pack '{id}' has the unsupported setting '{unknown}'.");
+            }
+
+            if (!index.TryAdd(id, pack))
+            {
+                throw new InvalidOperationException($"Two connector packs use the id '{id}'.");
+            }
         }
 
-        if (cfg.ConnectorId == CloudConnectorIds.GitHubAudit &&
-            !string.IsNullOrWhiteSpace(cfg.TargetScope) &&
-            !cfg.EndpointUrl.Contains(cfg.TargetScope, StringComparison.OrdinalIgnoreCase) &&
-            cfg.EndpointUrl.StartsWith("https://api.github.com", StringComparison.OrdinalIgnoreCase))
-        {
-            string scope = cfg.TargetScope.Trim('/');
-            return scope.Contains('/')
-                ? $"{cfg.EndpointUrl}/repos/{scope}/events"
-                : $"{cfg.EndpointUrl}/orgs/{scope}/audit-log?per_page=25";
-        }
-
-        return cfg.EndpointUrl;
+        return index;
     }
 
-    internal List<string> ExtractSummarySamples(string connectorId, string body)
+    private IConnectorPack FindPack(string connectorId)
+        => _packs.GetValueOrDefault((connectorId ?? string.Empty).Trim())
+            ?? throw new ArgumentException($"Unsupported connector '{connectorId}'.");
+
+    private static void ValidateAgainstSchema(ConnectorConfigSchema schema, UpdateCloudConnectorRequest request, string endpoint, bool hasStoredToken)
+    {
+        string scope = (request.TargetScope ?? string.Empty).Trim();
+        string token = (request.AccessToken ?? string.Empty).Trim();
+        foreach (var (name, value) in new[] { (ConnectorConfigSchema.EndpointUrl, endpoint), (ConnectorConfigSchema.TargetScope, scope), (ConnectorConfigSchema.AccessToken, token) })
+        {
+            var field = schema.Properties.GetValueOrDefault(name);
+            string title = field?.Title ?? name;
+            if (value.Length == 0)
+            {
+                bool tokenKept = name == ConnectorConfigSchema.AccessToken && hasStoredToken && !request.ClearAccessToken;
+                if (request.Enabled && !tokenKept && schema.Required.Contains(name))
+                {
+                    throw new ArgumentException($"{title} is required when enabling this connector.");
+                }
+
+                continue;
+            }
+
+            // Messages name the setting, never its value: it can be the token.
+            if (field == null)
+            {
+                throw new ArgumentException($"This connector does not take the setting '{name}'.");
+            }
+
+            if (value.Length > field.MaxLength)
+            {
+                throw new ArgumentException($"{title} is longer than {field.MaxLength} characters.");
+            }
+
+            if (field.Pattern != null && !Regex.IsMatch(value, field.Pattern, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1)))
+            {
+                throw new ArgumentException($"{title} does not have the expected format.");
+            }
+        }
+    }
+
+    /// <summary>The access token was given for the configured endpoint, so a pack cannot direct it elsewhere.</summary>
+    private static void EnsureSameOrigin(string endpointUrl, string requestUrl)
+    {
+        if (Uri.Compare(new Uri(endpointUrl), new Uri(requestUrl), UriComponents.SchemeAndServer, UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) != 0)
+        {
+            throw new OidcFederationValidationException("The connector pack built a request URL outside the configured endpoint's host.");
+        }
+    }
+
+    internal List<string> ExtractSummarySamples(IConnectorPack pack, string body)
     {
         var items = new List<string>();
         if (string.IsNullOrWhiteSpace(body)) return items;
@@ -389,44 +444,33 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         {
             using var doc = JsonDocument.Parse(body);
             JsonElement root = doc.RootElement;
-
-            if (root.ValueKind == JsonValueKind.Array)
+            JsonElement list = root;
+            if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty(pack.ItemsProperty, out var inner))
             {
-                foreach (var el in root.EnumerateArray().Take(50))
+                list = inner;
+            }
+
+            if (list.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var el in list.EnumerateArray().Take(50))
                 {
-                    if (connectorId == CloudConnectorIds.Docker && el.ValueKind == JsonValueKind.Object)
-                    {
-                        string image = TryProp(el, "Image") ?? "unknown";
-                        string state = TryProp(el, "State") ?? TryProp(el, "Status") ?? "unknown";
-                        string id = (TryProp(el, "Id") ?? string.Empty);
-                        if (id.Length > 12) id = id[..12];
-                        items.Add(SanitizeAndTruncate($"docker container={id} image={image} state={state}", 300));
-                    }
-                    else
-                    {
-                        items.Add(SanitizeAndTruncate(el.GetRawText(), 300));
-                    }
+                    items.Add(SanitizeAndTruncate(pack.Summarize(el) ?? el.GetRawText(), 300));
                 }
             }
             else if (root.ValueKind == JsonValueKind.Object)
             {
-                if (root.TryGetProperty("value", out var arr) && arr.ValueKind == JsonValueKind.Array)
-                {
-                    foreach (var el in arr.EnumerateArray().Take(50))
-                    {
-                        items.Add(SanitizeAndTruncate(el.GetRawText(), 300));
-                    }
-                }
-                else
-                {
-                    items.Add(SanitizeAndTruncate(root.GetRawText(), 300));
-                }
+                items.Add(SanitizeAndTruncate(root.GetRawText(), 300));
             }
         }
         catch (JsonException)
         {
             string bounded = body.Length > 4096 ? body[..4096] : body;
             items.Add(SanitizeAndTruncate(bounded, 240));
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException or FormatException)
+        {
+            // A pack that expects another shape (JsonElement throws these): the caller fails the sync closed.
+            throw new JsonException($"The '{pack.ConnectorId}' connector pack could not read the response.", ex);
         }
 
         return items;
@@ -462,72 +506,28 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         }
     }
 
-    private static string? TryProp(JsonElement obj, string name) =>
-        obj.TryGetProperty(name, out var el) && el.ValueKind == JsonValueKind.String
-            ? el.GetString()
-            : null;
-
+    /// <summary>Adds packs seen for the first time. Settings saved for a pack that is no longer installed stay in the file.</summary>
     private void SeedDefaults()
     {
-        var seeds = new[]
-        {
-            new PersistedConnectorConfig
-            {
-                ConnectorId = CloudConnectorIds.Docker,
-                DisplayName = "Docker Engine Containers & Events",
-                Category = "Container",
-                Description = "Collects live container inventory and lifecycle state via Docker Engine HTTP API.",
-                EndpointUrl = "http://localhost:2375",
-                TargetScope = "containers"
-            },
-            new PersistedConnectorConfig
-            {
-                ConnectorId = CloudConnectorIds.GitHubAudit,
-                DisplayName = "GitHub Enterprise / Org Audit Log",
-                Category = "DevSecOps",
-                Description = "Pulls organization audit events or repository activity feed via GitHub REST API.",
-                EndpointUrl = "https://api.github.com",
-                TargetScope = "your-org"
-            },
-            new PersistedConnectorConfig
-            {
-                ConnectorId = CloudConnectorIds.MicrosoftGraph,
-                DisplayName = "Microsoft Graph Security & M365",
-                Category = "Cloud Identity",
-                Description = "Queries Microsoft Graph /security/alerts_v2 and Defender incidents.",
-                EndpointUrl = "https://graph.microsoft.com/v1.0/security/alerts_v2",
-                TargetScope = "alerts_v2"
-            },
-            new PersistedConnectorConfig
-            {
-                ConnectorId = CloudConnectorIds.AwsCloudTrail,
-                DisplayName = "AWS CloudTrail Log Relay",
-                Category = "Public Cloud",
-                Description = "Collects AWS CloudTrail JSON batches from configured signed gateway/S3 relay.",
-                EndpointUrl = string.Empty,
-                TargetScope = "us-east-1"
-            },
-            new PersistedConnectorConfig
-            {
-                ConnectorId = CloudConnectorIds.GcpLogging,
-                DisplayName = "Google Cloud Logging / SCC",
-                Category = "Public Cloud",
-                Description = "Ingests GCP Cloud Audit logs from https://logging.googleapis.com/v2/entries.",
-                EndpointUrl = string.Empty,
-                TargetScope = "projects/your-project"
-            }
-        };
-
         lock (_lock)
         {
             bool changed = false;
-            foreach (var s in seeds)
+            foreach (var (id, pack) in _packs)
             {
-                if (!_configs.ContainsKey(s.ConnectorId))
+                if (!_configs.TryGetValue(id, out var cfg))
                 {
-                    _configs[s.ConnectorId] = s;
+                    _configs[id] = cfg = new PersistedConnectorConfig
+                    {
+                        EndpointUrl = pack.DefaultEndpointUrl,
+                        TargetScope = pack.DefaultTargetScope
+                    };
                     changed = true;
                 }
+
+                cfg.ConnectorId = id;
+                cfg.DisplayName = pack.DisplayName;
+                cfg.Category = pack.Category;
+                cfg.Description = pack.Description;
             }
 
             if (changed) PersistAtomically();
@@ -641,12 +641,13 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         }
     }
 
-    private static CloudConnectorDto ToDto(PersistedConnectorConfig cfg) => new()
+    private CloudConnectorDto ToDto(PersistedConnectorConfig cfg) => new()
     {
         ConnectorId = cfg.ConnectorId,
         DisplayName = cfg.DisplayName,
         Category = cfg.Category,
         Description = cfg.Description,
+        ConfigSchema = _packs[cfg.ConnectorId].ConfigSchema,
         Enabled = cfg.Enabled,
         EndpointUrl = cfg.EndpointUrl,
         TargetScope = cfg.TargetScope,

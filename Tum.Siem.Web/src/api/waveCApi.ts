@@ -42,11 +42,31 @@ export interface MultiFrameworkComplianceResponse {
   frameworks: ComplianceFrameworkReport[];
 }
 
+export type ConnectorSettingName = 'endpointUrl' | 'targetScope' | 'accessToken';
+
+export interface ConnectorFieldSchema {
+  type: 'string';
+  title: string;
+  description?: string;
+  format?: string;
+  pattern?: string;
+  maxLength: number;
+  writeOnly: boolean;
+}
+
+/** JSON Schema of a connector's settings, sent by its pack. */
+export interface ConnectorConfigSchema {
+  type: 'object';
+  required: ConnectorSettingName[];
+  properties: Partial<Record<ConnectorSettingName, ConnectorFieldSchema>>;
+}
+
 export interface CloudConnectorItem {
   connectorId: string;
   displayName: string;
   category: string;
   description: string;
+  configSchema: ConnectorConfigSchema;
   enabled: boolean;
   endpointUrl: string;
   targetScope: string;

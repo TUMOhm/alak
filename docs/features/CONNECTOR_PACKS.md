@@ -1,0 +1,29 @@
+# Connector packs
+
+A connector pack describes one inbound source for **Integrations**: the settings it needs, the URL to read and how to
+summarize an item. Docker, GitHub, Microsoft Graph, AWS CloudTrail relay and Google Cloud Logging are built in.
+
+## Add a pack
+
+Implement `IConnectorPack` from `Tum.Siem.Application` and register it:
+
+```csharp
+services.AddSingleton<IConnectorPack, MyConnectorPack>();
+```
+
+The connector then appears in the console and in `GET /api/integrations/connectors`. Its `ConfigSchema` is a small JSON
+Schema: the console builds the form from it, and the server enforces the same rules (required, maximum length, pattern).
+
+## What the host keeps
+
+- The pack makes no request and never receives the access token. The host sends one `GET` with it as a bearer token.
+- The request URL must stay on the scheme, host and port the operator configured, and passes the SSRF check.
+- Tokens are stored encrypted and never returned. Error messages name a setting, never its value.
+- At most 50 items per sync, each masked for personal data and cut to 300 characters.
+- A duplicate id, an invalid id or an unknown setting stops startup.
+
+## Limits
+
+- Settings are `endpointUrl`, `targetScope` and `accessToken` only.
+- One `GET` per sync: no paging, no request signing, no OAuth token exchange, and no schedule.
+- Field titles come from the pack and are not translated.

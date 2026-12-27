@@ -716,6 +716,11 @@ public static class DependencyInjection
             sp.GetService<IControlPlaneStore>(),
             sp.GetService<ITimeSyncStatus>(),
             sp.GetService<IIncidentManagementService>()));
+        foreach (var pack in BuiltInConnectorPack.All)
+        {
+            services.AddSingleton(pack);
+        }
+
         services.AddSingleton<ICloudConnectorsService>(sp => Tenanted<ICloudConnectorsService>(sp,
             new CloudConnectorsService(
                 sp.GetRequiredService<IHttpClientFactory>(),
@@ -724,7 +729,8 @@ public static class DependencyInjection
                 sp.GetRequiredService<ILogger<CloudConnectorsService>>(),
                 sp.GetService<ITumPiiSanitizer>(),
                 sp.GetService<TimeProvider>(),
-                Tum.Siem.Infrastructure.Security.SecretProtector.Create(configuration, storageDirectory)),
+                Tum.Siem.Infrastructure.Security.SecretProtector.Create(configuration, storageDirectory),
+                sp.GetServices<IConnectorPack>()),
             tenant => new CloudConnectorsService(
                 sp.GetRequiredService<IHttpClientFactory>(),
                 sp.GetRequiredService<ITamperProofLogStorage>(),
@@ -732,7 +738,8 @@ public static class DependencyInjection
                 sp.GetRequiredService<ILogger<CloudConnectorsService>>(),
                 sp.GetService<ITumPiiSanitizer>(),
                 sp.GetService<TimeProvider>(),
-                Tum.Siem.Infrastructure.Security.SecretProtector.Create(configuration, storageDirectory))));
+                Tum.Siem.Infrastructure.Security.SecretProtector.Create(configuration, storageDirectory),
+                sp.GetServices<IConnectorPack>())));
         services.AddSingleton<IReadOnlyApiKeyService>(sp => new ReadOnlyApiKeyService(
             sp.GetRequiredService<IOptions<SiemServerOptions>>(),
             sp.GetRequiredService<ILogger<ReadOnlyApiKeyService>>(),

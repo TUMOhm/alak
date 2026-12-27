@@ -1,0 +1,45 @@
+// Copyright (c) 2026 TUM Trust Security. All rights reserved.
+// Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+// Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+using System.Text.Json;
+using Tum.Siem.Domain.Entities.Operations;
+
+namespace Tum.Siem.Application.Ports.Operations;
+
+/// <summary>
+/// Describes one inbound connector: its settings form, the URL to read and how to summarize an item. A pack makes no
+/// request itself and never receives the access token: the host sends the request, after the SSRF check, and stores the
+/// credential. Register with <c>services.AddSingleton&lt;IConnectorPack, MyPack&gt;()</c>.
+/// </summary>
+public interface IConnectorPack
+{
+    /// <summary>Stable id: lowercase letters, digits and dashes, 64 characters at most. Saved settings are kept under it.</summary>
+    string ConnectorId { get; }
+
+    string DisplayName { get; }
+
+    string Category { get; }
+
+    string Description { get; }
+
+    /// <summary>Endpoint filled in before the operator saves one; empty when there is no usual address.</summary>
+    string DefaultEndpointUrl { get; }
+
+    string DefaultTargetScope { get; }
+
+    /// <summary>JSON Schema of the settings: the web console builds the form from it and the server enforces it.</summary>
+    ConnectorConfigSchema ConfigSchema { get; }
+
+    /// <summary>
+    /// The URL to GET. It must stay on the scheme, host and port of <paramref name="endpointUrl"/>, where the operator
+    /// agreed to send the token; anything else is refused.
+    /// </summary>
+    string BuildRequestUrl(string endpointUrl, string targetScope) => endpointUrl;
+
+    /// <summary>Property holding the items when the response is an object. An array response needs none.</summary>
+    string ItemsProperty => "value";
+
+    /// <summary>One line for an item, or null to keep its JSON. The host masks personal data and limits the length.</summary>
+    string? Summarize(JsonElement item) => null;
+}
