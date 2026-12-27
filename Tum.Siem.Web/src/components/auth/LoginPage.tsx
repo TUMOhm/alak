@@ -4,7 +4,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  Shield,
   AlertCircle,
   ArrowRight,
   Eye,
@@ -244,9 +243,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       <section className="lg:col-span-5 bg-[var(--bg-rail)] border-b lg:border-b-0 lg:border-r border-[var(--border-hairline)] p-5 sm:p-8 lg:p-12 flex flex-col justify-between gap-6 lg:gap-10">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-[2px] bg-[var(--accent-dispatch)] text-[var(--accent-dispatch-ink)] flex items-center justify-center">
-              <Shield className="w-4 h-4 stroke-[2.25]" />
-            </div>
+            <img
+              src="/logo.png"
+              alt="TUM-OpenSIEM"
+              className="w-7 h-7 rounded-[3px] object-cover shrink-0"
+            />
             <span className="text-sm font-semibold tracking-tight">{t.brandName}</span>
           </div>
 

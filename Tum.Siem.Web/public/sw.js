@@ -2,11 +2,13 @@
 // Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
-const CACHE_NAME = 'tum-siem-cache-v2';
+const CACHE_NAME = 'tum-siem-cache-v3';
 const STATIC_ASSETS = [
   '/index.html',
   '/manifest.webmanifest',
-  '/favicon.svg',
+  '/favicon.png',
+  '/logo.png',
+  '/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (event) => {
