@@ -499,7 +499,7 @@ namespace Tum.Trust.Security.Tests
             {
                 o.UdpPort = null;
                 o.TcpIdleTimeoutSeconds = 30;
-                o.PartialFrameTimeoutSeconds = 3;
+                o.PartialFrameTimeoutSeconds = 8;
             });
             await service.StartAsync(CancellationToken.None);
             try
@@ -508,20 +508,20 @@ namespace Tum.Trust.Security.Tests
                 await client.ConnectAsync(service.TcpEndpoint!);
                 var stream = client.GetStream();
 
-                // Frame A starts at t=0 (3s deadline, generous margin against CI scheduler jitter).
+                // Frame A starts at t=0 (8s deadline). A slow CI runner has 3.8s to spare in each half; 1.3s was too little.
                 await stream.WriteAsync("<14>first"u8.ToArray());
                 await stream.FlushAsync();
-                await Task.Delay(1700);
+                await Task.Delay(4200);
 
-                // Complete frame A and start frame B in the same write at t~1.7s.
+                // Complete frame A and start frame B in the same write at t~4.2s.
                 // Wait for frame A to be ingested so we know the server processed this read and anchored
-                // frame B's 3s deadline to t~1.7s rather than t=0s.
+                // frame B's 8s deadline to t~4.2s rather than t=0s.
                 await stream.WriteAsync(" message\n<14>second"u8.ToArray());
                 await stream.FlushAsync();
                 await pipeline.WaitForAsync(1);
-                await Task.Delay(1700);
+                await Task.Delay(4200);
 
-                // Total elapsed since A started is >=3.4s (>3s), but only ~1.7s since B started (<3s).
+                // Total elapsed since A started is >=8.4s (>8s), but only ~4.2s since B started (<8s).
                 await stream.WriteAsync(" message\n"u8.ToArray());
                 await stream.FlushAsync();
 

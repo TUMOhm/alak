@@ -157,8 +157,10 @@ public sealed class ReadOnlyTelemetryAndPresetsTests : IDisposable
         var queryPayload = Assert.IsType<EventQueryResult>(queryRes.Value);
         Assert.Single(queryPayload.Items);
 
+        System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("th-TH");   // its calendar counts Buddhist years (2026 = 2569)
         var exportRes = Assert.IsType<FileContentResult>(await controller.ExportTelemetryJson("*", null, null, 50, CancellationToken.None));
         Assert.Equal("application/json; charset=utf-8", exportRes.ContentType);
+        Assert.StartsWith(FormattableString.Invariant($"tum-telemetry-{DateTimeOffset.UtcNow:yyyy}"), exportRes.FileDownloadName, StringComparison.Ordinal);
         string json = Encoding.UTF8.GetString(exportRes.FileContents);
         Assert.Contains("\"exportedAtUtc\"", json);
         Assert.Contains("\"items\"", json);

@@ -228,7 +228,7 @@ public sealed class PersonaReportService : IPersonaReportService
                     Overdue = g.Any(i => i.Overdue),
                     EarliestDeadline = g.Min(i => i.DueDate),
                     Checklist = g.OrderBy(i => i.DueDate).Select(i =>
-                        $"Update {i.PackageName} {i.InstalledVersion} -> {i.FixedVersion ?? "vendor fix"} by {i.DueDate:yyyy-MM-dd} ({i.CveId}{(i.KnownRansomwareUse ? ", used by ransomware" : string.Empty)})").ToList()
+                        $"Update {i.PackageName} {i.InstalledVersion} -> {i.FixedVersion ?? "vendor fix"} by {i.DueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} ({i.CveId}{(i.KnownRansomwareUse ? ", used by ransomware" : string.Empty)})").ToList()
                 };
             })
             .OrderByDescending(a => a.Overdue)

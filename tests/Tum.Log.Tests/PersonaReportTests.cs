@@ -123,6 +123,7 @@ public sealed class PersonaReportTests : IAsyncLifetime
             new() { AgentId = "a-wiki", Hostname = "wiki-01", AgentGroup = "default", Status = AgentStatusValues.Disconnected },
         ]);
 
+        System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("th-TH");   // its calendar counts Buddhist years (2026 = 2569)
         var report = await new PersonaReportService(storage, new StubKev(kev), fleet, rules).BuildAsync(30);
 
         // Executive: 7 KPIs, traffic lights, trend vs the previous 30 days, decisions for red ones, no jargon.
@@ -145,7 +146,7 @@ public sealed class PersonaReportTests : IAsyncLifetime
         Assert.Equal("pay-01", first.Hostname);
         Assert.Equal("Revenue", first.BusinessArea);
         Assert.True(first.Overdue);
-        Assert.Contains("openssl 3.0.1 -> 3.0.9", first.Checklist[0], StringComparison.Ordinal);
+        Assert.Contains(FormattableString.Invariant($"openssl 3.0.1 -> 3.0.9 by {first.EarliestDeadline:yyyy-MM-dd}"), first.Checklist[0], StringComparison.Ordinal);
         Assert.Equal("Internal", report.ItOps.Assets[1].BusinessArea);
 
         // Technical appendix: raw rule ids, techniques and WORM hashes for the window's serious events.
