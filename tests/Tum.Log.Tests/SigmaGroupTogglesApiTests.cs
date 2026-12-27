@@ -41,8 +41,14 @@ public sealed partial class SigmaLogsourceRoutingTests
             engine.RegisterRule(MakeRule("oth-1", product: "custom-app"));
 
             var aiWinRule = MakeRule("win-ai", product: "windows");
-            aiWinRule.Tags.Add("ai-suggested");
+            aiWinRule.Tags.Add(Tum.Siem.Infrastructure.Detection.SigmaRuleLoaderService.AiSuggestedTag);
+            aiWinRule.Enabled = false;
             engine.RegisterRule(aiWinRule);
+
+            var purpleWinRule = MakeRule("win-purple", product: "windows");
+            purpleWinRule.Tags.Add(Tum.Siem.Infrastructure.Detection.PurpleRuleSynthesisService.SynthesizedTag);
+            purpleWinRule.Enabled = false;
+            engine.RegisterRule(purpleWinRule);
 
             await host.CreateUserAsync("soc.analyst", AdminUserRoles.SocAnalyst, tenantId: null);
             await host.CreateUserAsync("rule.engineer", AdminUserRoles.SocAnalyst, tenantId: null, permissions: DelegatedRulePermissions);
@@ -83,6 +89,22 @@ public sealed partial class SigmaLogsourceRoutingTests
             var adminBody = await enableAdmin.Content.ReadFromJsonAsync<ToggleSigmaRuleGroupResponse>();
             Assert.NotNull(adminBody);
             Assert.True(adminBody!.UpdatedCount >= 1);
+
+            // TC-C02d: Explicit protected group toggles require purple:operate (403 Forbidden for rules:write-only)
+            foreach (string protectedGroup in new[] { "purple-synthesized", "ai-suggested" })
+            {
+                var forbiddenRes = await engineer.PatchAsJsonAsync($"/api/sigma/groups/{protectedGroup}/toggle", new { enabled = true });
+                Assert.Equal(HttpStatusCode.Forbidden, forbiddenRes.StatusCode);
+
+                var disableAdminRes = await host.Admin.PatchAsJsonAsync($"/api/sigma/groups/{protectedGroup}/toggle", new { enabled = false });
+                Assert.Equal(HttpStatusCode.OK, disableAdminRes.StatusCode);
+
+                var enableAdminRes = await host.Admin.PatchAsJsonAsync($"/api/sigma/groups/{protectedGroup}/toggle", new { enabled = true });
+                Assert.Equal(HttpStatusCode.OK, enableAdminRes.StatusCode);
+                var protectedBody = await enableAdminRes.Content.ReadFromJsonAsync<ToggleSigmaRuleGroupResponse>();
+                Assert.NotNull(protectedBody);
+                Assert.True(protectedBody!.UpdatedCount >= 1);
+            }
         }
         finally
         {
