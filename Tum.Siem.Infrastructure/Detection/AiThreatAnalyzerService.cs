@@ -448,10 +448,6 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
             throw new AiProviderValidationException($"CustomQuestion cannot exceed {MaxCustomQuestionLength} characters.");
         }
 
-        string? sanitizedQuestion = string.IsNullOrWhiteSpace(request.CustomQuestion)
-            ? null
-            : GateAnalystQuestion(request.CustomQuestion);
-
         List<SanitizedTelemetryEvent> sanitizedEvents = await CollectAndSanitizeEventsAsync(request, mode, cancellationToken).ConfigureAwait(false);
         var quarantinedFields = new List<string>();
         var originalEvents = sanitizedEvents;
@@ -465,6 +461,11 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         {
             await RaiseQuarantineAlertAsync(originalEvents, sanitizedEvents, quarantinedFields, cancellationToken).ConfigureAwait(false);
         }
+
+        // After the telemetry check, so a refused question does not cost the alert about the events it asked about.
+        string? sanitizedQuestion = string.IsNullOrWhiteSpace(request.CustomQuestion)
+            ? null
+            : GateAnalystQuestion(request.CustomQuestion);
 
         var pseudonyms = config.PseudonymizeIdentifiers ? new AiPseudonymizer(_pseudonymKey) : null;
         var evidenceAsStored = sanitizedEvents;   // grounding checks the restored answer against the real values
