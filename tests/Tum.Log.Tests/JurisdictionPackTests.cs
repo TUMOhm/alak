@@ -150,6 +150,22 @@ public sealed class JurisdictionPackTests
     public void An_Overlapping_Pack_Cannot_Weaken_A_Built_In_Mask(string input, string pattern)
         => Assert.Equal(new TumPiiSanitizer().SanitizeText(input).SanitizedText, Sanitizer(null, new FictionalPack(pattern, 3)).SanitizeText(input).SanitizedText);
 
+    [Theory]
+    [InlineData("bob.lee@AA1234567.com", "1234567")]
+    [InlineData("bob.lee@ZZ-1234567.com", "1234567")]
+    public void Evidence_Does_Not_Keep_An_Identifier_From_The_Domain_Of_An_Address(string input, string hidden)
+    {
+        var (text, detections) = Sanitizer(null, new FictionalPack()).SanitizeText(input);
+
+        Assert.DoesNotContain(hidden, text, StringComparison.Ordinal);
+        Assert.Contains(detections, d => d.Type == PiiType.EmailAddress);
+        Assert.All(detections, d => Assert.DoesNotContain(hidden, d.MaskedSnippet, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_Fullwidth_Identifier_Is_Masked_By_A_Pattern_For_Plain_Characters()
+        => Assert.Equal("id [ZZ-ID]", Sanitizer(null, new FictionalPack()).SanitizeText("id \uFF3A\uFF3A-1234567").SanitizedText);
+
     [Fact]
     public void A_Passport_After_An_Address_Keeps_Its_Offset()
         => Assert.Equal(20, Assert.Single(new TumPiiSanitizer().SanitizeText("bob.lee@example.com AA1234567").Detections, d => d.Type == PiiType.PassportNumber).CharacterOffset);
@@ -220,6 +236,23 @@ public sealed class JurisdictionPackTests
         public List<PiiDetectionResult> DetectPii(string input) => inner.DetectPii(input);
         public bool IsValidThaiNationalId(string nationalId) => inner.IsValidThaiNationalId(nationalId);
         public bool IsValidCreditCard(string cardNumber) => inner.IsValidCreditCard(cardNumber);
+    }
+
+    /// <summary>Masks more than its base class, through the interface.</summary>
+    private sealed class Subclass : TumPiiSanitizer, ITumPiiSanitizer
+    {
+        (string SanitizedText, List<PiiDetectionResult> Detections) ITumPiiSanitizer.SanitizeText(string input) => (input.Replace("staff-77", "***", StringComparison.Ordinal), []);
+    }
+
+    [Fact]
+    public async Task The_Ai_Guard_Treats_A_Subclass_As_A_Custom_Sanitizer()
+    {
+        var siem = new Recorder(_ => new HttpResponseMessage(HttpStatusCode.Accepted));
+        using var http = new HttpClient(siem) { BaseAddress = new Uri("http://siem.test/") };
+
+        await new TumAiGuard(http, "app", AiGuardMode.Monitor, new Subclass()).CheckAsync("staff-77 asked");
+
+        Assert.DoesNotContain("staff-77", Assert.Single(siem.Bodies), StringComparison.Ordinal);
     }
 
     [Theory]

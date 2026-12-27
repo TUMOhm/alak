@@ -81,7 +81,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
             _app = string.IsNullOrWhiteSpace(app) ? throw new ArgumentException("An app id is required.", nameof(app)) : app;
             _mode = mode;
             _sanitizer = sanitizer ?? new TumPiiSanitizer();
-            _customSanitizer = _sanitizer is not TumPiiSanitizer;
+            _customSanitizer = _sanitizer.GetType() != typeof(TumPiiSanitizer);   // a subclass can mask more too
             _previewSanitizer = (_sanitizer as TumPiiSanitizer)?.WithEveryRuleOn() ?? new TumPiiSanitizer();
         }
 

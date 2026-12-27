@@ -132,7 +132,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
             // Addresses are masked by now, so a passport number in the domain of one can go too.
             if (sanitized.Contains('@', StringComparison.Ordinal) && IsCategoryEnabled(PiiType.EmailAddress) && IsCategoryEnabled(PiiType.PassportNumber))
             {
-                sanitized = MaskPassports(sanitized, detections);
+                sanitized = MaskWithEvidence(sanitized, detections, (text, found) => MaskPassports(text, found));
             }
 
             // Identifiers of other registered jurisdictions, strictly after every built-in rule: whatever a pack
@@ -144,12 +144,26 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                 {
                     if (digits >= detector.MinDigits && IsCategoryEnabled(detector.Type))
                     {
-                        sanitized = detector.Mask(sanitized, detections);
+                        sanitized = MaskWithEvidence(sanitized, detections, detector.Mask);
                     }
                 }
             }
 
             return (sanitized, detections);
+        }
+
+        /// <summary>
+        /// Applies a rule that runs after others to the text and to the snippets already recorded: they are stored with
+        /// the log entry, and that of an address still holds its domain.
+        /// </summary>
+        private static string MaskWithEvidence(string text, List<PiiDetectionResult> detections, Func<string, List<PiiDetectionResult>, string> mask)
+        {
+            foreach (var earlier in detections)
+            {
+                earlier.MaskedSnippet = mask(earlier.MaskedSnippet, new List<PiiDetectionResult>());
+            }
+
+            return mask(text, detections);
         }
 
         /// <summary>Masks passport numbers outside addresses: one replaced inside an address would leave the rest of it readable.</summary>
