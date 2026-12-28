@@ -424,7 +424,7 @@ export const OidcSsoSettingsTab: React.FC<OidcSsoSettingsTabProps> = ({
   return (
     <div className="space-y-5">
       {/* KPI Strip */}
-      <section className="dispatch-surface overflow-hidden grid grid-cols-1 sm:grid-cols-3 gap-px bg-[var(--border-hairline)]">
+      <section className="dispatch-strip grid grid-cols-1 sm:grid-cols-3">
         <div className="bg-[var(--bg-surface)] px-4 sm:px-5 py-3.5 min-w-0">
           <span className="text-xs text-[var(--ink-secondary)]">
             Built-in OAuth 2.0 / PKCE

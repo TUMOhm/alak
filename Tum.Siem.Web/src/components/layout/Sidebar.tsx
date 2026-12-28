@@ -63,6 +63,8 @@ interface SidebarProps {
   activeTab: ActiveTab;
   onTabChange: (tab: ActiveTab) => void;
   status: SystemStatus | null;
+  /** The page shows a warning about the system itself, so the sidebar must not say that all is well. */
+  hasSystemWarning: boolean;
   user: UserProfile | null;
   lang: Language;
   isMobileOpen?: boolean;
@@ -79,6 +81,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   activeTab,
   onTabChange,
   status,
+  hasSystemWarning,
   user,
   lang,
   isMobileOpen = false,
@@ -182,11 +185,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const grantedPermCount = getEffectivePermissions(user).length;
   const totalPermCount = ALL_PERMISSION_CODES.length;
 
+  const healthy = !hasSystemWarning && status?.status === 'Operational';
+
   const chainLabel = status
     ? status.chainIntact
-      ? 'VERIFIED'
-      : 'UNVERIFIED'
-    : 'UNAVAILABLE';
+      ? 'Verified'
+      : 'Unverified'
+    : 'Unavailable';
 
   const sidebarContent = (
     <div className="flex flex-col h-full w-full select-none">
@@ -224,7 +229,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <nav aria-label="Main navigation" className="flex-1 overflow-y-auto py-3 px-3 space-y-4">
         {visibleGroups.map((group) => (
           <div key={group.id} className="space-y-0.5">
-            <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+            <div className="px-2.5 pb-1 text-[11px] font-medium text-[var(--ink-muted)]">
               {lang === 'th' ? group.titleTh : group.titleEn}
             </div>
             {group.items.map((item) => {
@@ -241,9 +246,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onCloseMobile?.();
                   }}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[3px] text-left text-[12.5px] leading-snug transition-colors duration-150 cursor-pointer ${
+                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[3px] text-left text-[13px] leading-snug transition-colors duration-150 cursor-pointer ${
                     isActive
-                      ? 'bg-[var(--bg-elevated)] text-[var(--ink-primary)] font-semibold border-l-2 border-[var(--accent-dispatch)]'
+                      ? 'bg-[var(--accent-dispatch-tint)] text-[var(--ink-primary)] font-medium'
                       : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-surface)] font-normal'
                   }`}
                 >
@@ -260,7 +265,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         ))}
         {enabledExtensions.length > 0 && onSelectExtension && (
           <div className="space-y-0.5">
-            <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+            <div className="px-2.5 pb-1 text-[11px] font-medium text-[var(--ink-muted)]">
               {enabledExtensions[0]?.groupLabel ?? 'Extensions'}
             </div>
             {enabledExtensions.map((ext) => {
@@ -276,9 +281,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onCloseMobile?.();
                   }}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[3px] text-left text-[12.5px] leading-snug transition-colors duration-150 cursor-pointer ${
+                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[3px] text-left text-[13px] leading-snug transition-colors duration-150 cursor-pointer ${
                     isActive
-                      ? 'bg-[var(--bg-elevated)] text-[var(--ink-primary)] font-semibold border-l-2 border-[var(--accent-dispatch)]'
+                      ? 'bg-[var(--accent-dispatch-tint)] text-[var(--ink-primary)] font-medium'
                       : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-surface)] font-normal'
                   }`}
                 >
@@ -297,12 +302,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Bottom Custody & Operator Readout (flat hairline rows, no nested boxes) */}
       <div className="mt-auto border-t border-[var(--border-hairline)] px-5 py-4 space-y-4">
-        <dl className="space-y-2 text-xs">
+        {/* One line while all is well; opens by itself when one of these is wrong. */}
+        <details open={status?.status !== 'Operational'}>
+          <summary className="flex items-center gap-2 text-xs text-[var(--ink-secondary)] cursor-pointer rounded-[3px]">
+            <span
+              aria-hidden="true"
+              className={`w-2 h-2 rounded-full shrink-0 ${healthy ? 'bg-[var(--state-verified)]' : 'bg-[var(--state-critical)]'}`}
+            />
+            {healthy ? t.sidebarHealthy : t.sidebarNeedsAttention}
+          </summary>
+        <dl className="space-y-2 text-xs mt-3">
           <div className="flex items-center justify-between gap-2">
             <dt className="text-[var(--ink-muted)]">{t.engineStatus}</dt>
             <dd>
-              <span className={`stamp ${status?.chainIntact ? 'stamp-verified' : status ? 'stamp-warning' : 'stamp-critical'}`}>
-                {status ? status.status.toUpperCase() : 'OFFLINE'}
+              <span className={`stamp ${status?.status === 'Operational' ? 'stamp-verified' : status ? 'stamp-warning' : 'stamp-critical'}`}>
+                {status ? status.status : 'Offline'}
               </span>
             </dd>
           </div>
@@ -344,28 +358,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </dd>
           </div>
         </dl>
+        </details>
 
         {user && (
           <div className="pt-3 border-t border-[var(--border-hairline)] space-y-1.5">
             <div className="text-xs font-medium text-[var(--ink-primary)] truncate">{user.fullName}</div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] text-[var(--ink-muted)] font-tabular truncate">
-                {user.role}
-              </span>
-              <span
-                className={`stamp shrink-0 ${
-                  grantedPermCount >= totalPermCount
-                    ? 'stamp-warning'
-                    : grantedPermCount > 0
-                    ? 'stamp-info'
-                    : 'stamp-critical'
-                }`}
-                title={
-                  fmt(tr(lang).sidebarOfGranularPermissionsGranted, { grantedPermCount, totalPermCount })
-                }
-              >
-                {grantedPermCount}/{totalPermCount} PERMS
-              </span>
+            <div
+              className="text-[11px] text-[var(--ink-muted)] truncate"
+              title={fmt(tr(lang).sidebarOfGranularPermissionsGranted, { grantedPermCount, totalPermCount })}
+            >
+              {user.role}
             </div>
           </div>
         )}

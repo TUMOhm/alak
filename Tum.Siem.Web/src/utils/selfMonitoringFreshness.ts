@@ -34,6 +34,28 @@ export function isSelfMonitoringStale(snapshot: SelfMonitoringFreshnessInput, no
   return nowMs - evaluatedMs > (2 * intervalSeconds + GRACE_SECONDS) * 1000;
 }
 
+export interface SelfMonitoringIssuesInput {
+  activeConditionCount: number;
+  silentAssets: readonly unknown[];
+  conditions: readonly { status: string }[];
+}
+
+export function hasSelfMonitoringIssues(snapshot: SelfMonitoringIssuesInput): boolean {
+  return (
+    snapshot.activeConditionCount > 0 ||
+    snapshot.silentAssets.length > 0 ||
+    snapshot.conditions.some((c) => c.status === 'error')
+  );
+}
+
+/** True when the console must warn about the system itself. A snapshot that is no longer refreshed is not "all clear". */
+export function hasSelfMonitoringWarning(
+  snapshot: (SelfMonitoringIssuesInput & SelfMonitoringFreshnessInput) | null,
+  nowMs: number
+): boolean {
+  return snapshot !== null && (hasSelfMonitoringIssues(snapshot) || isSelfMonitoringStale(snapshot, nowMs));
+}
+
 /**
  * True when a cross-tab `storage` event changed the shared session token (sign-in as someone else, refresh, sign-out,
  * or a cleared store). Anything this tab fetched under the old token must then be discarded.

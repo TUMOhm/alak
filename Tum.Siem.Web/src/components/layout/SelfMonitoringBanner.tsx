@@ -9,7 +9,7 @@ import type { UserProfile } from '../../types/auth';
 import { fmt, tr, type Language } from '../../i18n/translations';
 import { hasPermission, PERMISSIONS } from '../../utils/permissions';
 import type { ActiveTab } from './Sidebar';
-import { isSelfMonitoringStale } from '../../utils/selfMonitoringFreshness';
+import { hasSelfMonitoringIssues, hasSelfMonitoringWarning, isSelfMonitoringStale } from '../../utils/selfMonitoringFreshness';
 
 interface SelfMonitoringBannerProps {
   snapshot: SelfMonitoringSnapshot | null;
@@ -29,21 +29,12 @@ export const SelfMonitoringBanner: React.FC<SelfMonitoringBannerProps> = ({
 }) => {
   const [expanded, setExpanded] = useState(false);
 
-  if (!snapshot) {
+  if (!snapshot || !hasSelfMonitoringWarning(snapshot, checkedAtMs)) {
     return null;
   }
 
-  const errorConditions = snapshot.conditions.filter((c) => c.status === 'error');
-  const hasIssues =
-    snapshot.activeConditionCount > 0 ||
-    snapshot.silentAssets.length > 0 ||
-    errorConditions.length > 0;
-
-  // A snapshot the service stopped refreshing must not read as "all clear".
+  const hasIssues = hasSelfMonitoringIssues(snapshot);
   const isStale = isSelfMonitoringStale(snapshot, checkedAtMs);
-  if (!hasIssues && !isStale) {
-    return null;
-  }
 
   const t = tr(lang);
   const isCritical = snapshot.overallStatus === 'Critical';
