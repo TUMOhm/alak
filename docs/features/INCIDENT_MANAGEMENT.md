@@ -108,13 +108,13 @@ A run is decided automatically only if all of these hold. Otherwise it waits for
 - the trigger names rule ids, and the playbook has one `block-ip` step on `client-ip` and otherwise only `notify` steps;
 - the source was detected `minDetections` times within `windowMinutes` (repeats that deduplication folds count, suppressed alerts do not);
 - the address is public, not on `neverBlock`, not a protected OT asset, and written in a form that means one address only (`010.1.2.3` or IPv6 forms that carry an IPv4 address wait);
-- the playbook was not changed, disabled or deleted after the alert;
+- the playbook was not changed, disabled or deleted after the alert (checked again right before the block is sent);
 - the address is not blocked already, and the playbook made fewer than `maxPerHour` automatic blocks for this tenant in the last hour;
 - the decision was written to the ledger.
 
-Blocks are stored in `soar_blocks.json` before the webhook is sent, so one with an unknown outcome, or one from before a restart, still ends. A block that the automation refused or did not answer is marked `unconfirmed`. An unblock never overtakes its block. One that the automation does not accept is tried again every 30 s, after 10 failures every 5 min, and is reported as a Critical alert until one channel took it; retries use the playbook's current webhook. An approved block has no end and takes over a temporary one of the same address; one behind another webhook stays listed without an end, so cancel both.
+Blocks are stored in `soar_blocks.json` before the webhook is sent, so one with an unknown outcome, or one from before a restart, still ends. A block that the automation refused or did not answer is marked `unconfirmed`. Blocks and unblocks of one address are sent one after the other. An unblock that the automation does not accept, or reports as failed later, is tried again every 30 s, after 10 failures every 5 min, and is reported as a Critical alert to the block's tenant until one channel took it; retries use the playbook's current webhook. An approved block has no end and takes over a temporary one of the same address; one behind another webhook stays listed without an end, so cancel both. It is stored before it is sent too: if that fails, or 5,000 blocks without an end are in force for the tenant, it is not sent and the step says why.
 
-`GET /api/soar/blocks` (`alerts:read` or `incidents:write`) lists blocks. `POST /api/soar/blocks/{runId}/release` (`incidents:write`) cancels one at once: `200` when the automation accepted, `502` while it has not.
+`GET /api/soar/blocks` (`alerts:read` or `incidents:write`) lists blocks. `POST /api/soar/blocks/{runId}/release` (`incidents:write`) cancels one at once: `200` when the automation accepted, `502` while it has not. If the run blocked several addresses, it cancels all of them. When the address is also blocked for another tenant, only an operator of the platform tenant can cancel it (`409`), because a shared firewall has one rule per address.
 
 Limits to know:
 
@@ -137,7 +137,7 @@ Approval, the OT actuation lock and the WORM audit stay inside TUM-OpenSIEM; the
 
 The body adds `deliveryId` and `callbackPath` (`/api/soar/runs/{runId}/callback`). Without a key, webhooks are sent unsigned (still with the idempotency key) and callbacks are refused.
 
-`action` is `block-ip`, `revoke-sessions`, `isolate-host` or `unblock-ip` (delivery id `{runId}.release`). **Check it:** an automation that blocks whatever it receives would block again on `unblock-ip`. A temporary block also carries `expiresAtUtc`; set it as the lifetime of the firewall rule where you can, so the block ends even if TUM-OpenSIEM is down.
+`action` is `block-ip`, `revoke-sessions`, `isolate-host` or `unblock-ip` (delivery id `{runId}.release`, with a suffix for a further address of the run or a new try after a reported failure). **Check it:** an automation that blocks whatever it receives would block again on `unblock-ip`. A temporary block also carries `expiresAtUtc`; set it as the lifetime of the firewall rule where you can, so the block ends even if TUM-OpenSIEM is down.
 
 The automation reports the outcome with `POST {callbackPath}`, body `{"deliveryId":"…","status":"succeeded|failed","detail":"…"}`, signed the same way. No user token is needed: the server checks the signature (constant-time) and that the timestamp is within 300 s, writes a `SOAR.CALLBACK` WORM entry, then records it on the step; a reported failure turns a finished run to `failed`. A redelivered identical report changes nothing; a contradicting one is refused (409). Answers: 401 bad/missing signature or stale timestamp, 404 unknown run or delivery, 400 malformed body.
 
