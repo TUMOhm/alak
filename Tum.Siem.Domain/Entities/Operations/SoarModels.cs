@@ -180,6 +180,10 @@ public sealed record SoarStepResultDto
     public string? CallbackStatus { get; init; }
 
     public string? CallbackDetail { get; init; }
+
+    /// <summary>The automation certainly did not act: it answered 4xx or was never reached. Otherwise a failed step may still have worked.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool Refused { get; init; }
 }
 
 /// <summary>Headers of a signed SOAR webhook or callback.</summary>
