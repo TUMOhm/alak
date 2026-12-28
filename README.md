@@ -91,16 +91,16 @@ Run real-time rule matching across 38 built-in Sigma YAML signatures—including
 <tr>
 <td width="50%" valign="middle">
 
-### Zero-Trust Identity, 40-Permission RBAC & Sovereign AI
+### Zero-Trust Identity, 39-Permission RBAC & Sovereign AI
 
-Protect console and API boundaries with PBKDF2-SHA256 credentials, OAuth 2.0 PKCE (`S256`) + RS256 OIDC issuance, external SSO federation, 40 granular CRUD+Action permissions with permission groups, and an OWASP ASVS V7 web audit trail. Built-in BYOM threat analysis (`AiThreatAnalyzerService`) connects to an external or opt-in local air-gapped **Ollama** instance (available via `--profile local-ai` in the TLS sandbox) or external **OpenAI-compatible / Gemini / Anthropic** endpoints behind PII re-redaction, delimiter isolation, and SSRF metadata guards.
+Protect console and API boundaries with PBKDF2-SHA256 credentials, OAuth 2.0 PKCE (`S256`) + RS256 OIDC issuance, external SSO federation, 39 granular CRUD+Action permissions with permission groups, and an OWASP ASVS V7 web audit trail. Built-in BYOM threat analysis (`AiThreatAnalyzerService`) connects to an external or opt-in local air-gapped **Ollama** instance (available via `--profile local-ai` in the TLS sandbox) or external **OpenAI-compatible / Gemini / Anthropic** endpoints behind PII re-redaction, delimiter isolation, and SSRF metadata guards.
 
 [Auth & OIDC](docs/security/AUTHENTICATION_AUTHORIZATION.md) &middot; [RBAC Matrix](docs/security/RBAC.md) &middot; [AI Architecture](docs/ai/AI_ARCHITECTURE.md)
 
 </td>
 <td width="50%">
   <a href="docs/ai/AI_ARCHITECTURE.md">
-    <img src="docs/assets/screenshot-rbac-sso.jpg" alt="TUM-OpenSIEM Users, 40-permission RBAC directory, and OAuth 2.0 OIDC SSO administration view" width="100%" />
+    <img src="docs/assets/screenshot-rbac-sso.jpg" alt="TUM-OpenSIEM Users, 39-permission RBAC directory, and OAuth 2.0 OIDC SSO administration view" width="100%" />
   </a>
 </td>
 </tr>
@@ -120,7 +120,7 @@ TUM-OpenSIEM strictly distinguishes verified runtime behavior from opt-in or in-
 | :--- | :--- | :--- |
 | **4-Layer Clean Architecture & SDK** | `IMPLEMENTED` | Strict `Server -> Infrastructure -> Application -> Domain` layering verified by `CleanArchitectureTests`, standalone `Tum.Log` SDK, `Tum.Siem.Agent`, and `Tum.Siem.Web` (React 19, grouped 5-domain console, `Ctrl+K` palette, clustered feed, investigation drawer, and WCAG-checked custom accent/density themes). |
 | **WORM Ledger, Syslog & Decoders** | `IMPLEMENTED` | Append-only SHA-256 Merkle chain, PII boundary redaction, UDP/TCP/TLS Syslog listener, 14 structured log decoders (incl. CEF, LEEF, Generic JSON, Kubernetes Audit, Windows Event XML), 33 built-in declarative vendor decoder packs, native EventLog/journald agent readers, one-liner agent installer with signed manifest, and offline `ledger scrub-raw-pii` CLI. *(Note: built-in vendor decoder packs, Suricata EVE, Falco adapter, YARA FIM, and IOC feed matcher are verified on synthetic fixtures / test doubles unless live-validated in production environments; third-party legal certification not yet performed.)* |
-| **Sigma, Hunting, RBAC & OIDC** | `IMPLEMENTED` | 38 built-in Sigma rules (with correlation) + sandbox, Attack Graph + 15-tactic MITRE hunting, Global Threat Map + exportable Grafana Infinity dashboard preset (`docs/integrations/grafana/tum-opensiem-telemetry.json`), scoped read-only telemetry API & view presets, global warn-only WORM retention safeguards, OAuth 2.0 PKCE/RS256 OIDC + IdP SSO, and 40 granular RBAC permissions in single-instance scope. |
+| **Sigma, Hunting, RBAC & OIDC** | `IMPLEMENTED` | 38 built-in Sigma rules (with correlation) + sandbox, Attack Graph + 15-tactic MITRE hunting, Global Threat Map + exportable Grafana Infinity dashboard preset (`docs/integrations/grafana/tum-opensiem-telemetry.json`), scoped read-only telemetry API & view presets, global warn-only WORM retention safeguards, OAuth 2.0 PKCE/RS256 OIDC + IdP SSO, and 39 granular RBAC permissions in single-instance scope. |
 | **ClickHouse Storage & Pushdown** | `PARTIAL` | Parameterized `ReplacingMergeTree FINAL` query pushdown & background replicator; `v2.0.1` completed a 24 h `300 EPS` `udp-syslog` soak (`docs/audits/2026-12-08-v201-24h-soak.md`), while peak multi-format saturation (>300 EPS) and a fresh `develop` 24 h soak remain uncertified. |
 | **DuckDB, Native AOT & BYOM AI** | `PARTIAL` | the DuckDB analytical projection is opt-in (`Siem:Storage:DuckDb:DatabasePath`, replicated from the WORM ledger like ClickHouse; not yet a query store); `PublishAot` is not enabled on `Tum.Siem.Server`; BYOM AI triage works locally or via cloud APIs without automated fine-tuning loops. |
 | **Kernel eBPF Monitors** | `IN_PROGRESS` | `EbpfPacketSniffer` and `EbpfFileHookMonitor` operate as user-space prototype monitors rather than attached OS kernel probes. |
@@ -176,7 +176,7 @@ For full Windows/Linux/macOS build options, frontend dev server setup (`Tum.Siem
 
 | Domain | Key Documents |
 | :--- | :--- |
-| **Overview** | [`PROJECT_VISION.md`](docs/PROJECT_VISION.md) &middot; [`FEATURES.md`](docs/FEATURES.md) &middot; [`README-PLATFORMS.md`](README-PLATFORMS.md) &middot; [`RFC-DOCS-001.md`](docs/RFC-DOCS-001.md) &middot; [Technical Guide PDF, EN and TH (build it)](docs/technical-guide/README.md) |
+| **Overview** | [`PROJECT_VISION.md`](docs/PROJECT_VISION.md) &middot; [`FEATURES.md`](docs/FEATURES.md) &middot; [`README-PLATFORMS.md`](README-PLATFORMS.md) &middot; [`RFC-DOCS-001.md`](docs/RFC-DOCS-001.md) &middot; Technical Guide 2.1.1 PDF: [English](https://github.com/TUMOhm/tum-socs/releases/download/v2.1.1/TUM-OpenSIEM-2.1.1-Technical-Guide-EN.pdf), [Thai](https://github.com/TUMOhm/tum-socs/releases/download/v2.1.1/TUM-OpenSIEM-2.1.1-Technical-Guide-TH.pdf) ([build it](docs/technical-guide/README.md)) |
 | **Architecture** | [`docs/architecture/`](docs/architecture/README.md) &middot; [`SYSTEM_ARCHITECTURE.md`](docs/architecture/SYSTEM_ARCHITECTURE.md) &middot; [`DATA_FLOW.md`](docs/architecture/DATA_FLOW.md) &middot; [`TECH_STACK.md`](docs/architecture/TECH_STACK.md) |
 | **Engineering** | [`CONTRIBUTING.md`](CONTRIBUTING.md) &middot; [`GIT_FLOW.md`](GIT_FLOW.md) &middot; [`DEVELOPMENT_SETUP.md`](docs/development/DEVELOPMENT_SETUP.md) &middot; [`CODING_STANDARDS.md`](docs/development/CODING_STANDARDS.md) &middot; [`TESTING.md`](docs/development/TESTING.md) |
 | **Security** | [`SECURITY.md`](SECURITY.md) &middot; [`SECURITY_ARCHITECTURE.md`](docs/security/SECURITY_ARCHITECTURE.md) &middot; [`AUTHENTICATION_AUTHORIZATION.md`](docs/security/AUTHENTICATION_AUTHORIZATION.md) &middot; [`RBAC.md`](docs/security/RBAC.md) &middot; [`THREAT_MODEL.md`](docs/security/THREAT_MODEL.md) &middot; [`AUDIT_LOGGING.md`](docs/security/AUDIT_LOGGING.md) |

@@ -11,7 +11,7 @@ npm run docs:guide
 
 To use an installed Edge or Chrome instead of downloading Chromium, skip the `playwright install` line and run `npm run docs:guide -- --channel msedge` (or `chrome`).
 
-The files are written to `artifacts/technical-guide/`, which Git ignores. Build them again for each release.
+The files are written to `artifacts/technical-guide/`, which Git ignores. Build them again for each release, from the release tag, attach them to the GitHub release and update the links in the root `README.md`.
 
 ## What to edit
 
