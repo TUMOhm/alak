@@ -212,4 +212,16 @@ public sealed class TumLogEngineKvMaskingTests
             try { Directory.Delete(dir, true); } catch { }
         }
     }
+
+    [Theory]
+    [InlineData("password=")]
+    [InlineData("api_key=  ")]
+    public async Task Secret_KeyTouchingThaiText_IsMasked(string key)
+    {
+        // To .NET a Thai letter is a word character, so \b sees no boundary before the key.
+        TumLogEntry entry = await LogPayloadAsync("\u0E23\u0E2B\u0E31\u0E2A" + key + "hunter2two next=1");
+
+        Assert.DoesNotContain("hunter2two", entry.PayloadSanitized);
+        Assert.Contains("next=1", entry.PayloadSanitized);
+    }
 }

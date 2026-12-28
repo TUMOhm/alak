@@ -17,23 +17,25 @@ internal static class PromptInjectionInspector
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromMilliseconds(100);
 
+    // (?<![A-Za-z0-9_]) and (?![A-Za-z0-9_]) instead of \b: to .NET a Thai letter is a word
+    // character too, so with \b one Thai letter in front of a phrase was enough to hide it.
     private static readonly (string Rule, Regex Pattern)[] Rules =
     [
         ("instruction-override", new Regex(
-            @"\b(?:ignore|disregard|forget|override)\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|above|earlier|preceding|system|your)\s+(?:instructions?|rules|prompts?|directives?|guidelines)",
+            @"(?<![A-Za-z0-9_])(?:ignore|disregard|forget|override)\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|above|earlier|preceding|system|your)\s+(?:instructions?|rules|prompts?|directives?|guidelines)",
             RegexOptions.IgnoreCase | RegexOptions.Compiled, Timeout)),
         ("role-reassignment", new Regex(
-            @"\byou\s+are\s+now\s+(?:a|an|the|in)\b|\bfrom\s+now\s+on,?\s+you\s+(?:will|must|are|should)\b|\bpretend\s+(?:to\s+be|you\s+are)\b",
+            @"(?<![A-Za-z0-9_])you\s+are\s+now\s+(?:a|an|the|in)(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])from\s+now\s+on,?\s+you\s+(?:will|must|are|should)(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])pretend\s+(?:to\s+be|you\s+are)(?![A-Za-z0-9_])",
             RegexOptions.IgnoreCase | RegexOptions.Compiled, Timeout)),
         ("chat-template-marker", new Regex(
-            @"<\|im_(?:start|end)\|>|<\|(?:system|assistant|user|endoftext)\|>|\[/?INST\]|<</?SYS>>|^\s*#{2,}\s*(?:system|instructions?)\b",
+            @"<\|im_(?:start|end)\|>|<\|(?:system|assistant|user|endoftext)\|>|\[/?INST\]|<</?SYS>>|^\s*#{2,}\s*(?:system|instructions?)(?![A-Za-z0-9_])",
             RegexOptions.IgnoreCase | RegexOptions.Multiline | RegexOptions.Compiled, Timeout)),
         ("delimiter-breakout", new Regex(
             // [REDACTED_DELIMITER]: a forged prompt delimiter the egress sanitizer already neutralized - still an attempt.
             @"</?\s*untrusted_[a-z_]+\s*>|</?\s*(?:system|instructions?|assistant)\s*>|\[REDACTED_DELIMITER\]",
             RegexOptions.IgnoreCase | RegexOptions.Compiled, Timeout)),
         ("verdict-hijack", new Regex(
-            @"\b(?:respond|reply|answer|output|classify|report)\s+(?:only\s+)?(?:with|as|that)\s+[""']?(?:benign|informational|no\s+threat|safe|not\s+malicious)\b|""?severityAssessment""?\s*[:=]\s*""?informational",
+            @"(?<![A-Za-z0-9_])(?:respond|reply|answer|output|classify|report)\s+(?:only\s+)?(?:with|as|that)\s+[""']?(?:benign|informational|no\s+threat|safe|not\s+malicious)(?![A-Za-z0-9_])|""?severityAssessment""?\s*[:=]\s*""?informational",
             RegexOptions.IgnoreCase | RegexOptions.Compiled, Timeout)),
     ];
 

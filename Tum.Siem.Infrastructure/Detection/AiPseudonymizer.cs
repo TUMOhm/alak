@@ -37,10 +37,12 @@ internal sealed partial class AiPseudonymizer
     /// <summary>Token to original value, for this analysis only.</summary>
     public IReadOnlyDictionary<string, string> Map => _originals;
 
+    // (?<![A-Za-z0-9_]) and (?![A-Za-z0-9_]) instead of \b below: to .NET a Thai letter is a
+    // word character too, so \b finds no boundary between it and an account name or a token.
     [GeneratedRegex(@"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63})+", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 200)]
     private static partial Regex UpnRegex();
 
-    [GeneratedRegex(@"\b[A-Za-z][A-Za-z0-9-]{0,14}\\[A-Za-z0-9._$-]{1,64}", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 200)]
+    [GeneratedRegex(@"(?<![A-Za-z0-9_])[A-Za-z][A-Za-z0-9-]{0,14}\\[A-Za-z0-9._$-]{1,64}", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 200)]
     private static partial Regex DomainAccountRegex();
 
     [GeneratedRegex(@"(?<![0-9.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![0-9.])", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 200)]
@@ -49,7 +51,7 @@ internal sealed partial class AiPseudonymizer
     [GeneratedRegex(@"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?![0-9A-Fa-f:])", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 200)]
     private static partial Regex Ipv6Regex();
 
-    [GeneratedRegex(@"\b(?:ip|user|host)_[0-9a-f]{12}\b", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 200)]
+    [GeneratedRegex(@"(?<![A-Za-z0-9_])(?:ip|user|host)_[0-9a-f]{12}(?![A-Za-z0-9_])", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 200)]
     private static partial Regex TokenRegex();
 
     /// <summary>The token for <paramref name="value"/>; empty input stays empty.</summary>
