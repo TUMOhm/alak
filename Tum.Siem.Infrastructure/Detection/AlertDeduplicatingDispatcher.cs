@@ -23,20 +23,23 @@ public sealed class AlertDeduplicatingDispatcher : IAlertDispatcher
     private readonly IAlertDispatcher _inner;
     private readonly IAlertDeduplicationService _dedupService;
     private readonly ITenantContext? _tenants;
+    private readonly Func<AlertNotification, CancellationToken, Task>? _onDuplicate;
 
     public AlertDeduplicatingDispatcher(
         IAlertDispatcher inner,
         IAlertDeduplicationService dedupService,
-        ITenantContext? tenants = null)
+        ITenantContext? tenants = null,
+        Func<AlertNotification, CancellationToken, Task>? onDuplicate = null)
     {
         _inner = inner ?? throw new ArgumentNullException(nameof(inner));
         _dedupService = dedupService ?? throw new ArgumentNullException(nameof(dedupService));
         _tenants = tenants;
+        _onDuplicate = onDuplicate;
     }
 
     public void RegisterChannel(AlertChannelConfig channel) => _inner.RegisterChannel(channel);
 
-    public Task<int> DispatchAlertAsync(AlertNotification alert, CancellationToken cancellationToken = default)
+    public async Task<int> DispatchAlertAsync(AlertNotification alert, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(alert);
 
@@ -44,10 +47,16 @@ public sealed class AlertDeduplicatingDispatcher : IAlertDispatcher
         var evaluation = _dedupService.Evaluate(tenantId, alert);
         if (!evaluation.ShouldDispatch)
         {
-            return Task.FromResult(0);
+            // Folded for people, but still a detection for whoever counts them. Suppressed alerts count nowhere.
+            if (evaluation.IsDuplicate && _onDuplicate != null)
+            {
+                await _onDuplicate(alert, cancellationToken).ConfigureAwait(false);
+            }
+
+            return 0;
         }
 
-        return _inner.DispatchAlertAsync(alert, cancellationToken);
+        return await _inner.DispatchAlertAsync(alert, cancellationToken).ConfigureAwait(false);
     }
 
     public void Dispose() => _inner.Dispose();

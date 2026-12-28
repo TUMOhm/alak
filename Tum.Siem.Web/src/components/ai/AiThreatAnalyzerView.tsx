@@ -103,7 +103,7 @@ const PROVIDER_PRESETS: ProviderPreset[] = [
     locality: 'cloud',
     provider: 'anthropic',
     baseUrl: 'https://api.anthropic.com',
-    model: 'claude-sonnet-4-20250514',
+    model: 'claude-sonnet-5-6',
   },
   {
     id: 'custom-oai',

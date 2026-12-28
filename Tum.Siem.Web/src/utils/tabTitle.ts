@@ -15,6 +15,7 @@ export function tabTitle(tab: ActiveTab, lang: Language): string {
     graph: t.navGraph,
     mitre: t.navMitre,
     incidents: t.navIncidents,
+    response: t.navResponse,
     rules: t.navRules,
     decoders: t.navDecoders,
     decoderStudio: t.navDecoderStudio,

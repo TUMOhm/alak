@@ -59,6 +59,8 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
     private const int DefaultTimeoutSeconds = 60;
     private const double DefaultTemperature = 0.2;
     private const int DefaultMaxTokens = 1500;
+    // Current Claude models always think first, and that counts against max_tokens.
+    private const int AnthropicThinkingAllowance = 4096;
     private const int MinTimeoutSeconds = 5;
     private const int MaxTimeoutSeconds = 180;
     private const double MinTemperature = 0.0;
@@ -1310,8 +1312,8 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
                 jsonBody = new JsonObject
                 {
                     ["model"] = config.Model,
-                    ["max_tokens"] = maxTokens,
-                    ["temperature"] = config.Temperature,
+                    // No temperature: Claude models from 4.7 on refuse a request that sets it.
+                    ["max_tokens"] = maxTokens + AnthropicThinkingAllowance,
                     ["system"] = systemPrompt,
                     ["messages"] = new JsonArray(new JsonObject { ["role"] = "user", ["content"] = userPrompt })
                 }.ToJsonString(ProviderRequestJsonOptions);

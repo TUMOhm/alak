@@ -59,6 +59,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       { id: 'graph', label: t.navGraph, keywords: 'attack graph correlation nodes' },
       { id: 'mitre', label: t.navMitre, keywords: 'mitre att&ck matrix tactics' },
       { id: 'incidents', label: t.navIncidents, keywords: 'incidents cases triage' },
+      { id: 'response', label: t.navResponse, keywords: 'soar playbook approve approval block unblock ip containment' },
       { id: 'rules', label: t.navRules, keywords: 'sigma rules backtest detection' },
       { id: 'decoders', label: t.navDecoders, keywords: 'decoders parser log' },
       { id: 'decoderStudio', label: t.navDecoderStudio, keywords: 'decoder studio pack author map sample yaml' },

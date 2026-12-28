@@ -71,7 +71,7 @@ A breached SLA target is recorded once in the WORM ledger and then sent through 
 - *Reading the SLA policy.* `GET /api/incidents/sla-config` requires `settings:read`, the update requires `settings:manage`. A custom user with `settings:manage` but without `settings:read` can save the policy but cannot open the editor. An either-permission policy plus the console visibility checks is an RBAC change that is deferred; built-in administrators hold both permissions.
 - *Unreadable incident store in self-monitoring.* While the incident list cannot be read at start-up, a silence condition that has an open case from before the restart is treated as having none until the next successful read, and a new-episode alert may be dispatched again. A distinct "unknown" condition status (and deduplication across restarts) changes the snapshot contract and is deferred.
 
-## 3. SOAR Containment Playbooks (`IMPLEMENTED`; multi-tenant case isolation and a playbook editor UI `PLANNED`)
+## 3. SOAR Containment Playbooks (`IMPLEMENTED`; multi-tenant case isolation `PLANNED`)
 
 `SoarPlaybookService` runs containment playbooks against live alerts (every alert passes through `SoarTriggerDispatcher` after the alert-storm shield):
 
@@ -80,11 +80,65 @@ A breached SLA target is recorded once in the WORM ledger and then sent through 
 | Trigger | Sigma rule ids (correlation rules included), alert standard actions (e.g. `IDENTITY_RBA`, `BEHAVIORAL_LOTL_INTENT_CHAIN`) and/or a minimum severity; all set criteria must match. SOAR's own notifications never trigger. |
 | Steps | ordered `block-ip`, `revoke-sessions`, `isolate-host` (performed by the automation behind the playbook's https webhook: firewall, IdP, EDR) and `notify` (alert channels); targets are the alert's client IP, user, or host (the host only from an agent-sourced alert, `agent:{hostname}`; otherwise the step fails rather than acting on a process name); a failed step stops the rest |
 | Definition | a run snapshots the playbook definition (with its SHA-256) when the alert triggers it; approval executes that snapshot, never a later edit, and the digest is in the run, decision and step audit entries |
-| Approval | containment steps always wait for an `incidents:write` operator with a justification (a playbook with isolate/revoke/block steps cannot opt out); notify-only playbooks may run immediately |
+| Approval | containment steps always wait for an `incidents:write` operator with a justification (a playbook with isolate/revoke/block steps cannot opt out, except for the [temporary automatic IP block](#temporary-automatic-ip-block-implemented-off-by-default)); notify-only playbooks may run immediately |
 | SLA | a run still awaiting approval past `SlaMinutes` is escalated once as a Critical `SOAR_SLA_ESCALATION` alert (checked every 30 s) and stays approvable |
 | Audit | playbook changes, runs, decisions (written before any step runs), steps and escalations are WORM entries (`SOAR.*`) |
 
-API: `GET /api/soar/playbooks` (`alerts:read`), `PUT|DELETE /api/soar/playbooks/{id}` (`alerts:manage`), `GET /api/soar/runs`, `POST /api/soar/runs/{id}/approve|reject` (`incidents:write`, `{ "justification": "..." }`). Playbooks persist to `soar_playbooks.json` (a change goes live only after the file is written); runs are kept in memory, at most 2,000 live runs (only finished runs are evicted; when the backlog is full new runs are dropped and audited as `SOAR.RUN_DROPPED`), with the ledger as the durable record. A refused decision record puts the run back to awaiting approval; an escalation counts only once a channel accepted it. Webhooks go through the SSRF-hardened client (https only, http on loopback).
+**Console:** the **Response & Blocking** page (`/response`) lists runs waiting for approval, IP blocks with an **Unblock now** button, the playbooks with an editor, and what a trial would have blocked. It opens with `alerts:read` or `incidents:write`; approving and unblocking need `incidents:write`, and changing playbooks needs `alerts:manage` on the platform tenant. It refreshes every 30 s.
+
+API: `GET /api/soar/playbooks` (`alerts:read`), `PUT|DELETE /api/soar/playbooks/{id}` (`alerts:manage`), `GET /api/soar/runs` (`alerts:read`, or `incidents:write` without the webhook address), `POST /api/soar/runs/{id}/approve|reject` (`incidents:write`, `{ "justification": "..." }`). Playbooks act on the alerts of every tenant, so only the platform tenant may change them or see their webhook address. They persist to `soar_playbooks.json` (a change goes live only after the file is written); runs are kept in memory, at most 2,000 live runs (only finished runs are evicted; when the backlog is full new runs are dropped and audited as `SOAR.RUN_DROPPED`), with the ledger as the durable record. A refused decision record puts the run back to awaiting approval; an escalation counts only once a channel accepted it. Webhooks go through the SSRF-hardened client (https only, http on loopback).
+
+### Temporary automatic IP block (`IMPLEMENTED`, off by default)
+
+Waiting for a person is too slow against an automated attack. A playbook can opt in with `autoBlock`; without it nothing changes. Revoking sessions and isolating hosts always need an analyst.
+
+```json
+"autoBlock": { "mode": "trial", "minutes": 15, "minDetections": 3, "windowMinutes": 10, "maxPerHour": 10, "neverBlock": ["198.51.100.0/24"] }
+```
+
+| Mode | Behavior |
+| :--- | :--- |
+| `trial` | Blocks nothing. The run records `autoDecision: would-block` and still waits for an analyst. Rejected `would-block` runs are the wrong blocks you would have had: `SOAR.REJECTED` entries with `auto=would-block`. The console counts them since the server started; the ledger has all of them. |
+| `on` | Blocks at once, notifies the alert channels, and sends `unblock-ip` after `minutes` (up to 30 s later). Needs `Siem:SoarWebhookSigningKey`, a non-empty `neverBlock` list, and `incidents:write` as well as `alerts:manage` to save. |
+
+Start with `trial`, look at the result for a few weeks, then switch on one rule at a time.
+
+A run is decided automatically only if all of these hold. Otherwise it waits for an analyst, with the reason in `autoReason`:
+
+- the trigger names rule ids, and the playbook has one `block-ip` step on `client-ip` and otherwise only `notify` steps;
+- the source was detected `minDetections` times within `windowMinutes` (repeats that deduplication folds count, suppressed alerts do not);
+- the address is public, not on `neverBlock`, not a protected OT asset, and written in a form that means one address only (`010.1.2.3` or IPv6 forms that carry an IPv4 address wait);
+- the playbook was not changed, disabled or deleted after the alert (checked again right before the block is sent);
+- the address is not blocked already, and the playbook made fewer than `maxPerHour` automatic blocks for this tenant in the last hour;
+- the decision was written to the ledger.
+
+Blocks are stored in `soar_blocks.json` before the webhook is sent, so one with an unknown outcome, or one from before a restart, still ends. A block that the automation refused or did not answer is marked `unconfirmed`. Blocks and unblocks of one address are sent one after the other. An unblock that the automation does not accept, or reports as failed later, is tried again every 30 s, after 10 failures every 5 min, and is reported as a Critical alert to the block's tenant until one channel took it; retries use the playbook's current webhook.
+
+An approved block has no end. It replaces a temporary one of the same address that the tenant made behind the same webhook; any other temporary one, also of another tenant, does not end while the approved one is in force, because one firewall may serve them all. It ends once the approved one is cancelled. An approved block is stored before it is sent. It is not sent, and the step says why, if it cannot be stored (after a restart nothing would protect it from the end of a temporary block), or if the tenant already has 5,000 blocks without an end. When the answer is lost, or the server stops in between, it stays listed as `unconfirmed`: cancel it if it is not in force. An answer of 4xx, except 408, is treated as a refusal: nothing was blocked. If an earlier block of the address was cancelled but its unblock has not worked yet, approving a new one takes that cancellation back; cancel it again if you still want it.
+
+**Answer only when the firewall is done, or send the callback.** An automation that answers on receipt can finish an unblock after a later block of the same address. An approved block therefore waits up to 10 s for the callback of an unblock that was just accepted; after that it relies on the order in which the automation works.
+
+`GET /api/soar/blocks` (`alerts:read` or `incidents:write`) lists blocks. `POST /api/soar/blocks/{runId}/release` (`incidents:write`) cancels one at once: `200` when the automation accepted, `502` while it has not. If the run blocked several addresses, it cancels all of them. When the address is also blocked for another tenant, only an operator of the platform tenant can cancel it (`409`), because a shared firewall has one rule per address.
+
+When the console cannot be used, the server binary does the same on the command line, through the same API, permissions and tenant rules:
+
+```bash
+export TUM_SIEM_URL="https://<siem-host>:5200"
+export TUM_SIEM_TOKEN="<bearer-token>"
+dotnet Tum.Siem.Server.dll blocks list
+dotnet Tum.Siem.Server.dll blocks release 203.0.113.9
+```
+
+`release` takes an address (every block of it that you may see, with any other address that the same run blocked) or a run id. `list --json` is for scripts, and `--ca-cert` and `--cert-sha256` work as in `--diagnose`. Exit codes: `0` done, `1` refused, still blocked or nothing to release, `2` wrong arguments. The server must be running. If it is not, unblock at the firewall: nothing sends the unblock until it is back.
+
+Limits to know:
+
+- The first requests of an attack still get through; this stops the ones that follow.
+- The source address comes from the log. If an application logs a client-supplied header such as `X-Forwarded-For`, an attacker can choose who gets blocked. Fix that before using `on`.
+- An attack from more than 2,000 different addresses fills the list of waiting runs. New ones are then dropped (`SOAR.RUN_DROPPED`) and not blocked automatically until analysts clear the list. Use a rate limit or a DDoS service against such an attack.
+- After a restart, a callback about an unblock sent before it gets 404, so check a failed one in your automation too.
+- Many people can share one address (mobile networks, offices). Keep `minutes` short.
+- Blocks that an analyst approved before this version are not in the list, so an automatic block of the same address would end them.
 
 ### Signed webhooks, idempotency and callbacks (`IMPLEMENTED`; n8n community node `IMPLEMENTED`)
 
@@ -97,6 +151,8 @@ Approval, the OT actuation lock and the WORM audit stay inside TUM-OpenSIEM; the
 | `Idempotency-Key`, `X-Tum-Delivery` | `{runId}.{stepIndex}`, the same on every attempt of that step: drop a repeat |
 
 The body adds `deliveryId` and `callbackPath` (`/api/soar/runs/{runId}/callback`). Without a key, webhooks are sent unsigned (still with the idempotency key) and callbacks are refused.
+
+`action` is `block-ip`, `revoke-sessions`, `isolate-host` or `unblock-ip` (delivery id `{runId}.release`, with a suffix for a further address of the run or a new try after a reported failure). **Check it:** an automation that blocks whatever it receives would block again on `unblock-ip`. A temporary block also carries `expiresAtUtc`; set it as the lifetime of the firewall rule where you can, so the block ends even if TUM-OpenSIEM is down.
 
 The automation reports the outcome with `POST {callbackPath}`, body `{"deliveryId":"…","status":"succeeded|failed","detail":"…"}`, signed the same way. No user token is needed: the server checks the signature (constant-time) and that the timestamp is within 300 s, writes a `SOAR.CALLBACK` WORM entry, then records it on the step; a reported failure turns a finished run to `failed`. A redelivered identical report changes nothing; a contradicting one is refused (409). Answers: 401 bad/missing signature or stale timestamp, 404 unknown run or delivery, 400 malformed body.
 

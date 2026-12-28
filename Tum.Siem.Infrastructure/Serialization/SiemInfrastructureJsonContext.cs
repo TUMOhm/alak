@@ -79,6 +79,7 @@ namespace Tum.Siem.Infrastructure.Serialization;
 [JsonSerializable(typeof(SoarPlaybookDto))]
 [JsonSerializable(typeof(List<SoarPlaybookDto>))]
 [JsonSerializable(typeof(SoarPlaybookService.WebhookPayload))]
+[JsonSerializable(typeof(List<SoarPlaybookService.StoredBlock>))]
 [JsonSerializable(typeof(SoarCallbackRequest))]
 [JsonSerializable(typeof(TiptapDocumentAst))]
 [JsonSerializable(typeof(ReportTemplateDto))]

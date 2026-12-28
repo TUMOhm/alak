@@ -696,14 +696,17 @@ public sealed partial class AiThreatAnalyzerTests
                 Provider = "anthropic",
                 BaseUrl = "https://api.anthropic.com",
                 CrossBorderBasis = "PDPA s.29 contract clauses (test)",
-                Model = "claude-3-5-sonnet-20241022",
-                ApiKey = "sk-ant-testkey123456"
+                Model = "claude-sonnet-5-6",
+                ApiKey = "sk-ant-testkey123456",
+                MaxTokens = 1500
             });
 
             var anthropicRes = await anthropicService.AnalyzeAsync(new AnalyzeAttackRequest { Mode = "batch", Language = "en" });
             Assert.Equal("https://api.anthropic.com/v1/messages", anthropicHandler.Requests[0].Uri.ToString());
             Assert.Equal("sk-ant-testkey123456", anthropicHandler.Requests[0].Headers["x-api-key"]);
             Assert.Equal("2023-06-01", anthropicHandler.Requests[0].Headers["anthropic-version"]);
+            Assert.DoesNotContain("temperature", anthropicHandler.Requests[0].Body);
+            Assert.Contains("\"max_tokens\":5596", anthropicHandler.Requests[0].Body);
             Assert.Equal("anthropic", anthropicRes.Provider);
             Assert.Contains("T1110", anthropicRes.MitreTechniques);
         }

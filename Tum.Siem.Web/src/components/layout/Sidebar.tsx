@@ -12,6 +12,7 @@ import {
   Briefcase,
   FileCode,
   Workflow,
+  ShieldAlert,
   ShieldCheck,
   Server,
   FileCheck2,
@@ -43,6 +44,7 @@ export type ActiveTab =
   | 'graph'
   | 'mitre'
   | 'incidents'
+  | 'response'
   | 'rules'
   | 'decoders'
   | 'decoderStudio'
@@ -122,6 +124,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       items: [
         { id: 'radar', label: t.navRadar, icon: Shield },
         { id: 'incidents', label: t.navIncidents, icon: Briefcase },
+        { id: 'response', label: t.navResponse, icon: ShieldAlert },
         { id: 'ai', label: t.navAi, icon: Cpu },
       ],
     },

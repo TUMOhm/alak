@@ -1028,7 +1028,7 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
                         <span className={`stamp ${badge.cls}`}>{badge.label}</span>
                       </td>
                       <td className="py-2.5 px-3.5">
-                        <div className="grid grid-cols-3 gap-2.5 max-w-[260px]">
+                        <div className="grid grid-cols-3 gap-2.5 min-w-[220px] max-w-[260px]">
                           <ResourceGauge label="CPU" value={agent.cpuUsagePercent} />
                           <ResourceGauge label="RAM" value={agent.memoryUsagePercent} />
                           <ResourceGauge label="DISK" value={agent.diskUsagePercent} />

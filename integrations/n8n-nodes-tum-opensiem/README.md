@@ -26,7 +26,8 @@ In Docker, mount the folder and set `N8N_CUSTOM_EXTENSIONS` to it.
 2. Create the **TUM-OpenSIEM SOAR** credential.
 3. Put the trigger's production URL in the playbook's webhook step.
 4. `deliveryId` (`{runId}.{stepIndex}`) is the same on every retry of a step. Drop a repeat before acting twice.
-5. Report `failed` when the action fails: the run then turns `failed` in the console.
+5. Branch on `action`. With a temporary automatic block the same webhook later receives `unblock-ip`; a workflow that ignores `action` would block the address again.
+6. Report `failed` when the action fails: the run then turns `failed` in the console.
 
 ## Test
 

@@ -53,6 +53,16 @@ Measured 2026-12-02 on the isolated bench stack (`tests/benchmarks/docker-compos
 
 Latencies are per request (a batch request carries 50 events). These are workstation figures; the Tier 1 certification run belongs on the dedicated Linux NVMe host.
 
+## HTTP ingest and a slow disk
+
+`tests/benchmarks/ingest-disk-stall-bench.mjs` (Node, no packages) shows how request latency follows `fsync` latency. It needs a throwaway server on the same machine, because it adds events and loads the disk under its storage directory:
+
+```text
+SIEM_TOKEN=... node tests/benchmarks/ingest-disk-stall-bench.mjs http://localhost:5200 /path/to/storage report.json
+```
+
+Results: [`2026-12-28-http-ingest-timeouts.md`](../audits/2026-12-28-http-ingest-timeouts.md).
+
 ## Not covered by the script
 
 - OT telemetry: `ingest` posts one structured event to `/api/logs/ingest`. It does not send collector records through a decoder or syslog, so it measures nothing about `ot_telemetry_metrics`. Do not publish OT numbers from it.
