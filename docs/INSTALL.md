@@ -11,10 +11,10 @@
 | :--- | :--- | :--- |
 | **Server (Recommended)** | `docker compose up -d` | No manual file download needed |
 | **Kubernetes** | `tum-opensiem-<ver>.tgz` | Helm chart package |
-| **Standalone Linux Server** | `tum-opensiem-server-<ver>-linux-x64.tar.gz` | Self-contained server archive |
+| **Standalone Linux Server** | `tum-opensiem-server-<ver>-linux-x64.tar.gz` | Linux x64 server archive (requires .NET 8 ASP.NET Runtime + `libicu` on bare metal) |
 | **Windows Agent (Recommended)** | `tum-siem-agent-<ver>-win-x64.msi` | Installs to Program Files, adds Windows Installed Apps entry + 1-click Uninstall |
 | **Windows Agent (CLI Portable)** | `tum-siem-agent-<ver>-win-x64.exe` | Single-file CLI executable (supports `--status`, `--uninstall`, `--help`) |
-| **Linux Agent** | `tum-siem-agent-<ver>-linux-x64.tar.gz` | Self-contained Linux x64 agent |
+| **Linux Agent** | `tum-siem-agent-<ver>-linux-x64.tar.gz` | Self-contained Linux x64 agent (`InvariantGlobalization=true`, no `libicu` required; includes quickstart `README.txt`) |
 | **Verification / SBOM only (do not install)** | `SHA256SUMS.txt`, `IMAGE_DIGEST.txt`, `agent-manifest.json`, `*.cdx.json` | Checksums, image digest, manifest, CycloneDX SBOMs |
 
 ---

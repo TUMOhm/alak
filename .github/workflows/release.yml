@@ -105,6 +105,10 @@ jobs:
           dotnet publish Tum.Siem.Agent/Tum.Siem.Agent.csproj -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true "/p:SiemReleaseVersion=${SEMVER}" -o release-dist/agent-linux-x64
           dotnet publish Tum.Siem.Agent/Tum.Siem.Agent.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true "/p:SiemReleaseVersion=${SEMVER}" -o release-dist/agent-win-x64
 
+          cp packaging/linux/SERVER_README.txt release-dist/server-linux-x64/README.txt
+          cp packaging/linux/README.txt release-dist/agent-linux-x64/README.txt
+          cp packaging/windows/README.txt release-dist/agent-win-x64/README.txt
+
           tar -czf "release-dist/assets/tum-opensiem-server-${SEMVER}-linux-x64.tar.gz" -C release-dist/server-linux-x64 .
           tar -czf "release-dist/assets/tum-siem-agent-${SEMVER}-linux-x64.tar.gz" -C release-dist/agent-linux-x64 .
           (cd release-dist/agent-win-x64 && zip -rq "../assets/tum-siem-agent-${SEMVER}-win-x64.zip" .)
@@ -320,10 +324,10 @@ jobs:
           | :--- | :--- | :--- |
           | **Server (Recommended)** | \`docker compose up -d\` | No manual file download needed |
           | **Kubernetes** | \`tum-opensiem-${SEMVER}.tgz\` | Helm chart package |
-          | **Standalone Linux Server** | \`tum-opensiem-server-${SEMVER}-linux-x64.tar.gz\` | Self-contained server archive |
+          | **Standalone Linux Server** | \`tum-opensiem-server-${SEMVER}-linux-x64.tar.gz\` | Linux x64 server archive (requires .NET 8 ASP.NET Runtime + \`libicu\` on bare metal) |
           | **Windows Agent (Recommended)** | \`tum-siem-agent-${SEMVER}-win-x64.msi\` | Registers in Windows Installed Apps + 1-click Uninstall |
           | **Windows Agent (CLI Portable)** | \`tum-siem-agent-${SEMVER}-win-x64.exe\` | Single-file CLI executable (run \`--help\` or \`--status\`) |
-          | **Linux Agent** | \`tum-siem-agent-${SEMVER}-linux-x64.tar.gz\` | Self-contained Linux x64 agent |
+          | **Linux Agent** | \`tum-siem-agent-${SEMVER}-linux-x64.tar.gz\` | Self-contained Linux x64 agent (\`InvariantGlobalization=true\`, no \`libicu\` required; includes quickstart \`README.txt\`) |
           | **Verification / SBOM only (do not install)** | \`SHA256SUMS.txt\`, \`IMAGE_DIGEST.txt\`, \`agent-manifest.json\`, \`*.cdx.json\` | Checksums, image digest, manifest, CycloneDX SBOMs |
           EOF
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
