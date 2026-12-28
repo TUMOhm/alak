@@ -64,6 +64,7 @@ flowchart TD
 - **UFR-03.1:** ระบบต้องสแกน Request ขาเข้าเพื่อตรวจจับ SQL Injection, XSS, Path Traversal, และ Command Injection
 - **UFR-03.2:** ระบบต้องสแกน Response ขาออกเพื่อดักจับการเผลอส่งข้อมูล PII, การพ่น Database Syntax Error, และ Stack Trace ออกสู่ภายนอก
 - **UFR-03.3:** ผู้ดูแลระบบต้องสามารถเลือกโหมดความปลอดภัยได้ระหว่าง **`Smooth (AuditOnly)`** (ตรวจจับและ Sanitize นุ่มนวล ไม่ขัดขวาง User) หรือ **`ActiveBlock`** (ตัดสายด้วย HTTP 403 Forbidden ทันที)
+  - **สถานะ:** ยังไม่ครบ เลือกโหมดได้ แต่ `ActiveBlock` ยังไม่ตัดสาย ระบบตรวจจับและบันทึกเหมือน `AuditOnly` แล้วทำเครื่องหมาย `BlockRequested` เท่านั้น
 
 ### UFR-04: แผนผังเส้นทางข้อมูลส่วนบุคคล (Endpoint PII Data Flow Matrix)
 - **UFR-04.1:** ระบบต้องขึ้นทะเบียน API Endpoints ทั้งหมดในระบบโดยอัตโนมัติเมื่อมีทราฟฟิกวิ่งผ่าน

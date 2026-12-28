@@ -17,8 +17,8 @@ namespace Tum.Trust.Security.Core.Models.Logging
         AuditOnly = 1,
 
         /// <summary>
-        /// Active Enforcement mode: Blocks high and critical severity attack patterns (SQLi, XSS, Path Traversal)
-        /// with an HTTP 403 Forbidden response and an incident tracking reference ID.
+        /// Detects and records like <see cref="AuditOnly"/>, and marks each threat 'BlockRequested'.
+        /// It does not reject the request: a component in front of the application would have to act on that mark.
         /// </summary>
         ActiveBlock = 2,
 

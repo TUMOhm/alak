@@ -80,20 +80,16 @@ sequenceDiagram
 
     Client->>MW: HTTP Request (Headers, Body)
     MW->>Threat: InspectRequest(Path, Query, Body)
-    alt Threat Detected & ActiveBlock Mode
-        Threat-->>MW: Return Critical Threat Alert
-        MW-->>Client: 403 Forbidden (Incident Token)
-    else Clean or AuditOnly Mode
-        MW->>InSan: SanitizeText(Body)
-        InSan-->>MW: Sanitized Body (PII Redacted)
-        MW->>App: Invoke Next Middleware / Controller
-        App-->>MW: HTTP Response (Status, Raw Body)
-        MW->>OutSan: InspectAndSanitizeOutbound(Raw Body)
-        OutSan-->>MW: Egress Body (Stack/Errors Suppressed)
-        MW->>Reg: RecordEndpointAccess(Route, PII, Threats)
-        MW-)Queue: Push Log Entry (Asynchronous Fire-and-Forget)
-        MW-->>Client: Deliver Sanitized Response to User
-    end
+    Threat-->>MW: Alerts (ActiveBlock marks them BlockRequested, no request is rejected)
+    MW->>InSan: SanitizeText(Body)
+    InSan-->>MW: Sanitized Body (PII Redacted)
+    MW->>App: Invoke Next Middleware / Controller
+    App-->>MW: HTTP Response (Status, Raw Body)
+    MW->>OutSan: InspectAndSanitizeOutbound(Raw Body)
+    OutSan-->>MW: Egress Body (Stack/Errors Suppressed)
+    MW->>Reg: RecordEndpointAccess(Route, PII, Threats)
+    MW-)Queue: Push Log Entry (Asynchronous Fire-and-Forget)
+    MW-->>Client: Deliver Sanitized Response to User
 
     Note over Queue,Storage: Background Asynchronous Processing (Sub-millisecond)
     Queue->>Storage: Compute SHA-256 Merkle Chain & Write WORM

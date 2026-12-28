@@ -80,7 +80,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
             }
 
             string mitigation = _options.DefenseMode == ThreatDefenseMode.ActiveBlock
-                ? "Blocked403"
+                ? "BlockRequested"
                 : "SanitizedAndAudited";
 
             var candidates = BuildNormalizedCandidates(payload);
