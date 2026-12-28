@@ -270,9 +270,9 @@ export const LogExplorerView: React.FC<LogExplorerViewProps> = ({
 
   const sampleQueries = [
     { label: 'All (*)', q: '*' },
-    { label: 'Critical', q: 'Severity=Critical' },
-    { label: 'SQLi Pattern', q: 'PayloadSanitized LIKE %UNION%' },
-    { label: 'PII Redacted', q: 'PiiRedactedCount > 0' },
+    { label: 'Critical', q: 'severity:Critical' },
+    { label: 'SQLi Pattern', q: 'UNION SELECT' },
+    { label: 'Failed sign-in', q: 'event:AUTH.FAILED' },
   ];
 
   const renderEntryDetails = (entry: TumLogEntry) => (

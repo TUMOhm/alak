@@ -66,9 +66,9 @@ const TOUR_STEPS: TourStep[] = [
     titleTh: 'สืบค้น Log พยานหลักฐาน (Event Query Explorer)',
     titleEn: 'Forensic Event Query Explorer',
     bodyTh:
-      'ค้นหาเหตุการณ์ย้อนหลังด้วยไวยากรณ์ query เช่น Severity=Critical, PayloadSanitized LIKE %UNION%, หรือ PiiRedactedCount > 0 พร้อมคลิกแถวเพื่อตรวจและคัดลอกค่า SHA-256 WORM Hash',
+      'ค้นหาเหตุการณ์ย้อนหลังด้วยไวยากรณ์ query เช่น severity:Critical, ip:203.0.113.9 หรือ UNION SELECT พร้อมคลิกแถวเพื่อตรวจและคัดลอกค่า SHA-256 WORM Hash',
     bodyEn:
-      'Query historical records using structured syntax such as Severity=Critical, PayloadSanitized LIKE %UNION%, or PiiRedactedCount > 0, and copy verified SHA-256 WORM hashes.',
+      'Query historical records using structured syntax such as severity:Critical, ip:203.0.113.9 or UNION SELECT, and copy verified SHA-256 WORM hashes.',
   },
   {
     id: 'graph',

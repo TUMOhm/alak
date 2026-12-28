@@ -661,7 +661,7 @@
   "explorerActionDrawerSeverity": "Severity",
   "explorerActionDrawerDescriptionLogEvidence": "Description & Log Evidence",
   "explorerActionDrawerCreatingIncident": "Creating Incident...",
-  "logExplorerSearchLogsWithQuerySyntaxE": "Search logs with query syntax (e.g., Severity=Critical, PiiRedactedCount > 0, or *)",
+  "logExplorerSearchLogsWithQuerySyntaxE": "Search logs with query syntax (e.g., severity:Critical, ip:203.0.113.9, or *)",
   "logExplorerTimeRange": "Time range",
   "logExplorerSearching": "Searching...",
   "logExplorerSearchLogs": "Search Logs",
