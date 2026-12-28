@@ -12,8 +12,10 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Tum.Siem.Application.Ports.Identity;
 using Tum.Siem.Application.Ports.Operations;
 using Tum.Siem.Domain.Authorization;
+using Tum.Siem.Domain.Entities.Identity;
 using Tum.Siem.Domain.Entities.Operations;
 
 namespace Tum.Siem.Server.Controllers;
@@ -28,14 +30,27 @@ public sealed class SoarController : ControllerBase
 {
     private readonly ISoarPlaybookService _soar;
     private readonly IAuthorizationService _authorization;
+    private readonly ITenantContext? _tenants;
 
-    public SoarController(ISoarPlaybookService soar, IAuthorizationService authorization)
+    public SoarController(ISoarPlaybookService soar, IAuthorizationService authorization, ITenantContext? tenants = null)
     {
         _soar = soar ?? throw new ArgumentNullException(nameof(soar));
         _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
+        _tenants = tenants;
     }
 
     private string Actor => HttpContext?.User?.Identity?.Name ?? string.Empty;
+
+    /// <summary>Playbooks act on the alerts of every tenant, so a tenant's own administrator may not change them.</summary>
+    private ObjectResult? PlatformOnly()
+        => (_tenants?.TenantId ?? TenantIds.Default) == TenantIds.Default
+            ? null
+            : StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
+            {
+                Title = "Platform Administrator Required",
+                Detail = "Playbooks are shared across tenants on this node and can only be changed by platform administrators.",
+                Status = StatusCodes.Status403Forbidden
+            });
 
     [Authorize(Policy = SiemPermissions.AlertsRead)]
     [HttpGet("playbooks")]
@@ -49,6 +64,11 @@ public sealed class SoarController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> UpsertPlaybook(string id, [FromBody] SoarPlaybookDto playbook)
     {
+        if (PlatformOnly() is { } denied)
+        {
+            return denied;
+        }
+
         // Switching approval off in advance takes the permission that approving takes. Anything but a trial counts as switching it off.
         bool mayApprove = (await _authorization.AuthorizeAsync(User, SiemPermissions.IncidentsWrite)).Succeeded;
         if (!mayApprove && playbook.AutoBlock is { Mode: not SoarAutoBlockModes.Trial })
@@ -73,7 +93,7 @@ public sealed class SoarController : ControllerBase
 
     [Authorize(Policy = SiemPermissions.AlertsManage)]
     [HttpDelete("playbooks/{id}")]
-    public IActionResult DeletePlaybook(string id) => _soar.DeletePlaybook(id, Actor) ? NoContent() : NotFound();
+    public IActionResult DeletePlaybook(string id) => PlatformOnly() is { } denied ? denied : _soar.DeletePlaybook(id, Actor) ? NoContent() : NotFound();
 
     [Authorize(Policy = SiemPermissions.AlertsRead)]
     [HttpGet("runs")]

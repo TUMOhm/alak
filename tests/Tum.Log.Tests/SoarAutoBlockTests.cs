@@ -52,12 +52,19 @@ public sealed class SoarAutoBlockTests : IDisposable
     private sealed class Hook : HttpMessageHandler, IHttpClientFactory
     {
         public List<string> Bodies { get; } = [];
+        public string LastUrl { get; private set; } = string.Empty;
         public Func<string, HttpStatusCode> Answer { get; set; } = _ => HttpStatusCode.OK;
         public HttpClient CreateClient(string name) => new(this, disposeHandler: false);
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            Bodies.Add(await request.Content!.ReadAsStringAsync(cancellationToken));
-            return new HttpResponseMessage(Answer(Bodies[^1]));
+            string body = await request.Content!.ReadAsStringAsync(cancellationToken);
+            lock (Bodies)
+            {
+                Bodies.Add(body);
+                LastUrl = request.RequestUri!.ToString();
+            }
+
+            return new HttpResponseMessage(Answer(body));
         }
     }
 
@@ -67,6 +74,11 @@ public sealed class SoarAutoBlockTests : IDisposable
         public void RegisterChannel(AlertChannelConfig channel) { }
         public Task<int> DispatchAlertAsync(AlertNotification alert, CancellationToken cancellationToken = default)
         {
+            if (alert.RiskScore < 70)
+            {
+                return Task.FromResult(0);   // the default minimum of a real channel
+            }
+
             Sent.Add(alert);
             return Task.FromResult(1);
         }
@@ -100,7 +112,7 @@ public sealed class SoarAutoBlockTests : IDisposable
 
     private static AlertNotification Alert(string ip = Attacker) => new()
     {
-        Title = "SQLi", SeverityBand = RiskSeverityBand.High, ClientIp = ip, StandardAction = "BLOCK", MatchedRules = [new SigmaMatchResult { RuleId = "web-sqli" }]
+        Title = "SQLi", SeverityBand = RiskSeverityBand.High, RiskScore = 90, ClientIp = ip, StandardAction = "BLOCK", MatchedRules = [new SigmaMatchResult { RuleId = "web-sqli" }]
     };
 
     private (SoarPlaybookService Soar, SoarTriggerDispatcher Dispatcher) Build(ITamperProofLogStorage? ledger = null, string? key = Key, OtActuationLock? ot = null)
@@ -204,6 +216,13 @@ public sealed class SoarAutoBlockTests : IDisposable
     [InlineData("127.0.0.1", "not a public IP")]
     [InlineData("0.0.0.0", "not a public IP")]
     [InlineData("web-frontend", "not a public IP")]
+    [InlineData("045.83.64.9", "not a public IP")]      // octal for one parser, decimal for another
+    [InlineData("0100.20.30.40", "not a public IP")]
+    [InlineData("45.83.2377", "not a public IP")]
+    [InlineData("760430089", "not a public IP")]
+    [InlineData("2a00:1450::5%1", "not a public IP")]
+    [InlineData("64:ff9b::2d53:414d", "not a public IP")]   // 45.83.65.77 inside IPv6
+    [InlineData("2002:2d53:414d::1", "not a public IP")]
     [InlineData("45.83.65.77", "never-block list")]
     [InlineData("::ffff:45.83.65.77", "never-block list")]
     [InlineData("2a00:1450:0:0:0:0:0:1", "never-block list")]
@@ -364,6 +383,211 @@ public sealed class SoarAutoBlockTests : IDisposable
         Assert.Contains(_channels.Sent, a => a.SeverityBand == RiskSeverityBand.Critical && a.Title.Contains($"{Attacker} is still blocked", StringComparison.Ordinal));
     }
 
+    private static bool Is(string body, string action) => body.Contains($"\"action\":\"{action}\"", StringComparison.Ordinal);
+
+    private int Sent(string action) => _hook.Bodies.Count(b => Is(b, action));
+
+    [Theory]
+    [InlineData("::ffff:45.83.64.9", "45.83.64.9")]
+    [InlineData("2A00:1450:0:0:0:0:0:5", "2a00:1450::5")]
+    public async Task Block_And_Unblock_Name_The_Same_Canonical_Address(string logged, string canonical)
+    {
+        var (soar, dispatcher) = Build();
+        soar.UpsertPlaybook(Playbook(), "admin");
+        await dispatcher.DispatchAlertAsync(Alert(logged));
+        _clock.Now = _clock.Now.AddMinutes(16);
+        await soar.ReleaseExpiredAsync();
+
+        Assert.Equal(2, _hook.Bodies.Count);
+        Assert.All(_hook.Bodies, b => Assert.Contains($"\"target\":\"{canonical}\"", b, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task An_Ambiguous_Address_Is_Not_Sent_Even_When_Approved()
+    {
+        var (soar, dispatcher) = Build();
+        soar.UpsertPlaybook(Playbook(), "admin");
+        await dispatcher.DispatchAlertAsync(Alert("010.1.2.3"));
+
+        var run = await soar.ApproveAsync(Assert.Single(soar.GetRuns()).Id, "analyst", "Confirmed attacker in the log");
+
+        Assert.Equal(SoarRunStatuses.Failed, run.Status);
+        Assert.Empty(_hook.Bodies);
+    }
+
+    [Fact]
+    public async Task An_Unblock_That_Fails_While_An_Analyst_Approves_Does_Not_Revive_The_Temporary_Block()
+    {
+        var (soar, dispatcher) = Build();
+        soar.UpsertPlaybook(Playbook(), "admin");
+        await dispatcher.DispatchAlertAsync(Alert());
+        await dispatcher.DispatchAlertAsync(Alert());
+        string waiting = Assert.Single(soar.GetRuns(SoarRunStatuses.AwaitingApproval)).Id;
+
+        _clock.Now = _clock.Now.AddMinutes(16);
+        _hook.Answer = b =>
+        {
+            if (!Is(b, "unblock-ip"))
+            {
+                return HttpStatusCode.OK;
+            }
+
+            soar.ApproveAsync(waiting, "analyst", "Confirmed attacker, block for good").GetAwaiter().GetResult();
+            return HttpStatusCode.ServiceUnavailable;
+        };
+        await soar.ReleaseExpiredAsync();
+        _hook.Answer = _ => HttpStatusCode.OK;
+        await soar.ReleaseExpiredAsync();
+
+        Assert.Equal(1, Sent("unblock-ip"));
+        Assert.Equal(waiting, Assert.Single(soar.GetBlocks(), b => b.ReleasedAtUtc == null).RunId);
+    }
+
+    [Fact]
+    public async Task An_Expiry_Waits_For_An_Approval_That_Is_On_Its_Way()
+    {
+        var (soar, dispatcher) = Build();
+        soar.UpsertPlaybook(Playbook(), "admin");
+        await dispatcher.DispatchAlertAsync(Alert());
+        await dispatcher.DispatchAlertAsync(Alert());
+        string waiting = Assert.Single(soar.GetRuns(SoarRunStatuses.AwaitingApproval)).Id;
+
+        _hook.Answer = _ =>
+        {
+            _clock.Now = _clock.Now.AddMinutes(16);
+            soar.ReleaseExpiredAsync().GetAwaiter().GetResult();
+            return HttpStatusCode.OK;
+        };
+        await soar.ApproveAsync(waiting, "analyst", "Confirmed attacker, block for good");
+        await soar.ReleaseExpiredAsync();
+
+        Assert.Equal(0, Sent("unblock-ip"));
+    }
+
+    [Fact]
+    public async Task An_Approved_Block_That_Only_The_Callback_Confirms_Has_No_End_Either()
+    {
+        var (soar, dispatcher) = Build();
+        soar.UpsertPlaybook(Playbook(), "admin");
+        await dispatcher.DispatchAlertAsync(Alert());
+        await dispatcher.DispatchAlertAsync(Alert());
+        string id = Assert.Single(soar.GetRuns(SoarRunStatuses.AwaitingApproval)).Id;
+        _hook.Answer = _ => throw new HttpRequestException("timeout");
+        var run = await soar.ApproveAsync(id, "analyst", "Confirmed attacker, block for good");
+
+        long ts = _clock.Now.ToUnixTimeSeconds();
+        string body = $"{{\"deliveryId\":\"{Assert.Single(run.Results).DeliveryId}\",\"status\":\"succeeded\"}}";
+        await soar.RecordCallbackAsync(id, ts.ToString(System.Globalization.CultureInfo.InvariantCulture), SoarPlaybookService.Sign(Key, ts, body), body);
+        _hook.Answer = _ => HttpStatusCode.OK;
+        _clock.Now = _clock.Now.AddMinutes(16);
+        await soar.ReleaseExpiredAsync();
+
+        Assert.Equal(0, Sent("unblock-ip"));
+        Assert.Null(Assert.Single(soar.GetBlocks(), b => b.RunId == id).ExpiresAtUtc);
+    }
+
+    [Fact]
+    public async Task An_Unblock_Never_Overtakes_Its_Block()
+    {
+        var (soar, dispatcher) = Build();
+        soar.UpsertPlaybook(Playbook(), "admin");
+        _hook.Answer = b =>
+        {
+            if (Is(b, "block-ip"))
+            {
+                Assert.Null(soar.ReleaseBlockAsync(soar.GetBlocks()[0].RunId, "analyst").GetAwaiter().GetResult().ReleasedAtUtc);
+            }
+
+            return HttpStatusCode.OK;
+        };
+
+        await dispatcher.DispatchAlertAsync(Alert());
+        Assert.Equal(0, Sent("unblock-ip"));
+        Assert.Equal(1, await soar.ReleaseExpiredAsync());   // due at once, not after 15 minutes
+        Assert.True(Is(_hook.Bodies[^1], "unblock-ip"));
+    }
+
+    [Fact]
+    public async Task Two_Webhooks_For_One_Firewall_Do_Not_End_An_Analysts_Block()
+    {
+        var (soar, dispatcher) = Build();
+        soar.UpsertPlaybook(Playbook(), "admin");
+        soar.UpsertPlaybook(Playbook() with { Id = "manual", AutoBlock = null, WebhookUrl = "https://soar.example.test/other" }, "admin");
+        await dispatcher.DispatchAlertAsync(Alert());
+        await soar.ApproveAsync(Assert.Single(soar.GetRuns(SoarRunStatuses.AwaitingApproval)).Id, "analyst", "Confirmed attacker, block for good");
+
+        _clock.Now = _clock.Now.AddMinutes(16);
+        await soar.ReleaseExpiredAsync();
+        await dispatcher.DispatchAlertAsync(Alert());
+
+        Assert.Equal((2, 0), (Sent("block-ip"), Sent("unblock-ip")));
+        Assert.All(soar.GetBlocks(), b => Assert.Null(b.ExpiresAtUtc));
+        foreach (var block in soar.GetBlocks())
+        {
+            Assert.NotNull((await soar.ReleaseBlockAsync(block.RunId, "analyst")).ReleasedAtUtc);
+        }
+    }
+
+    [Fact]
+    public async Task A_Refused_Block_Is_Not_Presented_As_In_Force()
+    {
+        var (soar, dispatcher) = Build();
+        soar.UpsertPlaybook(Playbook(), "admin");
+        _hook.Answer = _ => HttpStatusCode.Forbidden;
+
+        await dispatcher.DispatchAlertAsync(Alert());
+        await dispatcher.DispatchAlertAsync(Alert());
+
+        Assert.Contains("did not confirm", Assert.Single(soar.GetRuns(SoarRunStatuses.AwaitingApproval)).AutoReason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_Notify_Step_Before_The_Block_Reaches_Channels_With_The_Default_Threshold()
+    {
+        var (soar, dispatcher) = Build();
+        soar.AttachNotifier(_channels);
+        var p = Playbook();
+        soar.UpsertPlaybook(p with { Steps = [new SoarStepDto { Action = SoarActionKinds.Notify, Target = SoarTargets.ClientIp }, .. p.Steps] }, "admin");
+
+        await dispatcher.DispatchAlertAsync(Alert());
+
+        Assert.Equal(1, Sent("block-ip"));
+    }
+
+    [Fact]
+    public async Task An_Analyst_Can_Unblock_When_The_Disk_Refuses_Writes()
+    {
+        var (soar, dispatcher) = Build();
+        soar.UpsertPlaybook(Playbook(), "admin");
+        await dispatcher.DispatchAlertAsync(Alert());
+        Directory.CreateDirectory(Path.Combine(_dir, "soar_blocks.json.tmp"));
+
+        Assert.NotNull((await soar.ReleaseBlockAsync(Assert.Single(soar.GetBlocks()).RunId, "analyst")).ReleasedAtUtc);
+        Assert.Equal(1, Sent("unblock-ip"));
+    }
+
+    [Fact]
+    public async Task An_Unblock_That_Keeps_Failing_Follows_A_Changed_Webhook_And_Slows_Down()
+    {
+        var (soar, dispatcher) = Build();
+        soar.UpsertPlaybook(Playbook(), "admin");
+        await dispatcher.DispatchAlertAsync(Alert());
+        _clock.Now = _clock.Now.AddMinutes(16);
+        _hook.Answer = _ => HttpStatusCode.Gone;
+        for (int i = 0; i < 40; i++)
+        {
+            await soar.ReleaseExpiredAsync();
+            _clock.Now = _clock.Now.AddSeconds(30);
+        }
+
+        Assert.InRange(Sent("unblock-ip"), 11, 14);
+        soar.UpsertPlaybook(Playbook() with { WebhookUrl = "https://soar.example.test/new" }, "admin");
+        _hook.Answer = _ => HttpStatusCode.OK;
+        _clock.Now = _clock.Now.AddMinutes(5);
+        Assert.Equal(1, await soar.ReleaseExpiredAsync());
+        Assert.EndsWith("/new", _hook.LastUrl, StringComparison.Ordinal);
+    }
+
     public static TheoryData<string, SoarPlaybookDto> UnsafePlaybooks()
     {
         var p = Playbook();
@@ -377,6 +601,8 @@ public sealed class SoarAutoBlockTests : IDisposable
             { "must be 1-60", p with { AutoBlock = a with { Minutes = 61 } } },
             { "maxPerHour 1-100", p with { AutoBlock = a with { MaxPerHour = 0 } } },
             { "CIDR", p with { AutoBlock = a with { NeverBlock = ["office"] } } },
+            { "CIDR", p with { AutoBlock = a with { NeverBlock = ["198.51.100"] } } },
+            { "CIDR", p with { AutoBlock = a with { NeverBlock = ["0100.0.0.0/8"] } } },
             { "neverBlock list", p with { AutoBlock = a with { NeverBlock = [] } } },
             { "analyst approval", p with { RequiresApproval = false } }
         };
@@ -450,6 +676,20 @@ public sealed class SoarAutoBlockTests : IDisposable
         Assert.Equal(HttpStatusCode.Forbidden, (await manager.PostAsync($"/api/soar/blocks/{block.RunId}/release", null)).StatusCode);
         Assert.Equal(HttpStatusCode.BadGateway, (await admin.PostAsync($"/api/soar/blocks/{block.RunId}/release", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await admin.PostAsync("/api/soar/blocks/none/release", null)).StatusCode);
+
+        // Playbooks act on every tenant's alerts, so only the platform may change them.
+        using var tenantAdmin = await UserAsync("admin_b", "tenant-b", SiemPermissions.AlertsRead, SiemPermissions.AlertsManage, SiemPermissions.IncidentsWrite);
+        Assert.Equal(HttpStatusCode.Forbidden, (await tenantAdmin.PutAsJsonAsync("/api/soar/playbooks/sqli-auto", Playbook())).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await tenantAdmin.DeleteAsync("/api/soar/playbooks/sqli-auto")).StatusCode);
+
+        // One tenant's blocks do not use up another tenant's hourly limit.
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync("/api/soar/playbooks/sqli-auto", Playbook(perHour: 1))).StatusCode);
+        using (TenantScope.Use("tenant-b"))
+        {
+            await app.Services.GetRequiredService<SoarPlaybookService>().OnAlertAsync(Alert("45.83.64.10"));
+        }
+
+        Assert.Equal("45.83.64.10", Assert.Single((await other.GetFromJsonAsync<List<SoarBlockDto>>("/api/soar/blocks"))!).Ip);
         await app.StopAsync();
     }
 }
