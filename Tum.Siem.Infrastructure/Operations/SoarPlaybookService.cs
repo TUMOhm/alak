@@ -3,10 +3,12 @@
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 using System.Globalization;
+using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -34,7 +36,7 @@ namespace Tum.Siem.Infrastructure.Operations;
 /// webhook (EDR, IdP, firewall); every run, decision, step and escalation is written to the WORM ledger.
 /// ponytail: playbooks persist to a JSON file; runs are in memory (capped) with the ledger as the durable record.
 /// </summary>
-public sealed class SoarPlaybookService : ISoarPlaybookService
+public sealed partial class SoarPlaybookService : ISoarPlaybookService
 {
     public const string HttpClientName = "soar-webhook";
     public const int MaxRuns = 2_000;
@@ -46,7 +48,12 @@ public sealed class SoarPlaybookService : ISoarPlaybookService
     /// the outcome, signed like the webhook.
     /// </summary>
     internal sealed record WebhookPayload(string RunId, string PlaybookId, string Action, string Target, string? ApprovedBy, string Alert, string Severity,
-        string DeliveryId, string CallbackPath);
+        string DeliveryId, string CallbackPath)
+    {
+        /// <summary>When this block ends. An unblock-ip follows, but set it as the rule's own lifetime too where the firewall can.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public DateTimeOffset? ExpiresAtUtc { get; init; }
+    }
 
     /// <summary>Headers of a signed webhook or callback: unix seconds, and "sha256=" + hex HMAC of "{timestamp}.{body}".</summary>
     public const string TimestampHeader = SoarHeaders.Timestamp;
@@ -105,6 +112,12 @@ public sealed class SoarPlaybookService : ISoarPlaybookService
                 _playbooks[p.Id] = p;
             }
         }
+
+        _blocksPath = Path.Combine(dir, "soar_blocks.json");
+        if (File.Exists(_blocksPath))
+        {
+            _blocks = AotJson.Deserialize<List<StoredBlock>>(File.ReadAllText(_blocksPath), Json) ?? [];
+        }
     }
 
     /// <summary>The channels notify/escalation steps use (the dispatcher below the SOAR trigger, so SOAR alerts don't re-trigger).</summary>
@@ -122,6 +135,7 @@ public sealed class SoarPlaybookService : ISoarPlaybookService
     {
         ArgumentNullException.ThrowIfNull(playbook);
         Validate(playbook);
+        ValidateAutoBlock(playbook, canSign: _signingKey != null);
         lock (_lock)
         {
             // Persist first; the live set changes only when the file commit succeeded.
@@ -130,7 +144,7 @@ public sealed class SoarPlaybookService : ISoarPlaybookService
             _playbooks = candidate;
         }
 
-        Audit("SOAR.PLAYBOOK_SAVED", actor, $"playbook={playbook.Id} enabled={playbook.Enabled} requiresApproval={playbook.RequiresApproval} steps={string.Join(",", playbook.Steps.Select(s => s.Action))}");
+        Audit("SOAR.PLAYBOOK_SAVED", actor, $"playbook={playbook.Id} enabled={playbook.Enabled} requiresApproval={playbook.RequiresApproval} autoBlock={AutoBlockSummary(playbook.AutoBlock)} steps={string.Join(",", playbook.Steps.Select(s => s.Action))}");
         return playbook;
     }
 
@@ -238,6 +252,15 @@ public sealed class SoarPlaybookService : ISoarPlaybookService
             {
                 await ExecuteAsync(run, playbook, cancellationToken).ConfigureAwait(false);
             }
+            else if (playbook.AutoBlock != null)
+            {
+                lock (_lock)
+                {
+                    CountDetection(playbook, originatingTenant, alert.ClientIp);
+                }
+
+                await TryAutoBlockAsync(run.Id, cancellationToken).ConfigureAwait(false);
+            }
         }
     }
 
@@ -300,7 +323,7 @@ public sealed class SoarPlaybookService : ISoarPlaybookService
         try
         {
             await _ledger.AppendEntryAsync(AuditEntry(approve ? "SOAR.APPROVED" : "SOAR.REJECTED", actor,
-                $"run={run.Id} playbook={run.PlaybookId} definitionSha256={run.DefinitionSha256} justification=\"{reason}\""), CancellationToken.None).ConfigureAwait(false);
+                $"run={run.Id} playbook={run.PlaybookId} definitionSha256={run.DefinitionSha256} auto={run.AutoDecision ?? "none"} justification=\"{reason}\""), CancellationToken.None).ConfigureAwait(false);
         }
         catch
         {
@@ -331,18 +354,29 @@ public sealed class SoarPlaybookService : ISoarPlaybookService
                 SoarTargets.Host => run.Host,
                 _ => run.ClientIp
             };
+            if (step.Action == SoarActionKinds.BlockIp)
+            {
+                target = NormalizeIp(target)?.ToString() ?? target;   // one spelling for the checks, the block and its unblock
+            }
+
             SoarStepResultDto result;
             if (string.IsNullOrWhiteSpace(target))
             {
                 result = new SoarStepResultDto { Action = step.Action, Target = step.Target, Succeeded = false, Detail = $"The alert has no {step.Target} to act on." };
             }
+            else if (step.Action == SoarActionKinds.BlockIp && NormalizeIp(target) == null && IPAddress.TryParse(target.Trim(), out _))
+            {
+                result = new SoarStepResultDto { Action = step.Action, Target = target, Succeeded = false, Detail = "This address can be read in more than one way, so it was not sent. Block it by hand." };
+            }
             else if (step.Action == SoarActionKinds.Notify)
             {
+                using var scope = TenantScope.Use(tenantId);
                 int delivered = _notifier == null ? 0 : await _notifier.DispatchAlertAsync(new AlertNotification
                 {
                     Title = $"SOAR {playbook.Name}: {run.AlertTitle}",
                     Description = $"Playbook {playbook.Id} run {run.Id} for {target}.",
                     SeverityBand = RiskSeverityBand.High,
+                    RiskScore = ScoreOf(RiskSeverityBand.High),
                     ClientIp = run.ClientIp ?? "0.0.0.0",
                     StandardAction = "SOAR_NOTIFY"
                 }, cancellationToken).ConfigureAwait(false);
@@ -376,7 +410,47 @@ public sealed class SoarPlaybookService : ISoarPlaybookService
                     break;
                 }
 
-                result = await CallWebhookAsync(playbook, run, stepIndex, step.Action, target, cancellationToken).ConfigureAwait(false);
+                bool approvedBlock = step.Action == SoarActionKinds.BlockIp && run.AutoDecision != SoarAutoDecisions.Blocked;
+                if (approvedBlock)
+                {
+                    await EnterAsync(target).ConfigureAwait(false);   // an unblock that is on its way must arrive first
+                }
+
+                try
+                {
+                    Action? undo = null;
+                    string? refusal = null;
+                    if (approvedBlock)
+                    {
+                        (undo, refusal) = ReserveApprovedBlock(run, target, playbook.WebhookUrl ?? string.Empty);
+                    }
+                    else if (step.Action == SoarActionKinds.BlockIp)
+                    {
+                        lock (_lock)
+                        {
+                            refusal = IsLive(run) ? null : PlaybookChanged;   // an administrator may have switched it off meanwhile
+                        }
+                    }
+
+                    result = refusal != null
+                        ? new SoarStepResultDto { Action = step.Action, Target = target, Succeeded = false, Detail = refusal }
+                        : await CallWebhookAsync(playbook, run, stepIndex, step.Action, target, cancellationToken).ConfigureAwait(false);
+                    if (approvedBlock && result.Succeeded)
+                    {
+                        RecordApprovedBlock(run, target, playbook.WebhookUrl!);
+                    }
+                    else if (result.Refused)
+                    {
+                        undo?.Invoke();   // after a lost answer the block stays, unconfirmed: it may be in force
+                    }
+                }
+                finally
+                {
+                    if (approvedBlock)
+                    {
+                        Exit(target);
+                    }
+                }
             }
 
             results.Add(result);
@@ -408,15 +482,37 @@ public sealed class SoarPlaybookService : ISoarPlaybookService
         string deliveryId = $"{run.Id}.{stepIndex}";
         if (string.IsNullOrWhiteSpace(playbook.WebhookUrl))
         {
-            return new SoarStepResultDto { Action = action, Target = target, DeliveryId = deliveryId, Detail = "No automation webhook is configured for this playbook." };
+            return new SoarStepResultDto { Action = action, Target = target, DeliveryId = deliveryId, Refused = true, Detail = "No automation webhook is configured for this playbook." };
+        }
+
+        bool automatic = run.AutoDecision == SoarAutoDecisions.Blocked;
+        DateTimeOffset? expires = null;
+        if (automatic)
+        {
+            lock (_lock)
+            {
+                expires = _blocks.FirstOrDefault(b => b.Block.RunId == run.Id)?.Block.ExpiresAtUtc;
+            }
+        }
+
+        var payload = new WebhookPayload(run.Id, playbook.Id, action, target, run.DecidedBy, run.AlertTitle, run.AlertSeverity,
+            deliveryId, $"/api/soar/runs/{run.Id}/callback") { ExpiresAtUtc = expires };
+        return await SendWebhookAsync(playbook.WebhookUrl, payload, automatic ? AutoWebhookTimeout : null, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<SoarStepResultDto> SendWebhookAsync(string url, WebhookPayload payload, TimeSpan? timeout, CancellationToken cancellationToken)
+    {
+        (string action, string target, string deliveryId) = (payload.Action, payload.Target, payload.DeliveryId);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        if (timeout is { } t)
+        {
+            limit.CancelAfter(t);
         }
 
         try
         {
-            var payload = new WebhookPayload(run.Id, playbook.Id, action, target, run.DecidedBy, run.AlertTitle, run.AlertSeverity,
-                deliveryId, $"/api/soar/runs/{run.Id}/callback");
             string body = AotJson.Serialize(payload, WebhookJson);
-            using var request = new HttpRequestMessage(HttpMethod.Post, playbook.WebhookUrl)
+            using var request = new HttpRequestMessage(HttpMethod.Post, url)
             {
                 Content = new StringContent(body, Encoding.UTF8, "application/json")
             };
@@ -429,20 +525,21 @@ public sealed class SoarPlaybookService : ISoarPlaybookService
                 request.Headers.TryAddWithoutValidation(SignatureHeader, Sign(_signingKey, timestamp, body));
             }
 
-            using var response = await _http.CreateClient(HttpClientName).SendAsync(request, cancellationToken).ConfigureAwait(false);
+            using var response = await _http.CreateClient(HttpClientName).SendAsync(request, limit.Token).ConfigureAwait(false);
             return new SoarStepResultDto
             {
                 Action = action,
                 Target = target,
                 DeliveryId = deliveryId,
                 Succeeded = response.IsSuccessStatusCode,
+                Refused = (int)response.StatusCode is >= 400 and < 500 and not 408,
                 Detail = $"Automation answered HTTP {(int)response.StatusCode}."
             };
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
-            _logger.LogWarning(ex, "SOAR webhook for playbook {Playbook} failed.", LogText.Sanitize(playbook.Id));
-            return new SoarStepResultDto { Action = action, Target = target, DeliveryId = deliveryId, Detail = $"Automation unreachable: {LogText.Sanitize(ex.Message)}" };
+            _logger.LogWarning(ex, "SOAR webhook for playbook {Playbook} failed.", LogText.Sanitize(payload.PlaybookId));
+            return new SoarStepResultDto { Action = action, Target = target, DeliveryId = deliveryId, Refused = ex is HttpRequestException { HttpRequestError: HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError }, Detail = $"Automation unreachable: {LogText.Sanitize(ex.Message)}" };
         }
     }
 
@@ -505,6 +602,9 @@ public sealed class SoarPlaybookService : ISoarPlaybookService
         await _ledger.AppendEntryAsync(AuditEntry("SOAR.CALLBACK", "automation",
             $"run={LogText.Sanitize(runId)} delivery={LogText.Sanitize(deliveryId)} status={status} detail=\"{detail}\""), CancellationToken.None).ConfigureAwait(false);
 
+        SoarRunDto updated;
+        (string Tenant, string Text, (string Run, string Ip)? Key)? stillBlocked = null;
+        string target;
         lock (_lock)
         {
             var step = FindDelivery(runId, deliveryId, out var current);
@@ -517,14 +617,54 @@ public sealed class SoarPlaybookService : ISoarPlaybookService
                 ? r with { CallbackStatus = status, CallbackDetail = detail, Succeeded = status == "succeeded" }
                 : r).ToList();
             bool finished = current.Status is SoarRunStatuses.Completed or SoarRunStatuses.Failed;
-            var updated = current with
+            updated = current with
             {
                 Results = results,
                 Status = finished ? (results.All(r => r.Succeeded) ? SoarRunStatuses.Completed : SoarRunStatuses.Failed) : current.Status
             };
             _runs[runId] = updated;
-            return updated;
+            if (step.Action == SoarActionKinds.BlockIp)
+            {
+                if (status == "succeeded" && !step.Succeeded && current.AutoDecision != SoarAutoDecisions.Blocked)
+                {
+                    RecordApprovedBlock(current, step.Target, current.Definition.WebhookUrl!);   // the answer was lost, the block was not
+                }
+
+                if (status == "failed" && current.AutoDecision != SoarAutoDecisions.Blocked && _blocks.Exists(b => b.Key == (runId, step.Target) && b.Block.Unconfirmed))
+                {
+                    KeepBlocks(_blocks.Where(b => b.Key != (runId, step.Target)).ToList());   // the answer was lost; now it is certain that nothing was blocked
+                }
+
+                MarkUnconfirmed(runId, step.Target, status == "failed");
+            }
+
+            target = step.Target;
+            if (step.Action == SoarActionKinds.UnblockIp && _settling.TryGetValue(target, out var unblock) && unblock.DeliveryId == deliveryId)
+            {
+                _settling.Remove(target);
+                unblock.Done.TrySetResult();
+            }
+
+            if (status == "failed" && step.Action == SoarActionKinds.UnblockIp)
+            {
+                stillBlocked = UnblockFailedLater(current, deliveryId, target);
+            }
         }
+
+        if (stillBlocked is { } notice)
+        {
+            bool taken = await NotifyAsync(notice.Tenant, "SOAR_RELEASE_FAILED:" + runId, RiskSeverityBand.Critical, target, $"{target} is still blocked",
+                $"The automation accepted the unblock for run {runId} but reported that it failed. {notice.Text}").ConfigureAwait(false);
+            if (taken && notice.Key is { } key)
+            {
+                lock (_lock)
+                {
+                    _failureNoticed.Add(key);   // only once a channel took it
+                }
+            }
+        }
+
+        return updated;
     }
 
     /// <summary>The run's step for a delivery id. Caller holds <see cref="_lock"/>.</summary>
@@ -558,11 +698,13 @@ public sealed class SoarPlaybookService : ISoarPlaybookService
             {
                 if (_notifier != null)
                 {
+                    using var scope = TenantScope.Use(r.TenantId ?? TenantIds.Default);
                     delivered = await _notifier.DispatchAlertAsync(new AlertNotification
                     {
                     Title = $"SOAR approval overdue: {r.PlaybookName}",
                     Description = $"Run {r.Id} for '{r.AlertTitle}' has waited past its {r.SlaDueUtc:u} approval deadline.",
                     SeverityBand = RiskSeverityBand.Critical,
+                    RiskScore = ScoreOf(RiskSeverityBand.Critical),
                     ClientIp = r.ClientIp ?? "0.0.0.0",
                         StandardAction = "SOAR_SLA_ESCALATION:" + r.Id   // per run, so the storm shield never folds escalations together
                     }, cancellationToken).ConfigureAwait(false);
@@ -768,7 +910,7 @@ public sealed class SoarTriggerDispatcher : IAlertDispatcher
     public ValueTask DisposeAsync() => _inner.DisposeAsync();
 }
 
-/// <summary>Checks SOAR approval SLAs every 30 s.</summary>
+/// <summary>Checks SOAR approval SLAs and expired blocks every 30 s.</summary>
 public sealed class SoarSlaMonitor : BackgroundService
 {
     private readonly SoarPlaybookService _soar;
@@ -789,7 +931,7 @@ public sealed class SoarSlaMonitor : BackgroundService
             {
                 try
                 {
-                    await _soar.EscalateOverdueAsync(stoppingToken).ConfigureAwait(false);
+                    await Task.WhenAll(_soar.ReleaseExpiredAsync(stoppingToken), _soar.EscalateOverdueAsync(stoppingToken)).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {

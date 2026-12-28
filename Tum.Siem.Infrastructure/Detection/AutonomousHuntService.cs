@@ -481,10 +481,12 @@ public sealed class AutonomousHuntService : IAutonomousHuntService
         IPNetwork.Parse("192.168.0.0/16"), IPNetwork.Parse("198.18.0.0/15"), IPNetwork.Parse("198.51.100.0/24"), IPNetwork.Parse("203.0.113.0/24"),
         IPNetwork.Parse("224.0.0.0/4"), IPNetwork.Parse("240.0.0.0/4"),
         IPNetwork.Parse("::/128"), IPNetwork.Parse("::1/128"), IPNetwork.Parse("fc00::/7"), IPNetwork.Parse("fe80::/10"),
-        IPNetwork.Parse("2001:db8::/32"), IPNetwork.Parse("ff00::/8"), IPNetwork.Parse("64:ff9b:1::/48")
+        IPNetwork.Parse("2001:db8::/32"), IPNetwork.Parse("ff00::/8"), IPNetwork.Parse("64:ff9b:1::/48"),
+        IPNetwork.Parse("100::/64"), IPNetwork.Parse("100:0:0:1::/64"), IPNetwork.Parse("2001:2::/48"), IPNetwork.Parse("2001:10::/28"),
+        IPNetwork.Parse("3fff::/20"), IPNetwork.Parse("5f00::/16")
     ];
 
-    private static bool IsGloballyReachable(IPAddress ip) => !NotGlobal.Any(n => n.Contains(ip));
+    internal static bool IsGloballyReachable(IPAddress ip) => !NotGlobal.Any(n => n.Contains(ip));
 
     private static bool ContainsAny(string? text, params string[] needles)
         => !string.IsNullOrEmpty(text) && needles.Any(n => text.Contains(n, StringComparison.OrdinalIgnoreCase));
