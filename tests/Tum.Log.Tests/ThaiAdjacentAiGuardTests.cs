@@ -22,6 +22,7 @@ public class ThaiAdjacentAiGuardTests
         { "password=", "hunter2two" },
         { "api_key: ", "hunter2two" },
         { "Authorization:Digest ", "username=hunter2two" },
+        { "Authorization: Digest ", "username=hunter2two" },
         { "Bearer ", "opaque" + Fill },
         { "", "sk" + "-" + Fill },
         { "", "AK" + "IA" + "ABCDEFGH12345678" },
@@ -37,9 +38,21 @@ public class ThaiAdjacentAiGuardTests
     {
         string text = Before + key + secret + After;
 
-        Assert.DoesNotContain(secret, AiEgressRedactor.Redact(text), StringComparison.Ordinal);
+        string redacted = AiEgressRedactor.Redact(text);
+
+        Assert.StartsWith(Before, redacted, StringComparison.Ordinal); // redacted, not withheld as unscannable
+        Assert.DoesNotContain(secret, redacted, StringComparison.Ordinal);
         Assert.True(AiEgressRedactor.ContainsSecret(text));
-        Assert.False(AiEgressRedactor.ContainsSecret(AiEgressRedactor.Redact(text)));
+        Assert.False(AiEgressRedactor.ContainsSecret(redacted));
+    }
+
+    [Theory]
+    [InlineData("Authorization: [REDACTED_CREDENTIAL] Digest username=hunter2two")]
+    [InlineData("Authorization: \t[REDACTED_CREDENTIAL]\\\"Digest username=hunter2two")]
+    public void Forged_Marker_After_A_Space_Does_Not_Hide_What_Follows(string text)
+    {
+        Assert.True(AiEgressRedactor.ContainsSecret(text));
+        Assert.DoesNotContain("hunter2two", AiEgressRedactor.Redact(text), StringComparison.Ordinal);
     }
 
     [Fact]

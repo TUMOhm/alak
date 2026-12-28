@@ -24,9 +24,10 @@ internal static class AiEgressRedactor
 
     // Header-form Authorization: the rest of the line, quoted parameters included. Redaction exempts the marker only
     // when it is the whole value up to a real line end (or the end of the text), so raw text such as a custom question
-    // cannot pass "[REDACTED_CREDENTIAL]\"Digest ..." through.
+    // cannot pass "[REDACTED_CREDENTIAL]\"Digest ..." through. The spaces after the colon stay outside the group, so they
+    // are dropped: the pre-send guard below refuses a marker that has one in front of it.
     private static readonly Regex HeaderAuthorization = new(
-        @"(?i)(?<![A-Za-z0-9_])((?:Proxy-)?Authorization\s*[:=]\s*)(?!\[REDACTED_CREDENTIAL\][ \t]*(?:\r?\n|$))[^\r\n]+",
+        @"(?i)(?<![A-Za-z0-9_])((?:Proxy-)?Authorization\s*[:=])\s*(?!\[REDACTED_CREDENTIAL\][ \t]*(?:\r?\n|$))[^\r\n]+",
         RegexOptions.Compiled, Timeout);
 
     // The pre-send guard reads the assembled prompt, where event fields are JSON strings: a redacted value there also
