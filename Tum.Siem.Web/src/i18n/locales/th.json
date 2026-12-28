@@ -661,7 +661,7 @@
   "explorerActionDrawerSeverity": "ระดับความรุนแรง",
   "explorerActionDrawerDescriptionLogEvidence": "รายละเอียดและหลักฐานจาก Log",
   "explorerActionDrawerCreatingIncident": "กำลังสร้าง Incident...",
-  "logExplorerSearchLogsWithQuerySyntaxE": "ค้นหา Log ด้วยไวยากรณ์ query (เช่น Severity=Critical, PiiRedactedCount > 0, หรือ *)",
+  "logExplorerSearchLogsWithQuerySyntaxE": "ค้นหา Log ด้วยไวยากรณ์ query (เช่น severity:Critical, ip:203.0.113.9 หรือ *)",
   "logExplorerTimeRange": "ช่วงเวลา",
   "logExplorerSearching": "กำลังค้นหา...",
   "logExplorerSearchLogs": "สืบค้น Log",
