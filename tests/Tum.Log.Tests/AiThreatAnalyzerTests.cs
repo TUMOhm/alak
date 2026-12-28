@@ -716,6 +716,49 @@ public sealed partial class AiThreatAnalyzerTests
         }
     }
 
+    [Theory]
+    [InlineData("https://api.openai.com/v1", "gpt-6-luna", true)]
+    [InlineData("https://api.openai.com/v1", "gpt-4o-mini", false)]
+    [InlineData("https://api.openai.com/v1", "ft:gpt-4o-mini:org::1", false)]
+    [InlineData("https://openrouter.ai/api/v1", "openai/gpt-6-luna", false)]
+    [InlineData("http://localhost:1234/v1", "local-model", false)]
+    public async Task OpenAi_Reasoning_Models_Get_No_Temperature_And_Room_To_Think(string baseUrl, string model, bool reasoning)
+    {
+        string dir = CreateTempDir();
+        try
+        {
+            var handler = new StubHttpMessageHandler((_, _, _) =>
+                Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent("""{"choices":[{"message":{"content":"OK."}}]}""", Encoding.UTF8, "application/json")
+                }));
+
+            var probe = await CreateService(dir, handler).TestConnectionAsync(new UpdateAiProviderConfigRequest
+            {
+                Enabled = false,
+                Provider = "openai-compatible",
+                BaseUrl = baseUrl,
+                CrossBorderBasis = "PDPA s.29 contract clauses (test)",
+                Model = model,
+                ApiKey = "sk-test-12345678"
+            });
+
+            Assert.True(probe.Success);
+            using var body = JsonDocument.Parse(handler.Requests[0].Body);
+            Assert.Equal(!reasoning, body.RootElement.TryGetProperty("temperature", out _));
+            Assert.Equal(!reasoning, body.RootElement.TryGetProperty("max_tokens", out _));
+            Assert.Equal(reasoning, body.RootElement.TryGetProperty("max_completion_tokens", out var limit));
+            if (reasoning)
+            {
+                Assert.True(limit.GetInt32() > 25_000);
+            }
+        }
+        finally
+        {
+            CleanupDir(dir);
+        }
+    }
+
     [Fact]
     public async Task Analyze_Should_Gracefully_Fallback_When_Model_Returns_NonJson_Prose()
     {

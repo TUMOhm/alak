@@ -87,7 +87,7 @@ const PROVIDER_PRESETS: ProviderPreset[] = [
     locality: 'cloud',
     provider: 'openai-compatible',
     baseUrl: 'https://api.openai.com/v1',
-    model: 'gpt-4o-mini',
+    model: 'gpt-6-luna',
   },
   {
     id: 'gemini',
@@ -95,7 +95,7 @@ const PROVIDER_PRESETS: ProviderPreset[] = [
     locality: 'cloud',
     provider: 'gemini',
     baseUrl: 'https://generativelanguage.googleapis.com',
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.5-flash-lite',
   },
   {
     id: 'anthropic',
