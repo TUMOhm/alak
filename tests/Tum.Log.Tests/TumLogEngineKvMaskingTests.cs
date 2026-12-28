@@ -212,4 +212,88 @@ public sealed class TumLogEngineKvMaskingTests
             try { Directory.Delete(dir, true); } catch { }
         }
     }
+
+    private sealed class PathAndBodyDetector : Tum.Trust.Security.Core.Interfaces.Logging.ITumThreatDetector
+    {
+        public List<SecurityThreatAlert> InspectPayload(string payload, string sourceIp = "127.0.0.1") => [];
+        public List<SecurityThreatAlert> InspectRequest(string? path, string? method, string? queryString, string? body, string sourceIp = "127.0.0.1") =>
+            path == "/admin" && body?.Contains("hunter2two", StringComparison.Ordinal) == true
+                ? [new SecurityThreatAlert { MatchedPattern = "admin login", SuspiciousSnippet = body, SourceIp = sourceIp }]
+                : [];
+    }
+
+    [Fact]
+    public async Task DetectorThatNeedsPathAndBody_StillAlerts_WhenTheBodyIsMasked()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "tumlog_kv_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var engine = new TumLogEngine(threatDetector: new PathAndBodyDetector(), options: new TumLogOptions { StorageDirectory = dir });
+            TumLogEntry entry = await engine.LogAsync(new TumLogEntry
+            {
+                EventName = "Kv.Test",
+                Category = LogCategory.AuditTrail,
+                RequestPath = "/admin",
+                PayloadSanitized = "password=hunter2two",
+                ClientIp = "203.0.113.7"
+            });
+
+            var alert = Assert.Single(entry.SecurityThreats);
+            Assert.DoesNotContain("hunter2two", alert.SuspiciousSnippet);
+        }
+        finally
+        {
+            try { Directory.Delete(dir, true); } catch { }
+        }
+    }
+
+    [Fact]
+    public async Task SameRuleInPathAndInsideASecret_DoesNotShowThePathAsTheBodysEvidence()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "tumlog_kv_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var engine = new TumLogEngine(options: new TumLogOptions { StorageDirectory = dir });
+            TumLogEntry entry = await engine.LogAsync(new TumLogEntry
+            {
+                EventName = "Kv.Test",
+                Category = LogCategory.AuditTrail,
+                RequestPath = "/a/<script>alert(1)</script>",
+                PayloadSanitized = "token=<script>alert(2)</script>",
+                ClientIp = "203.0.113.7"
+            });
+
+            var xss = entry.SecurityThreats.Where(t => t.ThreatType == ThreatType.CrossSiteScripting).ToList();
+            Assert.Equal(2, xss.Count);
+            Assert.Contains("<script>", xss[0].SuspiciousSnippet);
+            Assert.Contains("REDACTED", xss[1].SuspiciousSnippet);
+        }
+        finally
+        {
+            try { Directory.Delete(dir, true); } catch { }
+        }
+    }
+
+    [Theory]
+    [InlineData("password=")]
+    [InlineData("api_key=  ")]
+    public async Task Secret_KeyTouchingThaiText_IsMasked(string key)
+    {
+        // To .NET a Thai letter is a word character, so \b sees no boundary before the key.
+        TumLogEntry entry = await LogPayloadAsync("\u0E23\u0E2B\u0E31\u0E2A" + key + "hunter2two next=1");
+
+        Assert.DoesNotContain("hunter2two", entry.PayloadSanitized);
+        Assert.Contains("next=1", entry.PayloadSanitized);
+    }
+
+    [Theory]
+    [InlineData("x")]
+    [InlineData("password=")]
+    public async Task VeryLongRunOfSpaces_IsStored_AndASecretAfterItIsMasked(string start)
+    {
+        TumLogEntry entry = await LogPayloadAsync(start + new string(' ', 32_000) + "hunter2two next=1");
+
+        Assert.Equal(start == "x", entry.PayloadSanitized!.Contains("hunter2two", StringComparison.Ordinal));
+        Assert.Contains("next=1", entry.PayloadSanitized);
+    }
 }
