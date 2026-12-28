@@ -8,7 +8,7 @@ import { expect, type Page } from '@playwright/test';
 export const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || 'PlaywrightAdmin!2026';
 
 export const VIEWS = [
-  'radar', 'hunting', 'explorer', 'graph', 'mitre', 'incidents', 'rules', 'decoders', 'posture',
+  'radar', 'hunting', 'explorer', 'graph', 'mitre', 'incidents', 'response', 'rules', 'decoders', 'posture',
   'agents', 'fim', 'ot', 'ai', 'compliance', 'audit', 'deployment', 'integrations', 'settings',
 ] as const;
 

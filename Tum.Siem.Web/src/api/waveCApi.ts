@@ -98,7 +98,7 @@ export interface CloudConnectorSyncResult {
   sampleItems: string[];
 }
 
-async function parseErrorDetail(res: Response): Promise<string> {
+export async function parseErrorDetail(res: Response): Promise<string> {
   const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   return (
     (typeof body.detail === 'string' && body.detail) ||

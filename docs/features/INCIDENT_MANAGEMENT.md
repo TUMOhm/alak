@@ -71,7 +71,7 @@ A breached SLA target is recorded once in the WORM ledger and then sent through 
 - *Reading the SLA policy.* `GET /api/incidents/sla-config` requires `settings:read`, the update requires `settings:manage`. A custom user with `settings:manage` but without `settings:read` can save the policy but cannot open the editor. An either-permission policy plus the console visibility checks is an RBAC change that is deferred; built-in administrators hold both permissions.
 - *Unreadable incident store in self-monitoring.* While the incident list cannot be read at start-up, a silence condition that has an open case from before the restart is treated as having none until the next successful read, and a new-episode alert may be dispatched again. A distinct "unknown" condition status (and deduplication across restarts) changes the snapshot contract and is deferred.
 
-## 3. SOAR Containment Playbooks (`IMPLEMENTED`; multi-tenant case isolation and a playbook editor UI `PLANNED`)
+## 3. SOAR Containment Playbooks (`IMPLEMENTED`; multi-tenant case isolation `PLANNED`)
 
 `SoarPlaybookService` runs containment playbooks against live alerts (every alert passes through `SoarTriggerDispatcher` after the alert-storm shield):
 
@@ -80,13 +80,15 @@ A breached SLA target is recorded once in the WORM ledger and then sent through 
 | Trigger | Sigma rule ids (correlation rules included), alert standard actions (e.g. `IDENTITY_RBA`, `BEHAVIORAL_LOTL_INTENT_CHAIN`) and/or a minimum severity; all set criteria must match. SOAR's own notifications never trigger. |
 | Steps | ordered `block-ip`, `revoke-sessions`, `isolate-host` (performed by the automation behind the playbook's https webhook: firewall, IdP, EDR) and `notify` (alert channels); targets are the alert's client IP, user, or host (the host only from an agent-sourced alert, `agent:{hostname}`; otherwise the step fails rather than acting on a process name); a failed step stops the rest |
 | Definition | a run snapshots the playbook definition (with its SHA-256) when the alert triggers it; approval executes that snapshot, never a later edit, and the digest is in the run, decision and step audit entries |
-| Approval | containment steps always wait for an `incidents:write` operator with a justification (a playbook with isolate/revoke/block steps cannot opt out, except for the [temporary automatic IP block](#temporary-automatic-ip-block-implemented-off-by-default-api-only)); notify-only playbooks may run immediately |
+| Approval | containment steps always wait for an `incidents:write` operator with a justification (a playbook with isolate/revoke/block steps cannot opt out, except for the [temporary automatic IP block](#temporary-automatic-ip-block-implemented-off-by-default)); notify-only playbooks may run immediately |
 | SLA | a run still awaiting approval past `SlaMinutes` is escalated once as a Critical `SOAR_SLA_ESCALATION` alert (checked every 30 s) and stays approvable |
 | Audit | playbook changes, runs, decisions (written before any step runs), steps and escalations are WORM entries (`SOAR.*`) |
 
-API: `GET /api/soar/playbooks` (`alerts:read`), `PUT|DELETE /api/soar/playbooks/{id}` (`alerts:manage`), `GET /api/soar/runs`, `POST /api/soar/runs/{id}/approve|reject` (`incidents:write`, `{ "justification": "..." }`). Playbooks act on the alerts of every tenant, so only the platform tenant may change them. They persist to `soar_playbooks.json` (a change goes live only after the file is written); runs are kept in memory, at most 2,000 live runs (only finished runs are evicted; when the backlog is full new runs are dropped and audited as `SOAR.RUN_DROPPED`), with the ledger as the durable record. A refused decision record puts the run back to awaiting approval; an escalation counts only once a channel accepted it. Webhooks go through the SSRF-hardened client (https only, http on loopback).
+**Console:** the **Response & Blocking** page (`/response`) lists runs waiting for approval, IP blocks with an **Unblock now** button, the playbooks with an editor, and what a trial would have blocked. It opens with `alerts:read` or `incidents:write`; approving and unblocking need `incidents:write`, and changing playbooks needs `alerts:manage` on the platform tenant. It refreshes every 30 s.
 
-### Temporary automatic IP block (`IMPLEMENTED`, off by default; API only)
+API: `GET /api/soar/playbooks` (`alerts:read`), `PUT|DELETE /api/soar/playbooks/{id}` (`alerts:manage`), `GET /api/soar/runs` (`alerts:read`, or `incidents:write` without the webhook address), `POST /api/soar/runs/{id}/approve|reject` (`incidents:write`, `{ "justification": "..." }`). Playbooks act on the alerts of every tenant, so only the platform tenant may change them or see their webhook address. They persist to `soar_playbooks.json` (a change goes live only after the file is written); runs are kept in memory, at most 2,000 live runs (only finished runs are evicted; when the backlog is full new runs are dropped and audited as `SOAR.RUN_DROPPED`), with the ledger as the durable record. A refused decision record puts the run back to awaiting approval; an escalation counts only once a channel accepted it. Webhooks go through the SSRF-hardened client (https only, http on loopback).
+
+### Temporary automatic IP block (`IMPLEMENTED`, off by default)
 
 Waiting for a person is too slow against an automated attack. A playbook can opt in with `autoBlock`; without it nothing changes. Revoking sessions and isolating hosts always need an analyst.
 
@@ -96,8 +98,8 @@ Waiting for a person is too slow against an automated attack. A playbook can opt
 
 | Mode | Behavior |
 | :--- | :--- |
-| `trial` | Blocks nothing. The run records `autoDecision: would-block` and still waits for an analyst. Rejected `would-block` runs are the wrong blocks you would have had: `SOAR.REJECTED` entries with `auto=would-block`. |
-| `on` | Blocks at once, notifies the alert channels, and sends `unblock-ip` after `minutes`. Needs `Siem:SoarWebhookSigningKey`, a non-empty `neverBlock` list, and `incidents:write` as well as `alerts:manage` to save. |
+| `trial` | Blocks nothing. The run records `autoDecision: would-block` and still waits for an analyst. Rejected `would-block` runs are the wrong blocks you would have had: `SOAR.REJECTED` entries with `auto=would-block`. The console counts them since the server started; the ledger has all of them. |
+| `on` | Blocks at once, notifies the alert channels, and sends `unblock-ip` after `minutes` (up to 30 s later). Needs `Siem:SoarWebhookSigningKey`, a non-empty `neverBlock` list, and `incidents:write` as well as `alerts:manage` to save. |
 
 Start with `trial`, look at the result for a few weeks, then switch on one rule at a time.
 
@@ -116,7 +118,7 @@ An approved block has no end. It replaces a temporary one of the same address th
 
 **Answer only when the firewall is done, or send the callback.** An automation that answers on receipt can finish an unblock after a later block of the same address. An approved block therefore waits up to 10 s for the callback of an unblock that was just accepted; after that it relies on the order in which the automation works.
 
-`GET /api/soar/blocks` (`alerts:read`) lists blocks. `POST /api/soar/blocks/{runId}/release` (`incidents:write`) cancels one at once: `200` when the automation accepted, `502` while it has not. If the run blocked several addresses, it cancels all of them. When the address is also blocked for another tenant, only an operator of the platform tenant can cancel it (`409`), because a shared firewall has one rule per address.
+`GET /api/soar/blocks` (`alerts:read` or `incidents:write`) lists blocks. `POST /api/soar/blocks/{runId}/release` (`incidents:write`) cancels one at once: `200` when the automation accepted, `502` while it has not. If the run blocked several addresses, it cancels all of them. When the address is also blocked for another tenant, only an operator of the platform tenant can cancel it (`409`), because a shared firewall has one rule per address.
 
 Limits to know:
 

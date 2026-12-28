@@ -1036,6 +1036,16 @@ public sealed class SoarAutoBlockTests : IDisposable
             await app.Services.GetRequiredService<SoarPlaybookService>().OnAlertAsync(Alert());
         }
 
+        // A SOC analyst has no alerts:read by default, but must see what they are asked to approve.
+        using var analyst = await UserAsync("soc_a", "tenant-a", SiemPermissions.IncidentsWrite);
+        var seen = Assert.Single((await analyst.GetFromJsonAsync<List<SoarRunDto>>("/api/soar/runs"))!);
+        Assert.Null(seen.Definition.WebhookUrl);
+        Assert.Equal(Attacker, Assert.Single((await analyst.GetFromJsonAsync<List<SoarBlockDto>>("/api/soar/blocks"))!).Ip);
+        Assert.NotNull(Assert.Single((await admin.GetFromJsonAsync<List<SoarRunDto>>("/api/soar/runs"))!).Definition.WebhookUrl);
+        using var auditor = await UserAsync("audit_a", "tenant-a", SiemPermissions.IncidentsRead);
+        Assert.Equal(HttpStatusCode.Forbidden, (await auditor.GetAsync("/api/soar/runs")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await auditor.GetAsync("/api/soar/blocks")).StatusCode);
+
         using var other = await UserAsync("soc_b", "tenant-b", SiemPermissions.AlertsRead, SiemPermissions.IncidentsWrite);
         Assert.Empty((await other.GetFromJsonAsync<List<SoarBlockDto>>("/api/soar/blocks"))!);
         var block = Assert.Single((await admin.GetFromJsonAsync<List<SoarBlockDto>>("/api/soar/blocks"))!);
@@ -1067,6 +1077,22 @@ public sealed class SoarAutoBlockTests : IDisposable
         }
 
         Assert.Equal("45.83.64.10", Assert.Single((await other.GetFromJsonAsync<List<SoarBlockDto>>("/api/soar/blocks"))!).Ip);
+
+        // The webhook address can carry a token: a tenant sees it neither in the lists nor in the answer to a decision.
+        using (TenantScope.Use("tenant-b"))
+        {
+            await app.Services.GetRequiredService<SoarPlaybookService>().OnAlertAsync(Alert("45.83.64.10"));
+        }
+
+        string waiting = Assert.Single((await other.GetFromJsonAsync<List<SoarRunDto>>("/api/soar/runs?status=awaiting-approval"))!).Id;
+        var rejected = await other.PostAsJsonAsync($"/api/soar/runs/{waiting}/reject", new { justification = "Already blocked by hand" });
+        Assert.Equal(HttpStatusCode.OK, rejected.StatusCode);
+        foreach (string text in new[] { await rejected.Content.ReadAsStringAsync(), await other.GetStringAsync("/api/soar/runs"), await other.GetStringAsync("/api/soar/playbooks") })
+        {
+            Assert.DoesNotContain("example.test/hook", text, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("example.test/hook", await admin.GetStringAsync("/api/soar/playbooks"), StringComparison.Ordinal);
         await app.StopAsync();
     }
 }
