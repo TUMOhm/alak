@@ -224,4 +224,15 @@ public sealed class TumLogEngineKvMaskingTests
         Assert.DoesNotContain("hunter2two", entry.PayloadSanitized);
         Assert.Contains("next=1", entry.PayloadSanitized);
     }
+
+    [Theory]
+    [InlineData("x")]
+    [InlineData("password=")]
+    public async Task VeryLongRunOfSpaces_IsStored_AndASecretAfterItIsMasked(string start)
+    {
+        TumLogEntry entry = await LogPayloadAsync(start + new string(' ', 32_000) + "hunter2two next=1");
+
+        Assert.Equal(start == "x", entry.PayloadSanitized!.Contains("hunter2two", StringComparison.Ordinal));
+        Assert.Contains("next=1", entry.PayloadSanitized);
+    }
 }

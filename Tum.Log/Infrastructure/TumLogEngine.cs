@@ -459,8 +459,10 @@ namespace Tum.Trust.Security.Infrastructure.Logging
             // (?<![A-Za-z0-9_]) instead of \b: to .NET a Thai letter is a word character too, so \b finds no boundary before the key.
             // Value right after "=" (it may itself contain "=", e.g. base64), or after spaces unless the next token is
             // another key=value field (a name, "=", then a value character; "YWJjZA==" or "YWJjZA= " is padding, not a field).
+            // The (?=...) in front of the second look-behind keeps it off the spaces themselves: scanning back from each of
+            // 32,000 of them timed out, and the entry was lost.
             @"(?<=(?<![A-Za-z0-9_])(?:password|passwd|secret|api_key|apikey|token|access_token|refresh_token|private_key|privatekey|client_secret|authorization)=)[^\s\t;|]+" +
-            @"|(?<=(?<![A-Za-z0-9_])(?:password|passwd|secret|api_key|apikey|token|access_token|refresh_token|private_key|privatekey|client_secret|authorization)=[ ]+)(?![\w.\-]+=[^\s=])[^\s\t;|]+",
+            @"|(?=[^\s;|])(?<=(?<![A-Za-z0-9_])(?:password|passwd|secret|api_key|apikey|token|access_token|refresh_token|private_key|privatekey|client_secret|authorization)=[ ]+)(?![\w.\-]+=[^\s=])[^\s\t;|]+",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled,
             TimeSpan.FromMilliseconds(200));
 
