@@ -17,6 +17,13 @@ namespace Tum.Trust.Security.Core.Models.Risk
         public double SigmaCriticalScore { get; set; } = 50.0;
 
         /// <summary>
+        /// Lowest score of an event that matches a Critical Sigma rule, before the environment multiplier. Defaults to 70.0,
+        /// the default alert threshold, so one hit of a critical rule raises an alert unless the environment lowers it.
+        /// 0 turns the minimum off.
+        /// </summary>
+        public double SigmaCriticalMinimumScore { get; set; } = 70.0;
+
+        /// <summary>
         /// Base risk score for High Sigma rule match. Defaults to 35.0.
         /// </summary>
         public double SigmaHighScore { get; set; } = 35.0;

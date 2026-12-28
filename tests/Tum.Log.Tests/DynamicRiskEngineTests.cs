@@ -58,6 +58,21 @@ namespace Tum.Trust.Security.Tests
             Assert.NotEmpty(result.Factors);
         }
 
+        [Theory]
+        [InlineData("Production", SigmaRuleLevel.Critical, 84.0)]
+        [InlineData("Staging", SigmaRuleLevel.Critical, 70.0)]
+        [InlineData("Development", SigmaRuleLevel.Critical, 49.0)]
+        [InlineData("Production", SigmaRuleLevel.High, 42.0)]
+        public void EvaluateRisk_OneCriticalRule_ReachesTheDefaultAlertThreshold_OutsideDevelopment(string environment, SigmaRuleLevel level, double expected)
+        {
+            var result = new DynamicRiskEngine().EvaluateRisk(
+                new TumLogEntry { Environment = environment },
+                new List<SigmaMatchResult> { new() { RuleId = "r", RuleTitle = "Rule", Level = level } });
+
+            Assert.Equal(expected, result.Score);
+            Assert.Equal(expected >= 70.0, result.ShouldAlert());
+        }
+
         [Fact]
         public void EvaluateRisk_ReturnsInformational_ForBenignActivity()
         {

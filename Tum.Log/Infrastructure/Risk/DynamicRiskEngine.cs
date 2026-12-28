@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Tum.Trust.Security.Core.Interfaces.Logging;
@@ -126,7 +127,20 @@ namespace Tum.Trust.Security.Infrastructure.Risk
                 });
             }
 
-            // 5. Apply Environment Multiplier (e.g. Production = 1.2x)
+            // 5. A critical rule on its own must reach the alert threshold (50 x 1.2 = 60 did not).
+            if (rawScore < _options.SigmaCriticalMinimumScore &&
+                sigmaMatches?.Any(m => m.Level == SigmaRuleLevel.Critical) == true)
+            {
+                factors.Add(new RiskFactor
+                {
+                    FactorName = "CriticalRuleMinimum",
+                    Description = "Raised to the minimum score of a critical rule",
+                    ContributedScore = _options.SigmaCriticalMinimumScore - rawScore
+                });
+                rawScore = _options.SigmaCriticalMinimumScore;
+            }
+
+            // 6. Apply Environment Multiplier (e.g. Production = 1.2x)
             double envMultiplier = 1.0;
             if (!string.IsNullOrEmpty(entry.Environment) &&
                 _options.EnvironmentMultipliers.TryGetValue(entry.Environment, out double configuredMultiplier))

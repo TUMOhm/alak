@@ -12,7 +12,7 @@
 2. **Sigma Evaluation (`SigmaRuleEngine` & `SigmaCorrelationEngine`):**
    - Compiles YAML rules from `rules/` and `{StorageDirectory}/custom_rules/` (`24` baseline rules including CEF/LEEF firewall block, Kubernetes Audit pod exec/RBAC escalation, Sigma v2 `event_count` / `value_count` temporal correlation rules + user-defined custom rules).
 3. **Dynamic Contextual Risk Scoring (`DynamicRiskEngine`):**
-   - Produces a continuous `0–100` risk score combining Sigma match levels + high-impact MITRE bonus (`T1059`, `T1068`, `T1003`, `T1041`), inbound threat detections, outbound data leaks, PII redaction density (`PiiRedactedCount`), and configured `EnvironmentMultipliers` (e.g. `Production`); dispatches webhooks/Slack/Discord via `IAlertDispatcher` when breaching configured `AlertRiskThreshold`.
+   - Produces a continuous `0–100` risk score combining Sigma match levels + high-impact MITRE bonus (`T1059`, `T1068`, `T1003`, `T1041`), inbound threat detections, outbound data leaks, PII redaction density (`PiiRedactedCount`), and configured `EnvironmentMultipliers` (e.g. `Production`); dispatches webhooks/Slack/Discord via `IAlertDispatcher` when breaching configured `AlertRiskThreshold` (default `70`). An event that matches a `critical` rule scores at least `70` before the environment multiplier (`84` in `Production`, `49` in `Development`), so one hit alerts at the default threshold outside `Development`; a single `high` rule (`42` in `Production`) alerts only together with other signals.
 
 ---
 
