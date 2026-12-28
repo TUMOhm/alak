@@ -465,7 +465,7 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         // After the telemetry check, so a refused question does not cost the alert about the events it asked about.
         string? sanitizedQuestion = string.IsNullOrWhiteSpace(request.CustomQuestion)
             ? null
-            : GateAnalystQuestion(request.CustomQuestion);
+            : GateAnalystQuestion(request.CustomQuestion, quarantinedFields);
 
         var pseudonyms = config.PseudonymizeIdentifiers ? new AiPseudonymizer(_pseudonymKey) : null;
         var evidenceAsStored = sanitizedEvents;   // grounding checks the restored answer against the real values
@@ -735,9 +735,10 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
     /// <summary>
     /// The pre-LLM gate for free text typed (or pasted) by an analyst: redacts it, then refuses it when it still reads
     /// as prompt injection. Unlike a telemetry field it is not replaced by a placeholder: an analysis that silently
-    /// ignored the question would look like an answer to it.
+    /// ignored the question would look like an answer to it. The refusal also names the telemetry fields already
+    /// quarantined for the same request, which the analyst would otherwise only see in a finished analysis.
     /// </summary>
-    private string GateAnalystQuestion(string question)
+    private string GateAnalystQuestion(string question, IReadOnlyList<string>? quarantinedFields = null)
     {
         string sanitized = SanitizeUntrustedText(question.Trim());
 
@@ -750,8 +751,15 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
 
         string reason = string.Join(", ", rules);
         _logger.LogWarning("AI_PROMPT_INJECTION_BLOCKED question ({Rules}): nothing was sent to the AI provider.", reason);
-        throw new AiProviderValidationException(
-            $"The question was not sent to the AI provider: it reads as a prompt injection ({reason}). Rephrase it without instructions to the model.");
+        string message = $"The question was not sent to the AI provider: it reads as a prompt injection ({reason}). Rephrase it without instructions to the model.";
+        if (quarantinedFields is { Count: > 0 })
+        {
+            const int shown = 10;
+            string more = quarantinedFields.Count > shown ? $"; and {quarantinedFields.Count - shown} more" : string.Empty;
+            message += $" The selected events also contain possible prompt injection: {string.Join("; ", quarantinedFields.Take(shown))}{more}.";
+        }
+
+        throw new AiProviderValidationException(message);
     }
 
     /// <inheritdoc />
