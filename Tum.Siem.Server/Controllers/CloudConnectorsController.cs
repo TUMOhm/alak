@@ -71,7 +71,7 @@ public sealed class CloudConnectorsController : ControllerBase
         try
         {
             var result = await _service.TestConnectorAsync(connectorId, cancellationToken).ConfigureAwait(false);
-            return result.Success ? Ok(result) : StatusCode(result.StatusCode >= 400 ? result.StatusCode : 503, result);
+            return Answer(result);
         }
         catch (ArgumentException ex)
         {
@@ -90,7 +90,7 @@ public sealed class CloudConnectorsController : ControllerBase
         try
         {
             var result = await _service.SyncConnectorAsync(connectorId, cancellationToken).ConfigureAwait(false);
-            return result.Success ? Ok(result) : StatusCode(result.StatusCode >= 400 ? result.StatusCode : 503, result);
+            return Answer(result);
         }
         catch (ArgumentException ex)
         {
@@ -101,4 +101,8 @@ public sealed class CloudConnectorsController : ControllerBase
             return BadRequest(new ProblemDetails { Title = "SSRF / URL Validation Failed", Detail = ex.Message, Status = 400 });
         }
     }
+
+    /// <summary>The source's own status is in the body. As ours, its 401 would sign the operator out of the console.</summary>
+    private IActionResult Answer(CloudConnectorSyncResult result)
+        => result.Success ? Ok(result) : StatusCode(result.StatusCode is 400 or 503 ? result.StatusCode : StatusCodes.Status502BadGateway, result);
 }

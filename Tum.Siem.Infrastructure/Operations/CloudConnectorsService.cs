@@ -40,6 +40,19 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
     private const string AccessTokenPurposePrefix = "tum-siem:cloud-connector-access-token:v1:";
     public const string HttpClientName = "CloudConnectors";
 
+    /// <summary>Client for services without a host allowlist (every tenant's): it never applies the platform's.</summary>
+    public const string RestrictedHttpClientName = "CloudConnectorsRestricted";
+
+    internal const int MaxResponseBytes = 8 * 1024 * 1024;
+    private const int MaxItemCharacters = 4096;
+
+    /// <summary>Query parameters that carry a credential. The endpoint is stored and shown as plain text.</summary>
+    private static readonly HashSet<string> SecretQueryNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "x-amz-signature", "x-amz-security-token", "x-goog-signature", "signature", "sig",
+        "token", "access_token", "auth_token", "api_key", "apikey", "key", "secret", "client_secret", "password"
+    };
+
     internal sealed class PersistedConnectorConfig
     {
         public string ConnectorId { get; set; } = string.Empty;
@@ -154,6 +167,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         if (!string.IsNullOrWhiteSpace(endpoint))
         {
             ValidateConnectorEndpointUrl(endpoint, "EndpointUrl", _allowedHosts);
+            RefuseSecretInQuery(endpoint);
         }
         else if (request.Enabled)
         {
@@ -170,9 +184,9 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
                 _ = pack.BuildRequestUrl(endpoint, (request.TargetScope ?? string.Empty).Trim());   // the pack may refuse the combination
             }
 
+            // A token saved before any endpoint counts too: whoever sets the endpoint must bring their own token.
             if (takesToken &&
-                !string.IsNullOrWhiteSpace(cfg.EndpointUrl) &&
-                !string.Equals(cfg.EndpointUrl, endpoint, StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(cfg.EndpointUrl, endpoint, StringComparison.Ordinal) &&
                 !string.IsNullOrWhiteSpace(cfg.AccessToken) &&
                 !request.ClearAccessToken &&
                 string.IsNullOrWhiteSpace(request.AccessToken))
@@ -268,13 +282,14 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         }
 
         ValidateConnectorEndpointUrl(snapshot.EndpointUrl, "EndpointUrl", _allowedHosts);
+        RefuseSecretInQuery(snapshot.EndpointUrl);
         ValidateConnectorEndpointUrl(probeUrl, "ProbeUrl", _allowedHosts);
         EnsureSameOrigin(snapshot.EndpointUrl, probeUrl);
 
         var sw = Stopwatch.StartNew();
         try
         {
-            HttpClient client = _directHttpClient ?? _httpClientFactory!.CreateClient(HttpClientName);
+            HttpClient client = _directHttpClient ?? _httpClientFactory!.CreateClient(_allowedHosts.Count > 0 ? HttpClientName : RestrictedHttpClientName);
             using var req = new HttpRequestMessage(HttpMethod.Get, probeUrl);
             req.Headers.UserAgent.ParseAdd("TUM-OpenSIEM/2.0");
             req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
@@ -345,10 +360,16 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
                 SampleItems = samples.Take(10).ToList()
             };
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or OidcFederationValidationException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or RegexMatchTimeoutException or OidcFederationValidationException)
         {
             sw.Stop();
-            string errMsg = $"Connector probe failed closed: {ex.Message}";
+            _logger.LogWarning(ex, "Cloud connector '{ConnectorId}' probe failed.", snapshot.ConnectorId);
+
+            // A network error can tell whether an internal name exists, so only our own messages are returned.
+            string reason = ex is OidcFederationValidationException
+                ? ex.Message
+                : "the endpoint could not be reached, took too long or sent a response that cannot be used. The server log has the details.";
+            string errMsg = $"Connector probe failed closed: {reason}";
             UpdateConnectorStatus(snapshot.ConnectorId, "Unavailable", errMsg, null, 0);
             return new CloudConnectorSyncResult
             {
@@ -500,8 +521,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         }
         catch (JsonException)
         {
-            string bounded = body.Length > 4096 ? body[..4096] : body;
-            items.Add(SanitizeAndTruncate(bounded, 240));
+            items.Add(SanitizeAndTruncate(body, 240));
         }
 
         return items;
@@ -522,7 +542,8 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
 
     private string SanitizeAndTruncate(string raw, int maxLength)
     {
-        string sanitized = _piiSanitizer != null ? _piiSanitizer.SanitizeText(raw).SanitizedText : raw;
+        string bounded = raw.Length > MaxItemCharacters ? raw[..MaxItemCharacters] : raw;
+        string sanitized = _piiSanitizer != null ? _piiSanitizer.SanitizeText(bounded).SanitizedText : bounded;
         return sanitized.Length > maxLength ? sanitized[..maxLength] : sanitized;
     }
 
@@ -549,6 +570,27 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
                 $"{fieldName} host '{host}' is blocked by SSRF loopback and private-network protection.");
         }
     }
+
+    private static IEnumerable<string> SecretQueryParameters(string url)
+        => Uri.TryCreate(url, UriKind.Absolute, out var uri)
+            ? uri.Query.TrimStart('?').Split('&').Select(p => Uri.UnescapeDataString(p.Split('=')[0])).Where(SecretQueryNames.Contains)
+            : [];
+
+    private static void RefuseSecretInQuery(string endpoint)
+    {
+        if (SecretQueryParameters(endpoint).FirstOrDefault() is { } name)
+        {
+            throw new OidcFederationValidationException($"EndpointUrl must not carry a credential in its query ('{name}'): the address is stored and shown as plain text. Use the access token instead.");
+        }
+    }
+
+    /// <summary>An address saved before credentials were refused in it is shown without its query.</summary>
+    private static string DisplayEndpoint(string endpoint)
+        => SecretQueryParameters(endpoint).Any() ? endpoint[..endpoint.IndexOf('?', StringComparison.Ordinal)] : endpoint;
+
+    /// <summary>At most the last four characters, and only of a token long enough for them to say little.</summary>
+    private static string? MaskToken(string? token)
+        => string.IsNullOrWhiteSpace(token) ? null : token.Length < 16 ? "****" : $"****{token[^4..]}";
 
     /// <summary>Adds packs seen for the first time. Settings saved for a pack that is no longer installed stay in the file.</summary>
     private void SeedDefaults()
@@ -693,10 +735,10 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         Description = cfg.Description,
         ConfigSchema = _packs[cfg.ConnectorId].ConfigSchema,
         Enabled = cfg.Enabled,
-        EndpointUrl = cfg.EndpointUrl,
+        EndpointUrl = DisplayEndpoint(cfg.EndpointUrl),
         TargetScope = cfg.TargetScope,
         HasAccessToken = !string.IsNullOrWhiteSpace(cfg.AccessToken),
-        AccessTokenMasked = OidcFederationService.MaskSecret(cfg.AccessToken),
+        AccessTokenMasked = MaskToken(cfg.AccessToken),
         Status = cfg.Status,
         LastStatusMessage = cfg.LastStatusMessage,
         LastSyncUtc = cfg.LastSyncUtc,
