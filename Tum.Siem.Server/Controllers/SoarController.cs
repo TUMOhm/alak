@@ -131,7 +131,7 @@ public sealed class SoarController : ControllerBase
                 : StatusCode(StatusCodes.Status502BadGateway, new ProblemDetails
                 {
                     Title = "Still blocked",
-                    Detail = "The automation did not accept the unblock. It is tried again every 30 s; unblock the address by hand if this goes on.",
+                    Detail = "The automation did not accept the unblock. It is tried again every 30 s, after 10 failures every 5 min; unblock the address by hand if this goes on.",
                     Status = StatusCodes.Status502BadGateway
                 });
         }

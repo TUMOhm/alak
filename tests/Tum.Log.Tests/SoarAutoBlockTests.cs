@@ -72,6 +72,7 @@ public sealed class SoarAutoBlockTests : IDisposable
     {
         public List<AlertNotification> Sent { get; } = [];
         public void RegisterChannel(AlertChannelConfig channel) { }
+        public List<string?> Tenants { get; } = [];
         public Task<int> DispatchAlertAsync(AlertNotification alert, CancellationToken cancellationToken = default)
         {
             if (alert.RiskScore < 70)
@@ -80,6 +81,7 @@ public sealed class SoarAutoBlockTests : IDisposable
             }
 
             Sent.Add(alert);
+            Tenants.Add(TenantScope.Current);
             return Task.FromResult(1);
         }
         public void Dispose() { }
@@ -381,6 +383,14 @@ public sealed class SoarAutoBlockTests : IDisposable
 
         Assert.Equal(SoarRunStatuses.Failed, run.Status);
         Assert.Contains(_channels.Sent, a => a.SeverityBand == RiskSeverityBand.Critical && a.Title.Contains($"{Attacker} is still blocked", StringComparison.Ordinal));
+
+        // In force again, and tried again under a new delivery id: an automation may drop one that it has seen.
+        Assert.Null(Assert.Single(soar.GetBlocks()).ReleasedAtUtc);
+        Assert.Equal(1, await soar.ReleaseExpiredAsync());
+        Assert.Contains($"\"deliveryId\":\"{id}.release.{Attacker}.1\"", _hook.Bodies[^1], StringComparison.Ordinal);
+        await CallbackAsync(soar, id, $"{id}.release.{Attacker}.1", "failed");
+        Assert.Equal(2, Assert.Single(soar.GetBlocks()).ReleaseFailures);
+        Assert.Single(_channels.Sent, a => a.SeverityBand == RiskSeverityBand.Critical);   // reported once
     }
 
     private static bool Is(string body, string action) => body.Contains($"\"action\":\"{action}\"", StringComparison.Ordinal);
@@ -415,16 +425,27 @@ public sealed class SoarAutoBlockTests : IDisposable
         Assert.Empty(_hook.Bodies);
     }
 
-    [Fact]
-    public async Task An_Unblock_That_Fails_While_An_Analyst_Approves_Does_Not_Revive_The_Temporary_Block()
+    private Task<SoarRunDto> CallbackAsync(SoarPlaybookService soar, string runId, string deliveryId, string status)
+    {
+        long ts = _clock.Now.ToUnixTimeSeconds();
+        string body = $"{{\"deliveryId\":\"{deliveryId}\",\"status\":\"{status}\"}}";
+        return soar.RecordCallbackAsync(runId, ts.ToString(System.Globalization.CultureInfo.InvariantCulture), SoarPlaybookService.Sign(Key, ts, body), body);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    public async Task An_Approved_Block_Is_Sent_After_An_Unblock_That_Is_On_Its_Way(HttpStatusCode unblock)
     {
         var (soar, dispatcher) = Build();
         soar.UpsertPlaybook(Playbook(), "admin");
         await dispatcher.DispatchAlertAsync(Alert());
         await dispatcher.DispatchAlertAsync(Alert());
         string waiting = Assert.Single(soar.GetRuns(SoarRunStatuses.AwaitingApproval)).Id;
+        string first = Assert.Single(soar.GetBlocks()).RunId;
 
         _clock.Now = _clock.Now.AddMinutes(16);
+        Task<SoarRunDto>? approval = null;
         _hook.Answer = b =>
         {
             if (!Is(b, "unblock-ip"))
@@ -432,15 +453,156 @@ public sealed class SoarAutoBlockTests : IDisposable
                 return HttpStatusCode.OK;
             }
 
-            soar.ApproveAsync(waiting, "analyst", "Confirmed attacker, block for good").GetAwaiter().GetResult();
-            return HttpStatusCode.ServiceUnavailable;
+            approval = soar.ApproveAsync(waiting, "analyst", "Confirmed attacker, block for good");
+            Assert.False(approval.Wait(200));
+            Assert.Equal(1, Sent("block-ip"));
+            return unblock;
         };
         await soar.ReleaseExpiredAsync();
-        _hook.Answer = _ => HttpStatusCode.OK;
+        Assert.Equal(SoarRunStatuses.Completed, (await approval!).Status);
         await soar.ReleaseExpiredAsync();
 
-        Assert.Equal(1, Sent("unblock-ip"));
+        Assert.True(Is(_hook.Bodies[^1], "block-ip"));
+        Assert.Equal((2, 1), (Sent("block-ip"), Sent("unblock-ip")));
         Assert.Equal(waiting, Assert.Single(soar.GetBlocks(), b => b.ReleasedAtUtc == null).RunId);
+
+        if (unblock == HttpStatusCode.OK)
+        {
+            await CallbackAsync(soar, first, first + ".release", "failed");   // too late: the analyst's block is in force
+            Assert.Equal(waiting, Assert.Single(soar.GetBlocks(), b => b.ReleasedAtUtc == null).RunId);
+            Assert.DoesNotContain(_channels.Sent, a => a.Title.Contains("still blocked", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public async Task An_Approved_Block_Is_Stored_Before_It_Is_Sent()
+    {
+        var (soar, dispatcher) = Build();
+        soar.UpsertPlaybook(Playbook(), "admin");
+        await dispatcher.DispatchAlertAsync(Alert());
+        await dispatcher.DispatchAlertAsync(Alert());
+        await dispatcher.DispatchAlertAsync(Alert());
+        var waiting = soar.GetRuns(SoarRunStatuses.AwaitingApproval).Select(r => r.Id).ToList();
+        string tmp = Path.Combine(_dir, "soar_blocks.json.tmp");
+
+        Directory.CreateDirectory(tmp);
+        var refused = await soar.ApproveAsync(waiting[0], "analyst", "Confirmed attacker, block for good");
+        Assert.Contains("could not be stored", Assert.Single(refused.Results).Detail, StringComparison.Ordinal);
+        Assert.Equal(1, Sent("block-ip"));
+        Directory.Delete(tmp);
+
+        SoarBlockDto? afterRestart = null;
+        _hook.Answer = _ =>
+        {
+            afterRestart = Build().Soar.GetBlocks().Single(b => b.Automatic);
+            return HttpStatusCode.Forbidden;
+        };
+        await soar.ApproveAsync(waiting[1], "analyst", "Confirmed attacker, block for good");
+        Assert.Null(afterRestart!.ExpiresAtUtc);   // a restart now must not end the analyst's block
+
+        // The automation refused it, so the temporary block keeps its end.
+        Assert.Equal(_clock.Now.AddMinutes(15), Assert.Single(soar.GetBlocks()).ExpiresAtUtc);
+    }
+
+    [Fact]
+    public async Task A_Run_That_Blocks_Two_Addresses_Releases_Both()
+    {
+        var (soar, dispatcher) = Build();
+        soar.UpsertPlaybook(Playbook() with
+        {
+            AutoBlock = null, Steps = [.. Playbook().Steps, new SoarStepDto { Action = SoarActionKinds.BlockIp, Target = SoarTargets.User }]
+        }, "admin");
+        var alert = Alert();
+        alert.LogEntry = new TumLogEntry { UserId = "45.83.64.10" };
+        await dispatcher.DispatchAlertAsync(alert);
+        string id = Assert.Single(soar.GetRuns()).Id;
+        await soar.ApproveAsync(id, "analyst", "Confirmed attacker, block for good");
+
+        Assert.Equal(["45.83.64.10", Attacker], soar.GetBlocks().Select(b => b.Ip).Order());
+        Assert.NotNull((await soar.ReleaseBlockAsync(id, "analyst")).ReleasedAtUtc);
+        Assert.All(soar.GetBlocks(), b => Assert.NotNull(b.ReleasedAtUtc));
+        Assert.Contains(_hook.Bodies, b => b.Contains($"\"deliveryId\":\"{id}.release\"", StringComparison.Ordinal));
+        Assert.Contains(_hook.Bodies, b => b.Contains($"\"deliveryId\":\"{id}.release.45.83.64.10\"", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_Playbook_Changed_While_The_Ledger_Is_Written_Blocks_Nothing(bool delete)
+    {
+        SoarPlaybookService? soar = null;
+        var ledger = System.Reflection.DispatchProxy.Create<ITamperProofLogStorage, HookedLedger>();
+        var control = (HookedLedger)(object)ledger;
+        control.Inner = _ledger;
+        (soar, var dispatcher) = Build(ledger);
+        soar.UpsertPlaybook(Playbook(), "admin");
+        control.OnAppend = e =>
+        {
+            if (e.EventName == "SOAR.AUTO_BLOCK")
+            {
+                control.OnAppend = null;
+                _ = delete ? (object)soar.DeletePlaybook("sqli-auto", "admin") : soar.UpsertPlaybook(Playbook() with { Enabled = false }, "admin");
+            }
+        };
+
+        await dispatcher.DispatchAlertAsync(Alert());
+
+        Assert.Empty(_hook.Bodies);
+        Assert.Empty(soar.GetBlocks());
+        var run = Assert.Single(soar.GetRuns(SoarRunStatuses.AwaitingApproval));
+        Assert.Equal((SoarAutoDecisions.Held, "the playbook changed after the alert"), (run.AutoDecision, run.AutoReason));
+        Assert.Contains("SOAR.AUTO_HELD", await LedgerEventsAsync());
+    }
+
+    public class HookedLedger : System.Reflection.DispatchProxy
+    {
+        public ITamperProofLogStorage Inner { get; set; } = null!;
+        public Action<TumLogEntry>? OnAppend { get; set; }
+
+        protected override object? Invoke(System.Reflection.MethodInfo? targetMethod, object?[]? args)
+        {
+            if (targetMethod!.Name == nameof(ITamperProofLogStorage.AppendEntryAsync))
+            {
+                OnAppend?.Invoke((TumLogEntry)args![0]!);
+            }
+
+            return targetMethod.Invoke(Inner, args);
+        }
+    }
+
+    [Fact]
+    public async Task A_Cancelled_Block_Stays_Listed_For_An_Hour_After_Its_End()
+    {
+        var (soar, dispatcher) = Build();
+        soar.UpsertPlaybook(Playbook() with { AutoBlock = null }, "admin");
+        await dispatcher.DispatchAlertAsync(Alert());
+        string id = Assert.Single(soar.GetRuns()).Id;
+        await soar.ApproveAsync(id, "analyst", "Confirmed attacker, block for good");
+        _clock.Now = _clock.Now.AddHours(2);
+        await soar.ReleaseBlockAsync(id, "analyst");
+
+        Assert.Equal("analyst", Assert.Single(soar.GetBlocks()).ReleasedBy);
+        _clock.Now = _clock.Now.AddMinutes(61);
+        Assert.Empty(soar.GetBlocks());
+    }
+
+    [Fact]
+    public async Task Approved_Blocks_Are_Never_Forgotten_To_Make_Room()
+    {
+        var existing = Enumerable.Range(0, 5000).Select(i => new
+        {
+            block = new { runId = "r" + i, playbookId = "manual", ip = $"45.84.{i / 250}.{i % 250 + 1}", blockedAtUtc = _clock.Now }, tenantId = TenantIds.Default, webhookUrl = "https://soar.example.test/hook"
+        });
+        File.WriteAllText(Path.Combine(_dir, "soar_blocks.json"), System.Text.Json.JsonSerializer.Serialize(existing));
+        var (soar, dispatcher) = Build();
+        soar.UpsertPlaybook(Playbook() with { AutoBlock = null }, "admin");
+        await dispatcher.DispatchAlertAsync(Alert());
+
+        var run = await soar.ApproveAsync(Assert.Single(soar.GetRuns()).Id, "analyst", "Confirmed attacker, block for good");
+
+        Assert.Contains("Cancel some first", Assert.Single(run.Results).Detail, StringComparison.Ordinal);
+        Assert.Empty(_hook.Bodies);
+        Assert.Equal(5000, soar.GetBlocks().Count);
     }
 
     [Fact]
@@ -681,6 +843,16 @@ public sealed class SoarAutoBlockTests : IDisposable
         using var tenantAdmin = await UserAsync("admin_b", "tenant-b", SiemPermissions.AlertsRead, SiemPermissions.AlertsManage, SiemPermissions.IncidentsWrite);
         Assert.Equal(HttpStatusCode.Forbidden, (await tenantAdmin.PutAsJsonAsync("/api/soar/playbooks/sqli-auto", Playbook())).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await tenantAdmin.DeleteAsync("/api/soar/playbooks/sqli-auto")).StatusCode);
+
+        // Nor may a tenant end a block that another one also needs. The notice about a failed unblock goes to its tenant.
+        var service = app.Services.GetRequiredService<SoarPlaybookService>();
+        service.AttachNotifier(_channels);
+        var register = (List<SoarPlaybookService.StoredBlock>)typeof(SoarPlaybookService).GetField("_blocks", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(service)!;
+        register.Add(new(new SoarBlockDto { RunId = "b1", PlaybookId = "manual", Ip = block.Ip, BlockedAtUtc = DateTimeOffset.UtcNow }, "tenant-b", "https://soar.example.test/hook"));
+        Assert.Equal(HttpStatusCode.Conflict, (await other.PostAsync("/api/soar/blocks/b1/release", null)).StatusCode);
+        register.RemoveAll(b => b.Block.RunId == "b1");
+        await service.ReleaseExpiredAsync();
+        Assert.Equal("tenant-a", Assert.Single(_channels.Tenants));
 
         // One tenant's blocks do not use up another tenant's hourly limit.
         Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync("/api/soar/playbooks/sqli-auto", Playbook(perHour: 1))).StatusCode);
