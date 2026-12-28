@@ -388,7 +388,7 @@ namespace Tum.Trust.Security.Tests
                 Assert.DoesNotContain("1100701234561", logged.UserId);
                 Assert.True(logged.PiiRedactedCount >= 2);
                 Assert.NotEmpty(logged.SecurityThreats);
-                Assert.All(logged.SecurityThreats, t => Assert.Equal("Blocked403", t.MitigationAction));
+                Assert.All(logged.SecurityThreats, t => Assert.Equal("BlockRequested", t.MitigationAction));
             }
             finally
             {

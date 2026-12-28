@@ -2153,9 +2153,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     className="w-full px-2.5 py-2 bg-[var(--bg-well)] border border-[var(--border-strong)] focus:border-[var(--accent-dispatch)] rounded-[3px] font-tabular text-xs text-[var(--ink-primary)] focus:outline-none"
                   >
                     <option value="AuditOnly">AuditOnly (Log & Alert Only)</option>
-                    <option value="ActiveBlock">ActiveBlock (Auto-Mitigate)</option>
+                    <option value="ActiveBlock">ActiveBlock (Mark Only)</option>
                     <option value="Disabled">Disabled</option>
                   </select>
+                  <p className="mt-1 text-[11px] text-[var(--ink-muted)]">{tr(lang).settingsDefenseModeHint}</p>
                 </div>
 
                 <div>

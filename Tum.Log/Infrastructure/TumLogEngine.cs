@@ -349,7 +349,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                     {
                         foreach (var threat in threats)
                         {
-                            threat.MitigationAction = "Blocked403";
+                            threat.MitigationAction = "BlockRequested";
                         }
                     }
 
