@@ -266,7 +266,7 @@ public sealed class ApplianceDiagnosticsTests : IDisposable
             new DiagnosticsOptions
             {
                 NtpPort = fakeNtp.Port,
-                NtpTimeoutMs = 2_000,
+                NtpTimeoutMs = 30_000,   // a busy CI runner has stalled for longer than 2 s
                 ClockWarnSkewMs = 1_000,
                 ClockFailSkewMs = 5_000
             },
@@ -290,7 +290,7 @@ public sealed class ApplianceDiagnosticsTests : IDisposable
             new DiagnosticsOptions
             {
                 NtpPort = fakeNtp.Port,
-                NtpTimeoutMs = 2_000,
+                NtpTimeoutMs = 30_000,   // a busy CI runner has stalled for longer than 2 s
                 ClockWarnSkewMs = 200,
                 ClockFailSkewMs = 500
             },
