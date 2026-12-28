@@ -231,9 +231,13 @@ public sealed partial class SoarPlaybookService
                     _retryAt[block.Key] = _time.GetUtcNow() + SlowRetry;
                 }
 
-                if (ok && result != null && _runs.TryGetValue(runId, out var run))
+                if (ok && result != null)
                 {
-                    _runs[runId] = run with { Results = [.. run.Results, result] };   // so the automation can report on it
+                    if (_runs.TryGetValue(runId, out var run))   // not after a restart
+                    {
+                        _runs[runId] = run with { Results = [.. run.Results, result] };   // so the automation can report on it
+                    }
+
                     _settling[block.Block.Ip] = (result.DeliveryId!, _time.GetUtcNow() + UnblockSettles, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
                 }
             }
@@ -660,29 +664,30 @@ public sealed partial class SoarPlaybookService
             }
 
             var pending = ApprovedBlock(run, ip, webhookUrl);
-            List<StoredBlock> blocks = [.. _blocks.Where(b => b.Key != pending.Key), pending with { Block = pending.Block with { Unconfirmed = true } }];
-            if (_blocks.Exists(b => b.InForce && b.Block.Automatic && b.Block.Ip == ip))
+            // A cancellation from before this block, whose unblock has not worked yet, must not end it: it is taken back.
+            var cancelled = _blocks.Where(b => b is { InForce: true, Cancelled: true } && b.Block.Ip == ip && b.Key != pending.Key).ToList();
+            try
             {
-                try
-                {
-                    SaveBlocks(blocks);
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    _logger.LogError(ex, "SOAR block register could not be written.");
-                    return (null, "The block could not be stored, so the end of the temporary block would undo it. It was not sent; block the address by hand.");
-                }
+                SaveBlocks([
+                    .. _blocks.Where(b => b.Key != pending.Key).Select(b => cancelled.Contains(b)
+                        ? b with { Cancelled = false, Block = b.Block with { ExpiresAtUtc = b.Block.Automatic ? b.Block.ExpiresAtUtc : null } }
+                        : b),
+                    pending with { Block = pending.Block with { Unconfirmed = true } }
+                ]);
             }
-            else
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                KeepBlocks(blocks);   // nothing would undo it, so a full disk does not stop containment
+                _logger.LogError(ex, "SOAR block register could not be written.");
+                return (null, "The block could not be stored, so after a restart nothing would protect it from the end of a temporary block. It was not sent; block the address by hand.");
             }
 
             return (() =>
             {
                 lock (_lock)
                 {
-                    KeepBlocks([.. _blocks.Where(b => b.Key != pending.Key), .. before == null ? Array.Empty<StoredBlock>() : [before]]);
+                    KeepBlocks([.. _blocks.Where(b => b.Key != pending.Key).Select(b => b is { InForce: true, Cancelled: false } && cancelled.Find(c => c.Key == b.Key) is { } was
+                        ? b with { Cancelled = true, Block = b.Block with { ExpiresAtUtc = was.Block.ExpiresAtUtc } }
+                        : b), .. before == null ? Array.Empty<StoredBlock>() : [before]]);
                 }
             }, null);
         }

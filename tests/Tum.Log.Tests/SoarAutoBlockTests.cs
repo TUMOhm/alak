@@ -229,6 +229,9 @@ public sealed class SoarAutoBlockTests : IDisposable
     [InlineData("2a00:1450::5%1", "not a public IP")]
     [InlineData("64:ff9b::2d53:414d", "not a public IP")]   // 45.83.65.77 inside IPv6
     [InlineData("2002:2d53:414d::1", "not a public IP")]
+    [InlineData("100::1", "not a public IP")]
+    [InlineData("2001:2::1", "not a public IP")]
+    [InlineData("3fff::1", "not a public IP")]
     [InlineData("45.83.65.77", "never-block list")]
     [InlineData("::ffff:45.83.65.77", "never-block list")]
     [InlineData("2a00:1450:0:0:0:0:0:1", "never-block list")]
@@ -684,15 +687,52 @@ public sealed class SoarAutoBlockTests : IDisposable
     }
 
     [Fact]
-    public async Task A_Full_Disk_Does_Not_Stop_An_Approved_Block_That_Nothing_Would_Undo()
+    public async Task An_Approved_Block_That_Cannot_Be_Stored_Is_Not_Sent()
     {
         var (soar, dispatcher) = Build();
         soar.UpsertPlaybook(Playbook() with { AutoBlock = null }, "admin");
         await dispatcher.DispatchAlertAsync(Alert());
         Directory.CreateDirectory(Path.Combine(_dir, "soar_blocks.json.tmp"));
 
-        Assert.Equal(SoarRunStatuses.Completed, (await soar.ApproveAsync(Assert.Single(soar.GetRuns()).Id, "analyst", Reason)).Status);
-        Assert.Single(soar.GetBlocks());
+        var run = await soar.ApproveAsync(Assert.Single(soar.GetRuns()).Id, "analyst", Reason);
+        Assert.Contains("block the address by hand", Assert.Single(run.Results).Detail, StringComparison.Ordinal);
+        Assert.Empty(_hook.Bodies);
+        Assert.Empty(soar.GetBlocks());
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK, 0)]
+    [InlineData(HttpStatusCode.Forbidden, 1)]   // refused, so the cancellation holds again
+    public async Task An_Earlier_Cancellation_Does_Not_End_A_Later_Approved_Block(HttpStatusCode answer, int released)
+    {
+        var (soar, dispatcher) = Build();
+        var (first, waiting) = await BlockedWithWaitingRunsAsync(soar, dispatcher, 1);
+        _hook.Answer = _ => HttpStatusCode.ServiceUnavailable;
+        Assert.Null((await soar.ReleaseBlockAsync(first, "analyst")).ReleasedAtUtc);
+        soar.UpsertPlaybook(Playbook() with { WebhookUrl = "https://other.example.test/hook" }, "admin");
+
+        _hook.Answer = _ => answer;
+        await soar.ApproveAsync(waiting[0], "analyst", Reason);
+        _hook.Answer = _ => HttpStatusCode.OK;
+
+        Assert.Equal(released, await soar.ReleaseExpiredAsync());
+    }
+
+    [Fact]
+    public async Task An_Approved_Block_Also_Waits_For_An_Unblock_Accepted_After_A_Restart()
+    {
+        var (before, dispatcher) = Build();
+        await BlockedWithWaitingRunsAsync(before, dispatcher, 0);
+        var (soar, restarted) = Build();
+        soar.UnblockSettles = TimeSpan.FromSeconds(2);
+        await soar.ReleaseBlockAsync(Assert.Single(soar.GetBlocks()).RunId, "analyst");
+        soar.UpsertPlaybook(Playbook() with { AutoBlock = null }, "admin");
+        await restarted.DispatchAlertAsync(Alert());
+
+        var approval = soar.ApproveAsync(Assert.Single(soar.GetRuns()).Id, "analyst", Reason);
+        Assert.False(approval.IsCompleted);
+        await approval.WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.Equal(2, Sent("block-ip"));
     }
 
     [Fact]
