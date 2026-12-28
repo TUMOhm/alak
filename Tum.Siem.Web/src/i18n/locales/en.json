@@ -261,6 +261,7 @@
   "aiThreatAnalyzerRawModelOutput": "Raw Model Output",
   "aiThreatAnalyzerEmptyRawOutput": "(Empty raw output)",
   "aiThreatAnalyzerQuickProviderPresets": "Quick Provider Presets",
+  "aiThreatAnalyzerThinkingNote": "This model thinks before it answers. Temperature is not sent, and thinking may use up to {extra} tokens on top of Max Tokens: at most {total} per request, billed as output.",
   "aiThreatAnalyzerOneClickTemplatesToFillProvider": "One-click templates to fill Provider, Base URL, and default Model for Local On-Premise or Cloud endpoints",
   "aiThreatAnalyzerModelEndpointConfiguration": "Model Endpoint Configuration",
   "aiThreatAnalyzerModelAgnosticEndpointSettingsCompatibleWith": "Model-agnostic endpoint settings compatible with local runtimes and hosted APIs",

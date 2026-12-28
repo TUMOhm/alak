@@ -750,7 +750,7 @@ public sealed partial class AiThreatAnalyzerTests
             Assert.Equal(reasoning, body.RootElement.TryGetProperty("max_completion_tokens", out var limit));
             if (reasoning)
             {
-                Assert.True(limit.GetInt32() > 25_000);
+                Assert.Equal(16 + 25_000, limit.GetInt32()); // the connection test asks for 16
             }
         }
         finally
