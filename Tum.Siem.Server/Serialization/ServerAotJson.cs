@@ -50,6 +50,7 @@ internal static class ServerAotJson
 [JsonSerializable(typeof(SigmaEngineConfigExportDto))]
 [JsonSerializable(typeof(TelemetryExportResponse))]
 [JsonSerializable(typeof(DiagnosticsReport))]
+[JsonSerializable(typeof(List<SoarBlockDto>))]
 [JsonSerializable(typeof(string))]   // ProblemDetails extension values (traceId)
 internal sealed partial class SiemServerJsonContext : JsonSerializerContext
 {
