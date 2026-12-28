@@ -86,6 +86,8 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
+    private const string RedactedDelimiter = "[REDACTED_DELIMITER]";
+
     private static readonly Regex UntrustedDelimiterRegex = new(
         @"</?\s*untrusted_(?:telemetry_evidence|analyst_question)\s*>",
         RegexOptions.IgnoreCase | RegexOptions.Compiled,
@@ -463,9 +465,10 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
             await RaiseQuarantineAlertAsync(originalEvents, sanitizedEvents, quarantinedFields, cancellationToken).ConfigureAwait(false);
         }
 
+        // After the telemetry check, so a refused question does not cost the alert about the events it asked about.
         string? sanitizedQuestion = string.IsNullOrWhiteSpace(request.CustomQuestion)
             ? null
-            : SanitizeUntrustedText(request.CustomQuestion.Trim());
+            : GateAnalystQuestion(request.CustomQuestion, quarantinedFields);
 
         var pseudonyms = config.PseudonymizeIdentifiers ? new AiPseudonymizer(_pseudonymKey) : null;
         var evidenceAsStored = sanitizedEvents;   // grounding checks the restored answer against the real values
@@ -730,7 +733,37 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         // Jurisdiction packs join only the last pass: a site rule may need the identifier to find a larger field.
         var (sanitized, _) = _piiSanitizer.SanitizeText(AiEgressRedactor.Redact(input));
         sanitized = AiEgressRedactor.Redact(sanitized, _egressPii);
-        return UntrustedDelimiterRegex.Replace(sanitized, "[REDACTED_DELIMITER]");
+        return UntrustedDelimiterRegex.Replace(sanitized, RedactedDelimiter);
+    }
+
+    /// <summary>
+    /// The pre-LLM gate for free text typed (or pasted) by an analyst: redacts it, then refuses it when it still reads
+    /// as prompt injection. Unlike a telemetry field it is not replaced by a placeholder: an analysis that silently
+    /// ignored the question would look like an answer to it. The refusal also names the telemetry fields already
+    /// quarantined for the same request, which the analyst would otherwise only see in a finished analysis.
+    /// </summary>
+    private string GateAnalystQuestion(string question, IReadOnlyList<string>? quarantinedFields = null)
+    {
+        string sanitized = SanitizeUntrustedText(question.Trim());
+
+        // A forged prompt delimiter is already neutralized here, so it is not refused by itself; the text around it is still checked.
+        var rules = PromptInjectionInspector.Inspect(sanitized.Replace(RedactedDelimiter, " ", StringComparison.Ordinal));
+        if (rules.Count == 0)
+        {
+            return sanitized;
+        }
+
+        string reason = string.Join(", ", rules);
+        _logger.LogWarning("AI_PROMPT_INJECTION_BLOCKED question ({Rules}): nothing was sent to the AI provider.", reason);
+        string message = $"The question was not sent to the AI provider: it reads as a prompt injection ({reason}). Rephrase it without instructions to the model.";
+        if (quarantinedFields is { Count: > 0 })
+        {
+            const int shown = 10;
+            string more = quarantinedFields.Count > shown ? $"; and {quarantinedFields.Count - shown} more" : string.Empty;
+            message += $" The selected events also contain possible prompt injection: {string.Join("; ", quarantinedFields.Take(shown))}{more}.";
+        }
+
+        throw new AiProviderValidationException(message);
     }
 
     /// <inheritdoc />
@@ -763,7 +796,7 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         EnsureEgressAllowed(config);
         var huntPseudonyms = config.PseudonymizeIdentifiers ? new AiPseudonymizer(_pseudonymKey) : null;
 
-        string sanitizedHuntQuestion = SanitizeUntrustedText(question.Trim());
+        string sanitizedHuntQuestion = GateAnalystQuestion(question);
         string userPrompt = BuildHuntQueryUserPrompt(huntPseudonyms?.Text(sanitizedHuntQuestion) ?? sanitizedHuntQuestion, nowUtc);
         if (AiEgressRedactor.ContainsSecret(userPrompt))
         {

@@ -1476,6 +1476,7 @@ public sealed class ApplianceDiagnosticsTests : IDisposable
         Assert.Equal(DiagnosticStatus.Warn, noHttps.Single(c => c.Id == "tls.https").Status);
 
         // 2. Empty path, missing cert, missing key, corrupt cert, future NotBefore, IP SAN match
+        System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("th-TH");   // its calendar counts Buddhist years (2026 = 2569)
         var edgeChecks = await new TlsCertificateDiagnosticsChecker(
             new DiagnosticsOptions
             {
@@ -1498,7 +1499,7 @@ public sealed class ApplianceDiagnosticsTests : IDisposable
         var futureCheck = edgeChecks.Single(c => c.Id == "tls.cert.future");
         Assert.Equal(DiagnosticStatus.Fail, futureCheck.Status);
         Assert.Equal("true", futureCheck.Details!["sanMatch"]); // IP SAN matched!
-        Assert.Contains("not valid until", futureCheck.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(FormattableString.Invariant($"not valid until {futureCert.NotBefore.ToUniversalTime():yyyy-}"), futureCheck.Message, StringComparison.OrdinalIgnoreCase);
 
         // 3. SAN matching edge cases (IP mismatch, multi-label wildcard rejection, empty expected host)
         Assert.False(TlsCertificateDiagnosticsChecker.CertificateMatchesHost(futureCert, "10.0.0.6"));

@@ -9,6 +9,7 @@ using System.Text.RegularExpressions;
 using Tum.Log.Core.Interfaces;
 using Tum.Log.Core.Models;
 using Tum.Trust.Security.Core.Models.Logging;
+using Tum.Trust.Security.Infrastructure;
 
 namespace Tum.Log.Infrastructure.Decoders
 {
@@ -89,10 +90,10 @@ namespace Tum.Log.Infrastructure.Decoders
             try
             {
                 // 1. Try RFC 5424 first
-                var m5424 = Rfc5424Regex().Match(trimmed);
+                var m5424 = Rfc5424Regex().MatchRetrying(trimmed);
                 if (!m5424.Success)
                 {
-                    m5424 = Rfc5424UnparsedSdRegex().Match(trimmed);
+                    m5424 = Rfc5424UnparsedSdRegex().MatchRetrying(trimmed);
                 }
 
                 if (m5424.Success && TryParsePri(m5424.Groups["pri"].Value, out int pri, out int facility, out int sevCode))
@@ -142,7 +143,7 @@ namespace Tum.Log.Infrastructure.Decoders
                 }
 
                 // 2. Try RFC 3164 (BSD Syslog)
-                var m3164 = Rfc3164Regex().Match(trimmed);
+                var m3164 = Rfc3164Regex().MatchRetrying(trimmed);
                 if (m3164.Success && TryParsePri(m3164.Groups["pri"].Value, out int pri3164, out int fac3164, out int sev3164))
                 {
                     DateTimeOffset? timestampUtc = OpenSshAuthLogDecoder.ParseBsdTimestamp(

@@ -289,13 +289,13 @@ public sealed class TlsCertificateDiagnosticsChecker
             if (now < notBefore)
             {
                 hasFail = true;
-                issues.Add($"certificate is not valid until {notBefore:yyyy-MM-dd}");
+                issues.Add(string.Create(CultureInfo.InvariantCulture, $"certificate is not valid until {notBefore:yyyy-MM-dd}"));
                 remediations.Add("Check system clock or reissue certificate with a valid NotBefore timestamp.");
             }
             else if (now >= notAfter)
             {
                 hasFail = true;
-                issues.Add($"certificate expired on {notAfter:yyyy-MM-dd}");
+                issues.Add(string.Create(CultureInfo.InvariantCulture, $"certificate expired on {notAfter:yyyy-MM-dd}"));
                 remediations.Add("Renew and deploy a fresh TLS certificate immediately.");
             }
             else if (daysRemaining < failDays)

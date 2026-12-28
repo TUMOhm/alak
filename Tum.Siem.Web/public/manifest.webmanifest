@@ -10,9 +10,15 @@
   "categories": ["security", "utilities", "business"],
   "icons": [
     {
-      "src": "/favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ],
@@ -22,21 +28,21 @@
       "short_name": "Radar",
       "description": "View live threat posture and dynamic risk",
       "url": "/?tab=radar",
-      "icons": [{ "src": "/favicon.svg", "sizes": "any" }]
+      "icons": [{ "src": "/logo.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Forensic Explorer",
       "short_name": "Search",
       "description": "Search immutable WORM audit logs",
       "url": "/?tab=explorer",
-      "icons": [{ "src": "/favicon.svg", "sizes": "any" }]
+      "icons": [{ "src": "/logo.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "CCA Sec 26 Audit",
       "short_name": "Compliance",
       "description": "Generate legal compliance audit evidence",
       "url": "/?tab=compliance",
-      "icons": [{ "src": "/favicon.svg", "sizes": "any" }]
+      "icons": [{ "src": "/logo.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }
