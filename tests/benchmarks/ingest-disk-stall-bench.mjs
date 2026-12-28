@@ -19,8 +19,8 @@ import { Worker, isMainThread, workerData } from 'node:worker_threads';
 
 if (!isMainThread) {
   const block = Buffer.alloc(64 * 1024 * 1024, 7);
-  for (;;) {
-    const fd = fs.openSync(workerData, 'w');
+  while (Date.now() < workerData.until) {
+    const fd = fs.openSync(workerData.file, 'w');
     for (let i = 0; i < 8; i++) fs.writeSync(fd, block);
     fs.fsyncSync(fd);
     fs.closeSync(fd);
@@ -109,7 +109,7 @@ async function phase(name, busy) {
   await settle();
   const startedAt = Date.now();
   const hogFiles = busy ? [0, 1].map((i) => path.join(storage, `bench-hog-${i}.bin`)) : [];
-  const hogs = hogFiles.map((f) => new Worker(fileURLToPath(import.meta.url), { workerData: f }));
+  const hogs = hogFiles.map((f) => new Worker(fileURLToPath(import.meta.url), { workerData: { file: f, until: startedAt + seconds * 1000 } }));
   const rest = [], otlp = [], fsync = [], inFlight = [];
   let on = true;
   const probe = probeFsync(() => on, fsync);
