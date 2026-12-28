@@ -428,7 +428,8 @@ public sealed class ComplianceController : ControllerBase
         var job = _verificationJobs.StartOrJoin(_storage);
         using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         // An older console reads any success as a verdict, so 202 is only for clients that ask for it.
-        bool mayDefer = prefer?.Contains("respond-async", StringComparison.OrdinalIgnoreCase) == true;
+        bool mayDefer = prefer?.Split(',')
+            .Any(p => p.Split(';')[0].Trim().Equals("respond-async", StringComparison.OrdinalIgnoreCase)) == true;
         await Task.WhenAny(job.Completion, Task.Delay(mayDefer ? _verificationJobs.InlineWait : Timeout.InfiniteTimeSpan, waiting.Token));
         await waiting.CancelAsync();
         cancellationToken.ThrowIfCancellationRequested();

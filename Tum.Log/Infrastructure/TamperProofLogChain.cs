@@ -691,7 +691,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
         {
             long bytesTotal = frontier.Sum(f => f.Length);
             void Report(int file, long takenFromFile)
-                => progress?.Report(new LedgerVerificationProgress(cursor.Consumed.Sum() + takenFromFile, bytesTotal, file, frontier.Count, cursor.VerifiedCount));
+                => progress?.Report(new LedgerVerificationProgress(Math.Min(cursor.Consumed.Sum() + takenFromFile, bytesTotal), bytesTotal, file, frontier.Count, cursor.VerifiedCount));
 
             // Files are only ever appended to or added: one that vanished, was renamed or got shorter than what an earlier
             // pass already read was tampered with. Checked for every file on every pass, the final one included.
@@ -704,6 +704,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                     || frontier[i].Length < cursor.Consumed[i])
                 {
                     cursor.Intact = false;
+                    Report(i, 0);
                     return 0;
                 }
             }
@@ -745,6 +746,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                             CheckLine(cursor, line, onEntry);
                             if (!cursor.Intact && stopOnFirstBreak)
                             {
+                                Report(i, stream.Taken);
                                 return read;
                             }
 

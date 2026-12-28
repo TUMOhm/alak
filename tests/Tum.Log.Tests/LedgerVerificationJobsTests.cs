@@ -81,7 +81,7 @@ public sealed class LedgerVerificationJobsTests : IDisposable
         Assert.Equal(("running", 40, 1, 3, 12L), (running.State, running.PercentComplete, running.FilesChecked, running.FilesTotal, running.EntriesChecked));
         Assert.Null(running.Result);
 
-        var joined = Assert.IsType<AcceptedResult>(await controller.VerifyWormChain("respond-async", CancellationToken.None));
+        var joined = Assert.IsType<AcceptedResult>(await controller.VerifyWormChain("wait=10, Respond-Async; x=1", CancellationToken.None));
         Assert.Equal(id, Assert.IsType<WormVerifyJobResponse>(joined.Value).JobId);
         Assert.Equal(1, ledger.Scans);
 
@@ -139,13 +139,15 @@ public sealed class LedgerVerificationJobsTests : IDisposable
         Assert.Null(failed.Result);
     }
 
-    [Fact]
-    public async Task A_Client_That_Did_Not_Ask_For_A_Job_Waits_For_The_Verdict()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("x-respond-async, wait=10")]
+    public async Task A_Client_That_Did_Not_Ask_For_A_Job_Waits_For_The_Verdict(string? prefer)
     {
         var ledger = new GatedLedger();
         using var jobs = new LedgerVerificationJobs { InlineWait = TimeSpan.Zero };
 
-        var call = Controller(ledger, jobs).VerifyWormChain(null, CancellationToken.None);
+        var call = Controller(ledger, jobs).VerifyWormChain(prefer, CancellationToken.None);
         await ledger.Started.Task.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.False(call.IsCompleted);
         ledger.Verdict.SetResult(true);
@@ -199,6 +201,10 @@ public sealed class LedgerVerificationJobsTests : IDisposable
 
         var verdict = Assert.IsType<WormVerifyResponse>(Assert.IsType<OkObjectResult>(await controller.VerifyWormChain("respond-async", CancellationToken.None)).Value);
         Assert.False(verdict.ChainIntact);
+        var seen = new Recorder();
+        await chain.VerifyChainWithRecentEntriesAsync(1, seen, CancellationToken.None);
+        Assert.Equal(3, seen.Reports[^1].EntriesChecked);   // the entries before the changed one
+        Assert.True(seen.Reports[^1].BytesRead > 0);
     }
 
     [Fact]
