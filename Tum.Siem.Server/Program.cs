@@ -12,6 +12,11 @@ if (args.Length > 0 && args[0] == LedgerCommand.Name)
     return await LedgerCommand.RunAsync(args[1..], Console.Out, Console.Error);
 }
 
+if (args.Length > 0 && args[0] == BlocksCommand.Name)
+{
+    return await BlocksCommand.RunAsync(args[1..], Console.Out, Console.Error);
+}
+
 if (DiagnoseCommand.IsInvocation(args))
 {
     return await DiagnoseCommand.RunAsync(args[1..], Console.Out, Console.Error);

@@ -120,6 +120,17 @@ An approved block has no end. It replaces a temporary one of the same address th
 
 `GET /api/soar/blocks` (`alerts:read` or `incidents:write`) lists blocks. `POST /api/soar/blocks/{runId}/release` (`incidents:write`) cancels one at once: `200` when the automation accepted, `502` while it has not. If the run blocked several addresses, it cancels all of them. When the address is also blocked for another tenant, only an operator of the platform tenant can cancel it (`409`), because a shared firewall has one rule per address.
 
+When the console cannot be used, the server binary does the same on the command line, through the same API, permissions and tenant rules:
+
+```bash
+export TUM_SIEM_URL="https://<siem-host>:5200"
+export TUM_SIEM_TOKEN="<bearer-token>"
+dotnet Tum.Siem.Server.dll blocks list
+dotnet Tum.Siem.Server.dll blocks release 203.0.113.9
+```
+
+`release` takes an address (every block of it that you may see, with any other address that the same run blocked) or a run id. `list --json` is for scripts, and `--ca-cert` and `--cert-sha256` work as in `--diagnose`. Exit codes: `0` done, `1` refused, still blocked or nothing to release, `2` wrong arguments. The server must be running. If it is not, unblock at the firewall: nothing sends the unblock until it is back.
+
 Limits to know:
 
 - The first requests of an attack still get through; this stops the ones that follow.

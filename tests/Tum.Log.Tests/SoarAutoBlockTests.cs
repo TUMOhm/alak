@@ -25,6 +25,7 @@ using Tum.Siem.Domain.Entities.Identity;
 using Tum.Siem.Domain.Entities.Operations;
 using Tum.Siem.Infrastructure.Detection;
 using Tum.Siem.Infrastructure.Operations;
+using Tum.Siem.Server.Cli;
 using Tum.Siem.Server.Controllers;
 using Tum.Siem.Server.Extensions;
 using Tum.Trust.Security.Core.Interfaces.Logging;
@@ -1093,6 +1094,67 @@ public sealed class SoarAutoBlockTests : IDisposable
         }
 
         Assert.Contains("example.test/hook", await admin.GetStringAsync("/api/soar/playbooks"), StringComparison.Ordinal);
+
+        // The command line goes through the same API: same permissions, same tenants.
+        async Task<(int Exit, string Output)> CliAsync(HttpClient who, params string[] args)
+        {
+            var output = new StringWriter();
+            int exit = await BlocksCommand.RunAsync(args, output, output,
+                name => name == BlocksCommand.UrlEnvVar ? app.Urls.First() : name == DiagnoseCommand.TokenEnvVar ? who.DefaultRequestHeaders.Authorization!.Parameter : null);
+            return (exit, output.ToString());
+        }
+
+        var list = await CliAsync(other, "list");
+        Assert.Equal(0, list.Exit);
+        Assert.Contains("45.83.64.10 ", list.Output, StringComparison.Ordinal);
+        Assert.Contains("not confirmed", list.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain(Attacker + " ", list.Output, StringComparison.Ordinal);   // tenant-a's
+        Assert.Contains("\"ip\": \"45.83.64.10\"", (await CliAsync(other, "list", "--json")).Output, StringComparison.Ordinal);
+        Assert.Equal((1, "HTTP 502"), await FailsWithAsync(other, "45.83.64.10", "HTTP 502"));
+        Assert.Equal((1, "HTTP 403"), await FailsWithAsync(other, block.RunId, "HTTP 403"));
+        Assert.Equal((1, "HTTP 403"), await FailsWithAsync(manager, block.RunId, "HTTP 403"));
+        Assert.Equal((1, "No block of"), await FailsWithAsync(other, Attacker, "No block of"));
+
+        async Task<(int, string)> FailsWithAsync(HttpClient who, string target, string expected)
+        {
+            var (exit, output) = await CliAsync(who, "release", target);
+            return (exit, output.Contains(expected, StringComparison.Ordinal) ? expected : output);
+        }
+
+        await app.StopAsync();
+    }
+
+    [Fact]
+    public async Task The_Command_Line_Releases_Every_Block_Of_An_Address_And_Never_Sends_A_Token_In_The_Clear()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        await using var app = builder.Build();
+        var released = new List<string>();
+        app.MapGet("/siem/api/soar/blocks", () => new[]
+        {
+            new SoarBlockDto { RunId = "r1", Ip = "2a00:1450::5" }, new SoarBlockDto { RunId = "r2", Ip = "2a00:1450::5" },
+            new SoarBlockDto { RunId = "r3", Ip = "8.1.2.3" }, new SoarBlockDto { RunId = "r4", Ip = "2a00:1450::5", Trial = true }
+        });
+        app.MapPost("/siem/api/soar/blocks/{id}/release", (string id) => released.Add(id));
+        await app.StartAsync();
+
+        async Task<int> RunAsync(string? token, params string[] args)
+            => await BlocksCommand.RunAsync(args, TextWriter.Null, TextWriter.Null, name => name == DiagnoseCommand.TokenEnvVar ? token : null);
+        string url = app.Urls.First() + "/siem/";
+
+        Assert.Equal(0, await RunAsync("t", "release", "2A00:1450:0:0::5", "--url", url));
+        Assert.Equal(["r1", "r2"], released);
+        Assert.Equal(1, await RunAsync("t", "release", "010.1.2.3", "--url", url));   // not 8.1.2.3
+        Assert.Equal(2, released.Count);
+
+        Assert.Equal(2, await RunAsync("t", "list", "--url", "http://siem.example.test"));
+        Assert.Equal(2, await RunAsync(null, "list", "--url", url));
+        Assert.Equal(2, await RunAsync("t", "list"));
+        Assert.Equal(2, await RunAsync("t", "release", "--url", url));
+        Assert.Equal(2, await RunAsync("t", "release", "r1", "r3", "--url", url));
+        Assert.Equal(2, await RunAsync("t", "list", "--url", "https://siem.example.test", "--cert-sha256", ""));
+        Assert.Equal(2, await RunAsync("t", "list", "--insecure", "--url", url));
         await app.StopAsync();
     }
 }
