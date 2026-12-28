@@ -523,10 +523,12 @@ namespace Tum.Trust.Security.Tests
                     // Complete frame A and start frame B in the same write at t~4.2s.
                     // Wait for frame A to be ingested so we know the server processed this read and anchored
                     // frame B's 8s deadline to t~4.2s rather than t=0s.
+                    var sinceFrameB = System.Diagnostics.Stopwatch.StartNew();
                     await stream.WriteAsync(" message\n<14>second"u8.ToArray());
                     await stream.FlushAsync();
                     await pipeline.WaitForAsync(1);
-                    await Task.Delay(4200);
+                    var rest = TimeSpan.FromMilliseconds(4200) - sinceFrameB.Elapsed;   // the wait above counts too
+                    await Task.Delay(rest > TimeSpan.Zero ? rest : TimeSpan.Zero);
 
                     // Total elapsed since A started is >=8.4s (>8s), but only ~4.2s since B started (<8s).
                     await stream.WriteAsync(" message\n"u8.ToArray());
