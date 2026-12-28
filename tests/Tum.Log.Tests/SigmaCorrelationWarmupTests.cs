@@ -347,16 +347,37 @@ public sealed class SigmaCorrelationWarmupTests : IDisposable
             });
         }
 
+        // At most 10 captures per event written: when the writer started late on a slow runner, an unbounded loop took so
+        // many that replaying them ran for minutes.
+        const int capturesPerEvent = 10;
+        int written = 0;
+        int seen = 0;
+        int left = capturesPerEvent;
         var captures = new List<object>();
         var writer = Task.Run(() =>
         {
             for (int i = 0; i < threshold - 1; i++)
             {
                 engine.Evaluate(Fail(DateTimeOffset.UtcNow));
+                Volatile.Write(ref written, i + 1);
             }
         });
         while (!writer.IsCompleted)
         {
+            int now = Volatile.Read(ref written);
+            if (now != seen)
+            {
+                seen = now;
+                left = capturesPerEvent;
+            }
+
+            if (left == 0)
+            {
+                Thread.Yield();
+                continue;
+            }
+
+            left--;
             captures.Add(engine.CaptureCatalogState()!);
         }
 
