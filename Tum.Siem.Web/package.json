@@ -21,7 +21,8 @@
     "desktop:build:all": "npm run build:desktop && electron-builder -mwl",
     "test:electron": "node --test \"../tests/Tum.Siem.Web.Electron/*.test.cjs\"",
     "test:unit": "node --experimental-strip-types --test \"src/**/*.test.ts\" \"../tests/Tum.Siem.Web.Unit/*.test.ts\"",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "docs:guide": "node ../scripts/build-technical-guide.mjs"
   },
   "build": {
     "appId": "com.tum.siem.console",
