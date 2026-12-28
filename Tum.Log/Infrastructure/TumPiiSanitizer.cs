@@ -132,7 +132,8 @@ namespace Tum.Trust.Security.Infrastructure.Logging
             }
 
             // Addresses are masked by now, so a passport number in the domain of one can go too.
-            if (sanitized.Contains('@', StringComparison.Ordinal) && IsCategoryEnabled(PiiType.EmailAddress) && IsCategoryEnabled(PiiType.PassportNumber))
+            // Whatever the email switch says now: it may have been turned off since the passport rule left the address alone.
+            if (sanitized.Contains('@', StringComparison.Ordinal) && IsCategoryEnabled(PiiType.PassportNumber))
             {
                 sanitized = MaskWithEvidence(sanitized, detections, (text, found) => MaskPassports(text, found));
             }
