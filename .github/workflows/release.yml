@@ -153,9 +153,76 @@ jobs:
           path: release-dist/assets/*
           if-no-files-found: error
 
+  package-windows-msi:
+    name: Build Windows Agent MSI Installer
+    needs: build-and-package
+    runs-on: windows-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b6e73dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish Windows Agent & Build WiX MSI
+        shell: pwsh
+        env:
+          SEMVER: ${{ needs.build-and-package.outputs.semver }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $msiVersion = ($env:SEMVER -split '-')[0]
+          New-Item -ItemType Directory -Force -Path release-dist/agent-win-x64, release-dist/windows-msi | Out-Null
+
+          dotnet publish Tum.Siem.Agent/Tum.Siem.Agent.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true "/p:SiemReleaseVersion=$($env:SEMVER)" -o release-dist/agent-win-x64
+
+          dotnet tool install --global wix --version 5.0.2
+          $msiOut = "release-dist/windows-msi/tum-siem-agent-$($env:SEMVER)-win-x64.msi"
+          wix build packaging/windows/tum-siem-agent.wxs -arch x64 -d "ProductVersion=$msiVersion" -d "PublishDir=release-dist/agent-win-x64" -d "PackagingDir=packaging/windows" -o $msiOut
+          if ($LASTEXITCODE -ne 0) { throw "wix build failed with exit code $LASTEXITCODE" }
+
+      - name: Optional Authenticode Signing (Fail-Safe)
+        shell: pwsh
+        env:
+          SEMVER: ${{ needs.build-and-package.outputs.semver }}
+          SIGNING_CERT_BASE64: ${{ secrets.WINDOWS_SIGNING_CERT_BASE64 }}
+          SIGNING_CERT_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERT_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $msiOut = "release-dist/windows-msi/tum-siem-agent-$($env:SEMVER)-win-x64.msi"
+          if ([string]::IsNullOrWhiteSpace($env:SIGNING_CERT_BASE64)) {
+            Write-Host "Notice: WINDOWS_SIGNING_CERT_BASE64 secret not configured; skipping Authenticode signing (MSI remains unsigned)."
+            exit 0
+          }
+
+          $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $signtool) {
+            throw "WINDOWS_SIGNING_CERT_BASE64 is configured, but signtool.exe was not found on the runner."
+          }
+
+          $pfxPath = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+          try {
+            [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:SIGNING_CERT_BASE64))
+            & $signtool.FullName sign /f $pfxPath /p $env:SIGNING_CERT_PASSWORD /fd SHA256 /tr "http://timestamp.digicert.com" /td SHA256 $msiOut
+            if ($LASTEXITCODE -ne 0) { throw "signtool failed with exit code $LASTEXITCODE" }
+          } finally {
+            Remove-Item $pfxPath -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Upload Windows MSI Artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tum-opensiem-windows-msi
+          path: release-dist/windows-msi/*.msi
+          if-no-files-found: error
+
   publish-release:
     name: Publish Container Image & GitHub Release
-    needs: build-and-package
+    needs: [build-and-package, package-windows-msi]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     # One publish per tag at a time (a re-run waits for the run in progress), so assets and notes can't interleave.
@@ -176,6 +243,12 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: tum-opensiem-release-assets
+          path: release-assets
+
+      - name: Download Windows MSI Artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tum-opensiem-windows-msi
           path: release-assets
 
       - name: Build & Push Container Image to GHCR
@@ -231,21 +304,45 @@ jobs:
       - name: Create or Update GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SEMVER: ${{ needs.build-and-package.outputs.semver }}
           TAG_NAME: ${{ needs.build-and-package.outputs.tag }}
           IS_PRE: ${{ needs.build-and-package.outputs.is_prerelease }}
           IMAGE_REF: ${{ steps.image.outputs.ref }}
         run: |
           PRE_FLAG=""
           [ "$IS_PRE" = "true" ] && PRE_FLAG="--prerelease"
-          NOTE="Container image: \`${IMAGE_REF}\`"
+          cat > "$RUNNER_TEMP/release-header.md" <<EOF
+          Container image: \`${IMAGE_REF}\`
+
+          ### Which File Should I Download?
+
+          | Use Case | Download / Command | Notes |
+          | :--- | :--- | :--- |
+          | **Server (Recommended)** | \`docker compose up -d\` | No manual file download needed |
+          | **Kubernetes** | \`tum-opensiem-${SEMVER}.tgz\` | Helm chart package |
+          | **Standalone Linux Server** | \`tum-opensiem-server-${SEMVER}-linux-x64.tar.gz\` | Self-contained server archive |
+          | **Windows Agent (Recommended)** | \`tum-siem-agent-${SEMVER}-win-x64.msi\` | Registers in Windows Installed Apps + 1-click Uninstall |
+          | **Windows Agent (CLI Portable)** | \`tum-siem-agent-${SEMVER}-win-x64.exe\` | Single-file CLI executable (run \`--help\` or \`--status\`) |
+          | **Linux Agent** | \`tum-siem-agent-${SEMVER}-linux-x64.tar.gz\` | Self-contained Linux x64 agent |
+          | **Verification / SBOM only (do not install)** | \`SHA256SUMS.txt\`, \`IMAGE_DIGEST.txt\`, \`agent-manifest.json\`, \`*.cdx.json\` | Checksums, image digest, manifest, CycloneDX SBOMs |
+          EOF
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
             gh release upload "$TAG_NAME" release-assets/* --clobber
-            # A rerun can push a new digest: replace the managed image line, keep the rest of the notes.
-            # Read the current notes on their own: a failed read must stop the step, not blank the notes.
+            # A rerun can push a new digest: replace the managed header, keep the rest of the notes.
             gh release view "$TAG_NAME" --json body --jq .body > "$RUNNER_TEMP/notes-current.md"
-            grep -v '^Container image: `' "$RUNNER_TEMP/notes-current.md" > "$RUNNER_TEMP/notes-rest.md" || [ $? -eq 1 ]   # 1 = nothing left
-            { printf '%s\n\n' "$NOTE"; cat "$RUNNER_TEMP/notes-rest.md"; } > "$RUNNER_TEMP/notes.md"
+            python3 - "$RUNNER_TEMP/notes-current.md" "$RUNNER_TEMP/notes-rest.md" <<'PY'
+          import sys
+          text = open(sys.argv[1], encoding="utf-8").read()
+          marker = "\n---\n"
+          if text.startswith("Container image: `") and marker in text:
+              text = text.split(marker, 1)[1]
+          else:
+              lines = [l for l in text.splitlines() if not l.startswith("Container image: `")]
+              text = "\n".join(lines).lstrip("\n")
+          open(sys.argv[2], "w", encoding="utf-8").write(text)
+          PY
+            { cat "$RUNNER_TEMP/release-header.md"; printf '\n---\n\n'; cat "$RUNNER_TEMP/notes-rest.md"; } > "$RUNNER_TEMP/notes.md"
             gh release edit "$TAG_NAME" --notes-file "$RUNNER_TEMP/notes.md"
           else
-            gh release create "$TAG_NAME" release-assets/* --generate-notes --notes "$NOTE" --title "$TAG_NAME" ${PRE_FLAG}
+            gh release create "$TAG_NAME" release-assets/* --generate-notes --notes-file "$RUNNER_TEMP/release-header.md" --title "$TAG_NAME" ${PRE_FLAG}
           fi
