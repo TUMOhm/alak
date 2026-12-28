@@ -43,7 +43,7 @@ const SOAK_ROWS = ['Duration', 'Observed Rate', 'Total Sent', 'WORM Ledger Entri
 
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8').replaceAll('\r\n', '\n');
 const escapeHtml = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-const plain = (s) => s.replaceAll('**', '').replaceAll('`', '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replaceAll('\\|', '|').trim();
+const plain = (s) => s.replaceAll('**', '').replaceAll('`', '').replace(/\[([^[\]]*)\]\([^()]*\)/g, '$1').replaceAll('\\|', '|').trim();
 const cells = (line) => line.split(/(?<!\\)\|/).slice(1, -1).map(plain);
 
 function find(text, pattern, what) {
@@ -73,7 +73,7 @@ export function readFeatures(markdown = read('docs/FEATURES.md')) {
 export function readFacts() {
   const readme = read('README.md');
   const soak = read(SOAK_REPORT);
-  const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
+  const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim(); // NOSONAR: a developer's own build script; it uses the same git from PATH that checked out the repository
   const sigma = find(readme, /\*\*([\d.]+)% \(([\d,]+) \/ ([\d,]+) rules\)\*\*/, 'SigmaHQ compatibility in README.md');
   const soakTable = soak.split('\n').filter((l) => l.startsWith('| **')).map(cells);
   return {
@@ -84,10 +84,10 @@ export function readFacts() {
     sigmaPercent: sigma[1],
     sigmaPassed: sigma[2],
     sigmaTotal: sigma[3],
-    sigmaBuiltIn: find(readme, /(\d+) built-in Sigma YAML/, 'built-in Sigma rule count in README.md')[1],
-    decoders: find(readme, /(\d+) built-in structured log decoders/, 'decoder count in README.md')[1],
-    vendorPacks: find(readme, /(\d+) built-in declarative vendor decoder packs/, 'vendor pack count in README.md')[1],
-    permissions: find(readme, /(\d+) granular CRUD\+Action permissions/, 'permission count in README.md')[1],
+    sigmaBuiltIn: find(readme, /\b(\d{1,4}) built-in Sigma YAML/, 'built-in Sigma rule count in README.md')[1],
+    decoders: find(readme, /\b(\d{1,4}) built-in structured log decoders/, 'decoder count in README.md')[1],
+    vendorPacks: find(readme, /\b(\d{1,4}) built-in declarative vendor decoder packs/, 'vendor pack count in README.md')[1],
+    permissions: find(readme, /\b(\d{1,4}) granular CRUD\+Action permissions/, 'permission count in README.md')[1],
     soakVersion: find(soak, /^# TUM-OpenSIEM v([\d.]+)/m, 'version in the soak report')[1],
     soakRate: find(soak, /24h sustained stability at `(\d+) EPS`/, 'rate in the soak report')[1],
     soakRows: SOAK_ROWS.map((label) => {
