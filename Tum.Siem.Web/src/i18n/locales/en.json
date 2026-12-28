@@ -1061,6 +1061,7 @@
   "settingsApplicationName": "Application Name",
   "settingsEnvironment": "Environment",
   "settingsDefenseMode": "Defense Mode",
+  "settingsDefenseModeHint": "ActiveBlock does not block requests yet. It marks detected threats as BlockRequested.",
   "settingsAlertRiskThreshold10100": "Alert Risk Threshold (10-100)",
   "settingsWORMRetentionDaysMin90": "WORM Retention Days (Min 90)",
   "settingsThaiCCASec26Mandates90": "Thai CCA Sec. 26 mandates >= 90 days",

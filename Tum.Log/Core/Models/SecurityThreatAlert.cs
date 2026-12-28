@@ -32,7 +32,9 @@ namespace Tum.Trust.Security.Core.Models.Logging
         public string SuspiciousSnippet { get; set; } = string.Empty;
 
         /// <summary>
-        /// Gets or sets the mitigation action taken (e.g. 'LoggedAndSanitized', 'Blocked403', 'RateLimited').
+        /// Gets or sets how the threat was handled (e.g. 'LoggedAndSanitized', 'SanitizedAndAudited', 'BlockRequested').
+        /// 'BlockRequested' means the policy asks for a block; nothing here rejects the request. Entries written before this
+        /// value existed say 'Blocked403' with the same meaning.
         /// </summary>
         public string MitigationAction { get; set; } = "LoggedAndSanitized";
 

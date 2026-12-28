@@ -276,6 +276,49 @@ public sealed class ExternalNotificationServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task DispatchAsync_MasksIdentifiersOfAnInstalledJurisdictionPack()
+    {
+        var handler = new StubHttpHandler((_, _, _) => new HttpResponseMessage(HttpStatusCode.OK));
+        var opts = new ExternalNotificationOptions { InitialBackoffMs = 0 };
+        var mgr = CreateChannelManager(handler, opts);
+        Assert.Null(mgr.CreateChannel(new CreateAlertChannelRequest { Name = "SOC Slack", Type = "slack", EndpointUrl = "https://hooks.slack.com/services/T00/B00/XXX", MinRiskScore = 1 }).Error);
+        var svc = new ExternalNotificationService(mgr, directHttpClient: new HttpClient(handler), options: Options.Create(opts),
+            jurisdictionPacks: [new Tum.Trust.Security.Tests.JurisdictionPackTests.FictionalPack()]);
+
+        Assert.Equal(1, await svc.DispatchAsync("default", new AlertNotification { AlertId = "a", Title = "Case ZZ-1234567", Description = "member ZZ-1234567", RiskScore = 90, SeverityBand = RiskSeverityBand.Critical }));
+
+        string body = Assert.Single(handler.Requests).Body;
+        Assert.Contains("ZZ-ID", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("ZZ-1234567", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task DispatchAsync_MasksPackIdentifiersInMetadataButRoutesOnTheOriginal()
+    {
+        var handler = new StubHttpHandler((_, _, _) => new HttpResponseMessage(HttpStatusCode.OK));
+        var smtp = new StubSmtpClient();
+        var opts = new ExternalNotificationOptions { InitialBackoffMs = 0 };
+        var mgr = CreateChannelManager(handler, opts);
+        Assert.Null(mgr.CreateChannel(new CreateAlertChannelRequest { Name = "Hook", Type = "webhook", EndpointUrl = "https://hook.example.com/in", RuleTagFilter = ["LOGIN.ZZ-1234567"] }).Error);
+        Assert.Null(mgr.CreateChannel(new CreateAlertChannelRequest { Name = "Teams", Type = "msteams", EndpointUrl = "https://outlook.office.com/webhook/abc" }).Error);
+        Assert.Null(mgr.CreateChannel(new CreateAlertChannelRequest { Name = "Mail", Type = "email", SmtpHost = "smtp.example.com", SmtpPort = 587, SmtpFromAddress = "siem@example.com", SmtpToAddresses = SocEmailRecipients }).Error);
+        var svc = new ExternalNotificationService(mgr, directHttpClient: new HttpClient(handler), smtpClient: smtp, options: Options.Create(opts),
+            jurisdictionPacks: [new Tum.Trust.Security.Tests.JurisdictionPackTests.FictionalPack()]);
+
+        Assert.Equal(3, await svc.DispatchAsync("default", new AlertNotification
+        {
+            AlertId = "a", Title = "Case", RiskScore = 90, SeverityBand = RiskSeverityBand.Critical,
+            ClientIp = "ZZ-1234567", ApplicationName = "app ZZ-1234567", StandardAction = "LOGIN.ZZ-1234567",
+            MatchedRules = [new SigmaMatchResult { RuleId = "rule-ZZ-1234567", RuleTitle = "t" }]
+        }));
+
+        var sent = handler.Requests.Select(r => r.Body).Append(Assert.Single(smtp.Sent).Body).ToList();
+        Assert.Equal(3, sent.Count);
+        Assert.All(sent, body => Assert.Contains("ZZ-ID", body, StringComparison.Ordinal));
+        Assert.All(sent, body => Assert.DoesNotContain("ZZ-1234567", body, StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task DispatchAsync_AnUnresponsiveChannelDoesNotKeepLaterChannelsFromTheAlert()
     {
         var handler = new HangingHttpHandler(host => host == "slow.example.com");

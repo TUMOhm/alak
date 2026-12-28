@@ -21,6 +21,7 @@ using Tum.Siem.Domain.Entities.Endpoint;
 using Tum.Siem.Infrastructure.Identity;
 using Tum.Siem.Infrastructure.Ingestion;
 using Tum.Siem.Infrastructure.Serialization;
+using Tum.Trust.Security.Infrastructure.Logging;
 
 namespace Tum.Siem.Infrastructure.Endpoint;
 
@@ -237,7 +238,7 @@ public sealed class PostureAndCveService : IPostureAndCveService
 
     private ScaControlResult EvaluateWormControl()
     {
-        bool retentionOk = _tumLogOptions.WormRetentionDays >= 90;
+        bool retentionOk = _tumLogOptions.WormRetentionDays >= ThailandJurisdictionPack.CcaMinRetentionDays;
         bool merkleOk = _tumLogOptions.EnableMerkleChaining;
 
         string status = retentionOk && merkleOk ? ScaControlStatus.Pass : ScaControlStatus.Fail;

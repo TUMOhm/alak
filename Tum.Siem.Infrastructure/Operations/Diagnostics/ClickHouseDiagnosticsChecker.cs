@@ -14,6 +14,7 @@ using Tum.Siem.Domain.Configuration;
 using Tum.Siem.Domain.Entities.Identity;
 using Tum.Siem.Infrastructure.Ingestion;
 using Tum.Siem.Infrastructure.Tenancy;
+using Tum.Trust.Security.Infrastructure.Logging;
 
 namespace Tum.Siem.Infrastructure.Operations.Diagnostics;
 
@@ -363,7 +364,7 @@ public sealed partial class ClickHouseDiagnosticsChecker
             sw.Stop();
 
             var tables = ParseTableCreateQueries(body);
-            int expectedLogDays = _options.RetentionDays > 0 ? Math.Max(90, _options.RetentionDays) : 0;
+            int expectedLogDays = _options.RetentionDays > 0 ? Math.Max(ThailandJurisdictionPack.CcaMinRetentionDays, _options.RetentionDays) : 0;
             int expectedOtDays = _options.OtTelemetryRetentionDays > 0 ? _options.OtTelemetryRetentionDays : 90;
 
             var issues = new List<string>();

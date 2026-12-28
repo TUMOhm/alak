@@ -61,7 +61,7 @@ public sealed class TenantClickHouse
 
     public async Task UpdateRetentionDaysAsync(int retentionDays, CancellationToken cancellationToken = default)
     {
-        int effectiveDays = retentionDays > 0 ? Math.Max(90, retentionDays) : 0;
+        int effectiveDays = retentionDays > 0 ? Math.Max(ThailandJurisdictionPack.CcaMinRetentionDays, retentionDays) : 0;
         Lazy<ClickHouseSinkAdapter>[] snapshot;
         lock (_retentionLock)
         {

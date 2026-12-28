@@ -3,6 +3,7 @@
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 using System.Text.RegularExpressions;
+using Tum.Trust.Security.Core.Interfaces.Logging;
 using Tum.Trust.Security.Infrastructure.Logging;
 
 namespace Tum.Siem.Infrastructure.Detection;
@@ -54,7 +55,9 @@ internal static class AiEgressRedactor
     ];
 
     /// <summary>Redacts PII and credentials. Input that cannot be scanned in time is withheld entirely (fail closed).</summary>
-    public static string Redact(string input)
+    /// <param name="input">Text about to leave the system.</param>
+    /// <param name="pii">From <see cref="WithPacks"/>; without it only the built-in identifiers are masked.</param>
+    public static string Redact(string input, TumPiiSanitizer? pii = null)
     {
         if (string.IsNullOrEmpty(input))
         {
@@ -63,7 +66,7 @@ internal static class AiEgressRedactor
 
         try
         {
-            return RedactOnce(input);
+            return RedactOnce(input, pii);
         }
         catch (RegexMatchTimeoutException)
         {
@@ -71,7 +74,7 @@ internal static class AiEgressRedactor
             // Retry once, as TumPiiSanitizer does; input that really backtracks times out again and is withheld.
             try
             {
-                return RedactOnce(input);
+                return RedactOnce(input, pii);
             }
             catch (RegexMatchTimeoutException)
             {
@@ -80,7 +83,10 @@ internal static class AiEgressRedactor
         }
     }
 
-    private static string RedactOnce(string input)
+    /// <summary>Every category on, plus the identifiers of the installed jurisdiction packs.</summary>
+    public static TumPiiSanitizer WithPacks(IEnumerable<IJurisdictionPack>? packs) => packs == null ? AllCategories : new TumPiiSanitizer(null, packs);
+
+    private static string RedactOnce(string input, TumPiiSanitizer? pii)
     {
         // Credential patterns first: they understand escaped JSON values, which the PII sanitizer's secret rule
         // would otherwise cut short and leave the tail of behind.
@@ -90,7 +96,7 @@ internal static class AiEgressRedactor
             text = pattern.Replace(text, replacement);
         }
 
-        return AllCategories.SanitizeText(text).SanitizedText;
+        return (pii ?? AllCategories).SanitizeText(text).SanitizedText;
     }
 
     /// <summary>

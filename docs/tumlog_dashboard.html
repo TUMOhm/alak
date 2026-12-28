@@ -367,7 +367,7 @@
             <div class="mode-toggle-card">
                 <span>DEFENSE:</span>
                 <button class="toggle-btn active-smooth" id="btnSmooth" onclick="setDefenseMode('AuditOnly')">Smooth (Audit)</button>
-                <button class="toggle-btn" id="btnBlock" onclick="setDefenseMode('ActiveBlock')">Active (403 Block)</button>
+                <button class="toggle-btn" id="btnBlock" onclick="setDefenseMode('ActiveBlock')">ActiveBlock (Not enforced)</button>
             </div>
 
             <div class="status-pill">
@@ -408,10 +408,10 @@
 
         <div class="metric-card">
             <div class="metric-label">
-                <span>Inbound Threats Blocked</span>
+                <span>Inbound Threats Detected</span>
                 <span>OWASP Top 10</span>
             </div>
-            <div class="metric-value" style="color:var(--accent-rose)" id="valThreats">184 Intercepts</div>
+            <div class="metric-value" style="color:var(--accent-rose)" id="valThreats">184 Detections</div>
             <div class="metric-sub">&check; SQLi, XSS, Path Traversal</div>
         </div>
 
@@ -856,7 +856,7 @@
             } else {
                 bSmooth.className = "toggle-btn";
                 bBlock.className = "toggle-btn active-block";
-                document.getElementById("modalModeLabel").innerText = "ActiveBlock (HTTP 403 Enforcement)";
+                document.getElementById("modalModeLabel").innerText = "ActiveBlock (Block requested, not enforced)";
                 document.getElementById("modalModeLabel").style.color = "var(--accent-rose)";
             }
         }
@@ -917,7 +917,7 @@
 
             if (threatFound) {
                 report += `⚠️ INBOUND THREAT: ${threatFound}\n`;
-                report += `   Action Taken: ${currentDefenseMode === 'ActiveBlock' ? 'BLOCKED HTTP 403 FORBIDDEN' : 'AUDITED & SANITIZED (SMOOTH)'}\n\n`;
+                report += `   Action Taken: ${currentDefenseMode === 'ActiveBlock' ? 'BLOCK REQUESTED (NOT ENFORCED)' : 'AUDITED & SANITIZED (SMOOTH)'}\n\n`;
             } else {
                 report += `🛡️ INBOUND STATUS: Clean (No OWASP injection signatures)\n\n`;
             }
