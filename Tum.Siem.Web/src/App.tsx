@@ -74,7 +74,7 @@ import type {
   IngestLogResponse,
 } from './types/siem';
 import type { UserProfile } from './types/auth';
-import { fmt, tr, translations, type Language } from './i18n/translations';
+import { fmt, tr, type Language } from './i18n/translations';
 import { getInitialTab, navigateToTab, parseTabFromPath, TAB_ROUTES } from './utils/router';
 import { getShowOtSidebar, setShowOtSidebarPreference } from './utils/otVisibility';
 import {
@@ -86,6 +86,7 @@ import {
   hasPermission,
   PERMISSIONS,
 } from './utils/permissions';
+import { tabTitle } from './utils/tabTitle';
 
 export interface ScanResultData {
   status: SystemStatus | null;
@@ -380,34 +381,12 @@ export const App: React.FC = () => {
   }, [user, activeTab]);
 
   useEffect(() => {
-    const t = translations[lang];
-    const titles: Record<ActiveTab, string> = {
-      radar: t.navRadar,
-      hunting: t.navHunting,
-      explorer: t.navExplorer,
-      graph: t.navGraph,
-      mitre: t.navMitre,
-      incidents: t.navIncidents,
-      rules: t.navRules,
-      decoders: t.navDecoders,
-      decoderStudio: t.navDecoderStudio,
-      posture: t.navPosture,
-      agents: t.navAgents,
-      fim: t.navFim,
-      ot: t.navOt,
-      ai: t.navAi,
-      compliance: t.navCompliance,
-      audit: t.navAudit,
-      deployment: t.navDeployment,
-      integrations: t.navIntegrations,
-      settings: t.navSettings,
-    };
     const isAllowed = Boolean(activeExtension) || canAccessTab(user, activeTab);
     document.title = user
       ? activeExtension
         ? `${activeExtension.navLabel} — TUM-OpenSIEM`
         : isAllowed
-          ? `${titles[activeTab]} — TUM-OpenSIEM`
+          ? `${tabTitle(activeTab, lang)} — TUM-OpenSIEM`
           : `403 Access Denied — TUM-OpenSIEM`
       : 'TUM-OpenSIEM — Operations Console';
   }, [activeTab, activeExtension, lang, user]);

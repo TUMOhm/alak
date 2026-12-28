@@ -21,6 +21,7 @@ import type { SystemStatus } from '../../types/siem';
 import type { UserProfile } from '../../types/auth';
 import { translations, type Language } from '../../i18n/translations';
 import { hasAnyPermission, hasPermission, PERMISSIONS } from '../../utils/permissions';
+import { tabTitle } from '../../utils/tabTitle';
 import { ThemeSwitcher } from '../../theme/ThemeSwitcher';
 
 interface HeaderProps {
@@ -99,28 +100,6 @@ export const Header: React.FC<HeaderProps> = ({
     };
   }, []);
 
-  const tabTitles: Record<ActiveTab, string> = {
-    radar: t.navRadar,
-    hunting: t.navHunting,
-    explorer: t.navExplorer,
-    graph: t.navGraph,
-    mitre: t.navMitre,
-    incidents: t.navIncidents,
-    rules: t.navRules,
-    decoders: t.navDecoders,
-    decoderStudio: t.navDecoderStudio,
-    posture: t.navPosture,
-    agents: t.navAgents,
-    fim: t.navFim,
-    ot: t.navOt,
-    ai: t.navAi,
-    compliance: t.navCompliance,
-    audit: t.navAudit,
-    deployment: t.navDeployment,
-    integrations: t.navIntegrations,
-    settings: t.navSettings,
-  };
-
   return (
     <header className="h-14 px-3 sm:px-6 bg-[var(--bg-rail)] border-b border-[var(--border-hairline)] flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-30 shrink-0">
       {/* Left: Mobile drawer trigger + Page Title */}
@@ -136,7 +115,7 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         )}
         <h1 className="text-sm sm:text-[15px] font-semibold tracking-tight text-[var(--ink-primary)] truncate">
-          {tabTitles[activeTab]}
+          {tabTitle(activeTab, lang)}
         </h1>
         {status && !telemetryError ? null : (
           <span className="hidden md:inline-flex stamp stamp-critical shrink-0">
