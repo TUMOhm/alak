@@ -998,7 +998,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
 
               {/* Users KPI Strip */}
-              <section className="dispatch-surface overflow-hidden grid grid-cols-2 sm:grid-cols-4 gap-px bg-[var(--border-hairline)]">
+              <section className="dispatch-strip grid grid-cols-2 sm:grid-cols-4">
                 <div className="bg-[var(--bg-surface)] px-4 sm:px-5 py-3.5 min-w-0">
                   <span className="text-xs text-[var(--ink-secondary)]">
                     {tr(lang).settingsTotalAccounts}
@@ -1785,7 +1785,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* ==================================================================== */}
       {activeTab === 'alerts' && canManageAlerts && (
         <div className="space-y-5">
-          <section className="dispatch-surface overflow-hidden grid grid-cols-1 sm:grid-cols-3 gap-px bg-[var(--border-hairline)]">
+          <section className="dispatch-strip grid grid-cols-1 sm:grid-cols-3">
             <div className="bg-[var(--bg-surface)] px-4 sm:px-5 py-3.5 min-w-0">
               <span className="text-xs text-[var(--ink-secondary)]">
                 {tr(lang).settingsConfiguredChannels}

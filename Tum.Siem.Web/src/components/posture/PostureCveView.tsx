@@ -217,7 +217,7 @@ export const PostureCveView: React.FC<PostureCveViewProps> = ({ lang, status, us
       <KevUrgentQueuePanel lang={lang} refreshKey={kevRefresh} />
 
       {/* KPI Summary Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-px bg-[var(--border-hairline)] border border-[var(--border-hairline)] rounded-[3px] overflow-hidden">
+      <div className="dispatch-strip grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
         <div className="dispatch-surface p-4">
           <div className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
             {tr(lang).postureCveSCABaselineScore}

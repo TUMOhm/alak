@@ -4,7 +4,7 @@
 
 import React from 'react';
 import type { ThreatDashboardSummary, SystemStatus } from '../../types/siem';
-import { tr, translations, type Language } from '../../i18n/translations';
+import { fmt, tr, translations, type Language } from '../../i18n/translations';
 
 interface MetricCardsProps {
   summary: ThreatDashboardSummary | null;
@@ -16,7 +16,7 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ summary, status, lang 
   const t = translations[lang];
 
   const totalEvents = summary ? summary.totalEventsIngested : null;
-  const blockedThreats = summary ? summary.criticalAlertsCount + summary.highAlertsCount : null;
+  const severeAlerts = summary ? summary.criticalAlertsCount + summary.highAlertsCount : null;
   const activeRules = status?.activeSigmaRules ?? summary?.activeSigmaRulesCount ?? null;
   const piiRedacted = summary ? summary.totalPiiRedacted : null;
   const eps = summary ? summary.currentEventsPerSecond : null;
@@ -25,7 +25,7 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ summary, status, lang 
     <section
       data-tour="metric-strip"
       aria-label={tr(lang).metricCardsSystemTelemetryStrip}
-      className="dispatch-surface overflow-hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-[var(--border-hairline)]"
+      className="dispatch-strip grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
     >
       {/* 1. Ingestion Traffic */}
       <div className="bg-[var(--bg-surface)] px-4 sm:px-5 py-4 flex flex-col justify-between gap-2 min-w-0">
@@ -33,7 +33,7 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ summary, status, lang 
           {t.metricTotalLogs}
         </span>
         <div className="flex items-baseline gap-2 flex-wrap">
-          <span className="text-2xl font-semibold text-[var(--ink-primary)] font-tabular tracking-tight">
+          <span className="text-[1.75rem] leading-tight font-semibold text-[var(--ink-primary)] font-tabular tracking-tight">
             {totalEvents !== null ? totalEvents.toLocaleString() : 'N/A'}
           </span>
           {totalEvents !== null && (
@@ -43,26 +43,26 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ summary, status, lang 
           )}
         </div>
         <div className="text-xs font-tabular text-[var(--ink-secondary)]">
-          {eps !== null ? `${eps.toFixed(1)} EPS` : 'EPS unavailable'}
+          {eps !== null ? `${eps.toFixed(1)} EPS` : t.metricCardsNoData}
         </div>
       </div>
 
       {/* 2. Critical & High Alerts */}
       <div className="bg-[var(--bg-surface)] px-4 sm:px-5 py-4 flex flex-col justify-between gap-2 min-w-0">
         <span className="text-xs text-[var(--ink-secondary)] font-medium">
-          {t.metricBlockedThreats}
+          {t.metricSevereAlerts}
         </span>
         <div className="flex items-baseline gap-2 flex-wrap">
           <span
-            className={`text-2xl font-semibold font-tabular tracking-tight ${
-              blockedThreats !== null && blockedThreats > 0
+            className={`text-[1.75rem] leading-tight font-semibold font-tabular tracking-tight ${
+              severeAlerts !== null && severeAlerts > 0
                 ? 'text-[var(--state-critical)]'
                 : 'text-[var(--ink-primary)]'
             }`}
           >
-            {blockedThreats !== null ? blockedThreats.toLocaleString() : 'N/A'}
+            {severeAlerts !== null ? severeAlerts.toLocaleString() : 'N/A'}
           </span>
-          {blockedThreats !== null && (
+          {severeAlerts !== null && (
             <span className="text-xs text-[var(--ink-muted)]">
               {tr(lang).metricCardsAlerts}
             </span>
@@ -70,8 +70,8 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ summary, status, lang 
         </div>
         <div className="text-xs font-tabular text-[var(--ink-secondary)]">
           {summary
-            ? `${summary.criticalAlertsCount} critical, ${summary.highAlertsCount} high`
-            : 'Breakdown unavailable'}
+            ? fmt(t.metricCardsCriticalHigh, { critical: summary.criticalAlertsCount, high: summary.highAlertsCount })
+            : t.metricCardsNoData}
         </div>
       </div>
 
@@ -81,7 +81,7 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ summary, status, lang 
           {t.metricActiveRules}
         </span>
         <div className="flex items-baseline gap-2 flex-wrap">
-          <span className="text-2xl font-semibold text-[var(--ink-primary)] font-tabular tracking-tight">
+          <span className="text-[1.75rem] leading-tight font-semibold text-[var(--ink-primary)] font-tabular tracking-tight">
             {activeRules !== null ? activeRules : 'N/A'}
           </span>
           {activeRules !== null && (
@@ -91,7 +91,7 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ summary, status, lang 
           )}
         </div>
         <div className="text-xs font-tabular text-[var(--ink-secondary)]">
-          {status ? `Engine ${status.status}` : 'Engine unavailable'}
+          {status ? t.metricCardsRulesLoaded : t.metricCardsNoData}
         </div>
       </div>
 
@@ -102,7 +102,7 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ summary, status, lang 
         </span>
         <div className="flex items-baseline gap-2 flex-wrap">
           <span
-            className={`text-2xl font-semibold font-tabular tracking-tight ${
+            className={`text-[1.75rem] leading-tight font-semibold font-tabular tracking-tight ${
               piiRedacted !== null && piiRedacted > 0
                 ? 'text-[var(--state-verified)]'
                 : 'text-[var(--ink-primary)]'
@@ -118,10 +118,10 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ summary, status, lang 
         </div>
         <div className="text-xs font-tabular text-[var(--ink-secondary)]">
           {status?.chainIntact
-            ? 'WORM chain verified'
+            ? t.metricCardsChainVerified
             : status
-            ? 'WORM chain unverified'
-            : 'Custody unavailable'}
+            ? t.metricCardsChainUnverified
+            : t.metricCardsNoData}
         </div>
       </div>
     </section>

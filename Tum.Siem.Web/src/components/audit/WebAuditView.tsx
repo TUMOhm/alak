@@ -131,7 +131,7 @@ export const WebAuditView: React.FC<WebAuditViewProps> = ({ lang, user }) => {
   return (
     <div className="space-y-5">
       {/* KPI Summary Strip */}
-      <section className="dispatch-surface overflow-hidden grid grid-cols-2 lg:grid-cols-5 gap-px bg-[var(--border-hairline)]">
+      <section className="dispatch-strip grid grid-cols-2 lg:grid-cols-5">
         <div className="bg-[var(--bg-surface)] px-4 py-3.5">
           <span className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
             {tr(lang).webAuditAuditedWebActions}

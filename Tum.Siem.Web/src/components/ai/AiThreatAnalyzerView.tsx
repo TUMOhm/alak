@@ -472,7 +472,7 @@ export const AiThreatAnalyzerView: React.FC<AiThreatAnalyzerViewProps> = ({
       {/* Top Status Strip (3-col continuous hairline-divided calibration strip) */}
       <section
         aria-label={tr(lang).aiThreatAnalyzerAIThreatAnalyzerStatusStrip}
-        className="dispatch-surface overflow-hidden grid grid-cols-1 md:grid-cols-3 gap-px bg-[var(--border-hairline)]"
+        className="dispatch-strip grid grid-cols-1 md:grid-cols-3"
       >
         {/* 1. Active Provider & Model */}
         <div className="bg-[var(--bg-surface)] px-4 sm:px-5 py-4 flex flex-col justify-between gap-2 min-w-0">

@@ -20,7 +20,7 @@ import { resolveIdleTimeoutMs, startIdleSessionMonitor } from './utils/idleSessi
 import { Sidebar, type ActiveTab } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { SelfMonitoringBanner } from './components/layout/SelfMonitoringBanner';
-import { isSharedSessionChange } from './utils/selfMonitoringFreshness';
+import { hasSelfMonitoringWarning, isSharedSessionChange } from './utils/selfMonitoringFreshness';
 import { CommandPalette } from './components/layout/CommandPalette';
 import { MobileBottomNav } from './components/layout/MobileBottomNav';
 import { MetricCards } from './components/dashboard/MetricCards';
@@ -729,6 +729,7 @@ export const App: React.FC = () => {
   return (
     <div className="flex min-h-screen bg-[var(--bg-ground)] text-[var(--ink-primary)] antialiased">
       <Sidebar
+        hasSystemWarning={telemetryError !== null || hasSelfMonitoringWarning(selfMonitoring, selfMonitoringCheckedAt)}
         activeTab={activeTab}
         onTabChange={handleTabChange}
         status={status}
@@ -748,7 +749,6 @@ export const App: React.FC = () => {
         <Header
           activeTab={activeTab}
           status={status}
-          selfMonitoring={selfMonitoring}
           user={user}
           telemetryError={telemetryError}
           onOpenSimulator={() => {

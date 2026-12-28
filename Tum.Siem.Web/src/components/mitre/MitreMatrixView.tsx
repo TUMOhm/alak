@@ -115,7 +115,7 @@ export const MitreMatrixView: React.FC<MitreMatrixViewProps> = ({ lang, user, on
   return (
     <div className="space-y-5">
       {/* KPI Strip */}
-      <section className="dispatch-surface overflow-hidden grid grid-cols-2 lg:grid-cols-4 gap-px bg-[var(--border-hairline)]">
+      <section className="dispatch-strip grid grid-cols-2 lg:grid-cols-4">
         <div className="bg-[var(--bg-surface)] px-4 py-3.5">
           <span className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
             {tr(lang).mitreMatrixEnterpriseTacticsCovered}

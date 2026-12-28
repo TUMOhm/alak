@@ -158,12 +158,12 @@ export const RealtimeChart: React.FC<RealtimeChartProps> = ({ dataPoints, lang =
             }`}
           >
             {currentScore === null
-              ? 'NO DATA'
+              ? 'No data'
               : isHighRisk
-              ? 'CRITICAL'
+              ? 'Critical'
               : isMediumRisk
-              ? 'ELEVATED'
-              : 'NOMINAL'}
+              ? 'Elevated'
+              : 'Normal'}
           </span>
           <span className="font-tabular text-xs font-semibold text-[var(--ink-primary)]">
             {currentScore !== null ? `${currentScore.toFixed(0)}/100` : 'N/A'}

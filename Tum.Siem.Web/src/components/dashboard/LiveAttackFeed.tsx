@@ -182,10 +182,10 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
                             ? 'stamp-critical'
                             : isWarning
                             ? 'stamp-warning'
-                            : 'stamp-verified'
+                            : ''
                         }`}
                       >
-                        {isCritical ? 'CRITICAL' : isWarning ? 'WARNING' : 'WORM'}
+                        {isCritical ? 'Critical' : isWarning ? 'Warning' : 'Info'}
                       </span>
                       {piiTotal > 0 && (
                         <span className="stamp stamp-verified" title="PII Redacted">
@@ -213,10 +213,10 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
                           ? 'stamp-critical'
                           : isWarning
                           ? 'stamp-warning'
-                          : 'stamp-verified'
+                          : ''
                       }`}
                     >
-                      {isCritical ? 'CRITICAL' : isWarning ? 'WARNING' : 'WORM'}
+                      {isCritical ? 'Critical' : isWarning ? 'Warning' : 'Info'}
                     </span>
                     {ev.piiRedactedCount > 0 && (
                       <span className="stamp stamp-verified" title="PII Redacted">

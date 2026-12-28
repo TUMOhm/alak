@@ -331,7 +331,7 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
   return (
     <div className="space-y-5">
       {/* 4-column Summary Strip */}
-      <section className="dispatch-surface overflow-hidden grid grid-cols-2 lg:grid-cols-4 gap-px bg-[var(--border-hairline)]">
+      <section className="dispatch-strip grid grid-cols-2 lg:grid-cols-4">
         <div className="bg-[var(--bg-surface)] px-4 sm:px-5 py-4 min-w-0">
           <span className="text-xs text-[var(--ink-secondary)]">
             {tr(lang).agentsTotalAgents}

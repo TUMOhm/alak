@@ -17,16 +17,15 @@ import {
   Search,
 } from 'lucide-react';
 import type { ActiveTab } from './Sidebar';
-import type { SelfMonitoringSnapshot, SystemStatus } from '../../types/siem';
+import type { SystemStatus } from '../../types/siem';
 import type { UserProfile } from '../../types/auth';
-import { fmt, translations, type Language } from '../../i18n/translations';
+import { translations, type Language } from '../../i18n/translations';
 import { hasAnyPermission, hasPermission, PERMISSIONS } from '../../utils/permissions';
 import { ThemeSwitcher } from '../../theme/ThemeSwitcher';
 
 interface HeaderProps {
   activeTab: ActiveTab;
   status: SystemStatus | null;
-  selfMonitoring?: SelfMonitoringSnapshot | null;
   user: UserProfile | null;
   telemetryError?: string | null;
   onOpenSimulator: () => void;
@@ -46,7 +45,6 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   activeTab,
   status,
-  selfMonitoring,
   user,
   telemetryError,
   onOpenSimulator,
@@ -102,25 +100,25 @@ export const Header: React.FC<HeaderProps> = ({
   }, []);
 
   const tabTitles: Record<ActiveTab, string> = {
-    radar: t.radarTitle,
-    hunting: t.huntingTitle,
-    explorer: t.explorerTitle,
-    graph: t.graphTitle,
-    mitre: t.mitreTitle,
-    incidents: t.incidentsTitle,
-    rules: t.rulesTitle,
-    decoders: t.decodersTitle,
-    decoderStudio: t.decoderStudioTitle,
-    posture: t.postureTitle,
-    agents: t.agentsTitle,
-    fim: t.fimTitle,
-    ot: t.otTitle,
-    ai: t.aiTitle,
-    compliance: t.complianceTitle,
-    audit: t.auditTitle,
-    deployment: t.deploymentTitle,
-    integrations: t.integrationsTitle,
-    settings: t.settingsTitle,
+    radar: t.navRadar,
+    hunting: t.navHunting,
+    explorer: t.navExplorer,
+    graph: t.navGraph,
+    mitre: t.navMitre,
+    incidents: t.navIncidents,
+    rules: t.navRules,
+    decoders: t.navDecoders,
+    decoderStudio: t.navDecoderStudio,
+    posture: t.navPosture,
+    agents: t.navAgents,
+    fim: t.navFim,
+    ot: t.navOt,
+    ai: t.navAi,
+    compliance: t.navCompliance,
+    audit: t.navAudit,
+    deployment: t.navDeployment,
+    integrations: t.navIntegrations,
+    settings: t.navSettings,
   };
 
   return (
@@ -143,21 +141,6 @@ export const Header: React.FC<HeaderProps> = ({
         {status && !telemetryError ? null : (
           <span className="hidden md:inline-flex stamp stamp-critical shrink-0">
             {status ? 'DEGRADED' : 'OFFLINE'}
-          </span>
-        )}
-        {selfMonitoring &&
-          (selfMonitoring.activeConditionCount > 0 ||
-            selfMonitoring.conditions.some((c) => c.status === 'error')) && (
-          <span
-            className={`hidden md:inline-flex stamp shrink-0 ${
-              selfMonitoring.overallStatus === 'Critical' ? 'stamp-critical' : 'stamp-warning'
-            }`}
-          >
-            {fmt(t.selfMonitoringHeaderBadge, {
-              count:
-                selfMonitoring.activeConditionCount +
-                selfMonitoring.conditions.filter((c) => c.status === 'error').length,
-            })}
           </span>
         )}
       </div>

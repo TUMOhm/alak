@@ -670,7 +670,7 @@ export const IncidentsView: React.FC<IncidentsViewProps> = ({
   return (
     <div className="space-y-5">
       {/* 4-column Status & SLA Summary Strip */}
-      <section className="dispatch-surface overflow-hidden grid grid-cols-2 lg:grid-cols-4 gap-px bg-[var(--border-hairline)]">
+      <section className="dispatch-strip grid grid-cols-2 lg:grid-cols-4">
         <div className="bg-[var(--bg-surface)] px-4 sm:px-5 py-4 min-w-0">
           <span className="text-xs text-[var(--ink-secondary)]">{dict.incidentsStateNew}</span>
           <div className="text-2xl font-semibold text-[var(--state-critical)] font-tabular mt-1">
