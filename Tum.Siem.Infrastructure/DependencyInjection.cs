@@ -966,7 +966,8 @@ public static class DependencyInjection
                     sp.GetRequiredService<SoarPlaybookService>(),
                     sp.GetRequiredService<ILogger<SoarTriggerDispatcher>>()),
                 sp.GetRequiredService<IAlertDeduplicationService>(),
-                sp.GetService<ITenantContext>()));
+                sp.GetService<ITenantContext>(),
+                sp.GetRequiredService<SoarPlaybookService>().OnRepeatedAlertSafeAsync));
             services.AddHostedService(sp => new AlertStormFlusher(
                 sp.GetRequiredService<AlertStormShield>(), sp.GetRequiredService<ILogger<AlertStormFlusher>>()));
         }

@@ -36,4 +36,16 @@ public interface ISoarPlaybookService
     /// <exception cref="InvalidOperationException">The delivery already reported a different status.</exception>
     /// <exception cref="ArgumentException">Malformed body.</exception>
     Task<SoarRunDto> RecordCallbackAsync(string runId, string? timestamp, string? signature, string body, CancellationToken cancellationToken = default);
+
+    /// <summary>IP blocks in force or released within the last hour, trial ones included.</summary>
+    IReadOnlyList<SoarBlockDto> GetBlocks();
+
+    /// <summary>
+    /// Asks the automation to unblock now. <see cref="SoarBlockDto.ReleasedAtUtc"/> stays null when it did not accept; the
+    /// unblock is then tried again every 30 s.
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">The run has no active block.</exception>
+    /// <exception cref="UnauthorizedAccessException">The block belongs to another tenant.</exception>
+    /// <exception cref="InvalidOperationException">A trial, which blocked nothing.</exception>
+    Task<SoarBlockDto> ReleaseBlockAsync(string runId, string actor, CancellationToken cancellationToken = default);
 }

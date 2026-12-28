@@ -132,7 +132,7 @@ public sealed class OtActuationLock
         => a != null && (Ip(a) is { } x && Ip(b) is { } y ? x.Equals(y) : string.Equals(a.Trim().TrimEnd('.'), b, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>An IPv4-mapped network (::ffff:10.50.0.0/112) as IPv4 (10.50.0.0/16), matching how targets are normalized.</summary>
-    private static IPNetwork Normalize(IPNetwork network)
+    internal static IPNetwork Normalize(IPNetwork network)
         => network.BaseAddress.IsIPv4MappedToIPv6 && network.PrefixLength >= 96
             ? new IPNetwork(network.BaseAddress.MapToIPv4(), network.PrefixLength - 96)
             : network;

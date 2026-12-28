@@ -484,7 +484,7 @@ public sealed class AutonomousHuntService : IAutonomousHuntService
         IPNetwork.Parse("2001:db8::/32"), IPNetwork.Parse("ff00::/8"), IPNetwork.Parse("64:ff9b:1::/48")
     ];
 
-    private static bool IsGloballyReachable(IPAddress ip) => !NotGlobal.Any(n => n.Contains(ip));
+    internal static bool IsGloballyReachable(IPAddress ip) => !NotGlobal.Any(n => n.Contains(ip));
 
     private static bool ContainsAny(string? text, params string[] needles)
         => !string.IsNullOrEmpty(text) && needles.Any(n => text.Contains(n, StringComparison.OrdinalIgnoreCase));
