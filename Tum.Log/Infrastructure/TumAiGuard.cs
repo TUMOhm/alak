@@ -112,7 +112,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                 try
                 {
                     preview = _previewSanitizer.SanitizeText(text).SanitizedText;
-                    if (_customSanitizer && masked != text && _previewSanitizer.SanitizeText(masked).SanitizedText != preview)
+                    if (_customSanitizer && masked != text && masked != preview && _previewSanitizer.SanitizeText(masked).SanitizedText != preview)
                     {
                         // The app masked something the built-in rules leave readable. Neither text hides both, and
                         // masking one on top of the other can break up a match, so send no preview.

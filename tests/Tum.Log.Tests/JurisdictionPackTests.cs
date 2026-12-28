@@ -265,6 +265,17 @@ public sealed class JurisdictionPackTests
     }
 
     [Fact]
+    public async Task The_Ai_Guard_Keeps_The_Preview_When_A_Wrapper_Only_Delegates()
+    {
+        var siem = new Recorder(_ => new HttpResponseMessage(HttpStatusCode.Accepted));
+        using var http = new HttpClient(siem) { BaseAddress = new Uri("http://siem.test/") };
+
+        await new TumAiGuard(http, "app", AiGuardMode.Monitor, new Wrapper(new TumPiiSanitizer())).CheckAsync("mail bob.lee@example.com");
+
+        Assert.Contains("mail b***e@example.com", Assert.Single(siem.Bodies), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_Ai_Guard_Treats_A_Subclass_As_A_Custom_Sanitizer()
     {
         var siem = new Recorder(_ => new HttpResponseMessage(HttpStatusCode.Accepted));
