@@ -22,7 +22,9 @@ Schema: the console builds the form from it, and the server enforces the same ru
 - At most 50 items per sync, each masked for personal data and cut to 300 characters.
 - A duplicate id, an invalid id, an unknown setting or a secret other than `accessToken` stops startup.
 - If a pack cannot read an item, the whole sync fails and nothing is stored. A response object without the pack's
-  `ItemsProperty` is kept as one item.
+  `ItemsProperty` is treated as one item, and the pack can refuse it the same way.
+- Test and sync also need every required setting. Both can be run while the connector is disabled.
+- When a new version of a pack drops the token, the saved one is no longer sent, and the next save deletes it.
 
 ## Limits
 

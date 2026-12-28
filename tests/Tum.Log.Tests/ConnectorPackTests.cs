@@ -67,7 +67,7 @@ public sealed class ConnectorPackTests : IDisposable
         public string DisplayName => "Acme feed";
         public string Category => "Threat Intel";
         public string Description => "Test pack";
-        public string DefaultEndpointUrl => string.Empty;
+        public string DefaultEndpointUrl { get; init; } = string.Empty;
         public string DefaultTargetScope => string.Empty;
         public string ItemsProperty => "events";
         public string RequestBase { get; init; } = string.Empty;
@@ -133,6 +133,7 @@ public sealed class ConnectorPackTests : IDisposable
     [Theory]
     [InlineData("""{"events":["not an object"]}""")]
     [InlineData("""{"events":[{"title":"no name"}]}""")]
+    [InlineData("""{"error":"no items at all"}""")]
     [InlineData("""{"events":[{"name":"ok"},{"name":"bad"}]}""")]
     public async Task A_Pack_That_Misreads_The_Response_Fails_Closed(string body)
     {
@@ -162,8 +163,49 @@ public sealed class ConnectorPackTests : IDisposable
         Assert.True(service.UpdateConnector("acme-feed", Settings(token: null)).HasAccessToken);   // the saved token counts
     }
 
+    [Fact]
+    public async Task A_Pack_Does_Not_Run_Before_Its_Required_Settings_Are_Saved()
+    {
+        var service = Service(new FeedPack { DefaultEndpointUrl = "https://feed.example.com" });
+
+        var result = await service.TestConnectorAsync("acme-feed");
+
+        Assert.Equal((false, 400), (result.Success, result.StatusCode));
+        Assert.Contains("required", result.Message, StringComparison.Ordinal);
+        Assert.Null(_handler.Requested);
+    }
+
+    [Fact]
+    public async Task A_Pack_That_Stops_Taking_A_Token_Is_Not_Sent_The_Saved_One()
+    {
+        Service(new FeedPack()).UpdateConnector("acme-feed", Settings());
+        var standard = ConnectorConfigSchema.Standard().Properties;
+        var upgraded = Service(new FeedPack
+        {
+            ConfigSchema = new ConnectorConfigSchema { Required = ["endpointUrl"], Properties = new Dictionary<string, ConnectorFieldSchema> { ["endpointUrl"] = standard["endpointUrl"] } }
+        });
+        _handler.Body = """{"events":[]}""";
+
+        Assert.True((await upgraded.TestConnectorAsync("acme-feed")).Success);
+        Assert.Null(_handler.SentToken);
+
+        // The form has no token field any more, so saving drops the old token instead of refusing a new endpoint because of it.
+        Assert.False(upgraded.UpdateConnector("acme-feed", Settings(token: null) with { EndpointUrl = "https://new.example.com" }).HasAccessToken);
+    }
+
+    [Fact]
+    public async Task A_Docker_Error_Object_Is_Not_Reported_As_A_Container()
+    {
+        var service = Service(null);
+        _handler.Body = """{"message":"page not found"}""";
+        service.UpdateConnector("docker", new UpdateCloudConnectorRequest { Enabled = true, EndpointUrl = "https://docker.example.com" });
+
+        Assert.Equal(["""{"message":"page not found"}"""], (await service.TestConnectorAsync("docker")).SampleItems);
+    }
+
     [Theory]
     [InlineData("tum-sec", true)]
+    [InlineData("", false)]
     [InlineData("tum-sec/.github", true)]
     [InlineData("/owner/repo/", true)]
     [InlineData("a/b/c", false)]
@@ -187,7 +229,10 @@ public sealed class ConnectorPackTests : IDisposable
     [Theory]
     [InlineData("https://api.github.com", "api", "/orgs/api/audit-log?per_page=25")]
     [InlineData("https://api.github.com", "api/github", "/repos/api/github/events")]
+    [InlineData("https://api.github.com/v3", "v3", "/v3/orgs/v3/audit-log?per_page=25")]
     [InlineData("https://api.github.com/orgs/tum-sec/audit-log", "tum-sec", "/orgs/tum-sec/audit-log")]
+    [InlineData("https://api.github.com/enterprises/tum/audit-log", "tum", "/enterprises/tum/audit-log")]
+    [InlineData("https://api.github.com/repos/tum/socs/events", "tum/socs", "/repos/tum/socs/events")]
     public async Task A_GitHub_Scope_Is_Added_Unless_The_Endpoint_Path_Has_It(string endpoint, string scope, string expected)
     {
         var service = Service(null);
@@ -195,6 +240,22 @@ public sealed class ConnectorPackTests : IDisposable
         await service.TestConnectorAsync("github-audit");
 
         Assert.Equal(expected, _handler.Requested!.PathAndQuery);
+    }
+
+    [Fact]
+    public async Task GitHub_Without_A_Scope_Needs_The_Full_Address()
+    {
+        var service = Service(null);
+        UpdateCloudConnectorRequest Without(string endpoint, bool enabled = true) => new() { Enabled = enabled, EndpointUrl = endpoint };
+
+        Assert.Throws<ArgumentException>(() => service.UpdateConnector("github-audit", Without("https://api.github.com")));
+        service.UpdateConnector("github-audit", Without("https://api.github.com", enabled: false));
+        Assert.Equal(400, (await service.TestConnectorAsync("github-audit")).StatusCode);
+        Assert.Null(_handler.Requested);
+
+        service.UpdateConnector("github-audit", Without("https://api.github.com/enterprises/tum/audit-log"));
+        Assert.True((await service.TestConnectorAsync("github-audit")).Success);
+        Assert.Equal("/enterprises/tum/audit-log", _handler.Requested!.AbsolutePath);
     }
 
     private WebApplication Host(params IConnectorPack[] packs)

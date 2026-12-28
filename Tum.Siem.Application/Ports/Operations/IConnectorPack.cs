@@ -33,7 +33,8 @@ public interface IConnectorPack
 
     /// <summary>
     /// The URL to GET. It must stay on the scheme, host and port of <paramref name="endpointUrl"/>, where the operator
-    /// agreed to send the token; anything else is refused.
+    /// agreed to send the token; anything else is refused. Throw <see cref="ArgumentException"/> when the two settings
+    /// do not name a source: the connector is then neither enabled nor run, and the operator sees the message.
     /// </summary>
     string BuildRequestUrl(string endpointUrl, string targetScope) => endpointUrl;
 

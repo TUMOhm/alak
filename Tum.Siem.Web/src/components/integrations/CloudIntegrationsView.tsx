@@ -102,7 +102,8 @@ export const CloudIntegrationsView: React.FC<CloudIntegrationsViewProps> = ({ la
       await waveCApi.updateConnector(c.connectorId, {
         enabled: d.enabled,
         endpointUrl: d.endpointUrl,
-        targetScope: d.targetScope,
+        // A scope saved for an earlier version of the pack has no field any more; sending it would be refused.
+        targetScope: c.configSchema.properties.targetScope ? d.targetScope : undefined,
         accessToken: d.accessToken.trim() || undefined,
       });
       setSaveNotice(`${c.displayName} saved cleanly.`);

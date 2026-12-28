@@ -32,7 +32,7 @@ namespace Tum.Siem.Infrastructure.Operations;
 
 /// <summary>
 /// Persists and executes SSRF-guarded external Docker &amp; Cloud Audit Log connectors.
-/// Fails closed when disabled, unconfigured, or unreachable; never fabricates mock telemetry.
+/// Fails closed when unconfigured or unreachable; never fabricates mock telemetry. An operator can run a disabled connector by hand.
 /// </summary>
 public sealed class CloudConnectorsService : ICloudConnectorsService
 {
@@ -163,8 +163,15 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         lock (_lock)
         {
             var cfg = _configs[key];
+            bool takesToken = pack.ConfigSchema.Properties.ContainsKey(ConnectorConfigSchema.AccessToken);
             ValidateAgainstSchema(pack.ConfigSchema, request, endpoint, hasStoredToken: !string.IsNullOrWhiteSpace(cfg.AccessToken));
-            if (!string.IsNullOrWhiteSpace(cfg.EndpointUrl) &&
+            if (request.Enabled)
+            {
+                _ = pack.BuildRequestUrl(endpoint, (request.TargetScope ?? string.Empty).Trim());   // the pack may refuse the combination
+            }
+
+            if (takesToken &&
+                !string.IsNullOrWhiteSpace(cfg.EndpointUrl) &&
                 !string.Equals(cfg.EndpointUrl, endpoint, StringComparison.OrdinalIgnoreCase) &&
                 !string.IsNullOrWhiteSpace(cfg.AccessToken) &&
                 !request.ClearAccessToken &&
@@ -176,7 +183,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
             cfg.Enabled = request.Enabled;
             cfg.EndpointUrl = endpoint;
             cfg.TargetScope = (request.TargetScope ?? string.Empty).Trim();
-            if (request.ClearAccessToken)
+            if (request.ClearAccessToken || !takesToken)   // a token saved for an earlier version of the pack goes too
             {
                 cfg.AccessToken = null;
             }
@@ -222,7 +229,8 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
                 DisplayName = src.DisplayName,
                 EndpointUrl = src.EndpointUrl,
                 TargetScope = src.TargetScope,
-                AccessToken = src.AccessToken,
+                // A token saved for an earlier version of the pack is not sent once the pack no longer takes one.
+                AccessToken = pack.ConfigSchema.Properties.ContainsKey(ConnectorConfigSchema.AccessToken) ? src.AccessToken : null,
                 Enabled = src.Enabled
             };
         }
@@ -239,8 +247,27 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
             };
         }
 
+        string probeUrl;
+        try
+        {
+            // The saved settings (or the defaults, when none are saved) must satisfy the pack, as they must when it is enabled.
+            var saved = new UpdateCloudConnectorRequest { Enabled = true, EndpointUrl = snapshot.EndpointUrl, TargetScope = snapshot.TargetScope };
+            ValidateAgainstSchema(pack.ConfigSchema, saved, snapshot.EndpointUrl, hasStoredToken: !string.IsNullOrWhiteSpace(snapshot.AccessToken));
+            probeUrl = pack.BuildRequestUrl(snapshot.EndpointUrl, snapshot.TargetScope);
+        }
+        catch (ArgumentException ex)
+        {
+            return new CloudConnectorSyncResult
+            {
+                Success = false,
+                ConnectorId = snapshot.ConnectorId,
+                StatusCode = 400,
+                Message = $"Connector '{snapshot.DisplayName}' is not ready: {ex.Message}",
+                CheckedAtUtc = _timeProvider.GetUtcNow()
+            };
+        }
+
         ValidateConnectorEndpointUrl(snapshot.EndpointUrl, "EndpointUrl", _allowedHosts);
-        string probeUrl = pack.BuildRequestUrl(snapshot.EndpointUrl, snapshot.TargetScope);
         ValidateConnectorEndpointUrl(probeUrl, "ProbeUrl", _allowedHosts);
         EnsureSameOrigin(snapshot.EndpointUrl, probeUrl);
 
@@ -411,7 +438,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
                 bool tokenKept = name == ConnectorConfigSchema.AccessToken && hasStoredToken && !request.ClearAccessToken;
                 if (request.Enabled && !tokenKept && schema.Required.Contains(name))
                 {
-                    throw new ArgumentException($"{title} is required when enabling this connector.");
+                    throw new ArgumentException($"{title} is required to enable or run this connector.");
                 }
 
                 continue;
@@ -468,7 +495,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
             }
             else if (root.ValueKind == JsonValueKind.Object)
             {
-                items.Add(SanitizeAndTruncate(root.GetRawText(), 300));
+                items.Add(SanitizeAndTruncate(Summarize(pack, root) ?? root.GetRawText(), 300));
             }
         }
         catch (JsonException)

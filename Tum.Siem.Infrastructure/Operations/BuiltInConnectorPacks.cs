@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using Tum.Siem.Application.Ports.Operations;
 using Tum.Siem.Domain.Entities.Operations;
@@ -63,14 +64,22 @@ internal sealed record BuiltInConnectorPack(
 
     private static string GitHubUrl(string endpoint, string targetScope)
     {
-        if (string.IsNullOrWhiteSpace(targetScope) ||
-            !endpoint.StartsWith("https://api.github.com", StringComparison.OrdinalIgnoreCase))
+        if (!endpoint.StartsWith("https://api.github.com", StringComparison.OrdinalIgnoreCase))
         {
             return endpoint;
         }
 
-        string scope = targetScope.Trim('/');
-        if ($"{new Uri(endpoint).AbsolutePath}/".Contains($"/{scope}/", StringComparison.OrdinalIgnoreCase))
+        string scope = targetScope.Trim().Trim('/');
+        string path = $"{new Uri(endpoint).AbsolutePath}/";
+        if (scope.Length == 0)
+        {
+            return new[] { "orgs", "enterprises", "users", "repos" }.Any(kind => path.Contains($"/{kind}/", StringComparison.OrdinalIgnoreCase))
+                ? endpoint
+                : throw new ArgumentException("Scope / Org / Project is required, unless the endpoint is the full address of an organization, enterprise, user or repository log.");
+        }
+
+        string[] owners = scope.Contains('/') ? ["repos"] : ["orgs", "enterprises", "users"];
+        if (owners.Any(owner => path.Contains($"/{owner}/{scope}/", StringComparison.OrdinalIgnoreCase)))
         {
             return endpoint;   // the operator already entered the full path
         }
@@ -82,9 +91,9 @@ internal sealed record BuiltInConnectorPack(
 
     private static string? SummarizeContainer(JsonElement item)
     {
-        if (item.ValueKind != JsonValueKind.Object)
+        if (item.ValueKind != JsonValueKind.Object || (Text(item, "Id") == null && Text(item, "Image") == null))
         {
-            return null;
+            return null;   // not a container, for example an error object
         }
 
         string image = Text(item, "Image") ?? "unknown";
