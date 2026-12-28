@@ -49,8 +49,9 @@ public sealed class SoarController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> UpsertPlaybook(string id, [FromBody] SoarPlaybookDto playbook)
     {
-        // Switching approval off in advance takes the permission that approving takes.
-        if (playbook.AutoBlock?.Mode == SoarAutoBlockModes.On && !(await _authorization.AuthorizeAsync(User, SiemPermissions.IncidentsWrite)).Succeeded)
+        // Switching approval off in advance takes the permission that approving takes. Anything but a trial counts as switching it off.
+        bool mayApprove = (await _authorization.AuthorizeAsync(User, SiemPermissions.IncidentsWrite)).Succeeded;
+        if (!mayApprove && playbook.AutoBlock is { Mode: not SoarAutoBlockModes.Trial })
         {
             return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
             {
