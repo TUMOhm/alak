@@ -492,47 +492,55 @@ namespace Tum.Trust.Security.Tests
             }
         }
 
-        [Fact]
-        public async Task Partial_Frame_Deadline_Resets_When_Previous_Frame_Completes_In_Same_Read()
+        /// <summary>Measures real time, so it does not share the CPU with other tests: with them, even 3.8 s of slack ran out.</summary>
+        [Collection(Name)]
+        [CollectionDefinition(Name, DisableParallelization = true)]
+        public class RealTime
         {
-            var (service, pipeline) = Create(o =>
+            private const string Name = "Syslog real time";
+
+            [Fact]
+            public async Task Partial_Frame_Deadline_Resets_When_Previous_Frame_Completes_In_Same_Read()
             {
-                o.UdpPort = null;
-                o.TcpIdleTimeoutSeconds = 30;
-                o.PartialFrameTimeoutSeconds = 8;
-            });
-            await service.StartAsync(CancellationToken.None);
-            try
-            {
-                using var client = new TcpClient();
-                await client.ConnectAsync(service.TcpEndpoint!);
-                var stream = client.GetStream();
+                var (service, pipeline) = Create(o =>
+                {
+                    o.UdpPort = null;
+                    o.TcpIdleTimeoutSeconds = 30;
+                    o.PartialFrameTimeoutSeconds = 8;
+                });
+                await service.StartAsync(CancellationToken.None);
+                try
+                {
+                    using var client = new TcpClient();
+                    await client.ConnectAsync(service.TcpEndpoint!);
+                    var stream = client.GetStream();
 
-                // Frame A starts at t=0 (8s deadline). A slow CI runner has 3.8s to spare in each half; 1.3s was too little.
-                await stream.WriteAsync("<14>first"u8.ToArray());
-                await stream.FlushAsync();
-                await Task.Delay(4200);
+                    // Frame A starts at t=0 (8s deadline), which leaves 3.8s to spare in each half.
+                    await stream.WriteAsync("<14>first"u8.ToArray());
+                    await stream.FlushAsync();
+                    await Task.Delay(4200);
 
-                // Complete frame A and start frame B in the same write at t~4.2s.
-                // Wait for frame A to be ingested so we know the server processed this read and anchored
-                // frame B's 8s deadline to t~4.2s rather than t=0s.
-                await stream.WriteAsync(" message\n<14>second"u8.ToArray());
-                await stream.FlushAsync();
-                await pipeline.WaitForAsync(1);
-                await Task.Delay(4200);
+                    // Complete frame A and start frame B in the same write at t~4.2s.
+                    // Wait for frame A to be ingested so we know the server processed this read and anchored
+                    // frame B's 8s deadline to t~4.2s rather than t=0s.
+                    await stream.WriteAsync(" message\n<14>second"u8.ToArray());
+                    await stream.FlushAsync();
+                    await pipeline.WaitForAsync(1);
+                    await Task.Delay(4200);
 
-                // Total elapsed since A started is >=8.4s (>8s), but only ~4.2s since B started (<8s).
-                await stream.WriteAsync(" message\n"u8.ToArray());
-                await stream.FlushAsync();
+                    // Total elapsed since A started is >=8.4s (>8s), but only ~4.2s since B started (<8s).
+                    await stream.WriteAsync(" message\n"u8.ToArray());
+                    await stream.FlushAsync();
 
-                var ingested = await pipeline.WaitForAsync(1);
-                Assert.Equal(2, ingested.Count);
-                Assert.Contains("first message", ingested[0].PayloadSanitized);
-                Assert.Contains("second message", ingested[1].PayloadSanitized);
-            }
-            finally
-            {
-                await service.StopAsync(CancellationToken.None);
+                    var ingested = await pipeline.WaitForAsync(1);
+                    Assert.Equal(2, ingested.Count);
+                    Assert.Contains("first message", ingested[0].PayloadSanitized);
+                    Assert.Contains("second message", ingested[1].PayloadSanitized);
+                }
+                finally
+                {
+                    await service.StopAsync(CancellationToken.None);
+                }
             }
         }
 

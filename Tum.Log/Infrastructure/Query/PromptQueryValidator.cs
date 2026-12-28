@@ -169,7 +169,7 @@ namespace Tum.Trust.Security.Infrastructure.Query
         {
             try
             {
-                return SqlShapeRegex().IsMatch(dsl);
+                return SqlShapeRegex().MatchRetrying(dsl).Success;
             }
             catch (RegexMatchTimeoutException)
             {
