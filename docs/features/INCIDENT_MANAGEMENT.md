@@ -99,7 +99,7 @@ Waiting for a person is too slow against an automated attack. A playbook can opt
 | Mode | Behavior |
 | :--- | :--- |
 | `trial` | Blocks nothing. The run records `autoDecision: would-block` and still waits for an analyst. Rejected `would-block` runs are the wrong blocks you would have had: `SOAR.REJECTED` entries with `auto=would-block`. The console counts them since the server started; the ledger has all of them. |
-| `on` | Blocks at once, notifies the alert channels, and sends `unblock-ip` after `minutes`. Needs `Siem:SoarWebhookSigningKey`, a non-empty `neverBlock` list, and `incidents:write` as well as `alerts:manage` to save. |
+| `on` | Blocks at once, notifies the alert channels, and sends `unblock-ip` after `minutes` (up to 30 s later). Needs `Siem:SoarWebhookSigningKey`, a non-empty `neverBlock` list, and `incidents:write` as well as `alerts:manage` to save. |
 
 Start with `trial`, look at the result for a few weeks, then switch on one rule at a time.
 

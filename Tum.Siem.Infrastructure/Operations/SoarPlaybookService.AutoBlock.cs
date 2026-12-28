@@ -505,7 +505,7 @@ public sealed partial class SoarPlaybookService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "SOAR notification {Action} could not be sent.", standardAction);
+            _logger.LogWarning(ex, "SOAR notification {Action} could not be sent.", LogText.Sanitize(standardAction));
         }
     }
 
