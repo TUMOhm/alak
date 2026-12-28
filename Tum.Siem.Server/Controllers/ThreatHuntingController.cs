@@ -13,6 +13,7 @@ using Tum.Siem.Application.Ports.Detection;
 using Tum.Siem.Domain.Authorization;
 using Tum.Siem.Domain.Entities.Detection;
 using Tum.Siem.Server.Extensions;
+using Tum.Siem.Server.Middleware;
 using Tum.Trust.Security.Infrastructure.Query;
 
 namespace Tum.Siem.Server.Controllers;
@@ -74,6 +75,11 @@ public sealed class ThreatHuntingController : ControllerBase
         }
         catch (AiProviderValidationException ex)
         {
+            if (HttpContext != null)
+            {
+                HttpContext.Items[WebAuditMiddleware.AuditDetailKey] = $"AI hunt question refused: {ex.Message}";
+            }
+
             return Problem(StatusCodes.Status400BadRequest, "Invalid Question", ex.Message);
         }
         catch (AiProviderUpstreamException ex)
