@@ -140,7 +140,7 @@ public sealed class TelemetryQueryController : ControllerBase
         };
 
         byte[] bytes = Encoding.UTF8.GetBytes(ServerAotJson.Serialize(payload, ExportJsonOptions));
-        return File(bytes, "application/json; charset=utf-8", $"tum-telemetry-{DateTimeOffset.UtcNow:yyyyMMdd-HHmmss}.json");
+        return File(bytes, "application/json; charset=utf-8", FormattableString.Invariant($"tum-telemetry-{DateTimeOffset.UtcNow:yyyyMMdd-HHmmss}.json"));
     }
 
     [Authorize(Policy = SiemPermissions.RadarRead)]

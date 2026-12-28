@@ -190,9 +190,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Brand Header */}
       <div className="h-14 px-5 flex items-center justify-between border-b border-[var(--border-hairline)] shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-6 h-6 rounded-[2px] bg-[var(--accent-dispatch)] text-[var(--accent-dispatch-ink)] flex items-center justify-center shrink-0">
-            <Shield className="w-3.5 h-3.5 stroke-[2.25]" />
-          </div>
+          <img
+            src="/logo.png"
+            alt="TUM-OpenSIEM"
+            className="w-6 h-6 rounded-[3px] object-cover shrink-0"
+          />
           <span className="text-sm font-semibold tracking-tight text-[var(--ink-primary)] truncate">
             {t.brandName}
           </span>
