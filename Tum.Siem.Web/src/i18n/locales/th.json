@@ -261,6 +261,7 @@
   "aiThreatAnalyzerRawModelOutput": "ผลลัพธ์ดิบจาก Model",
   "aiThreatAnalyzerEmptyRawOutput": "(ไม่มีข้อมูลดิบ)",
   "aiThreatAnalyzerQuickProviderPresets": "ชุดตั้งค่าด่วนตามผู้ให้บริการ",
+  "aiThreatAnalyzerThinkingNote": "โมเดลนี้คิดก่อนตอบ ระบบจึงไม่ส่งค่า Temperature และการคิดอาจใช้เพิ่มจาก Max Tokens ได้อีก {extra} โทเคน รวมไม่เกิน {total} โทเคนต่อคำขอ โดยคิดเงินเป็น output",
   "aiThreatAnalyzerOneClickTemplatesToFillProvider": "เลือกต้นแบบเพื่อกรอก Provider, Base URL และชื่อ Model เริ่มต้นอัตโนมัติ (รองรับทั้ง Local On-Premise และ Cloud API)",
   "aiThreatAnalyzerModelEndpointConfiguration": "รายละเอียดการเชื่อมต่อ Model Endpoint",
   "aiThreatAnalyzerModelAgnosticEndpointSettingsCompatibleWith": "ตั้งค่าปลายทางที่ต้องการใช้งานแบบ Model-Agnostic โดยไม่ผูกติดผู้ให้บริการรายใดรายหนึ่ง",

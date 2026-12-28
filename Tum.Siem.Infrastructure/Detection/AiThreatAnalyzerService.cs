@@ -61,6 +61,8 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
     private const int DefaultMaxTokens = 1500;
     // Current Claude models always think first, and that counts against max_tokens.
     private const int AnthropicThinkingAllowance = 4096;
+    // The same for OpenAI's reasoning models; OpenAI recommends keeping 25,000 tokens for it. Only tokens used are billed.
+    private const int OpenAiThinkingAllowance = 25_000;
     private const int MinTimeoutSeconds = 5;
     private const int MaxTimeoutSeconds = 180;
     private const double MinTemperature = 0.0;
@@ -1264,15 +1266,25 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
                     request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", config.ApiKey);
                 }
 
-                jsonBody = new JsonObject
+                var chat = new JsonObject
                 {
                     ["model"] = config.Model,
-                    ["temperature"] = config.Temperature,
-                    ["max_tokens"] = maxTokens,
                     ["messages"] = new JsonArray(
                         new JsonObject { ["role"] = "system", ["content"] = systemPrompt },
                         new JsonObject { ["role"] = "user", ["content"] = userPrompt })
-                }.ToJsonString(ProviderRequestJsonOptions);
+                };
+                if (IsOpenAiReasoningModel(endpoint, config.Model))
+                {
+                    // No temperature: these models can refuse a request that sets it, and one that sets max_tokens.
+                    chat["max_completion_tokens"] = maxTokens + OpenAiThinkingAllowance;
+                }
+                else
+                {
+                    chat["temperature"] = config.Temperature;
+                    chat["max_tokens"] = maxTokens;
+                }
+
+                jsonBody = chat.ToJsonString(ProviderRequestJsonOptions);
                 break;
 
             case AiProviders.Gemini:
@@ -1326,6 +1338,12 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         request.Content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
         return request;
     }
+
+    // Only OpenAI's own API: other servers with this protocol may know max_tokens only. Everything after GPT-4 reasons there.
+    private static bool IsOpenAiReasoningModel(string endpoint, string model) =>
+        new Uri(endpoint).Host.Equals("api.openai.com", StringComparison.OrdinalIgnoreCase) &&
+        !model.Contains("gpt-4", StringComparison.OrdinalIgnoreCase) &&
+        !model.Contains("gpt-3.5", StringComparison.OrdinalIgnoreCase);
 
     internal static string ResolveCompletionEndpoint(string provider, string baseUrl, string model)
     {

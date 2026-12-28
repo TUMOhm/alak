@@ -87,7 +87,7 @@ const PROVIDER_PRESETS: ProviderPreset[] = [
     locality: 'cloud',
     provider: 'openai-compatible',
     baseUrl: 'https://api.openai.com/v1',
-    model: 'gpt-4o-mini',
+    model: 'gpt-6-luna',
   },
   {
     id: 'gemini',
@@ -95,7 +95,7 @@ const PROVIDER_PRESETS: ProviderPreset[] = [
     locality: 'cloud',
     provider: 'gemini',
     baseUrl: 'https://generativelanguage.googleapis.com',
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.5-flash-lite',
   },
   {
     id: 'anthropic',
@@ -114,6 +114,13 @@ const PROVIDER_PRESETS: ProviderPreset[] = [
     model: 'meta-llama/llama-3.1-70b-instruct',
   },
 ];
+
+/** Tokens the server adds for a model that thinks first; it leaves out the temperature too. Same rule as AiThreatAnalyzerService. */
+function thinkingTokens(provider: AiProviderType, baseUrl: string, model: string): number {
+  if (provider === 'anthropic') return 4096;
+  const openAi = provider === 'openai-compatible' && /^https?:\/\/api\.openai\.com([:/]|$)/i.test(baseUrl.trim());
+  return openAi && !/gpt-(4|3\.5)/i.test(model) ? 25_000 : 0;
+}
 
 function formatProviderLabel(provider: string): string {
   switch (provider) {
@@ -466,6 +473,7 @@ export const AiThreatAnalyzerView: React.FC<AiThreatAnalyzerViewProps> = ({
     formProvider === 'ollama' ||
     formBaseUrl.includes('localhost') ||
     formBaseUrl.includes('127.0.0.1');
+  const thinkingRoom = thinkingTokens(formProvider, formBaseUrl, formModel);
 
   return (
     <div className="space-y-5 min-w-0">
@@ -1595,6 +1603,14 @@ export const AiThreatAnalyzerView: React.FC<AiThreatAnalyzerViewProps> = ({
                   />
                 </div>
               </div>
+              {thinkingRoom > 0 && (
+                <p className="text-xs text-[var(--ink-secondary)]">
+                  {fmt(tr(lang).aiThreatAnalyzerThinkingNote, {
+                    extra: thinkingRoom.toLocaleString('en-US'),
+                    total: (formMaxTokens + thinkingRoom).toLocaleString('en-US'),
+                  })}
+                </p>
+              )}
             </div>
 
             {/* Form Actions */}
