@@ -141,10 +141,10 @@ docker compose up -d</pre>
   </table>
   <h3>Before production</h3>
   <ul>
-    <li>Put the console behind HTTPS and set <code>TUM_REQUIRE_TLS=true</code>.</li>
+    <li>Serve the console over HTTPS only. If a proxy handles HTTPS, leave <code>TUM_REQUIRE_TLS</code> off and let only the proxy reach port 5200. To have the server handle HTTPS itself, set <code>TUM_REQUIRE_TLS=true</code> together with an <code>https://</code> address in <code>ASPNETCORE_URLS</code>, the certificate and key paths, and an HTTPS health check. <code>deploy/docker-sandbox/single-node/docker-compose.yml</code> is a complete example.</li>
     <li>Syslog over UDP and TCP has no authentication. Keep it on a trusted network, or use syslog over TLS.</li>
     <li>Set <code>Siem:Ledger:HmacKey</code> and keep the key off the server that stores the ledger.</li>
-    <li>Configure PostgreSQL if sign-out must stay in force after a restart.</li>
+    <li>Keep the storage volume when you upgrade. Without PostgreSQL, it also holds the record of signed-out sessions.</li>
   </ul>
   <p>A Helm chart for Kubernetes is in <code>deploy/helm/tum-opensiem</code>. Build instructions are in <code>docs/development/DEVELOPMENT_SETUP.md</code>.</p>
 </section>

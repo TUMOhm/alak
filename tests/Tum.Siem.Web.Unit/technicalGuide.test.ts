@@ -12,9 +12,11 @@ const source = (lang: string) => fs.readFileSync(new URL(`../../docs/technical-g
 const all = (text: string, pattern: RegExp) => [...text.matchAll(pattern)].map((m) => m[1]);
 
 test('the guide prints every capability of docs/FEATURES.md with its status, in both languages', () => {
-  const rows = fs.readFileSync(new URL('../../docs/FEATURES.md', import.meta.url), 'utf8').match(/^\| \*\*/gm) ?? [];
+  // Every table line, less the header and the separator of each table.
+  const lines = fs.readFileSync(new URL('../../docs/FEATURES.md', import.meta.url), 'utf8').split(/^## 1\. /m)[1];
+  const rows = (lines.match(/^\|/gm) ?? []).length - 2 * (lines.match(/^\| :-/gm) ?? []).length;
   const features = readFeatures().flatMap((s: { rows: unknown[] }) => s.rows);
-  assert.equal(features.length, rows.length);
+  assert.equal(features.length, rows);
   for (const lang of LANGUAGES) {
     const body = renderBody(lang);
     assert.doesNotMatch(body, /\{\{|undefined|NaN/);
@@ -31,6 +33,14 @@ test('both languages have the same sections and use the same facts', () => {
 
 test('a source document that lost its columns stops the build', () => {
   assert.throws(() => readFeatures('## 1. Platform\n| **Agent** | works fine | yes |\n'), /no longer has the expected/);
+  assert.throws(() => readFeatures('## 1. Platform\n| **Agent** | `BETA` | yes |\n'), /no longer has the expected/);
+  assert.equal(readFeatures('## 1. Platform\n| **Agent** | `PARTIAL` | yes |\n| Console | `PARTIAL` | yes |\n')[0].rows.length, 2);
   assert.throws(() => readFeatures('nothing here'), /no longer has the expected/);
   assert.match(readFacts().sigmaPassed, /^[\d,]+$/);
+
+  const text = (file: string) => fs.readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+  const readme = text('README.md');
+  assert.throws(() => readFacts(readme.replaceAll(/\d+ (built-in Sigma YAML)/g, '1,038 $1')), /built-in Sigma rule count/);
+  const soak = text('docs/audits/2026-12-08-v201-24h-soak.md');
+  assert.throws(() => readFacts(readme, soak.replace(/^(\| \*\*Observed Rate\*\* \|)[^|]*/m, '$1 ')), /missing or empty/);
 });

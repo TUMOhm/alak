@@ -141,10 +141,10 @@ docker compose up -d</pre>
   </table>
   <h3>ก่อนใช้งานจริง</h3>
   <ul>
-    <li>ให้บริการหน้าเว็บผ่าน HTTPS และตั้ง <code>TUM_REQUIRE_TLS=true</code></li>
+    <li>ให้บริการหน้าเว็บผ่าน HTTPS เท่านั้น ถ้าให้ proxy จัดการ HTTPS ไม่ต้องเปิด <code>TUM_REQUIRE_TLS</code> และให้เฉพาะ proxy เข้าถึงพอร์ต 5200 ได้ ถ้าให้เซิร์ฟเวอร์จัดการ HTTPS เอง ให้ตั้ง <code>TUM_REQUIRE_TLS=true</code> พร้อมกับที่อยู่แบบ <code>https://</code> ใน <code>ASPNETCORE_URLS</code> ตำแหน่งไฟล์ใบรับรองและกุญแจ และ health check แบบ HTTPS ดูตัวอย่างที่ครบได้ใน <code>deploy/docker-sandbox/single-node/docker-compose.yml</code></li>
     <li>Syslog ผ่าน UDP และ TCP ไม่มีการยืนยันตัวตน ให้ใช้ในเครือข่ายที่เชื่อถือได้ หรือใช้ syslog ผ่าน TLS</li>
     <li>ตั้ง <code>Siem:Ledger:HmacKey</code> และเก็บกุญแจไว้นอกเซิร์ฟเวอร์ที่เก็บบัญชี</li>
-    <li>ตั้งค่า PostgreSQL ถ้าต้องการให้การออกจากระบบยังมีผลหลังรีสตาร์ต</li>
+    <li>เก็บ volume ข้อมูลไว้เมื่ออัปเกรด ถ้าไม่ใช้ PostgreSQL รายการเซสชันที่ออกจากระบบแล้วก็อยู่ใน volume นี้ด้วย</li>
   </ul>
   <p>Helm chart สำหรับ Kubernetes อยู่ที่ <code>deploy/helm/tum-opensiem</code> และวิธี build อยู่ที่ <code>docs/development/DEVELOPMENT_SETUP.md</code></p>
 </section>

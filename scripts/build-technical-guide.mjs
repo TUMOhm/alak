@@ -41,6 +41,9 @@ const TEXT = {
 // The start of each row label in the soak report, in the order of TEXT[lang].soak.
 const SOAK_ROWS = ['Duration', 'Observed Rate', 'Total Sent', 'WORM Ledger Entries', 'ClickHouse Rows', 'Store-to-Store ID Parity', 'End-to-End Probe Latency'];
 
+// The statuses scripts/validate-docs.py allows.
+const STATUSES = ['IMPLEMENTED', 'PARTIAL', 'IN_PROGRESS', 'PLANNED', 'DEPRECATED'];
+
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8').replaceAll('\r\n', '\n');
 const escapeHtml = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 const plain = (s) => s.replaceAll('**', '').replaceAll('`', '').replace(/\[([^[\]]*)\]\([^()]*\)/g, '$1').replaceAll('\\|', '|').trim();
@@ -58,21 +61,21 @@ export function readFeatures(markdown = read('docs/FEATURES.md')) {
   for (const line of markdown.split('\n')) {
     const heading = /^## \d+\. (.+)$/.exec(line);
     if (heading) sections.push({ title: plain(heading[1]), rows: [] });
-    else if (sections.length && line.startsWith('| **')) {
+    else if (sections.length && line.startsWith('|') && !/^\| (Feature \||:-)/.test(line)) {
       const [name, status, verification] = cells(line);
       sections.at(-1).rows.push({ name, status, verification });
     }
   }
   const rows = sections.flatMap((s) => s.rows);
-  if (!rows.length || rows.some((r) => !/^[A-Z_]+$/.test(r.status) || !r.verification)) {
+  if (!rows.length || rows.some((r) => !STATUSES.includes(r.status) || !r.verification)) {
     throw new Error('Technical guide: docs/FEATURES.md no longer has the expected feature | status | verification columns.');
   }
   return sections.filter((s) => s.rows.length);
 }
 
-export function readFacts() {
-  const readme = read('README.md');
-  const soak = read(SOAK_REPORT);
+export function readFacts(readme = read('README.md'), soak = read(SOAK_REPORT)) {
+  // The whole number: "1,038" must stop the build, not print "038".
+  const count = (what, name) => find(readme, new RegExp(`(?<![\\d.,])(\\d{1,4}) ${what}`), `${name} in README.md`)[1];
   const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim(); // NOSONAR: a developer's own build script; it uses the same git from PATH that checked out the repository
   const sigma = find(readme, /\*\*([\d.]+)% \(([\d,]+) \/ ([\d,]+) rules\)\*\*/, 'SigmaHQ compatibility in README.md');
   const soakTable = soak.split('\n').filter((l) => l.startsWith('| **')).map(cells);
@@ -84,15 +87,15 @@ export function readFacts() {
     sigmaPercent: sigma[1],
     sigmaPassed: sigma[2],
     sigmaTotal: sigma[3],
-    sigmaBuiltIn: find(readme, /\b(\d{1,4}) built-in Sigma YAML/, 'built-in Sigma rule count in README.md')[1],
-    decoders: find(readme, /\b(\d{1,4}) built-in structured log decoders/, 'decoder count in README.md')[1],
-    vendorPacks: find(readme, /\b(\d{1,4}) built-in declarative vendor decoder packs/, 'vendor pack count in README.md')[1],
-    permissions: find(readme, /\b(\d{1,4}) granular CRUD\+Action permissions/, 'permission count in README.md')[1],
+    sigmaBuiltIn: count('built-in Sigma YAML', 'built-in Sigma rule count'),
+    decoders: count('built-in structured log decoders', 'decoder count'),
+    vendorPacks: count('built-in declarative vendor decoder packs', 'vendor pack count'),
+    permissions: count('granular CRUD\\+Action permissions', 'permission count'),
     soakVersion: find(soak, /^# TUM-OpenSIEM v([\d.]+)/m, 'version in the soak report')[1],
     soakRate: find(soak, /24h sustained stability at `(\d+) EPS`/, 'rate in the soak report')[1],
     soakRows: SOAK_ROWS.map((label) => {
       const row = soakTable.find((r) => r[0].startsWith(label));
-      if (!row) throw new Error(`Technical guide: "${label}" not found in ${SOAK_REPORT}.`);
+      if (!row?.[1]) throw new Error(`Technical guide: "${label}" is missing or empty in ${SOAK_REPORT}.`);
       return row[1];
     }),
   };
