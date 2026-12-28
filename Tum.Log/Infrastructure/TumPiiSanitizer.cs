@@ -22,13 +22,16 @@ namespace Tum.Trust.Security.Infrastructure.Logging
         // A whole run of digit groups joined by single separators. IDs and cards are searched inside it group by group
         // (MaskInDigitRuns), so a checksum-rejected window never hides a valid number that overlaps it.
         private static readonly Regex DigitRunRegex = new(@"(?<![0-9])[0-9](?:[ .-]?[0-9])*", RegexOptions.Compiled, RegexTimeout);
-        private static readonly Regex PassportRegex = new(@"\b[A-Z]{1,2}\d{7,8}\b", RegexOptions.Compiled, RegexTimeout);
-        private static readonly Regex ThaiPhoneRegex = new(@"(?:(?<!\d)0[689](?:[ .-]?\d){8}|(?<!\w)\+66[ .-]?[689](?:[ .-]?\d){8})(?!\d)", RegexOptions.Compiled, RegexTimeout);   // separators anywhere after the 0/+66 prefix digit
+        // Instead of \b and \w: to .NET a Thai letter is a word character too, so there is no \b between it and a value
+        // written without a space, as Thai is. Fullwidth ones count, so the canonical pass sees such a value whole.
+        private const string WordChar = @"[A-Za-z0-9_\uFF10-\uFF19\uFF21-\uFF3A\uFF3F\uFF41-\uFF5A]";
+        private static readonly Regex PassportRegex = new($@"(?<!{WordChar})[A-Z]{{1,2}}\d{{7,8}}(?!{WordChar}|\d)", RegexOptions.Compiled, RegexTimeout);
+        private static readonly Regex ThaiPhoneRegex = new($@"(?:(?<!\d)0[689](?:[ .-]?\d){{8}}|(?<!{WordChar})\+66[ .-]?[689](?:[ .-]?\d){{8}})(?!\d)", RegexOptions.Compiled, RegexTimeout);   // separators anywhere after the 0/+66 prefix digit
         private static readonly Regex PhoneSeparatorRegex = new(@"[ .+-]", RegexOptions.Compiled, RegexTimeout);
-        private static readonly Regex EmailRegex = new(@"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b", RegexOptions.Compiled, RegexTimeout);
-        // An address as pass 1 may see it: also with fullwidth characters, or format characters beside the '@' and in the domain.
+        private static readonly Regex EmailRegex = new($@"(?<!{WordChar})(?={WordChar})[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{{2,}}(?!{WordChar})", RegexOptions.Compiled, RegexTimeout);
+        // An address as pass 1 may see it: also with fullwidth or format characters.
         private static readonly Regex RawEmailRegex = new(
-            @"\b[A-Za-z0-9._%+\-\uFF05\uFF0B\uFF0D\uFF0E\uFF10-\uFF19\uFF21-\uFF3A\uFF3F\uFF41-\uFF5A]+\p{Cf}*[@\uFF20][A-Za-z0-9.\-\uFF0D\uFF0E\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A\p{Cf}]+[.\uFF0E]\p{Cf}*[A-Za-z\uFF21-\uFF3A\uFF41-\uFF5A]+",
+            $@"(?<!{WordChar})(?={WordChar})[A-Za-z0-9._%+\-\uFF05\uFF0B\uFF0D\uFF0E\uFF10-\uFF19\uFF21-\uFF3A\uFF3F\uFF41-\uFF5A\p{{Cf}}]+[@\uFF20][A-Za-z0-9.\-\uFF0D\uFF0E\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A\p{{Cf}}]+[.\uFF0E]\p{{Cf}}*[A-Za-z\uFF21-\uFF3A\uFF41-\uFF5A]+",
             RegexOptions.Compiled, RegexTimeout);
         private static readonly Regex BearerJwtRegex = new(@"Bearer\s+(eyJ[A-Za-z0-9-_]+\.[A-Za-z0-9-_]+\.[A-Za-z0-9-_]+)", RegexOptions.Compiled, RegexTimeout);
         private static readonly HashSet<string> SensitiveJsonKeys = new(StringComparer.OrdinalIgnoreCase)
@@ -44,6 +47,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
         };
 
         internal const int MaxEvidenceChecks = 500;
+        private const string Stars = "***";
 
         private readonly TumLogOptions? _options;
         private readonly IPiiDetector[] _packDetectors = Array.Empty<IPiiDetector>();
@@ -118,17 +122,19 @@ namespace Tum.Trust.Security.Infrastructure.Logging
         private (string SanitizedText, List<PiiDetectionResult> Detections) SanitizeOnce(string input)
         {
             var detections = new List<PiiDetectionResult>();
-            List<string>? emailMasks = null;
+            string emailStars = Stars;
             // Pass 1 on the original text (secret boundaries intact), pass 2 on its canonical form for
             // obfuscated values (fullwidth, zero-width). Pass 1 masks first, so nothing is reported twice.
-            string sanitized = SanitizeCore(input, detections, ref emailMasks, canonicalPass: false, out bool hasNonAscii);
+            string sanitized = SanitizeCore(input, detections, ref emailStars, canonicalPass: false, out bool hasNonAscii);
             if (hasNonAscii)
             {
                 string canonical = Canonicalize(sanitized);
                 if (!ReferenceEquals(canonical, sanitized))
                 {
-                    sanitized = SanitizeCore(canonical, detections, ref emailMasks, canonicalPass: true, out _);
+                    sanitized = SanitizeCore(canonical, detections, ref emailStars, canonicalPass: true, out _);
                 }
+
+                sanitized = sanitized.Replace(emailStars, Stars, StringComparison.Ordinal);
             }
 
             // Addresses are masked by now, so a passport number in the domain of one can go too.
@@ -202,9 +208,9 @@ namespace Tum.Trust.Security.Infrastructure.Logging
         /// </param>
         /// <param name="input">Text to mask.</param>
         /// <param name="detections">Receives one entry per masked value.</param>
-        /// <param name="emailMasks">Email masks the first pass wrote; the second pass skips exactly these, once each.</param>
+        /// <param name="emailStars">What the first pass writes for the stars of an email mask, so the second pass knows its masks from the caller's.</param>
         /// <param name="hasNonAscii">True when <paramref name="input"/> contains any non-ASCII character (requiring canonicalization).</param>
-        private string SanitizeCore(string input, List<PiiDetectionResult> detections, ref List<string>? emailMasks, bool canonicalPass, out bool hasNonAscii)
+        private string SanitizeCore(string input, List<PiiDetectionResult> detections, ref string emailStars, bool canonicalPass, out bool hasNonAscii)
         {
             string sanitized = input;
 
@@ -345,7 +351,14 @@ namespace Tum.Trust.Security.Infrastructure.Logging
             // 7. Emails
             if (hasAt && hasDot && IsCategoryEnabled(PiiType.EmailAddress))
             {
-                sanitized = MaskEmails(sanitized, detections, ref emailMasks, canonicalPass);
+                if (hasNonAscii && !canonicalPass)
+                {
+                    // A character the input does not have. If it has them all, '***' stays and a mask may be masked twice.
+                    char free = Enumerable.Range(0xE000, 16).Select(c => (char)c).FirstOrDefault(c => !input.Contains(c), '*');
+                    emailStars = new string(free, Stars.Length);
+                }
+
+                sanitized = MaskEmails(sanitized, detections, emailStars, canonicalPass);
             }
 
             return sanitized;
@@ -366,50 +379,64 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                 return masked;
             });
 
-        private static string MaskEmails(string input, List<PiiDetectionResult> detections, ref List<string>? emailMasks, bool canonicalPass)
+        private static string MaskEmails(string input, List<PiiDetectionResult> detections, string stars, bool canonicalPass)
         {
-            var localEmailMasks = emailMasks;
-            string masked = EmailRegex.Replace(input, match =>
+            var output = new StringBuilder(input.Length);
+            int copied = 0;
+            foreach (Match match in EmailRegex.Matches(input))
             {
-                string raw = match.Value;
-                if (canonicalPass && match.Index >= 4 && localEmailMasks != null)
+                int end = match.Index + match.Length;
+                // The tail of an address the first pass masked (a***z@...) matches again here. Its stars are a character
+                // the input did not have; a '*' the caller wrote proves nothing.
+                if (canonicalPass && stars != Stars && match.Index > 0 && input[match.Index - 1] == stars[0])
                 {
-                    // The tail of an address the first pass masked (a***z@...) matches again here. Skip it only if this
-                    // call wrote that exact mask; a '*' the caller wrote proves nothing.
-                    int own = localEmailMasks.IndexOf(input.Substring(match.Index - 4, match.Length + 4));
-                    if (own >= 0)
-                    {
-                        localEmailMasks.RemoveAt(own);
-                        return raw;
-                    }
+                    output.Append(input, copied, end - copied);
+                    copied = end;
+                    continue;
                 }
 
-                int atIdx = raw.IndexOf('@');
-                if (atIdx > 0)
+                int start = LocalNameStart(input, copied, match.Index);
+                int at = input.IndexOf('@', match.Index);
+                string name = Canonicalize(input[start..at]);
+                (string first, string last) = name.Length > 2 ? (name[..1], name[^1..]) : ("", "");
+                string domain = input[at..end];
+                output.Append(input, copied, start - copied).Append(first).Append(stars).Append(last).Append(domain);
+                copied = end;
+                detections.Add(new PiiDetectionResult
                 {
-                    string name = raw.Substring(0, atIdx);
-                    string domain = raw.Substring(atIdx);
-                    string maskedName = name.Length > 2 ? $"{name[0]}***{name[name.Length - 1]}" : "***";
-                    string address = $"{maskedName}{domain}";
-                    if (!canonicalPass)
-                    {
-                        localEmailMasks ??= new List<string>();
-                        localEmailMasks.Add(address);
-                    }
+                    Type = PiiType.EmailAddress,
+                    MaskedSnippet = $"{first}{Stars}{last}{domain}",
+                    ConfidenceScore = 0.95,
+                    CharacterOffset = start
+                });
+            }
 
-                    detections.Add(new PiiDetectionResult
-                    {
-                        Type = PiiType.EmailAddress,
-                        MaskedSnippet = address,
-                        ConfidenceScore = 0.95,
-                        CharacterOffset = match.Index
-                    });
-                    return address;
+            return output.Append(input, copied, input.Length - copied).ToString();
+        }
+
+        /// <summary>
+        /// Where the local name that contains <paramref name="index"/> starts, not before <paramref name="min"/>: a
+        /// zero-width or fullwidth character ends the regex match but not the name.
+        /// </summary>
+        private static int LocalNameStart(string input, int min, int index)
+        {
+            int start = index;
+            for (int i = index; i > min;)
+            {
+                Rune.DecodeLastFromUtf16(input.AsSpan(min, i - min), out Rune rune, out int width);
+                i -= width;
+                int c = rune.Value is >= 0xFF01 and <= 0xFF5E ? rune.Value - 0xFF01 + '!' : rune.Value;
+                if (c < 0x80 && (char.IsAsciiLetterOrDigit((char)c) || c == '_'))
+                {
+                    start = i;
                 }
-                return raw;
-            });
-            emailMasks = localEmailMasks;
-            return masked;
+                else if (!(c is '.' or '%' or '+' or '-') && Rune.GetUnicodeCategory(rune) != System.Globalization.UnicodeCategory.Format)
+                {
+                    break;
+                }
+            }
+
+            return start;
         }
 
         private static string MaskJsonSecrets(string input, List<PiiDetectionResult> detections, bool canonicalPass)
