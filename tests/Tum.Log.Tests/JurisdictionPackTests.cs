@@ -153,13 +153,22 @@ public sealed class JurisdictionPackTests
     [Theory]
     [InlineData("bob.lee@AA1234567.com", "1234567")]
     [InlineData("bob.lee@ZZ-1234567.com", "1234567")]
-    public void Evidence_Does_Not_Keep_An_Identifier_From_The_Domain_Of_An_Address(string input, string hidden)
+    [InlineData("bob.lee@ZZ-1234567.com;country=ZZ", "1234567", @"\bZZ-\d{7}\b(?=\.com;country=ZZ)")]   // matches only in context
+    public void Evidence_Does_Not_Keep_An_Identifier_From_The_Domain_Of_An_Address(string input, string hidden, string pattern = @"\bZZ-\d{7}\b")
     {
-        var (text, detections) = Sanitizer(null, new FictionalPack()).SanitizeText(input);
+        var (text, detections) = Sanitizer(null, new FictionalPack(pattern)).SanitizeText(input);
 
         Assert.DoesNotContain(hidden, text, StringComparison.Ordinal);
         Assert.Contains(detections, d => d.Type == PiiType.EmailAddress);
         Assert.All(detections, d => Assert.DoesNotContain(hidden, d.MaskedSnippet, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Evidence_Of_Other_Values_Is_Kept()
+    {
+        var (_, detections) = Sanitizer(null, new FictionalPack()).SanitizeText($"bob.lee@example.com {Card} ZZ-1234567");
+
+        Assert.Equal(["4111-XXXX-XXXX-1111", "b***e@example.com", "[ZZ-ID]"], detections.Select(d => d.MaskedSnippet));
     }
 
     [Fact]

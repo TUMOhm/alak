@@ -25,8 +25,7 @@ namespace Tum.Trust.Security.Core.Interfaces.Logging
         /// <summary>
         /// Returns the text with every match masked, adding one detection for each. The text comes after the built-in
         /// masks, with fullwidth ASCII characters folded and format characters (zero-width) removed: write patterns for
-        /// that form. <see cref="PiiDetectionResult.CharacterOffset"/> is a position in that text. The method also runs on
-        /// the snippets of earlier detections. A <c>RegexMatchTimeoutException</c> is retried once and then
+        /// that form. <see cref="PiiDetectionResult.CharacterOffset"/> is a position in that text. A <c>RegexMatchTimeoutException</c> is retried once and then
         /// fails the whole sanitization (nothing is returned unmasked).
         /// </summary>
         /// <param name="text">Text to mask.</param>

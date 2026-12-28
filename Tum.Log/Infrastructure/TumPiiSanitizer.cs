@@ -153,17 +153,22 @@ namespace Tum.Trust.Security.Infrastructure.Logging
         }
 
         /// <summary>
-        /// Applies a rule that runs after others to the text and to the snippets already recorded: they are stored with
-        /// the log entry, and that of an address still holds its domain.
+        /// Applies a rule that runs after others. A snippet recorded earlier that is no longer in the text held
+        /// something this rule masked (say, in the domain of an address): it is stored with the log entry, so it goes too.
         /// </summary>
         private static string MaskWithEvidence(string text, List<PiiDetectionResult> detections, Func<string, List<PiiDetectionResult>, string> mask)
         {
-            foreach (var earlier in detections)
+            int known = detections.Count;
+            string masked = mask(text, detections);
+            for (int i = 0; i < known && masked != text; i++)
             {
-                earlier.MaskedSnippet = mask(earlier.MaskedSnippet, new List<PiiDetectionResult>());
+                if (!masked.Contains(detections[i].MaskedSnippet, StringComparison.Ordinal))
+                {
+                    detections[i].MaskedSnippet = "[REDACTED]";
+                }
             }
 
-            return mask(text, detections);
+            return masked;
         }
 
         /// <summary>Masks passport numbers outside addresses: one replaced inside an address would leave the rest of it readable.</summary>
