@@ -193,6 +193,31 @@ public sealed class JurisdictionPackTests
     [Fact]
     public async Task Analysis_Masks_Pack_Identifiers_With_Automatic_Masking_Off()
     {
+        string body = await AnalysisBody(new TumPiiSanitizer(new TumLogOptions { EnableAutoPiiMasking = false }), "member ZZ-1234567");
+
+        Assert.Contains("[ZZ-ID]", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("ZZ-1234567", body, StringComparison.Ordinal);
+    }
+
+    /// <summary>A site rule that finds a larger field by the identifier in it.</summary>
+    private sealed class PatientRule : TumPiiSanitizer, ITumPiiSanitizer
+    {
+        (string SanitizedText, List<PiiDetectionResult> Detections) ITumPiiSanitizer.SanitizeText(string input) =>
+            (Regex.Replace(input, @"patient ZZ-\d{7} diagnosis \w+", "[PATIENT]"), []);
+    }
+
+    [Fact]
+    public async Task Analysis_Lets_A_Site_Rule_See_The_Identifier_Before_A_Pack_Masks_It()
+    {
+        string body = await AnalysisBody(new PatientRule(), "patient ZZ-1234567 diagnosis influenza, visitor ZZ-7654321");
+
+        Assert.Contains("[PATIENT], visitor [ZZ-ID]", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("influenza", body, StringComparison.Ordinal);
+    }
+
+    /// <summary>What the AI provider is sent for one event.</summary>
+    private static async Task<string> AnalysisBody(ITumPiiSanitizer siteSanitizer, string payload)
+    {
         string dir = Directory.CreateTempSubdirectory("tum_packs_").FullName;
         try
         {
@@ -203,16 +228,14 @@ public sealed class JurisdictionPackTests
             var service = new Tum.Siem.Infrastructure.Detection.AiThreatAnalyzerService(
                 provider,
                 new TamperProofLogChain(new TumLogOptions { StorageDirectory = dir }),
-                new TumPiiSanitizer(new TumLogOptions { EnableAutoPiiMasking = false }),
+                siteSanitizer,
                 Microsoft.Extensions.Options.Options.Create(new Tum.Siem.Domain.Configuration.SiemServerOptions { StorageDirectory = dir }),
                 new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(),
                 jurisdictionPacks: [new FictionalPack()]);
             await service.UpdateConfigAsync(new UpdateAiProviderConfigRequest { Enabled = true, Provider = "ollama", BaseUrl = "http://localhost:11434", Model = "m" });
-            await service.AnalyzeAsync(new AnalyzeAttackRequest { Mode = "event", Event = new AnalyzeInlineEventDto { EventName = "HTTP.TEST", PayloadSanitized = "member ZZ-1234567" } });
+            await service.AnalyzeAsync(new AnalyzeAttackRequest { Mode = "event", Event = new AnalyzeInlineEventDto { EventName = "HTTP.TEST", PayloadSanitized = payload } });
 
-            string body = Assert.Single(provider.Bodies);
-            Assert.Contains("[ZZ-ID]", body, StringComparison.Ordinal);
-            Assert.DoesNotContain("ZZ-1234567", body, StringComparison.Ordinal);
+            return Assert.Single(provider.Bodies);
         }
         finally
         {
