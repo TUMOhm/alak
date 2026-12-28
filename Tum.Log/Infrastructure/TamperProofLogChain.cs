@@ -1202,7 +1202,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
             private long _remaining = length;
 
             /// <summary>Bytes handed out so far.</summary>
-            public long Taken => length - _remaining;
+            public long Taken { get; private set; }
 
             public override bool CanRead => true;
             public override bool CanSeek => false;
@@ -1238,6 +1238,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
             private int Took(int read)
             {
                 _remaining -= read;
+                Taken += read;
                 return read;
             }
         }

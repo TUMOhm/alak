@@ -43,7 +43,8 @@ public sealed class LedgerVerificationJobs : ILedgerVerificationJobs, IDisposabl
             }
 
             var ledger = storage is ILedgerStorageTargetProvider routed ? routed.ResolveStorageForTarget(tenant) : storage;   // resolved here: the job has no request
-            var job = new LedgerVerificationJob(run => Task.Run(() => RunAsync(ledger, run, _stopping.Token)));
+            var stopping = _stopping.Token;
+            var job = new LedgerVerificationJob(run => Task.Run(() => RunAsync(ledger, run, stopping), stopping));
             _latest[tenant] = job;
             return job;
         }
