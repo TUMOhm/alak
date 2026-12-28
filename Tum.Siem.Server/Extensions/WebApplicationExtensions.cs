@@ -5,6 +5,8 @@
 using Tum.Siem.Server.Middleware;
 using Tum.Trust.Security.Core.Interfaces.Logging;
 using Tum.Siem.Application.Ports.Detection;
+using Tum.Siem.Application.Ports.Operations;
+using Tum.Siem.Infrastructure.Operations;
 
 namespace Tum.Siem.Server.Extensions;
 
@@ -26,6 +28,9 @@ public static class WebApplicationExtensions
 
     public static WebApplication UseSiemPipeline(this WebApplication app)
     {
+        // The connector service is built on first use; a bad pack must stop startup instead.
+        CloudConnectorsService.ValidatePacks(app.Services.GetServices<IConnectorPack>());
+
         // 1. Global Exception Shielding & Security Headers
         app.UseMiddleware<GlobalExceptionMiddleware>();
         app.UseMiddleware<SecurityHeadersMiddleware>();

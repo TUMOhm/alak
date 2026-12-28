@@ -173,7 +173,7 @@ public sealed class Ts275SecurityHardeningTests : IDisposable
         string padding = new('a', 250);
         string body = $"[{{\"id\":\"1\",\"pad\":\"{padding}\",\"secret\":\"must-not-leak-past-300-boundary\"}}]";
 
-        var samples = service.ExtractSummarySamples(CloudConnectorIds.GitHubAudit, body);
+        var samples = service.ExtractSummarySamples(BuiltInConnectorPack.All.Single(p => p.ConnectorId == CloudConnectorIds.GitHubAudit), body);
 
         string sample = Assert.Single(samples);
         Assert.DoesNotContain("must-not-leak", sample, StringComparison.Ordinal);
@@ -196,7 +196,7 @@ public sealed class Ts275SecurityHardeningTests : IDisposable
 
         string body = "{\"event\":\"sync\",\"password\":\"unterminated-secret-value-no-quote";
 
-        var samples = service.ExtractSummarySamples(CloudConnectorIds.GitHubAudit, body);
+        var samples = service.ExtractSummarySamples(BuiltInConnectorPack.All.Single(p => p.ConnectorId == CloudConnectorIds.GitHubAudit), body);
 
         string sample = Assert.Single(samples);
         Assert.DoesNotContain("unterminated-secret-value-no-quote", sample, StringComparison.Ordinal);

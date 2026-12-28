@@ -16,6 +16,8 @@ import {
   waveCApi,
   type CloudConnectorItem,
   type CloudConnectorSyncResult,
+  type ConnectorFieldSchema,
+  type ConnectorSettingName,
 } from '../../api/waveCApi';
 import { tr, type Language } from '../../i18n/translations';
 import type { UserProfile } from '../../types/auth';
@@ -100,7 +102,8 @@ export const CloudIntegrationsView: React.FC<CloudIntegrationsViewProps> = ({ la
       await waveCApi.updateConnector(c.connectorId, {
         enabled: d.enabled,
         endpointUrl: d.endpointUrl,
-        targetScope: d.targetScope,
+        // A scope saved for an earlier version of the pack has no field any more; sending it would be refused.
+        targetScope: c.configSchema.properties.targetScope ? d.targetScope : undefined,
         accessToken: d.accessToken.trim() || undefined,
       });
       setSaveNotice(`${c.displayName} saved cleanly.`);
@@ -202,7 +205,15 @@ export const CloudIntegrationsView: React.FC<CloudIntegrationsViewProps> = ({ la
           const isBusy = busyId === c.connectorId;
 
           return (
-            <section key={c.connectorId} className="dispatch-surface p-4 space-y-3 text-xs">
+            <form
+              key={c.connectorId}
+              aria-label={c.displayName}
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleSave(c);
+              }}
+              className="dispatch-surface p-4 space-y-3 text-xs"
+            >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2">
@@ -215,45 +226,33 @@ export const CloudIntegrationsView: React.FC<CloudIntegrationsViewProps> = ({ la
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div>
-                  <label htmlFor={`endpoint-${c.connectorId}`} className="block text-[11px] text-[var(--ink-secondary)] mb-1">Endpoint URL</label>
-                  <input
-                    id={`endpoint-${c.connectorId}`}
-                    type="text"
-                    value={d.endpointUrl}
-                    disabled={!canOperate}
-                    onChange={(e) => updateDraft(c.connectorId, { endpointUrl: e.target.value })}
-                    placeholder="https://..."
-                    className="w-full px-2.5 py-1.5 bg-[var(--bg-well)] border border-[var(--border-strong)] rounded-[3px] font-tabular text-xs"
-                  />
-                </div>
-                <div>
-                  <label htmlFor={`scope-${c.connectorId}`} className="block text-[11px] text-[var(--ink-secondary)] mb-1">Scope / Org / Project</label>
-                  <input
-                    id={`scope-${c.connectorId}`}
-                    aria-label="Scope / Org / Project"
-                    type="text"
-                    value={d.targetScope}
-                    disabled={!canOperate}
-                    onChange={(e) => updateDraft(c.connectorId, { targetScope: e.target.value })}
-                    className="w-full px-2.5 py-1.5 bg-[var(--bg-well)] border border-[var(--border-strong)] rounded-[3px] font-tabular text-xs"
-                  />
-                </div>
-                <div>
-                  <label htmlFor={`token-${c.connectorId}`} className="block text-[11px] text-[var(--ink-secondary)] mb-1">
-                    Access Token / PAT {c.hasAccessToken ? `(Saved: ${c.accessTokenMasked})` : '(Optional)'}
-                  </label>
-                  <input
-                    id={`token-${c.connectorId}`}
-                    type="password"
-                    value={d.accessToken}
-                    disabled={!canOperate}
-                    onChange={(e) => updateDraft(c.connectorId, { accessToken: e.target.value })}
-                    placeholder={c.hasAccessToken ? 'Leave blank to keep saved token' : 'Bearer token / PAT'}
-                    autoComplete="off"
-                    className="w-full px-2.5 py-1.5 bg-[var(--bg-well)] border border-[var(--border-strong)] rounded-[3px] font-tabular text-xs"
-                  />
-                </div>
+                {(Object.entries(c.configSchema.properties) as [ConnectorSettingName, ConnectorFieldSchema][]).map(([name, field]) => {
+                  const id = `${name}-${c.connectorId}`;
+                  const saved = name === 'accessToken' && c.hasAccessToken;
+                  const required = c.configSchema.required.includes(name);
+                  return (
+                    <div key={name}>
+                      <label htmlFor={id} className="block text-[11px] text-[var(--ink-secondary)] mb-1">
+                        {field.title} {saved ? `(Saved: ${c.accessTokenMasked})` : required ? '' : '(Optional)'}
+                      </label>
+                      <input
+                        id={id}
+                        type={name === 'accessToken' ? 'password' : field.format === 'uri' ? 'url' : 'text'}
+                        value={d[name]}
+                        disabled={!canOperate}
+                        required={d.enabled && required && !saved}
+                        pattern={field.pattern}
+                        maxLength={field.maxLength}
+                        title={field.description}
+                        // The pattern is checked on the raw text, and the server trims the scope: trim it here too.
+                        onChange={(e) => updateDraft(c.connectorId, { [name]: name === 'targetScope' ? e.target.value.trim() : e.target.value })}
+                        placeholder={saved ? 'Leave blank to keep saved token' : field.format === 'uri' ? 'https://...' : undefined}
+                        autoComplete="off"
+                        className="w-full px-2.5 py-1.5 bg-[var(--bg-well)] border border-[var(--border-strong)] rounded-[3px] font-tabular text-xs"
+                      />
+                    </div>
+                  );
+                })}
                 <div className="flex items-end pb-1">
                   <label className="inline-flex items-center gap-2 cursor-pointer">
                     <input
@@ -300,9 +299,8 @@ export const CloudIntegrationsView: React.FC<CloudIntegrationsViewProps> = ({ la
                     <span>Sync Events</span>
                   </button>
                   <button
-                    type="button"
+                    type="submit"
                     disabled={isBusy}
-                    onClick={() => void handleSave(c)}
                     className="px-3 py-1 rounded-[3px] bg-[var(--accent-dispatch)] hover:bg-[var(--accent-dispatch-hover)] text-[var(--accent-dispatch-ink)] font-semibold text-xs inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                   >
                     <Save className="w-3 h-3" />
@@ -310,7 +308,7 @@ export const CloudIntegrationsView: React.FC<CloudIntegrationsViewProps> = ({ la
                   </button>
                 </div>
               )}
-            </section>
+            </form>
           );
         })}
       </div>
