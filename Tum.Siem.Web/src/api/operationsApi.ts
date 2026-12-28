@@ -207,6 +207,7 @@ export interface SystemSettingsConfig {
   hotSearchRetentionDays?: number;
   otTelemetryRetentionDays?: number;
   retentionWarning?: string | null;
+  packRetentionWarning?: string | null;
   diskUsagePercent?: number | null;
   diskWatermarkAlert?: string | null;
   estimatedDaysRemaining?: number | null;

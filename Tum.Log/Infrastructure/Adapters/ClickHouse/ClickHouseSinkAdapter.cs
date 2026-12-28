@@ -23,6 +23,7 @@ using Tum.Trust.Security.Core.Models.Logging;
 using Tum.Trust.Security.Core.Models.Query;
 using Tum.Trust.Security.Infrastructure.Query;
 using Tum.Trust.Security.Infrastructure.Serialization;
+using Tum.Trust.Security.Infrastructure.Logging;
 
 namespace Tum.Trust.Security.Infrastructure.Adapters.ClickHouse
 {
@@ -486,7 +487,7 @@ namespace Tum.Trust.Security.Infrastructure.Adapters.ClickHouse
             string cluster = string.IsNullOrWhiteSpace(onClusterClause) ? string.Empty : $" {onClusterClause.Trim()}";
             string engine = string.IsNullOrWhiteSpace(engineClause) ? "ReplacingMergeTree()" : engineClause.Trim();
             string ttlClause = retentionDays > 0
-                ? $"\nTTL toDateTime(timestamp) + INTERVAL {Math.Max(90, retentionDays)} DAY DELETE"
+                ? $"\nTTL toDateTime(timestamp) + INTERVAL {Math.Max(ThailandJurisdictionPack.CcaMinRetentionDays, retentionDays)} DAY DELETE"
                 : string.Empty;
             string settings = string.IsNullOrWhiteSpace(settingsClause) ? string.Empty : $"\n{settingsClause.Trim()}";
 
@@ -556,7 +557,7 @@ ORDER BY (timestamp, log_id){ttlClause}{settings};";
         /// <summary>Updates the table-level TTL on an existing ClickHouse table to match <see cref="ClickHouseSinkOptions.RetentionDays"/>.</summary>
         public string GetRetentionMigrationSql()
             => _options.RetentionDays > 0
-                ? $"ALTER TABLE {_options.Database}.{_options.TableName} MODIFY TTL toDateTime(timestamp) + INTERVAL {Math.Max(90, _options.RetentionDays)} DAY DELETE;"
+                ? $"ALTER TABLE {_options.Database}.{_options.TableName} MODIFY TTL toDateTime(timestamp) + INTERVAL {Math.Max(ThailandJurisdictionPack.CcaMinRetentionDays, _options.RetentionDays)} DAY DELETE;"
                 : $"ALTER TABLE {_options.Database}.{_options.TableName} REMOVE TTL;";
 
         /// <summary>
@@ -583,7 +584,7 @@ ORDER BY (timestamp, log_id){ttlClause}{settings};";
                 "Updated ClickHouse table '{Database}.{TableName}' TTL to {RetentionDays} days.",
                 _options.Database,
                 _options.TableName,
-                retentionDays > 0 ? Math.Max(90, retentionDays) : 0);
+                retentionDays > 0 ? Math.Max(ThailandJurisdictionPack.CcaMinRetentionDays, retentionDays) : 0);
         }
 
         private async Task ExecuteRetentionMigrationAsync(string endpoint, CancellationToken cancellationToken)

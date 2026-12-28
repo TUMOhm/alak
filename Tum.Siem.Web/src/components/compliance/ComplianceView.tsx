@@ -555,6 +555,9 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({ user = null, lan
             <span className="text-[11px] font-tabular text-[var(--ink-muted)] block mt-1">
               {tr(lang).complianceSec26StatutoryBaseline90Days}
             </span>
+            {policy?.retentionWarning && (
+              <span className="text-[11px] text-[var(--state-warning)] block mt-1">{policy.retentionWarning}</span>
+            )}
           </div>
 
           <div className="bg-[var(--bg-surface)] px-4 sm:px-5 py-4 min-w-0">

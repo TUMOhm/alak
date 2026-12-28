@@ -142,7 +142,7 @@ public static class DependencyInjection
         Tum.Trust.Security.Infrastructure.Logging.CompliancePolicyPersistence.ApplyIfPresent(persistedWorm);
         if (persistedWorm.WormRetentionDays >= 0)
         {
-            clickHouseOptions.RetentionDays = persistedWorm.WormRetentionDays > 0 ? Math.Max(90, persistedWorm.WormRetentionDays) : 0;
+            clickHouseOptions.RetentionDays = persistedWorm.WormRetentionDays > 0 ? Math.Max(ThailandJurisdictionPack.CcaMinRetentionDays, persistedWorm.WormRetentionDays) : 0;
             services.PostConfigure<ClickHouseStorageOptions>(opts => opts.RetentionDays = clickHouseOptions.RetentionDays);
         }
         if (useClickHouse)
@@ -615,7 +615,8 @@ public static class DependencyInjection
                 sp.GetRequiredService<IConfiguration>(),
                 sp.GetRequiredService<ILogger<AiThreatAnalyzerService>>(),
                 sp.GetService<IControlPlaneStore>(),
-                sp.GetService<IAlertDispatcher>()),
+                sp.GetService<IAlertDispatcher>(),
+                sp.GetServices<IJurisdictionPack>()),
             tenant => new AiThreatAnalyzerService(
                 sp.GetRequiredService<IHttpClientFactory>(),
                 sp.GetRequiredService<ITamperProofLogStorage>(),
@@ -624,7 +625,8 @@ public static class DependencyInjection
                 sp.GetRequiredService<IConfiguration>(),
                 sp.GetRequiredService<ILogger<AiThreatAnalyzerService>>(),
                 TenantStore(sp, tenant),
-                sp.GetService<IAlertDispatcher>())));
+                sp.GetService<IAlertDispatcher>(),
+                sp.GetServices<IJurisdictionPack>())));
         var decoderPacksSection = configuration.GetSection(DecoderPacksOptions.SectionName);
         services.Configure<DecoderPacksOptions>(decoderPacksSection);
         var decoderPacksOptions = decoderPacksSection.Get<DecoderPacksOptions>() ?? new DecoderPacksOptions();
@@ -915,7 +917,8 @@ public static class DependencyInjection
             sp.GetService<ITamperProofLogStorage>(),
             sp.GetService<IOptions<ExternalNotificationOptions>>(),
             sp.GetRequiredService<ILogger<ExternalNotificationService>>(),
-            sp.GetService<TimeProvider>()));
+            sp.GetService<TimeProvider>(),
+            sp.GetServices<IJurisdictionPack>()));
         services.AddSingleton<SensorSilenceMonitor>();
         services.AddHostedService(sp => sp.GetRequiredService<SensorSilenceMonitor>());
 

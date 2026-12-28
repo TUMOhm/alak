@@ -7,6 +7,7 @@ using Tum.Siem.Application.Contracts.System;
 using Tum.Siem.Application.Ports.Operations;
 using Tum.Siem.Application.Ports.System;
 using Tum.Trust.Security.Core.Models.Logging;
+using Tum.Trust.Security.Infrastructure.Logging;
 
 namespace Tum.Siem.Infrastructure.Extensibility;
 
@@ -35,7 +36,7 @@ public sealed class OssStoragePolicyProvider : IStoragePolicyProvider
     }
 
     public StorageRetentionProfile GetProfile(string tenantId)
-        => new("daily", Math.Max(_options?.WormRetentionDays ?? 90, 90), "jsonl.zst");
+        => new("daily", Math.Max(_options?.WormRetentionDays ?? 0, ThailandJurisdictionPack.CcaMinRetentionDays), "jsonl.zst");
 }
 
 public sealed class EmptyCompliancePackProvider : ICompliancePackProvider

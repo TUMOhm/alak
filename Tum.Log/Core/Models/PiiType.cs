@@ -42,6 +42,11 @@ namespace Tum.Trust.Security.Core.Models.Logging
         /// <summary>
         /// API Keys, Secret Tokens, Private Keys, or Passwords.
         /// </summary>
-        SecretOrPassword = 7
+        SecretOrPassword = 7,
+
+        /// <summary>
+        /// National identification number of another country, detected by an installed jurisdiction pack.
+        /// </summary>
+        NationalId = 8
     }
 }
