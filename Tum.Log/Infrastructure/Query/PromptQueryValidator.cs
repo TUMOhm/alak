@@ -32,7 +32,8 @@ namespace Tum.Trust.Security.Infrastructure.Query
         private static readonly HashSet<string> AllowedKeys = new(StringComparer.Ordinal) { "dslQuery", "fromUtc", "toUtc", "category", "limit" };
 
         // Statement shapes and comment/terminator tokens: the DSL has no use for any of them.
-        [GeneratedRegex(@"(?i)^\s*(select|insert|update|delete|drop|alter|create|truncate|with|exec|execute|merge|grant|union)\b|;|--|/\*|\*/|`|\b(union\s+(all\s+)?select|or\s+1\s*=\s*1|sleep\s*\(|benchmark\s*\()", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+        // ASCII look-arounds instead of a word boundary: to .NET a Thai letter is a word character too.
+        [GeneratedRegex(@"(?i)^\s*(select|insert|update|delete|drop|alter|create|truncate|with|exec|execute|merge|grant|union)(?![A-Za-z0-9_])|;|--|/\*|\*/|`|(?<![A-Za-z0-9_])(union\s+(all\s+)?select|or\s+1\s*=\s*1|sleep\s*\(|benchmark\s*\()", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
         private static partial Regex SqlShapeRegex();
 
         /// <summary>Validates the raw model output; on success returns the request to run.</summary>
