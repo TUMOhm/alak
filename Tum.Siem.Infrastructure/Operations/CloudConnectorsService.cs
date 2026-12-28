@@ -44,7 +44,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
     public const string RestrictedHttpClientName = "CloudConnectorsRestricted";
 
     internal const int MaxResponseBytes = 8 * 1024 * 1024;
-    private const int MaxItemCharacters = 4096;
+    private const int MaxItemCharacters = 256 * 1024;
 
     /// <summary>Query parameters that carry a credential. The endpoint is stored and shown as plain text.</summary>
     private static readonly HashSet<string> SecretQueryNames = new(StringComparer.OrdinalIgnoreCase)
@@ -311,6 +311,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
                 {
                     Success = false,
                     ConnectorId = snapshot.ConnectorId,
+                    SourceFailed = true,
                     StatusCode = code,
                     LatencyMs = sw.ElapsedMilliseconds,
                     Message = errMsg,
@@ -542,8 +543,13 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
 
     private string SanitizeAndTruncate(string raw, int maxLength)
     {
-        string bounded = raw.Length > MaxItemCharacters ? raw[..MaxItemCharacters] : raw;
-        string sanitized = _piiSanitizer != null ? _piiSanitizer.SanitizeText(bounded).SanitizedText : bounded;
+        if (raw.Length > MaxItemCharacters)
+        {
+            // Not cut and then masked: a token split by the cut would no longer be recognized.
+            return $"[item of {raw.Length} characters left out]";
+        }
+
+        string sanitized = _piiSanitizer != null ? _piiSanitizer.SanitizeText(raw).SanitizedText : raw;
         return sanitized.Length > maxLength ? sanitized[..maxLength] : sanitized;
     }
 
@@ -578,15 +584,31 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
 
     private static void RefuseSecretInQuery(string endpoint)
     {
-        if (SecretQueryParameters(endpoint).FirstOrDefault() is { } name)
+        if (SecretInQueryMessage(endpoint) is { } message)
         {
-            throw new OidcFederationValidationException($"EndpointUrl must not carry a credential in its query ('{name}'): the address is stored and shown as plain text. Use the access token instead.");
+            throw new OidcFederationValidationException(message);
         }
     }
 
-    /// <summary>An address saved before credentials were refused in it is shown without its query.</summary>
+    private static string? SecretInQueryMessage(string endpoint)
+        => SecretQueryParameters(endpoint).FirstOrDefault() is { } name
+            ? $"EndpointUrl must not carry a credential in its query ('{name}'): the address is stored and shown as plain text. Enter an address without it, or use the access token."
+            : null;
+
+    /// <summary>
+    /// An address saved before credentials were refused in it is shown with its query values replaced. The names stay, so
+    /// saving the form unchanged is refused instead of silently storing another address.
+    /// </summary>
     private static string DisplayEndpoint(string endpoint)
-        => SecretQueryParameters(endpoint).Any() ? endpoint[..endpoint.IndexOf('?', StringComparison.Ordinal)] : endpoint;
+    {
+        if (SecretInQueryMessage(endpoint) == null)
+        {
+            return endpoint;
+        }
+
+        int query = endpoint.IndexOf('?', StringComparison.Ordinal) + 1;
+        return endpoint[..query] + string.Join('&', endpoint[query..].Split('&').Select(p => $"{p.Split('=')[0]}=REDACTED"));
+    }
 
     /// <summary>At most the last four characters, and only of a token long enough for them to say little.</summary>
     private static string? MaskToken(string? token)
@@ -739,8 +761,9 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         TargetScope = cfg.TargetScope,
         HasAccessToken = !string.IsNullOrWhiteSpace(cfg.AccessToken),
         AccessTokenMasked = MaskToken(cfg.AccessToken),
-        Status = cfg.Status,
-        LastStatusMessage = cfg.LastStatusMessage,
+        // An address that is no longer accepted needs replacing, whatever the last run said.
+        Status = SecretInQueryMessage(cfg.EndpointUrl) == null ? cfg.Status : "Unavailable",
+        LastStatusMessage = SecretInQueryMessage(cfg.EndpointUrl) ?? cfg.LastStatusMessage,
         LastSyncUtc = cfg.LastSyncUtc,
         LastSyncedEventsCount = cfg.LastSyncedEventsCount,
         UpdatedAtUtc = cfg.UpdatedAtUtc

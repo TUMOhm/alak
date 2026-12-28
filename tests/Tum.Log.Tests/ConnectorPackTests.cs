@@ -201,9 +201,28 @@ public sealed class ConnectorPackTests : IDisposable
         File.WriteAllText(path, File.ReadAllText(path).Replace("page=1", "sig=abc", StringComparison.Ordinal));
         var service = Service(new FeedPack());
 
-        Assert.Equal("https://feed.example.com/a", Assert.Single(service.GetConnectors()).EndpointUrl);
+        var shown = Assert.Single(service.GetConnectors());
+        Assert.Equal(("https://feed.example.com/a?sig=REDACTED", "Unavailable"), (shown.EndpointUrl, shown.Status));
+        Assert.Contains("'sig'", shown.LastStatusMessage, StringComparison.Ordinal);
+        Assert.Throws<OidcFederationValidationException>(() => service.UpdateConnector("acme-feed", Settings() with { EndpointUrl = shown.EndpointUrl }));   // the form, saved unchanged
         await Assert.ThrowsAsync<OidcFederationValidationException>(() => service.TestConnectorAsync("acme-feed"));
         Assert.Null(_handler.Requested);
+        Assert.Equal("Configured", service.UpdateConnector("acme-feed", Settings() with { EndpointUrl = "https://feed.example.com/a" }).Status);
+    }
+
+    [Fact]
+    public async Task A_Long_Item_Is_Masked_Whole_Or_Left_Out()
+    {
+        var service = Service(null);
+        service.UpdateConnector("ms-graph-security", new UpdateCloudConnectorRequest { Enabled = true, EndpointUrl = "https://graph.microsoft.com/v1.0/security/alerts_v2" });
+        string head = "eyJ" + new string('a', 30), claims = "eyJ" + new string('b', 6000), signature = new('c', 40);
+        _handler.Body = JsonSerializer.Serialize(new { value = new object[] { new { auth = $"Bearer {head}.{claims}.{signature}" }, new { text = new string('x', 300_000) } } });
+
+        var result = await service.TestConnectorAsync("ms-graph-security");
+
+        Assert.True(result.Success);
+        Assert.DoesNotContain("bbbb", result.SampleItems[0], StringComparison.Ordinal);
+        Assert.Contains("left out", result.SampleItems[1], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -230,6 +249,8 @@ public sealed class ConnectorPackTests : IDisposable
     [InlineData(HttpStatusCode.Unauthorized, 502)]
     [InlineData(HttpStatusCode.Forbidden, 502)]
     [InlineData(HttpStatusCode.Found, 502)]
+    [InlineData(HttpStatusCode.BadRequest, 502)]
+    [InlineData(HttpStatusCode.ServiceUnavailable, 502)]
     [InlineData(HttpStatusCode.OK, 200)]
     public async Task The_Sources_Status_Is_Not_Returned_As_Ours(HttpStatusCode upstream, int expected)
     {
@@ -241,7 +262,7 @@ public sealed class ConnectorPackTests : IDisposable
 
         foreach (var answer in new[] { await controller.TestConnector("acme-feed"), await controller.SyncConnector("acme-feed") })
         {
-            var result = Assert.IsAssignableFrom<Microsoft.AspNetCore.Mvc.ObjectResult>(answer);
+            var result = Assert.IsType<Microsoft.AspNetCore.Mvc.ObjectResult>(answer, exactMatch: false);
             Assert.Equal(expected, result.StatusCode);
             Assert.Equal((int)upstream, Assert.IsType<CloudConnectorSyncResult>(result.Value).StatusCode);
         }

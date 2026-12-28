@@ -23,9 +23,10 @@ Schema: the console builds the form from it, and the server enforces the same ru
 - Changing the endpoint, even its letter case, needs the token again. That includes setting the first endpoint after a
   token was saved without one.
 - An endpoint may not carry a credential in its query, such as a signed S3 address: the address is stored and shown as
-  plain text. One saved by an earlier version is shown without its query and is refused when it runs; replace it.
+  plain text. One saved by an earlier version shows its query values as `REDACTED`, is marked
+  unavailable and does not run until it is replaced.
 - `Siem:CloudConnectorAllowedHosts` applies to the platform's connectors only. A tenant's never reach a private host.
-- A response may be 8 MB and take 30 seconds. At most 50 items per sync, each masked for personal data and cut to 300 characters.
+- A response may be 8 MB and take 30 seconds. An item over 256K characters is left out. At most 50 items per sync, each masked for personal data and cut to 300 characters.
 - A duplicate id, an invalid id, an unknown setting or a secret other than `accessToken` stops startup.
 - If a pack cannot read an item, the whole sync fails and nothing is stored. A response object without the pack's
   `ItemsProperty` is treated as one item, and the pack can refuse it the same way.

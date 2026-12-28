@@ -104,5 +104,5 @@ public sealed class CloudConnectorsController : ControllerBase
 
     /// <summary>The source's own status is in the body. As ours, its 401 would sign the operator out of the console.</summary>
     private IActionResult Answer(CloudConnectorSyncResult result)
-        => result.Success ? Ok(result) : StatusCode(result.StatusCode is 400 or 503 ? result.StatusCode : StatusCodes.Status502BadGateway, result);
+        => result.Success ? Ok(result) : StatusCode(result.SourceFailed ? StatusCodes.Status502BadGateway : result.StatusCode, result);
 }
