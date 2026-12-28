@@ -443,6 +443,16 @@ public sealed class SoarAutoBlockTests : IDisposable
             await app.Services.GetRequiredService<SoarPlaybookService>().OnAlertAsync(Alert());
         }
 
+        // A SOC analyst has no alerts:read by default, but must see what they are asked to approve.
+        using var analyst = await UserAsync("soc_a", "tenant-a", SiemPermissions.IncidentsWrite);
+        var seen = Assert.Single((await analyst.GetFromJsonAsync<List<SoarRunDto>>("/api/soar/runs"))!);
+        Assert.Null(seen.Definition.WebhookUrl);
+        Assert.Equal(Attacker, Assert.Single((await analyst.GetFromJsonAsync<List<SoarBlockDto>>("/api/soar/blocks"))!).Ip);
+        Assert.NotNull(Assert.Single((await admin.GetFromJsonAsync<List<SoarRunDto>>("/api/soar/runs"))!).Definition.WebhookUrl);
+        using var auditor = await UserAsync("audit_a", "tenant-a", SiemPermissions.IncidentsRead);
+        Assert.Equal(HttpStatusCode.Forbidden, (await auditor.GetAsync("/api/soar/runs")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await auditor.GetAsync("/api/soar/blocks")).StatusCode);
+
         using var other = await UserAsync("soc_b", "tenant-b", SiemPermissions.AlertsRead, SiemPermissions.IncidentsWrite);
         Assert.Empty((await other.GetFromJsonAsync<List<SoarBlockDto>>("/api/soar/blocks"))!);
         var block = Assert.Single((await admin.GetFromJsonAsync<List<SoarBlockDto>>("/api/soar/blocks"))!);

@@ -108,6 +108,7 @@ export const Header: React.FC<HeaderProps> = ({
     graph: t.graphTitle,
     mitre: t.mitreTitle,
     incidents: t.incidentsTitle,
+    response: t.navResponse,
     rules: t.rulesTitle,
     decoders: t.decodersTitle,
     decoderStudio: t.decoderStudioTitle,

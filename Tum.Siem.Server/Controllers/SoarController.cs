@@ -19,7 +19,7 @@ using Tum.Siem.Domain.Entities.Operations;
 namespace Tum.Siem.Server.Controllers;
 
 /// <summary>
-/// SOAR playbooks (alerts:manage to define), runs (alerts:read to view) and approvals (incidents:write + justification).
+/// SOAR playbooks (alerts:manage to define), runs (alerts:read or incidents:write to view) and approvals (incidents:write + justification).
 /// </summary>
 [ApiController]
 [Route("api/soar")]
@@ -50,7 +50,7 @@ public sealed class SoarController : ControllerBase
     public async Task<IActionResult> UpsertPlaybook(string id, [FromBody] SoarPlaybookDto playbook)
     {
         // Switching approval off in advance takes the permission that approving takes.
-        if (playbook.AutoBlock?.Mode == SoarAutoBlockModes.On && !(await _authorization.AuthorizeAsync(User, SiemPermissions.IncidentsWrite)).Succeeded)
+        if (playbook.AutoBlock?.Mode == SoarAutoBlockModes.On && !await MayAsync(SiemPermissions.IncidentsWrite))
         {
             return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
             {
@@ -74,10 +74,21 @@ public sealed class SoarController : ControllerBase
     [HttpDelete("playbooks/{id}")]
     public IActionResult DeletePlaybook(string id) => _soar.DeletePlaybook(id, Actor) ? NoContent() : NotFound();
 
-    [Authorize(Policy = SiemPermissions.AlertsRead)]
+    [Authorize]
     [HttpGet("runs")]
     [ProducesResponseType(typeof(IReadOnlyList<SoarRunDto>), StatusCodes.Status200OK)]
-    public IActionResult GetRuns([FromQuery] string? status = null) => Ok(_soar.GetRuns(status));
+    public async Task<IActionResult> GetRuns([FromQuery] string? status = null)
+    {
+        if (await MayAsync(SiemPermissions.AlertsRead))
+        {
+            return Ok(_soar.GetRuns(status));
+        }
+
+        // Whoever may approve a run must see it, but not the webhook address: it can carry a token.
+        return await MayAsync(SiemPermissions.IncidentsWrite)
+            ? Ok(_soar.GetRuns(status).Select(r => r with { Definition = r.Definition with { WebhookUrl = null } }).ToList())
+            : Forbid();
+    }
 
     [Authorize(Policy = SiemPermissions.IncidentsWrite)]
     [HttpPost("runs/{id}/approve")]
@@ -90,10 +101,11 @@ public sealed class SoarController : ControllerBase
         => Decide(() => _soar.RejectAsync(id, Actor, request?.Justification ?? string.Empty, cancellationToken));
 
     /// <summary>IP blocks in force or released within the last hour, trial ones included.</summary>
-    [Authorize(Policy = SiemPermissions.AlertsRead)]
+    [Authorize]
     [HttpGet("blocks")]
     [ProducesResponseType(typeof(IReadOnlyList<SoarBlockDto>), StatusCodes.Status200OK)]
-    public IActionResult GetBlocks() => Ok(_soar.GetBlocks());
+    public async Task<IActionResult> GetBlocks() => 
+        await MayAsync(SiemPermissions.AlertsRead) || await MayAsync(SiemPermissions.IncidentsWrite) ? Ok(_soar.GetBlocks()) : Forbid();
 
     /// <summary>Cancels a block now. No justification: undoing a wrong block must not wait.</summary>
     [Authorize(Policy = SiemPermissions.IncidentsWrite)]
@@ -169,6 +181,8 @@ public sealed class SoarController : ControllerBase
             return BadRequest(new ProblemDetails { Title = "Invalid callback", Detail = ex.Message, Status = StatusCodes.Status400BadRequest });
         }
     }
+
+    private async Task<bool> MayAsync(string permission) => (await _authorization.AuthorizeAsync(User, permission)).Succeeded;
 
     private async Task<IActionResult> Decide(Func<Task<SoarRunDto>> decide)
     {
