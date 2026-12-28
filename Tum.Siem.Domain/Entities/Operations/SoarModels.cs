@@ -88,7 +88,7 @@ public sealed record SoarBlockDto
 
     public DateTimeOffset BlockedAtUtc { get; set; }
 
-    /// <summary>When the unblock is sent; null for an analyst's block.</summary>
+    /// <summary>When the unblock is sent; null for a block that ends only when somebody cancels it.</summary>
     public DateTimeOffset? ExpiresAtUtc { get; set; }
 
     public DateTimeOffset? ReleasedAtUtc { get; set; }
@@ -96,8 +96,11 @@ public sealed record SoarBlockDto
     /// <summary>"expiry", the operator who cancelled it, or the analyst's run that replaced it.</summary>
     public string? ReleasedBy { get; set; }
 
-    /// <summary>Unblock webhooks the automation did not accept; it is tried again every 30 s.</summary>
+    /// <summary>Unblock webhooks the automation did not accept; it is tried again every 30 s, after 10 failures every 5 min.</summary>
     public int ReleaseFailures { get; set; }
+
+    /// <summary>The automation refused the block, did not answer or reported a failure: the address may not be blocked at all.</summary>
+    public bool Unconfirmed { get; set; }
 }
 
 /// <summary>Which alert field a step acts on.</summary>

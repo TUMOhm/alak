@@ -57,6 +57,11 @@ export const PlaybookForm: React.FC<PlaybookFormProps> = ({ lang, initial, taken
     setSaving(true);
     setError(null);
     try {
+      if (!isNew) {
+        // Saving replaces the whole playbook: do not bring back what someone else changed since this form opened.
+        const live = (await soarApi.getPlaybooks()).find((p) => p.id === initial.id);
+        if (JSON.stringify(live) !== JSON.stringify(initial)) throw new Error(t.responseFormStale);
+      }
       onSaved(await soarApi.savePlaybook(toRequest(draft, { ruleIds, standardActions, neverBlock })));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));

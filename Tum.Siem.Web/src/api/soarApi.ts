@@ -72,6 +72,7 @@ export interface SoarBlock {
   releasedAtUtc?: string | null;
   releasedBy?: string | null;
   releaseFailures: number;
+  unconfirmed: boolean;
 }
 
 async function send(path: string, method = 'GET', body?: unknown): Promise<Response> {

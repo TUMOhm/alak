@@ -84,9 +84,9 @@ A breached SLA target is recorded once in the WORM ledger and then sent through 
 | SLA | a run still awaiting approval past `SlaMinutes` is escalated once as a Critical `SOAR_SLA_ESCALATION` alert (checked every 30 s) and stays approvable |
 | Audit | playbook changes, runs, decisions (written before any step runs), steps and escalations are WORM entries (`SOAR.*`) |
 
-**Console:** the **Response & Blocking** page (`/response`) lists runs waiting for approval, IP blocks with an **Unblock now** button, the playbooks with an editor, and what a trial would have blocked. It opens with `alerts:read` or `incidents:write`; approving and unblocking need `incidents:write`, and changing playbooks needs `alerts:manage`. It refreshes every 30 s.
+**Console:** the **Response & Blocking** page (`/response`) lists runs waiting for approval, IP blocks with an **Unblock now** button, the playbooks with an editor, and what a trial would have blocked. It opens with `alerts:read` or `incidents:write`; approving and unblocking need `incidents:write`, and changing playbooks needs `alerts:manage` on the platform tenant. It refreshes every 30 s.
 
-API: `GET /api/soar/playbooks` (`alerts:read`), `PUT|DELETE /api/soar/playbooks/{id}` (`alerts:manage`), `GET /api/soar/runs` (`alerts:read`, or `incidents:write` without the webhook address), `POST /api/soar/runs/{id}/approve|reject` (`incidents:write`, `{ "justification": "..." }`). Playbooks persist to `soar_playbooks.json` (a change goes live only after the file is written); runs are kept in memory, at most 2,000 live runs (only finished runs are evicted; when the backlog is full new runs are dropped and audited as `SOAR.RUN_DROPPED`), with the ledger as the durable record. A refused decision record puts the run back to awaiting approval; an escalation counts only once a channel accepted it. Webhooks go through the SSRF-hardened client (https only, http on loopback).
+API: `GET /api/soar/playbooks` (`alerts:read`), `PUT|DELETE /api/soar/playbooks/{id}` (`alerts:manage`), `GET /api/soar/runs` (`alerts:read`, or `incidents:write` without the webhook address), `POST /api/soar/runs/{id}/approve|reject` (`incidents:write`, `{ "justification": "..." }`). Playbooks act on the alerts of every tenant, so only the platform tenant may change them or see their webhook address. They persist to `soar_playbooks.json` (a change goes live only after the file is written); runs are kept in memory, at most 2,000 live runs (only finished runs are evicted; when the backlog is full new runs are dropped and audited as `SOAR.RUN_DROPPED`), with the ledger as the durable record. A refused decision record puts the run back to awaiting approval; an escalation counts only once a channel accepted it. Webhooks go through the SSRF-hardened client (https only, http on loopback).
 
 ### Temporary automatic IP block (`IMPLEMENTED`, off by default)
 
@@ -107,12 +107,12 @@ A run is decided automatically only if all of these hold. Otherwise it waits for
 
 - the trigger names rule ids, and the playbook has one `block-ip` step on `client-ip` and otherwise only `notify` steps;
 - the source was detected `minDetections` times within `windowMinutes` (repeats that deduplication folds count, suppressed alerts do not);
-- the address is public, not on `neverBlock`, and not a protected OT asset;
+- the address is public, not on `neverBlock`, not a protected OT asset, and written in a form that means one address only (`010.1.2.3` or IPv6 forms that carry an IPv4 address wait);
 - the playbook was not changed, disabled or deleted after the alert;
-- the address is not blocked already, and the playbook made fewer than `maxPerHour` automatic blocks in the last hour;
+- the address is not blocked already, and the playbook made fewer than `maxPerHour` automatic blocks for this tenant in the last hour;
 - the decision was written to the ledger.
 
-Blocks are stored in `soar_blocks.json` before the webhook is sent, so one with an unknown outcome, or one from before a restart, still ends. An unblock that the automation does not accept is tried again every 30 s and reported once as a Critical alert. An approved block has no end and takes over a temporary one of the same address.
+Blocks are stored in `soar_blocks.json` before the webhook is sent, so one with an unknown outcome, or one from before a restart, still ends. A block that the automation refused or did not answer is marked `unconfirmed`. An unblock never overtakes its block. One that the automation does not accept is tried again every 30 s, after 10 failures every 5 min, and is reported as a Critical alert until one channel took it; retries use the playbook's current webhook. An approved block has no end and takes over a temporary one of the same address; one behind another webhook stays listed without an end, so cancel both.
 
 `GET /api/soar/blocks` (`alerts:read` or `incidents:write`) lists blocks. `POST /api/soar/blocks/{runId}/release` (`incidents:write`) cancels one at once: `200` when the automation accepted, `502` while it has not.
 
@@ -120,6 +120,8 @@ Limits to know:
 
 - The first requests of an attack still get through; this stops the ones that follow.
 - The source address comes from the log. If an application logs a client-supplied header such as `X-Forwarded-For`, an attacker can choose who gets blocked. Fix that before using `on`.
+- An attack from more than 2,000 different addresses fills the list of waiting runs. New ones are then dropped (`SOAR.RUN_DROPPED`) and not blocked automatically until analysts clear the list. Use a rate limit or a DDoS service against such an attack.
+- After a restart, a callback about an unblock sent before it gets 404, so check a failed one in your automation too.
 - Many people can share one address (mobile networks, offices). Keep `minutes` short.
 - Blocks that an analyst approved before this version are not in the list, so an automatic block of the same address would end them.
 

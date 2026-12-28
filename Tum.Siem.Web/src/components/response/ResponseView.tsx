@@ -214,6 +214,9 @@ export const ResponseView: React.FC<ResponseViewProps> = ({ lang, user }) => {
               )}
               {canDecide && (
                 <div className="space-y-1.5">
+                  {run.definition.steps.some((s) => s.action === 'block-ip') && (
+                    <p className="text-[var(--state-warning)]">{t.responseApproveNoEnd}</p>
+                  )}
                   <textarea
                     aria-label={fmt(t.responseReasonFor, { alert: run.alertTitle })}
                     placeholder={t.responseReasonHint}
@@ -251,6 +254,7 @@ export const ResponseView: React.FC<ResponseViewProps> = ({ lang, user }) => {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-tabular font-semibold text-[var(--ink-primary)] break-all">{block.ip}</span>
                 <span className="stamp">{block.automatic ? t.responseAutomatic : t.responseByAnalyst}</span>
+                {!block.releasedAtUtc && block.unconfirmed && <span className="stamp stamp-warning">{t.responseUnconfirmed}</span>}
                 {!block.releasedAtUtc && block.releaseFailures > 0 && (
                   <span className="stamp stamp-critical">{fmt(t.responseStillBlocked, { count: block.releaseFailures })}</span>
                 )}
@@ -266,7 +270,7 @@ export const ResponseView: React.FC<ResponseViewProps> = ({ lang, user }) => {
             </div>
             {canDecide &&
               !block.releasedAtUtc &&
-              (block.automatic ? (
+              (block.expiresAtUtc ? (
                 <button type="button" disabled={busy.has(`release:${block.runId}`)} onClick={() => void release(block)} className={BUTTON}>
                   {t.responseUnblock}
                 </button>

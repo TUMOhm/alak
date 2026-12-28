@@ -12,8 +12,10 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Tum.Siem.Application.Ports.Identity;
 using Tum.Siem.Application.Ports.Operations;
 using Tum.Siem.Domain.Authorization;
+using Tum.Siem.Domain.Entities.Identity;
 using Tum.Siem.Domain.Entities.Operations;
 
 namespace Tum.Siem.Server.Controllers;
@@ -28,19 +30,41 @@ public sealed class SoarController : ControllerBase
 {
     private readonly ISoarPlaybookService _soar;
     private readonly IAuthorizationService _authorization;
+    private readonly ITenantContext? _tenants;
 
-    public SoarController(ISoarPlaybookService soar, IAuthorizationService authorization)
+    public SoarController(ISoarPlaybookService soar, IAuthorizationService authorization, ITenantContext? tenants = null)
     {
         _soar = soar ?? throw new ArgumentNullException(nameof(soar));
         _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
+        _tenants = tenants;
     }
 
     private string Actor => HttpContext?.User?.Identity?.Name ?? string.Empty;
 
+    /// <summary>Playbooks act on the alerts of every tenant, so a tenant's own administrator may not change them.</summary>
+    private ObjectResult? PlatformOnly()
+        => (_tenants?.TenantId ?? TenantIds.Default) == TenantIds.Default
+            ? null
+            : StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
+            {
+                Title = "Platform Administrator Required",
+                Detail = "Playbooks are shared across tenants on this node and can only be changed by platform administrators.",
+                Status = StatusCodes.Status403Forbidden
+            });
+
     [Authorize(Policy = SiemPermissions.AlertsRead)]
     [HttpGet("playbooks")]
     [ProducesResponseType(typeof(IReadOnlyList<SoarPlaybookDto>), StatusCodes.Status200OK)]
-    public IActionResult GetPlaybooks() => Ok(_soar.GetPlaybooks());
+    public IActionResult GetPlaybooks()
+        => Ok(PlatformOnly() is null ? _soar.GetPlaybooks() : _soar.GetPlaybooks().Select(p => p with { WebhookUrl = null }).ToList());
+
+    /// <summary>
+    /// Whether the caller may see webhook addresses, which can carry a token. Whoever may approve a run must see the run,
+    /// but not that.
+    /// </summary>
+    private async Task<bool> SeesWebhookAsync() => PlatformOnly() is null && await MayAsync(SiemPermissions.AlertsRead);
+
+    private static SoarRunDto WithoutWebhook(SoarRunDto run) => run with { Definition = run.Definition with { WebhookUrl = null } };
 
     [Authorize(Policy = SiemPermissions.AlertsManage)]
     [HttpPut("playbooks/{id}")]
@@ -49,6 +73,11 @@ public sealed class SoarController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> UpsertPlaybook(string id, [FromBody] SoarPlaybookDto playbook)
     {
+        if (PlatformOnly() is { } denied)
+        {
+            return denied;
+        }
+
         // Switching approval off in advance takes the permission that approving takes. Anything but a trial counts as switching it off.
         bool mayApprove = await MayAsync(SiemPermissions.IncidentsWrite);
         if (!mayApprove && playbook.AutoBlock is { Mode: not SoarAutoBlockModes.Trial })
@@ -73,22 +102,20 @@ public sealed class SoarController : ControllerBase
 
     [Authorize(Policy = SiemPermissions.AlertsManage)]
     [HttpDelete("playbooks/{id}")]
-    public IActionResult DeletePlaybook(string id) => _soar.DeletePlaybook(id, Actor) ? NoContent() : NotFound();
+    public IActionResult DeletePlaybook(string id) => PlatformOnly() is { } denied ? denied : _soar.DeletePlaybook(id, Actor) ? NoContent() : NotFound();
 
     [Authorize]
     [HttpGet("runs")]
     [ProducesResponseType(typeof(IReadOnlyList<SoarRunDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetRuns([FromQuery] string? status = null)
     {
-        if (await MayAsync(SiemPermissions.AlertsRead))
+        if (!await MayAsync(SiemPermissions.AlertsRead) && !await MayAsync(SiemPermissions.IncidentsWrite))
         {
-            return Ok(_soar.GetRuns(status));
+            return Forbid();
         }
 
-        // Whoever may approve a run must see it, but not the webhook address: it can carry a token.
-        return await MayAsync(SiemPermissions.IncidentsWrite)
-            ? Ok(_soar.GetRuns(status).Select(r => r with { Definition = r.Definition with { WebhookUrl = null } }).ToList())
-            : Forbid();
+        var runs = _soar.GetRuns(status);
+        return Ok(await SeesWebhookAsync() ? runs : runs.Select(WithoutWebhook).ToList());
     }
 
     [Authorize(Policy = SiemPermissions.IncidentsWrite)]
@@ -123,7 +150,7 @@ public sealed class SoarController : ControllerBase
                 : StatusCode(StatusCodes.Status502BadGateway, new ProblemDetails
                 {
                     Title = "Still blocked",
-                    Detail = "The automation did not accept the unblock. It is tried again every 30 s; unblock the address by hand if this goes on.",
+                    Detail = "The unblock has not gone through yet. It is tried again every 30 s; unblock the address by hand if this goes on.",
                     Status = StatusCodes.Status502BadGateway
                 });
         }
@@ -189,7 +216,8 @@ public sealed class SoarController : ControllerBase
     {
         try
         {
-            return Ok(await decide());
+            var run = await decide();
+            return Ok(await SeesWebhookAsync() ? run : WithoutWebhook(run));
         }
         catch (UnauthorizedAccessException ex)
         {
