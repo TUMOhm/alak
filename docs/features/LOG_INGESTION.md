@@ -28,6 +28,16 @@
 3. **Flash Crowd Protection:** When live EPS exceeds `_surgeThresholdEps` (`10,000` default) or force-surge mode is active, `SmartSamplingGovernor` samples `SystemDiagnostic` HTTP `GET` traffic (e.g., `/health`, `/ping`, static assets `.js`/`.css`) at `1:20` from downstream in-memory analytics/alerting **only**. *(Note: `NginxAccessLogDecoder` emits `LogCategory.AuditTrail`, which passes the critical-category check before path rules and is never sampled out.)*
 4. **Guaranteed Forensic Escalation:** `SmartSamplingGovernor.IsCritical()` retains `100%` of entries matching any of: HTTP status `>= 400`; severity other than `Information`/`Debug`/`Trace`; categories `SecurityThreat`, `AuditTrail`, `LegalCompliance`, `PiiAccess`, or `BusinessTransaction`; sensitive keywords in `EventName`; or sensitive `RequestPath` prefixes (`/api/auth`, `/login`, `/admin`, `/token`, `/payment`). *(Note: keyword matching inspects `EventName` and `RequestPath`, not arbitrary text inside `PayloadSanitized`, so an informational `SystemDiagnostic` event with threat keywords only in its payload can be sampled out during surge if `EnableThreatDetection` is disabled.)*
 
+### HTTP timeouts and retries
+
+An HTTP ingest request is answered only after its events are on disk, so a slow disk makes requests slow ([measurements](../audits/2026-12-28-http-ingest-timeouts.md)).
+
+- **Timeout:** give the client at least 30 seconds. A shorter one mostly turns a brief disk stall into errors for events that were stored.
+- **Batch:** prefer `POST /api/logs/ingest/batch` or OTLP to one event per request; a batch shares its disk flushes.
+- **After a timeout, treat the outcome as unknown.** The events may already be stored. On the `/api/logs/ingest` endpoints, set `logId` and `timestampUtc` yourself and resend the same values: ClickHouse then keeps one row. OTLP has no such field, so a resent OTLP batch can be stored twice. The WORM ledger is append-only, so it keeps both entries, and a rule that counts events can count both.
+- **Retry a few times with growing, randomized pauses** (for example 1, 2, 4, 8 seconds), then keep the events locally. Do the same for `503`. For a batch answer, resend only the items whose `sealed` is false.
+- **Watch it:** `GET /api/diagnostics/ingest` (`settings:read`, not available to API keys) lists each endpoint's p50/p95/p99 over its last 4,096 requests, and since the server started the slowest request, requests over 1 and 5 seconds, `5xx` answers and client timeouts, plus garbage-collection pauses. The client timeout count is a lower bound. Figures cover the whole server, not one tenant, and reset on restart.
+
 ---
 
 ## 3. Syslog Receiver Backpressure & Shutdown Semantics

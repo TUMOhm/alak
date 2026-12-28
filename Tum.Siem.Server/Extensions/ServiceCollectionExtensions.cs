@@ -205,6 +205,8 @@ public static class ServiceCollectionExtensions
             });
         });
 
+        services.AddSingleton<Tum.Siem.Server.Middleware.IngestLatencyMetrics>();
+
         // 9. Health Checks
         services.AddHealthChecks();
 
