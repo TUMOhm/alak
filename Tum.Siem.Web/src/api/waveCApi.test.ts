@@ -100,6 +100,32 @@ test('waveCApi sends Authorization header and parses JSON for frameworks, connec
   );
 });
 
+test('verifyWorm polls a background verification until its verdict', async () => {
+  const answers = [
+    { status: 202, body: { jobId: 'j1', state: 'running', percentComplete: 0 } },
+    { status: 200, body: { jobId: 'j1', state: 'running', percentComplete: 40 } },
+    { status: 200, body: { jobId: 'j1', state: 'completed', percentComplete: 100, result: { chainIntact: false, checkedEntries: 7 } } },
+    { status: 202, body: { jobId: 'j2', state: 'failed', percentComplete: 10 } },
+  ];
+  const urls: string[] = [];
+  await withMockedFetch(
+    async (input) => {
+      urls.push(String(input));
+      const { status, body } = answers.shift()!;
+      return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+    },
+    async () => {
+      const seen: number[] = [];
+      const result = await complianceApi.verifyWorm((p) => seen.push(p), undefined, 0);
+      assert.equal(result.chainIntact, false);
+      assert.deepEqual(seen, [0, 40]);
+      assert.equal(urls.length, 3);
+      assert.match(urls[2], /worm\/verify\/j1$/);
+      await assert.rejects(complianceApi.verifyWorm(undefined, undefined, 0), /failed/);
+    }
+  );
+});
+
 test('complianceApi, waveBApi, and auditApi attach Authorization header via authorizedFetch', async () => {
   const authHeaders: (string | null)[] = [];
   await withMockedFetch(

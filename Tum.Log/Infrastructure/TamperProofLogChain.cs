@@ -417,7 +417,11 @@ namespace Tum.Trust.Security.Infrastructure.Logging
             => (await VerifyLedgerAsync(onEntry: null, stopOnFirstBreak: true, cancellationToken).ConfigureAwait(false)).Intact;
 
         /// <inheritdoc />
-        public async Task<LedgerVerificationSnapshot> VerifyChainWithRecentEntriesAsync(int recentCount, CancellationToken cancellationToken = default)
+        public Task<LedgerVerificationSnapshot> VerifyChainWithRecentEntriesAsync(int recentCount, CancellationToken cancellationToken = default)
+            => VerifyChainWithRecentEntriesAsync(recentCount, progress: null, cancellationToken);
+
+        /// <inheritdoc />
+        public async Task<LedgerVerificationSnapshot> VerifyChainWithRecentEntriesAsync(int recentCount, IProgress<LedgerVerificationProgress>? progress, CancellationToken cancellationToken)
         {
             TumLogEntry[] recent = Array.Empty<TumLogEntry>();
             var result = await VerifyLedgerAsync(onEntry: null, stopOnFirstBreak: true, cancellationToken, underLock: () =>
@@ -429,7 +433,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                         JsonSerializer.Serialize(e, TumLogJsonSerializerContext.Default.TumLogEntry),
                         TumLogJsonSerializerContext.Default.TumLogEntry)!)
                     .ToArray();
-            }).ConfigureAwait(false);
+            }, progress).ConfigureAwait(false);
             return new LedgerVerificationSnapshot(result.Intact, recent, result.EntryCount);
         }
 
@@ -519,11 +523,13 @@ namespace Tum.Trust.Security.Infrastructure.Logging
         /// <param name="stopOnFirstBreak">Stop scanning as soon as the chain is known to be broken (pure verification).</param>
         /// <param name="cancellationToken">A cancellation token.</param>
         /// <param name="underLock">Runs with the final check, under the lock, so it sees exactly the verified state.</param>
+        /// <param name="progress">Told how far the scan is, every few thousand entries and after each file.</param>
         private async Task<LedgerVerification> VerifyLedgerAsync(
             Action<TumLogEntry>? onEntry,
             bool stopOnFirstBreak,
             CancellationToken cancellationToken,
-            Action? underLock = null)
+            Action? underLock = null,
+            IProgress<LedgerVerificationProgress>? progress = null)
         {
             // A retention purge must not remove files under the scan cursor and look like tampering.
             using var shared = await LedgerPurgeGate.For(_options.StorageDirectory).EnterVerifyAsync(cancellationToken).ConfigureAwait(false);
@@ -554,7 +560,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                     break;
                 }
 
-                lastPassBytes = await ScanLedgerAsync(cursor, frontier, final: false, onEntry, stopOnFirstBreak, cancellationToken).ConfigureAwait(false);
+                lastPassBytes = await ScanLedgerAsync(cursor, frontier, final: false, onEntry, stopOnFirstBreak, progress, cancellationToken).ConfigureAwait(false);
             }
 
             await _lock.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -565,7 +571,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
 
                 if (cursor.Intact || !stopOnFirstBreak)
                 {
-                    await ScanLedgerAsync(cursor, finalFrontier, final: true, onEntry, stopOnFirstBreak, cancellationToken).ConfigureAwait(false);
+                    await ScanLedgerAsync(cursor, finalFrontier, final: true, onEntry, stopOnFirstBreak, progress, cancellationToken).ConfigureAwait(false);
                 }
 
                 underLock?.Invoke();
@@ -671,6 +677,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
         /// <param name="final">The pass under the lock: reads to the end of every file, an unterminated last record included.</param>
         /// <param name="onEntry">Optional callback invoked for each verified entry.</param>
         /// <param name="stopOnFirstBreak">True to stop scanning immediately when a chain break is detected.</param>
+        /// <param name="progress">Optional progress reporter.</param>
         /// <param name="cancellationToken">A cancellation token.</param>
         /// <returns>Bytes read in this pass.</returns>
         private async Task<long> ScanLedgerAsync(
@@ -679,8 +686,13 @@ namespace Tum.Trust.Security.Infrastructure.Logging
             bool final,
             Action<TumLogEntry>? onEntry,
             bool stopOnFirstBreak,
+            IProgress<LedgerVerificationProgress>? progress,
             CancellationToken cancellationToken)
         {
+            long bytesTotal = frontier.Sum(f => f.Length);
+            void Report(int file, long takenFromFile)
+                => progress?.Report(new LedgerVerificationProgress(cursor.Consumed.Sum() + takenFromFile, bytesTotal, file, frontier.Count, cursor.EntryCount));
+
             // Files are only ever appended to or added: one that vanished, was renamed or got shorter than what an earlier
             // pass already read was tampered with. Checked for every file on every pass, the final one included.
             // ponytail: bytes rewritten in place behind the cursor, at the same length, are not seen by this verify (nor were
@@ -735,10 +747,16 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                             {
                                 return read;
                             }
+
+                            if (progress != null && cursor.EntryCount % 4096 == 0)
+                            {
+                                Report(i, stream.Taken);
+                            }
                         }
                     }
                     read += to - from;
                     cursor.Consumed[i] = to;
+                    Report(i + 1, 0);
                 }
 
                 // A purge commits its anchor before unlinking: a segment left behind by a failed unlink is replayed from
@@ -1182,6 +1200,9 @@ namespace Tum.Trust.Security.Infrastructure.Logging
         private sealed class LengthLimitedStream(Stream inner, long length) : Stream
         {
             private long _remaining = length;
+
+            /// <summary>Bytes handed out so far.</summary>
+            public long Taken => length - _remaining;
 
             public override bool CanRead => true;
             public override bool CanSeek => false;

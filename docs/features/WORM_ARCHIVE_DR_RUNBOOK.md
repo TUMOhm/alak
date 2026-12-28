@@ -157,6 +157,21 @@ All endpoints live under `/api/worm/archive`, require authentication (`401 Unaut
 
 ---
 
+### Verifying the live ledger
+
+`POST /api/compliance/worm/verify` (`compliance:read`) checks every entry of the current tenant's ledger.
+
+- A run that ends within 10 seconds answers `200` with the verdict.
+- A longer one goes on in the background and answers `202` with a `jobId`. Poll `GET /api/compliance/worm/verify/{jobId}`
+  for `state` (`running`, `completed`, `failed`), `percentComplete`, the files and entries read, and `result`. The console
+  does this by itself.
+- `completed` means the run ended, not that the ledger is sound: read `result.chainIntact`. `failed` gives no verdict.
+- Each tenant has one run at a time, and a second call joins it. `startedAtUtc` tells when it began: a change made in a part
+  it had already read is found by the next run.
+- Every run reads the whole ledger. Files verified earlier are not skipped, because a later change would go unseen.
+- Only the latest run is kept, in memory. After a restart its id answers `404`; start another.
+- Retention purge waits while a verification runs.
+
 ## 5. Offline CLI Commands (`ledger archive` & `ledger dr-drill`)
 
 Run directly against `Tum.Siem.Server.dll` without starting the web host:

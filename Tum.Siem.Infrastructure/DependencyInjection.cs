@@ -374,6 +374,7 @@ public static class DependencyInjection
         // ponytail: software key next to the ledger by default; point Siem:KeyCustody:KeyPath elsewhere or register an HSM IKeyCustody.
         services.AddSingleton<IKeyCustody>(_ => new SoftwareKeyCustody(configuration["Siem:KeyCustody:KeyPath"] ?? Path.Combine(storageDirectory, "keys", "ledger-signing.p8")));
         services.AddSingleton<ILedgerCheckpointService, LedgerCheckpointService>();
+        services.AddSingleton<ILedgerVerificationJobs, LedgerVerificationJobs>();
         services.AddSingleton<IEbpfFileTracingService, EbpfFileTracingService>();
         services.AddSingleton<ISmartSamplingGovernor, SmartSamplingGovernor>();
         services.AddSingleton<IDeploymentGeneratorService, DeploymentGeneratorService>();
