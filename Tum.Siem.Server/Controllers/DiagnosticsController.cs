@@ -11,6 +11,7 @@ using Tum.Siem.Application.Ports.Operations;
 using Tum.Siem.Domain.Authorization;
 using Tum.Siem.Server.Authentication;
 using Tum.Siem.Server.Extensions;
+using Tum.Siem.Server.Middleware;
 using Tum.Siem.Server.Serialization;
 
 namespace Tum.Siem.Server.Controllers;
@@ -45,9 +46,7 @@ public sealed class DiagnosticsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetDiagnostics(CancellationToken cancellationToken)
     {
-        // Fail closed for read-only API key callers even if scopes change in future.
-        if (User?.HasClaim(BearerAuthenticationDefaults.AuthSourceClaimType, "api_key") == true ||
-            User?.IsInRole("ReadOnlyApiKey") == true)
+        if (IsApiKeyCaller())
         {
             return Forbid();
         }
@@ -56,4 +55,20 @@ public sealed class DiagnosticsController : ControllerBase
         string json = ServerAotJson.Serialize(report, WebJsonOptions);
         return Content(json, "application/json; charset=utf-8");
     }
+
+    /// <summary>
+    /// HTTP ingest latency (p50/p95/p99, slow requests, client timeouts) and garbage-collection pauses. Whole server,
+    /// so it is for administrators like the rest of this controller.
+    /// </summary>
+    [HttpGet("ingest")]
+    [EnableRateLimiting(ServiceCollectionExtensions.StatusRateLimitPolicyName)]
+    [ProducesResponseType(typeof(IngestLatencyReport), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public IActionResult GetIngestLatency([FromServices] IngestLatencyMetrics metrics)
+        => IsApiKeyCaller() ? Forbid() : Ok(metrics.Snapshot());
+
+    /// <summary>Fail closed for read-only API key callers even if scopes change in future.</summary>
+    private bool IsApiKeyCaller()
+        => User?.HasClaim(BearerAuthenticationDefaults.AuthSourceClaimType, "api_key") == true || User?.IsInRole("ReadOnlyApiKey") == true;
 }

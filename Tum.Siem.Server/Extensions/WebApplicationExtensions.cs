@@ -27,6 +27,7 @@ public static class WebApplicationExtensions
     public static WebApplication UseSiemPipeline(this WebApplication app)
     {
         // 1. Global Exception Shielding & Security Headers
+        app.UseMiddleware<IngestLatencyMiddleware>();   // outermost: times the whole request, error answers included
         app.UseMiddleware<GlobalExceptionMiddleware>();
         app.UseMiddleware<SecurityHeadersMiddleware>();
         app.UseMiddleware<DecoyRouteMiddleware>();   // before static files and routing: a decoy path must never resolve
