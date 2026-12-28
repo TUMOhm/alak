@@ -31,6 +31,7 @@ public sealed class AgentCliLifecycleTests : IDisposable
         public string? CurrentProcessPath { get; set; }
         public bool IsAdmin { get; set; }
         public int[] OtherPids { get; set; } = Array.Empty<int>();
+        public Dictionary<int, string?> ProcessPaths { get; } = new();
         public HashSet<string> Directories { get; } = new(StringComparer.OrdinalIgnoreCase);
         public HashSet<string> Files { get; } = new(StringComparer.OrdinalIgnoreCase);
         public List<int> KilledPids { get; } = new();
@@ -44,6 +45,7 @@ public sealed class AgentCliLifecycleTests : IDisposable
 
         public bool IsWindowsAdministrator() => IsAdmin;
         public int[] GetOtherAgentPids(string processName) => OtherPids;
+        public string? GetProcessExecutablePath(int pid) => ProcessPaths.TryGetValue(pid, out string? p) ? p : null;
 
         public void KillProcess(int pid)
         {
@@ -85,17 +87,30 @@ public sealed class AgentCliLifecycleTests : IDisposable
         string version = AgentCliSupport.GetAgentVersion();
         Assert.False(string.IsNullOrWhiteSpace(version));
 
-        Assert.False(AgentCliSupport.HasConfiguredCredentials(_tempDir));
+        string? origId = Environment.GetEnvironmentVariable("TUM_AGENT_ID");
+        string? origToken = Environment.GetEnvironmentVariable("TUM_AGENT_TOKEN");
+        try
+        {
+            Environment.SetEnvironmentVariable("TUM_AGENT_ID", null);
+            Environment.SetEnvironmentVariable("TUM_AGENT_TOKEN", null);
 
-        string cfgPath = Path.Combine(_tempDir, "appsettings.json");
-        File.WriteAllText(cfgPath, "{ invalid json");
-        Assert.False(AgentCliSupport.HasConfiguredCredentials(_tempDir));
+            Assert.False(AgentCliSupport.HasConfiguredCredentials(_tempDir));
 
-        File.WriteAllText(cfgPath, """{"ServerUrl":"https://siem.local","AgentId":"","AgentToken":""}""");
-        Assert.False(AgentCliSupport.HasConfiguredCredentials(_tempDir));
+            string cfgPath = Path.Combine(_tempDir, "appsettings.json");
+            File.WriteAllText(cfgPath, "{ invalid json");
+            Assert.False(AgentCliSupport.HasConfiguredCredentials(_tempDir));
 
-        File.WriteAllText(cfgPath, """{"ServerUrl":"https://siem.local","AgentId":"agt-1","AgentToken":"tok-1"}""");
-        Assert.True(AgentCliSupport.HasConfiguredCredentials(_tempDir));
+            File.WriteAllText(cfgPath, """{"ServerUrl":"https://siem.local","AgentId":"","AgentToken":""}""");
+            Assert.False(AgentCliSupport.HasConfiguredCredentials(_tempDir));
+
+            File.WriteAllText(cfgPath, """{"ServerUrl":"https://siem.local","AgentId":"agt-1","AgentToken":"tok-1"}""");
+            Assert.True(AgentCliSupport.HasConfiguredCredentials(_tempDir));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("TUM_AGENT_ID", origId);
+            Environment.SetEnvironmentVariable("TUM_AGENT_TOKEN", origToken);
+        }
     }
 
     [Fact]
@@ -217,10 +232,12 @@ public sealed class AgentCliLifecycleTests : IDisposable
         {
             IsWindows = true,
             IsAdmin = true,
-            OtherPids = [1001],
-            CurrentProcessPath = Path.Combine(AgentCliSupport.WindowsProgramFilesLegacyDir, "Tum.Siem.Agent.exe"),
+            OtherPids = [1001, 1002],
+            CurrentProcessPath = @"C:\Temp\Tum.Siem.Agent.exe",
             CommandHandler = (_, _) => (0, "Registered")
         };
+        adminWin.ProcessPaths[1001] = Path.Combine(AgentCliSupport.WindowsProgramFilesLegacyDir, "Tum.Siem.Agent.exe");
+        adminWin.ProcessPaths[1002] = @"C:\Downloads\Tum.Siem.Agent.exe";
         adminWin.Directories.Add(AgentCliSupport.WindowsProgramFilesMsiDir);
         adminWin.Directories.Add(AgentCliSupport.WindowsProgramFilesLegacyDir);
         adminWin.Directories.Add(AgentCliSupport.WindowsProgramDataDir);
@@ -230,13 +247,27 @@ public sealed class AgentCliLifecycleTests : IDisposable
         string adminOut = adminSw.ToString();
         Assert.Contains("[OK] Removed Scheduled Task", adminOut, StringComparison.Ordinal);
         Assert.Contains("[OK] Stopped running agent process (PID 1001)", adminOut, StringComparison.Ordinal);
-        Assert.Contains("Skipping", adminOut, StringComparison.Ordinal);
+        Assert.Contains("Skipping agent process (PID 1002", adminOut, StringComparison.Ordinal);
+        Assert.DoesNotContain(1002, adminWin.KilledPids);
         Assert.Contains("[OK] Removed", adminOut, StringComparison.Ordinal);
         Assert.Contains("MSI installation folder detected", adminOut, StringComparison.Ordinal);
+
+        // Skipping legacy dir containing running executable must return 1 (not 0).
+        var selfDirWin = new FakeAgentHostEnvironment
+        {
+            IsWindows = true,
+            IsAdmin = true,
+            CurrentProcessPath = Path.Combine(AgentCliSupport.WindowsProgramFilesLegacyDir, "Tum.Siem.Agent.exe"),
+            CommandHandler = (_, _) => (1, "ERROR: The system cannot find the file specified.")
+        };
+        selfDirWin.Directories.Add(AgentCliSupport.WindowsProgramFilesLegacyDir);
+        using var selfDirSw = new StringWriter();
+        Assert.Equal(1, await AgentCliSupport.RunUninstallAsync(selfDirSw, selfDirWin));
+        Assert.Contains("Skipping", selfDirSw.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task RunUninstallAsync_Windows_ReportsWarningsOnFailures()
+    public async Task RunUninstallAsync_Windows_ReportsWarningsOnFailuresAndUnknownTaskQuery()
     {
         var failingWin = new FakeAgentHostEnvironment
         {
@@ -247,6 +278,7 @@ public sealed class AgentCliLifecycleTests : IDisposable
             KillException = _ => new InvalidOperationException("process locked"),
             DeleteDirException = _ => new IOException("in use")
         };
+        failingWin.ProcessPaths[2002] = Path.Combine(AgentCliSupport.WindowsProgramFilesLegacyDir, "Tum.Siem.Agent.exe");
         failingWin.Directories.Add(AgentCliSupport.WindowsProgramFilesLegacyDir);
         failingWin.Directories.Add(AgentCliSupport.WindowsProgramDataDir);
 
@@ -256,6 +288,20 @@ public sealed class AgentCliLifecycleTests : IDisposable
         Assert.Contains("[WARN] Could not remove Scheduled Task", output, StringComparison.Ordinal);
         Assert.Contains("[WARN] Failed to stop agent process", output, StringComparison.Ordinal);
         Assert.Contains("[WARN] Failed to remove", output, StringComparison.Ordinal);
+
+        var unknownQueryWin = new FakeAgentHostEnvironment
+        {
+            IsWindows = true,
+            IsAdmin = true,
+            CommandHandler = (_, _) => (-1, "schtasks launch failed")
+        };
+        using var unknownSw = new StringWriter();
+        Assert.Equal(1, await AgentCliSupport.RunUninstallAsync(unknownSw, unknownQueryWin));
+        Assert.Contains("Unknown (schtasks exited -1", unknownSw.ToString(), StringComparison.Ordinal);
+
+        using var statusSw = new StringWriter();
+        Assert.Equal(0, await AgentCliSupport.RunStatusAsync(statusSw, unknownQueryWin));
+        Assert.Contains("Unknown (schtasks exited -1", statusSw.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -266,11 +312,16 @@ public sealed class AgentCliLifecycleTests : IDisposable
         Assert.Equal(0, await AgentCliSupport.RunUninstallAsync(emptySw, emptyLinux));
         Assert.Contains("Nothing to uninstall", emptySw.ToString(), StringComparison.Ordinal);
 
+        // Manually launched Linux daemon (no systemd unit) + running executable unlinked cleanly.
         var okLinux = new FakeAgentHostEnvironment
         {
             IsLinux = true,
+            OtherPids = [3001, 3002],
+            CurrentProcessPath = Path.GetFullPath(AgentCliSupport.LinuxBinaryPath),
             CommandHandler = (_, _) => (0, string.Empty)
         };
+        okLinux.ProcessPaths[3001] = Path.GetFullPath(AgentCliSupport.LinuxBinaryPath);
+        okLinux.ProcessPaths[3002] = "/tmp/other/Tum.Siem.Agent";
         okLinux.Files.Add(AgentCliSupport.LinuxServicePath);
         okLinux.Files.Add(AgentCliSupport.LinuxBinaryPath);
         okLinux.Directories.Add(AgentCliSupport.LinuxConfigDir);
@@ -279,17 +330,22 @@ public sealed class AgentCliLifecycleTests : IDisposable
         Assert.Equal(0, await AgentCliSupport.RunUninstallAsync(okSw, okLinux));
         string okOut = okSw.ToString();
         Assert.Contains("Stopped and disabled systemd service", okOut, StringComparison.Ordinal);
-        Assert.Contains(AgentCliSupport.LinuxBinaryPath, okOut, StringComparison.Ordinal);
+        Assert.Contains("[OK] Stopped running agent process (PID 3001)", okOut, StringComparison.Ordinal);
+        Assert.Contains("Skipping agent process (PID 3002", okOut, StringComparison.Ordinal);
+        Assert.Contains($"[OK] Removed '{AgentCliSupport.LinuxBinaryPath}'", okOut, StringComparison.Ordinal);
         Assert.Contains(AgentCliSupport.LinuxConfigDir, okOut, StringComparison.Ordinal);
 
         var failLinux = new FakeAgentHostEnvironment
         {
             IsLinux = true,
+            OtherPids = [4001],
             CurrentProcessPath = Path.GetFullPath(AgentCliSupport.LinuxBinaryPath),
             CommandHandler = (_, _) => (1, "permission denied"),
+            KillException = _ => new UnauthorizedAccessException("denied"),
             DeleteFileException = _ => new UnauthorizedAccessException("denied"),
             DeleteDirException = _ => new UnauthorizedAccessException("denied")
         };
+        failLinux.ProcessPaths[4001] = Path.GetFullPath(AgentCliSupport.LinuxBinaryPath);
         failLinux.Files.Add(AgentCliSupport.LinuxServicePath);
         failLinux.Files.Add(AgentCliSupport.LinuxBinaryPath);
         failLinux.Directories.Add(AgentCliSupport.LinuxConfigDir);
@@ -298,7 +354,8 @@ public sealed class AgentCliLifecycleTests : IDisposable
         Assert.Equal(1, await AgentCliSupport.RunUninstallAsync(failSw, failLinux));
         string failOut = failSw.ToString();
         Assert.Contains("[WARN] systemctl disable --now failed", failOut, StringComparison.Ordinal);
-        Assert.Contains("Skipping currently running binary", failOut, StringComparison.Ordinal);
+        Assert.Contains("[WARN] Failed to stop agent process (PID 4001)", failOut, StringComparison.Ordinal);
+        Assert.Contains($"[WARN] Failed to remove '{AgentCliSupport.LinuxBinaryPath}'", failOut, StringComparison.Ordinal);
 
         var macHost = new FakeAgentHostEnvironment { PlatformDescription = "macOS (Arm64)" };
         using var macSw = new StringWriter();

@@ -23,6 +23,7 @@ public interface IAgentHostEnvironment
     string? CurrentProcessPath { get; }
     bool IsWindowsAdministrator();
     int[] GetOtherAgentPids(string processName);
+    string? GetProcessExecutablePath(int pid);
     void KillProcess(int pid);
     bool DirectoryExists(string path);
     bool FileExists(string path);
@@ -104,7 +105,8 @@ public static class AgentCliSupport
         sb.AppendLine("and enroll it as a background agent, use one of these options:");
         sb.AppendLine();
         sb.AppendLine("  1. Recommended (Windows): Download and run the .msi installer");
-        sb.AppendLine("     (registers in Windows Installed Apps with 1-click Uninstall).");
+        sb.AppendLine("     (registers in Windows Installed Apps with 1-click Uninstall),");
+        sb.AppendLine("     then complete enrollment in the TUM-OpenSIEM Web Console.");
         sb.AppendLine("  2. Web Console One-Liner: Open TUM-OpenSIEM -> Endpoints ->");
         sb.AppendLine("     Deploy Agent and run the enrollment command as Administrator.");
         sb.AppendLine();
@@ -267,13 +269,14 @@ public static class AgentCliSupport
     private static async Task<int> UninstallWindowsAsync(TextWriter writer, IAgentHostEnvironment host)
     {
         string taskState = await QueryWindowsScheduledTaskStateAsync(host).ConfigureAwait(false);
-        bool taskExists = !taskState.StartsWith("Not registered", StringComparison.Ordinal);
+        bool taskQueryFailed = taskState.StartsWith("Unknown", StringComparison.Ordinal);
+        bool taskExists = !taskQueryFailed && !taskState.StartsWith("Not registered", StringComparison.Ordinal);
         bool msiDirExists = host.DirectoryExists(WindowsProgramFilesMsiDir);
         bool legacyDirExists = host.DirectoryExists(WindowsProgramFilesLegacyDir);
         bool dataDirExists = host.DirectoryExists(WindowsProgramDataDir);
         int[] otherPids = host.GetOtherAgentPids(WindowsProcessName);
 
-        if (!taskExists && !msiDirExists && !legacyDirExists && !dataDirExists && otherPids.Length == 0)
+        if (!taskQueryFailed && !taskExists && !msiDirExists && !legacyDirExists && !dataDirExists && otherPids.Length == 0)
         {
             await writer.WriteLineAsync("Nothing to uninstall: TUM-OpenSIEM Endpoint Agent is not installed on this machine.").ConfigureAwait(false);
             return 0;
@@ -283,7 +286,7 @@ public static class AgentCliSupport
         {
             await writer.WriteLineAsync("Administrator privileges are required to uninstall TUM-OpenSIEM Endpoint Agent.").ConfigureAwait(false);
             await writer.WriteLineAsync("Detected installation artifacts:").ConfigureAwait(false);
-            if (taskExists) await writer.WriteLineAsync($"  - Scheduled Task : {WindowsTaskName} ({taskState})").ConfigureAwait(false);
+            if (taskExists || taskQueryFailed) await writer.WriteLineAsync($"  - Scheduled Task : {WindowsTaskName} ({taskState})").ConfigureAwait(false);
             if (msiDirExists) await writer.WriteLineAsync($"  - MSI Folder     : {WindowsProgramFilesMsiDir}").ConfigureAwait(false);
             if (legacyDirExists) await writer.WriteLineAsync($"  - Install Folder : {WindowsProgramFilesLegacyDir}").ConfigureAwait(false);
             if (dataDirExists) await writer.WriteLineAsync($"  - Data Folder    : {WindowsProgramDataDir}").ConfigureAwait(false);
@@ -300,7 +303,12 @@ public static class AgentCliSupport
 
         bool allClean = true;
 
-        if (taskExists)
+        if (taskQueryFailed)
+        {
+            allClean = false;
+            await writer.WriteLineAsync($"[WARN] Could not query Scheduled Task '{WindowsTaskName}': {taskState}").ConfigureAwait(false);
+        }
+        else if (taskExists)
         {
             _ = await host.RunCommandAsync("schtasks", $"/End /TN \"{WindowsTaskName}\"").ConfigureAwait(false);
             var (delCode, delOut) = await host.RunCommandAsync("schtasks", $"/Delete /TN \"{WindowsTaskName}\" /F").ConfigureAwait(false);
@@ -315,8 +323,22 @@ public static class AgentCliSupport
             }
         }
 
-        foreach (int pid in otherPids)
+        string msiExePath = Path.GetFullPath(Path.Combine(WindowsProgramFilesMsiDir, "Tum.Siem.Agent.exe"));
+        string legacyExePath = Path.GetFullPath(Path.Combine(WindowsProgramFilesLegacyDir, "Tum.Siem.Agent.exe"));
+
+        foreach (int pid in host.GetOtherAgentPids(WindowsProcessName))
         {
+            string? procPath = host.GetProcessExecutablePath(pid);
+            bool matchesInstall = !string.IsNullOrWhiteSpace(procPath) &&
+                (string.Equals(Path.GetFullPath(procPath), msiExePath, StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(Path.GetFullPath(procPath), legacyExePath, StringComparison.OrdinalIgnoreCase));
+
+            if (!matchesInstall)
+            {
+                await writer.WriteLineAsync($"[INFO] Skipping agent process (PID {pid}, path={procPath ?? "unknown"}) outside installation directories.").ConfigureAwait(false);
+                continue;
+            }
+
             try
             {
                 host.KillProcess(pid);
@@ -325,7 +347,7 @@ public static class AgentCliSupport
             catch (Exception ex)
             {
                 allClean = false;
-                await writer.WriteLineAsync($"[WARN] Failed to stop agent process: {ex.Message}").ConfigureAwait(false);
+                await writer.WriteLineAsync($"[WARN] Failed to stop agent process (PID {pid}): {ex.Message}").ConfigureAwait(false);
             }
         }
 
@@ -353,8 +375,9 @@ public static class AgentCliSupport
         bool serviceExists = host.FileExists(LinuxServicePath);
         bool binaryExists = host.FileExists(LinuxBinaryPath);
         bool configExists = host.DirectoryExists(LinuxConfigDir);
+        int[] initialPids = host.GetOtherAgentPids(WindowsProcessName);
 
-        if (!serviceExists && !binaryExists && !configExists)
+        if (!serviceExists && !binaryExists && !configExists && initialPids.Length == 0)
         {
             await writer.WriteLineAsync("Nothing to uninstall: TUM-OpenSIEM Endpoint Agent is not installed on this machine.").ConfigureAwait(false);
             return 0;
@@ -388,24 +411,40 @@ public static class AgentCliSupport
             }
         }
 
+        string canonicalLinuxBin = Path.GetFullPath(LinuxBinaryPath);
+        foreach (int pid in host.GetOtherAgentPids(WindowsProcessName))
+        {
+            string? procPath = host.GetProcessExecutablePath(pid);
+            if (string.IsNullOrWhiteSpace(procPath) ||
+                !string.Equals(Path.GetFullPath(procPath), canonicalLinuxBin, StringComparison.Ordinal))
+            {
+                await writer.WriteLineAsync($"[INFO] Skipping agent process (PID {pid}, path={procPath ?? "unknown"}) outside '{LinuxBinaryPath}'.").ConfigureAwait(false);
+                continue;
+            }
+
+            try
+            {
+                host.KillProcess(pid);
+                await writer.WriteLineAsync($"[OK] Stopped running agent process (PID {pid}).").ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                allClean = false;
+                await writer.WriteLineAsync($"[WARN] Failed to stop agent process (PID {pid}): {ex.Message}").ConfigureAwait(false);
+            }
+        }
+
         if (binaryExists)
         {
-            if (string.Equals(Path.GetFullPath(LinuxBinaryPath), host.CurrentProcessPath, StringComparison.Ordinal))
+            try
             {
-                await writer.WriteLineAsync($"[INFO] Skipping currently running binary '{LinuxBinaryPath}'; remove it with: sudo rm -f {LinuxBinaryPath}").ConfigureAwait(false);
+                host.DeleteFile(LinuxBinaryPath);
+                await writer.WriteLineAsync($"[OK] Removed '{LinuxBinaryPath}'.").ConfigureAwait(false);
             }
-            else
+            catch (Exception ex)
             {
-                try
-                {
-                    host.DeleteFile(LinuxBinaryPath);
-                    await writer.WriteLineAsync($"[OK] Removed '{LinuxBinaryPath}'.").ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    allClean = false;
-                    await writer.WriteLineAsync($"[WARN] Failed to remove '{LinuxBinaryPath}': {ex.Message}").ConfigureAwait(false);
-                }
+                allClean = false;
+                await writer.WriteLineAsync($"[WARN] Failed to remove '{LinuxBinaryPath}': {ex.Message}").ConfigureAwait(false);
             }
         }
 
@@ -429,7 +468,7 @@ public static class AgentCliSupport
                 StringComparison.OrdinalIgnoreCase))
         {
             await writer.WriteLineAsync($"[INFO] Skipping '{path}' because the currently running executable is inside it. Delete it manually after exiting.").ConfigureAwait(false);
-            return true;
+            return false;
         }
 
         try
@@ -450,7 +489,17 @@ public static class AgentCliSupport
         var (exitCode, output) = await host.RunCommandAsync("schtasks", $"/Query /TN \"{WindowsTaskName}\" /FO LIST").ConfigureAwait(false);
         if (exitCode != 0)
         {
-            return "Not registered";
+            if (exitCode > 0 &&
+                (output.Contains("cannot find", StringComparison.OrdinalIgnoreCase) ||
+                 output.Contains("does not exist", StringComparison.OrdinalIgnoreCase) ||
+                 output.Contains("not found", StringComparison.OrdinalIgnoreCase)))
+            {
+                return "Not registered";
+            }
+
+            return string.IsNullOrWhiteSpace(output)
+                ? $"Unknown (schtasks exited {exitCode})"
+                : $"Unknown (schtasks exited {exitCode}: {output})";
         }
 
         foreach (string line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
@@ -521,11 +570,40 @@ public static class AgentCliSupport
                 .ToArray();
         }
 
+        public string? GetProcessExecutablePath(int pid)
+        {
+            try
+            {
+                using Process proc = Process.GetProcessById(pid);
+                return proc.MainModule?.FileName;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
         public void KillProcess(int pid)
         {
-            using Process proc = Process.GetProcessById(pid);
-            proc.Kill(entireProcessTree: true);
-            proc.WaitForExit(3000);
+            try
+            {
+                using Process proc = Process.GetProcessById(pid);
+                if (proc.HasExited)
+                {
+                    return;
+                }
+
+                proc.Kill(entireProcessTree: true);
+                proc.WaitForExit(3000);
+            }
+            catch (ArgumentException)
+            {
+                // Process has already exited.
+            }
+            catch (InvalidOperationException)
+            {
+                // Process exited before/during Kill().
+            }
         }
 
         public bool DirectoryExists(string path) => Directory.Exists(path);

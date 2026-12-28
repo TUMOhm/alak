@@ -50,7 +50,7 @@ public static class Program
             return 0;
         }
 
-        if (args.Length == 0 && !Console.IsInputRedirected && !AgentCliSupport.HasConfiguredCredentials())
+        if (args.Length == 0 && !Console.IsInputRedirected && !Console.IsOutputRedirected && !AgentCliSupport.HasConfiguredCredentials())
         {
             return AgentCliSupport.RunInteractiveNoArgBanner();
         }
