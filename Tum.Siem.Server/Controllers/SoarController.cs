@@ -150,7 +150,7 @@ public sealed class SoarController : ControllerBase
                 : StatusCode(StatusCodes.Status502BadGateway, new ProblemDetails
                 {
                     Title = "Still blocked",
-                    Detail = "The unblock has not gone through yet. It is tried again every 30 s; unblock the address by hand if this goes on.",
+                    Detail = "The unblock has not gone through yet. It is tried again every 30 s, after 10 failures every 5 min; unblock the address by hand if this goes on.",
                     Status = StatusCodes.Status502BadGateway
                 });
         }

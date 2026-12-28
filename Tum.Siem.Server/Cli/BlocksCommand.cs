@@ -28,7 +28,8 @@ public static class BlocksCommand
           dotnet Tum.Siem.Server.dll blocks list [--json] [connection options]
           dotnet Tum.Siem.Server.dll blocks release <run-id | ip> [connection options]
 
-        Cancelling by address cancels every block of that address that you may see.
+        Cancelling by address cancels every block of that address that you may see, with
+        any other address that the same run blocked.
 
         Connection options:
           --url <base-url>      The running server (or set TUM_SIEM_URL).
@@ -154,7 +155,7 @@ public static class BlocksCommand
         {
             // The server lists one spelling per address. IPv4 is compared as typed: 010.1.2.3 would parse as 8.1.2.3.
             string ip = target.Contains(':', StringComparison.Ordinal) && IPAddress.TryParse(target, out var v6) ? v6.ToString() : target;
-            runIds = (await GetBlocksAsync(client, cancellationToken).ConfigureAwait(false)).Where(b => IsActive(b) && b.Ip == ip).Select(b => b.RunId).ToList();
+            runIds = (await GetBlocksAsync(client, cancellationToken).ConfigureAwait(false)).Where(b => IsActive(b) && b.Ip == ip).Select(b => b.RunId).Distinct().ToList();
             if (runIds.Count == 0)
             {
                 await stderr.WriteLineAsync($"No block of {LogText.Sanitize(ip)} is in force.").ConfigureAwait(false);
@@ -168,7 +169,7 @@ public static class BlocksCommand
             using var response = await client.PostAsync($"blocks/{Uri.EscapeDataString(runId)}/release", null, cancellationToken).ConfigureAwait(false);
             if (response.IsSuccessStatusCode)
             {
-                await stdout.WriteLineAsync($"Released {LogText.Sanitize(target)} (run {LogText.Sanitize(runId)}).").ConfigureAwait(false);
+                await stdout.WriteLineAsync($"Released {LogText.Sanitize(target)} (all of run {LogText.Sanitize(runId)}).").ConfigureAwait(false);
             }
             else
             {

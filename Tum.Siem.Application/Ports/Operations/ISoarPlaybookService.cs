@@ -42,10 +42,10 @@ public interface ISoarPlaybookService
 
     /// <summary>
     /// Asks the automation to unblock now. <see cref="SoarBlockDto.ReleasedAtUtc"/> stays null when it did not accept; the
-    /// unblock is then tried again every 30 s.
+    /// unblock is then tried again every 30 s, after 10 failures every 5 min. A run that blocked several addresses releases them all.
     /// </summary>
     /// <exception cref="KeyNotFoundException">The run has no active block.</exception>
     /// <exception cref="UnauthorizedAccessException">The block belongs to another tenant.</exception>
-    /// <exception cref="InvalidOperationException">A trial, which blocked nothing.</exception>
+    /// <exception cref="InvalidOperationException">A trial, which blocked nothing, or an address that is also blocked for another tenant.</exception>
     Task<SoarBlockDto> ReleaseBlockAsync(string runId, string actor, CancellationToken cancellationToken = default);
 }

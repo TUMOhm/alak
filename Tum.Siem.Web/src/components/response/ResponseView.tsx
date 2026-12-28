@@ -249,7 +249,7 @@ export const ResponseView: React.FC<ResponseViewProps> = ({ lang, user }) => {
         <h3 className="text-sm font-semibold text-[var(--ink-primary)]">{t.responseBlocks}</h3>
         {realBlocks.length === 0 && empty(t.responseNoBlocks)}
         {realBlocks.map((block) => (
-          <div key={block.runId} className="dispatch-well p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div key={`${block.runId} ${block.ip}`} className="dispatch-well p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-tabular font-semibold text-[var(--ink-primary)] break-all">{block.ip}</span>
