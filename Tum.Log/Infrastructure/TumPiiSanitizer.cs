@@ -43,6 +43,8 @@ namespace Tum.Trust.Security.Infrastructure.Logging
             "pin"
         };
 
+        internal const int MaxEvidenceChecks = 500;
+
         private readonly TumLogOptions? _options;
         private readonly IPiiDetector[] _packDetectors = Array.Empty<IPiiDetector>();
 
@@ -160,11 +162,19 @@ namespace Tum.Trust.Security.Infrastructure.Logging
         {
             int known = detections.Count;
             string masked = mask(text, detections);
-            for (int i = 0; i < known && masked != text; i++)
+            if (masked == text)
             {
-                if (!masked.Contains(detections[i].MaskedSnippet, StringComparison.Ordinal))
+                return masked;
+            }
+
+            // ponytail: one search of the text per snippet, so at most MaxEvidenceChecks of them; evidence beyond that is
+            // withheld unchecked. Track the changed spans if a text with that many values has to keep all its evidence.
+            int searches = 0;
+            foreach (var earlier in detections.Take(known))
+            {
+                if (++searches > MaxEvidenceChecks || !masked.Contains(earlier.MaskedSnippet, StringComparison.Ordinal))
                 {
-                    detections[i].MaskedSnippet = "[REDACTED]";
+                    earlier.MaskedSnippet = "[REDACTED]";
                 }
             }
 

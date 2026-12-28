@@ -172,6 +172,17 @@ public sealed class JurisdictionPackTests
     }
 
     [Fact]
+    public void Evidence_Beyond_The_Search_Limit_Is_Withheld_Not_Leaked()
+    {
+        string many = string.Join(' ', Enumerable.Range(0, TumPiiSanitizer.MaxEvidenceChecks).Select(i => $"user@host{i}.example"));
+        var (_, detections) = Sanitizer(null, new FictionalPack()).SanitizeText(many + " last@ZZ-1234567.com ZZ-7654321");
+
+        Assert.Equal("u***r@host0.example", detections[0].MaskedSnippet);
+        Assert.Equal("[REDACTED]", detections[TumPiiSanitizer.MaxEvidenceChecks].MaskedSnippet);
+        Assert.All(detections, d => Assert.DoesNotContain("1234567", d.MaskedSnippet, StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void A_Fullwidth_Identifier_Is_Masked_By_A_Pattern_For_Plain_Characters()
         => Assert.Equal("id [ZZ-ID]", Sanitizer(null, new FictionalPack()).SanitizeText("id \uFF3A\uFF3A-1234567").SanitizedText);
 
