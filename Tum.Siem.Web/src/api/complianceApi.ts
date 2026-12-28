@@ -60,6 +60,7 @@ export interface WormVerifyResult {
   headHash: string;
   merkleRoot: string;
   diagnosticMessage: string;
+  startedAtUtc: string;
   verifiedAtUtc: string;
 }
 
@@ -178,6 +179,7 @@ export const complianceApi = {
   ): Promise<WormVerifyResult> {
     const res = await authorizedFetch('/api/compliance/worm/verify', {
       method: 'POST',
+      headers: { Prefer: 'respond-async' },
       signal,
     });
     if (res.status !== 202) return handleJson<WormVerifyResult>(res);

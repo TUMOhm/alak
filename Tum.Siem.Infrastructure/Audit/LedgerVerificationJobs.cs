@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Tum.Siem.Application.Contracts.Operations;
 using Tum.Siem.Application.Ports.Operations;
@@ -17,15 +18,21 @@ namespace Tum.Siem.Infrastructure.Audit;
 /// <summary>
 /// Runs ledger verifications outside the request that asked for them, one at a time per tenant. Every run reads the whole
 /// ledger: a file verified earlier is never skipped, or a later change in it would go unseen.
-/// ponytail: only each tenant's latest run is kept, in memory; a restart forgets it and the operator starts another.
+/// ponytail: each tenant's last few runs are kept, in memory; a restart forgets it and the operator starts another.
 /// </summary>
 public sealed class LedgerVerificationJobs : ILedgerVerificationJobs, IDisposable
 {
-    private readonly ILogger<LedgerVerificationJobs>? _logger;
-    private readonly CancellationTokenSource _stopping = new();
-    private readonly Dictionary<string, LedgerVerificationJob> _latest = new(StringComparer.Ordinal);
+    private const int KeptPerTenant = 5;   // a caller still polling a finished run finds it after others have started
 
-    public LedgerVerificationJobs(ILogger<LedgerVerificationJobs>? logger = null) => _logger = logger;
+    private readonly ILogger<LedgerVerificationJobs>? _logger;
+    private readonly CancellationTokenSource _stopping;
+    private readonly Dictionary<string, List<LedgerVerificationJob>> _recent = new(StringComparer.Ordinal);
+
+    public LedgerVerificationJobs(ILogger<LedgerVerificationJobs>? logger = null, IHostApplicationLifetime? lifetime = null)
+    {
+        _logger = logger;
+        _stopping = CancellationTokenSource.CreateLinkedTokenSource(lifetime?.ApplicationStopping ?? CancellationToken.None);
+    }
 
     /// <inheritdoc />
     public TimeSpan InlineWait { get; init; } = TimeSpan.FromSeconds(10);
@@ -35,17 +42,26 @@ public sealed class LedgerVerificationJobs : ILedgerVerificationJobs, IDisposabl
     {
         ArgumentNullException.ThrowIfNull(storage);
         string tenant = TenantOf(storage);
-        lock (_latest)
+        lock (_recent)
         {
-            if (_latest.TryGetValue(tenant, out var running) && !running.Completion.IsCompleted)
+            if (!_recent.TryGetValue(tenant, out var jobs))
             {
-                return running;
+                _recent[tenant] = jobs = [];
             }
 
-            var ledger = storage is ILedgerStorageTargetProvider routed ? routed.ResolveStorageForTarget(tenant) : storage;   // resolved here: the job has no request
+            if (jobs.Count > 0 && !jobs[^1].Completion.IsCompleted)
+            {
+                return jobs[^1];
+            }
+
             var stopping = _stopping.Token;
-            var job = new LedgerVerificationJob(run => Task.Run(() => RunAsync(ledger, run, stopping), stopping));
-            _latest[tenant] = job;
+            var job = new LedgerVerificationJob(run => Task.Run(() => RunAsync(storage, tenant, run, stopping), stopping));
+            jobs.Add(job);
+            if (jobs.Count > KeptPerTenant)
+            {
+                jobs.RemoveAt(0);
+            }
+
             return job;
         }
     }
@@ -54,9 +70,9 @@ public sealed class LedgerVerificationJobs : ILedgerVerificationJobs, IDisposabl
     public LedgerVerificationJob? Find(ITamperProofLogStorage storage, string id)
     {
         ArgumentNullException.ThrowIfNull(storage);
-        lock (_latest)
+        lock (_recent)
         {
-            return _latest.TryGetValue(TenantOf(storage), out var job) && string.Equals(job.Id, id, StringComparison.Ordinal) ? job : null;
+            return _recent.TryGetValue(TenantOf(storage), out var jobs) ? jobs.Find(j => string.Equals(j.Id, id, StringComparison.Ordinal)) : null;
         }
     }
 
@@ -69,10 +85,13 @@ public sealed class LedgerVerificationJobs : ILedgerVerificationJobs, IDisposabl
     private static string TenantOf(ITamperProofLogStorage storage)
         => storage is ILedgerStorageTargetProvider routed ? routed.CurrentTargetKey : string.Empty;
 
-    private async Task<LedgerVerificationOutcome> RunAsync(ITamperProofLogStorage ledger, LedgerVerificationJob job, CancellationToken stopping)
+    private async Task<LedgerVerificationOutcome> RunAsync(ITamperProofLogStorage storage, string tenant, LedgerVerificationJob job, CancellationToken stopping)
     {
         try
         {
+            // By key, since the job has no request. Here and not in the caller: opening a ledger for the first time reads it.
+            var ledger = storage is ILedgerStorageTargetProvider routed ? routed.ResolveStorageForTarget(tenant) : storage;
+
             // One storage operation: the head hash and Merkle root belong to the ledger state the verdict describes.
             var snapshot = await ledger.VerifyChainWithRecentEntriesAsync(500, job, stopping).ConfigureAwait(false);
             var head = snapshot.RecentEntries.Count > 0 ? snapshot.RecentEntries[0] : null;

@@ -21,7 +21,7 @@ namespace Tum.Trust.Security.Core.Interfaces.Logging
     /// <param name="TotalEntryCount">Entries in the verified state, when the store knows it (captured with the verdict).</param>
     public sealed record LedgerVerificationSnapshot(bool ChainIntact, IReadOnlyList<TumLogEntry> RecentEntries, long? TotalEntryCount = null);
 
-    /// <summary>How far a running verification has read. The totals grow when entries are appended meanwhile.</summary>
+    /// <summary>How far a running verification has read. The totals grow when entries are appended meanwhile; entries purged earlier are not counted.</summary>
     public sealed record LedgerVerificationProgress(long BytesRead, long BytesTotal, int FilesRead, int FilesTotal, long EntriesChecked);
 
     public interface ITamperProofLogStorage

@@ -15,7 +15,6 @@ using Tum.Siem.Application.Ports.Persistence;
 using Tum.Siem.Domain.Authorization;
 using Tum.Siem.Domain.Configuration;
 using Tum.Siem.Domain.Entities.Identity;
-using Tum.Siem.Infrastructure.Audit;
 using Tum.Trust.Security.Infrastructure.Logging;
 
 namespace Tum.Siem.Server.Controllers;
@@ -98,6 +97,8 @@ public sealed record WormVerifyResponse
     public string HeadHash { get; init; } = string.Empty;
     public string MerkleRoot { get; init; } = string.Empty;
     public string DiagnosticMessage { get; init; } = string.Empty;
+    /// <summary>When the run began. A call can join a run already under way, which may have read a part before a later change.</summary>
+    public DateTimeOffset StartedAtUtc { get; init; }
     public DateTimeOffset VerifiedAtUtc { get; init; }
 }
 
@@ -147,11 +148,11 @@ public sealed class ComplianceController : ControllerBase
         TumLogOptions options,
         ITumPiiSanitizer piiSanitizer,
         ITamperProofLogStorage storage,
+        ILedgerVerificationJobs verificationJobs,
         IOptions<SiemServerOptions>? siemOptions = null,
         IClickHouseRetentionSyncPort? clickHouseRetentionSync = null,
         ITenantContext? tenantContext = null,
-        IEnumerable<IJurisdictionPack>? jurisdictionPacks = null,
-        ILedgerVerificationJobs? verificationJobs = null)
+        IEnumerable<IJurisdictionPack>? jurisdictionPacks = null)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _piiSanitizer = piiSanitizer ?? throw new ArgumentNullException(nameof(piiSanitizer));
@@ -160,7 +161,7 @@ public sealed class ComplianceController : ControllerBase
         _clickHouseRetentionSync = clickHouseRetentionSync;
         _tenantContext = tenantContext;
         _jurisdictionPacks = jurisdictionPacks;
-        _verificationJobs = verificationJobs ?? new LedgerVerificationJobs();
+        _verificationJobs = verificationJobs ?? throw new ArgumentNullException(nameof(verificationJobs));
     }
 
     [Authorize(Policy = SiemPermissions.ComplianceRead)]
@@ -415,22 +416,24 @@ public sealed class ComplianceController : ControllerBase
     }
 
     /// <summary>
-    /// Verifies the whole ledger. A run that takes longer than a few seconds goes on in the background: the answer is then
-    /// 202 with a job to poll. While one runs, another call joins it.
+    /// Verifies the whole ledger and answers with the verdict. A client that sends <c>Prefer: respond-async</c> (RFC 7240) gets
+    /// 202 with a job to poll when that takes longer than a few seconds. While one runs, another call joins it.
     /// </summary>
     [Authorize(Policy = SiemPermissions.ComplianceRead)]
     [HttpPost("worm/verify")]
     [ProducesResponseType(typeof(WormVerifyResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(WormVerifyJobResponse), StatusCodes.Status202Accepted)]
-    public async Task<IActionResult> VerifyWormChain(CancellationToken cancellationToken)
+    public async Task<IActionResult> VerifyWormChain([FromHeader(Name = "Prefer")] string? prefer, CancellationToken cancellationToken)
     {
         var job = _verificationJobs.StartOrJoin(_storage);
         using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        await Task.WhenAny(job.Completion, Task.Delay(_verificationJobs.InlineWait, waiting.Token));
+        // An older console reads any success as a verdict, so 202 is only for clients that ask for it.
+        bool mayDefer = prefer?.Contains("respond-async", StringComparison.OrdinalIgnoreCase) == true;
+        await Task.WhenAny(job.Completion, Task.Delay(mayDefer ? _verificationJobs.InlineWait : Timeout.InfiniteTimeSpan, waiting.Token));
         await waiting.CancelAsync();
         cancellationToken.ThrowIfCancellationRequested();
         return job.Completion.IsCompleted
-            ? Ok(ToResponse(await job.Completion))
+            ? Ok(ToResponse(job, await job.Completion))
             : Accepted($"/api/compliance/worm/verify/{job.Id}", ToResponse(job));
     }
 
@@ -444,28 +447,29 @@ public sealed class ComplianceController : ControllerBase
             : NotFound(new ProblemDetails
             {
                 Title = "Verification Not Found",
-                Detail = "Only the latest verification is kept, until the server restarts. Start a new one.",
+                Detail = "Only recent verifications are kept, until the server restarts. Start a new one.",
                 Status = StatusCodes.Status404NotFound
             });
 
     private static WormVerifyJobResponse ToResponse(LedgerVerificationJob job)
     {
-        bool completed = job.Completion.IsCompletedSuccessfully;
+        var status = job.Completion.Status;   // read once: the run may end meanwhile
+        bool completed = status == TaskStatus.RanToCompletion;
         var progress = job.Progress;
         return new WormVerifyJobResponse
         {
             JobId = job.Id,
-            State = completed ? "completed" : job.Completion.IsCompleted ? "failed" : "running",
+            State = completed ? "completed" : status is TaskStatus.Faulted or TaskStatus.Canceled ? "failed" : "running",
             StartedAtUtc = job.StartedAtUtc,
             PercentComplete = completed ? 100 : progress.BytesTotal > 0 ? (int)Math.Min(99, progress.BytesRead * 100 / progress.BytesTotal) : 0,
             FilesChecked = progress.FilesRead,
             FilesTotal = progress.FilesTotal,
             EntriesChecked = progress.EntriesChecked,
-            Result = completed ? ToResponse(job.Completion.Result) : null
+            Result = completed ? ToResponse(job, job.Completion.Result) : null
         };
     }
 
-    private static WormVerifyResponse ToResponse(LedgerVerificationOutcome outcome)
+    private static WormVerifyResponse ToResponse(LedgerVerificationJob job, LedgerVerificationOutcome outcome)
     {
         int checkedCount = (int)Math.Min(outcome.CheckedEntries, int.MaxValue);
         string diag = outcome.ChainIntact
@@ -481,6 +485,7 @@ public sealed class ComplianceController : ControllerBase
             HeadHash = outcome.HeadHash,
             MerkleRoot = outcome.MerkleRoot,
             DiagnosticMessage = diag,
+            StartedAtUtc = job.StartedAtUtc,
             VerifiedAtUtc = outcome.VerifiedAtUtc
         };
     }

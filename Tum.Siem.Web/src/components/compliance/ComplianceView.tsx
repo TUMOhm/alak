@@ -216,6 +216,7 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({ user = null, lan
 
   const handleVerifyWorm = async () => {
     setVerifyingWorm(true);
+    setWormVerifyResult(null);
     setWormPercent(null);
     const abort = new AbortController();
     wormAbort.current = abort;
@@ -500,7 +501,7 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({ user = null, lan
             <div className="leading-relaxed">
               <div>{wormVerifyResult.diagnosticMessage}</div>
               <div className="font-tabular text-[11px] opacity-80 mt-0.5">
-                Verified at {wormVerifyResult.verifiedAtUtc} · Checked {wormVerifyResult.checkedEntries} entries
+                Started at {wormVerifyResult.startedAtUtc} · Verified at {wormVerifyResult.verifiedAtUtc} · Checked {wormVerifyResult.checkedEntries} entries
               </div>
             </div>
           </div>

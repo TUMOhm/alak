@@ -161,16 +161,18 @@ All endpoints live under `/api/worm/archive`, require authentication (`401 Unaut
 
 `POST /api/compliance/worm/verify` (`compliance:read`) checks every entry of the current tenant's ledger.
 
-- A run that ends within 10 seconds answers `200` with the verdict.
-- A longer one goes on in the background and answers `202` with a `jobId`. Poll `GET /api/compliance/worm/verify/{jobId}`
-  for `state` (`running`, `completed`, `failed`), `percentComplete`, the files and entries read, and `result`. The console
-  does this by itself.
+- The answer is `200` with the verdict, however long the run takes.
+- A client that sends `Prefer: respond-async` gets `202` with a `jobId` when the run takes over 10 seconds, and the run goes
+  on in the background. Poll `GET /api/compliance/worm/verify/{jobId}` for `state` (`running`, `completed`, `failed`),
+  `percentComplete`, the files and entries read, and `result`. The console does this by itself.
 - `completed` means the run ended, not that the ledger is sound: read `result.chainIntact`. `failed` gives no verdict.
-- Each tenant has one run at a time, and a second call joins it. `startedAtUtc` tells when it began: a change made in a part
-  it had already read is found by the next run.
+- Each tenant has one run at a time, and a second call joins it. `startedAtUtc`, also in the verdict, tells when it began: a
+  change made after that, in a part already read, is found by the next run.
 - Every run reads the whole ledger. Files verified earlier are not skipped, because a later change would go unseen.
-- Only the latest run is kept, in memory. After a restart its id answers `404`; start another.
-- Retention purge waits while a verification runs.
+- Each tenant's last five runs are kept, in the memory of the process that ran them. After a restart their ids answer `404`;
+  start another. With more than one server process behind an address, keep a client on one process (session affinity).
+- Retention purge waits while a verification runs, and so do the tenants after it in that purge round. A run ends when it
+  has read the ledger or the server stops, not when its client leaves.
 
 ## 5. Offline CLI Commands (`ledger archive` & `ledger dr-drill`)
 

@@ -691,7 +691,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
         {
             long bytesTotal = frontier.Sum(f => f.Length);
             void Report(int file, long takenFromFile)
-                => progress?.Report(new LedgerVerificationProgress(cursor.Consumed.Sum() + takenFromFile, bytesTotal, file, frontier.Count, cursor.EntryCount));
+                => progress?.Report(new LedgerVerificationProgress(cursor.Consumed.Sum() + takenFromFile, bytesTotal, file, frontier.Count, cursor.VerifiedCount));
 
             // Files are only ever appended to or added: one that vanished, was renamed or got shorter than what an earlier
             // pass already read was tampered with. Checked for every file on every pass, the final one included.

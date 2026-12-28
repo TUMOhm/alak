@@ -17,6 +17,6 @@ public interface ILedgerVerificationJobs
     /// <summary>The current tenant's running verification, or a new one.</summary>
     LedgerVerificationJob StartOrJoin(ITamperProofLogStorage storage);
 
-    /// <summary>The current tenant's latest verification if it has this id. Another tenant's is not found.</summary>
+    /// <summary>The current tenant's recent verification with this id. Another tenant's is not found.</summary>
     LedgerVerificationJob? Find(ITamperProofLogStorage storage, string id);
 }

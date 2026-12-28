@@ -28,6 +28,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Tum.Log.Core.Interfaces;
 using Tum.Siem.Server.Authentication;
+using Tum.Siem.Infrastructure.Audit;
 using Tum.Siem.Server.Controllers;
 using Tum.Siem.Server.Extensions;
 using Tum.Trust.Security.Core.Models.Alerts;
@@ -1151,7 +1152,7 @@ detection:
                 var opts1 = new TumLogOptions { StorageDirectory = testDir, EnableAutoPiiMasking = true, WormRetentionDays = 90 };
                 var chain = new TamperProofLogChain(opts1);
                 var pii = new TumPiiSanitizer();
-                var controller1 = new ComplianceController(opts1, pii, chain);
+                var controller1 = new ComplianceController(opts1, pii, chain, new LedgerVerificationJobs());
 
                 var putRes = await controller1.UpdatePolicy(new UpdateCompliancePolicyRequest
                 {
@@ -1164,7 +1165,7 @@ detection:
 
                 var opts2 = new TumLogOptions { StorageDirectory = testDir, EnableAutoPiiMasking = true, WormRetentionDays = 90 };
                 Tum.Trust.Security.Infrastructure.Logging.CompliancePolicyPersistence.ApplyIfPresent(opts2);
-                var controller2 = new ComplianceController(opts2, pii, chain);
+                var controller2 = new ComplianceController(opts2, pii, chain, new LedgerVerificationJobs());
                 var getRes = Assert.IsType<OkObjectResult>(await controller2.GetPolicy(CancellationToken.None));
                 var loadedPolicy = Assert.IsType<CompliancePolicyResponse>(getRes.Value);
                 Assert.False(loadedPolicy.EnableAutoPiiMasking);
@@ -1181,7 +1182,7 @@ detection:
                     });
                 }
 
-                var verifyRes = Assert.IsType<OkObjectResult>(await controller2.VerifyWormChain(CancellationToken.None));
+                var verifyRes = Assert.IsType<OkObjectResult>(await controller2.VerifyWormChain(null, CancellationToken.None));
                 var verifyDto = Assert.IsType<WormVerifyResponse>(verifyRes.Value);
                 Assert.True(verifyDto.ChainIntact);
                 Assert.Equal(550, verifyDto.CheckedEntries);

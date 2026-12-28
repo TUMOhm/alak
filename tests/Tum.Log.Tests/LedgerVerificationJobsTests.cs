@@ -36,7 +36,13 @@ public sealed class LedgerVerificationJobsTests : IDisposable
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public int Scans;
         public string CurrentTargetKey { get; set; } = "default";
-        public ITamperProofLogStorage ResolveStorageForTarget(string targetKey) => this;
+        public Action? OnResolve { get; init; }
+        public ITamperProofLogStorage ResolveStorageForTarget(string targetKey)
+        {
+            OnResolve?.Invoke();
+            return this;
+        }
+
         public void Reset() => Verdict = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public async Task<LedgerVerificationSnapshot> VerifyChainWithRecentEntriesAsync(int recentCount, IProgress<LedgerVerificationProgress>? progress, CancellationToken cancellationToken)
@@ -54,7 +60,7 @@ public sealed class LedgerVerificationJobsTests : IDisposable
     }
 
     private static ComplianceController Controller(ITamperProofLogStorage ledger, LedgerVerificationJobs jobs)
-        => new(new TumLogOptions(), new TumPiiSanitizer(), ledger, verificationJobs: jobs);
+        => new(new TumLogOptions(), new TumPiiSanitizer(), ledger, jobs);
 
     private static WormVerifyJobResponse Poll(ComplianceController controller, string id)
         => Assert.IsType<WormVerifyJobResponse>(Assert.IsType<OkObjectResult>(controller.GetWormVerification(id)).Value);
@@ -66,7 +72,7 @@ public sealed class LedgerVerificationJobsTests : IDisposable
         using var jobs = new LedgerVerificationJobs { InlineWait = TimeSpan.Zero };
         var controller = Controller(ledger, jobs);
 
-        var accepted = Assert.IsType<AcceptedResult>(await controller.VerifyWormChain(CancellationToken.None));
+        var accepted = Assert.IsType<AcceptedResult>(await controller.VerifyWormChain("respond-async", CancellationToken.None));
         string id = Assert.IsType<WormVerifyJobResponse>(accepted.Value).JobId;
         Assert.Equal($"/api/compliance/worm/verify/{id}", accepted.Location);
         await ledger.Started.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -75,7 +81,7 @@ public sealed class LedgerVerificationJobsTests : IDisposable
         Assert.Equal(("running", 40, 1, 3, 12L), (running.State, running.PercentComplete, running.FilesChecked, running.FilesTotal, running.EntriesChecked));
         Assert.Null(running.Result);
 
-        var joined = Assert.IsType<AcceptedResult>(await controller.VerifyWormChain(CancellationToken.None));
+        var joined = Assert.IsType<AcceptedResult>(await controller.VerifyWormChain("respond-async", CancellationToken.None));
         Assert.Equal(id, Assert.IsType<WormVerifyJobResponse>(joined.Value).JobId);
         Assert.Equal(1, ledger.Scans);
 
@@ -90,7 +96,8 @@ public sealed class LedgerVerificationJobsTests : IDisposable
 
         ledger.Reset();
         Assert.NotEqual(id, jobs.StartOrJoin(ledger).Id);   // a finished run is never reused as an answer
-        Assert.IsType<NotFoundObjectResult>(controller.GetWormVerification(id));
+        Assert.False(Poll(controller, id).Result!.ChainIntact);   // but whoever still polls it gets its verdict
+        Assert.Equal(accepted.Value is WormVerifyJobResponse first ? first.StartedAtUtc : default, done.Result.StartedAtUtc);
     }
 
     [Fact]
@@ -101,7 +108,7 @@ public sealed class LedgerVerificationJobsTests : IDisposable
         var controller = Controller(ledger, jobs);
         using var request = new CancellationTokenSource();
 
-        var call = controller.VerifyWormChain(request.Token);
+        var call = controller.VerifyWormChain(null, request.Token);
         await ledger.Started.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await request.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call);
@@ -120,12 +127,48 @@ public sealed class LedgerVerificationJobsTests : IDisposable
     {
         var ledger = new GatedLedger();
         using var jobs = new LedgerVerificationJobs();
+        var controller = Controller(ledger, jobs);
+
+        var call = controller.VerifyWormChain(null, CancellationToken.None);
+        string id = jobs.StartOrJoin(ledger).Id;
         ledger.Verdict.SetException(new IOException("disk"));
 
-        await Assert.ThrowsAsync<IOException>(() => Controller(ledger, jobs).VerifyWormChain(CancellationToken.None));
-
-        var failed = Poll(Controller(ledger, jobs), jobs.StartOrJoin(ledger).Id);
+        await Assert.ThrowsAsync<IOException>(() => call);
+        var failed = Poll(controller, id);
+        Assert.Equal("failed", failed.State);
         Assert.Null(failed.Result);
+    }
+
+    [Fact]
+    public async Task A_Client_That_Did_Not_Ask_For_A_Job_Waits_For_The_Verdict()
+    {
+        var ledger = new GatedLedger();
+        using var jobs = new LedgerVerificationJobs { InlineWait = TimeSpan.Zero };
+
+        var call = Controller(ledger, jobs).VerifyWormChain(null, CancellationToken.None);
+        await ledger.Started.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.False(call.IsCompleted);
+        ledger.Verdict.SetResult(true);
+
+        Assert.True(Assert.IsType<WormVerifyResponse>(Assert.IsType<OkObjectResult>(await call).Value).ChainIntact);
+    }
+
+    [Fact]
+    public async Task Opening_A_Slow_Ledger_Blocks_Neither_The_Caller_Nor_Other_Tenants()
+    {
+        using var opened = new ManualResetEventSlim();
+        var ledger = new GatedLedger { OnResolve = () => opened.Wait(TimeSpan.FromSeconds(30)) };
+        using var jobs = new LedgerVerificationJobs();
+        try
+        {
+            var job = await Task.Run(() => jobs.StartOrJoin(ledger)).WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.Same(job, await Task.Run(() => jobs.Find(ledger, job.Id)).WaitAsync(TimeSpan.FromSeconds(10)));
+            Assert.False(job.Completion.IsCompleted);
+        }
+        finally
+        {
+            opened.Set();
+        }
     }
 
     [Fact]
@@ -136,7 +179,7 @@ public sealed class LedgerVerificationJobsTests : IDisposable
         await Task.WhenAll(chain.AppendEntries(Enumerable.Range(0, 9000)
             .Select(i => new TumLogEntry { EventName = "JOB.TEST", Category = LogCategory.AuditTrail, PayloadSanitized = $"entry {i}" }).ToList()));
         using var jobs = new LedgerVerificationJobs { InlineWait = TimeSpan.FromMinutes(1) };
-        var controller = new ComplianceController(options, new TumPiiSanitizer(), chain, verificationJobs: jobs);
+        var controller = new ComplianceController(options, new TumPiiSanitizer(), chain, jobs);
 
         var first = jobs.StartOrJoin(chain);
         Assert.True((await first.Completion).ChainIntact);
@@ -154,7 +197,7 @@ public sealed class LedgerVerificationJobsTests : IDisposable
             stream.WriteByte((byte)'4');
         }
 
-        var verdict = Assert.IsType<WormVerifyResponse>(Assert.IsType<OkObjectResult>(await controller.VerifyWormChain(CancellationToken.None)).Value);
+        var verdict = Assert.IsType<WormVerifyResponse>(Assert.IsType<OkObjectResult>(await controller.VerifyWormChain("respond-async", CancellationToken.None)).Value);
         Assert.False(verdict.ChainIntact);
     }
 
