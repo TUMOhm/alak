@@ -73,9 +73,12 @@ public sealed class SoarAutoBlockTests : IDisposable
         public List<AlertNotification> Sent { get; } = [];
         public void RegisterChannel(AlertChannelConfig channel) { }
         public List<string?> Tenants { get; } = [];
+        public bool Down { get; set; }
+        public Action<AlertNotification>? OnSend { get; set; }
         public Task<int> DispatchAlertAsync(AlertNotification alert, CancellationToken cancellationToken = default)
         {
-            if (alert.RiskScore < 70)
+            OnSend?.Invoke(alert);
+            if (Down || alert.RiskScore < 70)
             {
                 return Task.FromResult(0);   // the default minimum of a real channel
             }
@@ -120,7 +123,7 @@ public sealed class SoarAutoBlockTests : IDisposable
     private (SoarPlaybookService Soar, SoarTriggerDispatcher Dispatcher) Build(ITamperProofLogStorage? ledger = null, string? key = Key, OtActuationLock? ot = null)
     {
         var soar = new SoarPlaybookService(ledger ?? _ledger, _hook, Options.Create(new SiemServerOptions { StorageDirectory = _dir, SoarWebhookSigningKey = key }),
-            NullLogger<SoarPlaybookService>.Instance, _clock, ot);
+            NullLogger<SoarPlaybookService>.Instance, _clock, ot) { UnblockSettles = TimeSpan.Zero };
         return (soar, new SoarTriggerDispatcher(_channels, soar, NullLogger<SoarTriggerDispatcher>.Instance));
     }
 
@@ -437,7 +440,7 @@ public sealed class SoarAutoBlockTests : IDisposable
     [InlineData(HttpStatusCode.ServiceUnavailable)]
     public async Task An_Approved_Block_Is_Sent_After_An_Unblock_That_Is_On_Its_Way(HttpStatusCode unblock)
     {
-        var (soar, dispatcher) = Build();
+        var (soar, dispatcher) = Build(Hooked(out _));
         soar.UpsertPlaybook(Playbook(), "admin");
         await dispatcher.DispatchAlertAsync(Alert());
         await dispatcher.DispatchAlertAsync(Alert());
@@ -454,7 +457,7 @@ public sealed class SoarAutoBlockTests : IDisposable
             }
 
             approval = soar.ApproveAsync(waiting, "analyst", "Confirmed attacker, block for good");
-            Assert.False(approval.Wait(200));
+            Assert.False(approval.IsCompleted);   // the ledger answers at once, so it stopped at the address
             Assert.Equal(1, Sent("block-ip"));
             return unblock;
         };
@@ -530,11 +533,7 @@ public sealed class SoarAutoBlockTests : IDisposable
     [InlineData(false)]
     public async Task A_Playbook_Changed_While_The_Ledger_Is_Written_Blocks_Nothing(bool delete)
     {
-        SoarPlaybookService? soar = null;
-        var ledger = System.Reflection.DispatchProxy.Create<ITamperProofLogStorage, HookedLedger>();
-        var control = (HookedLedger)(object)ledger;
-        control.Inner = _ledger;
-        (soar, var dispatcher) = Build(ledger);
+        var (soar, dispatcher) = Build(Hooked(out var control));
         soar.UpsertPlaybook(Playbook(), "admin");
         control.OnAppend = e =>
         {
@@ -566,8 +565,174 @@ public sealed class SoarAutoBlockTests : IDisposable
                 OnAppend?.Invoke((TumLogEntry)args![0]!);
             }
 
-            return targetMethod.Invoke(Inner, args);
+            object? result = targetMethod.Invoke(Inner, args);
+            (result as Task)?.Wait();   // answers at once, so a call runs on until something else makes it wait
+            return result;
         }
+    }
+
+    private ITamperProofLogStorage Hooked(out HookedLedger control)
+    {
+        var ledger = System.Reflection.DispatchProxy.Create<ITamperProofLogStorage, HookedLedger>();
+        control = (HookedLedger)(object)ledger;
+        control.Inner = _ledger;
+        return ledger;
+    }
+
+    /// <summary>A temporary block of the attacker and runs that wait for an analyst.</summary>
+    private async Task<(string Temporary, List<string> Waiting)> BlockedWithWaitingRunsAsync(SoarPlaybookService soar, SoarTriggerDispatcher dispatcher, int waiting)
+    {
+        soar.UpsertPlaybook(Playbook(), "admin");
+        for (int i = 0; i <= waiting; i++)
+        {
+            await dispatcher.DispatchAlertAsync(Alert());
+        }
+
+        return (Assert.Single(soar.GetBlocks()).RunId, soar.GetRuns(SoarRunStatuses.AwaitingApproval).Select(r => r.Id).ToList());
+    }
+
+    private const string Reason = "Confirmed attacker, block for good";
+
+    [Fact]
+    public async Task An_Approved_Block_Waits_Until_The_Firewall_Has_Finished_An_Accepted_Unblock()
+    {
+        var (soar, dispatcher) = Build(Hooked(out _));
+        soar.UnblockSettles = TimeSpan.FromMinutes(5);
+        var (first, waiting) = await BlockedWithWaitingRunsAsync(soar, dispatcher, 1);
+        await soar.ReleaseBlockAsync(first, "analyst");
+
+        var approval = soar.ApproveAsync(waiting[0], "analyst", Reason);
+        Assert.False(approval.IsCompleted);
+        Assert.Equal(1, Sent("block-ip"));
+        await CallbackAsync(soar, first, first + ".release", "succeeded");
+        await approval.WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.Equal(2, Sent("block-ip"));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("failed")]
+    public async Task An_Approved_Block_With_An_Unknown_Outcome_Is_Kept_Until_It_Is_Settled(string? report)
+    {
+        var (soar, dispatcher) = Build();
+        var (first, waiting) = await BlockedWithWaitingRunsAsync(soar, dispatcher, 1);
+        _hook.Answer = _ => throw new HttpRequestException("connection reset");
+        var run = await soar.ApproveAsync(waiting[0], "analyst", Reason);
+        _hook.Answer = _ => HttpStatusCode.OK;
+        _clock.Now = _clock.Now.AddMinutes(16);
+
+        Assert.Equal(0, await soar.ReleaseExpiredAsync());   // it may be in force, so the temporary block must not end it
+        Assert.True(Assert.Single(soar.GetBlocks(), b => b.RunId == run.Id).Unconfirmed);
+        if (report == null)
+        {
+            Assert.NotNull((await soar.ReleaseBlockAsync(run.Id, "analyst")).ReleasedAtUtc);
+        }
+        else
+        {
+            await CallbackAsync(soar, run.Id, Assert.Single(run.Results).DeliveryId!, report);
+            Assert.DoesNotContain(soar.GetBlocks(), b => b.RunId == run.Id);
+        }
+
+        Assert.Equal(1, await soar.ReleaseExpiredAsync());
+        Assert.NotNull(Assert.Single(soar.GetBlocks(), b => b.RunId == first).ReleasedAtUtc);
+    }
+
+    [Fact]
+    public async Task A_Refused_Approval_That_Could_Not_Be_Stored_Is_Stored_Later()
+    {
+        var (soar, dispatcher) = Build();
+        var (_, waiting) = await BlockedWithWaitingRunsAsync(soar, dispatcher, 1);
+        string tmp = Path.Combine(_dir, "soar_blocks.json.tmp");
+        _hook.Answer = _ =>
+        {
+            Directory.CreateDirectory(tmp);
+            return HttpStatusCode.Forbidden;
+        };
+        await soar.ApproveAsync(waiting[0], "analyst", Reason);
+        _hook.Answer = _ => HttpStatusCode.OK;
+        Directory.Delete(tmp);
+        await soar.ReleaseExpiredAsync();
+
+        _clock.Now = _clock.Now.AddMinutes(16);
+        Assert.Equal(1, await Build().Soar.ReleaseExpiredAsync());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_Refused_Approval_Does_Not_Undo_One_That_Was_Confirmed_Meanwhile(bool confirmed)
+    {
+        var (soar, dispatcher) = Build();
+        var (_, waiting) = await BlockedWithWaitingRunsAsync(soar, dispatcher, 2);
+        _hook.Answer = _ => HttpStatusCode.Forbidden;
+        var refused = await soar.ApproveAsync(waiting[0], "analyst", Reason);
+        _hook.Answer = _ =>
+        {
+            if (confirmed)
+            {
+                CallbackAsync(soar, refused.Id, Assert.Single(refused.Results).DeliveryId!, "succeeded").GetAwaiter().GetResult();
+            }
+
+            return HttpStatusCode.Forbidden;
+        };
+        await soar.ApproveAsync(waiting[1], "analyst", Reason);
+        _hook.Answer = _ => HttpStatusCode.OK;
+        _clock.Now = _clock.Now.AddMinutes(16);
+
+        Assert.Equal(confirmed ? 0 : 1, await soar.ReleaseExpiredAsync());
+    }
+
+    [Fact]
+    public async Task A_Full_Disk_Does_Not_Stop_An_Approved_Block_That_Nothing_Would_Undo()
+    {
+        var (soar, dispatcher) = Build();
+        soar.UpsertPlaybook(Playbook() with { AutoBlock = null }, "admin");
+        await dispatcher.DispatchAlertAsync(Alert());
+        Directory.CreateDirectory(Path.Combine(_dir, "soar_blocks.json.tmp"));
+
+        Assert.Equal(SoarRunStatuses.Completed, (await soar.ApproveAsync(Assert.Single(soar.GetRuns()).Id, "analyst", Reason)).Status);
+        Assert.Single(soar.GetBlocks());
+    }
+
+    [Fact]
+    public async Task A_Failed_Unblock_Is_Reported_Again_When_No_Channel_Took_It()
+    {
+        var (soar, dispatcher) = Build();
+        var (id, _) = await BlockedWithWaitingRunsAsync(soar, dispatcher, 0);
+        await soar.ReleaseBlockAsync(id, "analyst");
+        _channels.Down = true;
+        await CallbackAsync(soar, id, id + ".release", "failed");
+        _channels.Down = false;
+        _hook.Answer = _ => HttpStatusCode.ServiceUnavailable;
+        await soar.ReleaseExpiredAsync();
+        await soar.ReleaseExpiredAsync();
+
+        Assert.Single(_channels.Sent, a => a.SeverityBand == RiskSeverityBand.Critical);
+    }
+
+    [Fact]
+    public async Task A_Playbook_Switched_Off_During_Its_Notify_Step_Blocks_Nothing()
+    {
+        var (soar, dispatcher) = Build();
+        soar.AttachNotifier(_channels);
+        var p = Playbook() with { Steps = [new SoarStepDto { Action = SoarActionKinds.Notify, Target = SoarTargets.ClientIp }, .. Playbook().Steps] };
+        soar.UpsertPlaybook(p, "admin");
+        _channels.OnSend = a =>
+        {
+            if (a.StandardAction == "SOAR_NOTIFY")
+            {
+                soar.UpsertPlaybook(p with { Enabled = false }, "admin");
+            }
+        };
+
+        using (TenantScope.Use(TenantIds.Default))
+        {
+            await dispatcher.DispatchAlertAsync(Alert());
+        }
+
+        Assert.Empty(_hook.Bodies);
+        Assert.Empty(soar.GetBlocks());
+        Assert.Equal(SoarAutoDecisions.Held, Assert.Single(soar.GetRuns(SoarRunStatuses.AwaitingApproval)).AutoDecision);
     }
 
     [Fact]

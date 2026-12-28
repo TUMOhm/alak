@@ -370,6 +370,7 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
             }
             else if (step.Action == SoarActionKinds.Notify)
             {
+                using var scope = TenantScope.Use(tenantId);
                 int delivered = _notifier == null ? 0 : await _notifier.DispatchAlertAsync(new AlertNotification
                 {
                     Title = $"SOAR {playbook.Name}: {run.AlertTitle}",
@@ -415,13 +416,20 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
                     await EnterAsync(target).ConfigureAwait(false);   // an unblock that is on its way must arrive first
                 }
 
-                Action? undo = null;
                 try
                 {
+                    Action? undo = null;
                     string? refusal = null;
                     if (approvedBlock)
                     {
                         (undo, refusal) = ReserveApprovedBlock(run, target, playbook.WebhookUrl ?? string.Empty);
+                    }
+                    else if (step.Action == SoarActionKinds.BlockIp)
+                    {
+                        lock (_lock)
+                        {
+                            refusal = IsLive(run) ? null : PlaybookChanged;   // an administrator may have switched it off meanwhile
+                        }
                     }
 
                     result = refusal != null
@@ -429,13 +437,15 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
                         : await CallWebhookAsync(playbook, run, stepIndex, step.Action, target, cancellationToken).ConfigureAwait(false);
                     if (approvedBlock && result.Succeeded)
                     {
-                        undo = null;
                         RecordApprovedBlock(run, target, playbook.WebhookUrl!);
+                    }
+                    else if (result.Refused)
+                    {
+                        undo?.Invoke();   // after a lost answer the block stays, unconfirmed: it may be in force
                     }
                 }
                 finally
                 {
-                    undo?.Invoke();
                     if (approvedBlock)
                     {
                         Exit(target);
@@ -472,7 +482,7 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
         string deliveryId = $"{run.Id}.{stepIndex}";
         if (string.IsNullOrWhiteSpace(playbook.WebhookUrl))
         {
-            return new SoarStepResultDto { Action = action, Target = target, DeliveryId = deliveryId, Detail = "No automation webhook is configured for this playbook." };
+            return new SoarStepResultDto { Action = action, Target = target, DeliveryId = deliveryId, Refused = true, Detail = "No automation webhook is configured for this playbook." };
         }
 
         bool automatic = run.AutoDecision == SoarAutoDecisions.Blocked;
@@ -522,13 +532,14 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
                 Target = target,
                 DeliveryId = deliveryId,
                 Succeeded = response.IsSuccessStatusCode,
+                Refused = (int)response.StatusCode is >= 400 and < 500 and not 408,
                 Detail = $"Automation answered HTTP {(int)response.StatusCode}."
             };
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
             _logger.LogWarning(ex, "SOAR webhook for playbook {Playbook} failed.", LogText.Sanitize(payload.PlaybookId));
-            return new SoarStepResultDto { Action = action, Target = target, DeliveryId = deliveryId, Detail = $"Automation unreachable: {LogText.Sanitize(ex.Message)}" };
+            return new SoarStepResultDto { Action = action, Target = target, DeliveryId = deliveryId, Refused = ex is HttpRequestException { HttpRequestError: HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError }, Detail = $"Automation unreachable: {LogText.Sanitize(ex.Message)}" };
         }
     }
 
@@ -592,7 +603,7 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
             $"run={LogText.Sanitize(runId)} delivery={LogText.Sanitize(deliveryId)} status={status} detail=\"{detail}\""), CancellationToken.None).ConfigureAwait(false);
 
         SoarRunDto updated;
-        (string Tenant, string Text)? stillBlocked = null;
+        (string Tenant, string Text, (string Run, string Ip)? Key)? stillBlocked = null;
         string target;
         lock (_lock)
         {
@@ -619,10 +630,21 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
                     RecordApprovedBlock(current, step.Target, current.Definition.WebhookUrl!);   // the answer was lost, the block was not
                 }
 
+                if (status == "failed" && current.AutoDecision != SoarAutoDecisions.Blocked && _blocks.Exists(b => b.Key == (runId, step.Target) && b.Block.Unconfirmed))
+                {
+                    KeepBlocks(_blocks.Where(b => b.Key != (runId, step.Target)).ToList());   // the answer was lost; now it is certain that nothing was blocked
+                }
+
                 MarkUnconfirmed(runId, step.Target, status == "failed");
             }
 
             target = step.Target;
+            if (step.Action == SoarActionKinds.UnblockIp && _settling.TryGetValue(target, out var unblock) && unblock.DeliveryId == deliveryId)
+            {
+                _settling.Remove(target);
+                unblock.Done.TrySetResult();
+            }
+
             if (status == "failed" && step.Action == SoarActionKinds.UnblockIp)
             {
                 stillBlocked = UnblockFailedLater(current, deliveryId, target);
@@ -631,8 +653,15 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
 
         if (stillBlocked is { } notice)
         {
-            await NotifyAsync(notice.Tenant, "SOAR_RELEASE_FAILED:" + runId, RiskSeverityBand.Critical, target, $"{target} is still blocked",
+            bool taken = await NotifyAsync(notice.Tenant, "SOAR_RELEASE_FAILED:" + runId, RiskSeverityBand.Critical, target, $"{target} is still blocked",
                 $"The automation accepted the unblock for run {runId} but reported that it failed. {notice.Text}").ConfigureAwait(false);
+            if (taken && notice.Key is { } key)
+            {
+                lock (_lock)
+                {
+                    _failureNoticed.Add(key);   // only once a channel took it
+                }
+            }
         }
 
         return updated;
@@ -669,6 +698,7 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
             {
                 if (_notifier != null)
                 {
+                    using var scope = TenantScope.Use(r.TenantId ?? TenantIds.Default);
                     delivered = await _notifier.DispatchAlertAsync(new AlertNotification
                     {
                     Title = $"SOAR approval overdue: {r.PlaybookName}",

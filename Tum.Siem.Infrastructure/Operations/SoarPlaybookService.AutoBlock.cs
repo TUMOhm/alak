@@ -41,9 +41,10 @@ public sealed partial class SoarPlaybookService
 
     /// <summary>
     /// A block as stored: what the API shows plus where to undo it. A run has one per address. ReleaseId is the delivery id
-    /// of its unblock when "{runId}.release" is taken or was used up by an unblock that failed later.
+    /// of its unblock when "{runId}.release" is taken or was used up by an unblock that failed later. Cancelled: an operator
+    /// asked for the end.
     /// </summary>
-    internal sealed record StoredBlock(SoarBlockDto Block, string TenantId, string WebhookUrl, string? ReleaseId = null)
+    internal sealed record StoredBlock(SoarBlockDto Block, string TenantId, string WebhookUrl, string? ReleaseId = null, bool Cancelled = false)
     {
         internal (string Run, string Ip) Key => (Block.RunId, Block.Ip);
 
@@ -53,8 +54,10 @@ public sealed partial class SoarPlaybookService
     }
 
     private readonly string _blocksPath;
-    private List<StoredBlock> _blocks = [];   // replaced only after a successful save
+    private List<StoredBlock> _blocks = [];
+    private bool _unsaved;   // the disk refused _blocks: the 30 s check saves it again
     private readonly Dictionary<string, TaskCompletionSource> _sending = new(StringComparer.Ordinal);   // addresses a block or unblock is on its way for: one at a time, in order
+    private readonly Dictionary<string, (string DeliveryId, DateTimeOffset Until, TaskCompletionSource Done)> _settling = new(StringComparer.Ordinal);   // addresses whose unblock was just accepted
     private readonly HashSet<(string Run, string Ip)> _failureNoticed = [];
     private readonly Dictionary<(string Run, string Ip), DateTimeOffset> _retryAt = [];
     private readonly Dictionary<(string Playbook, string Tenant, string Ip), Queue<DateTimeOffset>> _detections = new();
@@ -64,9 +67,22 @@ public sealed partial class SoarPlaybookService
         lock (_lock)
         {
             DateTimeOffset since = _time.GetUtcNow() - LimitWindow;
-            return _blocks.Where(b => CallerSees(b.TenantId) && (b.Block.ReleasedAtUtc is not { } released || released > since)).Select(b => b.Block).OrderByDescending(b => b.BlockedAtUtc).ToList();
+            return _blocks.Where(b => CallerSees(b.TenantId) && (b.Block.ReleasedAtUtc is not { } released || released > since)).Select(b => Suspended(b) ? b.Block with { ExpiresAtUtc = null } : b.Block).OrderByDescending(b => b.BlockedAtUtc).ToList();
         }
     }
+
+    /// <summary>
+    /// How long an analyst's block waits after an accepted unblock of the same address for the report that it is done: an
+    /// automation may answer before its firewall has finished, and the unblock must not come last.
+    /// </summary>
+    internal TimeSpan UnblockSettles { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// An analyst's block of the address is in force, or may be: the end of a temporary one, of whatever tenant or webhook,
+    /// would undo it on a shared firewall, so it waits until the analyst's is cancelled. Caller holds <see cref="_lock"/>.
+    /// </summary>
+    private bool Suspended(StoredBlock block) => block is { InForce: true, Cancelled: false, Block.Automatic: true } &&
+        _blocks.Exists(b => b.InForce && !b.Block.Automatic && b.Block.Ip == block.Block.Ip);
 
     public async Task<SoarBlockDto> ReleaseBlockAsync(string runId, string actor, CancellationToken cancellationToken = default)
     {
@@ -102,7 +118,7 @@ public sealed partial class SoarPlaybookService
 
             // Due from now on: if the webhook fails, the 30 s check keeps trying.
             DateTimeOffset now = _time.GetUtcNow();
-            due = due.Select(b => b with { Block = b.Block with { ExpiresAtUtc = now } }).ToList();
+            due = due.Select(b => b with { Block = b.Block with { ExpiresAtUtc = now }, Cancelled = true }).ToList();
             KeepBlocks(_blocks.Select(b => due.Find(d => d.Key == b.Key) ?? b).ToList());
             due.ForEach(b => _retryAt.Remove(b.Key));
         }
@@ -123,7 +139,17 @@ public sealed partial class SoarPlaybookService
         List<StoredBlock> due;
         lock (_lock)
         {
-            due = _blocks.Where(b => b.Block.ReleasedAtUtc == null && b.Block.ExpiresAtUtc <= now && !(_retryAt.TryGetValue(b.Key, out var at) && at > now)).ToList();
+            foreach (string settled in _settling.Where(s => s.Value.Until <= now).Select(s => s.Key).ToList())
+            {
+                _settling.Remove(settled);
+            }
+
+            if (_unsaved)
+            {
+                KeepBlocks(_blocks);
+            }
+
+            due = _blocks.Where(b => b.Block.ReleasedAtUtc == null && b.Block.ExpiresAtUtc <= now && !Suspended(b) && !(_retryAt.TryGetValue(b.Key, out var at) && at > now)).ToList();
         }
 
         int released = 0;
@@ -155,7 +181,7 @@ public sealed partial class SoarPlaybookService
             // Released or taken over by an analyst's block since it was read, or a webhook for this address is on its way: an
             // unblock must not overtake a block. The next check tries again.
             var current = _blocks.Find(b => b.Key == block.Key);
-            if (current == null || current.Block.ReleasedAtUtc != null || current.Block.ExpiresAtUtc == null || !TryEnter(current.Block.Ip))
+            if (current == null || current.Block.ReleasedAtUtc != null || current.Block.ExpiresAtUtc == null || Suspended(current) || !TryEnter(current.Block.Ip))
             {
                 return current?.Block ?? block.Block;
             }
@@ -208,6 +234,7 @@ public sealed partial class SoarPlaybookService
                 if (ok && result != null && _runs.TryGetValue(runId, out var run))
                 {
                     _runs[runId] = run with { Results = [.. run.Results, result] };   // so the automation can report on it
+                    _settling[block.Block.Ip] = (result.DeliveryId!, _time.GetUtcNow() + UnblockSettles, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
                 }
             }
 
@@ -236,7 +263,9 @@ public sealed partial class SoarPlaybookService
     /// <summary>Reserves an address for one webhook. Caller holds <see cref="_lock"/>.</summary>
     private bool TryEnter(string ip) => _sending.TryAdd(ip, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
 
-    /// <summary>Waits for the webhook that is on its way for this address, if any; each has a time limit.</summary>
+    /// <summary>
+    /// Waits for the webhook that is on its way for this address, if any, and for an unblock to be done; each has a time limit.
+    /// </summary>
     private async Task EnterAsync(string ip)
     {
         while (true)
@@ -246,7 +275,7 @@ public sealed partial class SoarPlaybookService
             {
                 if (TryEnter(ip))
                 {
-                    return;
+                    break;
                 }
 
                 ahead = _sending[ip].Task;
@@ -254,6 +283,20 @@ public sealed partial class SoarPlaybookService
 
             await ahead.ConfigureAwait(false);
         }
+
+        Task done;
+        TimeSpan left;
+        lock (_lock)
+        {
+            if (!_settling.TryGetValue(ip, out var unblock) || (left = unblock.Until - _time.GetUtcNow()) <= TimeSpan.Zero)
+            {
+                return;
+            }
+
+            done = unblock.Done.Task;
+        }
+
+        await Task.WhenAny(done, Task.Delay(left)).ConfigureAwait(false);
     }
 
     private void Exit(string ip)
@@ -269,10 +312,10 @@ public sealed partial class SoarPlaybookService
 
     /// <summary>
     /// The automation accepted an unblock and reported later that it failed: the block is in force again and is tried again,
-    /// unless a newer block of the address replaced it. Returns what to tell the operators, or null for nothing.
-    /// Caller holds <see cref="_lock"/>.
+    /// unless a newer block of the address replaced it. Returns what to tell the operators, or null for nothing;
+    /// Key is the block to mark once a channel took it. Caller holds <see cref="_lock"/>.
     /// </summary>
-    private (string Tenant, string Text)? UnblockFailedLater(SoarRunDto run, string deliveryId, string ip)
+    private (string Tenant, string Text, (string Run, string Ip)? Key)? UnblockFailedLater(SoarRunDto run, string deliveryId, string ip)
     {
         string tenant = run.TenantId ?? TenantIds.Default;
         var block = _blocks.Find(b => b.ReleaseDelivery == deliveryId && b.Block.RunId == run.Id);
@@ -283,7 +326,7 @@ public sealed partial class SoarPlaybookService
 
         if (block == null)
         {
-            return (tenant, "Unblock it by hand.");
+            return (tenant, "Unblock it by hand.", null);
         }
 
         DateTimeOffset now = _time.GetUtcNow();
@@ -299,7 +342,7 @@ public sealed partial class SoarPlaybookService
             _retryAt[block.Key] = now + SlowRetry;
         }
 
-        return _failureNoticed.Add(block.Key) ? (tenant, "It is tried again; unblock it by hand if this goes on.") : null;
+        return _failureNoticed.Contains(block.Key) ? null : (tenant, "It is tried again; unblock it by hand if this goes on.", block.Key);
     }
 
     /// <summary>
@@ -464,24 +507,15 @@ public sealed partial class SoarPlaybookService
             return null;
         }
 
-        const string Changed = "the playbook changed after the alert";
-        lock (_lock)
+        run = await ExecuteAsync(run, run.Definition, cancellationToken).ConfigureAwait(false);
+        var step = run.Results.FirstOrDefault(r => r.Action == SoarActionKinds.BlockIp);
+        if (step?.Detail == PlaybookChanged)
         {
-            block = IsLive(run);   // an administrator may have switched it off while the ledger was written
-            if (!block)
-            {
-                HoldAfterAll(run, Changed);
-            }
-        }
-
-        if (!block)
-        {
-            AuditToLedger(LedgerOf(run.TenantId ?? TenantIds.Default), "SOAR.AUTO_HELD", AutoActor, $"run={runId} playbook={run.PlaybookId} ip={LogText.Sanitize(run.ClientIp)} reason=\"{Changed}; nothing was sent\"");
+            HoldAfterAll(run with { Results = [] }, PlaybookChanged);
+            AuditToLedger(LedgerOf(run.TenantId ?? TenantIds.Default), "SOAR.AUTO_HELD", AutoActor, $"run={runId} playbook={run.PlaybookId} ip={LogText.Sanitize(run.ClientIp)} reason=\"{PlaybookChanged}; no block was sent\"");
             return null;
         }
 
-        run = await ExecuteAsync(run, run.Definition, cancellationToken).ConfigureAwait(false);
-        var step = run.Results.FirstOrDefault(r => r.Action == SoarActionKinds.BlockIp);
         if (step?.DeliveryId == null)
         {
             DropBlock(runId);   // stopped before the webhook, so there is nothing to undo
@@ -493,6 +527,8 @@ public sealed partial class SoarPlaybookService
 
         return run;
     }
+
+    private const string PlaybookChanged = "the playbook changed after the alert";
 
     /// <summary>Takes back an automatic block of which nothing was sent; the run waits for an analyst.</summary>
     private void HoldAfterAll(SoarRunDto run, string reason)
@@ -534,7 +570,7 @@ public sealed partial class SoarPlaybookService
 
         if (!IsLive(run))
         {
-            return "the playbook changed after the alert";
+            return PlaybookChanged;
         }
 
         if (!trial && _signingKey == null)
@@ -564,9 +600,8 @@ public sealed partial class SoarPlaybookService
     }
 
     /// <summary>
-    /// An analyst's block has no end, so it takes over any temporary block of the same address: the expiry must not undo
-    /// it, and automation must not put an end to it later. A block behind another webhook or of another tenant loses its end
-    /// but stays listed, so its owner can still cancel it.
+    /// An analyst's block has no end. It replaces what the same tenant blocked behind the same webhook; any other temporary
+    /// block of the address waits (<see cref="Suspended"/>) and stays listed, so its owner can still cancel it.
     /// </summary>
     private void RecordApprovedBlock(SoarRunDto run, string target, string webhookUrl)
     {
@@ -575,34 +610,33 @@ public sealed partial class SoarPlaybookService
             return;
         }
 
-        string tenant = run.TenantId ?? TenantIds.Default;
         lock (_lock)
         {
-            DateTimeOffset now = _time.GetUtcNow();
+            var block = ApprovedBlock(run, ip, webhookUrl);
             KeepBlocks(_blocks
-                .Where(b => b.Key != (run.Id, ip))
-                .Select(b => !b.InForce || b.Block.Ip != ip ? b
-                    : b.WebhookUrl == webhookUrl && b.TenantId == tenant ? b with { Block = b.Block with { ReleasedAtUtc = now, ReleasedBy = $"replaced by run {run.Id}" } }
-                    : b with { Block = b.Block with { ExpiresAtUtc = null } })
-                .Append(ApprovedBlock(run, ip, webhookUrl, now))
+                .Where(b => b.Key != block.Key)
+                .Select(b => b.InForce && b.Block.Ip == ip && b.WebhookUrl == webhookUrl && b.TenantId == block.TenantId
+                    ? b with { Block = b.Block with { ReleasedAtUtc = block.Block.BlockedAtUtc, ReleasedBy = $"replaced by run {run.Id}" } }
+                    : b)
+                .Append(block)
                 .ToList());
         }
     }
 
     /// <summary>Caller holds <see cref="_lock"/>.</summary>
-    private StoredBlock ApprovedBlock(SoarRunDto run, string ip, string webhookUrl, DateTimeOffset now)
+    private StoredBlock ApprovedBlock(SoarRunDto run, string ip, string webhookUrl)
     {
-        var own = _blocks.Find(b => b.Key == (run.Id, ip));
+        var own = _blocks.Find(b => b.Key == (run.Id, ip) && b.InForce);
         return new StoredBlock(
             // An analyst may have cancelled it while it was on its way.
-            new SoarBlockDto { RunId = run.Id, PlaybookId = run.PlaybookId, Ip = ip, BlockedAtUtc = now, ExpiresAtUtc = own is { InForce: true } ? own.Block.ExpiresAtUtc : null },
+            new SoarBlockDto { RunId = run.Id, PlaybookId = run.PlaybookId, Ip = ip, BlockedAtUtc = _time.GetUtcNow(), ExpiresAtUtc = own?.Block.ExpiresAtUtc },
             run.TenantId ?? TenantIds.Default, webhookUrl,
-            own?.ReleaseId ?? (_blocks.Exists(b => b.Block.RunId == run.Id && b.Block.Ip != ip) ? $"{run.Id}.release.{ip}" : null));
+            own?.ReleaseId ?? (_blocks.Exists(b => b.Block.RunId == run.Id && b.Block.Ip != ip) ? $"{run.Id}.release.{ip}" : null), own?.Cancelled ?? false);
     }
 
     /// <summary>
-    /// Stores an analyst's block before it is sent: after a restart the end of a temporary block must not undo it. Returns
-    /// how to take that back, or why it cannot be sent.
+    /// Stores an analyst's block, unconfirmed, before it is sent: after a restart the end of a temporary block must not undo
+    /// it. Returns how to take that back, or why the block cannot be sent.
     /// </summary>
     private (Action? Undo, string? Refusal) ReserveApprovedBlock(SoarRunDto run, string target, string webhookUrl)
     {
@@ -614,34 +648,43 @@ public sealed partial class SoarPlaybookService
         string tenant = run.TenantId ?? TenantIds.Default;
         lock (_lock)
         {
-            if (_blocks.Count(b => b.InForce && b.Block.ExpiresAtUtc == null && b.TenantId == tenant && b.Block.Ip != ip) >= MaxApprovedBlocks)
+            var before = _blocks.Find(b => b.Key == (run.Id, ip));
+            if (before is { InForce: true })
+            {
+                return (null, null);   // an earlier step of this run blocked it
+            }
+
+            if (_blocks.Count(b => b.InForce && !b.Block.Automatic && b.TenantId == tenant) >= MaxApprovedBlocks)
             {
                 return (null, $"{MaxApprovedBlocks} blocks without an end are in force, so this one was not sent. Cancel some first.");
             }
 
-            var before = _blocks.Where(b => b.Block.Ip == ip && (b.InForce || b.Block.RunId == run.Id)).ToList();
-            var pending = ApprovedBlock(run, ip, webhookUrl, _time.GetUtcNow());
-            try
+            var pending = ApprovedBlock(run, ip, webhookUrl);
+            List<StoredBlock> blocks = [.. _blocks.Where(b => b.Key != pending.Key), pending with { Block = pending.Block with { Unconfirmed = true } }];
+            if (_blocks.Exists(b => b.InForce && b.Block.Automatic && b.Block.Ip == ip))
             {
-                SaveBlocks([.. _blocks.Where(b => b.Key != pending.Key).Select(b => b.InForce && b.Block.Ip == ip ? b with { Block = b.Block with { ExpiresAtUtc = null } } : b),
-                    pending with { Block = pending.Block with { Unconfirmed = true } }]);
+                try
+                {
+                    SaveBlocks(blocks);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    _logger.LogError(ex, "SOAR block register could not be written.");
+                    return (null, "The block could not be stored, so the end of the temporary block would undo it. It was not sent; block the address by hand.");
+                }
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            else
             {
-                _logger.LogError(ex, "SOAR block register could not be written.");
-                return (null, "The block could not be stored, so it was not sent. Block the address by hand.");
+                KeepBlocks(blocks);   // nothing would undo it, so a full disk does not stop containment
             }
 
-            return (Undo, null);
-
-            void Undo()
+            return (() =>
             {
                 lock (_lock)
                 {
-                    KeepBlocks([.. _blocks.Where(b => b.Key != pending.Key).Select(b => b is { InForce: true, Block.ExpiresAtUtc: null } ? before.Find(o => o.Key == b.Key) ?? b : b),
-                        .. before.Where(b => b.Key == pending.Key)]);
+                    KeepBlocks([.. _blocks.Where(b => b.Key != pending.Key), .. before == null ? Array.Empty<StoredBlock>() : [before]]);
                 }
-            }
+            }, null);
         }
     }
 
@@ -785,8 +828,8 @@ public sealed partial class SoarPlaybookService
     }
 
     /// <summary>
-    /// <see cref="SaveBlocks"/> for what already happened: if the disk refuses, it still holds until a restart, which at
-    /// worst sends an unblock once more. Caller holds <see cref="_lock"/>.
+    /// <see cref="SaveBlocks"/> for what already happened: if the disk refuses, it holds in memory and the 30 s check saves it
+    /// again. A restart before that at worst sends an unblock once more or shows a refused block as unconfirmed. Caller holds <see cref="_lock"/>.
     /// </summary>
     private void KeepBlocks(List<StoredBlock> blocks)
     {
@@ -797,6 +840,7 @@ public sealed partial class SoarPlaybookService
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _blocks = blocks;
+            _unsaved = true;
             _logger.LogError(ex, "SOAR block register could not be written.");
         }
     }
@@ -810,6 +854,7 @@ public sealed partial class SoarPlaybookService
         File.WriteAllText(tmp, AotJson.Serialize(kept, Json));
         File.Move(tmp, _blocksPath, overwrite: true);
         _blocks = kept;
+        _unsaved = false;
     }
 
     /// <summary>
