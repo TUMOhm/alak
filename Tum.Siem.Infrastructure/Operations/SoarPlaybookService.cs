@@ -347,7 +347,15 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
         }
 
         // Executes the definition the alert triggered and the approver saw, not whatever the playbook says now.
-        return approve ? await ExecuteAsync(run, run.Definition, cancellationToken).ConfigureAwait(false) : run;
+        if (approve)
+        {
+            return await ExecuteAsync(run, run.Definition, cancellationToken).ConfigureAwait(false);
+        }
+
+        lock (_lock)
+        {
+            return _runs.GetValueOrDefault(runId, run);   // the automatic decision may have changed meanwhile
+        }
     }
 
     private async Task<SoarRunDto> ExecuteAsync(SoarRunDto run, SoarPlaybookDto playbook, CancellationToken cancellationToken)
