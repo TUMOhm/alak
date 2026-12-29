@@ -1519,38 +1519,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         {
             condition = string.IsNullOrWhiteSpace(rule.Condition) ? "selection" : rule.Condition.Trim();
             return SigmaConditionQuantifierExpander.TryExpand(condition, rule.Selections.Keys, out string expanded)
-                ? TokenizeCondition(expanded)
+                ? SigmaRuleEngine.TokenizeCondition(expanded)
                 : new List<string>();
-        }
-
-        private static List<string> TokenizeCondition(string condition)
-        {
-            var tokens = new List<string>();
-            int i = 0;
-            while (i < condition.Length)
-            {
-                char c = condition[i];
-                if (char.IsWhiteSpace(c))
-                {
-                    i++;
-                    continue;
-                }
-
-                if (c == '(' || c == ')')
-                {
-                    tokens.Add(c.ToString());
-                    i++;
-                    continue;
-                }
-
-                int start = i;
-                while (i < condition.Length && !char.IsWhiteSpace(condition[i]) && condition[i] != '(' && condition[i] != ')')
-                {
-                    i++;
-                }
-                tokens.Add(condition.Substring(start, i - start));
-            }
-            return tokens;
         }
 
         private static bool TryParseConditionAst(List<string> tokens, ref int index, out ConditionAstNode? node)
