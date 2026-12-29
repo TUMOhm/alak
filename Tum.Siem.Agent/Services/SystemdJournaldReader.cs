@@ -215,6 +215,9 @@ public sealed class SystemdJournaldReader
         return null;
     }
 
+    /// <summary>Whether journalctl answers for the whole journal; an empty journal counts as readable.</summary>
+    public bool CanRead() => RunJournalctl(1, null, applyFilters: false) is var (lines, exitCode) && (exitCode == 0 || lines.Count > 0);
+
     /// <summary>True for a journalctl <c>-p</c> value: 0-7 or emerg..debug, optionally as a <c>from..to</c> range.</summary>
     public static bool IsValidPriority(string? priority) =>
         !string.IsNullOrWhiteSpace(priority) && MatchesPriority(priority.Trim());

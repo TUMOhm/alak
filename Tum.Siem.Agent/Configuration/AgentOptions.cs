@@ -115,6 +115,12 @@ public sealed class AgentOptions
 
     /// <summary>Polling interval in seconds for OS posture observations.</summary>
     public int PosturePollIntervalSeconds { get; set; } = DefaultPosturePollIntervalSeconds;
+
+    /// <summary>Let the server ask for four read-only checks (off by default, experimental). Only this host's configuration can switch it on.</summary>
+    public bool RemoteDiagnostics { get; set; }
+
+    /// <summary>The server's diagnostics public key (base64), shown on its Agents page. Requests that it did not sign are refused.</summary>
+    public string? RemoteDiagnosticsPublicKey { get; set; }
     public string? CursorStateDirectory { get; set; }
     public int HttpTimeoutSeconds { get; set; } = DefaultHttpTimeoutSeconds;
     public int MaxRetryAttempts { get; set; } = DefaultMaxRetryAttempts;
@@ -292,6 +298,18 @@ public sealed class AgentOptions
             options.EnablePostureCollector = parsedPostureEnabled;
         }
 
+        string? diagnostics = Environment.GetEnvironmentVariable("TUM_REMOTE_DIAGNOSTICS");
+        if (!string.IsNullOrWhiteSpace(diagnostics) && bool.TryParse(diagnostics.Trim(), out bool parsedDiagnostics))
+        {
+            options.RemoteDiagnostics = parsedDiagnostics;
+        }
+
+        string? diagnosticsKey = Environment.GetEnvironmentVariable("TUM_REMOTE_DIAGNOSTICS_PUBLIC_KEY");
+        if (!string.IsNullOrWhiteSpace(diagnosticsKey))
+        {
+            options.RemoteDiagnosticsPublicKey = diagnosticsKey.Trim();
+        }
+
         string? postureInterval = Environment.GetEnvironmentVariable("TUM_POSTURE_POLL_INTERVAL_SEC");
         if (!string.IsNullOrWhiteSpace(postureInterval) && int.TryParse(postureInterval.Trim(), out int parsedPostureInterval) && parsedPostureInterval > 0)
         {
@@ -382,6 +400,15 @@ public sealed class AgentOptions
             if (!Services.FalcoAlertReader.IsValidPriority(FalcoMinimumPriority))
             {
                 errors.Add("FalcoMinimumPriority must be Emergency, Alert, Critical, Error, Warning, Notice, Informational or Debug.");
+            }
+        }
+
+        if (RemoteDiagnostics)
+        {
+            using var key = Services.RemoteDiagnostics.ReadPublicKey(RemoteDiagnosticsPublicKey);
+            if (key is null)
+            {
+                errors.Add("RemoteDiagnosticsPublicKey must be the server's diagnostics public key (base64) when RemoteDiagnostics is true.");
             }
         }
 

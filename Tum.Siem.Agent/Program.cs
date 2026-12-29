@@ -338,6 +338,7 @@ public static class Program
         OsPostureCollector? postureCollector = OsPostureCollector.TryCreate(options);
 
         using var client = new SiemServerClient(options);
+        using RemoteDiagnostics? diagnostics = RemoteDiagnostics.TryCreate(options, client);
 
         Console.WriteLine(
             $"[TUM-AGENT] Started agentId={options.AgentId} server={options.ServerUrl} " +
@@ -363,6 +364,10 @@ public static class Program
                     if (hbResult.Success)
                     {
                         Console.WriteLine($"[TUM-AGENT] Heartbeat OK ({now:O})");
+                        if (diagnostics is not null)
+                        {
+                            await diagnostics.PollAsync(cancellationToken).ConfigureAwait(false);
+                        }
                     }
                     else
                     {

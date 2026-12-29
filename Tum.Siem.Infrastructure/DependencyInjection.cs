@@ -575,6 +575,16 @@ public static class DependencyInjection
                 sp.GetService<ITenantContext>(),
                 manifest.Get);
         });
+        services.Configure<RemoteDiagnosticsOptions>(configuration.GetSection(RemoteDiagnosticsOptions.SectionName));
+        services.AddSingleton<IRemoteDiagnosticsService>(sp => new RemoteDiagnosticsService(
+            sp.GetRequiredService<IOptions<RemoteDiagnosticsOptions>>(),
+            sp.GetRequiredService<IOptions<SiemServerOptions>>(),
+            sp.GetRequiredService<IAgentFleetService>(),
+            sp.GetRequiredService<ITamperProofLogStorage>(),
+            sp.GetRequiredService<ILogger<RemoteDiagnosticsService>>(),
+            sp.GetService<ITenantContext>(),
+            sp.GetService<IAlertDispatcher>(),
+            sp.GetService<TimeProvider>()));
         // SLA breach alerts go to the incident tenant's own enabled channels, never a shared channel list.
         Func<Tum.Trust.Security.Core.Models.Alerts.AlertNotification, CancellationToken, Task<bool>> SlaNotifier(IServiceProvider sp, string tenant)
             => IncidentSlaChannelNotifier.Create(

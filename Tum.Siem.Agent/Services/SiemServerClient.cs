@@ -79,6 +79,20 @@ public sealed class SiemServerClient : IDisposable
     public void NoteEventDelivery(bool delivered)
         => _eventsFailingSinceUtc = delivered ? null : _eventsFailingSinceUtc ?? DateTimeOffset.UtcNow;
 
+    /// <summary>Seconds since sending events started to fail; 0 when the last round was delivered.</summary>
+    public int EventsUnsentSeconds
+        => _eventsFailingSinceUtc is { } since ? (int)Math.Clamp((DateTimeOffset.UtcNow - since).TotalSeconds, 0, int.MaxValue) : 0;
+
+    /// <summary>The latest request that the server did not accept or that did not reach it, since this start.</summary>
+    public (DateTimeOffset AtUtc, string Reason)? LastFailure { get; private set; }
+
+    /// <summary>The waiting diagnostics request; an empty body (204) when there is none.</summary>
+    public Task<SiemPostResult> FetchDiagnosticsAsync(CancellationToken cancellationToken = default)
+        => PostJsonWithRetryAsync($"{_serverUrl}/api/agents/{Uri.EscapeDataString(_agentId)}/diagnostics/next", new AgentDiagnosticsResult(), AgentJsonContext.Default.AgentDiagnosticsResult, cancellationToken);
+
+    public Task<SiemPostResult> SendDiagnosticsResultAsync(string requestId, AgentDiagnosticsResult result, CancellationToken cancellationToken = default)
+        => PostJsonWithRetryAsync($"{_serverUrl}/api/agents/{Uri.EscapeDataString(_agentId)}/diagnostics/{Uri.EscapeDataString(requestId)}/result", result, AgentJsonContext.Default.AgentDiagnosticsResult, cancellationToken);
+
     public Task<SiemPostResult> SendHeartbeatAsync(AgentHeartbeatPayload payload, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(payload);
@@ -87,7 +101,7 @@ public sealed class SiemServerClient : IDisposable
         {
             AgentVersion = AgentCliSupport.GetAgentVersion(),
             SentAtUtc = now,
-            EventsUnsentSeconds = _eventsFailingSinceUtc is { } since ? (int)Math.Clamp((now - since).TotalSeconds, 0, int.MaxValue) : 0
+            EventsUnsentSeconds = EventsUnsentSeconds
         };
         string url = $"{_serverUrl}/api/agents/{Uri.EscapeDataString(_agentId)}/heartbeat";
         return PostJsonWithRetryAsync(url, payload, AgentJsonContext.Default.AgentHeartbeatPayload, cancellationToken);
@@ -120,7 +134,18 @@ public sealed class SiemServerClient : IDisposable
         return PostJsonWithRetryAsync(url, payload, AgentJsonContext.Default.AgentFimSnapshotPayload, cancellationToken);
     }
 
-    private async Task<SiemPostResult> PostJsonWithRetryAsync<T>(
+    private async Task<SiemPostResult> PostJsonWithRetryAsync<T>(string url, T payload, JsonTypeInfo<T> jsonTypeInfo, CancellationToken cancellationToken)
+    {
+        SiemPostResult result = await PostJsonAsync(url, payload, jsonTypeInfo, cancellationToken).ConfigureAwait(false);
+        if (!result.Success)
+        {
+            LastFailure = (DateTimeOffset.UtcNow, result.StatusCode > 0 ? $"HTTP {result.StatusCode}" : result.ErrorMessage ?? "no answer");
+        }
+
+        return result;
+    }
+
+    private async Task<SiemPostResult> PostJsonAsync<T>(
         string url,
         T payload,
         JsonTypeInfo<T> jsonTypeInfo,

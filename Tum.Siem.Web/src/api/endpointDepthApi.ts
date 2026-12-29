@@ -32,6 +32,43 @@ export interface KevUrgentQueue {
   rescanRecommendedHosts?: string[];
 }
 
+export interface DiagnosticsFinding {
+  check: string;
+  status: 'ok' | 'problem' | 'unknown' | string;
+  code: string;
+  subject?: string | null;
+  value?: string | null;
+}
+
+export interface DiagnosticsRequest {
+  requestId: string;
+  agentId: string;
+  tenantId: string;
+  state: string;
+  requestedBy: string;
+  requestedAtUtc: string;
+  expiresAtUtc: string;
+  completedAtUtc?: string | null;
+  refusal?: string | null;
+  findings: DiagnosticsFinding[];
+}
+
+export interface DiagnosticsPause {
+  tenantId: string;
+  atUtc: string;
+  by?: string | null;
+  reason: string;
+}
+
+export interface RemoteDiagnosticsStatus {
+  enabled: boolean;
+  publicKey?: string | null;
+  pause?: DiagnosticsPause | null;
+  tenantPauses: DiagnosticsPause[];
+  listeningAgentIds: string[];
+  requests: DiagnosticsRequest[];
+}
+
 export interface AiShadowItFinding {
   agentId: string;
   hostname: string;
@@ -272,6 +309,18 @@ export const endpointDepthApi = {
 
   getAiRuntimeFindings: () =>
     fetchJson<AiShadowItFinding[]>('/api/agents/ai-runtimes'),
+
+  getRemoteDiagnostics: () =>
+    fetchJson<RemoteDiagnosticsStatus>('/api/agents/diagnostics'),
+
+  requestRemoteDiagnostics: (agentId: string) =>
+    fetchJson<DiagnosticsRequest>(`/api/agents/${encodeURIComponent(agentId)}/diagnostics`, { method: 'POST' }),
+
+  pauseRemoteDiagnostics: () =>
+    fetchJson<RemoteDiagnosticsStatus>('/api/agents/diagnostics/pause', { method: 'POST' }),
+
+  resumeRemoteDiagnostics: () =>
+    fetchJson<RemoteDiagnosticsStatus>('/api/agents/diagnostics/resume', { method: 'POST' }),
 
   getFleetVulnerabilities: () =>
     fetchJson<FleetVulnerabilitySummaryResponse>('/api/vulnerabilities/fleet'),
