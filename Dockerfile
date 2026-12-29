@@ -59,7 +59,9 @@ RUN dotnet publish Tum.Siem.Server/Tum.Siem.Server.csproj \
 FROM mcr.microsoft.com/dotnet/aspnet:8.0-bookworm-slim AS final
 WORKDIR /app
 
+# upgrade: the base image can lag behind Debian security updates.
 RUN apt-get update && \
+    apt-get upgrade -y && \
     apt-get install -y --no-install-recommends curl wget ca-certificates tzdata && \
     rm -rf /var/lib/apt/lists/*
 
