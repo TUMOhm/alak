@@ -62,7 +62,7 @@ public static class AgentCliSupport
         }
 
         Version? ver = assembly.GetName().Version;
-        return ver is not null ? $"{ver.Major}.{ver.Minor}.{ver.Build}" : "2.1.1";
+        return ver is not null ? $"{ver.Major}.{ver.Minor}.{ver.Build}" : "2.1.2";
     }
 
     public static bool HasConfiguredCredentials(string? workingDirectory = null)

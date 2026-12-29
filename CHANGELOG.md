@@ -6,6 +6,32 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [2.1.2] - 2026-12-29
+
+### Added
+- **Response:** a console page for SOAR approvals, IP blocks and playbooks (`#414`), a trial mode and an opt-in temporary automatic IP block (`#413`), and commands to list and cancel IP blocks (`#415`).
+- **Integrations & Compliance:** connector packs with a settings form built from their schema (`#400`), and jurisdiction packs with Thailand built in (`#398`).
+- **AI:** analyst questions that read as prompt injection are refused before they reach a model (`#397`).
+- **Ledger & Ingestion:** a large ledger is verified in the background with progress (`#424`), and HTTP ingest latency is reported (`#420`).
+- **Windows Agent:** MSI installer, `--status`, `--uninstall`, and a start screen when run without arguments (`#416`).
+- **Release Proof:** `proof-manifest.json` lists the test results behind each claim and links the CI run (`#428`).
+- **Documentation:** technical guide as PDF in English and Thai (`#407`, `#422`).
+
+### Changed
+- **Web Console:** a calmer layout that is easier to read (`#417`), and one official logo everywhere (`#396`).
+- **Connectors:** tighter handling of endpoints, tokens and responses (`#423`). Check your connector settings after upgrading.
+- **Audit Records:** threats seen in `ActiveBlock` mode are recorded as `BlockRequested`, not as blocked (`#412`).
+- **Container Image & CI:** Debian updates are installed when the image is built (`#425`), the web build uses Node 26 (`#393`), workflow token permissions are narrower (`#402`), and dependencies are updated (`#394`, `#403`, `#404`).
+
+### Fixed
+- **Masking:** secrets and personal data next to Thai text, and emails with hidden characters, are masked (`#406`, `#408`).
+- **Detection:** attack signatures match next to Thai text (`#409`), and one hit of a critical rule raises an alert (`#418`).
+- **Busy Servers:** a parser, query or secret-mask check that runs out of time on a busy CPU is tried once more, so an ordinary message is less likely to be lost or left unparsed (`#405`, `#410`, `#426`).
+- **Dates:** Gregorian years are kept on hosts set to Thai (`#399`).
+- **AI & Search:** retired OpenAI and Gemini preset models are replaced (`#421`), and the search examples and the Claude preset work (`#419`).
+
+---
+
 ## [2.1.1] - 2026-12-27
 
 ### Fixed
