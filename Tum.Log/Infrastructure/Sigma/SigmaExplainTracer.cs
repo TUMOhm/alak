@@ -913,8 +913,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 selectorMasks[kvp.Key] = mask;
             }
 
-            string condition = string.IsNullOrWhiteSpace(rule.Condition) ? "selection" : rule.Condition.Trim();
-            var tokens = TokenizeCondition(condition);
+            var tokens = ExpandedConditionTokens(rule, out _);
             if (tokens.Count == 0)
             {
                 return 0UL;
@@ -972,8 +971,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 return;
             }
 
-            string condition = string.IsNullOrWhiteSpace(rule.Condition) ? "selection" : rule.Condition.Trim();
-            var tokens = TokenizeCondition(condition);
+            var tokens = ExpandedConditionTokens(rule, out string condition);
             int idx = 0;
             if (tokens.Count == 0 || !TryParseConditionAst(tokens, ref idx, out var ast) || idx != tokens.Count || ast == null)
             {
@@ -1511,6 +1509,18 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             public string Label { get; init; } = string.Empty;
             public string? SelectorName { get; init; }
             public List<ConditionAstNode> Children { get; init; } = new();
+        }
+
+        /// <summary>
+        /// The tokens of the condition with <c>1 of ...</c>, <c>all of ...</c> and <c>N of ...</c> spelled out as the
+        /// engine does, or none when the engine refuses the condition. <paramref name="condition"/> is the text as written.
+        /// </summary>
+        private static List<string> ExpandedConditionTokens(SigmaRule rule, out string condition)
+        {
+            condition = string.IsNullOrWhiteSpace(rule.Condition) ? "selection" : rule.Condition.Trim();
+            return SigmaConditionQuantifierExpander.TryExpand(condition, rule.Selections.Keys, out string expanded)
+                ? TokenizeCondition(expanded)
+                : new List<string>();
         }
 
         private static List<string> TokenizeCondition(string condition)

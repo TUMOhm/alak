@@ -61,6 +61,28 @@ public sealed class SigmaExplainTests
         => SigmaExplainTracer.Trace(entry, engine.GetRules(), engine.GetLogsourceRouting(), engine.GetEvaluationSettings(),
             engine.GetLogsourceRoutingLimits(), ruleId, maxRules, timeout);
 
+    [Theory]
+    [InlineData("1 of selection_*", "aaa", true)]
+    [InlineData("1 of selection_*", "none", false)]
+    [InlineData("all of selection_*", "aaa bbb ccc", true)]
+    [InlineData("all of them", "aaa bbb", false)]
+    [InlineData("2 of selection_*", "aaa ccc", true)]
+    [InlineData("2 of selection_*", "ccc", false)]
+    [InlineData("selection_a and not 1 of selection_b*", "aaa", true)]
+    [InlineData("1 of missing_*", "aaa", false)]
+    public void Trace_Agrees_With_The_Engine_On_Quantified_Conditions(string condition, string payload, bool matches)
+    {
+        var rule = Rule("q");
+        rule.Selections = new[] { "a", "b", "c" }.ToDictionary(
+            s => "selection_" + s, s => new Dictionary<string, List<string>> { ["PayloadSanitized|contains"] = new() { s + s + s } });
+        rule.Condition = condition;
+        var engine = Engine(rule);
+        var entry = Entry(payload: payload);
+
+        Assert.Equal(matches, engine.Evaluate(entry).Any());
+        Assert.Equal(matches, Trace(engine, entry).RuleTraces.Any(t => t.Matched));
+    }
+
     [Fact]
     public void Trace_Match_ReportsBucketsBitmaskAndDecidingSelection()
     {
