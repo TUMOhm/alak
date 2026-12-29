@@ -166,6 +166,35 @@ public sealed class AiDecisionLedgerTests : IAsyncLifetime
         Assert.False((await auditor.GetFromJsonAsync<AiDecisionTrailDto>(url))!.ChainIntact);
     }
 
+    [Fact]
+    public async Task An_Auditor_Reads_The_Guardrail_History()
+    {
+        using var lead = await UserAsync("a-lead", "tenant-a", SiemPermissions.AiAnalyze, SiemPermissions.AiConfigure, SiemPermissions.AlertsRead, SiemPermissions.AlertsManage, SiemPermissions.LogsIngest);
+        using var auditor = await UserAsync("a-auditor", "tenant-a", SiemPermissions.AuditRead, SiemPermissions.AuditExport);
+        using var other = await UserAsync("b-auditor", "tenant-b", SiemPermissions.AuditRead, SiemPermissions.AuditExport);
+        const string url = "/api/ai/decisions/guardrails";
+        var rules = await lead.PutAsJsonAsync("/api/ai/guardrails", new GuardrailPackDto
+        {
+            Rules = [new GuardrailRuleDto { Id = "watch-accounting", Stage = GuardrailStages.PreLlm, Effect = GuardrailEffects.Warn, Match = new() { ["text"] = "accounting" } }]
+        });
+        Assert.True(rules.IsSuccessStatusCode, await rules.Content.ReadAsStringAsync());
+        await AnalyzeAsync(lead);
+
+        // A sender cannot add a verdict, whichever correlation id it claims.
+        foreach (string correlation in new[] { "my-own", AiDecisionTrailDto.RulesCorrelation })
+        {
+            var forged = await lead.PostAsJsonAsync("/api/logs/ingest", new TumLogEntry { EventName = "GUARDRAIL.DENY", CorrelationId = correlation, PayloadSanitized = "forged" });
+            Assert.Equal(HttpStatusCode.OK, forged.StatusCode);
+        }
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await lead.GetAsync(url)).StatusCode);
+        Assert.Empty((await other.GetFromJsonAsync<AiDecisionTrailDto>(url))!.Entries);
+        var history = (await auditor.GetFromJsonAsync<AiDecisionTrailDto>(url))!;
+        Assert.True(history.ChainIntact);
+        Assert.Equal(["GUARDRAIL.WARN", "GUARDRAIL.RULES_CHANGED"], history.Entries.Select(e => e.EventName));
+        Assert.Contains("watch-accounting", history.Entries[0].Detail, StringComparison.Ordinal);
+    }
+
     private static string ReadShared(string path)
     {
         using var reader = new StreamReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));

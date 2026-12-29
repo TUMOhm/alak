@@ -486,6 +486,7 @@ public sealed class GuardrailService : IGuardrailService
         Severity = "Warning",
         ApplicationName = "TUM-SIEM-GUARDRAILS",
         UserId = actor,
+        CorrelationId = AiDecisionTrailDto.RulesCorrelation,
         TimestampUtc = DateTimeOffset.UtcNow,
         PayloadSanitized = payload
     };

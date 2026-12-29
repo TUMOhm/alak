@@ -8,16 +8,19 @@ using Microsoft.AspNetCore.Mvc;
 using Tum.Siem.Domain.Authorization;
 using Tum.Siem.Domain.Entities.Detection;
 using Tum.Trust.Security.Core.Interfaces.Logging;
+using Tum.Trust.Security.Core.Models.Logging;
 
 namespace Tum.Siem.Server.Controllers;
 
-/// <summary>For an auditor: one AI analysis and everything that followed from it, read from the caller's tenant's ledger.</summary>
+/// <summary>For an auditor: one AI analysis and everything that followed from it, or the guardrail history, read from the caller's tenant's ledger.</summary>
 [Authorize(Policy = SiemPermissions.AuditExport)]
 [ApiController]
 [Route("api/ai/decisions")]
 [Produces("application/json")]
 public sealed class AiDecisionsController : ControllerBase
 {
+    private const int MaxHistory = 200;
+
     // ponytail: every call reads the whole ledger, one at a time per server; an index by analysis id if that gets slow.
     private static readonly SemaphoreSlim Reading = new(1, 1);
     private readonly ITamperProofLogStorage _ledger;
@@ -31,22 +34,8 @@ public sealed class AiDecisionsController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Get(string analysisId, CancellationToken cancellationToken)
     {
-        bool intact = true;
-        IReadOnlyList<Tum.Trust.Security.Core.Models.Logging.TumLogEntry> entries = [];
-        if (Guid.TryParse(analysisId, out var id))
-        {
-            string correlation = AiDecisionTrailDto.CorrelationPrefix + id.ToString("N");
-            await Reading.WaitAsync(cancellationToken);
-            try
-            {
-                (intact, entries) = await _ledger.FindSealedEntriesAsync(e => e.CorrelationId == correlation, cancellationToken);
-            }
-            finally
-            {
-                Reading.Release();
-            }
-        }
-
+        string correlation = Guid.TryParse(analysisId, out var id) ? AiDecisionTrailDto.CorrelationPrefix + id.ToString("N") : string.Empty;
+        var (intact, entries) = correlation.Length == 0 ? (true, []) : await ReadAsync(e => e.CorrelationId == correlation, cancellationToken);
         if (entries.Count == 0)
         {
             return NotFound(new ProblemDetails
@@ -61,16 +50,45 @@ public sealed class AiDecisionsController : ControllerBase
         {
             AnalysisId = id.ToString("N"),
             ChainIntact = intact,
-            Entries = entries.Select(e => new AiDecisionEntryDto
-            {
-                LogId = e.LogId,
-                TimestampUtc = e.TimestampUtc,
-                EventName = e.EventName,
-                Actor = e.UserId,
-                Detail = e.PayloadSanitized,
-                TamperProofHash = e.TamperProofHash,
-                PreviousEntryHash = e.PreviousEntryHash
-            }).ToList()
+            Entries = entries.Select(Shown).ToList()
         });
     }
+
+    /// <summary>
+    /// The latest 200 verdicts of the tenant's guardrail rules and changes of those rules, newest first. A sender cannot add
+    /// to it: ingestion takes the correlation id off incoming events.
+    /// </summary>
+    [HttpGet("guardrails")]
+    [ProducesResponseType(typeof(AiDecisionTrailDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Guardrails(CancellationToken cancellationToken)
+    {
+        var (intact, entries) = await ReadAsync(
+            e => e.EventName.StartsWith("GUARDRAIL.", StringComparison.Ordinal) && e.CorrelationId?.StartsWith(AiDecisionTrailDto.CorrelationPrefix, StringComparison.Ordinal) == true,
+            cancellationToken);
+        return Ok(new AiDecisionTrailDto { ChainIntact = intact, Entries = entries.TakeLast(MaxHistory).Reverse().Select(Shown).ToList() });
+    }
+
+    private async Task<(bool Intact, IReadOnlyList<TumLogEntry> Entries)> ReadAsync(Func<TumLogEntry, bool> match, CancellationToken cancellationToken)
+    {
+        await Reading.WaitAsync(cancellationToken);
+        try
+        {
+            return await _ledger.FindSealedEntriesAsync(match, cancellationToken);
+        }
+        finally
+        {
+            Reading.Release();
+        }
+    }
+
+    private static AiDecisionEntryDto Shown(TumLogEntry e) => new()
+    {
+        LogId = e.LogId,
+        TimestampUtc = e.TimestampUtc,
+        EventName = e.EventName,
+        Actor = e.UserId,
+        Detail = e.PayloadSanitized,
+        TamperProofHash = e.TamperProofHash,
+        PreviousEntryHash = e.PreviousEntryHash
+    };
 }

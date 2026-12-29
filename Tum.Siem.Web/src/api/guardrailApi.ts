@@ -95,6 +95,7 @@ export const guardrailApi = {
   savePack: async (pack: GuardrailPack) => (await (await send('guardrails', 'PUT', pack)).json()) as GuardrailPack,
   dryRun: async (pack: GuardrailPack, stage: string, fields: Record<string, string>) =>
     (await (await send('guardrails/dry-run', 'POST', { pack, stage, fields })).json()) as GuardrailVerdict,
+  /** One analysis, or 'guardrails' for the latest verdicts and rule changes. */
   getDecisions: async (analysisId: string): Promise<AiDecisionTrail> => {
     const res = await authorizedFetch(`/api/ai/decisions/${encodeURIComponent(analysisId)}`);
     if (!res.ok) throw await errorOf(res);

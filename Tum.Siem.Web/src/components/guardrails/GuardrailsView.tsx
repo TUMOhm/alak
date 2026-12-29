@@ -7,6 +7,7 @@ import { AlertCircle, CheckCircle2, Download, Plus, ShieldCheck, Upload } from '
 import { GovernanceConflict, guardrailApi, type GuardrailPack, type GuardrailRule } from '../../api/guardrailApi';
 import { fmt, tr, type Language } from '../../i18n/translations';
 import { downloadJson } from '../../utils/downloadJson';
+import { AiDecisionRecord } from '../ai/AiDecisionRecord';
 import { GuardrailRuleForm } from './GuardrailRuleForm';
 import { GuardrailTryPanel } from './GuardrailTryPanel';
 import { GuardrailWebhookForm } from './GuardrailWebhookForm';
@@ -17,7 +18,7 @@ import { autonomyLabel, BUTTON, effectLabel, EFFECT_STAMP, FIELD, PRIMARY, stage
 const EMPTY: GuardrailPack = { rules: [], autonomy: 'suggest' };
 
 /** The tenant's own guardrail rules: edited as a draft, tried on a sample, then saved as a whole. */
-export const GuardrailsView: React.FC<{ lang: Language }> = ({ lang }) => {
+export const GuardrailsView: React.FC<{ lang: Language; canReadHistory: boolean }> = ({ lang, canReadHistory }) => {
   const t = tr(lang);
   /** What the server had when the draft began; null when it cannot read its file. */
   const [saved, setSaved] = useState<GuardrailPack | null>(null);
@@ -327,6 +328,12 @@ export const GuardrailsView: React.FC<{ lang: Language }> = ({ lang }) => {
 
           <GuardrailTryPanel lang={lang} draft={draft} />
         </>
+      )}
+
+      {canReadHistory && (
+        <div className="dispatch-surface px-4 pb-4">
+          <AiDecisionRecord lang={lang} />
+        </div>
       )}
     </div>
   );

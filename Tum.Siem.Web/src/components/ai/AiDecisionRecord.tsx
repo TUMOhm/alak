@@ -10,9 +10,10 @@ import { formatTimestamp } from '../../utils/dateFormat';
 import { downloadJson } from '../../utils/downloadJson';
 import { BUTTON } from '../guardrails/guardrailUi';
 
-/** For an auditor: what the ledger holds about this analysis. Read on request, because each read verifies the whole ledger. */
-export const AiDecisionRecord: React.FC<{ lang: Language; analysisId: string }> = ({ lang, analysisId }) => {
+/** For an auditor: what the ledger holds about this analysis or, without one, about the guardrail rules. Read on request, because each read verifies the whole ledger. */
+export const AiDecisionRecord: React.FC<{ lang: Language; analysisId?: string }> = ({ lang, analysisId }) => {
   const t = tr(lang);
+  const title = analysisId ? t.decisionRecord : t.guardrailHistory;
   const [trail, setTrail] = useState<AiDecisionTrail | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +22,7 @@ export const AiDecisionRecord: React.FC<{ lang: Language; analysisId: string }> 
     setBusy(true);
     setError(null);
     try {
-      setTrail(await guardrailApi.getDecisions(analysisId));
+      setTrail(await guardrailApi.getDecisions(analysisId ?? 'guardrails'));
     } catch (err) {
       setTrail(null);
       setError(err instanceof Error ? err.message : String(err));
@@ -31,11 +32,11 @@ export const AiDecisionRecord: React.FC<{ lang: Language; analysisId: string }> 
   };
 
   return (
-    <section aria-label={t.decisionRecord} className="space-y-2 pt-4 border-t border-[var(--border-hairline)] text-xs">
+    <section aria-label={title} className="space-y-2 pt-4 border-t border-[var(--border-hairline)] text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h4 className="font-semibold text-[var(--ink-secondary)]">{t.decisionRecord}</h4>
-          <p className="text-[var(--ink-muted)] font-tabular break-all">{analysisId}</p>
+          <h3 className="font-semibold text-[var(--ink-secondary)]">{title}</h3>
+          <p className="text-[var(--ink-muted)] font-tabular break-all">{analysisId ?? t.guardrailHistoryHint}</p>
         </div>
         <div className="flex gap-2">
           <button type="button" disabled={busy} onClick={() => void load()} className={BUTTON}>
@@ -43,7 +44,7 @@ export const AiDecisionRecord: React.FC<{ lang: Language; analysisId: string }> 
             {busy ? t.decisionReading : trail ? t.responseRefresh : t.decisionRead}
           </button>
           {trail && (
-            <button type="button" onClick={() => downloadJson(`ai-decision-${trail.analysisId}.json`, trail)} className={BUTTON}>
+            <button type="button" onClick={() => downloadJson(analysisId ? `ai-decision-${analysisId}.json` : 'guardrail-history.json', trail)} className={BUTTON}>
               <Download className="w-3.5 h-3.5" />
               {t.decisionDownload}
             </button>
@@ -62,6 +63,7 @@ export const AiDecisionRecord: React.FC<{ lang: Language; analysisId: string }> 
               {trail.chainIntact ? t.decisionIntact : t.decisionBroken}
             </span>
           </p>
+          {trail.entries.length === 0 && <p className="text-[var(--ink-muted)]">{t.guardrailHistoryNone}</p>}
           <ol className="dispatch-well divide-y divide-[var(--border-hairline)]">
             {trail.entries.map((e) => (
               <li key={e.logId} className="px-3 py-2.5 space-y-1">

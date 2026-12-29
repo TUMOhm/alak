@@ -262,7 +262,7 @@ public sealed record AiEvidenceReference
     public bool Grounded { get; init; }
 }
 
-/// <summary>One analysis and what followed from it, as sealed in the caller's tenant's ledger.</summary>
+/// <summary>One analysis and what followed from it, or the guardrail history, as sealed in the caller's tenant's ledger.</summary>
 public sealed record AiDecisionTrailDto
 {
     /// <summary>
@@ -271,12 +271,15 @@ public sealed record AiDecisionTrailDto
     /// </summary>
     public const string CorrelationPrefix = "ai-decision-";
 
+    /// <summary>The correlation id of guardrail entries that belong to no analysis, such as a playbook's verdicts and rule changes.</summary>
+    public const string RulesCorrelation = CorrelationPrefix + "rules";
+
     public string AnalysisId { get; init; } = string.Empty;
 
     /// <summary>Whether the whole ledger verified in the same pass that read these entries.</summary>
     public bool ChainIntact { get; init; }
 
-    /// <summary>Oldest first.</summary>
+    /// <summary>Oldest first; the guardrail history newest first.</summary>
     public IReadOnlyList<AiDecisionEntryDto> Entries { get; init; } = Array.Empty<AiDecisionEntryDto>();
 }
 

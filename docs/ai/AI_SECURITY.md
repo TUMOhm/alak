@@ -138,6 +138,7 @@ Every completed `POST /api/ai/analyze` is sealed in the caller's tenant's ledger
 
 - **Reading it:** `GET /api/ai/decisions/{analysisId}` returns these entries as JSON, oldest first, with their hashes. `chainIntact` says whether the whole ledger verified in the same pass. It needs `audit:export` and reads only the caller's own tenant; an id from another tenant is a 404.
 - **Console:** below an analysis on the **AI Threat Analysis** page, users with `audit:export` can read its record and download it as JSON. The page only offers the analysis on screen; use the API for an earlier one.
+- **All verdicts:** `GET /api/ai/decisions/guardrails` returns the latest 200 `GUARDRAIL.*` entries, newest first: verdicts on analyses, triage lookups and playbook steps, and changes of the rules. Users with `audit:export` read and download them at the bottom of the **AI Guardrails** page.
 - **Hashes, not text:** the `AI.ANALYSIS` entry never holds the prompt, the question or the answer, because a ledger entry cannot be erased. `answerSha256` is the hash of `rawModelOutput` in the answer, so whoever kept the answer can prove it.
 - **Fail closed:** when the ledger refuses the analysis or its proposals, the call returns 503, the answer is withheld and nothing is proposed.
 - **Senders cannot add to it:** ingestion replaces a correlation id that claims to belong to an AI decision.
