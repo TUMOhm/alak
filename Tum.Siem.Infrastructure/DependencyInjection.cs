@@ -395,7 +395,18 @@ public static class DependencyInjection
         services.AddHostedService<SoarSlaMonitor>();
         services.AddHttpClient(OidcFederationService.HttpClientName)
             .ConfigurePrimaryHttpMessageHandler(() => OutboundHttpSecurity.CreateSsrfProtectedHandler());
-        services.AddHttpClient(CloudConnectorsService.HttpClientName)
+        static void ConnectorLimits(HttpClient client)
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
+            client.MaxResponseContentBufferSize = CloudConnectorsService.MaxResponseBytes;
+        }
+
+        // The default loggers write the full address, query included, and at Trace the bearer token.
+        services.AddHttpClient(CloudConnectorsService.RestrictedHttpClientName, ConnectorLimits)
+            .RemoveAllLoggers()
+            .ConfigurePrimaryHttpMessageHandler(() => OutboundHttpSecurity.CreateSsrfProtectedHandler((_, ip) => !OutboundHttpSecurity.IsPrivateOrLoopbackAddress(ip)));
+        services.AddHttpClient(CloudConnectorsService.HttpClientName, ConnectorLimits)
+            .RemoveAllLoggers()
             .ConfigurePrimaryHttpMessageHandler(sp =>
             {
                 var allowedHosts = sp.GetService<IOptions<SiemServerOptions>>()?.Value?.CloudConnectorAllowedHosts;

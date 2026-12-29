@@ -100,6 +100,8 @@ public sealed record CloudConnectorSyncResult
 {
     public bool Success { get; init; }
     public string ConnectorId { get; init; } = string.Empty;
+    /// <summary>The source answered with a failure: <see cref="StatusCode"/> is its status, not the connector service's.</summary>
+    public bool SourceFailed { get; init; }
     public int StatusCode { get; init; }
     public int EventsIngested { get; init; }
     public long LatencyMs { get; init; }

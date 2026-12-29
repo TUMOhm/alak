@@ -50,6 +50,8 @@ public sealed class ConnectorPackTests : IDisposable
     private sealed class RecordingHandler : HttpMessageHandler
     {
         public string Body { get; set; } = "[]";
+        public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
+        public Exception? Failure { get; set; }
         public Uri? Requested { get; private set; }
         public string? SentToken { get; private set; }
 
@@ -57,7 +59,9 @@ public sealed class ConnectorPackTests : IDisposable
         {
             Requested = request.RequestUri;
             SentToken = request.Headers.Authorization?.Parameter;
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Body, Encoding.UTF8, "application/json") });
+            return Failure != null
+                ? Task.FromException<HttpResponseMessage>(Failure)
+                : Task.FromResult(new HttpResponseMessage(Status) { Content = new StringContent(Body, Encoding.UTF8, "application/json") });
         }
     }
 
@@ -161,6 +165,185 @@ public sealed class ConnectorPackTests : IDisposable
         service.UpdateConnector("acme-feed", Settings(token: null, enabled: false));   // a disabled connector may be incomplete
         service.UpdateConnector("acme-feed", Settings());
         Assert.True(service.UpdateConnector("acme-feed", Settings(token: null)).HasAccessToken);   // the saved token counts
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("https://feed.example.com/TenantA")]
+    public async Task A_Saved_Token_Does_Not_Follow_A_New_Endpoint(string savedEndpoint)
+    {
+        var service = Service(new FeedPack());
+        service.UpdateConnector("acme-feed", Settings(enabled: false) with { EndpointUrl = savedEndpoint });
+
+        var refused = Assert.Throws<ArgumentException>(() => service.UpdateConnector("acme-feed", Settings(token: null) with { EndpointUrl = "https://feed.example.com/tenanta" }));
+
+        Assert.Contains("AccessToken", refused.Message, StringComparison.Ordinal);
+        Assert.Equal(savedEndpoint, Assert.Single(service.GetConnectors()).EndpointUrl);
+        service.UpdateConnector("acme-feed", Settings(token: "tok_of_the_new_operator") with { EndpointUrl = "https://feed.example.com/tenanta" });
+        await service.TestConnectorAsync("acme-feed");
+        Assert.Equal("tok_of_the_new_operator", _handler.SentToken);
+    }
+
+    [Theory]
+    [InlineData("https://bucket.example.com/feed?X-Amz-Signature=abc")]
+    [InlineData("https://bucket.example.com/feed?page=1&%73ig=abc")]
+    public void An_Endpoint_May_Not_Carry_A_Credential(string endpoint)
+    {
+        string message = Assert.Throws<OidcFederationValidationException>(() => Service(new FeedPack()).UpdateConnector("acme-feed", Settings() with { EndpointUrl = endpoint })).Message;
+        Assert.DoesNotContain("abc", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_Endpoint_Saved_With_A_Credential_Is_Neither_Shown_Nor_Used()
+    {
+        Service(new FeedPack()).UpdateConnector("acme-feed", Settings() with { EndpointUrl = "https://feed.example.com/a?page=1" });
+        string path = Path.Combine(_dir, "cloud_connectors_config.json");
+        File.WriteAllText(path, File.ReadAllText(path).Replace("page=1", "sig=abc", StringComparison.Ordinal));
+        var service = Service(new FeedPack());
+
+        var shown = Assert.Single(service.GetConnectors());
+        Assert.Equal(("https://feed.example.com/a?sig=REDACTED", "Unavailable"), (shown.EndpointUrl, shown.Status));
+        Assert.Contains("'sig'", shown.LastStatusMessage, StringComparison.Ordinal);
+        Assert.Throws<OidcFederationValidationException>(() => service.UpdateConnector("acme-feed", Settings() with { EndpointUrl = shown.EndpointUrl }));   // the form, saved unchanged
+        await Assert.ThrowsAsync<OidcFederationValidationException>(() => service.TestConnectorAsync("acme-feed"));
+        Assert.Null(_handler.Requested);
+        Assert.Equal("Configured", service.UpdateConnector("acme-feed", Settings() with { EndpointUrl = "https://feed.example.com/a" }).Status);
+    }
+
+    [Fact]
+    public async Task A_Long_Item_Is_Masked_Whole_Or_Left_Out()
+    {
+        var service = Service(null);
+        service.UpdateConnector("ms-graph-security", new UpdateCloudConnectorRequest { Enabled = true, EndpointUrl = "https://graph.microsoft.com/v1.0/security/alerts_v2" });
+        string head = "eyJ" + new string('a', 30), claims = "eyJ" + new string('b', 6000), signature = new('c', 40);
+        _handler.Body = JsonSerializer.Serialize(new { value = new object[] { new { auth = $"Bearer {head}.{claims}.{signature}" }, new { text = new string('x', 300_000) } } });
+
+        var result = await service.TestConnectorAsync("ms-graph-security");
+
+        Assert.True(result.Success);
+        Assert.DoesNotContain("bbbb", result.SampleItems[0], StringComparison.Ordinal);
+        Assert.Contains("left out", result.SampleItems[1], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_Network_Error_Does_Not_Tell_What_The_Name_Resolves_To()
+    {
+        var service = Service(new FeedPack());
+        service.UpdateConnector("acme-feed", Settings());
+        _handler.Failure = new HttpRequestException("'relay.corp' resolves to a private-network address");
+
+        var result = await service.TestConnectorAsync("acme-feed");
+
+        Assert.Equal((false, 503), (result.Success, result.StatusCode));
+        Assert.DoesNotContain("private", result.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("private", Assert.Single(service.GetConnectors()).LastStatusMessage!, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("short_token_15c", "****")]
+    [InlineData("tok_secret_123456789", "****6789")]
+    public void A_Token_Is_Shown_By_Its_Last_Four_Characters_At_Most(string token, string shown)
+        => Assert.Equal(shown, Service(new FeedPack()).UpdateConnector("acme-feed", Settings(token)).AccessTokenMasked);
+
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized, 502)]
+    [InlineData(HttpStatusCode.Forbidden, 502)]
+    [InlineData(HttpStatusCode.Found, 502)]
+    [InlineData(HttpStatusCode.BadRequest, 502)]
+    [InlineData(HttpStatusCode.ServiceUnavailable, 502)]
+    [InlineData(HttpStatusCode.OK, 200)]
+    public async Task The_Sources_Status_Is_Not_Returned_As_Ours(HttpStatusCode upstream, int expected)
+    {
+        var service = Service(new FeedPack());
+        service.UpdateConnector("acme-feed", Settings());
+        _handler.Status = upstream;
+        _handler.Body = """{"events":[]}""";
+        var controller = new CloudConnectorsController(service);
+
+        foreach (var answer in new[] { await controller.TestConnector("acme-feed"), await controller.SyncConnector("acme-feed") })
+        {
+            var result = Assert.IsType<Microsoft.AspNetCore.Mvc.ObjectResult>(answer, exactMatch: false);
+            Assert.Equal(expected, result.StatusCode);
+            Assert.Equal((int)upstream, Assert.IsType<CloudConnectorSyncResult>(result.Value).StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task A_Service_Without_An_Allowlist_Does_Not_Get_The_Platforms()
+    {
+        using var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        string url = $"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/";
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Siem:StorageDirectory"] = _dir,
+            ["Siem:CloudConnectorAllowedHosts:0"] = "127.0.0.1"
+        }).Build();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IConfiguration>(configuration);
+        services.AddSiemInfrastructure(configuration);
+        await using var provider = services.BuildServiceProvider();
+        var factory = provider.GetRequiredService<IHttpClientFactory>();
+
+        var picked = new PickedClient();
+        var tenant = new CloudConnectorsService(picked, new TamperProofLogChain(new TumLogOptions { StorageDirectory = _dir }),
+            Options.Create(new SiemServerOptions { StorageDirectory = _dir }), NullLogger<CloudConnectorsService>.Instance, packs: [new FeedPack()]);
+        tenant.UpdateConnector("acme-feed", Settings());
+        await tenant.TestConnectorAsync("acme-feed");
+        Assert.Equal(CloudConnectorsService.RestrictedHttpClientName, picked.Name);
+
+        using var restricted = factory.CreateClient(CloudConnectorsService.RestrictedHttpClientName);
+        await Assert.ThrowsAsync<HttpRequestException>(() => restricted.GetAsync(url));
+        Assert.False(listener.Pending());
+
+        // The platform's client reaches the allowlisted host, and stops reading at the limit.
+        var serve = Task.Run(async () =>
+        {
+            using var socket = await listener.AcceptTcpClientAsync();
+            using var stream = socket.GetStream();
+            _ = await stream.ReadAsync(new byte[1024]);
+            await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Length: {CloudConnectorsService.MaxResponseBytes + 1}\r\n\r\n["));
+            _ = await stream.ReadAsync(new byte[1]);   // until the client hangs up
+        });
+        using var platform = factory.CreateClient(CloudConnectorsService.HttpClientName);
+        var tooLarge = await Assert.ThrowsAsync<HttpRequestException>(() => platform.GetAsync(url));
+        Assert.Equal(HttpRequestError.ConfigurationLimitExceeded, tooLarge.HttpRequestError);
+        try { await serve; } catch (IOException) { }
+        Assert.True(platform.Timeout <= TimeSpan.FromSeconds(30));
+    }
+
+    private sealed class PickedClient : IHttpClientFactory
+    {
+        public string? Name { get; private set; }
+
+        public HttpClient CreateClient(string name)
+        {
+            Name = name;
+            return new HttpClient(new RecordingHandler { Body = """{"events":[]}""" });
+        }
+    }
+
+    [Theory]
+    [InlineData("64:ff9b::a9fe:a9fe", true, true)]      // NAT64 of 169.254.169.254
+    [InlineData("2002:a9fe:a9fe::1", true, true)]       // 6to4 of the same
+    [InlineData("::a9fe:a9fe", true, true)]             // IPv4-compatible
+    [InlineData("64:ff9b::a00:1", false, true)]         // NAT64 of 10.0.0.1
+    [InlineData("64:ff9b:1::a00:1", false, true)]
+    [InlineData("2001:0:4136:e378:8000:63bf:3fff:fdd2", false, true)]   // Teredo
+    [InlineData("fec0::1", false, true)]
+    [InlineData("ff02::1", false, true)]
+    [InlineData("224.0.0.1", false, true)]
+    [InlineData("255.255.255.255", false, true)]
+    [InlineData("::1", false, true)]
+    [InlineData("64:ff9b::808:808", false, false)]      // NAT64 of a public address: an IPv6-only network needs it
+    [InlineData("2606:4700::1111", false, false)]
+    [InlineData("2001:4860:4860::8888", false, false)]
+    [InlineData("8.8.8.8", false, false)]
+    public void Addresses_That_Lead_Inside_Are_Recognized_In_Every_Form(string address, bool metadata, bool inside)
+    {
+        var ip = IPAddress.Parse(address);
+        Assert.Equal((metadata, inside), (Tum.Siem.Infrastructure.OutboundHttpSecurity.IsBlockedMetadataOrLinkLocalAddress(ip), Tum.Siem.Infrastructure.OutboundHttpSecurity.IsPrivateOrLoopbackAddress(ip)));
     }
 
     [Fact]

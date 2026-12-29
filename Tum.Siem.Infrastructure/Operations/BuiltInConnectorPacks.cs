@@ -45,7 +45,7 @@ internal sealed record BuiltInConnectorPack(
             "Queries Microsoft Graph /security/alerts_v2 and Defender incidents.",
             "https://graph.microsoft.com/v1.0/security/alerts_v2", "alerts_v2"),
         new BuiltInConnectorPack(CloudConnectorIds.AwsCloudTrail, "AWS CloudTrail Log Relay", "Public Cloud",
-            "Collects AWS CloudTrail JSON batches from configured signed gateway/S3 relay.",
+            "Collects AWS CloudTrail JSON batches from your own HTTPS relay or gateway.",
             string.Empty, "us-east-1"),
         new BuiltInConnectorPack(CloudConnectorIds.GcpLogging, "Google Cloud Logging / SCC", "Public Cloud",
             "Ingests GCP Cloud Audit logs from https://logging.googleapis.com/v2/entries.",

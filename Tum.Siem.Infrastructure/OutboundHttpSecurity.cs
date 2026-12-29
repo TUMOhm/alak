@@ -43,12 +43,31 @@ internal static class OutboundHttpSecurity
         return IPAddress.TryParse(normalized, out var ip) && IsBlockedMetadataOrLinkLocalAddress(ip, allowUniqueLocal);
     }
 
+    /// <summary>
+    /// The IPv4 address an IPv6 one leads to: IPv4-mapped, IPv4-compatible (::/96), NAT64 (64:ff9b::/96) and 6to4 (2002::/16).
+    /// Null when it carries none, so a public address behind NAT64 stays reachable and a private one does not.
+    /// </summary>
+    private static IPAddress? EmbeddedIPv4(IPAddress ip)
+    {
+        if (ip.AddressFamily != AddressFamily.InterNetworkV6 || ip.Equals(IPAddress.IPv6Loopback) || ip.Equals(IPAddress.IPv6Any))
+        {
+            return null;
+        }
+
+        byte[] b = ip.GetAddressBytes();
+        if (b[0] == 0x20 && b[1] == 0x02)
+        {
+            return new IPAddress(b.AsSpan(2, 4));
+        }
+
+        bool compatible = b.AsSpan(0, 12).IndexOfAnyExcept((byte)0) < 0;
+        bool nat64 = b.AsSpan(0, 12).SequenceEqual(new byte[] { 0x00, 0x64, 0xff, 0x9b, 0, 0, 0, 0, 0, 0, 0, 0 });
+        return ip.IsIPv4MappedToIPv6 || compatible || nat64 ? new IPAddress(b.AsSpan(12, 4)) : null;
+    }
+
     public static bool IsBlockedMetadataOrLinkLocalAddress(IPAddress ip, bool allowUniqueLocal = false)
     {
-        if (ip.IsIPv4MappedToIPv6)
-        {
-            ip = ip.MapToIPv4();
-        }
+        ip = EmbeddedIPv4(ip) ?? ip;
 
         if (IPAddress.IsLoopback(ip))
         {
@@ -84,14 +103,12 @@ internal static class OutboundHttpSecurity
 
     /// <summary>
     /// Returns true when <paramref name="ip"/> is loopback, link-local/metadata, RFC1918 private,
-    /// CGNAT (100.64.0.0/10), or IPv6 ULA (fc00::/7).
+    /// CGNAT (100.64.0.0/10), IPv6 ULA (fc00::/7) or site-local (fec0::/10), Teredo (2001::/32), local-use NAT64
+    /// (64:ff9b:1::/48), multicast or reserved (240.0.0.0/4).
     /// </summary>
     public static bool IsPrivateOrLoopbackAddress(IPAddress ip)
     {
-        if (ip.IsIPv4MappedToIPv6)
-        {
-            ip = ip.MapToIPv4();
-        }
+        ip = EmbeddedIPv4(ip) ?? ip;
 
         if (IPAddress.IsLoopback(ip) || IsBlockedMetadataOrLinkLocalAddress(ip, allowUniqueLocal: false))
         {
@@ -105,14 +122,18 @@ internal static class OutboundHttpSecurity
             return b[0] == 10 ||
                    (b[0] == 172 && b[1] >= 16 && b[1] <= 31) ||
                    (b[0] == 192 && b[1] == 168) ||
-                   (b[0] == 100 && b[1] >= 64 && b[1] <= 127);
+                   (b[0] == 100 && b[1] >= 64 && b[1] <= 127) ||
+                   b[0] >= 224;   // multicast, reserved, broadcast
         }
 
         if (ip.AddressFamily == AddressFamily.InterNetworkV6)
         {
             byte[] b = ip.GetAddressBytes();
-            // fc00::/7 (Unique Local Address)
-            return (b[0] & 0xfe) == 0xfc;
+            return (b[0] & 0xfe) == 0xfc ||   // fc00::/7 (Unique Local Address)
+                   (b[0] == 0xfe && (b[1] & 0xc0) == 0xc0) ||   // fec0::/10 (old site-local)
+                   b[0] == 0xff ||   // multicast
+                   b.AsSpan(0, 4).SequenceEqual(new byte[] { 0x20, 0x01, 0, 0 }) ||   // Teredo
+                   b.AsSpan(0, 6).SequenceEqual(new byte[] { 0x00, 0x64, 0xff, 0x9b, 0, 1 });   // local-use NAT64
         }
 
         return false;
@@ -170,6 +191,7 @@ internal static class OutboundHttpSecurity
         {
             AllowAutoRedirect = false,
             UseProxy = false,
+            UseCookies = false,   // the handler is shared: one connector's or tenant's cookies must not reach another's request
             PooledConnectionLifetime = TimeSpan.FromMinutes(2),
             ConnectCallback = async (context, cancellationToken) =>
             {
