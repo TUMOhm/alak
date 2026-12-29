@@ -62,6 +62,19 @@ function getGaugeBarClass(pct: number): string {
   return 'bg-[var(--accent-dispatch)]';
 }
 
+/** Version, and what the last heartbeat said is wrong (limits as in the server's defaults for the clock; a minute for unsent events). */
+const AgentNotes: React.FC<{ agent: AgentItem; lang: Language }> = ({ agent, lang }) => {
+  const offset = Math.round(Math.abs(agent.clockOffsetSeconds ?? 0));
+  const unsent = Math.floor((agent.eventsUnsentSeconds ?? 0) / 60);
+  return (
+    <div className="text-[11px] font-tabular text-[var(--ink-muted)] md:max-w-[130px] whitespace-normal">
+      {agent.agentVersion && <div>{fmt(tr(lang).agentsVersion, { version: agent.agentVersion })}</div>}
+      {offset >= 120 && <div className="text-[var(--state-warning)]">{fmt(tr(lang).agentsClockOff, { seconds: offset })}</div>}
+      {unsent >= 1 && <div className="text-[var(--state-warning)]">{fmt(tr(lang).agentsUnsent, { minutes: unsent })}</div>}
+    </div>
+  );
+};
+
 const ResourceGauge: React.FC<{ label: string; value?: number | null }> = ({ label, value }) => {
   const hasVal = typeof value === 'number' && Number.isFinite(value);
   const clamped = hasVal ? Math.min(100, Math.max(0, value)) : 0;
@@ -937,6 +950,7 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
                     <ResourceGauge label="RAM" value={agent.memoryUsagePercent} />
                     <ResourceGauge label="DISK" value={agent.diskUsagePercent} />
                   </div>
+                  <AgentNotes agent={agent} lang={lang} />
 
                   <div className="flex items-center justify-between gap-2 pt-1 text-[11px] font-tabular text-[var(--ink-muted)]">
                     <span className="truncate">
@@ -1038,6 +1052,7 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
                         {agent.lastHeartbeatUtc
                           ? new Date(agent.lastHeartbeatUtc).toISOString().replace('T', ' ').slice(0, 19)
                           : tr(lang).agentsNever2}
+                        <AgentNotes agent={agent} lang={lang} />
                       </td>
                       <td className="py-2.5 px-3.5 whitespace-nowrap text-right">
                         <div className="inline-flex items-center gap-1.5">

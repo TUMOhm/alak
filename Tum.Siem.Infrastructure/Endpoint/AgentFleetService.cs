@@ -70,6 +70,11 @@ public sealed class AgentFleetService : IAgentFleetService
         public DateTimeOffset EnrolledAtUtc { get; set; }
         public DateTimeOffset? LastHeartbeatUtc { get; set; }
         public string? TenantId { get; set; }
+
+        // From the last heartbeat. Not in the PostgreSQL table: after a restart they are unknown until the next heartbeat.
+        public string? AgentVersion { get; set; }
+        public double? ClockOffsetSeconds { get; set; }
+        public int? EventsUnsentSeconds { get; set; }
     }
 
     private readonly string _registryFilePath;
@@ -315,6 +320,9 @@ public sealed class AgentFleetService : IAgentFleetService
             record.DiskUsagePercent = nextDisk;
             record.InstalledPackagesCount = nextPackages;
             record.LastHeartbeatUtc = now;
+            record.AgentVersion = string.IsNullOrWhiteSpace(request.AgentVersion) ? null : request.AgentVersion.Trim();
+            record.ClockOffsetSeconds = request.SentAtUtc is { } sent ? Math.Round((sent - now).TotalSeconds, 1) : null;
+            record.EventsUnsentSeconds = request.EventsUnsentSeconds;
 
             if (_controlPlaneStore == null)
             {
@@ -369,6 +377,17 @@ public sealed class AgentFleetService : IAgentFleetService
         {
             throw new ArgumentException("InstalledPackagesCount must be non-negative.", nameof(request));
         }
+
+        if (request.EventsUnsentSeconds < 0)
+        {
+            throw new ArgumentException("EventsUnsentSeconds must be non-negative.", nameof(request));
+        }
+
+        string version = request.AgentVersion?.Trim() ?? string.Empty;
+        if (version.Length > 64 || version.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('.' or '-' or '+')))
+        {
+            throw new ArgumentException("AgentVersion must be at most 64 letters, digits, dots, dashes and plus signs.", nameof(request));
+        }
     }
 
     private static void ValidatePercentage(double? value, string fieldName)
@@ -411,6 +430,9 @@ public sealed class AgentFleetService : IAgentFleetService
             InstalledPackagesCount = record.InstalledPackagesCount,
             EnrolledAtUtc = record.EnrolledAtUtc,
             LastHeartbeatUtc = record.LastHeartbeatUtc,
+            AgentVersion = record.AgentVersion,
+            ClockOffsetSeconds = record.ClockOffsetSeconds,
+            EventsUnsentSeconds = record.EventsUnsentSeconds,
             TenantId = TenantIds.Normalize(record.TenantId)
         };
     }

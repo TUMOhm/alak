@@ -56,6 +56,24 @@ public sealed class SelfMonitoringOptions
     /// <summary>Minutes without a heartbeat before a previously active enrolled agent is flagged as silent (default 15).</summary>
     public int SilentAgentThresholdMinutes { get; set; } = 15;
 
+    /// <summary>
+    /// Experimental, off by default: raise a Medium incident when an agent's heartbeats keep reporting a full disk,
+    /// high CPU or memory use, a wrong clock or events it cannot deliver.
+    /// </summary>
+    public bool AgentHealthChecks { get; set; }
+
+    /// <summary>Disk usage on an agent's host that counts as a problem (default 90%).</summary>
+    public double AgentDiskThresholdPercent { get; set; } = 90.0;
+
+    /// <summary>CPU or memory usage on an agent's host that counts as a problem (default 95%).</summary>
+    public double AgentLoadThresholdPercent { get; set; } = 95.0;
+
+    /// <summary>Difference between an agent's clock and the server's that counts as a problem (default 120 seconds).</summary>
+    public int AgentClockOffsetThresholdSeconds { get; set; } = 120;
+
+    /// <summary>Time without a delivered round of events that counts as a problem (default 10 minutes).</summary>
+    public int AgentUnsentThresholdMinutes { get; set; } = 10;
+
     /// <summary>Minutes without ingested events before an expected or recently active log source is flagged as silent (default 60).</summary>
     public int SilentSourceThresholdMinutes { get; set; } = 60;
 
@@ -93,6 +111,16 @@ public sealed class SelfMonitoringOptions
 
     public int EffectiveSilentAgentThresholdMinutes =>
         Math.Clamp(SilentAgentThresholdMinutes, MinSilenceThresholdMinutes, MaxSilenceThresholdMinutes);
+
+    public double EffectiveAgentDiskThresholdPercent => PercentOr(AgentDiskThresholdPercent, 90.0);
+
+    public double EffectiveAgentLoadThresholdPercent => PercentOr(AgentLoadThresholdPercent, 95.0);
+
+    public int EffectiveAgentClockOffsetThresholdSeconds => Math.Clamp(AgentClockOffsetThresholdSeconds, 5, 86_400);
+
+    public int EffectiveAgentUnsentThresholdMinutes => Math.Clamp(AgentUnsentThresholdMinutes, 1, MaxSilenceThresholdMinutes);
+
+    private static double PercentOr(double value, double fallback) => double.IsFinite(value) ? Math.Clamp(value, 10.0, 100.0) : fallback;
 
     public int EffectiveSilentSourceThresholdMinutes =>
         Math.Clamp(SilentSourceThresholdMinutes, MinSilenceThresholdMinutes, MaxSilenceThresholdMinutes);

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
+using System.Globalization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -144,6 +145,10 @@ public sealed class SelfMonitoringService : ISelfMonitoringService
 
             // 7. Auto-resolve and clean up any previously tracked dynamic conditions whose asset/queue disappeared
             CleanupRemovedConditions(now, seenConditionKeys);
+            foreach (string gone in _agentProblems.Keys.Where(k => !seenConditionKeys.Contains(k)).ToList())
+            {
+                _agentProblems.Remove(gone);
+            }
 
             lock (_snapshotLock)
             {
@@ -571,6 +576,90 @@ public sealed class SelfMonitoringService : ISelfMonitoringService
                     IncidentId = dto.IncidentId,
                     IpAddress = agent.IpAddress
                 });
+            }
+
+            if (_options.AgentHealthChecks)
+            {
+                await EvaluateAgentHealthAsync(agent, tenantId, lastHeartbeat, now, conditions, seenKeys, cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>Checks that find a problem in this many heartbeats in a row raise it, so one busy moment does not.</summary>
+    internal const int AgentHealthStreak = 3;
+
+    private readonly Dictionary<string, (DateTimeOffset Heartbeat, int Count)> _agentProblems = new(StringComparer.OrdinalIgnoreCase);
+
+    private async Task EvaluateAgentHealthAsync(
+        AgentSummaryDto agent,
+        string tenantId,
+        DateTimeOffset lastHeartbeat,
+        DateTimeOffset now,
+        List<SelfMonitoringConditionDto> conditions,
+        HashSet<string> seenKeys,
+        CancellationToken cancellationToken)
+    {
+        double load = _options.EffectiveAgentLoadThresholdPercent;
+        (string Code, string Problem, double? Value, double Limit, string Unit)[] checks =
+        [
+            ("disk", "Disk Almost Full", agent.DiskUsagePercent, _options.EffectiveAgentDiskThresholdPercent, "%"),
+            ("cpu", "High CPU Use", agent.CpuUsagePercent, load, "%"),
+            ("memory", "High Memory Use", agent.MemoryUsagePercent, load, "%"),
+            ("clock", "Clock Off", agent.ClockOffsetSeconds is { } offset ? Math.Abs(offset) : null, _options.EffectiveAgentClockOffsetThresholdSeconds, "seconds"),
+            ("unsent", "Events Not Delivered", agent.EventsUnsentSeconds / 60.0, _options.EffectiveAgentUnsentThresholdMinutes, "minutes")
+        ];
+
+        foreach (var (code, problem, value, limit, unit) in checks)
+        {
+            string key = $"{SelfMonitoringTaxonomy.KindAgentHealth}:{tenantId}:{agent.AgentId}:{code}";
+            seenKeys.Add(key);
+            if (value is not { } observed)
+            {
+                continue;   // not reported: neither raise nor close
+            }
+
+            bool over = observed >= limit;
+            if (over)
+            {
+                var streak = _agentProblems.GetValueOrDefault(key);
+                if (streak.Heartbeat != lastHeartbeat)
+                {
+                    streak = (lastHeartbeat, Math.Min(streak.Count + 1, AgentHealthStreak));
+                    _agentProblems[key] = streak;
+                }
+
+                if (streak.Count < AgentHealthStreak)
+                {
+                    continue;   // not yet lasting; a case that is open from before a restart stays open
+                }
+            }
+            else
+            {
+                _agentProblems.Remove(key);
+            }
+
+            string shown = observed.ToString("F1", CultureInfo.InvariantCulture);
+            var dto = await ReconcileConditionAsync(
+                key: key,
+                kind: SelfMonitoringTaxonomy.KindAgentHealth,
+                tenantId: tenantId,
+                isPlatformScope: false,
+                isFiring: over,
+                severity: "Medium",
+                riskScore: 55,
+                title: $"Agent {problem}: {agent.Hostname} ({agent.AgentId})",
+                detail: $"Agent '{agent.Hostname}' ({agent.AgentId}) reported {code} at {shown} {unit} (threshold {limit.ToString(CultureInfo.InvariantCulture)} {unit}; last heartbeat {lastHeartbeat:u}).",
+                observedValue: Math.Round(observed, 1),
+                thresholdValue: limit,
+                unit: unit,
+                standardAction: "SELF_MONITORING_AGENT_HEALTH",
+                sourceIp: string.IsNullOrWhiteSpace(agent.IpAddress) ? "0.0.0.0" : agent.IpAddress,
+                now: now,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
+
+            if (over)
+            {
+                conditions.Add(dto);
             }
         }
     }

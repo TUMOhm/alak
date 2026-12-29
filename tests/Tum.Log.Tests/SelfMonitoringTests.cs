@@ -566,6 +566,44 @@ public sealed class SelfMonitoringTests
         Assert.Equal("resolved", incidents.ForTenant(TenantIds.Default)[1].Status);
     }
 
+    [Fact]
+    public async Task Lasting_Agent_Problems_Raise_One_Case_Each_When_Switched_On()
+    {
+        async Task<(SelfMonitoringSnapshotDto Snapshot, TenantScopedFakeIncidents Incidents, Func<AgentSummaryDto, Task<SelfMonitoringSnapshotDto>> Beat)> StartAsync(bool on)
+        {
+            var (monitor, clock, _, _, _, fleet, _, incidents, _) = CreateHarness(new SelfMonitoringOptions { AgentHealthChecks = on, CooldownSeconds = 0 });
+            async Task<SelfMonitoringSnapshotDto> Beat(AgentSummaryDto agent)
+            {
+                clock.Advance(TimeSpan.FromMinutes(1));
+                fleet.Agents.Clear();
+                fleet.Agents.Add(agent with { LastHeartbeatUtc = clock.Now });
+                await monitor.EvaluateAsync();
+                await monitor.EvaluateAsync();   // the same heartbeat again does not count twice
+                return monitor.GetSnapshot("acme");
+            }
+
+            var bad = new AgentSummaryDto { AgentId = "agt-1", Hostname = "WEB-1", TenantId = "acme", DiskUsagePercent = 97, CpuUsagePercent = 20, ClockOffsetSeconds = -300, EventsUnsentSeconds = 0 };
+            await Beat(bad);
+            Assert.Empty(incidents.ForTenant("acme"));
+            await Beat(bad);
+            Assert.Empty(incidents.ForTenant("acme"));   // two heartbeats: not yet lasting
+            return (await Beat(bad), incidents, Beat);
+        }
+
+        var off = await StartAsync(on: false);
+        Assert.Empty(off.Incidents.ForTenant("acme"));
+
+        var (snapshot, raised, beat) = await StartAsync(on: true);
+        Assert.Equal(["clock", "disk"], snapshot.Conditions.Where(c => c.Kind == SelfMonitoringTaxonomy.KindAgentHealth).Select(c => c.ConditionKey.Split(':')[^1]).Order());
+        Assert.Equal(2, raised.ForTenant("acme").Count);
+        Assert.Empty(raised.ForTenant(TenantIds.Default));
+
+        // Disk cleared, clock no longer reported: only the disk case closes, and nothing is raised twice.
+        await beat(new AgentSummaryDto { AgentId = "agt-1", Hostname = "WEB-1", TenantId = "acme", DiskUsagePercent = 40 });
+        Assert.Single(raised.ForTenant("acme"), i => i.Status == "resolved" && i.Title.Contains("Disk", StringComparison.Ordinal));
+        Assert.Single(raised.ForTenant("acme"), i => i.Status == "open" && i.Title.Contains("Clock", StringComparison.Ordinal));
+    }
+
     // =========================================================================
     // 5. Silent Expected & Observed Log Sources
     // =========================================================================

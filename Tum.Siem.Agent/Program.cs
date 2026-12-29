@@ -623,6 +623,7 @@ public static class Program
             }
         }
 
+        client.NoteEventDelivery(allSucceeded);
         return allSucceeded;
     }
 

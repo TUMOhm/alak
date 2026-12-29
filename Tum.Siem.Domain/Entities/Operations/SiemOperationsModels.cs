@@ -76,6 +76,9 @@ public sealed record AgentHeartbeatRequest
     public double? MemoryUsagePercent { get; init; }
     public double? DiskUsagePercent { get; init; }
     public int? InstalledPackagesCount { get; init; }
+    public string? AgentVersion { get; init; }
+    public DateTimeOffset? SentAtUtc { get; init; }
+    public int? EventsUnsentSeconds { get; init; }
 }
 
 public sealed record AgentSummaryDto
@@ -93,6 +96,15 @@ public sealed record AgentSummaryDto
     public int? InstalledPackagesCount { get; init; }
     public DateTimeOffset EnrolledAtUtc { get; init; }
     public DateTimeOffset? LastHeartbeatUtc { get; init; }
+
+    /// <summary>From the last heartbeat, like the two properties below; null when the agent is too old to report it.</summary>
+    public string? AgentVersion { get; init; }
+
+    /// <summary>The agent's clock minus this server's clock, in seconds, network delay included.</summary>
+    public double? ClockOffsetSeconds { get; init; }
+
+    /// <summary>How long the agent has failed to deliver events; 0 when its last round was delivered.</summary>
+    public int? EventsUnsentSeconds { get; init; }
 
     /// <summary>The tenant that enrolled the agent; its events go to that tenant's stores.</summary>
     public string TenantId { get; init; } = Tum.Siem.Domain.Entities.Identity.TenantIds.Default;

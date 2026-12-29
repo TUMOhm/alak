@@ -73,9 +73,22 @@ public sealed class SiemServerClient : IDisposable
         }
     }
 
+    private DateTimeOffset? _eventsFailingSinceUtc;
+
+    /// <summary>Records whether a whole round of events was delivered; the next heartbeat reports how long rounds have failed.</summary>
+    public void NoteEventDelivery(bool delivered)
+        => _eventsFailingSinceUtc = delivered ? null : _eventsFailingSinceUtc ?? DateTimeOffset.UtcNow;
+
     public Task<SiemPostResult> SendHeartbeatAsync(AgentHeartbeatPayload payload, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(payload);
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        payload = payload with
+        {
+            AgentVersion = AgentCliSupport.GetAgentVersion(),
+            SentAtUtc = now,
+            EventsUnsentSeconds = _eventsFailingSinceUtc is { } since ? (int)Math.Clamp((now - since).TotalSeconds, 0, int.MaxValue) : 0
+        };
         string url = $"{_serverUrl}/api/agents/{Uri.EscapeDataString(_agentId)}/heartbeat";
         return PostJsonWithRetryAsync(url, payload, AgentJsonContext.Default.AgentHeartbeatPayload, cancellationToken);
     }
