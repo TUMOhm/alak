@@ -82,7 +82,7 @@ jobs:
         run: |
           dotnet restore Tum.Socs.sln
           dotnet build Tum.Socs.sln -c Release --no-restore "/p:SiemReleaseVersion=${SEMVER}"
-          dotnet test Tum.Socs.sln -c Release --no-build --verbosity minimal
+          dotnet test Tum.Socs.sln -c Release --no-build --verbosity minimal --logger trx --results-directory test-results
 
       - name: Package Release Archives, NuGet & Staged Helm Chart
         env:
@@ -146,6 +146,12 @@ jobs:
           output-file: release-dist/assets/tum-opensiem-${{ steps.version.outputs.semver }}-binaries.cdx.json
           upload-artifact: false
           upload-release-assets: false
+
+      - name: Write Proof Manifest
+        # Fails the release when a claim has no passing test in this run.
+        env:
+          SEMVER: ${{ steps.version.outputs.semver }}
+        run: python3 scripts/proof-manifest.py > release-dist/assets/proof-manifest.json
 
       - name: Write Checksums
         run: (cd release-dist/assets && sha256sum * > SHA256SUMS.txt)
@@ -329,7 +335,7 @@ jobs:
           | **Windows Agent (Recommended)** | \`tum-siem-agent-${SEMVER}-win-x64.msi\` | Registers in Windows Installed Apps + 1-click Uninstall |
           | **Windows Agent (CLI Portable)** | \`tum-siem-agent-${SEMVER}-win-x64.exe\` | Single-file CLI executable (run \`--help\` or \`--status\`) |
           | **Linux Agent** | \`tum-siem-agent-${SEMVER}-linux-x64.tar.gz\` | Self-contained Linux x64 agent (\`InvariantGlobalization=true\`, no \`libicu\` required; includes quickstart \`README.txt\`) |
-          | **Verification / SBOM only (do not install)** | \`SHA256SUMS.txt\`, \`IMAGE_DIGEST.txt\`, \`agent-manifest.json\`, \`*.cdx.json\` | Checksums, image digest, manifest, CycloneDX SBOMs |
+          | **Verification / SBOM only (do not install)** | \`SHA256SUMS.txt\`, \`IMAGE_DIGEST.txt\`, \`agent-manifest.json\`, \`proof-manifest.json\`, \`*.cdx.json\` | Checksums, image digest, agent manifest, test proof with a link to its CI run, CycloneDX SBOMs |
           <!-- tum-release-header:end -->
           EOF
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then

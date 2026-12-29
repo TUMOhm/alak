@@ -429,6 +429,9 @@ jobs:
       - name: QA Evidence Packager Self-Test
         run: python tests/staging-e2e/scripts/package-evidence.py --self-test
 
+      - name: Proof Manifest Self-Test
+        run: python scripts/proof-manifest.py --self-test
+
       - name: Check Purple Lab Isolation
         run: python tests/purple-lab/check-isolation.py tests/purple-lab/docker-compose.yml
 
