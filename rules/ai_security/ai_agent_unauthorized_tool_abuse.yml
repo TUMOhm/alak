@@ -14,7 +14,6 @@ logsource:
 detection:
     selection:
         PayloadSanitized|contains:
-            - 'rm -rf'
             - 'rmdir /s /q'
             - 'del /f /s /q'
             - 'curl | bash'
@@ -22,6 +21,13 @@ detection:
             - 'Invoke-Expression (New-Object Net.WebClient)'
             - 'nc -e /bin/sh'
             - 'format c:'
-    condition: selection
+    selection_delete:
+        PayloadSanitized|contains: 'rm -rf'
+    filter_sudo:
+        # An administrator deleting a folder with sudo. Deleting the root or a system folder still matches.
+        EventName: 'SEC.PRIVILEGE_CHANGE'
+    selection_delete_system:
+        PayloadSanitized|re: '(?i)rm -rf (--no-preserve-root )?/(\*|(etc|usr|bin|sbin|lib|lib64|boot|home|root|var)(/\*?)?)?(\s|$)'
+    condition: selection or (selection_delete and not filter_sudo) or selection_delete_system
 falsepositives:
     - DevOps automated cleanup jobs running with explicit elevated infrastructure tokens
