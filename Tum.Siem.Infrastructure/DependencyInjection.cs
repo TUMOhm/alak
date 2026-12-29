@@ -80,6 +80,20 @@ public static class DependencyInjection
             .ConfigurePrimaryHttpMessageHandler(() => OutboundHttpSecurity.CreateSsrfProtectedHandler());
     }
 
+    /// <summary>The client that asks a tenant's policy service: public addresses only, except the hosts the operator lists.</summary>
+    internal static IHttpClientBuilder AddGuardrailWebhookHttpClient(this IServiceCollection services)
+    {
+        return services.AddHttpClient(GuardrailWebhook.HttpClientName)
+            .RemoveAllLoggers()   // the address may carry a secret in its query
+            .ConfigurePrimaryHttpMessageHandler(sp =>
+            {
+                var allowed = sp.GetRequiredService<IOptions<SiemServerOptions>>().Value.GuardrailWebhookAllowedHosts;
+                return OutboundHttpSecurity.CreateSsrfProtectedHandler((host, ip) => OutboundHttpSecurity.IsHostAllowlisted(host, allowed)
+                    ? !OutboundHttpSecurity.IsBlockedMetadataOrLinkLocalAddress(ip)
+                    : !OutboundHttpSecurity.IsPrivateOrLoopbackAddress(ip));
+            });
+    }
+
     public static IServiceCollection AddSiemInfrastructureLayer(
         this IServiceCollection services,
         IConfiguration configuration,
@@ -391,6 +405,7 @@ public static class DependencyInjection
         services.AddSingleton(otActuationLock);
         services.AddHttpClient(SoarPlaybookService.HttpClientName)
             .ConfigurePrimaryHttpMessageHandler(() => OutboundHttpSecurity.CreateSsrfProtectedHandler());
+        services.AddGuardrailWebhookHttpClient();
         services.AddSingleton<IGuardrailService, GuardrailService>();
         services.AddSingleton<SoarPlaybookService>();
         services.AddSingleton<ISoarPlaybookService>(sp => sp.GetRequiredService<SoarPlaybookService>());

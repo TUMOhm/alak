@@ -237,17 +237,24 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
             return;   // unknown: the decision itself reports that
         }
 
-        var verdict = _guardrails.Evaluate(proposal.TenantId, GuardrailStages.PreAction, new Dictionary<string, IReadOnlyList<string>>
-        {
-            ["action"] = [proposal.Action], ["target"] = [proposal.Target], ["source"] = ["ai"]
-        });
-        verdict = await _guardrails.RecordAsync(proposal.TenantId, GuardrailStages.PreAction, verdict, actor,
-            $"proposal={id} action={proposal.Action} target={LogText.Sanitize(proposal.Target)}",
-            AiDecisionTrailDto.CorrelationPrefix + proposal.AnalysisId).ConfigureAwait(false);
+        var verdict = await CheckAsync(_guardrails, proposal, GuardrailStages.PreAction, actor).ConfigureAwait(false);
         if (verdict.Denied)
         {
             throw new InvalidOperationException($"Not approved: {verdict.Reason}.");
         }
+    }
+
+    private static Task<GuardrailVerdict> CheckAsync(IGuardrailService guardrails, ContainmentProposalDto proposal, string stage, string? actor, string? outcome = null)
+    {
+        var fields = new Dictionary<string, IReadOnlyList<string>> { ["action"] = [proposal.Action], ["target"] = [proposal.Target], ["source"] = ["ai"] };
+        if (outcome != null)
+        {
+            fields["outcome"] = [outcome];
+        }
+
+        return guardrails.RecordAsync(proposal.TenantId, stage, guardrails.Evaluate(proposal.TenantId, stage, fields), fields, actor,
+            $"proposal={proposal.Id} action={proposal.Action} target={LogText.Sanitize(proposal.Target)}",
+            AiDecisionTrailDto.CorrelationPrefix + proposal.AnalysisId);
     }
 
     private async Task<ContainmentProposalDto> DecideAsync(string id, string actor, string justification, bool approve, CancellationToken cancellationToken)
@@ -386,6 +393,11 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
             }
         }
 
+        if (_guardrails != null && approve && _executor != null)
+        {
+            await CheckAsync(_guardrails, proposal, GuardrailStages.PostAction, actor, OutcomeOf(proposal.Status)).ConfigureAwait(false);
+        }
+
         return proposal;
     }
 
@@ -427,6 +439,13 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
             }
         }
     }
+
+    private static string OutcomeOf(string status) => status switch
+    {
+        ContainmentStatuses.Executed => GuardrailOutcomes.Succeeded,
+        ContainmentStatuses.ExecutionInterrupted => GuardrailOutcomes.Interrupted,
+        _ => GuardrailOutcomes.Failed
+    };
 
     /// <summary>The ledger of the tenant a proposal came from, whoever decides on it.</summary>
     private ITamperProofLogStorage LedgerOf(string tenantId) => (_storage as ILedgerStorageTargetProvider)?.ResolveStorageForTarget(tenantId) ?? _storage;

@@ -14,6 +14,7 @@ test('a rule that moves to another stage never gets weaker there', () => {
   assert.equal(moved.effect, 'deny');
   assert.deepEqual(moved.match, { text: '' }); // empty, so the form asks for it before the rule can be used
   assert.equal(withStage({ ...action, effect: 'warn' }, 'pre-llm').effect, 'warn');
+  assert.equal(withStage(action, 'post-action').effect, 'warn'); // all there is: nothing is left to stop
 });
 
 test('an import keeps a misspelt property for the server to refuse, and rejects what is not a rule file', () => {
@@ -21,7 +22,7 @@ test('an import keeps a misspelt property for the server to refuse, and rejects 
   const misspelt = JSON.stringify({ rules: [{ ...rule, efect: 'warn' }], autonomy: 'observe' });
   assert.equal(JSON.stringify(parsePack('\uFEFF' + misspelt, 'assist')), misspelt);
   assert.equal(parsePack(JSON.stringify({ rules: [rule] }), 'observe')?.autonomy, 'observe'); // an older file has no level
-  for (const bad of ['', '[]', 'null', '{}', '{"rules":{}}', '{"rules":[null]}', JSON.stringify({ rules: [{ ...rule, match: { text: 1 } }] }), '{"rules":[],"autonomy":2}']) {
+  for (const bad of ['', '[]', 'null', '{}', '{"rules":{}}', '{"rules":[null]}', JSON.stringify({ rules: [{ ...rule, match: { text: 1 } }] }), '{"rules":[],"autonomy":2}', '{"rules":[],"webhook":{"url":"https://x"}}']) {
     assert.equal(parsePack(bad, 'suggest'), null, bad);
   }
 });

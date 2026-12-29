@@ -29,10 +29,13 @@ public interface IGuardrailService
     /// <summary>The verdict without a ledger entry. A rule that cannot be evaluated denies.</summary>
     GuardrailVerdict Evaluate(string tenantId, string stage, IReadOnlyDictionary<string, IReadOnlyList<string>> fields);
 
+    /// <summary>Whether the tenant's own policy service is asked at this stage.</summary>
+    bool AsksPolicyService(string tenantId, string stage);
+
     /// <summary>
-    /// Writes a verdict other than "no match" to the tenant's ledger and returns it; when the ledger refuses the entry, the
+    /// Asks the tenant's own policy service, if it has one for this stage, whose answer can only tighten the verdict. Then writes a verdict other than "no match" to the tenant's ledger and returns it; when the ledger refuses the entry, the
     /// result is a denial. <paramref name="context"/> must not quote events or questions.
     /// <paramref name="correlationId"/> ties the entry to the analysis it belongs to.
     /// </summary>
-    Task<GuardrailVerdict> RecordAsync(string tenantId, string stage, GuardrailVerdict verdict, string? actor, string context, string? correlationId = null);
+    Task<GuardrailVerdict> RecordAsync(string tenantId, string stage, GuardrailVerdict verdict, IReadOnlyDictionary<string, IReadOnlyList<string>> fields, string? actor, string context, string? correlationId = null);
 }

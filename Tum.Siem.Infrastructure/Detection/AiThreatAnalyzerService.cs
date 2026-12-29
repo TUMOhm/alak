@@ -758,7 +758,10 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         // which this second answer settles by itself, also when the rules were replaced in between.
         fields["destination"] = ["external"];
         bool localOnly = destination == "local" && _guardrails.Evaluate(tenant, GuardrailStages.PreLlm, fields).Effect != GuardrailEffects.None;
-        verdict = await _guardrails.RecordAsync(tenant, GuardrailStages.PreLlm, verdict, actor, $"purpose={purpose} destination={destination}{(analysisId == null ? "" : $" analysis={analysisId}")}",
+        // The same holds for a policy service: it is told "local", so the call stays local.
+        localOnly |= destination == "local" && _guardrails.AsksPolicyService(tenant, GuardrailStages.PreLlm);
+        fields["destination"] = [destination];
+        verdict = await _guardrails.RecordAsync(tenant, GuardrailStages.PreLlm, verdict, fields, actor, $"purpose={purpose} destination={destination}{(analysisId == null ? "" : $" analysis={analysisId}")}",
             analysisId == null ? null : AiDecisionTrailDto.CorrelationPrefix + analysisId).ConfigureAwait(false);
         if (verdict.Denied)
         {

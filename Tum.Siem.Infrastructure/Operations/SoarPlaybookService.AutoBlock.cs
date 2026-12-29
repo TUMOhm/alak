@@ -543,6 +543,15 @@ public sealed partial class SoarPlaybookService
             return null;
         }
 
+        if (step is { DeliveryId: null } && run.Results.Count == 1 && step.Detail.StartsWith(NotSent, StringComparison.Ordinal))
+        {
+            // The policy service, or rules saved since the decision, held it back: an analyst decides, as for a rule that matched before.
+            string reason = step.Detail[NotSent.Length..].TrimEnd('.');
+            HoldAfterAll(run with { Results = [] }, reason);
+            AuditToLedger(LedgerOf(run.TenantId ?? TenantIds.Default), "SOAR.AUTO_HELD", AutoActor, $"run={runId} playbook={run.PlaybookId} ip={LogText.Sanitize(run.ClientIp)} reason=\"{reason}; no block was sent\"");
+            return null;
+        }
+
         if (step?.DeliveryId == null)
         {
             DropBlock(runId);   // stopped before the webhook, so there is nothing to undo
@@ -555,6 +564,7 @@ public sealed partial class SoarPlaybookService
         return run;
     }
 
+    private const string NotSent = "Not sent: ";
     private const string PlaybookChanged = "the playbook changed after the alert";
 
     /// <summary>Takes back an automatic block of which nothing was sent; the run waits for an analyst.</summary>

@@ -302,10 +302,11 @@ public sealed class GuardrailTests : IDisposable
     {
         private bool _replaced;
         public GuardrailPackDto GetPack(string tenantId) => inner.GetPack(tenantId);
+        public bool AsksPolicyService(string tenantId, string stage) => inner.AsksPolicyService(tenantId, stage);
         public string AutonomyOf(string tenantId) => inner.AutonomyOf(tenantId);
         public Task<GuardrailPackDto> SavePackAsync(string tenantId, GuardrailPackDto pack, string actor, CancellationToken cancellationToken = default) => inner.SavePackAsync(tenantId, pack, actor, cancellationToken);
         public GuardrailVerdict DryRun(string tenantId, GuardrailDryRunRequest request) => inner.DryRun(tenantId, request);
-        public Task<GuardrailVerdict> RecordAsync(string tenantId, string stage, GuardrailVerdict verdict, string? actor, string context, string? correlationId = null) => inner.RecordAsync(tenantId, stage, verdict, actor, context, correlationId);
+        public Task<GuardrailVerdict> RecordAsync(string tenantId, string stage, GuardrailVerdict verdict, IReadOnlyDictionary<string, IReadOnlyList<string>> fields, string? actor, string context, string? correlationId = null) => inner.RecordAsync(tenantId, stage, verdict, fields, actor, context, correlationId);
         public GuardrailVerdict Evaluate(string tenantId, string stage, IReadOnlyDictionary<string, IReadOnlyList<string>> fields)
         {
             var verdict = inner.Evaluate(tenantId, stage, fields);

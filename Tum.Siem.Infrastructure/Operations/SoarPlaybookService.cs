@@ -432,7 +432,7 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
                     // approval", never a denial.
                     var verdict = await RecordGuardrailAsync(run, step, target, EvaluateGuardrails(run, step, target)).ConfigureAwait(false);
                     bool held = verdict.Denied || (verdict.NeedsAnalyst && run.DecidedBy is null or AutoActor);
-                    string? refusal = held ? $"Not sent: {verdict.Reason}." : null;
+                    string? refusal = held ? $"{NotSent}{verdict.Reason}." : null;
                     if (!held && approvedBlock)
                     {
                         (undo, refusal) = ReserveApprovedBlock(run, target, playbook.WebhookUrl ?? string.Empty);
@@ -463,6 +463,12 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
                     {
                         Exit(target);
                     }
+                }
+
+                if (result.DeliveryId != null)   // it was ordered
+                {
+                    string outcome = result.Succeeded ? GuardrailOutcomes.Succeeded : GuardrailOutcomes.Failed;
+                    await RecordGuardrailAsync(run, step, target, EvaluateGuardrails(run, step, target, outcome), outcome).ConfigureAwait(false);
                 }
             }
 
@@ -501,15 +507,15 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
     }
 
     /// <summary>What the run's tenant's own rules say about a containment step. Notify steps are not containment.</summary>
-    private GuardrailVerdict EvaluateGuardrails(SoarRunDto run, SoarStepDto step, string? target)
-    {
-        if (_guardrails == null || step.Action == SoarActionKinds.Notify)
-        {
-            return GuardrailVerdict.NoMatch;
-        }
+    private GuardrailVerdict EvaluateGuardrails(SoarRunDto run, SoarStepDto step, string? target, string? outcome = null)
+        => _guardrails == null || step.Action == SoarActionKinds.Notify
+            ? GuardrailVerdict.NoMatch
+            : _guardrails.Evaluate(run.TenantId ?? TenantIds.Default, outcome == null ? GuardrailStages.PreAction : GuardrailStages.PostAction, GuardrailFields(run, step, target, outcome));
 
+    private static Dictionary<string, IReadOnlyList<string>> GuardrailFields(SoarRunDto run, SoarStepDto step, string? target, string? outcome)
+    {
         var fields = new Dictionary<string, IReadOnlyList<string>> { ["action"] = [step.Action], ["source"] = ["playbook"], ["playbook"] = [run.PlaybookId], ["severity"] = [run.AlertSeverity], ["alert"] = [run.AlertTitle] };
-        foreach (var (field, value) in new[] { ("target", target), ("client-ip", run.ClientIp), ("user", run.UserId), ("host", run.Host) })
+        foreach (var (field, value) in new[] { ("target", target), ("client-ip", run.ClientIp), ("user", run.UserId), ("host", run.Host), ("outcome", outcome) })
         {
             if (!string.IsNullOrWhiteSpace(value))
             {
@@ -517,13 +523,13 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
             }
         }
 
-        return _guardrails.Evaluate(run.TenantId ?? TenantIds.Default, GuardrailStages.PreAction, fields);
+        return fields;
     }
 
-    private Task<GuardrailVerdict> RecordGuardrailAsync(SoarRunDto run, SoarStepDto step, string? target, GuardrailVerdict verdict)
+    private Task<GuardrailVerdict> RecordGuardrailAsync(SoarRunDto run, SoarStepDto step, string? target, GuardrailVerdict verdict, string? outcome = null)
         => _guardrails == null
             ? Task.FromResult(verdict)
-            : _guardrails.RecordAsync(run.TenantId ?? TenantIds.Default, GuardrailStages.PreAction, verdict, run.DecidedBy,
+            : _guardrails.RecordAsync(run.TenantId ?? TenantIds.Default, outcome == null ? GuardrailStages.PreAction : GuardrailStages.PostAction, verdict, GuardrailFields(run, step, target, outcome), run.DecidedBy,
                 $"run={run.Id} playbook={run.PlaybookId} action={step.Action} target={LogText.Sanitize(target)}");
 
     /// <summary>"sha256=" + lowercase hex HMAC-SHA256 of "{timestamp}.{body}" under <paramref name="key"/>.</summary>

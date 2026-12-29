@@ -14,6 +14,17 @@ public static class GuardrailStages
 
     /// <summary>Before a containment step (isolate, revoke, block) is ordered. An unblock is never held back.</summary>
     public const string PreAction = "pre-action";
+
+    /// <summary>After a containment step was ordered, with its outcome. It can only be recorded: nothing is left to stop.</summary>
+    public const string PostAction = "post-action";
+}
+
+/// <summary>The values of the field <c>outcome</c> at <see cref="GuardrailStages.PostAction"/>.</summary>
+public static class GuardrailOutcomes
+{
+    public const string Succeeded = "succeeded";
+    public const string Failed = "failed";
+    public const string Interrupted = "interrupted";
 }
 
 /// <summary>What a matching rule does. There is no "allow": a rule can only add to the built-in checks.</summary>
@@ -63,6 +74,24 @@ public sealed record GuardrailRuleDto
     public Dictionary<string, string> Match { get; set; } = [];
 }
 
+/// <summary>
+/// The tenant's own policy service (OPA or similar), asked after the rules. Its answer can only tighten what the rules said.
+/// </summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record GuardrailWebhookDto
+{
+    /// <summary>An absolute https address.</summary>
+    public string Url { get; set; } = string.Empty;
+
+    /// <summary>The <see cref="GuardrailStages"/> it is asked at.</summary>
+    public List<string> Stages { get; set; } = [];
+
+    /// <summary><c>deny</c> or <c>allow</c>: what counts when no valid answer comes in time.</summary>
+    public string OnError { get; set; } = GuardrailEffects.Deny;
+
+    public int TimeoutMs { get; set; } = 3_000;
+}
+
 /// <summary>A tenant's rules, replaced as a whole.</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record GuardrailPackDto
@@ -71,6 +100,9 @@ public sealed record GuardrailPackDto
 
     /// <summary>One of <see cref="AiAutonomyLevels"/>.</summary>
     public string Autonomy { get; set; } = AiAutonomyLevels.Suggest;
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public GuardrailWebhookDto? Webhook { get; set; }
 
     /// <summary>
     /// Why the change is needed. Only required when it loosens what is saved, then sealed in the ledger; never stored with

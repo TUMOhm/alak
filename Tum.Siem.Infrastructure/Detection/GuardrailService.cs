@@ -32,7 +32,11 @@ public sealed class GuardrailService : IGuardrailService
     public const string FileName = "ai_guardrails.json";
     public const int MaxRules = 100;
     public const int MaxPatternLength = 500;
+    public const int MinSigningKeyLength = 32;
+    public const int MinTimeoutMs = 500;
+    public const int MaxTimeoutMs = 10_000;
     private const int MaxDescriptionLength = 300;
+    private const int MaxUrlLength = 2_000;
 
     // Matching is linear in the input (NonBacktracking), so this only ends a match on a server that is badly overloaded.
     private static readonly TimeSpan MatchTimeout = TimeSpan.FromSeconds(1);
@@ -44,13 +48,15 @@ public sealed class GuardrailService : IGuardrailService
     private static readonly Dictionary<string, string[]> FieldsOf = new(StringComparer.Ordinal)
     {
         [GuardrailStages.PreLlm] = ["text", "destination", "provider", "model", "purpose"],
-        [GuardrailStages.PreAction] = ["action", "target", "source", "playbook", "severity", "client-ip", "user", "host", "alert"]
+        [GuardrailStages.PreAction] = ["action", "target", "source", "playbook", "severity", "client-ip", "user", "host", "alert"],
+        [GuardrailStages.PostAction] = ["action", "target", "source", "playbook", "severity", "client-ip", "user", "host", "alert", "outcome"]
     };
 
     private static readonly Dictionary<string, string[]> EffectsOf = new(StringComparer.Ordinal)
     {
         [GuardrailStages.PreLlm] = [GuardrailEffects.Warn, GuardrailEffects.Deny],
-        [GuardrailStages.PreAction] = [GuardrailEffects.Warn, GuardrailEffects.RequireApproval, GuardrailEffects.Deny]
+        [GuardrailStages.PreAction] = [GuardrailEffects.Warn, GuardrailEffects.RequireApproval, GuardrailEffects.Deny],
+        [GuardrailStages.PostAction] = [GuardrailEffects.Warn]
     };
 
     private static readonly string[] ByStrictness = [GuardrailEffects.None, GuardrailEffects.Warn, GuardrailEffects.RequireApproval, GuardrailEffects.Deny];
@@ -66,9 +72,19 @@ public sealed class GuardrailService : IGuardrailService
     private readonly ITamperProofLogStorage _ledger;
     private readonly string _storageDirectory;
     private readonly ILogger<GuardrailService> _logger;
+    private readonly GuardrailWebhook _webhook;
+    private readonly bool _canSign;
 
-    public GuardrailService(ITamperProofLogStorage ledger, IOptions<SiemServerOptions> options, ILogger<GuardrailService> logger)
+    public GuardrailService(ITamperProofLogStorage ledger, IOptions<SiemServerOptions> options, ILogger<GuardrailService> logger, IHttpClientFactory? http = null, TimeProvider? timeProvider = null)
     {
+        string? key = options?.Value?.GuardrailWebhookSigningKey is { } k && !string.IsNullOrWhiteSpace(k) ? k : null;
+        if (key is { Length: < MinSigningKeyLength })
+        {
+            throw new ArgumentException($"Siem:GuardrailWebhookSigningKey must be at least {MinSigningKeyLength} characters.", nameof(options));
+        }
+
+        _canSign = key != null && http != null;
+        _webhook = new GuardrailWebhook(http, key, timeProvider ?? TimeProvider.System);
         _ledger = ledger ?? throw new ArgumentNullException(nameof(ledger));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         string dir = (options?.Value ?? new SiemServerOptions()).StorageDirectory;
@@ -86,6 +102,11 @@ public sealed class GuardrailService : IGuardrailService
         ArgumentNullException.ThrowIfNull(pack);
         string reason = LogText.Sanitize(pack.Justification?.Trim());
         var rules = Compile(pack);
+        if (pack.Webhook != null && !_canSign)
+        {
+            throw new ArgumentException("A policy service needs signed questions: set Siem:GuardrailWebhookSigningKey on the server first.");
+        }
+
         pack = Copy(pack) with { Justification = null };   // the caller keeps its own object
         var next = new TenantRules(pack, rules);
         string tenant = Tenant(tenantId);
@@ -165,12 +186,37 @@ public sealed class GuardrailService : IGuardrailService
             }
         }
 
+        if (saved.Pack.Webhook is { } before)
+        {
+            if (next.Webhook is not { } after)
+            {
+                conflicts.Add("The policy service is no longer asked.");
+            }
+            else
+            {
+                if (after.Url != before.Url)
+                {
+                    conflicts.Add("Another policy service is asked.");
+                }
+
+                conflicts.AddRange(before.Stages.Except(after.Stages).Select(s => $"The policy service is no longer asked at {s}."));
+                if (before.OnError == GuardrailEffects.Deny && after.OnError != GuardrailEffects.Deny)
+                {
+                    conflicts.Add("What the policy service does not answer goes ahead.");
+                }
+            }
+        }
+
         return conflicts;
 
         static int Rank(string level) => AiAutonomyLevels.All.ToList().IndexOf(level);
     }
 
-    private static GuardrailPackDto Copy(GuardrailPackDto pack) => pack with { Rules = [.. pack.Rules.Select(r => r with { Match = new(r.Match) })] };
+    private static GuardrailPackDto Copy(GuardrailPackDto pack) => pack with
+    {
+        Rules = [.. pack.Rules.Select(r => r with { Match = new(r.Match) })],
+        Webhook = pack.Webhook == null ? null : pack.Webhook with { Stages = [.. pack.Webhook.Stages] }
+    };
 
     public GuardrailVerdict DryRun(string tenantId, GuardrailDryRunRequest request)
     {
@@ -233,9 +279,49 @@ public sealed class GuardrailService : IGuardrailService
             : $"guardrail {(matched.Count == 1 ? "rule" : "rules")} {string.Join(", ", matched)}");
     }
 
-    public async Task<GuardrailVerdict> RecordAsync(string tenantId, string stage, GuardrailVerdict verdict, string? actor, string context, string? correlationId = null)
+    public bool AsksPolicyService(string tenantId, string stage) => RulesOf(tenantId).Pack.Webhook?.Stages.Contains(stage) == true;
+
+    /// <summary>The verdict after the tenant's policy service was asked: the stricter of the two. Never throws.</summary>
+    private async Task<GuardrailVerdict> AskPolicyServiceAsync(string tenantId, string stage, GuardrailVerdict verdict, IReadOnlyDictionary<string, IReadOnlyList<string>> fields, string? correlationId)
+    {
+        if (verdict.Denied || RulesOf(tenantId).Pack.Webhook is not { } webhook || !webhook.Stages.Contains(stage))
+        {
+            return verdict;
+        }
+
+        string effect;
+        string reason;
+        try
+        {
+            var question = new GuardrailQuestion(Guid.NewGuid().ToString("N"), Tenant(tenantId), stage, correlationId, GuardrailWebhook.Shown(fields), verdict.Effect, verdict.RuleIds);
+            (effect, reason) = await _webhook.AskAsync(webhook, question, EffectsOf[stage]).ConfigureAwait(false);
+            reason = $"the policy service answered {effect}{(reason.Length > 0 ? ": " + reason : string.Empty)}";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning("The policy service of tenant {Tenant} gave no valid answer at {Stage}: {Error}.", LogText.Sanitize(tenantId), stage, ex.GetType().Name);
+            bool deny = webhook.OnError == GuardrailEffects.Deny && stage != GuardrailStages.PostAction;
+            effect = deny ? GuardrailEffects.Deny : GuardrailEffects.Warn;
+            reason = "the policy service gave no valid answer";
+        }
+
+        if (effect == GuardrailEffects.None)
+        {
+            return verdict;
+        }
+
+        return verdict with
+        {
+            Effect = ByStrictness[Math.Max(Array.IndexOf(ByStrictness, verdict.Effect), Array.IndexOf(ByStrictness, effect))],
+            Reason = verdict.Reason == null ? reason : $"{verdict.Reason}; {reason}"
+        };
+    }
+
+    public async Task<GuardrailVerdict> RecordAsync(string tenantId, string stage, GuardrailVerdict verdict, IReadOnlyDictionary<string, IReadOnlyList<string>> fields, string? actor, string context, string? correlationId = null)
     {
         ArgumentNullException.ThrowIfNull(verdict);
+        ArgumentNullException.ThrowIfNull(fields);
+        verdict = await AskPolicyServiceAsync(tenantId, stage, verdict, fields, correlationId).ConfigureAwait(false);
         if (verdict.Effect == GuardrailEffects.None)
         {
             return verdict;
@@ -267,6 +353,7 @@ public sealed class GuardrailService : IGuardrailService
             throw new ArgumentException($"autonomy must be one of {string.Join("/", AiAutonomyLevels.All)}.");
         }
 
+        CheckWebhook(pack.Webhook);
         var ids = new HashSet<string>(StringComparer.Ordinal);
         var compiled = new List<CompiledRule>(rules.Count);
         foreach (var rule in rules)
@@ -307,6 +394,35 @@ public sealed class GuardrailService : IGuardrailService
         }
 
         return compiled;
+    }
+
+    private static void CheckWebhook(GuardrailWebhookDto? webhook)
+    {
+        if (webhook == null)
+        {
+            return;
+        }
+
+        if (webhook.Url is not { Length: > 0 and <= MaxUrlLength } || !Uri.TryCreate(webhook.Url, UriKind.Absolute, out var uri) ||
+            uri.Scheme != Uri.UriSchemeHttps || uri.UserInfo.Length > 0 || uri.Fragment.Length > 0)
+        {
+            throw new ArgumentException("webhook: url must be an https address without a user name or fragment.");
+        }
+
+        if (webhook.Stages is not { Count: > 0 } || webhook.Stages.Distinct().Count() != webhook.Stages.Count || !webhook.Stages.All(s => s != null && FieldsOf.ContainsKey(s)))
+        {
+            throw new ArgumentException($"webhook: stages must name one or more of {string.Join("/", FieldsOf.Keys)}, each once.");
+        }
+
+        if (webhook.OnError is not (GuardrailEffects.Deny or GuardrailWebhook.Allow))
+        {
+            throw new ArgumentException("webhook: onError must be deny or allow.");
+        }
+
+        if (webhook.TimeoutMs is < MinTimeoutMs or > MaxTimeoutMs)
+        {
+            throw new ArgumentException($"webhook: timeoutMs must be {MinTimeoutMs}-{MaxTimeoutMs}.");
+        }
     }
 
     private static Regex Pattern(string ruleId, string field, string? pattern)

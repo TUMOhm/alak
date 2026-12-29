@@ -14,10 +14,20 @@ export interface GuardrailRule {
   match: Record<string, string>;
 }
 
+/** The tenant's own policy service, asked after the rules; its answer can only tighten. */
+export interface GuardrailWebhook {
+  url: string;
+  stages: string[];
+  /** deny or allow: what counts when no valid answer comes in time. */
+  onError: string;
+  timeoutMs: number;
+}
+
 export interface GuardrailPack {
   rules: GuardrailRule[];
   /** observe, suggest or assist: what the AI may set in motion on its own. */
   autonomy: string;
+  webhook?: GuardrailWebhook;
   /** Sent when a change loosens the saved rules; the server seals it in the ledger and never returns it. */
   justification?: string;
 }

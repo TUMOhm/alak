@@ -56,6 +56,7 @@
 | :--- | :--- | :--- | :--- |
 | `pre-llm` | An analysis or a hunt question goes to the AI provider | `text` (each event field and the question, after redaction and before pseudonyms), `destination` (`local` or `external`), `provider`, `model`, `purpose` (`analysis` or `hunt-query`) | `warn`, `deny` |
 | `pre-action` | A playbook step isolates, revokes or blocks, or an analyst approves an action the AI proposed | `action`, `target`, `source` (`playbook` or `ai`); for playbooks also `playbook`, `severity`, `client-ip`, `user`, `host`, `alert` | `warn`, `require_approval`, `deny` |
+| `post-action` | A playbook step was ordered, or an approved action was executed | As `pre-action`, and `outcome` (`succeeded`, `failed` or `interrupted`) | `warn` |
 
 - **Matching:** every field in `match` must match. Patterns ignore case and match anywhere in a value unless they use `^` and `$`. A field that has no value never matches. The strictest rule that applies wins.
 - **Effects:** `warn` only records. `require_approval` holds an automatic block for an analyst, whose approval then answers it. For an action the AI proposed, the rules of the tenant whose analysis proposed it decide, whoever approves. `deny` also refuses a step that an analyst approved. An unblock and a rejection are never held back.
@@ -68,6 +69,23 @@
 - **Limits:** 100 rules per tenant, 500 characters per pattern. The rules are in `ai_guardrails.json` in the tenant's storage directory and are not shared between nodes. The platform tenant's rules do not apply to other tenants. The connection test sends a fixed text and is not checked.
 
 **Console:** the **AI Guardrails** page (`/guardrails`, both permissions) edits the rules as a draft: add, change, delete, import and export them as JSON, and try them on a sample with the dry run. Nothing applies until **Save rules**, which replaces the whole set and stops if someone else changed it in the meantime. When the saved file cannot be read, the page says so and saving ends the denial. For a governance conflict the page lists what the change loosens and asks for the reason.
+
+### Asking your own policy service
+
+`webhook` next to `rules` names an HTTPS service of yours, such as an adapter in front of OPA, that is asked after the rules at the stages you list:
+
+```json
+{ "webhook": { "url": "https://policy.example.org/tum", "stages": ["pre-llm", "pre-action"], "onError": "deny", "timeoutMs": 3000 } }
+```
+
+- **Question:** a `POST` with `requestId`, `tenant`, `stage`, `correlationId`, `fields`, `rulesEffect` and `ruleIds`. The text of an AI call is never sent: `fields` has `textSha256` and `textLength` instead. User names, host names and addresses are sent, so choose where the service runs accordingly.
+- **Signature:** `X-Tum-Signature` is `sha256=` and the hex HMAC-SHA256 of `{X-Tum-Timestamp}.{body}` under `Siem:GuardrailWebhookSigningKey` (at least 32 characters). Without that key no service can be saved, and a saved one gives no valid answer. The key is the server's, so all tenants' services share it: a service should also check `tenant` and the time.
+- **Answer:** `200` with `{"effect": "allow", "reason": "..."}`, where `effect` is `allow`, `warn`, `deny` or, at `pre-action`, `require_approval`. The stricter of the rules and the answer counts, so `allow` never lifts a rule. When a rule already denies, the service is not asked.
+- **No valid answer:** a timeout (0.5 to 10 seconds), a status other than 2xx, a redirect, more than 16 KB or an unknown effect counts as `deny`. With `onError` set to `allow` the call goes ahead and the ledger holds `GUARDRAIL.WARN`.
+- **After an action:** at `post-action` the service is told the outcome. Its answer is recorded at most and stops nothing. The next step of the playbook waits for it.
+- **Network:** redirects and proxies are off, and metadata, link-local, loopback and private addresses are refused when the connection opens. The operator lists hosts that may have a private address in `Siem:GuardrailWebhookAllowedHosts`.
+- **Changing it:** removing the service, a stage or `deny` on error, and another address, are governance conflicts. No script runs inside the SIEM.
+- **Not asked:** the dry run, an unblock and a rejection.
 
 ### What the AI may do on its own
 
@@ -84,7 +102,7 @@
 - **Not affected:** the [automatic temporary IP blocks](../FEATURES.md) of a playbook, which no AI starts and which have their own switch and limits. Proposals that already wait stay when the level is lowered.
 - **Limits:** the severity is the model's own assessment, so telemetry that misleads the model can also lead to an incident. An analyst closes it like any other.
 
-Source: `GuardrailService.cs`, `ContainmentApprovalService.cs`, `GuardrailsController.cs`, `GuardrailsView.tsx`, `GuardrailTests.cs`, `AiAutonomyTests.cs`, `guardrailState.test.ts`.
+Source: `GuardrailService.cs`, `ContainmentApprovalService.cs`, `GuardrailsController.cs`, `GuardrailsView.tsx`, `GuardrailTests.cs`, `AiAutonomyTests.cs`, `GuardrailWebhook.cs`, `GuardrailWebhookTests.cs`, `guardrailState.test.ts`.
 
 ### AI decisions in the ledger
 

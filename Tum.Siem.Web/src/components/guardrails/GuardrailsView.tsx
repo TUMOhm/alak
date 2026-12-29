@@ -9,6 +9,7 @@ import { fmt, tr, type Language } from '../../i18n/translations';
 import { downloadJson } from '../../utils/downloadJson';
 import { GuardrailRuleForm } from './GuardrailRuleForm';
 import { GuardrailTryPanel } from './GuardrailTryPanel';
+import { GuardrailWebhookForm } from './GuardrailWebhookForm';
 import { Labelled } from './Labelled';
 import { AUTONOMY, MAX_REASON, MAX_RULES, MIN_REASON, NEW_RULE, parsePack, samePack, STAGES } from './guardrailState';
 import { autonomyLabel, BUTTON, effectLabel, EFFECT_STAMP, FIELD, PRIMARY, stageLabel } from './guardrailUi';
@@ -312,6 +313,17 @@ export const GuardrailsView: React.FC<{ lang: Language }> = ({ lang }) => {
               ),
             )}
           </section>
+
+          <GuardrailWebhookForm
+            lang={lang}
+            webhook={draft.webhook}
+            disabled={busy}
+            onChange={(webhook) => {
+              setDraft({ ...draft, webhook });
+              setConflicts([]);
+              setNotice(null);
+            }}
+          />
 
           <GuardrailTryPanel lang={lang} draft={draft} />
         </>
