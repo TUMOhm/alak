@@ -219,7 +219,7 @@ public sealed class GuardrailTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => service.GetPack("../outside"));
     }
 
-    private async Task<AiThreatAnalyzerService> Analyzer(GuardrailService guardrails)
+    private async Task<AiThreatAnalyzerService> Analyzer(IGuardrailService guardrails)
     {
         var ai = new AiThreatAnalyzerService(_out, _ledger, new TumPiiSanitizer(), _options, new ConfigurationBuilder().Build(), guardrails: guardrails);
         await ai.UpdateConfigAsync(new UpdateAiProviderConfigRequest { Enabled = true, Provider = "ollama", BaseUrl = "http://localhost:11434", Model = "m" });
@@ -267,6 +267,58 @@ public sealed class GuardrailTests : IDisposable
         await ai.AnalyzeAsync(Event("GET /index.html"));
 
         Assert.Equal([true, true, false], _out.LocalOnly);   // the mark is enforced against the address when the connection opens
+    }
+
+    /// <summary>Someone saves other rules right after the first check of a call.</summary>
+    private sealed class ReplacedAfterFirstCheck(GuardrailService inner, GuardrailPackDto next) : IGuardrailService
+    {
+        private bool _replaced;
+        public GuardrailPackDto GetPack(string tenantId) => inner.GetPack(tenantId);
+        public Task<GuardrailPackDto> SavePackAsync(string tenantId, GuardrailPackDto pack, string actor, CancellationToken cancellationToken = default) => inner.SavePackAsync(tenantId, pack, actor, cancellationToken);
+        public GuardrailVerdict DryRun(string tenantId, GuardrailDryRunRequest request) => inner.DryRun(tenantId, request);
+        public Task<GuardrailVerdict> RecordAsync(string tenantId, string stage, GuardrailVerdict verdict, string? actor, string context) => inner.RecordAsync(tenantId, stage, verdict, actor, context);
+        public GuardrailVerdict Evaluate(string tenantId, string stage, IReadOnlyDictionary<string, IReadOnlyList<string>> fields)
+        {
+            var verdict = inner.Evaluate(tenantId, stage, fields);
+            if (!_replaced)
+            {
+                _replaced = true;
+                inner.SavePackAsync(tenantId, next, "admin").GetAwaiter().GetResult();
+            }
+
+            return verdict;
+        }
+    }
+
+    [Fact]
+    public async Task Rules_Replaced_During_The_Check_Do_Not_Open_The_Way_Outside()
+    {
+        var first = await WithRules(Rule("same", GuardrailStages.PreLlm, GuardrailEffects.Warn, ("destination", "^local$")));
+        var ai = await Analyzer(new ReplacedAfterFirstCheck(first, Pack(Rule("same", GuardrailStages.PreLlm, GuardrailEffects.Deny, ("destination", "^external$")))));
+        await ai.UpdateConfigAsync(new UpdateAiProviderConfigRequest { Enabled = true, Provider = "ollama", BaseUrl = "https://localhost:11434", Model = "m", CrossBorderBasis = "PDPA s.29 (test)" });
+
+        await ai.AnalyzeAsync(Event("GET /index.html"));
+
+        Assert.Equal([true], _out.LocalOnly);
+    }
+
+    [Fact]
+    public async Task A_Trial_Whose_Verdict_Is_Refused_Leaves_Nothing_Behind_When_The_Run_Was_Rejected_Meanwhile()
+    {
+        SoarPlaybookService soar = null!;
+        async Task<TamperProofReceipt> RejectThenRefuse()
+        {
+            await soar.RejectAsync(Assert.Single(soar.GetRuns()).Id, "analyst", Justification);
+            throw new IOException("ledger refused");
+        }
+
+        var guardrails = Guardrails(RefusingLedger.Over(_ledger, e => e.EventName == "GUARDRAIL.WARN" ? RejectThenRefuse() : null));
+        await guardrails.SavePackAsync(TenantIds.Default, Pack(Rule("note", GuardrailStages.PreAction, GuardrailEffects.Warn, ("action", "block"))), "admin");
+        soar = Soar(guardrails, Playbook(new SoarAutoBlockDto { Mode = SoarAutoBlockModes.Trial, MinDetections = 1 }));
+        await soar.OnAlertAsync(Alert());
+
+        Assert.Equal(SoarRunStatuses.Rejected, Assert.Single(soar.GetRuns()).Status);
+        Assert.Empty(soar.GetBlocks());
     }
 
     [Fact]

@@ -698,7 +698,7 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         => [e.LogId, e.EventName, e.Category, e.Severity, e.ClientIp, e.HttpMethod, e.RequestPath, e.PayloadSanitized, e.TamperProofHash, e.Hostname];
 
     /// <summary>The tenant's own rules, after the built-in checks: throws when one of them denies the call.</summary>
-    /// <returns>True when the call must stay local: the rules allowed it as local and would treat an external one differently.</returns>
+    /// <returns>True when the call must stay local: a rule would apply to it as an external one.</returns>
     private async Task<bool> EnforceGuardrailsAsync(PersistedAiConfig config, string purpose, string? actor, IEnumerable<string?> text)
     {
         if (_guardrails == null)
@@ -717,9 +717,10 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
             ["purpose"] = [purpose]
         };
         var verdict = _guardrails.Evaluate(tenant, GuardrailStages.PreLlm, fields);
-        // The name is resolved again when the connection opens, so a verdict about a local endpoint has to hold there too.
+        // The name is resolved again when the connection opens. It may only turn out external when no rule applies to that,
+        // which this second answer settles by itself, also when the rules were replaced in between.
         fields["destination"] = ["external"];
-        bool localOnly = destination == "local" && !_guardrails.Evaluate(tenant, GuardrailStages.PreLlm, fields).RuleIds.SequenceEqual(verdict.RuleIds);
+        bool localOnly = destination == "local" && _guardrails.Evaluate(tenant, GuardrailStages.PreLlm, fields).Effect != GuardrailEffects.None;
         verdict = await _guardrails.RecordAsync(tenant, GuardrailStages.PreLlm, verdict, actor, $"purpose={purpose} destination={destination}").ConfigureAwait(false);
         if (verdict.Denied)
         {

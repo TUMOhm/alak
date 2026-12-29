@@ -471,14 +471,10 @@ public sealed partial class SoarPlaybookService
                 run = run with { AutoDecision = SoarAutoDecisions.Held, AutoReason = verdict.Reason };   // the ledger refused the verdict
                 lock (_lock)
                 {
-                    // An analyst may have decided the run meanwhile: then only the decision about the trial changes.
+                    // An analyst may have decided the run meanwhile: a block they approved stays, only the trial goes.
+                    KeepBlocks(_blocks.Where(b => b.Block.RunId != runId || !b.Block.Trial).ToList());
                     if (_runs.TryGetValue(runId, out var current))
                     {
-                        if (current.Status == SoarRunStatuses.AwaitingApproval)
-                        {
-                            DropBlock(runId);
-                        }
-
                         _runs[runId] = current with { AutoDecision = run.AutoDecision, AutoReason = run.AutoReason };
                     }
                 }
