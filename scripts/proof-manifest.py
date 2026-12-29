@@ -2,12 +2,12 @@
 # Copyright (c) 2026 TUM Trust Security. All rights reserved.
 # Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
-"""Write proof-manifest.json for a release from the test results (.trx) of the same workflow run.
+"""Print proof-manifest.json for a release from the test results (test-results/*.trx) of the same workflow run.
 
 Every claim names the test classes behind it. The script fails, and so does the release, when a claim has a failed
 test or no passing test, so the file never states something this run did not check.
 
-  python scripts/proof-manifest.py <results-dir> <output.json>   (env: SEMVER, GITHUB_SHA, GITHUB_RUN_ID, ...)
+  python scripts/proof-manifest.py > proof-manifest.json   (env: SEMVER, GITHUB_SHA, GITHUB_RUN_ID, ...)
   python scripts/proof-manifest.py --self-test
 """
 import collections
@@ -18,7 +18,7 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 
-NS = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
+RESULTS = "test-results"
 
 # id: (what the tests show, "Class" or "Class.Method" entries)
 CLAIMS = {
@@ -42,12 +42,12 @@ def read_results(folder):
     for path in glob.glob(os.path.join(folder, "**", "*.trx"), recursive=True):
         root = ET.parse(path).getroot()
         methods = {}
-        for test in root.iterfind(".//t:UnitTest", NS):
-            method = test.find("t:TestMethod", NS)
+        for test in root.iterfind(".//{*}UnitTest"):
+            method = test.find("{*}TestMethod")
             # A nested class is written Outer+Inner; a theory's name carries its arguments.
             cls = method.get("className").split(",")[0].split(".")[-1].split("+")[0]
             methods[test.get("id")] = (cls, method.get("name").split("(")[0].split(".")[-1])
-        for result in root.iterfind(".//t:UnitTestResult", NS):
+        for result in root.iterfind(".//{*}UnitTestResult"):
             rows.append((*methods[result.get("testId")], result.get("outcome")))
     return rows
 
@@ -92,7 +92,7 @@ def self_test():
     assert build(good[1:], env)[1], "a claim without a passing test must be refused"
     assert build(good + [(good[0][0], "Y", "Failed")], env)[1], "a failed test must be refused"
     assert build(good + [("Other", "Y", "Timeout")], env)[1], "any other outcome counts as failed"
-    trx = f'''<TestRun xmlns="{NS['t']}"><Results><UnitTestResult testId="1" outcome="Passed"/></Results>
+    trx = '''<TestRun xmlns="urn:any"><Results><UnitTestResult testId="1" outcome="Passed"/></Results>
       <TestDefinitions><UnitTest id="1"><TestMethod className="A.B.Outer+Inner" name="A.B.Outer.M(x: 1.5)"/></UnitTest>
       </TestDefinitions></TestRun>'''
     with tempfile.TemporaryDirectory() as folder:
@@ -105,14 +105,11 @@ def self_test():
 def main():
     if sys.argv[1:] == ["--self-test"]:
         return self_test()
-    if len(sys.argv) != 3:
+    if len(sys.argv) != 1:
         sys.exit(__doc__)
-    manifest, problems = build(read_results(sys.argv[1]), os.environ)
+    manifest, problems = build(read_results(RESULTS), os.environ)
     if problems:
         sys.exit("No proof manifest written:\n  " + "\n  ".join(problems))
-    with open(sys.argv[2], "w", encoding="utf-8", newline="\n") as f:
-        json.dump(manifest, f, indent=2)
-        f.write("\n")
     print(json.dumps(manifest, indent=2))
 
 

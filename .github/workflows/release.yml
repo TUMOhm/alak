@@ -82,7 +82,7 @@ jobs:
         run: |
           dotnet restore Tum.Socs.sln
           dotnet build Tum.Socs.sln -c Release --no-restore "/p:SiemReleaseVersion=${SEMVER}"
-          dotnet test Tum.Socs.sln -c Release --no-build --verbosity minimal --logger trx --results-directory "$RUNNER_TEMP/test-results"
+          dotnet test Tum.Socs.sln -c Release --no-build --verbosity minimal --logger trx --results-directory test-results
 
       - name: Package Release Archives, NuGet & Staged Helm Chart
         env:
@@ -151,7 +151,7 @@ jobs:
         # Fails the release when a claim has no passing test in this run.
         env:
           SEMVER: ${{ steps.version.outputs.semver }}
-        run: python3 scripts/proof-manifest.py "$RUNNER_TEMP/test-results" release-dist/assets/proof-manifest.json
+        run: python3 scripts/proof-manifest.py > release-dist/assets/proof-manifest.json
 
       - name: Write Checksums
         run: (cd release-dist/assets && sha256sum * > SHA256SUMS.txt)
