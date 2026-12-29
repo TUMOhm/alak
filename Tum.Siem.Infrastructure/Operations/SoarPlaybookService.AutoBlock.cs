@@ -4,6 +4,7 @@
 
 using System.Net;
 using Microsoft.Extensions.Logging;
+using Tum.Siem.Domain.Entities.Detection;
 using Tum.Siem.Domain.Entities.Identity;
 using Tum.Siem.Domain.Entities.Operations;
 using Tum.Siem.Infrastructure.Detection;
@@ -406,6 +407,8 @@ public sealed partial class SoarPlaybookService
     private async Task TryAutoBlockAsync(string runId, CancellationToken cancellationToken)
     {
         SoarRunDto run;
+        SoarStepDto step;
+        GuardrailVerdict verdict;
         bool block;
         lock (_lock)
         {
@@ -423,7 +426,9 @@ public sealed partial class SoarPlaybookService
             }
 
             bool trial = auto.Mode == SoarAutoBlockModes.Trial;
-            string? hold = HoldReason(waiting, auto, ip, tenant, trial);
+            step = waiting.Definition.Steps.First(s => s.Action == SoarActionKinds.BlockIp);   // an automatic block has exactly one
+            verdict = EvaluateGuardrails(waiting, step, TargetOf(waiting, step));
+            string? hold = HoldReason(waiting, auto, ip, tenant, trial) ?? (verdict.NeedsAnalyst ? verdict.Reason : null);
             if (hold == null)
             {
                 DateTimeOffset now = _time.GetUtcNow();
@@ -458,6 +463,11 @@ public sealed partial class SoarPlaybookService
             _runs[runId] = run;
         }
 
+        if (!block)
+        {
+            await RecordGuardrailAsync(run, step, TargetOf(run, step), verdict).ConfigureAwait(false);   // a block records it when it runs
+        }
+
         SoarRunDto? sent;
         try
         {
@@ -473,10 +483,10 @@ public sealed partial class SoarPlaybookService
 
         if (sent != null)
         {
-            var step = sent.Results.FirstOrDefault(r => r.Action == SoarActionKinds.BlockIp);
+            var outcome = sent.Results.FirstOrDefault(r => r.Action == SoarActionKinds.BlockIp);
             await NotifyAsync(sent.TenantId, "SOAR_AUTO_BLOCK:" + runId, RiskSeverityBand.High, sent.ClientIp,
-                step?.Succeeded == true ? $"{sent.ClientIp} was blocked automatically for {sent.Definition.AutoBlock!.Minutes} min" : $"Automatic block of {sent.ClientIp} failed",
-                $"Playbook {sent.PlaybookId}, run {runId}: {sent.AlertTitle}. {step?.Detail} Cancel with POST /api/soar/blocks/{runId}/release.").ConfigureAwait(false);
+                outcome?.Succeeded == true ? $"{sent.ClientIp} was blocked automatically for {sent.Definition.AutoBlock!.Minutes} min" : $"Automatic block of {sent.ClientIp} failed",
+                $"Playbook {sent.PlaybookId}, run {runId}: {sent.AlertTitle}. {outcome?.Detail} Cancel with POST /api/soar/blocks/{runId}/release.").ConfigureAwait(false);
         }
     }
 

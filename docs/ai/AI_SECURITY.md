@@ -28,6 +28,45 @@
 | **Hunter Isolation (ClickHouse)** | `deploy/helm/tum-opensiem/files/clickhouse-initdb/10-tum-roles.sh` (mounted by docker-compose and the Helm chart) creates `tum_hunter_ro` (`readonly=1`, 15 s, 5M rows, 2 GiB, 2 concurrent queries, per-minute quota, SELECT only) and `tum_ingestor` (INSERT/SELECT on the SIEM database) when `CLICKHOUSE_HUNTER_PASSWORD` / `CLICKHOUSE_INGESTOR_PASSWORD` are set. The log table carries an `ngrambf_v1` skip index on `lowerUTF8(payload_sanitized)`, which payload predicates use as `like(lowerUTF8(...), ...)` and which hunter queries may use under `FINAL` (`use_skip_indexes_if_final = 1` in the hunter profile, since `readonly=1` rejects per-query settings; safe because duplicates are identical ledger replays). It is added to existing tables on start-up; `MATERIALIZE INDEX` back-fills old parts. Only a host name that resolved to private addresses counts as local: an allowlisted name that resolves publicly must pass the https and transfer-basis checks. A provider request whose configuration has no https and transfer basis is marked local-only, and the connection callback refuses it any public address it resolves to at connect time, so a stale DNS answer cannot carry telemetry out. | `ClickHouseSinkAdapter.cs`, `ClickHouseHunterIsolationTests.cs` |
 | **Disabled / Unconfigured AI Calls** | Fails closed explicitly rather than inventing synthetic threat analyses (`EI-VS v2.0.0 Rule 2`). | `AiThreatAnalyzerService.cs` |
 
+### Guardrail rules a tenant writes itself
+
+`PUT /api/ai/guardrails` replaces the caller's tenant's rules and `GET` returns them. Both, and the dry run, need `ai:configure` **and** `alerts:manage`, because a rule can hold back AI calls and containment steps. The rules come on top of the controls above and cannot switch any of them off: there is no "allow" effect.
+
+```json
+{
+  "rules": [
+    {
+      "id": "project-falcon",
+      "stage": "pre-llm",
+      "effect": "deny",
+      "description": "This project never leaves our network",
+      "match": { "text": "project\\s+falcon", "destination": "^external$" }
+    },
+    {
+      "id": "branch-offices",
+      "stage": "pre-action",
+      "effect": "require_approval",
+      "match": { "action": "^block-ip$", "target": "^203\\.0\\.113\\." }
+    }
+  ]
+}
+```
+
+| Stage | Checked before | Fields | Effects |
+| :--- | :--- | :--- | :--- |
+| `pre-llm` | An analysis or a hunt question goes to the AI provider | `text` (each event field and the question, after redaction and before pseudonyms), `destination` (`local` or `external`), `provider`, `model`, `purpose` (`analysis` or `hunt-query`) | `warn`, `deny` |
+| `pre-action` | A playbook step isolates, revokes or blocks, or an analyst approves an action the AI proposed | `action`, `target`, `source` (`playbook` or `ai`); for playbooks also `playbook`, `severity`, `client-ip`, `user`, `host`, `alert` | `warn`, `require_approval`, `deny` |
+
+- **Matching:** every field in `match` must match. Patterns ignore case and match anywhere in a value unless they use `^` and `$`. A field that has no value never matches. The strictest rule that applies wins.
+- **Effects:** `warn` only records. `require_approval` holds an automatic block for an analyst, whose approval then answers it. `deny` also refuses a step that an analyst approved. An unblock and a rejection are never held back.
+- **Safe patterns:** they run on .NET's linear-time engine, so lookarounds and backreferences are refused when the rules are saved. A misspelt property, an unknown field or an invalid effect is refused too, and the saved rules stay.
+- **Fail closed:** a rule that times out, a rule file that cannot be read and a verdict that the ledger refuses all count as `deny`.
+- **Ledger:** each verdict is recorded as `GUARDRAIL.WARN`, `GUARDRAIL.REQUIRE_APPROVAL` or `GUARDRAIL.DENY` with the rule ids, never with the text that matched. A change of the rules is recorded as `GUARDRAIL.RULES_CHANGED` with their count and SHA-256.
+- **Dry run:** `POST /api/ai/guardrails/dry-run` with `stage`, `fields` and optionally `pack` returns the verdict for that sample. It saves, sends and records nothing in the ledger.
+- **Limits:** 100 rules per tenant, 500 characters per pattern. The rules are in `ai_guardrails.json` in the tenant's storage directory and are not shared between nodes. The platform tenant's rules do not apply to other tenants. The connection test sends a fixed text and is not checked. There is no console page yet.
+
+Source: `GuardrailService.cs`, `GuardrailsController.cs`, `GuardrailTests.cs`.
+
 ---
 
 ## 2. Engineering Agent Security Rules

@@ -391,6 +391,7 @@ public static class DependencyInjection
         services.AddSingleton(otActuationLock);
         services.AddHttpClient(SoarPlaybookService.HttpClientName)
             .ConfigurePrimaryHttpMessageHandler(() => OutboundHttpSecurity.CreateSsrfProtectedHandler());
+        services.AddSingleton<IGuardrailService, GuardrailService>();
         services.AddSingleton<SoarPlaybookService>();
         services.AddSingleton<ISoarPlaybookService>(sp => sp.GetRequiredService<SoarPlaybookService>());
         services.AddHostedService<SoarSlaMonitor>();
@@ -479,7 +480,7 @@ public static class DependencyInjection
         services.AddSingleton<IAiEvalService>(sp => new AiEvalService(
             sp.GetRequiredService<IAiThreatAnalyzerService>(), sp.GetRequiredService<ITamperProofLogStorage>(), sp.GetRequiredService<IOptions<SiemServerOptions>>()));
         services.AddSingleton<IContainmentApprovalService>(sp => new ContainmentApprovalService(
-            sp.GetRequiredService<ITamperProofLogStorage>(), sp.GetService<IContainmentExecutor>(), otLock: otActuationLock));
+            sp.GetRequiredService<ITamperProofLogStorage>(), sp.GetService<IContainmentExecutor>(), otLock: otActuationLock, guardrails: sp.GetRequiredService<IGuardrailService>()));
         services.AddSingleton<IAutonomousHuntService>(sp => new AutonomousHuntService(
             sp.GetRequiredService<ILogQueryStore>(), sp.GetRequiredService<IContainmentApprovalService>(),
             Path.Combine(storageDirectory, "hunting", "hunt_runs.jsonl"), logger: sp.GetRequiredService<ILogger<AutonomousHuntService>>()));
@@ -628,7 +629,8 @@ public static class DependencyInjection
                 sp.GetRequiredService<ILogger<AiThreatAnalyzerService>>(),
                 sp.GetService<IControlPlaneStore>(),
                 sp.GetService<IAlertDispatcher>(),
-                sp.GetServices<IJurisdictionPack>()),
+                sp.GetServices<IJurisdictionPack>(),
+                sp.GetRequiredService<IGuardrailService>()),
             tenant => new AiThreatAnalyzerService(
                 sp.GetRequiredService<IHttpClientFactory>(),
                 sp.GetRequiredService<ITamperProofLogStorage>(),
@@ -638,7 +640,8 @@ public static class DependencyInjection
                 sp.GetRequiredService<ILogger<AiThreatAnalyzerService>>(),
                 TenantStore(sp, tenant),
                 sp.GetService<IAlertDispatcher>(),
-                sp.GetServices<IJurisdictionPack>())));
+                sp.GetServices<IJurisdictionPack>(),
+                sp.GetRequiredService<IGuardrailService>())));
         var decoderPacksSection = configuration.GetSection(DecoderPacksOptions.SectionName);
         services.Configure<DecoderPacksOptions>(decoderPacksSection);
         var decoderPacksOptions = decoderPacksSection.Get<DecoderPacksOptions>() ?? new DecoderPacksOptions();

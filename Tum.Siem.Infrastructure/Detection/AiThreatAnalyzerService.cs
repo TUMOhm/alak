@@ -32,6 +32,7 @@ using Tum.Siem.Application.Ports.Detection;
 using Tum.Siem.Application.Ports.Persistence;
 using Tum.Siem.Domain.Configuration;
 using Tum.Siem.Domain.Entities.Detection;
+using Tum.Siem.Domain.Entities.Identity;
 using Tum.Siem.Application.Contracts.Persistence;
 
 using Tum.Trust.Security.Infrastructure.Logging;
@@ -135,6 +136,7 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
     private readonly TumPiiSanitizer _egressPii;
     private readonly ILogger<AiThreatAnalyzerService> _logger;
     private readonly IAlertDispatcher? _alertDispatcher;
+    private readonly IGuardrailService? _guardrails;
     private readonly IControlPlaneStore? _controlPlaneStore;
     private readonly string _configFilePath;
     private readonly PersistedAiConfig _bootstrapConfig;
@@ -179,8 +181,10 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         ILogger<AiThreatAnalyzerService>? logger = null,
         IControlPlaneStore? controlPlaneStore = null,
         IAlertDispatcher? alertDispatcher = null,
-        IEnumerable<IJurisdictionPack>? jurisdictionPacks = null)
+        IEnumerable<IJurisdictionPack>? jurisdictionPacks = null,
+        IGuardrailService? guardrails = null)
     {
+        _guardrails = guardrails;
         _egressPii = AiEgressRedactor.WithPacks(jurisdictionPacks);
         _alertDispatcher = alertDispatcher;
         _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
@@ -474,6 +478,10 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
             ? null
             : GateAnalystQuestion(request.CustomQuestion, quarantinedFields);
 
+        // Before pseudonyms: a rule names real hosts and users.
+        await EnforceGuardrailsAsync(config, "analysis", actor,
+            sanitizedEvents.SelectMany(TextOf).Append(sanitizedQuestion)).ConfigureAwait(false);
+
         var pseudonyms = config.PseudonymizeIdentifiers ? new AiPseudonymizer(_pseudonymKey) : null;
         var evidenceAsStored = sanitizedEvents;   // grounding checks the restored answer against the real values
         if (pseudonyms != null)
@@ -683,6 +691,36 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
             Hostname = Check(e.Hostname, "hostname")
         };
     }
+
+    /// <summary>Every text field of the event that goes into the prompt.</summary>
+    private static string?[] TextOf(SanitizedTelemetryEvent e)
+        => [e.LogId, e.EventName, e.Category, e.Severity, e.ClientIp, e.HttpMethod, e.RequestPath, e.PayloadSanitized, e.TamperProofHash, e.Hostname];
+
+    /// <summary>The tenant's own rules, after the built-in checks: throws when one of them denies the call.</summary>
+    private async Task EnforceGuardrailsAsync(PersistedAiConfig config, string purpose, string? actor, IEnumerable<string?> text)
+    {
+        if (_guardrails == null)
+        {
+            return;
+        }
+
+        string tenant = (_storage as ILedgerStorageTargetProvider)?.CurrentTargetKey ?? TenantIds.Default;
+        string destination = IsLocal(config.BaseUrl) ? "local" : "external";
+        var verdict = _guardrails.Evaluate(tenant, GuardrailStages.PreLlm, new Dictionary<string, IReadOnlyList<string>>
+        {
+            ["text"] = text.OfType<string>().Where(t => t.Length > 0).ToList(),
+            ["destination"] = [destination],
+            ["provider"] = [config.Provider],
+            ["model"] = [config.Model],
+            ["purpose"] = [purpose]
+        });
+        verdict = await _guardrails.RecordAsync(tenant, GuardrailStages.PreLlm, verdict, actor, $"purpose={purpose} destination={destination}").ConfigureAwait(false);
+        if (verdict.Denied)
+        {
+            throw new AiProviderValidationException($"Nothing was sent to the AI provider: {verdict.Reason}.");
+        }
+    }
+
     /// <summary>The event as the model saw it: every field it was sent, for indicator matching.</summary>
     private static GroundingEvidence ToGroundingEvidence(SanitizedTelemetryEvent e) => new(
         e.LogId,
@@ -801,6 +839,7 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         var huntPseudonyms = config.PseudonymizeIdentifiers ? new AiPseudonymizer(_pseudonymKey) : null;
 
         string sanitizedHuntQuestion = GateAnalystQuestion(question);
+        await EnforceGuardrailsAsync(config, "hunt-query", actor: null, [sanitizedHuntQuestion]).ConfigureAwait(false);
         string userPrompt = BuildHuntQueryUserPrompt(huntPseudonyms?.Text(sanitizedHuntQuestion) ?? sanitizedHuntQuestion, nowUtc);
         if (AiEgressRedactor.ContainsSecret(userPrompt))
         {

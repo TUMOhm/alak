@@ -13,10 +13,12 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Tum.Siem.Application.Ports.Detection;
 using Tum.Siem.Application.Ports.Endpoint;
 using Tum.Siem.Application.Ports.Identity;
 using Tum.Siem.Application.Ports.Operations;
 using Tum.Siem.Domain.Configuration;
+using Tum.Siem.Domain.Entities.Detection;
 using Tum.Siem.Domain.Entities.Identity;
 using Tum.Siem.Domain.Entities.Operations;
 using Tum.Siem.Infrastructure.Detection;
@@ -81,13 +83,15 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
     private readonly OtActuationLock _otLock;
     private readonly IAgentFleetService? _agentFleet;
     private readonly ITenantContext? _tenants;
+    private readonly IGuardrailService? _guardrails;
     private IAlertDispatcher? _notifier;
     private readonly string? _signingKey;
 
     public SoarPlaybookService(ITamperProofLogStorage ledger, IHttpClientFactory http, IOptions<SiemServerOptions> options,
         ILogger<SoarPlaybookService> logger, TimeProvider? timeProvider = null, OtActuationLock? otLock = null,
-        IAgentFleetService? agentFleet = null, ITenantContext? tenants = null)
+        IAgentFleetService? agentFleet = null, ITenantContext? tenants = null, IGuardrailService? guardrails = null)
     {
+        _guardrails = guardrails;
         _ledger = ledger ?? throw new ArgumentNullException(nameof(ledger));
         _http = http ?? throw new ArgumentNullException(nameof(http));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -347,17 +351,7 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
         for (int stepIndex = 0; stepIndex < playbook.Steps.Count; stepIndex++)
         {
             var step = playbook.Steps[stepIndex];
-            // isolate-host always acts on the agent host, whatever target the step names.
-            string? target = step.Action == SoarActionKinds.IsolateHost ? run.Host : step.Target switch
-            {
-                SoarTargets.User => run.UserId,
-                SoarTargets.Host => run.Host,
-                _ => run.ClientIp
-            };
-            if (step.Action == SoarActionKinds.BlockIp)
-            {
-                target = NormalizeIp(target)?.ToString() ?? target;   // one spelling for the checks, the block and its unblock
-            }
+            string? target = TargetOf(run, step);
 
             SoarStepResultDto result;
             if (string.IsNullOrWhiteSpace(target))
@@ -407,6 +401,16 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
                     result = new SoarStepResultDto { Action = step.Action, Target = target, Succeeded = false, Detail = OtActuationLock.HandoffNotice };
                     results.Add(result);
                     AuditToLedger(targetLedger, "SOAR.OT_SAFETY_LOCKED", run.DecidedBy, $"run={run.Id} tenant={tenantId} action={step.Action} target={LogText.Sanitize(target)} detail=\"{OtActuationLock.HandoffNotice}\"");
+                    break;
+                }
+
+                // An analyst's approval answers "needs approval", never a denial.
+                var verdict = await RecordGuardrailAsync(run, step, target, EvaluateGuardrails(run, step, target)).ConfigureAwait(false);
+                if (verdict.Denied || (verdict.NeedsAnalyst && run.DecidedBy is null or AutoActor))
+                {
+                    result = new SoarStepResultDto { Action = step.Action, Target = target, Succeeded = false, Detail = $"Not sent: {verdict.Reason}." };
+                    results.Add(result);
+                    Audit("SOAR.STEP", run.DecidedBy, $"run={run.Id} definitionSha256={run.DefinitionSha256} action={result.Action} target={LogText.Sanitize(result.Target)} ok=False detail=\"{LogText.Sanitize(result.Detail)}\"");
                     break;
                 }
 
@@ -471,6 +475,45 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
 
         return run;
     }
+
+    private static string? TargetOf(SoarRunDto run, SoarStepDto step)
+    {
+        // isolate-host always acts on the agent host, whatever target the step names.
+        string? target = step.Action == SoarActionKinds.IsolateHost ? run.Host : step.Target switch
+        {
+            SoarTargets.User => run.UserId,
+            SoarTargets.Host => run.Host,
+            _ => run.ClientIp
+        };
+        // One spelling for the checks, the block and its unblock.
+        return step.Action == SoarActionKinds.BlockIp ? NormalizeIp(target)?.ToString() ?? target : target;
+    }
+
+    /// <summary>What the run's tenant's own rules say about a containment step. Notify steps are not containment.</summary>
+    private GuardrailVerdict EvaluateGuardrails(SoarRunDto run, SoarStepDto step, string? target)
+    {
+        if (_guardrails == null || step.Action == SoarActionKinds.Notify)
+        {
+            return GuardrailVerdict.NoMatch;
+        }
+
+        var fields = new Dictionary<string, IReadOnlyList<string>> { ["action"] = [step.Action], ["source"] = ["playbook"], ["playbook"] = [run.PlaybookId], ["severity"] = [run.AlertSeverity], ["alert"] = [run.AlertTitle] };
+        foreach (var (field, value) in new[] { ("target", target), ("client-ip", run.ClientIp), ("user", run.UserId), ("host", run.Host) })
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                fields[field] = [value];
+            }
+        }
+
+        return _guardrails.Evaluate(run.TenantId ?? TenantIds.Default, GuardrailStages.PreAction, fields);
+    }
+
+    private Task<GuardrailVerdict> RecordGuardrailAsync(SoarRunDto run, SoarStepDto step, string? target, GuardrailVerdict verdict)
+        => _guardrails == null
+            ? Task.FromResult(verdict)
+            : _guardrails.RecordAsync(run.TenantId ?? TenantIds.Default, GuardrailStages.PreAction, verdict, run.DecidedBy,
+                $"run={run.Id} playbook={run.PlaybookId} action={step.Action} target={LogText.Sanitize(target)}");
 
     /// <summary>"sha256=" + lowercase hex HMAC-SHA256 of "{timestamp}.{body}" under <paramref name="key"/>.</summary>
     public static string Sign(string key, long timestamp, string body)
