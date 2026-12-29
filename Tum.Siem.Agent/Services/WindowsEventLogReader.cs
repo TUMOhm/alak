@@ -24,6 +24,12 @@ public sealed partial class WindowsEventLogReader
     private const int EvtRenderEventXml = 1;
     private const int ErrorInsufficientBuffer = 122;
 
+    // The server's decoder refuses a line over 32 KiB. Long values are cut first, so padding one field (a command
+    // line, for example) cannot push out the others.
+    private const int MaxXmlLength = 32 * 1024;
+    private const int MaxValueLength = 4096;
+    private const string LogLineEvent = "AGENT.LOG_LINE";
+
     private readonly IReadOnlyList<string> _channels;
     private readonly string? _cursorDirectory;
     private readonly Dictionary<string, long> _lastRecordIds = new(StringComparer.OrdinalIgnoreCase);
@@ -302,12 +308,25 @@ public sealed partial class WindowsEventLogReader
                 ? $"win_{ChannelKey(channel)}_{recordId.Value}_{timestampUtc.ToUnixTimeMilliseconds()}"
                 : Guid.NewGuid().ToString("N");
 
+            // The event goes to the server as a log line, so its decoder gives rules the same fields as an event
+            // forwarded over syslog. The flat text below stays for an event that is still too long.
+            foreach (var value in root.Descendants().Where(e => !e.HasElements && e.Value.Length > MaxValueLength))
+            {
+                value.Value = value.Value[..MaxValueLength];
+            }
+
+            string line = root.ToString(SaveOptions.DisableFormatting);
+            if (line.Length <= MaxXmlLength)
+            {
+                (eventName, message) = (LogLineEvent, line);
+            }
+
             var dto = new AgentEventDto
             {
                 EventId = deterministicId,
                 EventName = eventName,
                 Severity = MapWindowsLevelToSeverity(levelText, eventIdText, isSysmon),
-                Message = message.Length > 4096 ? message[..4096] : message,
+                Message = message.Length > 4096 && eventName != LogLineEvent ? message[..4096] : message,
                 SourcePath = $"winevt://{channel}",
                 Category = isSysmon || string.Equals(channel, "Security", StringComparison.OrdinalIgnoreCase)
                     ? "SecurityAlert"

@@ -18,6 +18,15 @@ detection:
             - 'Invoke-Kerberoast'
             - 'Rubeus kerberoast'
             - 'GetUserSPNs.py'
-    condition: selection
+    selection_event:
+        # A service ticket issued with RC4, which is what offline cracking needs.
+        EventID: '4769'
+        TicketEncryptionType: '0x17'
+    filter_event:
+        # Computer accounts and the ticket service have long random passwords.
+        ServiceName|endswith:
+            - '$'
+            - 'krbtgt'
+    condition: selection or (selection_event and not filter_event)
 falsepositives:
     - Legacy Active Directory domain controllers or legacy non-AES service accounts
