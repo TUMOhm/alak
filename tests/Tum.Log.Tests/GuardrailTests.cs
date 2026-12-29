@@ -321,6 +321,73 @@ public sealed class GuardrailTests : IDisposable
         Assert.Empty(soar.GetBlocks());
     }
 
+    /// <summary>A playbook endpoint that answers, with a refusal, when the test says so.</summary>
+    private sealed class SlowRefusal : HttpMessageHandler, IHttpClientFactory
+    {
+        public TaskCompletionSource Called { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Answer { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public HttpClient CreateClient(string name) => new(this, disposeHandler: false);
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Called.TrySetResult();
+            await Answer.Task;
+            return new HttpResponseMessage(HttpStatusCode.BadRequest);
+        }
+    }
+
+    /// <summary>A trial whose verdict the ledger refuses, after <paramref name="meanwhile"/> has run.</summary>
+    private async Task<SoarPlaybookService> RefusedTrial(Func<SoarPlaybookService, string, Task> meanwhile, ITamperProofLogStorage? ledger = null, IHttpClientFactory? webhook = null)
+    {
+        SoarPlaybookService soar = null!;
+        int verdicts = 0;
+        async Task<TamperProofReceipt> Refuse()
+        {
+            await meanwhile(soar, Assert.Single(soar.GetRuns()).Id);
+            throw new IOException("ledger refused");
+        }
+
+        var guardrails = Guardrails(RefusingLedger.Over(_ledger, e => e.EventName == "GUARDRAIL.WARN" && ++verdicts == 1 ? Refuse() : null));
+        await guardrails.SavePackAsync(TenantIds.Default, Pack(Rule("note", GuardrailStages.PreAction, GuardrailEffects.Warn, ("action", "block"))), "admin");
+        soar = Soar(guardrails, Playbook(new SoarAutoBlockDto { Mode = SoarAutoBlockModes.Trial, MinDetections = 1 }), ledger, webhook);
+        await soar.OnAlertAsync(Alert());
+        return soar;
+    }
+
+    [Fact]
+    public async Task A_Refused_Trial_Does_Not_Come_Back_When_The_Approved_Block_Is_Refused()
+    {
+        var webhook = new SlowRefusal();
+        Task<SoarRunDto> approving = null!;
+        var soar = await RefusedTrial(async (s, id) =>
+        {
+            approving = s.ApproveAsync(id, "analyst", Justification);
+            await webhook.Called.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        }, webhook: webhook);
+
+        webhook.Answer.SetResult();
+        Assert.Equal(SoarRunStatuses.Failed, (await approving).Status);
+        Assert.Empty(soar.GetBlocks());
+        Assert.Equal(SoarAutoDecisions.Held, Assert.Single(soar.GetRuns()).AutoDecision);
+    }
+
+    [Fact]
+    public async Task A_Rejection_That_Is_Not_Recorded_Keeps_What_Was_Learned_Meanwhile()
+    {
+        var recording = new TaskCompletionSource<TamperProofReceipt>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task<SoarRunDto> rejecting = null!;
+        var soar = await RefusedTrial((s, id) =>
+        {
+            rejecting = s.RejectAsync(id, "analyst", Justification);
+            return Task.CompletedTask;
+        }, RefusingLedger.Over(_ledger, e => e.EventName == "SOAR.REJECTED" ? recording.Task : null));
+
+        recording.SetException(new IOException("ledger refused"));
+        await Assert.ThrowsAsync<IOException>(() => rejecting);
+        var run = Assert.Single(soar.GetRuns());
+        Assert.Equal((SoarRunStatuses.AwaitingApproval, SoarAutoDecisions.Held, null, null), (run.Status, run.AutoDecision, run.DecidedBy, run.Justification));
+        Assert.Contains("ledger refused", run.AutoReason, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task A_Verdict_The_Ledger_Refuses_Denies()
     {
@@ -341,9 +408,9 @@ public sealed class GuardrailTests : IDisposable
         Assert.Empty(soar.GetBlocks());
     }
 
-    private SoarPlaybookService Soar(GuardrailService guardrails, SoarPlaybookDto playbook)
+    private SoarPlaybookService Soar(GuardrailService guardrails, SoarPlaybookDto playbook, ITamperProofLogStorage? ledger = null, IHttpClientFactory? webhook = null)
     {
-        var soar = new SoarPlaybookService(_ledger, _out, _options, NullLogger<SoarPlaybookService>.Instance, guardrails: guardrails) { UnblockSettles = TimeSpan.Zero };
+        var soar = new SoarPlaybookService(ledger ?? _ledger, webhook ?? _out, _options, NullLogger<SoarPlaybookService>.Instance, guardrails: guardrails) { UnblockSettles = TimeSpan.Zero };
         soar.UpsertPlaybook(playbook, "admin");
         return soar;
     }

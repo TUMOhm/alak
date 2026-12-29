@@ -333,7 +333,14 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
         {
             lock (_lock)
             {
-                _runs[runId] = previous with { Escalated = previous.Escalated || _escalationDelivered.Contains(runId) };
+                // Only the decision is taken back: the automatic one may have changed meanwhile.
+                _runs[runId] = _runs.GetValueOrDefault(runId, previous) with
+                {
+                    Status = previous.Status,
+                    DecidedBy = previous.DecidedBy,
+                    Justification = previous.Justification,
+                    Escalated = previous.Escalated || _escalationDelivered.Contains(runId)
+                };
             }
 
             throw;
@@ -462,8 +469,10 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
         lock (_lock)
         {
             // Keep an escalation delivered while the steps ran (the stored record may be newer than this copy).
-            bool escalated = run.Escalated || _escalationDelivered.Contains(run.Id) || (_runs.TryGetValue(run.Id, out var stored) && stored.Escalated);
-            run = run with { Results = results, Status = results.All(r => r.Succeeded) ? SoarRunStatuses.Completed : SoarRunStatuses.Failed, Escalated = escalated };
+            // So may its automatic decision: a trial that the ledger refused meanwhile.
+            var stored = _runs.GetValueOrDefault(run.Id, run);
+            bool escalated = run.Escalated || _escalationDelivered.Contains(run.Id) || stored.Escalated;
+            run = run with { AutoDecision = stored.AutoDecision, AutoReason = stored.AutoReason, Results = results, Status = results.All(r => r.Succeeded) ? SoarRunStatuses.Completed : SoarRunStatuses.Failed, Escalated = escalated };
             _runs[run.Id] = run;
         }
 

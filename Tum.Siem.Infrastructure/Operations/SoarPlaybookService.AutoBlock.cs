@@ -708,9 +708,11 @@ public sealed partial class SoarPlaybookService
             {
                 lock (_lock)
                 {
+                    // A trial that was dropped meanwhile, because the ledger refused its verdict, does not come back.
+                    bool dropped = before is { Block.Trial: true } && _runs.TryGetValue(run.Id, out var now) && now.AutoDecision == SoarAutoDecisions.Held;
                     KeepBlocks([.. _blocks.Where(b => b.Key != pending.Key).Select(b => b is { InForce: true, Cancelled: false } && cancelled.Find(c => c.Key == b.Key) is { } was
                         ? b with { Cancelled = true, Block = b.Block with { ExpiresAtUtc = was.Block.ExpiresAtUtc } }
-                        : b), .. before == null ? Array.Empty<StoredBlock>() : [before]]);
+                        : b), .. before == null || dropped ? Array.Empty<StoredBlock>() : [before]]);
                 }
             }, null);
         }
