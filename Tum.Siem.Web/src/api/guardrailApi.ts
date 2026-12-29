@@ -16,6 +16,19 @@ export interface GuardrailRule {
 
 export interface GuardrailPack {
   rules: GuardrailRule[];
+  /** observe, suggest or assist: what the AI may set in motion on its own. */
+  autonomy: string;
+  /** Sent when a change loosens the saved rules; the server seals it in the ledger and never returns it. */
+  justification?: string;
+}
+
+/** The change loosens the saved rules, so the server wants a written reason. */
+export class GovernanceConflict extends Error {
+  readonly conflicts: string[];
+  constructor(message: string, conflicts: string[]) {
+    super(message);
+    this.conflicts = conflicts;
+  }
 }
 
 export interface GuardrailVerdict {
@@ -43,7 +56,8 @@ export interface AiDecisionTrail {
 
 /** A misspelt property comes back as a validation problem, which names it in "errors" and not in "detail". */
 async function errorOf(res: Response): Promise<Error> {
-  const body = (await res.clone().json().catch(() => null)) as { errors?: Record<string, string[]> } | null;
+  const body = (await res.clone().json().catch(() => null)) as { errors?: Record<string, string[]>; conflicts?: string[] } | null;
+  if (res.status === 409 && body?.conflicts) return new GovernanceConflict(await parseErrorDetail(res), body.conflicts);
   const all = Object.entries(body?.errors ?? {});
   const inJson = all.filter(([key]) => key.startsWith('$')); // beside these the server only adds "The request field is required."
   const errors = (inJson.length > 0 ? inJson : all).flatMap(([, messages]) => messages);

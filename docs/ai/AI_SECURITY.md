@@ -64,11 +64,27 @@
 - **Fail closed:** a rule that times out, a rule file that cannot be read and a verdict that the ledger refuses all count as `deny`.
 - **Ledger:** each verdict is recorded as `GUARDRAIL.WARN`, `GUARDRAIL.REQUIRE_APPROVAL` or `GUARDRAIL.DENY` with the rule ids, never with the text that matched. A change of the rules is recorded as `GUARDRAIL.RULES_CHANGED` with their count and SHA-256.
 - **Dry run:** `POST /api/ai/guardrails/dry-run` with `stage`, `fields` and optionally `pack` returns the verdict for that sample. It saves, sends and records nothing in the ledger.
+- **Governance conflict:** a change that takes something away from the saved rules is refused with 409 and a `conflicts` list until it is sent again with `justification` (10 to 1,000 characters). That covers a rule that is removed, applies to something else or has a weaker effect, a higher autonomy level, and saving over a file that cannot be read. The ledger then holds `GUARDRAIL.GOVERNANCE_OVERRIDE` with who, what and why. A changed pattern always counts, because whether it still covers everything it did cannot be decided in general. One person is enough: there is no second approval.
 - **Limits:** 100 rules per tenant, 500 characters per pattern. The rules are in `ai_guardrails.json` in the tenant's storage directory and are not shared between nodes. The platform tenant's rules do not apply to other tenants. The connection test sends a fixed text and is not checked.
 
-**Console:** the **AI Guardrails** page (`/guardrails`, both permissions) edits the rules as a draft: add, change, delete, import and export them as JSON, and try them on a sample with the dry run. Nothing applies until **Save rules**, which replaces the whole set and stops if someone else changed it in the meantime. When the saved file cannot be read, the page says so and saving ends the denial.
+**Console:** the **AI Guardrails** page (`/guardrails`, both permissions) edits the rules as a draft: add, change, delete, import and export them as JSON, and try them on a sample with the dry run. Nothing applies until **Save rules**, which replaces the whole set and stops if someone else changed it in the meantime. When the saved file cannot be read, the page says so and saving ends the denial. For a governance conflict the page lists what the change loosens and asks for the reason.
 
-Source: `GuardrailService.cs`, `GuardrailsController.cs`, `GuardrailsView.tsx`, `GuardrailTests.cs`, `guardrailState.test.ts`.
+### What the AI may do on its own
+
+`autonomy` next to `rules` sets the level for the tenant. Isolating, revoking and blocking always need a person, at every level; no setting changes that.
+
+| Level | `autonomy` | The AI |
+| :--- | :--- | :--- |
+| L0 | `observe` | Analyses and cites. Containment it recommends is withheld: the answer says how many steps in `containmentWithheld`, and the ledger holds `CONTAINMENT.WITHHELD` |
+| L1, default | `suggest` | Also turns recommended containment into proposals that wait for an analyst |
+| L2 | `assist` | Also opens an incident when an analysis is high or critical, cites events and has no claim without evidence. If an open incident already covers one of those events, the answer names that one in `incidentId` |
+
+- **Hunts:** the level also applies to the proposals of autonomous hunts. They never open an incident.
+- **Fail closed:** when the saved file cannot be read, the level is `observe`. When the ledger refuses `AI.CASE_OPENING`, no incident is opened and the call returns 503. When the incident itself cannot be saved, the ledger holds `AI.CASE_FAILED` and the answer is still returned.
+- **Not affected:** the [automatic temporary IP blocks](../FEATURES.md) of a playbook, which no AI starts and which have their own switch and limits. Proposals that already wait stay when the level is lowered.
+- **Limits:** the severity is the model's own assessment, so telemetry that misleads the model can also lead to an incident. An analyst closes it like any other.
+
+Source: `GuardrailService.cs`, `ContainmentApprovalService.cs`, `GuardrailsController.cs`, `GuardrailsView.tsx`, `GuardrailTests.cs`, `AiAutonomyTests.cs`, `guardrailState.test.ts`.
 
 ### AI decisions in the ledger
 
@@ -78,6 +94,8 @@ Every completed `POST /api/ai/analyze` is sealed in the caller's tenant's ledger
 |---|---|
 | `GUARDRAIL.*` | The verdict of the tenant's own rules, if one applied |
 | `AI.ANALYSIS` | Who asked, provider, model, `local` or `external`, number of events, SHA-256 of the prompt and of the answer, the cited log ids found in the evidence, how many citations were not found, and how many containment steps were recommended |
+| `AI.CASE_OPENING`, `AI.CASE_OPENED`, `AI.CASE_FAILED` | At level L2: the severity and cited log ids an incident is opened for, then its id or the kind of error |
+| `CONTAINMENT.WITHHELD` | At level L0: how many recommended steps were not proposed |
 | `CONTAINMENT.PROPOSED` | The id, action, status and recommendation digest of each proposal |
 | `CONTAINMENT.APPROVED`, `CONTAINMENT.REJECTED`, `CONTAINMENT.OUTCOME` | The decision, who made it, and what the executor reported |
 

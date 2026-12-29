@@ -16,7 +16,11 @@ public interface IGuardrailService
 
     /// <summary>Checks and replaces the tenant's rules; the change is in the ledger before it takes effect.</summary>
     /// <exception cref="ArgumentException">An invalid rule; nothing was changed.</exception>
+    /// <exception cref="GovernanceConflictException">The change loosens what is saved and gives no reason; nothing was changed.</exception>
     Task<GuardrailPackDto> SavePackAsync(string tenantId, GuardrailPackDto pack, string actor, CancellationToken cancellationToken = default);
+
+    /// <summary>What the AI may set in motion on its own, one of <see cref="AiAutonomyLevels"/>. The least when the file cannot be read.</summary>
+    string AutonomyOf(string tenantId);
 
     /// <summary>What the rules would decide about a sample. Records nothing.</summary>
     /// <exception cref="ArgumentException">An invalid rule, stage or field.</exception>

@@ -69,7 +69,7 @@ public sealed class GuardrailTests : IDisposable
     public class RefusingLedger : DispatchProxy
     {
         private ITamperProofLogStorage _inner = null!;
-        public static Func<TumLogEntry, Task?> Verdicts { get; } = e => e is { ApplicationName: "TUM-SIEM-GUARDRAILS", EventName: not "GUARDRAIL.RULES_CHANGED" } ? throw new IOException("ledger refused") : null;
+        public static Func<TumLogEntry, Task?> Verdicts { get; } = e => e is { ApplicationName: "TUM-SIEM-GUARDRAILS", EventName: not ("GUARDRAIL.RULES_CHANGED" or "GUARDRAIL.GOVERNANCE_OVERRIDE") } ? throw new IOException("ledger refused") : null;
         private Func<TumLogEntry, Task?> _intercept = Verdicts;
 
         public static ITamperProofLogStorage Over(ITamperProofLogStorage inner, Func<TumLogEntry, Task?>? intercept = null)
@@ -187,7 +187,7 @@ public sealed class GuardrailTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => broken.GetPack(TenantIds.Default));
         Assert.True(broken.Evaluate(TenantIds.Default, GuardrailStages.PreLlm, Fields("text", "harmless")).Denied);
 
-        await broken.SavePackAsync(TenantIds.Default, Pack(), "admin");
+        await broken.SavePackAsync(TenantIds.Default, Pack() with { Justification = Justification }, "admin");
         Assert.Equal(GuardrailVerdict.NoMatch, broken.Evaluate(TenantIds.Default, GuardrailStages.PreLlm, Fields("text", "harmless")));
     }
 
@@ -274,6 +274,7 @@ public sealed class GuardrailTests : IDisposable
     {
         private bool _replaced;
         public GuardrailPackDto GetPack(string tenantId) => inner.GetPack(tenantId);
+        public string AutonomyOf(string tenantId) => inner.AutonomyOf(tenantId);
         public Task<GuardrailPackDto> SavePackAsync(string tenantId, GuardrailPackDto pack, string actor, CancellationToken cancellationToken = default) => inner.SavePackAsync(tenantId, pack, actor, cancellationToken);
         public GuardrailVerdict DryRun(string tenantId, GuardrailDryRunRequest request) => inner.DryRun(tenantId, request);
         public Task<GuardrailVerdict> RecordAsync(string tenantId, string stage, GuardrailVerdict verdict, string? actor, string context, string? correlationId = null) => inner.RecordAsync(tenantId, stage, verdict, actor, context, correlationId);
@@ -283,7 +284,7 @@ public sealed class GuardrailTests : IDisposable
             if (!_replaced)
             {
                 _replaced = true;
-                inner.SavePackAsync(tenantId, next, "admin").GetAwaiter().GetResult();
+                inner.SavePackAsync(tenantId, next with { Justification = Justification }, "admin").GetAwaiter().GetResult();
             }
 
             return verdict;
@@ -398,7 +399,7 @@ public sealed class GuardrailTests : IDisposable
         await Assert.ThrowsAsync<AiProviderValidationException>(() => ai.AnalyzeAsync(Event("GET /index.html")));
         Assert.Empty(_out.Bodies);
 
-        await guardrails.SavePackAsync(TenantIds.Default, Pack(Rule("note", GuardrailStages.PreAction, GuardrailEffects.Warn, ("action", "block"))), "admin");
+        await guardrails.SavePackAsync(TenantIds.Default, Pack(Rule("note", GuardrailStages.PreAction, GuardrailEffects.Warn, ("action", "block"))) with { Justification = Justification }, "admin");
         var soar = Soar(guardrails, Playbook(new SoarAutoBlockDto { Mode = SoarAutoBlockModes.Trial, MinDetections = 1 }));
         await soar.OnAlertAsync(Alert());
         var run = Assert.Single(soar.GetRuns());
@@ -627,7 +628,7 @@ public sealed class GuardrailTests : IDisposable
         Assert.NotEqual(HttpStatusCode.BadRequest, (await AnalyzeAsync(admin)).StatusCode);
 
         // And the registered playbook service.
-        Assert.Equal(HttpStatusCode.OK, (await tenant.PutAsJsonAsync(url, Pack(Rule("ask", GuardrailStages.PreAction, GuardrailEffects.RequireApproval, ("action", "block"))))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await tenant.PutAsJsonAsync(url, Pack(Rule("ask", GuardrailStages.PreAction, GuardrailEffects.RequireApproval, ("action", "block"))) with { Justification = Justification })).StatusCode);
         var soar = app.Services.GetRequiredService<SoarPlaybookService>();
         soar.UpsertPlaybook(Playbook(new SoarAutoBlockDto { Mode = SoarAutoBlockModes.On, MinDetections = 1, NeverBlock = ["203.0.113.0/24"] }), "admin");
         using (TenantScope.Use("tenant-a"))

@@ -20,6 +20,11 @@ export const VALUES: Record<string, string> = {
   source: 'playbook / ai',
 };
 
+/** From the least to the most the AI may do on its own (AiAutonomyLevels). */
+export const AUTONOMY = ['observe', 'suggest', 'assist'];
+export const MIN_REASON = 10;
+export const MAX_REASON = 1000;
+
 export const MAX_RULES = 100;
 
 export const NEW_RULE: GuardrailRule = { id: '', stage: 'pre-llm', effect: 'warn', description: '', match: { text: '' } };
@@ -40,19 +45,21 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
- * Reads an exported file. Null when it is not a rule file at all. Unknown properties stay in, so the server
+ * Reads an exported file. Null when it is not a rule file at all. A file from before there was an autonomy level keeps the
+ * level given here. Unknown properties stay in, so the server
  * refuses a misspelt one instead of this page quietly dropping it.
  */
-export function parsePack(text: string): GuardrailPack | null {
+export function parsePack(text: string, autonomy: string): GuardrailPack | null {
   let value: unknown;
   try {
     value = JSON.parse(text.replace(/^\uFEFF/, ''));
   } catch {
     return null;
   }
+  if (!isRecord(value)) return null;
   const ok =
-    isRecord(value) &&
     Array.isArray(value.rules) &&
+    (value.autonomy === undefined || typeof value.autonomy === 'string') &&
     value.rules.every(
       (rule) =>
         isRecord(rule) &&
@@ -61,7 +68,7 @@ export function parsePack(text: string): GuardrailPack | null {
         isRecord(rule.match) &&
         Object.values(rule.match).every((v) => typeof v === 'string'),
     );
-  return ok ? (value as unknown as GuardrailPack) : null;
+  return ok ? ({ ...value, autonomy: value.autonomy ?? autonomy } as unknown as GuardrailPack) : null;
 }
 
 export const samePack = (a: GuardrailPack | null, b: GuardrailPack | null): boolean => JSON.stringify(a) === JSON.stringify(b);

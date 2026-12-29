@@ -7,8 +7,10 @@ using System.Text;
 using System.Text.Json;
 using Tum.Trust.Security.Infrastructure.Logging;
 using Tum.Siem.Application.Ports.Detection;
+using Tum.Siem.Application.Ports.Operations;
 using Tum.Siem.Domain.Entities.Detection;
 using Tum.Siem.Domain.Entities.Identity;
+using Tum.Siem.Domain.Entities.Operations;
 using Tum.Trust.Security.Core.Interfaces.Logging;
 using Tum.Trust.Security.Core.Models.Logging;
 using Tum.Siem.Infrastructure.Serialization;
@@ -31,6 +33,10 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
     public const int MaxJustificationLength = 1_000;
     private const int BlastRadiusSample = 2_000;
 
+    /// <summary>Who opened a case at level "assist", in the case and the ledger.</summary>
+    public const string CaseActor = "system:ai-assist";
+    private static readonly string[] CaseSeverities = ["Critical", "High"];
+
     private readonly Dictionary<string, ContainmentProposalDto> _proposals = new(StringComparer.Ordinal);
     private readonly List<TumLogEntry> _auditBacklog = new();
     private readonly object _lock = new();
@@ -39,9 +45,11 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
     private readonly TimeProvider _time;
     private readonly OtActuationLock _otLock;
     private readonly IGuardrailService? _guardrails;
+    private readonly IIncidentManagementService? _incidents;
 
-    public ContainmentApprovalService(ITamperProofLogStorage storage, IContainmentExecutor? executor = null, TimeProvider? timeProvider = null, OtActuationLock? otLock = null, IGuardrailService? guardrails = null)
+    public ContainmentApprovalService(ITamperProofLogStorage storage, IContainmentExecutor? executor = null, TimeProvider? timeProvider = null, OtActuationLock? otLock = null, IGuardrailService? guardrails = null, IIncidentManagementService? incidents = null)
     {
+        _incidents = incidents;
         _guardrails = guardrails;
         _otLock = otLock ?? new OtActuationLock();
         _storage = storage ?? throw new ArgumentNullException(nameof(storage));
@@ -52,15 +60,28 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
     public async Task<AiThreatAnalysisResponse> RegisterAsync(AiThreatAnalysisResponse analysis, string? requestedBy, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(analysis);
+        string autonomy = _guardrails?.AutonomyOf((_storage as ILedgerStorageTargetProvider)?.CurrentTargetKey ?? TenantIds.Default) ?? AiAutonomyLevels.Suggest;
+        if (autonomy == AiAutonomyLevels.Assist)
+        {
+            analysis = await OpenCaseAsync(analysis, requestedBy).ConfigureAwait(false);
+        }
+
         if (analysis.ContainmentProposals.Count == 0)
         {
             return analysis;
         }
 
+        string analysisId = analysis.AnalysisId.Length > 0 ? analysis.AnalysisId : Guid.NewGuid().ToString("N");   // a hunt has none
+        if (autonomy == AiAutonomyLevels.Observe)
+        {
+            int withheld = analysis.ContainmentProposals.Count;
+            await AppendTrailAsync(analysisId, "CONTAINMENT.WITHHELD", requestedBy, $"proposals={withheld} autonomy={autonomy}").ConfigureAwait(false);
+            return analysis with { ContainmentProposals = [], ContainmentWithheld = withheld };
+        }
+
         var recent = await _storage.GetRecentEntriesAsync(BlastRadiusSample, cancellationToken).ConfigureAwait(false);
         string tenantId = (_storage as ILedgerStorageTargetProvider)?.CurrentTargetKey ?? TenantIds.Default;
         DateTimeOffset now = _time.GetUtcNow();
-        string analysisId = analysis.AnalysisId.Length > 0 ? analysis.AnalysisId : Guid.NewGuid().ToString("N");   // a hunt has none
         var registered = analysis.ContainmentProposals.Select(p =>
         {
             int touched = recent.Count(e => Touches(p.Action, p.Target, e));
@@ -92,25 +113,8 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
         }).ToList();
 
         // Durable before anyone can see or decide them; one entry, so either all are proposed or none.
-        try
-        {
-            await _storage.AppendEntryAsync(new TumLogEntry
-            {
-                EventName = "CONTAINMENT.PROPOSED",
-                StandardAction = "CONTAINMENT.PROPOSED",
-                Category = LogCategory.AuditTrail,
-                Severity = "Information",
-                ApplicationName = "TUM-SIEM-Containment",
-                UserId = requestedBy,
-                TimestampUtc = now,
-                CorrelationId = AiDecisionTrailDto.CorrelationPrefix + analysisId,
-                PayloadSanitized = $"analysis={analysisId} proposals=" + string.Join(';', registered.Select(p => $"{p.Id}:{p.Action}:{p.Status}:{p.RecommendationDigest}"))
-            }, CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            throw new AiDecisionNotRecordedException(ex);
-        }
+        await AppendTrailAsync(analysisId, "CONTAINMENT.PROPOSED", requestedBy,
+            "proposals=" + string.Join(';', registered.Select(p => $"{p.Id}:{p.Action}:{p.Status}:{p.RecommendationDigest}"))).ConfigureAwait(false);
 
         lock (_lock)
         {
@@ -130,6 +134,73 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
         }
 
         return analysis with { ContainmentProposals = registered };
+    }
+
+    /// <summary>Seals what followed from an analysis; when the ledger refuses, nothing follows.</summary>
+    private async Task AppendTrailAsync(string analysisId, string eventName, string? actor, string detail)
+    {
+        try
+        {
+            await _storage.AppendEntryAsync(new TumLogEntry
+            {
+                EventName = eventName,
+                StandardAction = eventName,
+                Category = LogCategory.AuditTrail,
+                Severity = "Information",
+                ApplicationName = "TUM-SIEM-Containment",
+                UserId = actor,
+                TimestampUtc = _time.GetUtcNow(),
+                CorrelationId = AiDecisionTrailDto.CorrelationPrefix + analysisId,
+                PayloadSanitized = $"analysis={analysisId} {detail}"
+            }, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            throw new AiDecisionNotRecordedException(ex);
+        }
+    }
+
+    /// <summary>
+    /// Level "assist": a high or critical analysis whose every claim checks out against the evidence gets a case, unless an
+    /// open case already covers one of its events. An analyst can close the case; nothing else happens on its own.
+    /// ponytail: two analyses of the same events at the same moment can open two cases; lock per tenant if that shows.
+    /// </summary>
+    private async Task<AiThreatAnalysisResponse> OpenCaseAsync(AiThreatAnalysisResponse analysis, string? requestedBy)
+    {
+        string? severity = CaseSeverities.FirstOrDefault(s => string.Equals(s, analysis.SeverityAssessment, StringComparison.OrdinalIgnoreCase));
+        var cited = analysis.EvidenceRefs.Where(e => e.Grounded).Select(e => e.LogId).Distinct(StringComparer.Ordinal).ToList();
+        if (_incidents == null || analysis.AnalysisId.Length == 0 || severity == null || cited.Count == 0 || analysis.HasUngroundedClaims)
+        {
+            return analysis;
+        }
+
+        if (_incidents.ListIncidents().Items.FirstOrDefault(i => !IncidentWorkflowRules.IsClosingStatus(i.Status) && i.RelatedLogIds.Intersect(cited).Any()) is { } open)
+        {
+            return analysis with { IncidentId = open.IncidentId };
+        }
+
+        await AppendTrailAsync(analysis.AnalysisId, "AI.CASE_OPENING", CaseActor, $"severity={severity} evidence={string.Join(',', cited)}").ConfigureAwait(false);
+        try
+        {
+            var opened = _incidents.CreateIncident(new CreateIncidentRequest
+            {
+                Title = Clip($"AI: {LogText.Sanitize(analysis.AttackClassification)}", 150),
+                Severity = severity,
+                Description = Clip($"Opened by AI analysis {analysis.AnalysisId}, asked for by {requestedBy ?? "the system"}. {LogText.Sanitize(analysis.Summary)}", 2_000),
+                RelatedLogIds = cited,
+                MitreTechniques = analysis.MitreTechniques
+            }, CaseActor);
+            await AppendTrailAsync(analysis.AnalysisId, "AI.CASE_OPENED", CaseActor, $"incident={opened.IncidentId}").ConfigureAwait(false);
+            return analysis with { IncidentId = opened.IncidentId };
+        }
+        catch (Exception ex) when (ex is not AiDecisionNotRecordedException)
+        {
+            // The analysis itself is fine and the analyst reads it now; the ledger says that no case came of it.
+            await AppendTrailAsync(analysis.AnalysisId, "AI.CASE_FAILED", CaseActor, $"error={ex.GetType().Name}").ConfigureAwait(false);
+            return analysis;
+        }
+
+        static string Clip(string text, int max) => text.Length <= max ? text : text[..max];
     }
 
     public IReadOnlyList<ContainmentProposalDto> List(string? status = null)

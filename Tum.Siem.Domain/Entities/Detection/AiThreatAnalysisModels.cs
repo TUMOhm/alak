@@ -165,6 +165,11 @@ public sealed record AiThreatAnalysisResponse
     /// approves each one (POST /api/containment/proposals/{id}/approve) before anything is dispatched.
     /// </summary>
     public IReadOnlyList<ContainmentProposalDto> ContainmentProposals { get; init; } = Array.Empty<ContainmentProposalDto>();
+    /// <summary>How many recommended containment steps were withheld because the tenant's AI autonomy level is "observe".</summary>
+    public int ContainmentWithheld { get; init; }
+
+    /// <summary>The incident case this analysis opened, or the open case that already covers its events (level "assist").</summary>
+    public string? IncidentId { get; init; }
     public string? SuggestedRuleYaml { get; init; }
     public string RawModelOutput { get; init; } = string.Empty;
 

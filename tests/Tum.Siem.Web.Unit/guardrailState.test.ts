@@ -18,10 +18,11 @@ test('a rule that moves to another stage never gets weaker there', () => {
 
 test('an import keeps a misspelt property for the server to refuse, and rejects what is not a rule file', () => {
   const rule = { id: 'no-falcon', stage: 'pre-llm', effect: 'deny', match: { text: 'falcon' } };
-  const misspelt = JSON.stringify({ rules: [{ ...rule, efect: 'warn' }] });
-  assert.equal(JSON.stringify(parsePack('\uFEFF' + misspelt)), misspelt);
-  for (const bad of ['', '[]', 'null', '{}', '{"rules":{}}', '{"rules":[null]}', JSON.stringify({ rules: [{ ...rule, match: { text: 1 } }] })]) {
-    assert.equal(parsePack(bad), null, bad);
+  const misspelt = JSON.stringify({ rules: [{ ...rule, efect: 'warn' }], autonomy: 'observe' });
+  assert.equal(JSON.stringify(parsePack('\uFEFF' + misspelt, 'assist')), misspelt);
+  assert.equal(parsePack(JSON.stringify({ rules: [rule] }), 'observe')?.autonomy, 'observe'); // an older file has no level
+  for (const bad of ['', '[]', 'null', '{}', '{"rules":{}}', '{"rules":[null]}', JSON.stringify({ rules: [{ ...rule, match: { text: 1 } }] }), '{"rules":[],"autonomy":2}']) {
+    assert.equal(parsePack(bad, 'suggest'), null, bad);
   }
 });
 

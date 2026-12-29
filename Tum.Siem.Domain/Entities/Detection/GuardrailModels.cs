@@ -30,6 +30,25 @@ public static class GuardrailEffects
     public const string Deny = "deny";
 }
 
+/// <summary>
+/// What the AI may set in motion on its own. Isolating, revoking and blocking are not on this list: they always need an
+/// analyst, at every level.
+/// </summary>
+public static class AiAutonomyLevels
+{
+    /// <summary>L0: the AI analyses and cites; the containment it recommends is withheld.</summary>
+    public const string Observe = "observe";
+
+    /// <summary>L1: recommended containment becomes proposals that wait for an analyst.</summary>
+    public const string Suggest = "suggest";
+
+    /// <summary>L2: as L1, and a serious analysis whose citations check out opens an incident case.</summary>
+    public const string Assist = "assist";
+
+    /// <summary>From the least to the most the AI may do.</summary>
+    public static readonly IReadOnlyList<string> All = [Observe, Suggest, Assist];
+}
+
 /// <summary>One rule. Every field of <see cref="Match"/> must match for the rule to apply.</summary>
 /// <remarks>An unknown property is refused, so a misspelt one cannot leave a rule weaker than its author thinks.</remarks>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -49,6 +68,16 @@ public sealed record GuardrailRuleDto
 public sealed record GuardrailPackDto
 {
     public List<GuardrailRuleDto> Rules { get; set; } = [];
+
+    /// <summary>One of <see cref="AiAutonomyLevels"/>.</summary>
+    public string Autonomy { get; set; } = AiAutonomyLevels.Suggest;
+
+    /// <summary>
+    /// Why the change is needed. Only required when it loosens what is saved, then sealed in the ledger; never stored with
+    /// the rules.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Justification { get; set; }
 }
 
 /// <summary>A sample to try rules on. Nothing is saved, sent or ordered.</summary>
@@ -72,4 +101,11 @@ public sealed record GuardrailVerdict(string Effect, IReadOnlyList<string> RuleI
 
     [JsonIgnore]
     public bool NeedsAnalyst => Effect is GuardrailEffects.Deny or GuardrailEffects.RequireApproval;
+}
+
+/// <summary>A change that loosens a tenant's guardrails or lets the AI do more, sent without a written reason.</summary>
+public sealed class GovernanceConflictException(IReadOnlyList<string> conflicts)
+    : InvalidOperationException("This change loosens the saved guardrails. Send it again with a justification to go ahead: " + string.Join(" ", conflicts))
+{
+    public IReadOnlyList<string> Conflicts { get; } = conflicts;
 }

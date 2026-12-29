@@ -480,7 +480,8 @@ public static class DependencyInjection
         services.AddSingleton<IAiEvalService>(sp => new AiEvalService(
             sp.GetRequiredService<IAiThreatAnalyzerService>(), sp.GetRequiredService<ITamperProofLogStorage>(), sp.GetRequiredService<IOptions<SiemServerOptions>>()));
         services.AddSingleton<IContainmentApprovalService>(sp => new ContainmentApprovalService(
-            sp.GetRequiredService<ITamperProofLogStorage>(), sp.GetService<IContainmentExecutor>(), otLock: otActuationLock, guardrails: sp.GetRequiredService<IGuardrailService>()));
+            sp.GetRequiredService<ITamperProofLogStorage>(), sp.GetService<IContainmentExecutor>(), otLock: otActuationLock, guardrails: sp.GetRequiredService<IGuardrailService>(),
+            incidents: sp.GetRequiredService<IIncidentManagementService>()));
         services.AddSingleton<IAutonomousHuntService>(sp => new AutonomousHuntService(
             sp.GetRequiredService<ILogQueryStore>(), sp.GetRequiredService<IContainmentApprovalService>(),
             Path.Combine(storageDirectory, "hunting", "hunt_runs.jsonl"), logger: sp.GetRequiredService<ILogger<AutonomousHuntService>>()));

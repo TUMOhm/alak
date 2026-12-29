@@ -84,6 +84,8 @@ public sealed class GuardrailService : IGuardrailService
     public async Task<GuardrailPackDto> SavePackAsync(string tenantId, GuardrailPackDto pack, string actor, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(pack);
+        string reason = LogText.Sanitize(pack.Justification?.Trim());
+        pack = pack with { Justification = null };
         var next = new TenantRules(pack, Compile(pack));
         string tenant = Tenant(tenantId);
         string path = PathOf(tenant);
@@ -92,11 +94,25 @@ public sealed class GuardrailService : IGuardrailService
         await _saving.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            var conflicts = Loosens(RulesOf(tenant), pack);
+            if (conflicts.Count > 0 && reason.Length == 0)
+            {
+                throw new GovernanceConflictException(conflicts);
+            }
+
+            if (conflicts.Count > 0 && reason.Length is < ContainmentApprovalService.MinJustificationLength or > ContainmentApprovalService.MaxJustificationLength)
+            {
+                throw new ArgumentException($"A justification of {ContainmentApprovalService.MinJustificationLength}-{ContainmentApprovalService.MaxJustificationLength} characters is required.");
+            }
+
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             await File.WriteAllTextAsync(path + ".tmp", json, cancellationToken).ConfigureAwait(false);
             string sha256 = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))).ToLowerInvariant();
             // Recorded first: rules never change without a trace.
-            await LedgerOf(tenant).AppendEntryAsync(Entry("GUARDRAIL.RULES_CHANGED", actor, $"rules={pack.Rules.Count} sha256={sha256}"), CancellationToken.None).ConfigureAwait(false);
+            await LedgerOf(tenant).AppendEntryAsync(Entry(
+                conflicts.Count > 0 ? "GUARDRAIL.GOVERNANCE_OVERRIDE" : "GUARDRAIL.RULES_CHANGED", actor,
+                $"rules={pack.Rules.Count} autonomy={pack.Autonomy} sha256={sha256}" +
+                (conflicts.Count > 0 ? $" conflicts=\"{string.Join(' ', conflicts)}\" justification=\"{reason}\"" : string.Empty)), CancellationToken.None).ConfigureAwait(false);
             File.Move(path + ".tmp", path, overwrite: true);
             _tenants[tenant] = next;
         }
@@ -106,6 +122,51 @@ public sealed class GuardrailService : IGuardrailService
         }
 
         return pack;
+    }
+
+    public string AutonomyOf(string tenantId)
+    {
+        var rules = RulesOf(tenantId);
+        return rules.Rules != null ? rules.Pack.Autonomy : AiAutonomyLevels.Observe;
+    }
+
+    /// <summary>
+    /// What the change takes away from the saved rules. A pattern that differs counts, because whether it still covers
+    /// everything it did cannot be decided in general.
+    /// </summary>
+    private static List<string> Loosens(TenantRules saved, GuardrailPackDto next)
+    {
+        if (saved.Rules == null)
+        {
+            return ["The saved rules cannot be read, so what this change takes away is unknown."];
+        }
+
+        var conflicts = new List<string>();
+        if (Rank(next.Autonomy) > Rank(saved.Pack.Autonomy))
+        {
+            conflicts.Add($"The AI may do more on its own: {saved.Pack.Autonomy} becomes {next.Autonomy}.");
+        }
+
+        foreach (var old in saved.Pack.Rules)
+        {
+            var now = next.Rules.Find(r => r.Id == old.Id);
+            if (now == null)
+            {
+                conflicts.Add($"Rule {old.Id} is removed.");
+            }
+            else if (now.Stage != old.Stage || now.Match.Count != old.Match.Count || now.Match.Any(m => old.Match.GetValueOrDefault(m.Key) != m.Value))
+            {
+                conflicts.Add($"Rule {old.Id} applies to something else.");
+            }
+            else if (Array.IndexOf(ByStrictness, now.Effect) < Array.IndexOf(ByStrictness, old.Effect))
+            {
+                conflicts.Add($"Rule {old.Id} is less strict: {old.Effect} becomes {now.Effect}.");
+            }
+        }
+
+        return conflicts;
+
+        static int Rank(string level) => AiAutonomyLevels.All.ToList().IndexOf(level);
     }
 
     public GuardrailVerdict DryRun(string tenantId, GuardrailDryRunRequest request)
@@ -196,6 +257,11 @@ public sealed class GuardrailService : IGuardrailService
         if (pack.Rules is not { } rules || rules.Count > MaxRules || rules.Contains(null!))
         {
             throw new ArgumentException($"rules must be a list of at most {MaxRules} rules.");
+        }
+
+        if (!AiAutonomyLevels.All.Contains(pack.Autonomy))
+        {
+            throw new ArgumentException($"autonomy must be one of {string.Join("/", AiAutonomyLevels.All)}.");
         }
 
         var ids = new HashSet<string>(StringComparer.Ordinal);

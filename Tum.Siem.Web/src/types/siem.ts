@@ -516,6 +516,8 @@ export interface AiThreatAnalysisResult {
   recommendedActions: string[];
   /** AI-recommended containment, pending analyst approval (never executed from model output). */
   containmentProposals?: ContainmentProposal[];
+  containmentWithheld?: number;
+  incidentId?: string | null;
   suggestedRuleYaml?: string | null;
   rawModelOutput: string;
   /** Telemetry fields withheld from the model as possible prompt injection ("logId:field (rules)"). */

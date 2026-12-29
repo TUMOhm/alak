@@ -1225,6 +1225,12 @@ export const AiThreatAnalyzerView: React.FC<AiThreatAnalyzerViewProps> = ({
                   </div>
                 </div>
 
+                {(analysisResult.containmentWithheld ?? 0) > 0 && (
+                  <p className="text-xs text-[var(--ink-secondary)]">{fmt(tr(lang).aiContainmentWithheld, { count: analysisResult.containmentWithheld! })}</p>
+                )}
+                {analysisResult.incidentId && (
+                  <p className="text-xs text-[var(--ink-secondary)]">{fmt(tr(lang).aiIncident, { id: analysisResult.incidentId })}</p>
+                )}
                 {(analysisResult.containmentProposals?.length ?? 0) > 0 && (
                   <ContainmentProposalCards
                     proposals={analysisResult.containmentProposals!}

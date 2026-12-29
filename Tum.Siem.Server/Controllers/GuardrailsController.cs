@@ -50,16 +50,28 @@ public sealed class GuardrailsController : ControllerBase
         }
     }
 
-    /// <summary>Replaces all rules.</summary>
+    /// <summary>
+    /// Replaces all rules and the autonomy level. A change that loosens what is saved is a 409 that lists the conflicts,
+    /// until it is sent with a justification.
+    /// </summary>
     [HttpPut]
     [RequestSizeLimit(256 * 1024)]
     [ProducesResponseType(typeof(GuardrailPackDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Put([FromBody] GuardrailPackDto pack, CancellationToken cancellationToken)
     {
         try
         {
             return Ok(await _guardrails.SavePackAsync(Tenant, pack, User.Identity?.Name ?? string.Empty, cancellationToken));
+        }
+        catch (GovernanceConflictException ex)
+        {
+            return Conflict(new ProblemDetails
+            {
+                Title = "Governance conflict", Detail = ex.Message, Status = StatusCodes.Status409Conflict,
+                Extensions = { ["conflicts"] = ex.Conflicts }
+            });
         }
         catch (ArgumentException ex)
         {

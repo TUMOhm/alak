@@ -4,15 +4,16 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Download, Plus, ShieldCheck, Upload } from 'lucide-react';
-import { guardrailApi, type GuardrailPack, type GuardrailRule } from '../../api/guardrailApi';
+import { GovernanceConflict, guardrailApi, type GuardrailPack, type GuardrailRule } from '../../api/guardrailApi';
 import { fmt, tr, type Language } from '../../i18n/translations';
 import { downloadJson } from '../../utils/downloadJson';
 import { GuardrailRuleForm } from './GuardrailRuleForm';
 import { GuardrailTryPanel } from './GuardrailTryPanel';
-import { MAX_RULES, NEW_RULE, parsePack, samePack, STAGES } from './guardrailState';
-import { BUTTON, effectLabel, EFFECT_STAMP, PRIMARY, stageLabel } from './guardrailUi';
+import { Labelled } from './Labelled';
+import { AUTONOMY, MAX_REASON, MAX_RULES, MIN_REASON, NEW_RULE, parsePack, samePack, STAGES } from './guardrailState';
+import { autonomyLabel, BUTTON, effectLabel, EFFECT_STAMP, FIELD, PRIMARY, stageLabel } from './guardrailUi';
 
-const EMPTY: GuardrailPack = { rules: [] };
+const EMPTY: GuardrailPack = { rules: [], autonomy: 'suggest' };
 
 /** The tenant's own guardrail rules: edited as a draft, tried on a sample, then saved as a whole. */
 export const GuardrailsView: React.FC<{ lang: Language }> = ({ lang }) => {
@@ -26,6 +27,9 @@ export const GuardrailsView: React.FC<{ lang: Language }> = ({ lang }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** What the server says the draft loosens; it saves only with a written reason. */
+  const [conflicts, setConflicts] = useState<string[]>([]);
+  const [reason, setReason] = useState('');
   const file = useRef<HTMLInputElement>(null);
 
   const unreadable = loaded && saved === null;
@@ -51,6 +55,7 @@ export const GuardrailsView: React.FC<{ lang: Language }> = ({ lang }) => {
         setSaved(pack);
         setDraft(pack ?? EMPTY);
         setEditing(null);
+        setConflicts([]);
         setLoaded(true);
         return null;
       }),
@@ -73,7 +78,13 @@ export const GuardrailsView: React.FC<{ lang: Language }> = ({ lang }) => {
     act(async () => {
       // Saving replaces all rules: do not undo what someone else changed since this page loaded them.
       if (!samePack(await guardrailApi.getPack(), saved)) throw new Error(t.guardrailStale);
-      const pack = await guardrailApi.savePack(draft);
+      const why = conflicts.length > 0 ? reason.trim() : undefined;
+      const pack = await guardrailApi.savePack({ ...draft, justification: why }).catch((err: unknown) => {
+        if (err instanceof GovernanceConflict) setConflicts(err.conflicts);
+        throw err instanceof GovernanceConflict ? new Error(t.guardrailConflict) : err;
+      });
+      setConflicts([]);
+      setReason('');
       setSaved(pack);
       setDraft(pack);
       return fmt(t.guardrailSaved, { count: pack.rules.length });
@@ -81,16 +92,18 @@ export const GuardrailsView: React.FC<{ lang: Language }> = ({ lang }) => {
 
   const importFile = (chosen: File) =>
     act(async () => {
-      const pack = parsePack(await chosen.text());
+      const pack = parsePack(await chosen.text(), draft.autonomy);
       if (!pack) throw new Error(t.guardrailImportNotRules);
       await guardrailApi.dryRun(pack, Object.keys(STAGES)[0], {}); // the server checks every rule
       setDraft(pack);
+      setConflicts([]);
       setEditing(null);
       return fmt(t.guardrailImported, { count: pack.rules.length });
     });
 
   const change = (rules: GuardrailRule[]) => {
-    setDraft({ rules });
+    setDraft({ ...draft, rules });
+    setConflicts([]); // the server looks again at what is saved next
     setEditing(null);
     setNotice(null);
   };
@@ -188,12 +201,55 @@ export const GuardrailsView: React.FC<{ lang: Language }> = ({ lang }) => {
                 <button type="button" disabled={busy} onClick={() => void load()} className={BUTTON}>
                   {t.guardrailDiscard}
                 </button>
-                <button type="button" disabled={busy || editing !== null} onClick={() => void save()} className={PRIMARY}>
-                  {t.guardrailSave}
+                <button
+                  type="button"
+                  disabled={busy || editing !== null || (conflicts.length > 0 && reason.trim().length < MIN_REASON)}
+                  onClick={() => void save()}
+                  className={PRIMARY}
+                >
+                  {conflicts.length > 0 ? t.guardrailSaveAnyway : t.guardrailSave}
                 </button>
               </span>
             </div>
           )}
+
+          {conflicts.length > 0 && (
+            <section
+              aria-label={t.guardrailConflictTitle}
+              className="px-4 py-3 rounded-[3px] bg-[var(--state-warning-tint)] border border-[var(--state-warning-border)] text-xs text-[var(--ink-primary)] space-y-2"
+            >
+              <h3 className="font-semibold">{t.guardrailConflictTitle}</h3>
+              <ul className="list-disc pl-4 break-words">
+                {conflicts.map((conflict) => (
+                  <li key={conflict}>{conflict}</li>
+                ))}
+              </ul>
+              <Labelled label={t.guardrailReason} hint={t.guardrailReasonHint}>
+                <textarea value={reason} rows={2} maxLength={MAX_REASON} onChange={(e) => setReason(e.target.value)} className={FIELD} />
+              </Labelled>
+            </section>
+          )}
+
+          <section className="dispatch-surface p-4">
+            <Labelled label={t.guardrailAutonomy} hint={t.guardrailAutonomyHint}>
+              <select
+                value={draft.autonomy}
+                disabled={busy}
+                onChange={(e) => {
+                  setDraft({ ...draft, autonomy: e.target.value });
+                  setConflicts([]);
+                  setNotice(null);
+                }}
+                className={FIELD}
+              >
+                {[...new Set([...AUTONOMY, draft.autonomy])].map((level) => (
+                  <option key={level} value={level}>
+                    {autonomyLabel(t, level)}
+                  </option>
+                ))}
+              </select>
+            </Labelled>
+          </section>
 
           <section className="dispatch-surface p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">

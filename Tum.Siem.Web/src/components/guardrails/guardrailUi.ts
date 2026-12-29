@@ -23,6 +23,9 @@ export const EFFECT_STAMP: Record<string, string> = {
 export const stageLabel = (t: Strings, stage: string): string =>
   ({ 'pre-llm': t.guardrailStageLlm, 'pre-action': t.guardrailStageAction })[stage] ?? stage;
 
+export const autonomyLabel = (t: Strings, level: string): string =>
+  ({ observe: t.guardrailObserve, suggest: t.guardrailSuggest, assist: t.guardrailAssist })[level] ?? level;
+
 export const effectLabel = (t: Strings, effect: string): string =>
   ({
     none: t.guardrailEffectNone,
