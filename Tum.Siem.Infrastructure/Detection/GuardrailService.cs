@@ -78,13 +78,15 @@ public sealed class GuardrailService : IGuardrailService
     public GuardrailPackDto GetPack(string tenantId)
     {
         var rules = RulesOf(tenantId);
-        return rules.Rules != null ? rules.Pack : throw new InvalidOperationException("The saved guardrail rules cannot be read, so everything they cover is denied. Save the rules again.");
+        return rules.Rules != null ? Copy(rules.Pack) : throw new InvalidOperationException("The saved guardrail rules cannot be read, so everything they cover is denied. Save the rules again.");
     }
 
     public async Task<GuardrailPackDto> SavePackAsync(string tenantId, GuardrailPackDto pack, string actor, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(pack);
-        var next = new TenantRules(pack, Compile(pack));
+        var rules = Compile(pack);
+        pack = Copy(pack);   // the caller keeps its own object
+        var next = new TenantRules(pack, rules);
         string tenant = Tenant(tenantId);
         string path = PathOf(tenant);
         string json = AotJson.Serialize(pack, Json);
@@ -105,8 +107,10 @@ public sealed class GuardrailService : IGuardrailService
             _saving.Release();
         }
 
-        return pack;
+        return Copy(pack);
     }
+
+    private static GuardrailPackDto Copy(GuardrailPackDto pack) => pack with { Rules = [.. pack.Rules.Select(r => r with { Match = new(r.Match) })] };
 
     public GuardrailVerdict DryRun(string tenantId, GuardrailDryRunRequest request)
     {

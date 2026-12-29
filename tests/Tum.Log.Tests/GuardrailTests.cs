@@ -84,6 +84,29 @@ public sealed class GuardrailTests : IDisposable
             => (args?.FirstOrDefault() is TumLogEntry entry ? _intercept(entry) : null) ?? targetMethod!.Invoke(_inner, args);
     }
 
+    public interface IRoutedLedger : ITamperProofLogStorage, ILedgerStorageTargetProvider;
+
+    /// <summary>The same over a ledger per tenant.</summary>
+    public class RefusingRoutedLedger : DispatchProxy
+    {
+        private ITamperProofLogStorage _inner = null!;
+        private Func<TumLogEntry, Task?> _intercept = null!;
+
+        public static IRoutedLedger Over(ITamperProofLogStorage inner, Func<TumLogEntry, Task?> intercept)
+        {
+            var proxy = Create<IRoutedLedger, RefusingRoutedLedger>();
+            ((RefusingRoutedLedger)(object)proxy)._inner = inner;
+            ((RefusingRoutedLedger)(object)proxy)._intercept = intercept;
+            return proxy;
+        }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            object? result = (args?.FirstOrDefault() is TumLogEntry entry ? _intercept(entry) : null) ?? targetMethod!.Invoke(_inner, args);
+            return targetMethod!.Name == nameof(ILedgerStorageTargetProvider.ResolveStorageForTarget) ? RefusingLedger.Over((ITamperProofLogStorage)result!, _intercept) : result;
+        }
+    }
+
     private readonly string _dir = Directory.CreateTempSubdirectory("guardrails_").FullName;
     private readonly Outbound _out = new();
     private readonly TamperProofLogChain _ledger;
@@ -204,6 +227,11 @@ public sealed class GuardrailTests : IDisposable
         await service.SavePackAsync("tenant-new", pack, "admin");
         pack.Rules[0].Effect = GuardrailEffects.Warn;
         Assert.True(service.Evaluate("tenant-new", GuardrailStages.PreLlm, Fields("text", "falcon")).Denied);
+
+        // And what is shown stays what is enforced, whatever a caller does with the pack it got.
+        service.GetPack("tenant-new").Rules[0].Match.Clear();
+        var shown = Assert.Single(service.GetPack("tenant-new").Rules);
+        Assert.Equal((GuardrailEffects.Deny, "falcon"), (shown.Effect, shown.Match["text"]));
     }
 
     [Fact]
@@ -371,6 +399,23 @@ public sealed class GuardrailTests : IDisposable
     }
 
     [Fact]
+    public async Task A_Rejection_Answers_With_The_Automatic_Decision_As_It_Is_Now()
+    {
+        var recording = new TaskCompletionSource<TamperProofReceipt>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task<SoarRunDto> rejecting = null!;
+        var soar = await RefusedTrial((s, id) =>
+        {
+            rejecting = s.RejectAsync(id, "analyst", Justification);
+            return Task.CompletedTask;
+        }, RefusingLedger.Over(_ledger, e => e.EventName == "SOAR.REJECTED" ? recording.Task : null));
+
+        recording.SetResult(new TamperProofReceipt());
+        var answer = await rejecting;
+        Assert.Equal((SoarRunStatuses.Rejected, SoarAutoDecisions.Held), (answer.Status, answer.AutoDecision));
+        Assert.Equal(Assert.Single(soar.GetRuns()), answer);
+    }
+
+    [Fact]
     public async Task A_Rejection_That_Is_Not_Recorded_Keeps_What_Was_Learned_Meanwhile()
     {
         var recording = new TaskCompletionSource<TamperProofReceipt>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -531,6 +576,32 @@ public sealed class GuardrailTests : IDisposable
 
         Assert.Equal(0, executor.Calls);
         Assert.Contains(await routed.ResolveStorageForTarget("tenant-a").GetRecentEntriesAsync(50), e => e.EventName == "GUARDRAIL.DENY");
+    }
+
+    [Fact]
+    public async Task A_Decision_And_A_Late_Outcome_Stay_In_The_Ledger_Of_The_Tenant_That_Proposed()
+    {
+        var tenants = new Tenants();
+        bool refuse = true;
+        var options = new TumLogOptions { StorageDirectory = Path.Combine(_dir, "routed") };
+        var routed = new TenantRoutedLedger(new TamperProofLogChain(options), options, tenants);
+        var service = new ContainmentApprovalService(RefusingRoutedLedger.Over(routed, e => refuse && e.EventName == "CONTAINMENT.OUTCOME" ? throw new IOException("ledger refused") : null), new Executor());
+
+        string first = Assert.Single((await service.RegisterAsync(Proposes("svc-report"), "p")).ContainmentProposals).Id;
+        tenants.TenantId = "tenant-b";
+        string second = Assert.Single((await service.RegisterAsync(Proposes("svc-other"), "b")).ContainmentProposals).Id;
+        await service.RejectAsync(first, "b", Justification);
+        Assert.Equal(1, service.PendingAuditRecords);
+        refuse = false;
+        await service.RejectAsync(second, "b", Justification);   // writes what is waiting first
+
+        Assert.Equal(0, service.PendingAuditRecords);
+        async Task<string[]> Of(string tenant, string id)
+            => [.. (await routed.ResolveStorageForTarget(tenant).GetRecentEntriesAsync(50)).Where(e => e.PayloadSanitized.Contains("proposal=" + id, StringComparison.Ordinal)).Select(e => e.EventName).Order()];
+        string[] both = ["CONTAINMENT.OUTCOME", "CONTAINMENT.REJECTED"];
+        Assert.Equal(both, await Of(TenantIds.Default, first));
+        Assert.Empty(await Of("tenant-b", first));
+        Assert.Equal(both, await Of("tenant-b", second));
     }
 
     [Fact]

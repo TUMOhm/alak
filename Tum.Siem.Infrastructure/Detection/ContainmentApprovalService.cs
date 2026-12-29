@@ -32,7 +32,7 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
     private const int BlastRadiusSample = 2_000;
 
     private readonly Dictionary<string, ContainmentProposalDto> _proposals = new(StringComparer.Ordinal);
-    private readonly List<TumLogEntry> _auditBacklog = new();
+    private readonly List<(string TenantId, TumLogEntry Entry)> _auditBacklog = new();
     private readonly object _lock = new();
     private readonly ITamperProofLogStorage _storage;
     private readonly IContainmentExecutor? _executor;
@@ -246,7 +246,7 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
         //    the operator can retry; nothing has been executed. Not bound to the request token.
         try
         {
-            await _storage.AppendEntryAsync(AuditEntry(proposal, approve ? "CONTAINMENT.APPROVED" : "CONTAINMENT.REJECTED", "decision recorded"), CancellationToken.None).ConfigureAwait(false);
+            await LedgerOf(proposal.TenantId).AppendEntryAsync(AuditEntry(proposal, approve ? "CONTAINMENT.APPROVED" : "CONTAINMENT.REJECTED", "decision recorded"), CancellationToken.None).ConfigureAwait(false);
         }
         catch
         {
@@ -305,13 +305,13 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
         var outcome = AuditEntry(proposal, "CONTAINMENT.OUTCOME", proposal.Outcome ?? string.Empty);
         try
         {
-            await _storage.AppendEntryAsync(outcome, CancellationToken.None).ConfigureAwait(false);
+            await LedgerOf(proposal.TenantId).AppendEntryAsync(outcome, CancellationToken.None).ConfigureAwait(false);
         }
         catch
         {
             lock (_lock)
             {
-                _auditBacklog.Add(outcome);
+                _auditBacklog.Add((proposal.TenantId, outcome));
             }
         }
 
@@ -332,7 +332,7 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
 
     private async Task FlushAuditBacklogAsync()
     {
-        List<TumLogEntry> backlog;
+        List<(string TenantId, TumLogEntry Entry)> backlog;
         lock (_lock)
         {
             backlog = _auditBacklog.ToList();
@@ -343,7 +343,7 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
         {
             try
             {
-                await _storage.AppendEntryAsync(backlog[i], CancellationToken.None).ConfigureAwait(false);
+                await LedgerOf(backlog[i].TenantId).AppendEntryAsync(backlog[i].Entry, CancellationToken.None).ConfigureAwait(false);
             }
             catch
             {
@@ -356,6 +356,9 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
             }
         }
     }
+
+    /// <summary>The ledger of the tenant a proposal came from, whoever decides on it.</summary>
+    private ITamperProofLogStorage LedgerOf(string tenantId) => (_storage as ILedgerStorageTargetProvider)?.ResolveStorageForTarget(tenantId) ?? _storage;
 
     private TumLogEntry AuditEntry(ContainmentProposalDto p, string eventName, string note) => new()
     {
