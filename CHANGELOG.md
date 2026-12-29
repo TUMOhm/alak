@@ -26,7 +26,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 - **Masking:** secrets and personal data next to Thai text, and emails with hidden characters, are masked (`#406`, `#408`).
 - **Detection:** attack signatures match next to Thai text (`#409`), and one hit of a critical rule raises an alert (`#418`).
-- **Busy Servers:** a parser, query or secret-mask check that runs out of time on a busy CPU is tried once more, so an ordinary message is less likely to be lost or left unparsed (`#405`, `#410`, `#426`).
+- **Busy Servers:** a parser, query, Sigma, threat or masking check that runs out of time on a busy CPU is tried once more, so an ordinary message is less likely to be lost, left unparsed or misjudged (`#405`, `#410`, `#426`, `#430`).
 - **Dates:** Gregorian years are kept on hosts set to Thai (`#399`).
 - **AI & Search:** retired OpenAI and Gemini preset models are replaced (`#421`), and the search examples and the Claude preset work (`#419`).
 
