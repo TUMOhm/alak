@@ -60,6 +60,7 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
         var recent = await _storage.GetRecentEntriesAsync(BlastRadiusSample, cancellationToken).ConfigureAwait(false);
         string tenantId = (_storage as ILedgerStorageTargetProvider)?.CurrentTargetKey ?? TenantIds.Default;
         DateTimeOffset now = _time.GetUtcNow();
+        string analysisId = analysis.AnalysisId.Length > 0 ? analysis.AnalysisId : Guid.NewGuid().ToString("N");   // a hunt has none
         var registered = analysis.ContainmentProposals.Select(p =>
         {
             int touched = recent.Count(e => Touches(p.Action, p.Target, e));
@@ -73,6 +74,7 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
                 TenantId = tenantId,
                 ProposedAtUtc = now,
                 AnalysisPromptSha256 = analysis.PromptSha256,
+                AnalysisId = analysisId,
                 // Structured (JSON) input, so field boundaries are unambiguous ("ops|svc" + "review" != "ops" + "svc|review").
                 RecommendationDigest = Sha256(AotJson.Serialize(new[] { p.Action, p.Target, p.Reason, analysis.PromptSha256 }, DigestJson)),
                 BlastRadiusEventCount = touched,
@@ -88,6 +90,27 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
                 Outcome = otLocked ? OtActuationLock.HandoffNotice : null
             };
         }).ToList();
+
+        // Durable before anyone can see or decide them; one entry, so either all are proposed or none.
+        try
+        {
+            await _storage.AppendEntryAsync(new TumLogEntry
+            {
+                EventName = "CONTAINMENT.PROPOSED",
+                StandardAction = "CONTAINMENT.PROPOSED",
+                Category = LogCategory.AuditTrail,
+                Severity = "Information",
+                ApplicationName = "TUM-SIEM-Containment",
+                UserId = requestedBy,
+                TimestampUtc = now,
+                CorrelationId = AiDecisionTrailDto.CorrelationPrefix + analysisId,
+                PayloadSanitized = $"analysis={analysisId} proposals=" + string.Join(';', registered.Select(p => $"{p.Id}:{p.Action}:{p.Status}:{p.RecommendationDigest}"))
+            }, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            throw new AiDecisionNotRecordedException(ex);
+        }
 
         lock (_lock)
         {
@@ -148,7 +171,8 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
             ["action"] = [proposal.Action], ["target"] = [proposal.Target], ["source"] = ["ai"]
         });
         verdict = await _guardrails.RecordAsync(proposal.TenantId, GuardrailStages.PreAction, verdict, actor,
-            $"proposal={id} action={proposal.Action} target={LogText.Sanitize(proposal.Target)}").ConfigureAwait(false);
+            $"proposal={id} action={proposal.Action} target={LogText.Sanitize(proposal.Target)}",
+            AiDecisionTrailDto.CorrelationPrefix + proposal.AnalysisId).ConfigureAwait(false);
         if (verdict.Denied)
         {
             throw new InvalidOperationException($"Not approved: {verdict.Reason}.");
@@ -341,6 +365,7 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
         Severity = "Warning",
         ApplicationName = "TUM-SIEM-Containment",
         UserId = p.DecidedBy,
+        CorrelationId = AiDecisionTrailDto.CorrelationPrefix + p.AnalysisId,
         TimestampUtc = _time.GetUtcNow(),
         PayloadSanitized =
             $"proposal={p.Id} action={p.Action} target={LogText.Sanitize(p.Target)} status={p.Status} " +

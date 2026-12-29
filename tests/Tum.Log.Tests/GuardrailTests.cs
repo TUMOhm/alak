@@ -276,7 +276,7 @@ public sealed class GuardrailTests : IDisposable
         public GuardrailPackDto GetPack(string tenantId) => inner.GetPack(tenantId);
         public Task<GuardrailPackDto> SavePackAsync(string tenantId, GuardrailPackDto pack, string actor, CancellationToken cancellationToken = default) => inner.SavePackAsync(tenantId, pack, actor, cancellationToken);
         public GuardrailVerdict DryRun(string tenantId, GuardrailDryRunRequest request) => inner.DryRun(tenantId, request);
-        public Task<GuardrailVerdict> RecordAsync(string tenantId, string stage, GuardrailVerdict verdict, string? actor, string context) => inner.RecordAsync(tenantId, stage, verdict, actor, context);
+        public Task<GuardrailVerdict> RecordAsync(string tenantId, string stage, GuardrailVerdict verdict, string? actor, string context, string? correlationId = null) => inner.RecordAsync(tenantId, stage, verdict, actor, context, correlationId);
         public GuardrailVerdict Evaluate(string tenantId, string stage, IReadOnlyDictionary<string, IReadOnlyList<string>> fields)
         {
             var verdict = inner.Evaluate(tenantId, stage, fields);

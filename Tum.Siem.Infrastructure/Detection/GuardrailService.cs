@@ -169,7 +169,7 @@ public sealed class GuardrailService : IGuardrailService
             : $"guardrail {(matched.Count == 1 ? "rule" : "rules")} {string.Join(", ", matched)}");
     }
 
-    public async Task<GuardrailVerdict> RecordAsync(string tenantId, string stage, GuardrailVerdict verdict, string? actor, string context)
+    public async Task<GuardrailVerdict> RecordAsync(string tenantId, string stage, GuardrailVerdict verdict, string? actor, string context, string? correlationId = null)
     {
         ArgumentNullException.ThrowIfNull(verdict);
         if (verdict.Effect == GuardrailEffects.None)
@@ -179,8 +179,9 @@ public sealed class GuardrailService : IGuardrailService
 
         try
         {
-            await LedgerOf(Tenant(tenantId)).AppendEntryAsync(Entry("GUARDRAIL." + verdict.Effect.ToUpperInvariant(), actor,
-                $"stage={stage} {context} reason=\"{verdict.Reason}\""), CancellationToken.None).ConfigureAwait(false);
+            var entry = Entry("GUARDRAIL." + verdict.Effect.ToUpperInvariant(), actor, $"stage={stage} {context} reason=\"{verdict.Reason}\"");
+            entry.CorrelationId = correlationId ?? entry.CorrelationId;
+            await LedgerOf(Tenant(tenantId)).AppendEntryAsync(entry, CancellationToken.None).ConfigureAwait(false);
             return verdict;
         }
         catch (Exception ex)

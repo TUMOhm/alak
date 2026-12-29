@@ -478,9 +478,10 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
             ? null
             : GateAnalystQuestion(request.CustomQuestion, quarantinedFields);
 
+        var analysisId = Guid.NewGuid();
         // Before pseudonyms: a rule names real hosts and users.
         bool localOnly = await EnforceGuardrailsAsync(config, "analysis", actor,
-            sanitizedEvents.SelectMany(TextOf).Append(sanitizedQuestion)).ConfigureAwait(false);
+            sanitizedEvents.SelectMany(TextOf).Append(sanitizedQuestion), analysisId.ToString("N")).ConfigureAwait(false);
 
         var pseudonyms = config.PseudonymizeIdentifiers ? new AiPseudonymizer(_pseudonymKey) : null;
         var evidenceAsStored = sanitizedEvents;   // grounding checks the restored answer against the real values
@@ -522,14 +523,16 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
             evidenceAsStored.Select(ToGroundingEvidence).ToList());
         var analysis = grounded with
         {
+            AnalysisId = analysisId.ToString("N"),
             PromptSha256 = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(systemPrompt + "\n" + userPrompt))).ToLowerInvariant()
         };
 
+        await RecordAnalysisAsync(analysis, actor).ConfigureAwait(false);
         if (_controlPlaneStore != null)
         {
             _controlPlaneStore.AppendAiHistory(new ControlPlaneAiHistoryRecord
             {
-                AnalysisId = Guid.NewGuid(),
+                AnalysisId = analysisId,
                 RequestedBy = string.IsNullOrWhiteSpace(actor) ? "system" : actor,
                 Mode = mode,
                 TargetLogId = string.IsNullOrWhiteSpace(request.LogId) ? null : request.LogId.Trim(),
@@ -549,6 +552,40 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         }
 
         return analysis;
+    }
+
+    /// <summary>
+    /// Seals who asked which model and which prompt, answer and events were involved. Hashes and ids only, never the text:
+    /// the ledger cannot be erased. An answer that cannot be recorded is not given.
+    /// </summary>
+    private async Task RecordAnalysisAsync(AiThreatAnalysisResponse analysis, string? actor)
+    {
+        var verified = analysis.EvidenceRefs.Where(r => r.Grounded).Select(r => r.LogId).Distinct().ToList();
+        // A sender chooses its log ids: one that is not a plain id is counted, not quoted.
+        var cited = verified.Where(id => id.Length <= 64 && id.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_')).ToList();
+        try
+        {
+            await _storage.AppendEntryAsync(new TumLogEntry
+            {
+                EventName = "AI.ANALYSIS",
+                StandardAction = "AI.ANALYSIS",
+                Category = LogCategory.AuditTrail,
+                Severity = "Information",
+                ApplicationName = "TUM-SIEM-AI",
+                UserId = string.IsNullOrWhiteSpace(actor) ? "system" : actor,
+                CorrelationId = AiDecisionTrailDto.CorrelationPrefix + analysis.AnalysisId,
+                PayloadSanitized =
+                    $"analysis={analysis.AnalysisId} provider={LogText.Sanitize(analysis.Provider)} model={LogText.Sanitize(analysis.Model)} " +
+                    $"destination={(analysis.IsLocalEndpoint ? "local" : "external")} events={analysis.EventsAnalyzedCount} " +
+                    $"promptSha256={analysis.PromptSha256} answerSha256={Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(analysis.RawModelOutput))).ToLowerInvariant()} " +
+                    $"citedVerified={verified.Count} citedUnverified={analysis.EvidenceRefs.Count(r => !r.Grounded)} citedLogIds={string.Join(',', cited)} " +
+                    $"recommendedContainment={analysis.ContainmentProposals.Count}"
+            }, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            throw new AiDecisionNotRecordedException(ex);
+        }
     }
 
     private async Task<List<SanitizedTelemetryEvent>> CollectAndSanitizeEventsAsync(
@@ -699,7 +736,7 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
 
     /// <summary>The tenant's own rules, after the built-in checks: throws when one of them denies the call.</summary>
     /// <returns>True when the call must stay local: a rule would apply to it as an external one.</returns>
-    private async Task<bool> EnforceGuardrailsAsync(PersistedAiConfig config, string purpose, string? actor, IEnumerable<string?> text)
+    private async Task<bool> EnforceGuardrailsAsync(PersistedAiConfig config, string purpose, string? actor, IEnumerable<string?> text, string? analysisId = null)
     {
         if (_guardrails == null)
         {
@@ -721,7 +758,8 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         // which this second answer settles by itself, also when the rules were replaced in between.
         fields["destination"] = ["external"];
         bool localOnly = destination == "local" && _guardrails.Evaluate(tenant, GuardrailStages.PreLlm, fields).Effect != GuardrailEffects.None;
-        verdict = await _guardrails.RecordAsync(tenant, GuardrailStages.PreLlm, verdict, actor, $"purpose={purpose} destination={destination}").ConfigureAwait(false);
+        verdict = await _guardrails.RecordAsync(tenant, GuardrailStages.PreLlm, verdict, actor, $"purpose={purpose} destination={destination}{(analysisId == null ? "" : $" analysis={analysisId}")}",
+            analysisId == null ? null : AiDecisionTrailDto.CorrelationPrefix + analysisId).ConfigureAwait(false);
         if (verdict.Denied)
         {
             throw new AiProviderValidationException($"Nothing was sent to the AI provider: {verdict.Reason}.");

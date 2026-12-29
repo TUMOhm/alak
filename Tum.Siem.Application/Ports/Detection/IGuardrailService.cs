@@ -28,6 +28,7 @@ public interface IGuardrailService
     /// <summary>
     /// Writes a verdict other than "no match" to the tenant's ledger and returns it; when the ledger refuses the entry, the
     /// result is a denial. <paramref name="context"/> must not quote events or questions.
+    /// <paramref name="correlationId"/> ties the entry to the analysis it belongs to.
     /// </summary>
-    Task<GuardrailVerdict> RecordAsync(string tenantId, string stage, GuardrailVerdict verdict, string? actor, string context);
+    Task<GuardrailVerdict> RecordAsync(string tenantId, string stage, GuardrailVerdict verdict, string? actor, string context, string? correlationId = null);
 }

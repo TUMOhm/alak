@@ -47,6 +47,9 @@ public sealed record ContainmentProposalDto
     /// <summary>SHA-256 over the recommendation and the analysis prompt it came from (audit evidence).</summary>
     public string RecommendationDigest { get; init; } = string.Empty;
     public string AnalysisPromptSha256 { get; init; } = string.Empty;
+
+    /// <summary>The analysis that proposed it: GET /api/ai/decisions/{id}.</summary>
+    public string AnalysisId { get; init; } = string.Empty;
     public string ProposedBy { get; init; } = "ai";
     public string? RequestedBy { get; init; }
 
