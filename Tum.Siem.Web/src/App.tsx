@@ -957,7 +957,13 @@ export const App: React.FC = () => {
 
               {activeTab === 'response' && <ResponseView lang={lang} user={user} />}
 
-              {activeTab === 'guardrails' && <GuardrailsView lang={lang} canReadHistory={hasPermission(user, PERMISSIONS.AUDIT_EXPORT)} />}
+              {activeTab === 'guardrails' && (
+                <GuardrailsView
+                  key={`${sessionEpoch}:${user?.username ?? ''}`}
+                  lang={lang}
+                  canReadHistory={hasPermission(user, PERMISSIONS.AUDIT_EXPORT)}
+                />
+              )}
 
               {activeTab === 'integrations' && <CloudIntegrationsView lang={lang} user={user} />}
 
