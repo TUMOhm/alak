@@ -9,6 +9,7 @@ using System.Text.RegularExpressions;
 using Tum.Log.Core.Interfaces;
 using Tum.Log.Core.Models;
 using Tum.Trust.Security.Core.Models.Logging;
+using Tum.Trust.Security.Infrastructure;
 
 namespace Tum.Log.Infrastructure.Decoders
 {
@@ -120,7 +121,7 @@ namespace Tum.Log.Infrastructure.Decoders
 
             try
             {
-                var prefixMatch = AuthLogPrefixRegex().Match(trimmed);
+                var prefixMatch = AuthLogPrefixRegex().MatchRetrying(trimmed);
                 if (prefixMatch.Success)
                 {
                     hostname = prefixMatch.Groups["host"].Value;
@@ -134,7 +135,7 @@ namespace Tum.Log.Infrastructure.Decoders
                 }
                 else
                 {
-                    var bareProc = BareProcessPrefixRegex().Match(trimmed);
+                    var bareProc = BareProcessPrefixRegex().MatchRetrying(trimmed);
                     if (bareProc.Success)
                     {
                         processName = bareProc.Groups["proc"].Value;
@@ -144,7 +145,7 @@ namespace Tum.Log.Infrastructure.Decoders
                 }
 
                 // 1. Failed password / publickey
-                var failedMatch = FailedAuthRegex().Match(body);
+                var failedMatch = FailedAuthRegex().MatchRetrying(body);
                 if (failedMatch.Success)
                 {
                     string method = failedMatch.Groups["method"].Value;
@@ -191,7 +192,7 @@ namespace Tum.Log.Infrastructure.Decoders
                 }
 
                 // 2. Standalone Invalid user
-                var invalidMatch = InvalidUserRegex().Match(body);
+                var invalidMatch = InvalidUserRegex().MatchRetrying(body);
                 if (invalidMatch.Success)
                 {
                     string user = invalidMatch.Groups["user"].Value;
@@ -233,7 +234,7 @@ namespace Tum.Log.Infrastructure.Decoders
                 }
 
                 // 3. Accepted key / password
-                var acceptedMatch = AcceptedAuthRegex().Match(body);
+                var acceptedMatch = AcceptedAuthRegex().MatchRetrying(body);
                 if (acceptedMatch.Success)
                 {
                     string method = acceptedMatch.Groups["method"].Value;
@@ -280,7 +281,7 @@ namespace Tum.Log.Infrastructure.Decoders
                 }
 
                 // 4. Disconnected from authenticating user
-                var disconnectedMatch = DisconnectedAuthRegex().Match(body);
+                var disconnectedMatch = DisconnectedAuthRegex().MatchRetrying(body);
                 if (disconnectedMatch.Success)
                 {
                     string user = disconnectedMatch.Groups["user"].Value;
@@ -321,7 +322,7 @@ namespace Tum.Log.Infrastructure.Decoders
                 }
 
                 // 5. Linux sudo execution
-                var sudoMatch = SudoExecRegex().Match(body);
+                var sudoMatch = SudoExecRegex().MatchRetrying(body);
                 if (sudoMatch.Success)
                 {
                     string user = sudoMatch.Groups["user"].Value.Trim();

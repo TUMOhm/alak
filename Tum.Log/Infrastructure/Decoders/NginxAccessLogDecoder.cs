@@ -9,6 +9,7 @@ using System.Text.RegularExpressions;
 using Tum.Log.Core.Interfaces;
 using Tum.Log.Core.Models;
 using Tum.Trust.Security.Core.Models.Logging;
+using Tum.Trust.Security.Infrastructure;
 
 namespace Tum.Log.Infrastructure.Decoders
 {
@@ -81,7 +82,7 @@ namespace Tum.Log.Infrastructure.Decoders
             Match match;
             try
             {
-                match = AccessLogRegex().Match(trimmed);
+                match = AccessLogRegex().MatchRetrying(trimmed);
             }
             catch (RegexMatchTimeoutException)
             {
@@ -124,7 +125,7 @@ namespace Tum.Log.Infrastructure.Decoders
             // The combined format has no request size. A custom log_format that appends request_length=$request_length
             // (bytes the server received, request line and headers included) feeds the BytesReceived attribute.
             if (match.Groups["tail"].Success &&
-                RequestLengthRegex().Match(match.Groups["tail"].Value) is { Success: true } requestLength)
+                RequestLengthRegex().MatchRetrying(match.Groups["tail"].Value) is { Success: true } requestLength)
             {
                 extracted[TumLogAttributes.BytesReceived] = requestLength.Groups[1].Value;
             }

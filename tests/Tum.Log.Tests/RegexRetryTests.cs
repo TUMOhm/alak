@@ -31,4 +31,13 @@ public sealed class RegexRetryTests
 
         Assert.Equal(expectedCalls, calls);
     }
+
+    [Fact]
+    public void All_Matches_Are_Found_Inside_The_Call_So_The_Caller_Never_Times_Out_While_Reading_Them()
+    {
+        Assert.Equal(["1", "22"], new Regex(@"\d+").MatchesRetrying("a1 b22").Select(m => m.Value));
+
+        var backtracks = new Regex("^(a+)+$", RegexOptions.None, TimeSpan.FromMilliseconds(20));
+        Assert.Throws<RegexMatchTimeoutException>(() => { _ = backtracks.MatchesRetrying(new string('a', 40) + "!"); });
+    }
 }

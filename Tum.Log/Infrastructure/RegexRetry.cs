@@ -15,6 +15,14 @@ namespace Tum.Trust.Security.Infrastructure
     {
         public static Match MatchRetrying(this Regex regex, string input) => Once((regex, input), static x => x.regex.Match(x.input));
 
+        /// <summary>All matches, found up front: <see cref="Regex.Matches(string)"/> is lazy, so its timeout would surface in the caller's loop.</summary>
+        public static MatchCollection MatchesRetrying(this Regex regex, string input) => Once((regex, input), static x =>
+        {
+            var matches = x.regex.Matches(x.input);
+            _ = matches.Count;
+            return matches;
+        });
+
         internal static TResult Once<TState, TResult>(TState state, Func<TState, TResult> match)
         {
             try
