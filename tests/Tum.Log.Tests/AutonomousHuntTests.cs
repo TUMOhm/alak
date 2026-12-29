@@ -398,7 +398,7 @@ public sealed class AutonomousHuntTests : IDisposable
         async Task<string[]> Runs(HttpClient client)
             => (await client.GetFromJsonAsync<List<HuntRunRecord>>("/api/hunting/autonomous/runs"))!.Select(r => r.Id).ToArray();
 
-        string runId;
+        string runId, platformRunId;
         await using (var app = await Start())
         {
             using var platform = await Login(app, "admin", adminPassword);
@@ -417,10 +417,13 @@ public sealed class AutonomousHuntTests : IDisposable
             var run = await a.PostAsync($"/api/hunting/autonomous/{HuntTemplates.OutageAuthBurst}/run", null);
             Assert.True(run.IsSuccessStatusCode, await run.Content.ReadAsStringAsync());
             runId = (await run.Content.ReadFromJsonAsync<HuntRunRecord>())!.Id;
+            var platformRun = await platform.PostAsync($"/api/hunting/autonomous/{HuntTemplates.OutageAuthBurst}/run", null);
+            Assert.True(platformRun.IsSuccessStatusCode, await platformRun.Content.ReadAsStringAsync());
+            platformRunId = (await platformRun.Content.ReadFromJsonAsync<HuntRunRecord>())!.Id;
 
             Assert.Equal([runId], await Runs(a));
             Assert.Empty(await Runs(b));
-            Assert.Empty(await Runs(platform));
+            Assert.Equal([platformRunId], await Runs(platform));
             await app.StopAsync();
         }
 
@@ -432,7 +435,7 @@ public sealed class AutonomousHuntTests : IDisposable
 
             Assert.Equal([runId], await Runs(a));
             Assert.Empty(await Runs(b));
-            Assert.Empty(await Runs(platform));
+            Assert.Equal([platformRunId], await Runs(platform));
             await app.StopAsync();
         }
     }
