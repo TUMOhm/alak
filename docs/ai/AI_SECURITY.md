@@ -64,9 +64,11 @@
 - **Fail closed:** a rule that times out, a rule file that cannot be read and a verdict that the ledger refuses all count as `deny`.
 - **Ledger:** each verdict is recorded as `GUARDRAIL.WARN`, `GUARDRAIL.REQUIRE_APPROVAL` or `GUARDRAIL.DENY` with the rule ids, never with the text that matched. A change of the rules is recorded as `GUARDRAIL.RULES_CHANGED` with their count and SHA-256.
 - **Dry run:** `POST /api/ai/guardrails/dry-run` with `stage`, `fields` and optionally `pack` returns the verdict for that sample. It saves, sends and records nothing in the ledger.
-- **Limits:** 100 rules per tenant, 500 characters per pattern. The rules are in `ai_guardrails.json` in the tenant's storage directory and are not shared between nodes. The platform tenant's rules do not apply to other tenants. The connection test sends a fixed text and is not checked. There is no console page yet.
+- **Limits:** 100 rules per tenant, 500 characters per pattern. The rules are in `ai_guardrails.json` in the tenant's storage directory and are not shared between nodes. The platform tenant's rules do not apply to other tenants. The connection test sends a fixed text and is not checked.
 
-Source: `GuardrailService.cs`, `GuardrailsController.cs`, `GuardrailTests.cs`.
+**Console:** the **AI Guardrails** page (`/guardrails`, both permissions) edits the rules as a draft: add, change, delete, import and export them as JSON, and try them on a sample with the dry run. Nothing applies until **Save rules**, which replaces the whole set and stops if someone else changed it in the meantime. When the saved file cannot be read, the page says so and saving ends the denial.
+
+Source: `GuardrailService.cs`, `GuardrailsController.cs`, `GuardrailsView.tsx`, `GuardrailTests.cs`, `guardrailState.test.ts`.
 
 ### AI decisions in the ledger
 
@@ -80,12 +82,13 @@ Every completed `POST /api/ai/analyze` is sealed in the caller's tenant's ledger
 | `CONTAINMENT.APPROVED`, `CONTAINMENT.REJECTED`, `CONTAINMENT.OUTCOME` | The decision, who made it, and what the executor reported |
 
 - **Reading it:** `GET /api/ai/decisions/{analysisId}` returns these entries as JSON, oldest first, with their hashes. `chainIntact` says whether the whole ledger verified in the same pass. It needs `audit:export` and reads only the caller's own tenant; an id from another tenant is a 404.
+- **Console:** below an analysis on the **AI Threat Analysis** page, users with `audit:export` can read its record and download it as JSON. The page only offers the analysis on screen; use the API for an earlier one.
 - **Hashes, not text:** the `AI.ANALYSIS` entry never holds the prompt, the question or the answer, because a ledger entry cannot be erased. `answerSha256` is the hash of `rawModelOutput` in the answer, so whoever kept the answer can prove it.
 - **Fail closed:** when the ledger refuses the analysis or its proposals, the call returns 503, the answer is withheld and nothing is proposed.
 - **Senders cannot add to it:** ingestion replaces a correlation id that claims to belong to an AI decision.
 - **Limits:** each read verifies the full ledger, so it takes as long as a verification, and a server runs one at a time. Hunt queries that the AI drafts and connection tests are not recorded. Proposals of an autonomous hunt are recorded, without an `AI.ANALYSIS` entry because no model was asked. Analyses made before this version are not in the ledger.
 
-Source: `AiThreatAnalyzerService.cs`, `ContainmentApprovalService.cs`, `AiDecisionsController.cs`, `AiDecisionLedgerTests.cs`.
+Source: `AiThreatAnalyzerService.cs`, `ContainmentApprovalService.cs`, `AiDecisionsController.cs`, `AiDecisionRecord.tsx`, `AiDecisionLedgerTests.cs`.
 
 ---
 

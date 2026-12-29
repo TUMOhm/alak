@@ -68,6 +68,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       { id: 'fim', label: t.navFim, keywords: 'fim file integrity sha256' },
       { id: 'ot', label: t.navOt, keywords: 'ot drift plc ics scada' },
       { id: 'ai', label: t.navAi, keywords: 'ai analyzer containment llm' },
+      { id: 'guardrails', label: t.navGuardrails, keywords: 'ai guardrail rules policy deny approval dry run' },
       { id: 'compliance', label: t.navCompliance, keywords: 'compliance pdpa cca26 worm report' },
       { id: 'audit', label: t.navAudit, keywords: 'audit web trail' },
       { id: 'deployment', label: t.navDeployment, keywords: 'deployment scale governor nodes' },

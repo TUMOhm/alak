@@ -498,6 +498,8 @@ export interface AnalyzeAttackRequest {
 }
 
 export interface AiThreatAnalysisResult {
+  /** Finds this analysis and what followed from it in the ledger. */
+  analysisId?: string;
   provider: string;
   model: string;
   isLocalEndpoint: boolean;

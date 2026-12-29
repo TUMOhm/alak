@@ -53,6 +53,7 @@ export type ActiveTab =
   | 'fim'
   | 'ot'
   | 'ai'
+  | 'guardrails'
   | 'compliance'
   | 'audit'
   | 'deployment'
@@ -126,6 +127,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         { id: 'incidents', label: t.navIncidents, icon: Briefcase },
         { id: 'response', label: t.navResponse, icon: ShieldAlert },
         { id: 'ai', label: t.navAi, icon: Cpu },
+        { id: 'guardrails', label: t.navGuardrails, icon: ShieldCheck },
       ],
     },
     {
