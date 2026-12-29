@@ -65,6 +65,8 @@ public sealed record GuardrailRuleDto
 
 /// <summary>A tenant's rules, replaced as a whole.</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed class GuardrailRulesChangedException() : Exception("Someone else changed the rules since they were read; nothing was saved.");
+
 public sealed record GuardrailPackDto
 {
     public List<GuardrailRuleDto> Rules { get; set; } = [];

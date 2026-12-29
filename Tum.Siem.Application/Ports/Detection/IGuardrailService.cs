@@ -14,10 +14,15 @@ public interface IGuardrailService
 {
     GuardrailPackDto GetPack(string tenantId);
 
+    /// <summary>Names the content of saved rules; null stands for rules that cannot be read.</summary>
+    string VersionOf(GuardrailPackDto? pack);
+
     /// <summary>Checks and replaces the tenant's rules; the change is in the ledger before it takes effect.</summary>
+    /// <param name="expectedVersion">When given, the <see cref="VersionOf"/> of the rules that the change was made from.</param>
     /// <exception cref="ArgumentException">An invalid rule; nothing was changed.</exception>
     /// <exception cref="GovernanceConflictException">The change loosens what is saved and gives no reason; nothing was changed.</exception>
-    Task<GuardrailPackDto> SavePackAsync(string tenantId, GuardrailPackDto pack, string actor, CancellationToken cancellationToken = default);
+    /// <exception cref="GuardrailRulesChangedException">Someone else saved since <paramref name="expectedVersion"/>; nothing was changed.</exception>
+    Task<GuardrailPackDto> SavePackAsync(string tenantId, GuardrailPackDto pack, string actor, CancellationToken cancellationToken = default, string? expectedVersion = null);
 
     /// <summary>What the AI may set in motion on its own, one of <see cref="AiAutonomyLevels"/>. The least when the file cannot be read.</summary>
     string AutonomyOf(string tenantId);
