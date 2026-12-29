@@ -464,12 +464,15 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             return true;
         }
 
-        /// <summary>A match that runs out of its time budget counts as no match rather than stalling ingestion.</summary>
+        /// <summary>
+        /// A match that runs out of its time budget twice counts as no match rather than stalling ingestion. Once is not
+        /// enough: the budget is wall-clock time, and on a busy CPU a rule would miss an ordinary event.
+        /// </summary>
         private static bool SafeIsMatch(Regex regex, string input)
         {
             try
             {
-                return regex.IsMatch(input);
+                return RegexRetry.Once((regex, input), static x => x.regex.IsMatch(x.input));
             }
             catch (RegexMatchTimeoutException)
             {

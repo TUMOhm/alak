@@ -9,6 +9,7 @@ using System.Text.RegularExpressions;
 using Tum.Log.Core.Models;
 using Tum.Log.Core.Models.Decoders;
 using Tum.Trust.Security.Core.Models.Logging;
+using Tum.Trust.Security.Infrastructure;
 
 namespace Tum.Log.Infrastructure.Decoders.Packs
 {
@@ -677,7 +678,9 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
             baseDecodedResult = null;
             try
             {
-                Match match = _regex.Match(trimmedRawLog);
+                // Retried: the timeout is wall-clock time, and a first match is far slower than later ones. On a busy CPU an
+                // ordinary event passed it and was left undecoded.
+                Match match = _regex.MatchRetrying(trimmedRawLog);
                 if (!match.Success)
                 {
                     return false;
