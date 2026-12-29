@@ -469,13 +469,18 @@ namespace Tum.Trust.Security.Infrastructure.Logging
 
         private static string RedactSensitiveKvInPayload(string text, out int count)
         {
-            int hits = 0;
-            string result = SensitivePayloadKvRegex.Replace(text, _ =>
+            // Retried like the PII masks: a busy CPU can push an ordinary match past the wall-clock timeout, and the entry was
+            // then not sealed. Hits are counted per attempt, so an abandoned one adds nothing.
+            (string result, count) = RegexRetry.Once(text, static input =>
             {
-                hits++;
-                return "[REDACTED]";
+                int hits = 0;
+                string masked = SensitivePayloadKvRegex.Replace(input, _ =>
+                {
+                    hits++;
+                    return "[REDACTED]";
+                });
+                return (masked, hits);
             });
-            count = hits;
             return result;
         }
 
