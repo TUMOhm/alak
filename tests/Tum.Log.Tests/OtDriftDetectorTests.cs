@@ -239,6 +239,20 @@ public sealed class OtDriftDetectorTests
     }
 
     [Fact]
+    public async Task Saved_Baselines_Are_Restored_Before_The_Host_Reports_Started()
+    {
+        using var persistence = new OtBaselinePersistence(
+            () => { Thread.Sleep(200); return [(Tum.Siem.Domain.Entities.Identity.TenantIds.Default, Detector())]; },   // a slow read must still finish first
+            _ => null, _ => "missing.json", NullLogger<OtBaselinePersistence>.Instance);
+
+        await persistence.StartAsync(CancellationToken.None);
+        bool restored = persistence.Restored;
+        await persistence.StopAsync(CancellationToken.None);
+
+        Assert.True(restored);
+    }
+
+    [Fact]
     public void A_Malformed_Controller_Address_Stops_Start_Up()
         => Assert.Throws<InvalidOperationException>(() => Detector("10.20.0.300"));
 

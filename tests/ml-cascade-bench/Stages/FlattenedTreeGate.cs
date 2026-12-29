@@ -5,7 +5,7 @@ namespace Tum.MlCascadeBench.Stages;
 /// <summary>
 /// Stage 3: Zero-allocation Pure-C# Flattened Decision Tree Ensemble.
 /// Traverses contiguous flat arrays (<see cref="FlattenedEnsemble"/>) with zero heap allocations,
-/// zero reflection, and full .NET 8 Native AOT compatibility.
+/// zero reflection, and full .NET 10 Native AOT compatibility.
 /// </summary>
 public sealed class FlattenedTreeGate
 {

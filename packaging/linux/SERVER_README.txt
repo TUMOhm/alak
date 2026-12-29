@@ -7,7 +7,7 @@ Recommended Deployment:
     docker compose up -d
 
 Bare-Metal Prerequisites (Linux x64):
-  1. .NET 8 ASP.NET Core Runtime (`aspnetcore-runtime-8.0`)
+  1. .NET 10 ASP.NET Core Runtime (`aspnetcore-runtime-10.0`)
   2. `libicu` (required for globalization/calendar formatting)
 
 Run:

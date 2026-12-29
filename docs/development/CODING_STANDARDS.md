@@ -22,10 +22,10 @@
 
 ---
 
-## 2. C# 12 & .NET 8 Compatibility Rules
+## 2. C# 14 & .NET 10 Compatibility Rules
 
-- `global.json` pins `.NET 8.0` (`C# 12`), matching the `mcr.microsoft.com/dotnet/sdk:8.0-bookworm-slim` image in `Dockerfile`.
-- Avoid C# 13+ features inside `async` methods (e.g., `ReadOnlySpan<byte>` locals across `await` boundaries cause `CS4012` / `CS9202` under .NET 8 SDK — move span parsing into synchronous helper methods).
+- `global.json` pins `.NET 10.0` (`C# 14`), matching the `mcr.microsoft.com/dotnet/sdk:10.0-noble` image in `Dockerfile`.
+- Keep `ReadOnlySpan<T>` locals out of code that crosses an `await`: a span cannot live across it (`CS4007`). Move span parsing into synchronous helper methods.
 - Validate `-p:LangVersion=12` whenever introducing low-level `Span<T>` / `SequenceReader<T>` code.
 - Keep `Tum.Log` and `Tum.Siem.Agent` AOT-compatible (`TumLogJsonSerializerContext`, no unguarded reflection).
 

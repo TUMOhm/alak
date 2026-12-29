@@ -17,6 +17,6 @@ Uninstall:
   (stops/disables `tum-siem-agent` systemd unit and removes installed files)
 
 Runtime Notes:
-  - Self-contained .NET 8 binary compiled with InvariantGlobalization=true
+  - Self-contained .NET 10 binary compiled with InvariantGlobalization=true
     (no .NET runtime or libicu required on minimal distros such as
     debian:bookworm-slim).

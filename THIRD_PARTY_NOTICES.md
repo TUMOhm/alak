@@ -15,10 +15,9 @@ TUM-OpenSIEM (`TUMOhm/tum-socs`) bundles, links, or references the following thi
 
 | Package | Declared Version(s) | License | Notes |
 | :--- | :--- | :--- | :--- |
-| `Microsoft.Extensions.*` (`Configuration`, `Configuration.Abstractions`, `Configuration.Binder`, `DependencyInjection`, `DependencyInjection.Abstractions`, `Hosting.Abstractions`, `Http`, `Logging`, `Logging.Abstractions`, `Options`, `Options.ConfigurationExtensions`) | `5.0.0`, `5.0.2`, `8.0.0`, `8.0.1`, `8.0.2`, `10.0.0` | MIT | Microsoft .NET extensions (`Tum.Log`, `Tum.Siem.Infrastructure`, `tests/Tum.Log.Tests`) |
-| `System.IO.Pipelines` | `8.0.0` | MIT | High-performance streaming I/O (`Tum.Siem.Infrastructure`) |
+| `Microsoft.Extensions.*` (`Configuration`, `Configuration.Abstractions`, `Configuration.Binder`, `DependencyInjection`, `DependencyInjection.Abstractions`, `Hosting.Abstractions`, `Http`, `Logging`, `Logging.Abstractions`, `Options`, `Options.ConfigurationExtensions`) | `8.0.3`, `10.0.16` | MIT | Microsoft .NET extensions (`Tum.Log`, `Tum.Siem.Infrastructure`, `tests/Tum.Log.Tests`) |
 | `System.IdentityModel.Tokens.Jwt` | `8.1.2` | MIT | JWT creation and signature validation (`Tum.Siem.Infrastructure`) |
-| `Npgsql` | `8.0.6` | PostgreSQL License | PostgreSQL ADO.NET driver (`Tum.Siem.Infrastructure`) |
+| `Npgsql` | `8.0.9` | PostgreSQL License | PostgreSQL ADO.NET driver (`Tum.Siem.Infrastructure`) |
 | `AWSSDK.EC2` | `4.1.6` | Apache-2.0 | Optional AWS EC2 fleet provisioning client (`Tum.Siem.Infrastructure`) |
 | `MaxMind.GeoIP2` | `5.2.0` | Apache-2.0 | Offline GeoIP2 / GeoLite2 `.mmdb` reader (`Tum.Siem.Infrastructure`) |
 | `DuckDB.NET.Data.Full` | `1.5.6.1` | MIT | DuckDB .NET bindings (`Tum.Log`) |
@@ -27,7 +26,7 @@ TUM-OpenSIEM (`TUMOhm/tum-socs`) bundles, links, or references the following thi
 | `Swashbuckle.AspNetCore` | `6.6.2` | MIT | OpenAPI / Swagger UI generation (`Tum.Siem.Server`) |
 | `Microsoft.NET.Test.Sdk` | `16.11.0`, `17.12.0` | MIT | Test runner host (test project only) |
 | `xunit` | `2.9.2` | Apache-2.0 | Test framework (test project only) |
-| `xunit.runner.visualstudio` | `2.8.2` | Apache-2.0 | Visual Studio / `dotnet test` adapter (`net8.0` / `net10.0`, test project only) |
+| `xunit.runner.visualstudio` | `2.8.2` | Apache-2.0 | Visual Studio / `dotnet test` adapter (test project only) |
 | `xunit.runner.visualstudio` | `2.4.5` | MIT | Legacy `net5.0` test adapter (test project only) |
 | `coverlet.collector` | `6.0.2` | MIT | Code coverage collector (test project only) |
 | `Newtonsoft.Json` | `13.0.3` | MIT | JSON helpers (test project only) |
@@ -69,7 +68,7 @@ The rules in `rules/` are written for this project. Any rule adapted from the Si
 - **Redpanda (`docker.redpanda.com/redpandadata/redpanda:v24.1.2` in optional Tier-2/Tier-3 generated deployment templates):** Redpanda Community Edition is **source-available under the Business Source License 1.1 (BSL 1.1)**, not an OSI-approved open-source license (converting to `Apache-2.0` on its Change Date). It is an optional external container generated on demand in deployment templates, not bundled with or compiled into TUM-OpenSIEM.
 - **BusyBox (`busybox:1.36` in `docker-compose.yml`, `deploy/docker-sandbox/single-node/docker-compose.yml`, and test compose stacks):** Licensed under `GPL-2.0-only`. Required one-shot external init container (`ledger-permissions` / `worm-permissions`) to set volume ownership (`tum-siem-appliance` in the root `docker-compose.yml` and `tum-siem-server` in `deploy/docker-sandbox/single-node/docker-compose.yml` depend on it completing successfully); not bundled or linked into TUM-OpenSIEM.
 - **Ollama (`ollama/ollama:latest` in optional `local-ai` sandbox profile; `ollama/ollama:0.5.7` in `tests/staging-e2e/docker-compose.staging-e2e.yml`):** Licensed under the MIT License (`MIT`). Optional external local-LLM container (individual downloaded models carry their own licenses).
-- **Container Base & Build Images (`Dockerfile`, `deploy/docker-sandbox/single-node/`):** `mcr.microsoft.com/dotnet/sdk:8.0-bookworm-slim`, `mcr.microsoft.com/dotnet/aspnet:8.0-bookworm-slim`, `node:22-alpine`, and `alpine:3.20` (one-shot certificate generator). Local QA and lab stacks under `tests/` additionally reference external test/simulator containers (`quay.io/keycloak/keycloak:26.0`, `eclipse-mosquitto:2`, `cturra/ntp`, `ghcr.io/shopify/toxiproxy:2.9.0`, `nginx:1.27-alpine`, `node:20-alpine`, and `mcr.microsoft.com/dotnet/sdk:8.0-noble` with `bpftrace`).
+- **Container Base & Build Images (`Dockerfile`, `deploy/docker-sandbox/single-node/`):** `mcr.microsoft.com/dotnet/sdk:10.0-noble`, `mcr.microsoft.com/dotnet/aspnet:10.0-noble`, `node:22-alpine`, and `alpine:3.20` (one-shot certificate generator). Local QA and lab stacks under `tests/` additionally reference external test/simulator containers (`quay.io/keycloak/keycloak:26.0`, `eclipse-mosquitto:2`, `cturra/ntp`, `ghcr.io/shopify/toxiproxy:2.9.0`, `nginx:1.27-alpine`, `node:20-alpine`, and `mcr.microsoft.com/dotnet/sdk:10.0-noble` with `bpftrace`).
 
 ---
 

@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [Unreleased]
+
+### Changed
+- **.NET 10 LTS:** The server, agent and libraries now build on .NET 10 (`global.json` `10.0.405`). `Tum.Log` also still targets .NET 8 for applications that use it as a package. The container image is now based on Ubuntu 24.04 instead of Debian 12, because Microsoft publishes no Debian image for .NET 10.
+
+---
+
 ## [2.1.1] - 2026-12-27
 
 ### Fixed

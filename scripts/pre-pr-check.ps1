@@ -5,7 +5,7 @@
     Mirrors GitHub Actions CI + SonarCloud checks locally before pushing a PR:
     1. Governance: scripts/check-leakage.py + scripts/validate-docs.py
     2. Frontend (Tum.Siem.Web): oxlint, tsc -b --noEmit, node --test (LCOV), vite build
-    3. Backend (.NET 8.0 Docker): dotnet test --configuration Release (optional -DotnetFilter + coverage)
+    3. Backend (.NET 10.0 Docker): dotnet test --configuration Release (optional -DotnetFilter + coverage)
     4. Optional CodeRabbit local review (-RunCodeRabbit)
 #>
 
@@ -64,7 +64,7 @@ try {
     }
 
     if (-not $SkipDotnet) {
-        Write-Host "`n=== [3/4] Backend: .NET 8.0 Test Suite ===" -ForegroundColor Cyan
+        Write-Host "`n=== [3/4] Backend: .NET 10.0 Test Suite ===" -ForegroundColor Cyan
         $dotnetArgs = @('test', 'tests/Tum.Log.Tests/Tum.Log.Tests.csproj', '--configuration', 'Release', '--logger', 'console;verbosity=normal')
         if (-not [string]::IsNullOrWhiteSpace($DotnetFilter)) {
             $dotnetArgs += @('--filter', $DotnetFilter)
@@ -93,8 +93,8 @@ try {
                     }
                 }
             } else {
-                & docker run --rm -v "${PWD}:/src" -v tum-nuget-cache:/root/.nuget/packages -w /src mcr.microsoft.com/dotnet/sdk:8.0 dotnet @dotnetArgs
-                if ($LASTEXITCODE -ne 0) { throw "Docker .NET 8.0 test run failed." }
+                & docker run --rm -v "${PWD}:/src" -v tum-nuget-cache:/root/.nuget/packages -w /src mcr.microsoft.com/dotnet/sdk:10.0 dotnet @dotnetArgs
+                if ($LASTEXITCODE -ne 0) { throw "Docker .NET 10.0 test run failed." }
             }
         } finally {
             Remove-Item -Recurse -Force TestResults -ErrorAction SilentlyContinue

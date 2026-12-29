@@ -122,9 +122,18 @@ public sealed class OtBaselinePersistence : BackgroundService
         }
     }
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    /// <summary>
+    /// Restores before the host reports started. Since .NET 10 all of ExecuteAsync runs on a background task, so a restore
+    /// there could come after the first events were already compared with empty baselines.
+    /// </summary>
+    public override Task StartAsync(CancellationToken cancellationToken)
     {
         LoadNow();
+        return base.StartAsync(cancellationToken);
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
         using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
         try
         {

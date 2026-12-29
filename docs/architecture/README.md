@@ -12,7 +12,7 @@ This section documents the verified runtime and structural design of **TUM-OpenS
 | :--- | :--- | :--- |
 | [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) | `IMPLEMENTED` | 4-layer Clean Architecture (`Domain`, `Application`, `Infrastructure`, `Server`), `Tum.Log` SDK, `Tum.Siem.Agent`, `Tum.Siem.Web`, and boundary tests. |
 | [DATA_FLOW.md](DATA_FLOW.md) | `IMPLEMENTED` / `PARTIAL` | Event lifecycle from ingestion/Syslog through PII masking, Sigma, WORM JSONL chaining, `ColumnarLedgerReplicator`, and ClickHouse query pushdown. |
-| [TECH_STACK.md](TECH_STACK.md) | `IMPLEMENTED` | Verified .NET 8, NuGet, React/Vite, Docker, Helm, and CI/CD technology stack. |
+| [TECH_STACK.md](TECH_STACK.md) | `IMPLEMENTED` | Verified .NET 10, NuGet, React/Vite, Docker, Helm, and CI/CD technology stack. |
 | [ADR-001](ADRs/ADR-001-clean-architecture.md) | `IMPLEMENTED` | Decision record for splitting `Tum.Siem.Server` into 4 strict Clean Architecture projects. |
 | [ADR-002](ADRs/ADR-002-worm-and-columnar-projection.md) | `IMPLEMENTED` / `PARTIAL` | Decision record separating the durable WORM JSONL source-of-truth ledger from ClickHouse projection & `FINAL` queries. |
 | [ADR-003](ADRs/ADR-003-fail-closed-security-and-byom-ai.md) | `IMPLEMENTED` / `PARTIAL` | Decision record for fail-closed security boundaries and hybrid Cloud/Local BYOM AI execution. |

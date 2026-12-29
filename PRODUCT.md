@@ -14,7 +14,7 @@ web
 
 ## Product Purpose
 
-TUM-OpenSIEM (`Tum.Siem.Web`) is the operational console for a distributed .NET 8 SIEM & tamper-evident WORM audit ledger. Success means operators can verify real system health, trace live security events, manage Sigma rules, inspect compliance chain state, and generate deployment manifests without deceptive placeholder metrics or noisy UI chrome.
+TUM-OpenSIEM (`Tum.Siem.Web`) is the operational console for a distributed .NET 10 SIEM & tamper-evident WORM audit ledger. Success means operators can verify real system health, trace live security events, manage Sigma rules, inspect compliance chain state, and generate deployment manifests without deceptive placeholder metrics or noisy UI chrome.
 
 ## Positioning
 
