@@ -529,6 +529,13 @@ export interface AiThreatAnalysisResult {
   evidenceRefsMissing?: boolean;
   groundingRatio?: number | null;
   hasUngroundedClaims?: boolean;
+  /** Only for the triage agent: what it read. */
+  triage?: AiTriage;
+}
+
+export interface AiTriage {
+  steps: { tool: string; argument: string; outcome: string; detail: string; eventsAdded: number }[];
+  recommendedPlaybook?: { id: string; name: string } | null;
 }
 
 export interface AiEvidenceReference {

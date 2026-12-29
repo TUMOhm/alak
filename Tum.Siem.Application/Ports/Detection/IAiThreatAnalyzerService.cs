@@ -62,4 +62,11 @@ public interface IAiThreatAnalyzerService
     /// </summary>
     Task<string> ProposeHuntQueryAsync(string question, DateTimeOffset nowUtc, CancellationToken cancellationToken = default)
         => throw new NotSupportedException("This analyzer cannot translate hunt questions.");
+
+    /// <summary>
+    /// Investigates one stored event with tools that only read (log search, related events, rule matches, threat feeds) and
+    /// answers like an analysis, without containment proposals. The ledger holds each step.
+    /// </summary>
+    Task<AiThreatAnalysisResponse> TriageAsync(AiTriageRequest request, bool showPlaybooks, string? actor = null, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException("This analyzer has no triage agent.");
 }

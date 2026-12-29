@@ -195,6 +195,57 @@ public sealed record AiThreatAnalysisResponse
 
     /// <summary>True when any citation or indicator is not backed by the evidence, or citations are missing.</summary>
     public bool HasUngroundedClaims { get; init; }
+
+    /// <summary>What the triage agent read to get here; null for an ordinary analysis.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public AiTriageDto? Triage { get; init; }
+}
+
+/// <summary>Asks the read-only triage agent to investigate one stored event.</summary>
+public sealed record AiTriageRequest
+{
+    public string? LogId { get; init; }
+    public string Language { get; init; } = "th";
+}
+
+public sealed record AiTriageDto
+{
+    /// <summary>In the order they ran.</summary>
+    public IReadOnlyList<AiTriageStepDto> Steps { get; init; } = Array.Empty<AiTriageStepDto>();
+
+    /// <summary>One of the enabled playbooks, or null. It is not started.</summary>
+    public AiRecommendedPlaybookDto? RecommendedPlaybook { get; init; }
+}
+
+public sealed record AiTriageStepDto
+{
+    public string Tool { get; set; } = string.Empty;
+
+    /// <summary>What the model asked for, as JSON, redacted.</summary>
+    public string Argument { get; set; } = string.Empty;
+
+    /// <summary>One of <see cref="AiTriageOutcomes"/>.</summary>
+    public string Outcome { get; set; } = string.Empty;
+    public string Detail { get; set; } = string.Empty;
+    public int EventsAdded { get; set; }
+}
+
+public static class AiTriageOutcomes
+{
+    public const string Ok = "ok";
+
+    /// <summary>The tenant's rules or policy service said no.</summary>
+    public const string Refused = "refused";
+
+    /// <summary>The model asked for something the tool does not do.</summary>
+    public const string Invalid = "invalid";
+    public const string Failed = "failed";
+}
+
+public sealed record AiRecommendedPlaybookDto
+{
+    public string Id { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
 }
 
 /// <summary>A model citation: the event it relies on, optionally its timestamp, and the claim it supports.</summary>

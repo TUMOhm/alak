@@ -54,7 +54,8 @@
 
 | Stage | Checked before | Fields | Effects |
 | :--- | :--- | :--- | :--- |
-| `pre-llm` | An analysis or a hunt question goes to the AI provider | `text` (each event field and the question, after redaction and before pseudonyms), `destination` (`local` or `external`), `provider`, `model`, `purpose` (`analysis` or `hunt-query`) | `warn`, `deny` |
+| `pre-llm` | An analysis or a hunt question goes to the AI provider | `text` (each event field and the question, after redaction and before pseudonyms), `destination` (`local` or `external`), `provider`, `model`, `purpose` (`analysis`, `hunt-query` or `triage`) | `warn`, `deny` |
+| `pre-tool` | The triage agent looks something up | `tool`, `argument` (what the model asked for, as JSON) | `warn`, `deny` |
 | `pre-action` | A playbook step isolates, revokes or blocks, or an analyst approves an action the AI proposed | `action`, `target`, `source` (`playbook` or `ai`); for playbooks also `playbook`, `severity`, `client-ip`, `user`, `host`, `alert` | `warn`, `require_approval`, `deny` |
 | `post-action` | A playbook step was ordered, or an approved action was executed | As `pre-action`, and `outcome` (`succeeded`, `failed` or `interrupted`) | `warn` |
 
@@ -78,7 +79,7 @@
 { "webhook": { "url": "https://policy.example.org/tum", "stages": ["pre-llm", "pre-action"], "onError": "deny", "timeoutMs": 3000 } }
 ```
 
-- **Question:** a `POST` with `requestId`, `tenant`, `stage`, `correlationId`, `fields`, `rulesEffect` and `ruleIds`. The text of an AI call is never sent: `fields` has `textSha256` and `textLength` instead. User names, host names and addresses are sent, so choose where the service runs accordingly.
+- **Question:** a `POST` with `requestId`, `tenant`, `stage`, `correlationId`, `fields`, `rulesEffect` and `ruleIds`. The text of an AI call is never sent: `fields` has `textSha256` and `textLength` instead. User names, host names, addresses and, at `pre-tool`, what the AI wants to look up are sent, so choose where the service runs accordingly.
 - **Signature:** `X-Tum-Signature` is `sha256=` and the hex HMAC-SHA256 of `{X-Tum-Timestamp}.{body}` under `Siem:GuardrailWebhookSigningKey` (at least 32 characters). Without that key no service can be saved, and a saved one gives no valid answer. The key is the server's, so all tenants' services share it: a service should also check `tenant` and the time.
 - **Answer:** `200` with `{"effect": "allow", "reason": "..."}`, where `effect` is `allow`, `warn`, `deny` or, at `pre-action`, `require_approval`. The stricter of the rules and the answer counts, so `allow` never lifts a rule. When a rule already denies, the service is not asked.
 - **No valid answer:** a timeout (0.5 to 10 seconds), a status other than 2xx, a redirect, more than 16 KB or an unknown effect counts as `deny`. With `onError` set to `allow` the call goes ahead and the ledger holds `GUARDRAIL.WARN`.
@@ -104,6 +105,23 @@
 
 Source: `GuardrailService.cs`, `ContainmentApprovalService.cs`, `GuardrailsController.cs`, `GuardrailsView.tsx`, `GuardrailTests.cs`, `AiAutonomyTests.cs`, `GuardrailWebhook.cs`, `GuardrailWebhookTests.cs`, `guardrailState.test.ts`.
 
+### The triage agent
+
+`POST /api/ai/triage` with `logId` and `language`, or **Investigate this event** on the **AI Threat Analysis** page, lets the AI investigate one stored event. It needs `ai:analyze` and `logs:read`. The model picks one tool at a time; the server checks, runs and records it.
+
+| Tool | Reads |
+| :--- | :--- |
+| `search_logs` | The caller's tenant's logs, at most 24 hours per search, in the query language of the log explorer. SQL is refused. |
+| `related_events` | Events within an hour of an event with the same address, user or agent, with the most frequent values |
+| `rule_matches` | The detection rules that match an event by itself. Correlation rules are left out, and nothing is counted towards them. |
+| `lookup_ioc` | Whether a loaded threat feed lists an address, domain or hash of an event |
+
+- **Read-only:** there is no tool that changes anything, whatever the autonomy level. The answer has no containment proposals. It may name an enabled playbook, if the caller may list playbooks (`alerts:read`); a person starts it.
+- **Limits:** 6 steps, 15 events per step, 60 in all, 5 minutes, one triage at a time per tenant. A model that wants a seventh step gets an error instead of an answer.
+- **Same controls:** what a tool finds goes through redaction, the injection quarantine, pseudonyms and `pre-llm` before the model sees it. That is why there is no stage after a tool. Citations are checked against everything that was read.
+- **Rules:** `pre-tool` decides per lookup. A refused one is shown to the model as refused, and the triage goes on.
+- **Ledger:** each step is sealed as `AI.TOOL` before the next one. A step that cannot be recorded ends the triage.
+
 ### AI decisions in the ledger
 
 Every completed `POST /api/ai/analyze` is sealed in the caller's tenant's ledger before the answer is returned, and so is everything that follows from it. All entries of one analysis share the `analysisId` in the answer.
@@ -111,6 +129,7 @@ Every completed `POST /api/ai/analyze` is sealed in the caller's tenant's ledger
 | Entry | Records |
 |---|---|
 | `GUARDRAIL.*` | The verdict of the tenant's own rules, if one applied |
+| `AI.TOOL` | One lookup of the triage agent: step, tool, outcome, how many events it added and the SHA-256 of what was asked |
 | `AI.ANALYSIS` | Who asked, provider, model, `local` or `external`, number of events, SHA-256 of the prompt and of the answer, the cited log ids found in the evidence, how many citations were not found, and how many containment steps were recommended |
 | `AI.CASE_OPENING`, `AI.CASE_OPENED`, `AI.CASE_FAILED` | At level L2: the severity and cited log ids an incident is opened for, then its id or the kind of error |
 | `CONTAINMENT.WITHHELD` | At level L0: how many recommended steps were not proposed |

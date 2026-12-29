@@ -45,7 +45,7 @@ namespace Tum.Siem.Infrastructure.Detection;
 /// Production BYOM AI threat analyzer with atomic config persistence, SSRF guards,
 /// PII re-sanitization, prompt-injection delimiter isolation, and multi-provider adapters.
 /// </summary>
-public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
+public sealed partial class AiThreatAnalyzerService : IAiThreatAnalyzerService
 {
     public const string HttpClientName = "AiThreatAnalyzer";
 
@@ -182,8 +182,10 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         IControlPlaneStore? controlPlaneStore = null,
         IAlertDispatcher? alertDispatcher = null,
         IEnumerable<IJurisdictionPack>? jurisdictionPacks = null,
-        IGuardrailService? guardrails = null)
+        IGuardrailService? guardrails = null,
+        AiTriageTools? triage = null)
     {
+        _triage = triage;
         _guardrails = guardrails;
         _egressPii = AiEgressRedactor.WithPacks(jurisdictionPacks);
         _alertDispatcher = alertDispatcher;
@@ -528,6 +530,29 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         };
 
         await RecordAnalysisAsync(analysis, actor).ConfigureAwait(false);
+        KeepHistory(analysis, analysisId, actor, mode, request.LogId);
+        return analysis;
+    }
+
+    /// <summary>
+    /// Seals who asked which model and which prompt, answer and events were involved. Hashes and ids only, never the text:
+    /// the ledger cannot be erased. An answer that cannot be recorded is not given.
+    /// </summary>
+    private Task RecordAnalysisAsync(AiThreatAnalysisResponse analysis, string? actor)
+    {
+        var verified = analysis.EvidenceRefs.Where(r => r.Grounded).Select(r => r.LogId).Distinct().ToList();
+        // A sender chooses its log ids: one that is not a plain id is counted, not quoted.
+        var cited = verified.Where(id => id.Length <= 64 && id.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_')).ToList();
+        return AppendDecisionAsync("AI.ANALYSIS", actor, analysis.AnalysisId,
+            $"analysis={analysis.AnalysisId} provider={LogText.Sanitize(analysis.Provider)} model={LogText.Sanitize(analysis.Model)} " +
+            $"destination={(analysis.IsLocalEndpoint ? "local" : "external")} events={analysis.EventsAnalyzedCount} " +
+            $"promptSha256={analysis.PromptSha256} answerSha256={Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(analysis.RawModelOutput))).ToLowerInvariant()} " +
+            $"citedVerified={verified.Count} citedUnverified={analysis.EvidenceRefs.Count(r => !r.Grounded)} citedLogIds={string.Join(',', cited)} " +
+            $"recommendedContainment={analysis.ContainmentProposals.Count}");
+    }
+
+    private void KeepHistory(AiThreatAnalysisResponse analysis, Guid analysisId, string? actor, string mode, string? logId)
+    {
         if (_controlPlaneStore != null)
         {
             _controlPlaneStore.AppendAiHistory(new ControlPlaneAiHistoryRecord
@@ -535,7 +560,7 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
                 AnalysisId = analysisId,
                 RequestedBy = string.IsNullOrWhiteSpace(actor) ? "system" : actor,
                 Mode = mode,
-                TargetLogId = string.IsNullOrWhiteSpace(request.LogId) ? null : request.LogId.Trim(),
+                TargetLogId = string.IsNullOrWhiteSpace(logId) ? null : logId.Trim(),
                 Provider = analysis.Provider,
                 ModelName = analysis.Model,
                 IsLocalEndpoint = analysis.IsLocalEndpoint,
@@ -550,36 +575,23 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
                 AnalyzedAtUtc = analysis.AnalyzedAtUtc
             });
         }
-
-        return analysis;
     }
 
-    /// <summary>
-    /// Seals who asked which model and which prompt, answer and events were involved. Hashes and ids only, never the text:
-    /// the ledger cannot be erased. An answer that cannot be recorded is not given.
-    /// </summary>
-    private async Task RecordAnalysisAsync(AiThreatAnalysisResponse analysis, string? actor)
+    /// <exception cref="AiDecisionNotRecordedException">The ledger refused it.</exception>
+    private async Task AppendDecisionAsync(string eventName, string? actor, string analysisId, string detail)
     {
-        var verified = analysis.EvidenceRefs.Where(r => r.Grounded).Select(r => r.LogId).Distinct().ToList();
-        // A sender chooses its log ids: one that is not a plain id is counted, not quoted.
-        var cited = verified.Where(id => id.Length <= 64 && id.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_')).ToList();
         try
         {
             await _storage.AppendEntryAsync(new TumLogEntry
             {
-                EventName = "AI.ANALYSIS",
-                StandardAction = "AI.ANALYSIS",
+                EventName = eventName,
+                StandardAction = eventName,
                 Category = LogCategory.AuditTrail,
                 Severity = "Information",
                 ApplicationName = "TUM-SIEM-AI",
                 UserId = string.IsNullOrWhiteSpace(actor) ? "system" : actor,
-                CorrelationId = AiDecisionTrailDto.CorrelationPrefix + analysis.AnalysisId,
-                PayloadSanitized =
-                    $"analysis={analysis.AnalysisId} provider={LogText.Sanitize(analysis.Provider)} model={LogText.Sanitize(analysis.Model)} " +
-                    $"destination={(analysis.IsLocalEndpoint ? "local" : "external")} events={analysis.EventsAnalyzedCount} " +
-                    $"promptSha256={analysis.PromptSha256} answerSha256={Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(analysis.RawModelOutput))).ToLowerInvariant()} " +
-                    $"citedVerified={verified.Count} citedUnverified={analysis.EvidenceRefs.Count(r => !r.Grounded)} citedLogIds={string.Join(',', cited)} " +
-                    $"recommendedContainment={analysis.ContainmentProposals.Count}"
+                CorrelationId = AiDecisionTrailDto.CorrelationPrefix + analysisId,
+                PayloadSanitized = detail
             }, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception ex)

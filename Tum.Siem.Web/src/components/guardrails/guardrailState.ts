@@ -7,6 +7,7 @@ import type { GuardrailPack, GuardrailRule, GuardrailWebhook } from '../../api/g
 /** What the server accepts per stage (GuardrailService.cs); it has the last word. */
 export const STAGES: Record<string, { fields: string[]; effects: string[] }> = {
   'pre-llm': { fields: ['text', 'destination', 'provider', 'model', 'purpose'], effects: ['warn', 'deny'] },
+  'pre-tool': { fields: ['tool', 'argument'], effects: ['warn', 'deny'] },
   'pre-action': {
     fields: ['action', 'target', 'source', 'playbook', 'severity', 'client-ip', 'user', 'host', 'alert'],
     effects: ['warn', 'require_approval', 'deny'],
@@ -20,7 +21,8 @@ export const STAGES: Record<string, { fields: string[]; effects: string[] }> = {
 /** Fields that only ever hold one of a few values, shown as an example. */
 export const VALUES: Record<string, string> = {
   destination: 'local / external',
-  purpose: 'analysis / hunt-query',
+  purpose: 'analysis / hunt-query / triage',
+  tool: 'search_logs / related_events / rule_matches / lookup_ioc',
   source: 'playbook / ai',
   outcome: 'succeeded / failed / interrupted',
 };

@@ -399,6 +399,15 @@ export const siemApi = {
     return handleResponse<AiThreatAnalysisResult>(res);
   },
 
+  async triageEventWithAi(logId: string, language: string): Promise<AiThreatAnalysisResult> {
+    const res = await authorizedFetch(`${API_BASE}/ai/triage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ logId, language }),
+    });
+    return handleResponse<AiThreatAnalysisResult>(res);
+  },
+
   async decideContainmentProposal(id: string, decision: 'approve' | 'reject', justification: string): Promise<ContainmentProposal> {
     const res = await authorizedFetch(`${API_BASE}/containment/proposals/${encodeURIComponent(id)}/${decision}`, {
       method: 'POST',

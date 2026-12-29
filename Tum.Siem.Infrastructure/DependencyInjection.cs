@@ -635,6 +635,8 @@ public static class DependencyInjection
             },
             sp.GetRequiredService<ILogger<IncidentSlaMonitor>>()));
         // AI provider configuration and analysis history per tenant (a tenant brings its own model/endpoint).
+        static AiTriageTools TriageTools(IServiceProvider sp) => new(
+            sp.GetRequiredService<ILogQueryStore>(), sp.GetRequiredService<ISigmaRuleEngine>(), sp.GetService<IIocMatcher>(), sp.GetService<ISoarPlaybookService>());
         services.AddSingleton<IAiThreatAnalyzerService>(sp => Tenanted<IAiThreatAnalyzerService>(sp,
             new AiThreatAnalyzerService(
                 sp.GetRequiredService<IHttpClientFactory>(),
@@ -646,7 +648,8 @@ public static class DependencyInjection
                 sp.GetService<IControlPlaneStore>(),
                 sp.GetService<IAlertDispatcher>(),
                 sp.GetServices<IJurisdictionPack>(),
-                sp.GetRequiredService<IGuardrailService>()),
+                sp.GetRequiredService<IGuardrailService>(),
+                TriageTools(sp)),
             tenant => new AiThreatAnalyzerService(
                 sp.GetRequiredService<IHttpClientFactory>(),
                 sp.GetRequiredService<ITamperProofLogStorage>(),
@@ -657,7 +660,8 @@ public static class DependencyInjection
                 TenantStore(sp, tenant),
                 sp.GetService<IAlertDispatcher>(),
                 sp.GetServices<IJurisdictionPack>(),
-                sp.GetRequiredService<IGuardrailService>())));
+                sp.GetRequiredService<IGuardrailService>(),
+                TriageTools(sp))));
         var decoderPacksSection = configuration.GetSection(DecoderPacksOptions.SectionName);
         services.Configure<DecoderPacksOptions>(decoderPacksSection);
         var decoderPacksOptions = decoderPacksSection.Get<DecoderPacksOptions>() ?? new DecoderPacksOptions();

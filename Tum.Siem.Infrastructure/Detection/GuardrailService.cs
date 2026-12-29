@@ -48,6 +48,7 @@ public sealed class GuardrailService : IGuardrailService
     private static readonly Dictionary<string, string[]> FieldsOf = new(StringComparer.Ordinal)
     {
         [GuardrailStages.PreLlm] = ["text", "destination", "provider", "model", "purpose"],
+        [GuardrailStages.PreTool] = ["tool", "argument"],
         [GuardrailStages.PreAction] = ["action", "target", "source", "playbook", "severity", "client-ip", "user", "host", "alert"],
         [GuardrailStages.PostAction] = ["action", "target", "source", "playbook", "severity", "client-ip", "user", "host", "alert", "outcome"]
     };
@@ -55,6 +56,7 @@ public sealed class GuardrailService : IGuardrailService
     private static readonly Dictionary<string, string[]> EffectsOf = new(StringComparer.Ordinal)
     {
         [GuardrailStages.PreLlm] = [GuardrailEffects.Warn, GuardrailEffects.Deny],
+        [GuardrailStages.PreTool] = [GuardrailEffects.Warn, GuardrailEffects.Deny],
         [GuardrailStages.PreAction] = [GuardrailEffects.Warn, GuardrailEffects.RequireApproval, GuardrailEffects.Deny],
         [GuardrailStages.PostAction] = [GuardrailEffects.Warn]
     };

@@ -184,7 +184,7 @@ public sealed class GuardrailWebhookTests : IDisposable
     [Fact]
     public async Task Bad_Settings_Are_Refused()
     {
-        foreach (var bad in new[] { Hook(), Hook("pre-tool"), Hook("pre-llm", "pre-llm"), Hook("pre-llm") with { OnError = "warn" }, Hook("pre-llm") with { TimeoutMs = 1 }, Hook("pre-llm") with { TimeoutMs = 60_000 } })
+        foreach (var bad in new[] { Hook(), Hook("post-tool"), Hook("pre-llm", "pre-llm"), Hook("pre-llm") with { OnError = "warn" }, Hook("pre-llm") with { TimeoutMs = 1 }, Hook("pre-llm") with { TimeoutMs = 60_000 } })
         {
             await Assert.ThrowsAsync<ArgumentException>(() => With(bad));
         }

@@ -15,6 +15,9 @@ public static class GuardrailStages
     /// <summary>Before a containment step (isolate, revoke, block) is ordered. An unblock is never held back.</summary>
     public const string PreAction = "pre-action";
 
+    /// <summary>Before the triage agent uses one of its reading tools.</summary>
+    public const string PreTool = "pre-tool";
+
     /// <summary>After a containment step was ordered, with its outcome. It can only be recorded: nothing is left to stop.</summary>
     public const string PostAction = "post-action";
 }
