@@ -1326,6 +1326,8 @@ namespace Tum.Trust.Security.Tests
 
                 Assert.Equal(0, service.DroppedMessages);
                 Assert.Equal(0, service.AbortedOnShutdown);
+                Assert.Equal(0, service.FailedSeals);
+                Assert.Equal(0, service.UnprocessedSealedMessages);
                 Assert.Equal(totalMessages, service.IngestedMessages);
                 Assert.Equal(totalMessages, ledger.TotalEntryCount);
                 Assert.True(await ledger.VerifyChainIntegrityAsync());
