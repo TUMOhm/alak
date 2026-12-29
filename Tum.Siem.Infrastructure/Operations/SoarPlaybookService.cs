@@ -73,6 +73,7 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
     private Dictionary<string, SoarPlaybookDto> _playbooks = new(StringComparer.Ordinal);   // replaced only after a successful save
     private readonly HashSet<string> _escalating = new(StringComparer.Ordinal);
     private readonly HashSet<string> _escalationDelivered = new(StringComparer.Ordinal);   // survives run-state restores
+    private readonly HashSet<string> _deciding = new(StringComparer.Ordinal);              // the ledger has not answered yet
     private readonly Dictionary<string, SoarRunDto> _runs = new(StringComparer.Ordinal);
     private readonly object _lock = new();
     private readonly string _storePath;
@@ -228,8 +229,9 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
             {
                 if (_runs.Count >= MaxRuns)
                 {
-                    // Only finished runs may be evicted; awaiting and running ones are live work.
-                    foreach (var old in _runs.Values.Where(r => r.Status is SoarRunStatuses.Completed or SoarRunStatuses.Failed or SoarRunStatuses.Rejected)
+                    // Only finished runs may be evicted; awaiting and running ones are live work, and a rejection that is
+                    // not recorded yet may still be taken back.
+                    foreach (var old in _runs.Values.Where(r => r.Status is SoarRunStatuses.Completed or SoarRunStatuses.Failed or SoarRunStatuses.Rejected && !_deciding.Contains(r.Id))
                                  .OrderBy(r => r.CreatedAtUtc).Take(MaxRuns / 10).Select(r => r.Id).ToList())
                     {
                         _runs.Remove(old);
@@ -320,6 +322,7 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
                 Justification = reason
             };
             _runs[runId] = run;
+            _deciding.Add(runId);
         }
 
         // The decision is durable before any step runs. If the ledger refuses it, the run goes back to awaiting approval
@@ -334,7 +337,7 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
             lock (_lock)
             {
                 // Only the decision is taken back: the automatic one may have changed meanwhile.
-                _runs[runId] = _runs.GetValueOrDefault(runId, previous) with
+                _runs[runId] = _runs[runId] with
                 {
                     Status = previous.Status,
                     DecidedBy = previous.DecidedBy,
@@ -344,6 +347,13 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
             }
 
             throw;
+        }
+        finally
+        {
+            lock (_lock)
+            {
+                _deciding.Remove(runId);
+            }
         }
 
         // Executes the definition the alert triggered and the approver saw, not whatever the playbook says now.
@@ -432,7 +442,7 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
                     // approval", never a denial.
                     var verdict = await RecordGuardrailAsync(run, step, target, EvaluateGuardrails(run, step, target)).ConfigureAwait(false);
                     bool held = verdict.Denied || (verdict.NeedsAnalyst && run.DecidedBy is null or AutoActor);
-                    string? refusal = held ? $"Not sent: {verdict.Reason}." : null;
+                    string? refusal = held ? NotSent + verdict.Reason : null;
                     if (!held && approvedBlock)
                     {
                         (undo, refusal) = ReserveApprovedBlock(run, target, playbook.WebhookUrl ?? string.Empty);
