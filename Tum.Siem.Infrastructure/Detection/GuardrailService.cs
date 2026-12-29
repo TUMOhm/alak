@@ -37,7 +37,7 @@ public sealed class GuardrailService : IGuardrailService
     // Matching is linear in the input (NonBacktracking), so this only ends a match on a server that is badly overloaded.
     private static readonly TimeSpan MatchTimeout = TimeSpan.FromSeconds(1);
 
-    private static readonly Regex IdPattern = new("^[a-z0-9][a-z0-9-]{1,62}$", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(50));
+    private static readonly Regex IdPattern = new(@"^[a-z0-9][a-z0-9-]{1,62}\z", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(50));
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
     /// <summary>The fields a rule can look at, per stage.</summary>
@@ -55,7 +55,8 @@ public sealed class GuardrailService : IGuardrailService
 
     private static readonly string[] ByStrictness = [GuardrailEffects.None, GuardrailEffects.Warn, GuardrailEffects.RequireApproval, GuardrailEffects.Deny];
 
-    private sealed record CompiledRule(GuardrailRuleDto Rule, (string Field, Regex Pattern)[] Conditions);
+    // Copies, not the rule object: what is enforced stays what was recorded, whatever a caller does with its pack.
+    private sealed record CompiledRule(string Id, string Stage, string Effect, (string Field, Regex Pattern)[] Conditions);
 
     /// <summary>Rules is null when the file cannot be read: then everything is denied until the rules are saved again.</summary>
     private sealed record TenantRules(GuardrailPackDto Pack, IReadOnlyList<CompiledRule>? Rules);
@@ -137,9 +138,9 @@ public sealed class GuardrailService : IGuardrailService
         int strictest = 0;
         var matched = new List<string>();
         string? failed = null;
-        foreach (var rule in rules.Where(r => r.Rule.Stage == stage))
+        foreach (var rule in rules.Where(r => r.Stage == stage))
         {
-            string effect = rule.Rule.Effect;
+            string effect = rule.Effect;
             try
             {
                 if (!rule.Conditions.All(c => fields.TryGetValue(c.Field, out var values) && values.Any(c.Pattern.IsMatch)))
@@ -149,12 +150,12 @@ public sealed class GuardrailService : IGuardrailService
             }
             catch (RegexMatchTimeoutException ex)
             {
-                _logger.LogError(ex, "Guardrail rule {Rule} timed out, which counts as a denial.", rule.Rule.Id);
-                failed ??= rule.Rule.Id;
+                _logger.LogError(ex, "Guardrail rule {Rule} timed out, which counts as a denial.", rule.Id);
+                failed ??= rule.Id;
                 effect = GuardrailEffects.Deny;
             }
 
-            matched.Add(rule.Rule.Id);
+            matched.Add(rule.Id);
             strictest = Math.Max(strictest, Array.IndexOf(ByStrictness, effect));
         }
 
@@ -189,7 +190,7 @@ public sealed class GuardrailService : IGuardrailService
         }
     }
 
-    private static IReadOnlyList<CompiledRule> Compile(GuardrailPackDto pack)
+    private static List<CompiledRule> Compile(GuardrailPackDto pack)
     {
         if (pack.Rules is not { } rules || rules.Count > MaxRules || rules.Contains(null!))
         {
@@ -230,7 +231,7 @@ public sealed class GuardrailService : IGuardrailService
                 throw new ArgumentException($"Rule '{rule.Id}': match needs at least one field.");
             }
 
-            compiled.Add(new CompiledRule(rule, rule.Match.Select(m => known.Contains(m.Key)
+            compiled.Add(new CompiledRule(rule.Id!, rule.Stage!, rule.Effect, rule.Match.Select(m => known.Contains(m.Key)
                 ? (m.Key, Pattern(rule.Id!, m.Key, m.Value))
                 : throw new ArgumentException($"Rule '{rule.Id}': unknown field '{m.Key}'; {rule.Stage} has {string.Join(", ", known)}.")).ToArray()));
         }
@@ -263,10 +264,12 @@ public sealed class GuardrailService : IGuardrailService
         string path = PathOf(tenant);
         try
         {
-            var pack = File.Exists(path)
-                ? AotJson.Deserialize<GuardrailPackDto>(File.ReadAllText(path), Json) ?? throw new JsonException("The file is empty.")
-                : new GuardrailPackDto();
+            var pack = AotJson.Deserialize<GuardrailPackDto>(File.ReadAllText(path), Json) ?? throw new JsonException("The file is empty.");
             return new TenantRules(pack, Compile(pack));
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return new TenantRules(new GuardrailPackDto(), []);   // certain that there are none; File.Exists also says no when it cannot look
         }
         catch (Exception ex) when (ex is JsonException or ArgumentException or IOException or UnauthorizedAccessException)
         {

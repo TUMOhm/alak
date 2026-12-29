@@ -22,6 +22,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Tum.Siem.Application.Contracts.Identity;
 using Tum.Siem.Application.Ports.Detection;
+using Tum.Siem.Application.Ports.Identity;
 using Tum.Siem.Domain.Authorization;
 using Tum.Siem.Domain.Configuration;
 using Tum.Siem.Domain.Entities.Detection;
@@ -29,6 +30,7 @@ using Tum.Siem.Domain.Entities.Identity;
 using Tum.Siem.Domain.Entities.Operations;
 using Tum.Siem.Infrastructure.Detection;
 using Tum.Siem.Infrastructure.Operations;
+using Tum.Siem.Infrastructure.Tenancy;
 using Tum.Siem.Server.Controllers;
 using Tum.Siem.Server.Extensions;
 using Tum.Trust.Security.Core.Interfaces.Logging;
@@ -50,9 +52,11 @@ public sealed class GuardrailTests : IDisposable
     private sealed class Outbound : HttpMessageHandler, IHttpClientFactory
     {
         public List<string> Bodies { get; } = [];
+        public List<bool> LocalOnly { get; } = [];
         public HttpClient CreateClient(string name) => new(this, disposeHandler: false);
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            LocalOnly.Add(request.Options.TryGetValue(AiThreatAnalyzerService.LocalOnlyOption, out bool local) && local);
             Bodies.Add(await request.Content!.ReadAsStringAsync(cancellationToken));
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
@@ -65,23 +69,24 @@ public sealed class GuardrailTests : IDisposable
     public class RefusingLedger : DispatchProxy
     {
         private ITamperProofLogStorage _inner = null!;
+        public static Func<TumLogEntry, Task?> Verdicts { get; } = e => e is { ApplicationName: "TUM-SIEM-GUARDRAILS", EventName: not "GUARDRAIL.RULES_CHANGED" } ? throw new IOException("ledger refused") : null;
+        private Func<TumLogEntry, Task?> _intercept = Verdicts;
 
-        public static ITamperProofLogStorage Over(ITamperProofLogStorage inner)
+        public static ITamperProofLogStorage Over(ITamperProofLogStorage inner, Func<TumLogEntry, Task?>? intercept = null)
         {
             var proxy = Create<ITamperProofLogStorage, RefusingLedger>();
             ((RefusingLedger)(object)proxy)._inner = inner;
+            ((RefusingLedger)(object)proxy)._intercept = intercept ?? Verdicts;
             return proxy;
         }
 
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
-            => args?.FirstOrDefault() is TumLogEntry { ApplicationName: "TUM-SIEM-GUARDRAILS", EventName: not "GUARDRAIL.RULES_CHANGED" }
-                ? throw new IOException("ledger refused")
-                : targetMethod!.Invoke(_inner, args);
+            => (args?.FirstOrDefault() is TumLogEntry entry ? _intercept(entry) : null) ?? targetMethod!.Invoke(_inner, args);
     }
 
     private readonly string _dir = Directory.CreateTempSubdirectory("guardrails_").FullName;
     private readonly Outbound _out = new();
-    private readonly ITamperProofLogStorage _ledger;
+    private readonly TamperProofLogChain _ledger;
     private readonly IOptions<SiemServerOptions> _options;
 
     public GuardrailTests()
@@ -92,7 +97,6 @@ public sealed class GuardrailTests : IDisposable
 
     public void Dispose()
     {
-        (_ledger as IDisposable)?.Dispose();
         try { Directory.Delete(_dir, true); } catch (IOException) { }
     }
 
@@ -131,6 +135,7 @@ public sealed class GuardrailTests : IDisposable
         Refused("unknown field", Rule("r-field", llm, GuardrailEffects.Deny, ("target", "x")));
         Refused("at least one field", Rule("r-empty", llm, GuardrailEffects.Deny));
         Refused("rule id", Rule("Bad Id", llm, GuardrailEffects.Deny, ("text", "x")));
+        Refused("rule id", Rule("abc\n", llm, GuardrailEffects.Deny, ("text", "x")));
         Refused("used twice", Rule("r-twice", llm, GuardrailEffects.Deny, ("text", "x")), Rule("r-twice", llm, GuardrailEffects.Warn, ("text", "y")));
         Refused("must be 1-", Rule("r-blank", llm, GuardrailEffects.Deny, ("text", " ")));
         Refused("must be 1-", Rule("r-long", llm, GuardrailEffects.Deny, ("text", new string('a', GuardrailService.MaxPatternLength + 1))));
@@ -187,6 +192,21 @@ public sealed class GuardrailTests : IDisposable
     }
 
     [Fact]
+    public async Task What_Is_At_The_Path_But_Cannot_Be_Read_Is_Not_The_Same_As_No_Rules()
+    {
+        Directory.CreateDirectory(Path.Combine(_dir, GuardrailService.FileName));
+        Assert.True(Guardrails().Evaluate(TenantIds.Default, GuardrailStages.PreLlm, Fields("text", "harmless")).Denied);
+        Assert.False(Guardrails().Evaluate("tenant-new", GuardrailStages.PreLlm, Fields("text", "harmless")).Denied);
+
+        // Nor can a caller loosen saved rules through the object it saved.
+        var pack = Pack(Rule("falcon", GuardrailStages.PreLlm, GuardrailEffects.Deny, ("text", "falcon")));
+        var service = Guardrails();
+        await service.SavePackAsync("tenant-new", pack, "admin");
+        pack.Rules[0].Effect = GuardrailEffects.Warn;
+        Assert.True(service.Evaluate("tenant-new", GuardrailStages.PreLlm, Fields("text", "falcon")).Denied);
+    }
+
+    [Fact]
     public async Task Rules_Belong_To_One_Tenant_And_A_Bad_Tenant_Id_Is_No_Path()
     {
         var service = Guardrails();
@@ -235,6 +255,21 @@ public sealed class GuardrailTests : IDisposable
     }
 
     [Fact]
+    public async Task A_Call_Allowed_As_Local_Cannot_End_Up_Outside()
+    {
+        var guardrails = await WithRules(Rule("falcon-inside", GuardrailStages.PreLlm, GuardrailEffects.Deny, ("text", "falcon"), ("destination", "^external$")));
+        var ai = await Analyzer(guardrails);
+        // https and a transfer basis: without the rule this call may go to a public address.
+        await ai.UpdateConfigAsync(new UpdateAiProviderConfigRequest { Enabled = true, Provider = "ollama", BaseUrl = "https://localhost:11434", Model = "m", CrossBorderBasis = "PDPA s.29 (test)" });
+
+        await ai.AnalyzeAsync(Event("GET /falcon"));
+        await ai.ProposeHuntQueryAsync("who opened falcon?", DateTimeOffset.UtcNow);
+        await ai.AnalyzeAsync(Event("GET /index.html"));
+
+        Assert.Equal([true, true, false], _out.LocalOnly);   // the mark is enforced against the address when the connection opens
+    }
+
+    [Fact]
     public async Task A_Verdict_The_Ledger_Refuses_Denies()
     {
         var guardrails = Guardrails(RefusingLedger.Over(_ledger));
@@ -243,6 +278,15 @@ public sealed class GuardrailTests : IDisposable
 
         await Assert.ThrowsAsync<AiProviderValidationException>(() => ai.AnalyzeAsync(Event("GET /index.html")));
         Assert.Empty(_out.Bodies);
+
+        await guardrails.SavePackAsync(TenantIds.Default, Pack(Rule("note", GuardrailStages.PreAction, GuardrailEffects.Warn, ("action", "block"))), "admin");
+        var soar = Soar(guardrails, Playbook(new SoarAutoBlockDto { Mode = SoarAutoBlockModes.Trial, MinDetections = 1 }));
+        await soar.OnAlertAsync(Alert());
+        var run = Assert.Single(soar.GetRuns());
+        Assert.Equal(SoarAutoDecisions.Held, run.AutoDecision);
+        Assert.Contains("ledger refused", run.AutoReason, StringComparison.Ordinal);
+        Assert.Equal(SoarRunStatuses.AwaitingApproval, run.Status);
+        Assert.Empty(soar.GetBlocks());
     }
 
     private SoarPlaybookService Soar(GuardrailService guardrails, SoarPlaybookDto playbook)
@@ -340,6 +384,52 @@ public sealed class GuardrailTests : IDisposable
         await service.ApproveAsync(proposals[1].Id, "analyst", Justification);   // the approval that the rule asks for
         Assert.Equal(1, executor.Calls);
         await service.RejectAsync(proposals[0].Id, "analyst", Justification);    // still pending, and a rejection is never held back
+    }
+
+    private sealed class Tenants : ITenantContext
+    {
+        public string TenantId { get; set; } = TenantIds.Default;
+    }
+
+    private static AiThreatAnalysisResponse Proposes(string target)
+        => new() { ContainmentProposals = [new ContainmentProposalDto { Action = ContainmentActionKinds.RevokeSession, Target = target, Reason = "r" }] };
+
+    [Fact]
+    public async Task The_Rules_Of_The_Tenant_That_Proposed_Decide_Whoever_Approves()
+    {
+        var tenants = new Tenants();
+        var options = new TumLogOptions { StorageDirectory = Path.Combine(_dir, "routed") };
+        var routed = new TenantRoutedLedger(new TamperProofLogChain(options), options, tenants);
+        var guardrails = Guardrails(routed);
+        await guardrails.SavePackAsync("tenant-a", Pack(Rule("never", GuardrailStages.PreAction, GuardrailEffects.Deny, ("action", "revoke"))), "admin-a");
+        var executor = new Executor();
+        var service = new ContainmentApprovalService(routed, executor, guardrails: guardrails);
+
+        tenants.TenantId = "tenant-a";
+        string id = Assert.Single((await service.RegisterAsync(Proposes("svc-report"), "a")).ContainmentProposals).Id;
+        tenants.TenantId = "tenant-b";
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.ApproveAsync(id, "b", Justification));
+
+        Assert.Equal(0, executor.Calls);
+        Assert.Contains(await routed.ResolveStorageForTarget("tenant-a").GetRecentEntriesAsync(50), e => e.EventName == "GUARDRAIL.DENY");
+    }
+
+    [Fact]
+    public async Task An_Approval_During_A_Rejection_That_Fails_Is_Still_Checked()
+    {
+        var recording = new TaskCompletionSource<TamperProofReceipt>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var ledger = RefusingLedger.Over(_ledger, e => e.EventName == "CONTAINMENT.REJECTED" ? recording.Task : null);
+        var service = new ContainmentApprovalService(ledger, new Executor(), guardrails: await WithRules(Rule("never", GuardrailStages.PreAction, GuardrailEffects.Deny, ("action", "revoke"))));
+        string id = Assert.Single((await service.RegisterAsync(Proposes("svc-report"), "analyst")).ContainmentProposals).Id;
+
+        var rejecting = service.RejectAsync(id, "one", Justification);
+        Assert.Equal(ContainmentStatuses.Rejected, Assert.Single(service.List()).Status);
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => service.ApproveAsync(id, "two", Justification));
+        Assert.Contains("guardrail rule never", refused.Message, StringComparison.Ordinal);
+
+        recording.SetException(new IOException("ledger refused"));
+        await Assert.ThrowsAsync<IOException>(() => rejecting);
+        Assert.Equal(ContainmentStatuses.Pending, Assert.Single(service.List()).Status);
     }
 
     [Fact]

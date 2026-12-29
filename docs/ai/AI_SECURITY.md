@@ -58,7 +58,8 @@
 | `pre-action` | A playbook step isolates, revokes or blocks, or an analyst approves an action the AI proposed | `action`, `target`, `source` (`playbook` or `ai`); for playbooks also `playbook`, `severity`, `client-ip`, `user`, `host`, `alert` | `warn`, `require_approval`, `deny` |
 
 - **Matching:** every field in `match` must match. Patterns ignore case and match anywhere in a value unless they use `^` and `$`. A field that has no value never matches. The strictest rule that applies wins.
-- **Effects:** `warn` only records. `require_approval` holds an automatic block for an analyst, whose approval then answers it. `deny` also refuses a step that an analyst approved. An unblock and a rejection are never held back.
+- **Effects:** `warn` only records. `require_approval` holds an automatic block for an analyst, whose approval then answers it. For an action the AI proposed, the rules of the tenant whose analysis proposed it decide, whoever approves. `deny` also refuses a step that an analyst approved. An unblock and a rejection are never held back.
+- **Destination:** when a rule treats `external` differently from `local`, a call that was checked as local is only sent to a loopback or private address, also if the name resolves elsewhere by then.
 - **Safe patterns:** they run on .NET's linear-time engine, so lookarounds and backreferences are refused when the rules are saved. A misspelt property, an unknown field or an invalid effect is refused too, and the saved rules stay.
 - **Fail closed:** a rule that times out, a rule file that cannot be read and a verdict that the ledger refuses all count as `deny`.
 - **Ledger:** each verdict is recorded as `GUARDRAIL.WARN`, `GUARDRAIL.REQUIRE_APPROVAL` or `GUARDRAIL.DENY` with the rule ids, never with the text that matched. A change of the rules is recorded as `GUARDRAIL.RULES_CHANGED` with their count and SHA-256.

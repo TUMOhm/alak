@@ -479,7 +479,7 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
             : GateAnalystQuestion(request.CustomQuestion, quarantinedFields);
 
         // Before pseudonyms: a rule names real hosts and users.
-        await EnforceGuardrailsAsync(config, "analysis", actor,
+        bool localOnly = await EnforceGuardrailsAsync(config, "analysis", actor,
             sanitizedEvents.SelectMany(TextOf).Append(sanitizedQuestion)).ConfigureAwait(false);
 
         var pseudonyms = config.PseudonymizeIdentifiers ? new AiPseudonymizer(_pseudonymKey) : null;
@@ -507,7 +507,8 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
             systemPrompt,
             userPrompt,
             maxTokensOverride: null,
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken,
+            localOnly).ConfigureAwait(false);
         sw.Stop();
 
         var parsed = ParseModelAnalysisOutput(
@@ -697,28 +698,35 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         => [e.LogId, e.EventName, e.Category, e.Severity, e.ClientIp, e.HttpMethod, e.RequestPath, e.PayloadSanitized, e.TamperProofHash, e.Hostname];
 
     /// <summary>The tenant's own rules, after the built-in checks: throws when one of them denies the call.</summary>
-    private async Task EnforceGuardrailsAsync(PersistedAiConfig config, string purpose, string? actor, IEnumerable<string?> text)
+    /// <returns>True when the call must stay local: the rules allowed it as local and would treat an external one differently.</returns>
+    private async Task<bool> EnforceGuardrailsAsync(PersistedAiConfig config, string purpose, string? actor, IEnumerable<string?> text)
     {
         if (_guardrails == null)
         {
-            return;
+            return false;
         }
 
         string tenant = (_storage as ILedgerStorageTargetProvider)?.CurrentTargetKey ?? TenantIds.Default;
         string destination = IsLocal(config.BaseUrl) ? "local" : "external";
-        var verdict = _guardrails.Evaluate(tenant, GuardrailStages.PreLlm, new Dictionary<string, IReadOnlyList<string>>
+        var fields = new Dictionary<string, IReadOnlyList<string>>
         {
             ["text"] = text.OfType<string>().Where(t => t.Length > 0).ToList(),
             ["destination"] = [destination],
             ["provider"] = [config.Provider],
             ["model"] = [config.Model],
             ["purpose"] = [purpose]
-        });
+        };
+        var verdict = _guardrails.Evaluate(tenant, GuardrailStages.PreLlm, fields);
+        // The name is resolved again when the connection opens, so a verdict about a local endpoint has to hold there too.
+        fields["destination"] = ["external"];
+        bool localOnly = destination == "local" && !_guardrails.Evaluate(tenant, GuardrailStages.PreLlm, fields).RuleIds.SequenceEqual(verdict.RuleIds);
         verdict = await _guardrails.RecordAsync(tenant, GuardrailStages.PreLlm, verdict, actor, $"purpose={purpose} destination={destination}").ConfigureAwait(false);
         if (verdict.Denied)
         {
             throw new AiProviderValidationException($"Nothing was sent to the AI provider: {verdict.Reason}.");
         }
+
+        return localOnly;
     }
 
     /// <summary>The event as the model saw it: every field it was sent, for indicator matching.</summary>
@@ -839,14 +847,14 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         var huntPseudonyms = config.PseudonymizeIdentifiers ? new AiPseudonymizer(_pseudonymKey) : null;
 
         string sanitizedHuntQuestion = GateAnalystQuestion(question);
-        await EnforceGuardrailsAsync(config, "hunt-query", actor: null, [sanitizedHuntQuestion]).ConfigureAwait(false);
+        bool localOnly = await EnforceGuardrailsAsync(config, "hunt-query", actor: null, [sanitizedHuntQuestion]).ConfigureAwait(false);
         string userPrompt = BuildHuntQueryUserPrompt(huntPseudonyms?.Text(sanitizedHuntQuestion) ?? sanitizedHuntQuestion, nowUtc);
         if (AiEgressRedactor.ContainsSecret(userPrompt))
         {
             throw new AiProviderValidationException("Translation aborted: the question still contained a credential pattern after redaction.");
         }
 
-        string answer = await InvokeProviderAsync(config, HuntQuerySystemPrompt, userPrompt, maxTokensOverride: 400, cancellationToken).ConfigureAwait(false);
+        string answer = await InvokeProviderAsync(config, HuntQuerySystemPrompt, userPrompt, maxTokensOverride: 400, cancellationToken, localOnly).ConfigureAwait(false);
         return huntPseudonyms == null ? answer : ReidentifyJsonStrings(answer, huntPseudonyms);   // the query must search the real values
     }
 
@@ -1111,7 +1119,8 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         string systemPrompt,
         string userPrompt,
         int? maxTokensOverride,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool localOnly = false)
     {
         int maxTokens = maxTokensOverride ?? config.MaxTokens;
         ValidateBaseUrl(config.BaseUrl, !string.IsNullOrWhiteSpace(config.ApiKey));
@@ -1128,7 +1137,7 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
 
         try
         {
-            return await InvokeProviderCoreAsync(config, endpoint, systemPrompt, userPrompt, maxTokens, cancellationToken).ConfigureAwait(false);
+            return await InvokeProviderCoreAsync(config, endpoint, systemPrompt, userPrompt, maxTokens, localOnly, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -1142,10 +1151,11 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         string systemPrompt,
         string userPrompt,
         int maxTokens,
+        bool localOnly,
         CancellationToken cancellationToken)
     {
         using var request = BuildProviderHttpRequest(config, endpoint, systemPrompt, userPrompt, maxTokens);
-        bool localOnly = !PermitsPublicEgress(config);
+        localOnly |= !PermitsPublicEgress(config);
         if (localOnly)
         {
             request.Options.Set(LocalOnlyOption, true);   // enforced at connect time against the address actually used

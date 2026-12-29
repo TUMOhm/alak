@@ -70,6 +70,7 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
                 Status = otLocked ? ContainmentStatuses.OtSafetyLocked : ContainmentStatuses.Pending,
                 ProposedBy = "ai",
                 RequestedBy = requestedBy,
+                TenantId = tenantId,
                 ProposedAtUtc = now,
                 AnalysisPromptSha256 = analysis.PromptSha256,
                 // Structured (JSON) input, so field boundaries are unambiguous ("ops|svc" + "review" != "ops" + "svc|review").
@@ -125,8 +126,11 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
     public Task<ContainmentProposalDto> RejectAsync(string id, string actor, string justification, CancellationToken cancellationToken = default)
         => DecideAsync(id, actor, justification, approve: false, cancellationToken);
 
-    /// <summary>The tenant's own rules may deny an action that an analyst approves; "needs approval" is answered by the approval.</summary>
-    private async Task EnforceGuardrailsAsync(string id, string tenantId, string actor)
+    /// <summary>
+    /// The rules of the tenant that the proposal came from may deny an action that an analyst approves; "needs approval" is
+    /// answered by the approval. Checked in every status: a rejection that is still being recorded may yet be taken back.
+    /// </summary>
+    private async Task EnforceGuardrailsAsync(string id, string actor)
     {
         ContainmentProposalDto? proposal;
         lock (_lock)
@@ -134,16 +138,16 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
             proposal = _proposals.GetValueOrDefault(id);
         }
 
-        if (_guardrails == null || proposal is not { Status: ContainmentStatuses.Pending })
+        if (_guardrails == null || proposal == null)
         {
-            return;   // unknown or already decided: the decision itself reports that
+            return;   // unknown: the decision itself reports that
         }
 
-        var verdict = _guardrails.Evaluate(tenantId, GuardrailStages.PreAction, new Dictionary<string, IReadOnlyList<string>>
+        var verdict = _guardrails.Evaluate(proposal.TenantId, GuardrailStages.PreAction, new Dictionary<string, IReadOnlyList<string>>
         {
             ["action"] = [proposal.Action], ["target"] = [proposal.Target], ["source"] = ["ai"]
         });
-        verdict = await _guardrails.RecordAsync(tenantId, GuardrailStages.PreAction, verdict, actor,
+        verdict = await _guardrails.RecordAsync(proposal.TenantId, GuardrailStages.PreAction, verdict, actor,
             $"proposal={id} action={proposal.Action} target={LogText.Sanitize(proposal.Target)}").ConfigureAwait(false);
         if (verdict.Denied)
         {
@@ -172,7 +176,7 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
 
         if (approve)
         {
-            await EnforceGuardrailsAsync(id, tenantId, actor).ConfigureAwait(false);
+            await EnforceGuardrailsAsync(id, actor).ConfigureAwait(false);
         }
 
         ContainmentProposalDto pending;

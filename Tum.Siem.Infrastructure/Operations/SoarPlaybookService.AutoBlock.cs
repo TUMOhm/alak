@@ -465,7 +465,24 @@ public sealed partial class SoarPlaybookService
 
         if (!block)
         {
-            await RecordGuardrailAsync(run, step, TargetOf(run, step), verdict).ConfigureAwait(false);   // a block records it when it runs
+            verdict = await RecordGuardrailAsync(run, step, TargetOf(run, step), verdict).ConfigureAwait(false);   // a block records it when it runs
+            if (run.AutoDecision == SoarAutoDecisions.WouldBlock && verdict.NeedsAnalyst)
+            {
+                run = run with { AutoDecision = SoarAutoDecisions.Held, AutoReason = verdict.Reason };   // the ledger refused the verdict
+                lock (_lock)
+                {
+                    // An analyst may have decided the run meanwhile: then only the decision about the trial changes.
+                    if (_runs.TryGetValue(runId, out var current))
+                    {
+                        if (current.Status == SoarRunStatuses.AwaitingApproval)
+                        {
+                            DropBlock(runId);
+                        }
+
+                        _runs[runId] = current with { AutoDecision = run.AutoDecision, AutoReason = run.AutoReason };
+                    }
+                }
+            }
         }
 
         SoarRunDto? sent;

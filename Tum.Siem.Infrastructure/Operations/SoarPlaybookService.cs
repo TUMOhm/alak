@@ -404,16 +404,6 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
                     break;
                 }
 
-                // An analyst's approval answers "needs approval", never a denial.
-                var verdict = await RecordGuardrailAsync(run, step, target, EvaluateGuardrails(run, step, target)).ConfigureAwait(false);
-                if (verdict.Denied || (verdict.NeedsAnalyst && run.DecidedBy is null or AutoActor))
-                {
-                    result = new SoarStepResultDto { Action = step.Action, Target = target, Succeeded = false, Detail = $"Not sent: {verdict.Reason}." };
-                    results.Add(result);
-                    Audit("SOAR.STEP", run.DecidedBy, $"run={run.Id} definitionSha256={run.DefinitionSha256} action={result.Action} target={LogText.Sanitize(result.Target)} ok=False detail=\"{LogText.Sanitize(result.Detail)}\"");
-                    break;
-                }
-
                 bool approvedBlock = step.Action == SoarActionKinds.BlockIp && run.AutoDecision != SoarAutoDecisions.Blocked;
                 if (approvedBlock)
                 {
@@ -423,12 +413,16 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
                 try
                 {
                     Action? undo = null;
-                    string? refusal = null;
-                    if (approvedBlock)
+                    // After the wait above, so that rules saved meanwhile count. An analyst's approval answers "needs
+                    // approval", never a denial.
+                    var verdict = await RecordGuardrailAsync(run, step, target, EvaluateGuardrails(run, step, target)).ConfigureAwait(false);
+                    bool held = verdict.Denied || (verdict.NeedsAnalyst && run.DecidedBy is null or AutoActor);
+                    string? refusal = held ? $"Not sent: {verdict.Reason}." : null;
+                    if (!held && approvedBlock)
                     {
                         (undo, refusal) = ReserveApprovedBlock(run, target, playbook.WebhookUrl ?? string.Empty);
                     }
-                    else if (step.Action == SoarActionKinds.BlockIp)
+                    else if (!held && step.Action == SoarActionKinds.BlockIp)
                     {
                         lock (_lock)
                         {
