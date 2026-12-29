@@ -58,7 +58,17 @@ namespace Tum.Trust.Security.Infrastructure.Logging
         {
             try
             {
-                return regex.Replace(input, _ =>
+                (string sanitized, int hits) = RegexRetry.Once((regex, input, redactedSnippet), static x =>
+                {
+                    int found = 0;   // per attempt, so an abandoned one reports nothing
+                    string replaced = x.regex.Replace(x.input, _ =>
+                    {
+                        found++;
+                        return x.redactedSnippet;
+                    });
+                    return (replaced, found);
+                });
+                for (int i = 0; i < hits; i++)
                 {
                     leaks.Add(new OutboundLeakDetection
                     {
@@ -68,8 +78,9 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                         Severity = severity,
                         TimestampUtc = DateTimeOffset.UtcNow
                     });
-                    return redactedSnippet;
-                });
+                }
+
+                return sanitized;
             }
             catch (RegexMatchTimeoutException)
             {

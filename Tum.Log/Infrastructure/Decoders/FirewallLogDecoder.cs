@@ -9,6 +9,7 @@ using System.Text.RegularExpressions;
 using Tum.Log.Core.Interfaces;
 using Tum.Log.Core.Models;
 using Tum.Trust.Security.Core.Models.Logging;
+using Tum.Trust.Security.Infrastructure;
 
 namespace Tum.Log.Infrastructure.Decoders
 {
@@ -97,7 +98,7 @@ namespace Tum.Log.Infrastructure.Decoders
                 if (trimmed.Contains("SRC=", StringComparison.Ordinal) &&
                     trimmed.Contains("DST=", StringComparison.Ordinal))
                 {
-                    var kvMatches = KeyValueTokenRegex().Matches(trimmed);
+                    var kvMatches = KeyValueTokenRegex().MatchesRetrying(trimmed);
                     if (kvMatches.Count == 0)
                     {
                         return false;
@@ -133,7 +134,7 @@ namespace Tum.Log.Infrastructure.Decoders
                     string appName;
                     string rawAction;
 
-                    var ufwMatch = UfwActionRegex().Match(trimmed);
+                    var ufwMatch = UfwActionRegex().MatchRetrying(trimmed);
                     if (ufwMatch.Success)
                     {
                         rawAction = ufwMatch.Groups["action"].Value.Trim().ToUpperInvariant();
@@ -194,7 +195,7 @@ namespace Tum.Log.Infrastructure.Decoders
                 }
 
                 // 2. BSD pf (pflog) path
-                var pfMatch = PfLogRegex().Match(trimmed);
+                var pfMatch = PfLogRegex().MatchRetrying(trimmed);
                 if (pfMatch.Success)
                 {
                     string rule = pfMatch.Groups["rule"].Value;
