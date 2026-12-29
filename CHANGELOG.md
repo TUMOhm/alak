@@ -21,7 +21,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Web Console:** a calmer layout that is easier to read (`#417`), and one official logo everywhere (`#396`).
 - **Connectors:** tighter handling of endpoints, tokens and responses (`#423`). Check your connector settings after upgrading.
 - **Audit Records:** threats seen in `ActiveBlock` mode are recorded as `BlockRequested`, not as blocked (`#412`).
-- **Container Image & CI:** Debian updates are installed when the image is built (`#425`), the web build uses Node 26 (`#393`), workflow token permissions are narrower (`#402`), and dependencies are updated (`#394`, `#403`, `#404`).
+- **Container Image & CI:** Debian updates are installed when the image is built (`#425`), the web build uses Node 26 (`#393`), workflow token permissions are narrower (`#402`), and dependencies are updated (`#394`, `#403`, `#404`, `#444`).
 
 ### Fixed
 - **Masking:** secrets and personal data next to Thai text, and emails with hidden characters, are masked (`#406`, `#408`).
