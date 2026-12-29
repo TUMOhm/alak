@@ -6,7 +6,7 @@ import React, { useState } from 'react';
 import type { GuardrailRule } from '../../api/guardrailApi';
 import { tr, type Language } from '../../i18n/translations';
 import { STAGES, VALUES, withStage } from './guardrailState';
-import { BUTTON, effectLabel, FIELD, PRIMARY, stageLabel } from './guardrailUi';
+import { BUTTON, effectLabel, FIELD, PRIMARY, stageLabel, useUnloadWarning } from './guardrailUi';
 import { Labelled } from './Labelled';
 
 interface GuardrailRuleFormProps {
@@ -21,6 +21,7 @@ interface GuardrailRuleFormProps {
 export const GuardrailRuleForm: React.FC<GuardrailRuleFormProps> = ({ lang, initial, takenIds, onCancel, onDone }) => {
   const t = tr(lang);
   const [rule, setRule] = useState(initial);
+  useUnloadWarning(rule !== initial);
   const { fields, effects } = STAGES[rule.stage];
   const conditions = Object.entries(rule.match);
   const free = fields.filter((f) => !(f in rule.match));

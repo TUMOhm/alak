@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
+import { useEffect } from 'react';
 import type { tr } from '../../i18n/translations';
 
 type Strings = ReturnType<typeof tr>;
@@ -19,6 +20,16 @@ export const EFFECT_STAMP: Record<string, string> = {
   require_approval: 'stamp-warning',
   deny: 'stamp-critical',
 };
+
+/** The browser asks before it reloads or closes the tab while something is unsaved. */
+export function useUnloadWarning(unsaved: boolean) {
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [unsaved]);
+}
 
 export const stageLabel = (t: Strings, stage: string): string =>
   ({ 'pre-llm': t.guardrailStageLlm, 'pre-action': t.guardrailStageAction, 'post-action': t.guardrailStageAfter })[stage] ?? stage;
