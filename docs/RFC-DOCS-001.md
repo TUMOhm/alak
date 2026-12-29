@@ -53,7 +53,7 @@ All repository documentation is organized into six cohesive domains (retaining m
 - `CONTRIBUTING.md` — Contributor workflow for `TUMOhm/tum-socs`, local setup, PR checklist, and Sigma rule contributions.
 - `GIT_FLOW.md` — Clean UTF-8 Git Flow specification matching actual GitHub rulesets (`develop-pr-and-ci` and `main` branch protection).
 - `docs/development/DEVELOPMENT_SETUP.md` — Step-by-step Windows/Linux/Docker dev setup, `global.json` (.NET 10 SDK pinning), Node 22, and optional PostgreSQL/ClickHouse env vars.
-- `docs/development/CODING_STANDARDS.md` — Clean Architecture dependency rules (`CleanArchitectureTests`), C# 12 compatibility (`LangVersion=12` / Docker SDK 8), TypeScript/oxlint rules, and Zero-Mock-in-Production enforcement.
+- `docs/development/CODING_STANDARDS.md` — Clean Architecture dependency rules (`CleanArchitectureTests`), C# 14 and Docker SDK 10 with a `LangVersion=12` check for low-level span code, TypeScript/oxlint rules, and Zero-Mock-in-Production enforcement.
 - `docs/development/TESTING.md` — Verification commands (`dotnet build`, `dotnet test --configuration Release`, `npm run lint`, `npx tsc -b --noEmit`, `npm run build`), security scans (`CodeQL`, `Trivy`), and EI-VS Rule 5 benchmark standards.
 
 ### 04 — Security & Governance
