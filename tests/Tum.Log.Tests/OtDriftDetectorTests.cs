@@ -241,15 +241,23 @@ public sealed class OtDriftDetectorTests
     [Fact]
     public async Task Saved_Baselines_Are_Restored_Before_The_Host_Reports_Started()
     {
-        using var persistence = new OtBaselinePersistence(
-            () => { Thread.Sleep(200); return [(Tum.Siem.Domain.Entities.Identity.TenantIds.Default, Detector())]; },   // a slow read must still finish first
-            _ => null, _ => "missing.json", NullLogger<OtBaselinePersistence>.Instance);
+        string file = Path.Combine(Path.GetTempPath(), "ot_missing_" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            using var persistence = new OtBaselinePersistence(
+                () => { Thread.Sleep(200); return [(Tum.Siem.Domain.Entities.Identity.TenantIds.Default, Detector())]; },   // a slow read must still finish first
+                _ => null, _ => file, NullLogger<OtBaselinePersistence>.Instance);
 
-        await persistence.StartAsync(CancellationToken.None);
-        bool restored = persistence.Restored;
-        await persistence.StopAsync(CancellationToken.None);
+            await persistence.StartAsync(CancellationToken.None);
+            bool restored = persistence.Restored;
+            await persistence.StopAsync(CancellationToken.None);
 
-        Assert.True(restored);
+            Assert.True(restored);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
     }
 
     [Fact]
