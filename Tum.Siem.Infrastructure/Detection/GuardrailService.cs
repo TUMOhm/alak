@@ -81,7 +81,11 @@ public sealed class GuardrailService : IGuardrailService
         return rules.Rules != null ? Copy(rules.Pack) : throw new InvalidOperationException("The saved guardrail rules cannot be read, so everything they cover is denied. Save the rules again.");
     }
 
-    public async Task<GuardrailPackDto> SavePackAsync(string tenantId, GuardrailPackDto pack, string actor, CancellationToken cancellationToken = default)
+    public string VersionOf(GuardrailPackDto? pack) => pack == null ? "unreadable" : Sha256(AotJson.Serialize(pack, Json));
+
+    private static string Sha256(string json) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))).ToLowerInvariant();
+
+    public async Task<GuardrailPackDto> SavePackAsync(string tenantId, GuardrailPackDto pack, string actor, CancellationToken cancellationToken = default, string? expectedVersion = null)
     {
         ArgumentNullException.ThrowIfNull(pack);
         var rules = Compile(pack);
@@ -94,9 +98,14 @@ public sealed class GuardrailService : IGuardrailService
         await _saving.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            if (expectedVersion != null && expectedVersion != VersionOf(RulesOf(tenant) is { Rules: not null } saved ? saved.Pack : null))
+            {
+                throw new GuardrailRulesChangedException();
+            }
+
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             await File.WriteAllTextAsync(path + ".tmp", json, cancellationToken).ConfigureAwait(false);
-            string sha256 = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))).ToLowerInvariant();
+            string sha256 = Sha256(json);
             // Recorded first: rules never change without a trace.
             await LedgerOf(tenant).AppendEntryAsync(Entry("GUARDRAIL.RULES_CHANGED", actor, $"rules={pack.Rules.Count} sha256={sha256}"), CancellationToken.None).ConfigureAwait(false);
             File.Move(path + ".tmp", path, overwrite: true);

@@ -4,13 +4,13 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Download, Plus, ShieldCheck, Upload } from 'lucide-react';
-import { guardrailApi, type GuardrailPack, type GuardrailRule } from '../../api/guardrailApi';
+import { guardrailApi, RulesChanged, type GuardrailPack, type GuardrailRule } from '../../api/guardrailApi';
 import { fmt, tr, type Language } from '../../i18n/translations';
 import { downloadJson } from '../../utils/downloadJson';
 import { GuardrailRuleForm } from './GuardrailRuleForm';
 import { GuardrailTryPanel } from './GuardrailTryPanel';
-import { MAX_RULES, NEW_RULE, parsePack, samePack, STAGES } from './guardrailState';
-import { BUTTON, effectLabel, EFFECT_STAMP, PRIMARY, stageLabel } from './guardrailUi';
+import { isPack, MAX_RULES, NEW_RULE, parsePack, samePack, STAGES } from './guardrailState';
+import { BUTTON, effectLabel, EFFECT_STAMP, PRIMARY, stageLabel, useUnloadWarning } from './guardrailUi';
 
 const EMPTY: GuardrailPack = { rules: [] };
 
@@ -19,6 +19,7 @@ export const GuardrailsView: React.FC<{ lang: Language }> = ({ lang }) => {
   const t = tr(lang);
   /** What the server had when the draft began; null when it cannot read its file. */
   const [saved, setSaved] = useState<GuardrailPack | null>(null);
+  const [version, setVersion] = useState('');
   const [draft, setDraft] = useState<GuardrailPack>(EMPTY);
   const [loaded, setLoaded] = useState(false);
   /** The rule in the form: its position in the draft, or -1 for a new one. */
@@ -47,8 +48,9 @@ export const GuardrailsView: React.FC<{ lang: Language }> = ({ lang }) => {
   const load = useCallback(
     () =>
       act(async () => {
-        const pack = await guardrailApi.getPack();
+        const { pack, version: read } = await guardrailApi.getPack();
         setSaved(pack);
+        setVersion(read);
         setDraft(pack ?? EMPTY);
         setEditing(null);
         setLoaded(true);
@@ -62,19 +64,16 @@ export const GuardrailsView: React.FC<{ lang: Language }> = ({ lang }) => {
     return () => clearTimeout(first);
   }, [load]);
 
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  useUnloadWarning(dirty);
 
   const save = () =>
     act(async () => {
-      // Saving replaces all rules: do not undo what someone else changed since this page loaded them.
-      if (!samePack(await guardrailApi.getPack(), saved)) throw new Error(t.guardrailStale);
-      const pack = await guardrailApi.savePack(draft);
+      // Saving replaces all rules: the server refuses when someone else changed them since this page loaded them.
+      const { pack, version: now } = await guardrailApi.savePack(draft, version).catch((err: unknown) => {
+        throw err instanceof RulesChanged ? new Error(t.guardrailStale) : err;
+      });
       setSaved(pack);
+      setVersion(now);
       setDraft(pack);
       return fmt(t.guardrailSaved, { count: pack.rules.length });
     });
@@ -83,7 +82,8 @@ export const GuardrailsView: React.FC<{ lang: Language }> = ({ lang }) => {
     act(async () => {
       const pack = parsePack(await chosen.text());
       if (!pack) throw new Error(t.guardrailImportNotRules);
-      await guardrailApi.dryRun(pack, Object.keys(STAGES)[0], {}); // the server checks every rule
+      await guardrailApi.dryRun(pack, Object.keys(STAGES)[0], {}); // the server checks every rule and names what is wrong
+      if (!isPack(pack)) throw new Error(t.guardrailImportNotRules);
       setDraft(pack);
       setEditing(null);
       return fmt(t.guardrailImported, { count: pack.rules.length });

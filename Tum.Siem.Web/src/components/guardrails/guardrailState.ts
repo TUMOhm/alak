@@ -40,8 +40,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
- * Reads an exported file. Null when it is not a rule file at all. Unknown properties stay in, so the server
- * refuses a misspelt one instead of this page quietly dropping it.
+ * Reads an exported file. Null when it is not a rule file at all. Unknown and missing properties stay as they are, so
+ * the server names a misspelt one instead of this page quietly dropping it; `isPack` has to hold before the rules are shown.
  */
 export function parsePack(text: string): GuardrailPack | null {
   let value: unknown;
@@ -50,18 +50,18 @@ export function parsePack(text: string): GuardrailPack | null {
   } catch {
     return null;
   }
-  const ok =
-    isRecord(value) &&
-    Array.isArray(value.rules) &&
-    value.rules.every(
-      (rule) =>
-        isRecord(rule) &&
-        [rule.id, rule.stage, rule.effect].every((v) => typeof v === 'string') &&
-        (rule.description == null || typeof rule.description === 'string') &&
-        isRecord(rule.match) &&
-        Object.values(rule.match).every((v) => typeof v === 'string'),
-    );
-  return ok ? (value as unknown as GuardrailPack) : null;
+  const ruleShaped = isRecord(value) && Array.isArray(value.rules) && value.rules.every(isRecord);
+  return ruleShaped ? (value as unknown as GuardrailPack) : null;
 }
+
+/** Whether every rule has what this page shows, under the names it uses. */
+export const isPack = (pack: GuardrailPack): boolean =>
+  pack.rules.every(
+    (rule) =>
+      [rule.id, rule.stage, rule.effect].every((v) => typeof v === 'string') &&
+      (rule.description == null || typeof rule.description === 'string') &&
+      isRecord(rule.match) &&
+      Object.values(rule.match).every((v) => typeof v === 'string'),
+  );
 
 export const samePack = (a: GuardrailPack | null, b: GuardrailPack | null): boolean => JSON.stringify(a) === JSON.stringify(b);

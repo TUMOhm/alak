@@ -4,7 +4,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NEW_RULE, parsePack, withStage } from '../../Tum.Siem.Web/src/components/guardrails/guardrailState.ts';
+import { isPack, NEW_RULE, parsePack, withStage } from '../../Tum.Siem.Web/src/components/guardrails/guardrailState.ts';
 import { canAccessTab } from '../../Tum.Siem.Web/src/utils/permissions.ts';
 import type { UserProfile } from '../../Tum.Siem.Web/src/types/auth.ts';
 
@@ -20,8 +20,14 @@ test('an import keeps a misspelt property for the server to refuse, and rejects 
   const rule = { id: 'no-falcon', stage: 'pre-llm', effect: 'deny', match: { text: 'falcon' } };
   const misspelt = JSON.stringify({ rules: [{ ...rule, efect: 'warn' }] });
   assert.equal(JSON.stringify(parsePack('\uFEFF' + misspelt)), misspelt);
-  for (const bad of ['', '[]', 'null', '{}', '{"rules":{}}', '{"rules":[null]}', JSON.stringify({ rules: [{ ...rule, match: { text: 1 } }] })]) {
+  for (const bad of ['', '[]', 'null', '{}', '{"rules":{}}', '{"rules":[null]}']) {
     assert.equal(parsePack(bad), null, bad);
+  }
+  assert.equal(isPack({ rules: [rule] }), true);
+  for (const change of [{ effect: undefined, efect: 'deny' }, { match: { text: 1 } }, { match: undefined }, { id: undefined, Id: 'no-falcon' }]) {
+    const pack = parsePack(JSON.stringify({ rules: [{ ...rule, ...change }] }));
+    assert.ok(pack); // the server gets to name what is wrong
+    assert.equal(isPack(pack), false, JSON.stringify(change));
   }
 });
 

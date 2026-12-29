@@ -235,6 +235,26 @@ public sealed class GuardrailTests : IDisposable
     }
 
     [Fact]
+    public async Task Of_Two_Edits_From_The_Same_Version_Only_One_Is_Saved()
+    {
+        var service = Guardrails();
+        string start = service.VersionOf(service.GetPack(TenantIds.Default));
+        GuardrailPackDto Edit(int i) => Pack(Rule($"rule-{i}", GuardrailStages.PreLlm, GuardrailEffects.Warn, ("text", "x")));
+        var saves = Enumerable.Range(0, 5).Select(i => Task.Run(() => service.SavePackAsync(TenantIds.Default, Edit(i), "admin", expectedVersion: start))).ToList();
+        await Task.WhenAll(saves.Select(s => s.ContinueWith(_ => { }, TaskScheduler.Default)));
+        var saved = Assert.Single(saves, s => s.IsCompletedSuccessfully);
+        Assert.All(saves.Where(s => s != saved), s => Assert.IsType<GuardrailRulesChangedException>(s.Exception!.InnerException));
+        Assert.Equal((await saved).Rules[0].Id, Assert.Single(service.GetPack(TenantIds.Default).Rules).Id);
+
+        // The version belongs to the content, so it is the same after a restart; an unreadable file has one too.
+        Assert.Equal(service.VersionOf(service.GetPack(TenantIds.Default)), service.VersionOf(Guardrails().GetPack(TenantIds.Default)));
+        await File.WriteAllTextAsync(Path.Combine(_dir, GuardrailService.FileName), "{broken");
+        var broken = Guardrails();
+        await Assert.ThrowsAsync<GuardrailRulesChangedException>(() => broken.SavePackAsync(TenantIds.Default, Edit(9), "admin", expectedVersion: start));
+        await broken.SavePackAsync(TenantIds.Default, Edit(9), "admin", expectedVersion: broken.VersionOf(null));
+    }
+
+    [Fact]
     public async Task Rules_Belong_To_One_Tenant_And_A_Bad_Tenant_Id_Is_No_Path()
     {
         var service = Guardrails();
@@ -302,7 +322,8 @@ public sealed class GuardrailTests : IDisposable
     {
         private bool _replaced;
         public GuardrailPackDto GetPack(string tenantId) => inner.GetPack(tenantId);
-        public Task<GuardrailPackDto> SavePackAsync(string tenantId, GuardrailPackDto pack, string actor, CancellationToken cancellationToken = default) => inner.SavePackAsync(tenantId, pack, actor, cancellationToken);
+        public string VersionOf(GuardrailPackDto? pack) => inner.VersionOf(pack);
+        public Task<GuardrailPackDto> SavePackAsync(string tenantId, GuardrailPackDto pack, string actor, CancellationToken cancellationToken = default, string? expectedVersion = null) => inner.SavePackAsync(tenantId, pack, actor, cancellationToken, expectedVersion);
         public GuardrailVerdict DryRun(string tenantId, GuardrailDryRunRequest request) => inner.DryRun(tenantId, request);
         public Task<GuardrailVerdict> RecordAsync(string tenantId, string stage, GuardrailVerdict verdict, string? actor, string context, string? correlationId = null) => inner.RecordAsync(tenantId, stage, verdict, actor, context, correlationId);
         public GuardrailVerdict Evaluate(string tenantId, string stage, IReadOnlyDictionary<string, IReadOnlyList<string>> fields)
@@ -674,6 +695,21 @@ public sealed class GuardrailTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await tenant.PutAsJsonAsync(url, pack)).StatusCode);
         Assert.Single((await tenant.GetFromJsonAsync<GuardrailPackDto>(url))!.Rules);
         Assert.Empty((await admin.GetFromJsonAsync<GuardrailPackDto>(url))!.Rules);
+
+        // A save from an older version is refused and says so; without a version it replaces, as before.
+        async Task<HttpResponseMessage> SaveFromAsync(string version, GuardrailPackDto next)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Put, url) { Content = JsonContent.Create(next) };
+            Assert.True(request.Headers.TryAddWithoutValidation("If-Match", version));
+            return await tenant.SendAsync(request);
+        }
+
+        string first = (await tenant.GetAsync(url)).Headers.ETag!.ToString();
+        var second = await SaveFromAsync("W/" + first, Pack());
+        Assert.Equal(HttpStatusCode.OK, second.StatusCode);
+        Assert.Equal(HttpStatusCode.PreconditionFailed, (await SaveFromAsync(first, Pack())).StatusCode);
+        Assert.Equal((await tenant.GetAsync(url)).Headers.ETag, second.Headers.ETag);
+        Assert.Equal(HttpStatusCode.OK, (await SaveFromAsync(second.Headers.ETag!.ToString(), pack)).StatusCode);
 
         // A misspelt property is refused and the saved rules stay.
         using var misspelt = new StringContent("{\"rules\":[{\"id\":\"x1\",\"stage\":\"pre-llm\",\"efect\":\"deny\",\"match\":{\"text\":\"a\"}}]}", Encoding.UTF8, "application/json");

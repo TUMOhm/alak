@@ -30,7 +30,7 @@
 
 ### Guardrail rules a tenant writes itself
 
-`PUT /api/ai/guardrails` replaces the caller's tenant's rules and `GET` returns them. Both, and the dry run, need `ai:configure` **and** `alerts:manage`, because a rule can hold back AI calls and containment steps. The rules come on top of the controls above and cannot switch any of them off: there is no "allow" effect.
+`PUT /api/ai/guardrails` replaces the caller's tenant's rules and `GET` returns them with a version in the `ETag` header; a `PUT` that sends it back in `If-Match` is refused with 412 when someone else saved in between. Both, and the dry run, need `ai:configure` **and** `alerts:manage`, because a rule can hold back AI calls and containment steps. The rules come on top of the controls above and cannot switch any of them off: there is no "allow" effect.
 
 ```json
 {
@@ -72,7 +72,7 @@ Source: `GuardrailService.cs`, `GuardrailsController.cs`, `GuardrailsView.tsx`, 
 
 ### AI decisions in the ledger
 
-Every completed `POST /api/ai/analyze` is sealed in the caller's tenant's ledger before the answer is returned, and so is everything that follows from it. All entries of one analysis share the `analysisId` in the answer.
+Every completed `POST /api/ai/analyze` is sealed in the caller's tenant's ledger before the answer is returned, and so is everything that follows from it, with one exception: when the ledger refuses the entry with the outcome of a containment step, the step has already run, so its result is returned and the entry is kept in memory and written before the next decision. A restart before that loses it, and the ledger still verifies: a decision without an outcome entry means the outcome was not recorded. All entries of one analysis share the `analysisId` in the answer.
 
 | Entry | Records |
 |---|---|
