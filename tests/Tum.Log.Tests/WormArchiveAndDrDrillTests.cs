@@ -464,6 +464,31 @@ public sealed class WormArchiveAndDrDrillTests : IDisposable
     }
 
     [Fact]
+    public async Task Verification_Progress_Counts_Only_Entries_It_Read_After_A_Purge()
+    {
+        string ledgerDir = SubDir("purge_progress");
+        var today = new DateOnly(2026, 12, 10);
+        await SeedMultiDayLedgerAsync(ledgerDir, [today.AddDays(-120), today.AddDays(-45), today], entriesPerDay: 2);
+        var purge = await new WormRetentionPurger().PurgeExpiredSegmentsAsync(
+            ledgerDir, wormRetentionDays: 90, requireArchiveBeforePurge: false, archiveTarget: null,
+            isSegmentFrozenAsync: (_, _) => ValueTask.FromResult(false), utcToday: today, dryRun: false);
+        Assert.Single(purge.PurgedSegments);
+        var progress = new LastProgress();
+
+        var result = await new TamperProofLogChain(new TumLogOptions { StorageDirectory = ledgerDir })
+            .VerifyChainWithRecentEntriesAsync(1, progress, System.Threading.CancellationToken.None);
+
+        Assert.True(result.ChainIntact);
+        Assert.Equal(4, progress.Value!.EntriesChecked);
+    }
+
+    private sealed class LastProgress : IProgress<LedgerVerificationProgress>
+    {
+        public LedgerVerificationProgress? Value { get; private set; }
+        public void Report(LedgerVerificationProgress value) => Value = value;
+    }
+
+    [Fact]
     public async Task RetentionPurge_Refuses_Unarchived_Segment_When_Guard_Enabled_And_Allows_After_Archive()
     {
         string ledgerDir = SubDir("purge_ledger");

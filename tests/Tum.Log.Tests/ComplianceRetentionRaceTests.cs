@@ -8,6 +8,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using Tum.Siem.Infrastructure.Audit;
 using Tum.Siem.Server.Controllers;
 using Tum.Trust.Security.Core.Interfaces.Logging;
 using Tum.Trust.Security.Core.Models.Logging;
@@ -54,7 +55,7 @@ namespace Tum.Trust.Security.Tests
                     options.WormRetentionDays = 60;
                     cts.Cancel();
                 });
-                var controller = new ComplianceController(options, new TumPiiSanitizer(options), storage);
+                var controller = new ComplianceController(options, new TumPiiSanitizer(options), storage, new LedgerVerificationJobs());
 
                 var result = await controller.UpdatePolicy(new UpdateCompliancePolicyRequest
                 {
@@ -82,7 +83,7 @@ namespace Tum.Trust.Security.Tests
             {
                 var options = new TumLogOptions { StorageDirectory = dir };
                 var storage = new RacingStorage(new TamperProofLogChain(options), () => options.WormRetentionDays = 60);
-                var controller = new ComplianceController(options, new TumPiiSanitizer(options), storage);
+                var controller = new ComplianceController(options, new TumPiiSanitizer(options), storage, new LedgerVerificationJobs());
 
                 var result = await controller.UpdatePolicy(new UpdateCompliancePolicyRequest
                 {

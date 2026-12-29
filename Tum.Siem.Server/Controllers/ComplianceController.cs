@@ -8,7 +8,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Tum.Trust.Security.Core.Interfaces.Logging;
 using Tum.Trust.Security.Core.Models.Logging;
+using Tum.Siem.Application.Contracts.Operations;
 using Tum.Siem.Application.Ports.Identity;
+using Tum.Siem.Application.Ports.Operations;
 using Tum.Siem.Application.Ports.Persistence;
 using Tum.Siem.Domain.Authorization;
 using Tum.Siem.Domain.Configuration;
@@ -95,7 +97,22 @@ public sealed record WormVerifyResponse
     public string HeadHash { get; init; } = string.Empty;
     public string MerkleRoot { get; init; } = string.Empty;
     public string DiagnosticMessage { get; init; } = string.Empty;
+    /// <summary>When the run began. A call can join a run already under way, which may have read a part before a later change.</summary>
+    public DateTimeOffset StartedAtUtc { get; init; }
     public DateTimeOffset VerifiedAtUtc { get; init; }
+}
+
+public sealed record WormVerifyJobResponse
+{
+    public string JobId { get; init; } = string.Empty;
+    /// <summary>running, completed or failed. A completed job can still report a broken chain: see <see cref="Result"/>.</summary>
+    public string State { get; init; } = string.Empty;
+    public DateTimeOffset StartedAtUtc { get; init; }
+    public int PercentComplete { get; init; }
+    public int FilesChecked { get; init; }
+    public int FilesTotal { get; init; }
+    public long EntriesChecked { get; init; }
+    public WormVerifyResponse? Result { get; init; }
 }
 
 public sealed record RedactedEventSummaryDto
@@ -125,11 +142,13 @@ public sealed class ComplianceController : ControllerBase
     private readonly IClickHouseRetentionSyncPort? _clickHouseRetentionSync;
     private readonly ITenantContext? _tenantContext;
     private readonly IEnumerable<IJurisdictionPack>? _jurisdictionPacks;
+    private readonly ILedgerVerificationJobs _verificationJobs;
 
     public ComplianceController(
         TumLogOptions options,
         ITumPiiSanitizer piiSanitizer,
         ITamperProofLogStorage storage,
+        ILedgerVerificationJobs verificationJobs,
         IOptions<SiemServerOptions>? siemOptions = null,
         IClickHouseRetentionSyncPort? clickHouseRetentionSync = null,
         ITenantContext? tenantContext = null,
@@ -142,6 +161,7 @@ public sealed class ComplianceController : ControllerBase
         _clickHouseRetentionSync = clickHouseRetentionSync;
         _tenantContext = tenantContext;
         _jurisdictionPacks = jurisdictionPacks;
+        _verificationJobs = verificationJobs ?? throw new ArgumentNullException(nameof(verificationJobs));
     }
 
     [Authorize(Policy = SiemPermissions.ComplianceRead)]
@@ -395,36 +415,80 @@ public sealed class ComplianceController : ControllerBase
         });
     }
 
+    /// <summary>
+    /// Verifies the whole ledger and answers with the verdict. A client that sends <c>Prefer: respond-async</c> (RFC 7240) gets
+    /// 202 with a job to poll when that takes longer than a few seconds. While one runs, another call joins it.
+    /// </summary>
     [Authorize(Policy = SiemPermissions.ComplianceRead)]
     [HttpPost("worm/verify")]
     [ProducesResponseType(typeof(WormVerifyResponse), StatusCodes.Status200OK)]
-    public async Task<IActionResult> VerifyWormChain(CancellationToken cancellationToken)
+    [ProducesResponseType(typeof(WormVerifyJobResponse), StatusCodes.Status202Accepted)]
+    public async Task<IActionResult> VerifyWormChain([FromHeader(Name = "Prefer")] string? prefer, CancellationToken cancellationToken)
     {
-        // One storage operation: the head hash / Merkle root reported below belong to the ledger state the verdict describes.
-        var snapshot = await _storage.VerifyChainWithRecentEntriesAsync(500, cancellationToken);
-        bool intact = snapshot.ChainIntact;
-        var entries = snapshot.RecentEntries;
-        long total = snapshot.TotalEntryCount
-            ?? (_storage is ILedgerEntryCountProvider counter ? counter.TotalEntryCount : entries.Count);
-        int checkedCount = (int)Math.Min(total, int.MaxValue);
-        string headHash = entries.Count > 0 ? entries[0].TamperProofHash : "GENESIS_LEGAL_SEAL";
-        string merkleRoot = entries.Count > 0 ? entries[0].MerkleRoot : "GENESIS_MERKLE_ROOT";
+        var job = _verificationJobs.StartOrJoin(_storage);
+        using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        // An older console reads any success as a verdict, so 202 is only for clients that ask for it.
+        bool mayDefer = prefer?.Split(',')
+            .Any(p => p.Split(';')[0].Trim().Equals("respond-async", StringComparison.OrdinalIgnoreCase)) == true;
+        await Task.WhenAny(job.Completion, Task.Delay(mayDefer ? _verificationJobs.InlineWait : Timeout.InfiniteTimeSpan, waiting.Token));
+        await waiting.CancelAsync();
+        cancellationToken.ThrowIfCancellationRequested();
+        return job.Completion.IsCompleted
+            ? Ok(ToResponse(job, await job.Completion))
+            : Accepted($"/api/compliance/worm/verify/{job.Id}", ToResponse(job));
+    }
 
-        string diag = intact
+    [Authorize(Policy = SiemPermissions.ComplianceRead)]
+    [HttpGet("worm/verify/{jobId}")]
+    [ProducesResponseType(typeof(WormVerifyJobResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public IActionResult GetWormVerification(string jobId)
+        => _verificationJobs.Find(_storage, jobId) is { } job
+            ? Ok(ToResponse(job))
+            : NotFound(new ProblemDetails
+            {
+                Title = "Verification Not Found",
+                Detail = "Only recent verifications are kept, until the server restarts. Start a new one.",
+                Status = StatusCodes.Status404NotFound
+            });
+
+    private static WormVerifyJobResponse ToResponse(LedgerVerificationJob job)
+    {
+        var status = job.Completion.Status;   // read once: the run may end meanwhile
+        bool completed = status == TaskStatus.RanToCompletion;
+        var progress = job.Progress;
+        return new WormVerifyJobResponse
+        {
+            JobId = job.Id,
+            State = completed ? "completed" : status is TaskStatus.Faulted or TaskStatus.Canceled ? "failed" : "running",
+            StartedAtUtc = job.StartedAtUtc,
+            PercentComplete = completed ? 100 : progress.BytesTotal > 0 ? (int)Math.Min(99, progress.BytesRead * 100 / progress.BytesTotal) : 0,
+            FilesChecked = progress.FilesRead,
+            FilesTotal = progress.FilesTotal,
+            EntriesChecked = progress.EntriesChecked,
+            Result = completed ? ToResponse(job, job.Completion.Result) : null
+        };
+    }
+
+    private static WormVerifyResponse ToResponse(LedgerVerificationJob job, LedgerVerificationOutcome outcome)
+    {
+        int checkedCount = (int)Math.Min(outcome.CheckedEntries, int.MaxValue);
+        string diag = outcome.ChainIntact
             ? checkedCount == 0
                 ? "WORM Ledger อยู่ในสถานะ Genesis (ยังไม่มีข้อมูล Log หรือเพิ่งล้างข้อมูลสะอาด)"
                 : $"ตรวจสอบความสมบูรณ์ของสายโซ่ SHA-256 ผ่านครบทุกบล็อก ({checkedCount} รายการ)"
             : "ตรวจพบความไม่สอดคล้องของสายโซ่แฮช SHA-256 บนดิสก์ (อาจเกิดจากไฟล์ Log รูปแบบเก่าก่อนอัปเกรดโครงสร้างแฮช หรือมีการแก้ไขไฟล์โดยตรง) — ผู้ดูแลระบบสามารถล้างข้อมูลทดสอบคืนสู่ Genesis ได้ที่เมนู 'เครื่องมือปฏิบัติการ -> คลังชุดข้อมูล'";
 
-        return Ok(new WormVerifyResponse
+        return new WormVerifyResponse
         {
-            ChainIntact = intact,
+            ChainIntact = outcome.ChainIntact,
             CheckedEntries = checkedCount,
-            HeadHash = headHash,
-            MerkleRoot = merkleRoot,
+            HeadHash = outcome.HeadHash,
+            MerkleRoot = outcome.MerkleRoot,
             DiagnosticMessage = diag,
-            VerifiedAtUtc = DateTimeOffset.UtcNow
-        });
+            StartedAtUtc = job.StartedAtUtc,
+            VerifiedAtUtc = outcome.VerifiedAtUtc
+        };
     }
 
     [Authorize(Policy = SiemPermissions.ComplianceRead)]

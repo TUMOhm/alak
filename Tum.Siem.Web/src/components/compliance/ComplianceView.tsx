@@ -78,6 +78,9 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({ user = null, lan
 
   // WORM Verify state
   const [verifyingWorm, setVerifyingWorm] = useState<boolean>(false);
+  const [wormPercent, setWormPercent] = useState<number | null>(null);
+  const wormAbort = useRef<AbortController | null>(null);
+  useEffect(() => () => wormAbort.current?.abort(), []);
   const [wormVerifyResult, setWormVerifyResult] = useState<WormVerifyResult | null>(null);
 
   // Live PDPA tester state
@@ -213,11 +216,16 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({ user = null, lan
 
   const handleVerifyWorm = async () => {
     setVerifyingWorm(true);
+    setWormVerifyResult(null);
+    setWormPercent(null);
+    const abort = new AbortController();
+    wormAbort.current = abort;
     try {
-      const res = await complianceApi.verifyWorm();
+      const res = await complianceApi.verifyWorm(setWormPercent, abort.signal);
       setWormVerifyResult(res);
       await loadAll();
     } catch (err) {
+      if (abort.signal.aborted) return;
       setError(err instanceof Error ? err.message : 'WORM verification failed');
     } finally {
       setVerifyingWorm(false);
@@ -355,7 +363,7 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({ user = null, lan
               <RefreshCw className={`w-3.5 h-3.5 text-[var(--accent-dispatch)] ${verifyingWorm ? 'animate-spin' : ''}`} />
               <span>
                 {verifyingWorm
-                  ? tr(lang).complianceVerifying
+                  ? `${tr(lang).complianceVerifying}${wormPercent === null ? '' : ` ${wormPercent}%`}`
                   : tr(lang).complianceVerifyWORMChain}
               </span>
             </button>
@@ -493,7 +501,7 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({ user = null, lan
             <div className="leading-relaxed">
               <div>{wormVerifyResult.diagnosticMessage}</div>
               <div className="font-tabular text-[11px] opacity-80 mt-0.5">
-                Verified at {wormVerifyResult.verifiedAtUtc} · Checked {wormVerifyResult.checkedEntries} entries
+                Started at {wormVerifyResult.startedAtUtc} · Verified at {wormVerifyResult.verifiedAtUtc} · Checked {wormVerifyResult.checkedEntries} entries
               </div>
             </div>
           </div>

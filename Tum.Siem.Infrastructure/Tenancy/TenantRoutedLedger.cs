@@ -85,6 +85,9 @@ public sealed class TenantRoutedLedger : ITamperProofLogStorage, ILedgerEntryCou
     public Task<LedgerVerificationSnapshot> VerifyChainWithRecentEntriesAsync(int recentCount, CancellationToken cancellationToken = default)
         => Current.VerifyChainWithRecentEntriesAsync(recentCount, cancellationToken);
 
+    public Task<LedgerVerificationSnapshot> VerifyChainWithRecentEntriesAsync(int recentCount, IProgress<LedgerVerificationProgress>? progress, CancellationToken cancellationToken)
+        => Current.VerifyChainWithRecentEntriesAsync(recentCount, progress, cancellationToken);
+
     public Task<string> ExportComplianceAuditLogAsync(DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken = default)
         => Current.ExportComplianceAuditLogAsync(fromUtc, toUtc, cancellationToken);
 

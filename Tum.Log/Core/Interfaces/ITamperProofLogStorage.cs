@@ -21,6 +21,9 @@ namespace Tum.Trust.Security.Core.Interfaces.Logging
     /// <param name="TotalEntryCount">Entries in the verified state, when the store knows it (captured with the verdict).</param>
     public sealed record LedgerVerificationSnapshot(bool ChainIntact, IReadOnlyList<TumLogEntry> RecentEntries, long? TotalEntryCount = null);
 
+    /// <summary>How far a running verification has read. The totals grow when entries are appended meanwhile; entries purged earlier are not counted.</summary>
+    public sealed record LedgerVerificationProgress(long BytesRead, long BytesTotal, int FilesRead, int FilesTotal, long EntriesChecked);
+
     public interface ITamperProofLogStorage
     {
         /// <summary>
@@ -90,6 +93,16 @@ namespace Tum.Trust.Security.Core.Interfaces.Logging
         async Task<LedgerVerificationSnapshot> VerifyChainWithRecentEntriesAsync(int recentCount, CancellationToken cancellationToken = default)
             => new(await VerifyChainIntegrityAsync(cancellationToken).ConfigureAwait(false),
                    await GetRecentEntriesAsync(recentCount, cancellationToken).ConfigureAwait(false));
+
+        /// <summary>
+        /// As <see cref="VerifyChainWithRecentEntriesAsync(int, CancellationToken)"/>, reporting progress. The reporter is called
+        /// on the scanning thread, sometimes under the append lock: it must be quick. The default implementation reports nothing.
+        /// </summary>
+        /// <param name="recentCount">Maximum recent entries to return, newest first.</param>
+        /// <param name="progress">Receives the progress, or null.</param>
+        /// <param name="cancellationToken">A cancellation token.</param>
+        Task<LedgerVerificationSnapshot> VerifyChainWithRecentEntriesAsync(int recentCount, IProgress<LedgerVerificationProgress>? progress, CancellationToken cancellationToken)
+            => VerifyChainWithRecentEntriesAsync(recentCount, cancellationToken);
 
         /// <summary>
         /// Generates a standardized audit report export for regulatory submission to the Thai Ministry of Digital Economy and Society (MDES).

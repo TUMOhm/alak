@@ -60,7 +60,15 @@ export interface WormVerifyResult {
   headHash: string;
   merkleRoot: string;
   diagnosticMessage: string;
+  startedAtUtc: string;
   verifiedAtUtc: string;
+}
+
+interface WormVerifyJob {
+  jobId: string;
+  state: 'running' | 'completed' | 'failed';
+  percentComplete: number;
+  result?: WormVerifyResult | null;
 }
 
 export interface RedactedEventSummary {
@@ -163,11 +171,29 @@ export const complianceApi = {
     return handleJson<PdpaTestResult>(res);
   },
 
-  async verifyWorm(): Promise<WormVerifyResult> {
+  /** A large ledger is verified in the background: this polls until the verdict and reports the percentage read. */
+  async verifyWorm(
+    onProgress?: (percent: number) => void,
+    signal?: AbortSignal,
+    pollMs = 5000,
+  ): Promise<WormVerifyResult> {
     const res = await authorizedFetch('/api/compliance/worm/verify', {
       method: 'POST',
+      headers: { Prefer: 'respond-async' },
+      signal,
     });
-    return handleJson<WormVerifyResult>(res);
+    if (res.status !== 202) return handleJson<WormVerifyResult>(res);
+
+    let job = await handleJson<WormVerifyJob>(res);
+    while (job.state === 'running') {
+      onProgress?.(job.percentComplete);
+      await new Promise((resolve) => setTimeout(resolve, pollMs));
+      signal?.throwIfAborted();
+      const next = await authorizedFetch(`/api/compliance/worm/verify/${encodeURIComponent(job.jobId)}`, { signal });
+      job = await handleJson<WormVerifyJob>(next);
+    }
+    if (!job.result) throw new Error('WORM verification failed');
+    return job.result;
   },
 
   async getRedactedEvents(limit = 25): Promise<RedactedEventSummary[]> {
