@@ -35,6 +35,7 @@ public sealed class GuardrailsController : ControllerBase
 
     private string Tenant => _tenants?.TenantId ?? TenantIds.Default;
 
+    /// <summary>The rules. The ETag header names this version of them, also when they cannot be read.</summary>
     [HttpGet]
     [ProducesResponseType(typeof(GuardrailPackDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
@@ -42,28 +43,36 @@ public sealed class GuardrailsController : ControllerBase
     {
         try
         {
-            return Ok(_guardrails.GetPack(Tenant));
+            return Versioned(_guardrails.GetPack(Tenant));
         }
         catch (InvalidOperationException ex)
         {
+            NameVersion(null);
             return Conflict(new ProblemDetails { Title = "Rules unreadable", Detail = ex.Message, Status = StatusCodes.Status409Conflict });
         }
     }
 
     /// <summary>
     /// Replaces all rules and the autonomy level. A change that loosens what is saved is a 409 that lists the conflicts,
-    /// until it is sent with a justification.
+    /// until it is sent with a justification. With an If-Match header, only if the saved rules are still that version.
     /// </summary>
     [HttpPut]
     [RequestSizeLimit(256 * 1024)]
     [ProducesResponseType(typeof(GuardrailPackDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Put([FromBody] GuardrailPackDto pack, CancellationToken cancellationToken)
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
+    public async Task<IActionResult> Put([FromBody] GuardrailPackDto pack, CancellationToken cancellationToken, [FromHeader(Name = "If-Match")] string? ifMatch = null)
     {
         try
         {
-            return Ok(await _guardrails.SavePackAsync(Tenant, pack, User.Identity?.Name ?? string.Empty, cancellationToken));
+            // A proxy that compresses may have marked the version as weak (W/).
+            string? version = string.IsNullOrWhiteSpace(ifMatch) || ifMatch.Trim() == "*" ? null : ifMatch.Trim().Replace("W/", string.Empty, StringComparison.Ordinal).Trim('"');
+            return Versioned(await _guardrails.SavePackAsync(Tenant, pack, User.Identity?.Name ?? string.Empty, cancellationToken, version));
+        }
+        catch (GuardrailRulesChangedException ex)
+        {
+            return StatusCode(StatusCodes.Status412PreconditionFailed, new ProblemDetails { Title = "Rules changed", Detail = ex.Message, Status = StatusCodes.Status412PreconditionFailed });
         }
         catch (GovernanceConflictException ex)
         {
@@ -94,6 +103,14 @@ public sealed class GuardrailsController : ControllerBase
         {
             return Invalid(ex);
         }
+    }
+
+    private void NameVersion(GuardrailPackDto? pack) => Response.Headers.ETag = $"\"{_guardrails.VersionOf(pack)}\"";
+
+    private OkObjectResult Versioned(GuardrailPackDto pack)
+    {
+        NameVersion(pack);
+        return Ok(pack);
     }
 
     private BadRequestObjectResult Invalid(ArgumentException ex)

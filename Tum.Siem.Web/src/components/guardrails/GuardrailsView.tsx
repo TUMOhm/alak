@@ -4,15 +4,15 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Download, Plus, ShieldCheck, Upload } from 'lucide-react';
-import { GovernanceConflict, guardrailApi, type GuardrailPack, type GuardrailRule } from '../../api/guardrailApi';
+import { GovernanceConflict, guardrailApi, RulesChanged, type GuardrailPack, type GuardrailRule } from '../../api/guardrailApi';
 import { fmt, tr, type Language } from '../../i18n/translations';
 import { downloadJson } from '../../utils/downloadJson';
 import { GuardrailRuleForm } from './GuardrailRuleForm';
 import { GuardrailTryPanel } from './GuardrailTryPanel';
 import { GuardrailWebhookForm } from './GuardrailWebhookForm';
 import { Labelled } from './Labelled';
-import { AUTONOMY, MAX_REASON, MAX_RULES, MIN_REASON, NEW_RULE, parsePack, samePack, STAGES } from './guardrailState';
-import { autonomyLabel, BUTTON, effectLabel, EFFECT_STAMP, FIELD, PRIMARY, stageLabel } from './guardrailUi';
+import { AUTONOMY, isPack, MAX_REASON, MAX_RULES, MIN_REASON, NEW_RULE, parsePack, samePack, STAGES } from './guardrailState';
+import { autonomyLabel, BUTTON, effectLabel, EFFECT_STAMP, FIELD, PRIMARY, stageLabel, useUnloadWarning } from './guardrailUi';
 
 const EMPTY: GuardrailPack = { rules: [], autonomy: 'suggest' };
 
@@ -21,6 +21,7 @@ export const GuardrailsView: React.FC<{ lang: Language }> = ({ lang }) => {
   const t = tr(lang);
   /** What the server had when the draft began; null when it cannot read its file. */
   const [saved, setSaved] = useState<GuardrailPack | null>(null);
+  const [version, setVersion] = useState('');
   const [draft, setDraft] = useState<GuardrailPack>(EMPTY);
   const [loaded, setLoaded] = useState(false);
   /** The rule in the form: its position in the draft, or -1 for a new one. */
@@ -52,8 +53,9 @@ export const GuardrailsView: React.FC<{ lang: Language }> = ({ lang }) => {
   const load = useCallback(
     () =>
       act(async () => {
-        const pack = await guardrailApi.getPack();
+        const { pack, version: read } = await guardrailApi.getPack();
         setSaved(pack);
+        setVersion(read);
         setDraft(pack ?? EMPTY);
         setEditing(null);
         setConflicts([]);
@@ -68,25 +70,21 @@ export const GuardrailsView: React.FC<{ lang: Language }> = ({ lang }) => {
     return () => clearTimeout(first);
   }, [load]);
 
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  useUnloadWarning(dirty);
 
   const save = () =>
     act(async () => {
-      // Saving replaces all rules: do not undo what someone else changed since this page loaded them.
-      if (!samePack(await guardrailApi.getPack(), saved)) throw new Error(t.guardrailStale);
       const why = conflicts.length > 0 ? reason.trim() : undefined;
-      const pack = await guardrailApi.savePack({ ...draft, justification: why }).catch((err: unknown) => {
+      // Saving replaces all rules: the server refuses when someone else changed them since this page loaded them.
+      const { pack, version: now } = await guardrailApi.savePack({ ...draft, justification: why }, version).catch((err: unknown) => {
+        if (err instanceof RulesChanged) throw new Error(t.guardrailStale);
         if (err instanceof GovernanceConflict) setConflicts(err.conflicts);
         throw err instanceof GovernanceConflict ? new Error(t.guardrailConflict) : err;
       });
       setConflicts([]);
       setReason('');
       setSaved(pack);
+      setVersion(now);
       setDraft(pack);
       return fmt(t.guardrailSaved, { count: pack.rules.length });
     });
@@ -95,7 +93,8 @@ export const GuardrailsView: React.FC<{ lang: Language }> = ({ lang }) => {
     act(async () => {
       const pack = parsePack(await chosen.text(), draft.autonomy);
       if (!pack) throw new Error(t.guardrailImportNotRules);
-      await guardrailApi.dryRun(pack, Object.keys(STAGES)[0], {}); // the server checks every rule
+      await guardrailApi.dryRun(pack, Object.keys(STAGES)[0], {}); // the server checks every rule and names what is wrong
+      if (!isPack(pack)) throw new Error(t.guardrailImportNotRules);
       setDraft(pack);
       setConflicts([]);
       setEditing(null);

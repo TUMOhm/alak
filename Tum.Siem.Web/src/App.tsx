@@ -957,7 +957,7 @@ export const App: React.FC = () => {
 
               {activeTab === 'response' && <ResponseView lang={lang} user={user} />}
 
-              {activeTab === 'guardrails' && <GuardrailsView lang={lang} />}
+              {activeTab === 'guardrails' && <GuardrailsView key={`${sessionEpoch}:${user?.username ?? ''}`} lang={lang} />}
 
               {activeTab === 'integrations' && <CloudIntegrationsView lang={lang} user={user} />}
 

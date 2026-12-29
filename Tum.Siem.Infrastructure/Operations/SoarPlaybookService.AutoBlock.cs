@@ -536,19 +536,13 @@ public sealed partial class SoarPlaybookService
 
         run = await ExecuteAsync(run, run.Definition, cancellationToken).ConfigureAwait(false);
         var step = run.Results.FirstOrDefault(r => r.Action == SoarActionKinds.BlockIp);
-        if (step?.Detail == PlaybookChanged)
+        string? hold = step is not { DeliveryId: null } ? null
+            : step.Detail == PlaybookChanged ? PlaybookChanged
+            : step.Detail.StartsWith(NotSent, StringComparison.Ordinal) ? step.Detail[NotSent.Length..] : null;   // the policy service, or a rule saved after the first check
+        if (hold != null)
         {
-            HoldAfterAll(run with { Results = [] }, PlaybookChanged);
-            AuditToLedger(LedgerOf(run.TenantId ?? TenantIds.Default), "SOAR.AUTO_HELD", AutoActor, $"run={runId} playbook={run.PlaybookId} ip={LogText.Sanitize(run.ClientIp)} reason=\"{PlaybookChanged}; no block was sent\"");
-            return null;
-        }
-
-        if (step is { DeliveryId: null } && run.Results.Count == 1 && step.Detail.StartsWith(NotSent, StringComparison.Ordinal))
-        {
-            // The policy service, or rules saved since the decision, held it back: an analyst decides, as for a rule that matched before.
-            string reason = step.Detail[NotSent.Length..].TrimEnd('.');
-            HoldAfterAll(run with { Results = [] }, reason);
-            AuditToLedger(LedgerOf(run.TenantId ?? TenantIds.Default), "SOAR.AUTO_HELD", AutoActor, $"run={runId} playbook={run.PlaybookId} ip={LogText.Sanitize(run.ClientIp)} reason=\"{reason}; no block was sent\"");
+            HoldAfterAll(run with { Results = [] }, hold);
+            AuditToLedger(LedgerOf(run.TenantId ?? TenantIds.Default), "SOAR.AUTO_HELD", AutoActor, $"run={runId} playbook={run.PlaybookId} ip={LogText.Sanitize(run.ClientIp)} reason=\"{hold}; no block was sent\"");
             return null;
         }
 
@@ -564,8 +558,8 @@ public sealed partial class SoarPlaybookService
         return run;
     }
 
-    private const string NotSent = "Not sent: ";
     private const string PlaybookChanged = "the playbook changed after the alert";
+    private const string NotSent = "Not sent: ";   // starts the detail of a step that a guardrail rule held back
 
     /// <summary>Takes back an automatic block of which nothing was sent; the run waits for an analyst.</summary>
     private void HoldAfterAll(SoarRunDto run, string reason)
