@@ -485,9 +485,14 @@ public static class DependencyInjection
                 sp.GetRequiredService<ITamperProofLogStorage>(), sp.GetService<IContainmentExecutor>(), otLock: otActuationLock);
             return Tenanted<IContainmentApprovalService>(sp, Create(), _ => Create());
         });
-        services.AddSingleton<IAutonomousHuntService>(sp => new AutonomousHuntService(
-            sp.GetRequiredService<ILogQueryStore>(), sp.GetRequiredService<IContainmentApprovalService>(),
-            Path.Combine(storageDirectory, "hunting", "hunt_runs.jsonl"), logger: sp.GetRequiredService<ILogger<AutonomousHuntService>>()));
+        // Run history per tenant: the platform keeps its file in StorageDirectory, others get tenants/{id}/.
+        services.AddSingleton<IAutonomousHuntService>(sp =>
+        {
+            AutonomousHuntService Create(string directory) => new(
+                sp.GetRequiredService<ILogQueryStore>(), sp.GetRequiredService<IContainmentApprovalService>(),
+                Path.Combine(directory, "hunting", "hunt_runs.jsonl"), logger: sp.GetRequiredService<ILogger<AutonomousHuntService>>());
+            return Tenanted<IAutonomousHuntService>(sp, Create(storageDirectory), tenant => Create(TenantDir(tenant)));
+        });
         if (configuration.GetValue("Siem:Hunting:Autonomous:Enabled", true))
         {
             var huntInterval = TimeSpan.FromMinutes(Math.Clamp(configuration.GetValue("Siem:Hunting:Autonomous:IntervalMinutes", 15), 1, 1440));
