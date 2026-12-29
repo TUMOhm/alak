@@ -576,9 +576,10 @@ public sealed class SelfMonitoringTests
             {
                 clock.Advance(TimeSpan.FromMinutes(1));
                 fleet.Agents.Clear();
-                fleet.Agents.Add(agent with { LastHeartbeatUtc = clock.Now });
+                fleet.Agents.Add(agent with { LastHeartbeatUtc = clock.Now, HealthReportedAtUtc = clock.Now });
                 await monitor.EvaluateAsync();
-                await monitor.EvaluateAsync();   // the same heartbeat again does not count twice
+                fleet.Agents[0] = fleet.Agents[0] with { LastHeartbeatUtc = clock.Now.AddSeconds(5) };
+                await monitor.EvaluateAsync();   // the same report again does not count twice, whatever the agent sent since
                 return monitor.GetSnapshot("acme");
             }
 

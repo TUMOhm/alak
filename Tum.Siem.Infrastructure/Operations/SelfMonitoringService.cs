@@ -621,10 +621,11 @@ public sealed class SelfMonitoringService : ISelfMonitoringService
             bool over = observed >= limit;
             if (over)
             {
+                DateTimeOffset reported = agent.HealthReportedAtUtc ?? lastHeartbeat;
                 var streak = _agentProblems.GetValueOrDefault(key);
-                if (streak.Heartbeat != lastHeartbeat)
+                if (streak.Heartbeat != reported)
                 {
-                    streak = (lastHeartbeat, Math.Min(streak.Count + 1, AgentHealthStreak));
+                    streak = (reported, Math.Min(streak.Count + 1, AgentHealthStreak));
                     _agentProblems[key] = streak;
                 }
 

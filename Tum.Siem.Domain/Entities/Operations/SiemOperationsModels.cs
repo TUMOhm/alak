@@ -106,6 +106,9 @@ public sealed record AgentSummaryDto
     /// <summary>How long the agent has failed to deliver events; 0 when its last round was delivered.</summary>
     public int? EventsUnsentSeconds { get; init; }
 
+    /// <summary>When the agent last reported the values above; sending events or inventory is a sign of life but reports none.</summary>
+    public DateTimeOffset? HealthReportedAtUtc { get; init; }
+
     /// <summary>The tenant that enrolled the agent; its events go to that tenant's stores.</summary>
     public string TenantId { get; init; } = Tum.Siem.Domain.Entities.Identity.TenantIds.Default;
 }

@@ -69,8 +69,13 @@ public sealed class AgentHealthHeartbeatTests : IDisposable
         Assert.InRange(seen.ClockOffsetSeconds!.Value, -330, -295);
         Assert.Equal(failing.EventsUnsentSeconds, seen.EventsUnsentSeconds);
 
+        // An event upload is a sign of life, not a report: the values and their time stay.
+        AgentSummaryDto upload = fleet.RecordHeartbeat(enrolled.Agent.AgentId, enrolled.EnrollmentToken, new AgentHeartbeatRequest())!;
+        Assert.True(upload.LastHeartbeatUtc >= seen.LastHeartbeatUtc);
+        Assert.Equal(seen with { LastHeartbeatUtc = upload.LastHeartbeatUtc }, upload);
+
         // An older agent does not report them: unknown, not the last value.
-        AgentSummaryDto older = fleet.RecordHeartbeat(enrolled.Agent.AgentId, enrolled.EnrollmentToken, new AgentHeartbeatRequest())!;
+        AgentSummaryDto older = fleet.RecordHeartbeat(enrolled.Agent.AgentId, enrolled.EnrollmentToken, new AgentHeartbeatRequest { CpuUsagePercent = 5 })!;
         Assert.Equal((null, null, null), (older.AgentVersion, older.ClockOffsetSeconds, older.EventsUnsentSeconds));
     }
 
