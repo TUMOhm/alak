@@ -6,6 +6,6 @@ import crypto from 'node:crypto'; import { execFileSync } from 'node:child_proce
 const key = crypto.randomBytes(16).toString('hex'), U = 'https://127.0.0.1:5421';
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';   // the lab's own machine with a fresh self-signed certificate
 const call = async (p, data) => (await fetch(U + p, { method: 'POST', headers: { 'X-API-Key': key }, body: new URLSearchParams({ data: JSON.stringify(data) }) })).json();
-export default { replace: [['https://vyos.example.internal', U]], credentials: { httpHeaderAuth: { name: 'X-API-Key', value: key } }, faults: ['down'],
+export default { replace: [['https://vyos.example.internal', U]], credentials: { httpHeaderAuth: { name: 'X-API-Key', value: key } }, faults: ['down'], env: { NODE_TLS_REJECT_UNAUTHORIZED: '0' },
   async blocked() { const r = await call('/retrieve', { op: 'returnValues', path: ['firewall', 'group', 'address-group', 'TUM-BLOCKED', 'address'] }); return r.success ? r.data : []; },
   setFault: () => execFileSync('sudo', ['pkill', 'qemu']), start: () => execFileSync('python3', [import.meta.dirname + '/vyos.py', process.env.VYOS_ISO, key], { stdio: 'inherit' }) };

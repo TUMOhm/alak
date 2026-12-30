@@ -11,6 +11,7 @@ const env = { ...process.env, N8N_USER_FOLDER: HOME, N8N_LISTEN_ADDRESS: '127.0.
 const sleep = ms => new Promise(r => setTimeout(r, ms)); let bad = 0, good = 0;
 const ok = (c, m, x = '') => { c ? good++ : bad++; console.log(c ? 'PASS' : 'FAIL', m, c ? '' : String(x).slice(0, 6000)); };
 const ids = process.argv.slice(2); const sims = Object.fromEntries(await Promise.all(ids.map(async i => [i, (await import(fs.existsSync(`${import.meta.dirname}/real-${i}.mjs`) && process.env.REAL ? `./real-${i}.mjs` : `./sim-${i}.mjs`)).default])));
+for (const s of Object.values(sims)) Object.assign(env, s.env);
 const cli = (...a) => { const r = spawnSync('node', [BIN, ...a], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); if (r.status) throw new Error(a.join(' ') + '\n' + (r.stdout + r.stderr).slice(-1500)); return r.stdout; };
 // the SIEM side: takes signed callbacks
 const calls = []; const siem = http.createServer((q, s) => { let b = ''; q.on('data', d => b += d).on('end', () => { const t = q.headers['x-tum-timestamp']; calls.push({ url: q.url, ok: q.headers['x-tum-signature'] === 'sha256=' + crypto.createHmac('sha256', KEY).update(`${t}.${b}`).digest('hex'), body: JSON.parse(b) }); s.end('{}'); }); }).listen(5399, '127.0.0.1');
@@ -32,12 +33,14 @@ const hook = id => `http://127.0.0.1:5688/webhook/tum-opensiem-${id}/soar`; let 
 const order = async (id, action, target) => { const deliveryId = `run${++d}.0`, body = JSON.stringify({ action, target, deliveryId, callbackPath: `/api/soar/runs/run${d}/callback`, expiresAtUtc: new Date(Date.now() + 36e5).toISOString() }), t = String(Math.floor(Date.now() / 1000));
   const r = await fetch(hook(id), { method: 'POST', body, headers: { 'content-type': 'application/json', 'x-tum-timestamp': t, 'x-tum-signature': 'sha256=' + crypto.createHmac('sha256', KEY).update(`${t}.${body}`).digest('hex') } }); if (r.status !== 200) return { status: 'http ' + r.status };
   for (const e = Date.now() + 180000; Date.now() < e; await sleep(100)) { const c = calls.find(c => c.body.deliveryId === deliveryId); if (c) return { ...c.body, signed: c.ok }; } };
+/** What n8n saw in its latest run: shown once per product, at its first failure. */
+const seen = async () => { await sleep(1500); const { DatabaseSync } = await import('node:sqlite'); const d = new DatabaseSync(HOME + '/.n8n/database.sqlite', { readOnly: true }), r = d.prepare('select data from execution_data order by executionId desc limit 1').get(); d.close(); return JSON.parse(r.data).filter(x => typeof x === 'string' && x.length < 800 && !x.startsWith('=')).join(' | ').slice(0, 5000); };
 try {
   const up = async () => { for (const e = Date.now() + 120000; Date.now() < e; await sleep(500)) if ((await Promise.all(ids.map(i => fetch(hook(i), { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } }).then(r => r.status, () => 0)))).every(s => s === 401)) return true; };
   ok(await up(), 'n8n ready, unsigned messages refused by every workflow');
   for (const id of ids) { const s = sims[id], A = '8.8.30.1', B = '8.8.30.2', say = (c, m, x) => ok(c, `${id}: ${m}`, JSON.stringify(x)), o = (a, t) => order(id, a, t); let r;
     if (s.test) { await s.test({ order: o, say, sleep }); continue; }
-    r = await o('block-ip', A); say(r?.status === 'succeeded' && r.signed && (await s.blocked()).includes(A), 'block', [r, (await s.blocked()), s.log?.slice(-5)]);
+    r = await o('block-ip', A); if (r?.status !== 'succeeded') console.log('     n8n saw:', await seen().catch(String)); say(r?.status === 'succeeded' && r.signed && (await s.blocked()).includes(A), 'block', [r, (await s.blocked()), s.log?.slice(-5)]);
     r = await o('block-ip', B); say(r?.status === 'succeeded' && (await s.blocked()).includes(A) && (await s.blocked()).includes(B), 'second address, the first stays', [r, (await s.blocked()), s.log?.slice(-5)]);
     r = await o('block-ip', A); say(r?.status === (s.repeat ?? 'succeeded') && (await s.blocked()).includes(A), `block again: ${s.repeat ?? 'succeeded'}`, [r, (await s.blocked()), s.log?.slice(-5)]);
     r = await o('unblock-ip', A); say(r?.status === 'succeeded' && !(await s.blocked()).includes(A) && (await s.blocked()).includes(B), 'unblock, the other stays', [r, (await s.blocked()), s.log?.slice(-5)]);

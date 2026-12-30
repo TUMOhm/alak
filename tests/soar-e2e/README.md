@@ -39,4 +39,6 @@ It also covers filters, repeated tries, wrong certificates and receivers that ar
 
 `setup-opnsense.sh` and `opnsense_e2e.py` run the OPNsense example against a real OPNsense: the automatic block with new and open connections, its end, block and release by hand, a firewall that does not answer, and one that answers HTTP 200 but refuses.
 
+`vendors/run.mjs` runs the other shipped examples in a real n8n: block, a second address, block again, unblock, ten orders at once, and refused or unanswered orders. `real-*.mjs` start the product itself; `sim-*.mjs` are stand-ins written from the vendor's documentation, so a pass there does not prove the product. For nftables, HAProxy and BunkerWeb two machines also try to connect after each order, and the result must agree with the product's list. For AWS WAF the receiver is moto, an independent imitation of AWS.
+
 Not covered: the real Slack, Discord and Teams clouds, physical devices, IPv6.
