@@ -5,5 +5,5 @@ echo ==========================================================
 echo  ALAK — Hallmark Cybersecurity Visualizer
 echo ==========================================================
 echo Launching standalone zero-dependency Web HUD...
-start "" "%~dp0index.html"
+start "" "%~dp0..\visualizers\index.html"
 exit
