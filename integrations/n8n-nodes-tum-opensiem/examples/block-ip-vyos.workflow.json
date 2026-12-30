@@ -90,7 +90,7 @@
         "method": "POST",
         "url": "https://vyos.example.internal/configure",
         "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "genericAuthType": "httpCustomAuth",
         "options": {
           "timeout": 15000,
           "response": {
@@ -105,7 +105,7 @@
         "jsonBody": "={{ JSON.stringify({ op: \"set\", path: [\"firewall\", \"group\", \"address-group\", \"TUM-BLOCKED\", \"address\", $(\"TUM-OpenSIEM Trigger\").item.json.target] }) }}"
       },
       "credentials": {
-        "httpHeaderAuth": {
+        "httpCustomAuth": {
           "name": "VyOS"
         }
       },
@@ -123,7 +123,7 @@
         "method": "POST",
         "url": "https://vyos.example.internal/retrieve",
         "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "genericAuthType": "httpCustomAuth",
         "options": {
           "timeout": 15000,
           "response": {
@@ -138,7 +138,7 @@
         "jsonBody": "={{ JSON.stringify({ op: \"exists\", path: [\"firewall\", \"group\", \"address-group\", \"TUM-BLOCKED\", \"address\", $(\"TUM-OpenSIEM Trigger\").item.json.target] }) }}"
       },
       "credentials": {
-        "httpHeaderAuth": {
+        "httpCustomAuth": {
           "name": "VyOS"
         }
       },
@@ -189,7 +189,7 @@
         "method": "POST",
         "url": "https://vyos.example.internal/config-file",
         "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "genericAuthType": "httpCustomAuth",
         "options": {
           "timeout": 15000,
           "response": {
@@ -204,7 +204,7 @@
         "jsonBody": "={{ JSON.stringify({ op: \"save\" }) }}"
       },
       "credentials": {
-        "httpHeaderAuth": {
+        "httpCustomAuth": {
           "name": "VyOS"
         }
       },
@@ -255,7 +255,7 @@
         "method": "POST",
         "url": "https://vyos.example.internal/configure",
         "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "genericAuthType": "httpCustomAuth",
         "options": {
           "timeout": 15000,
           "response": {
@@ -270,7 +270,7 @@
         "jsonBody": "={{ JSON.stringify({ op: \"delete\", path: [\"firewall\", \"group\", \"address-group\", \"TUM-BLOCKED\", \"address\", $(\"TUM-OpenSIEM Trigger\").item.json.target] }) }}"
       },
       "credentials": {
-        "httpHeaderAuth": {
+        "httpCustomAuth": {
           "name": "VyOS"
         }
       },
@@ -288,7 +288,7 @@
         "method": "POST",
         "url": "https://vyos.example.internal/retrieve",
         "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "genericAuthType": "httpCustomAuth",
         "options": {
           "timeout": 15000,
           "response": {
@@ -303,7 +303,7 @@
         "jsonBody": "={{ JSON.stringify({ op: \"exists\", path: [\"firewall\", \"group\", \"address-group\", \"TUM-BLOCKED\", \"address\", $(\"TUM-OpenSIEM Trigger\").item.json.target] }) }}"
       },
       "credentials": {
-        "httpHeaderAuth": {
+        "httpCustomAuth": {
           "name": "VyOS"
         }
       },
@@ -354,7 +354,7 @@
         "method": "POST",
         "url": "https://vyos.example.internal/config-file",
         "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "genericAuthType": "httpCustomAuth",
         "options": {
           "timeout": 15000,
           "response": {
@@ -369,7 +369,7 @@
         "jsonBody": "={{ JSON.stringify({ op: \"save\" }) }}"
       },
       "credentials": {
-        "httpHeaderAuth": {
+        "httpCustomAuth": {
           "name": "VyOS"
         }
       },
