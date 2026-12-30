@@ -181,7 +181,7 @@
           "conditions": [
             {
               "id": "d",
-              "leftValue": "={{ $json.statusCode === 200 && String($json.data ?? $json.body).includes('\"' + $(\"TUM-OpenSIEM Trigger\").item.json.target + '\"') }}",
+              "leftValue": "={{ $json.statusCode === 200 && String($json.data ?? $json.body).trim().startsWith('{') }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
