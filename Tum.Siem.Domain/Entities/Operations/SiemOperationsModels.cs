@@ -81,6 +81,13 @@ public sealed record AgentHeartbeatRequest
     public int? EventsUnsentSeconds { get; init; }
 }
 
+/// <summary>The health values of one heartbeat; null where it reported none.</summary>
+public sealed record AgentHealthReport(double? CpuPercent, double? MemoryPercent, double? DiskPercent, double? ClockOffsetSeconds, int? EventsUnsentSeconds)
+{
+    /// <summary>A problem counts as lasting when this many reports in a row show it, so one busy moment does not.</summary>
+    public const int Streak = 3;
+}
+
 public sealed record AgentSummaryDto
 {
     public string AgentId { get; set; } = string.Empty;
@@ -106,8 +113,9 @@ public sealed record AgentSummaryDto
     /// <summary>How long the agent has failed to deliver events; 0 when its last round was delivered.</summary>
     public int? EventsUnsentSeconds { get; init; }
 
-    /// <summary>When the agent last reported the values above; sending events or inventory is a sign of life but reports none.</summary>
-    public DateTimeOffset? HealthReportedAtUtc { get; init; }
+    /// <summary>What the last heartbeats really reported, newest first; empty after a restart. Not part of the API.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<AgentHealthReport> RecentHealth { get; init; } = [];
 
     /// <summary>The tenant that enrolled the agent; its events go to that tenant's stores.</summary>
     public string TenantId { get; init; } = Tum.Siem.Domain.Entities.Identity.TenantIds.Default;

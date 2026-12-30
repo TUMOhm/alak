@@ -145,10 +145,6 @@ public sealed class SelfMonitoringService : ISelfMonitoringService
 
             // 7. Auto-resolve and clean up any previously tracked dynamic conditions whose asset/queue disappeared
             CleanupRemovedConditions(now, seenConditionKeys);
-            foreach (string gone in _agentProblems.Keys.Where(k => !seenConditionKeys.Contains(k)).ToList())
-            {
-                _agentProblems.Remove(gone);
-            }
 
             lock (_snapshotLock)
             {
@@ -585,11 +581,6 @@ public sealed class SelfMonitoringService : ISelfMonitoringService
         }
     }
 
-    /// <summary>Checks that find a problem in this many heartbeats in a row raise it, so one busy moment does not.</summary>
-    internal const int AgentHealthStreak = 3;
-
-    private readonly Dictionary<string, (DateTimeOffset Heartbeat, int Count)> _agentProblems = new(StringComparer.OrdinalIgnoreCase);
-
     private async Task EvaluateAgentHealthAsync(
         AgentSummaryDto agent,
         string tenantId,
@@ -600,43 +591,28 @@ public sealed class SelfMonitoringService : ISelfMonitoringService
         CancellationToken cancellationToken)
     {
         double load = _options.EffectiveAgentLoadThresholdPercent;
-        (string Code, string Problem, double? Value, double Limit, string Unit)[] checks =
+        (string Code, string Problem, Func<AgentHealthReport, double?> Read, double Limit, string Unit)[] checks =
         [
-            ("disk", "Disk Almost Full", agent.DiskUsagePercent, _options.EffectiveAgentDiskThresholdPercent, "%"),
-            ("cpu", "High CPU Use", agent.CpuUsagePercent, load, "%"),
-            ("memory", "High Memory Use", agent.MemoryUsagePercent, load, "%"),
-            ("clock", "Clock Off", agent.ClockOffsetSeconds is { } offset ? Math.Abs(offset) : null, _options.EffectiveAgentClockOffsetThresholdSeconds, "seconds"),
-            ("unsent", "Events Not Delivered", agent.EventsUnsentSeconds / 60.0, _options.EffectiveAgentUnsentThresholdMinutes, "minutes")
+            ("disk", "Disk Almost Full", r => r.DiskPercent, _options.EffectiveAgentDiskThresholdPercent, "%"),
+            ("cpu", "High CPU Use", r => r.CpuPercent, load, "%"),
+            ("memory", "High Memory Use", r => r.MemoryPercent, load, "%"),
+            ("clock", "Clock Off", r => r.ClockOffsetSeconds is { } offset ? Math.Abs(offset) : null, _options.EffectiveAgentClockOffsetThresholdSeconds, "seconds"),
+            ("unsent", "Events Not Delivered", r => r.EventsUnsentSeconds / 60.0, _options.EffectiveAgentUnsentThresholdMinutes, "minutes")
         ];
 
-        foreach (var (code, problem, value, limit, unit) in checks)
+        foreach (var (code, problem, read, limit, unit) in checks)
         {
             string key = $"{SelfMonitoringTaxonomy.KindAgentHealth}:{tenantId}:{agent.AgentId}:{code}";
             seenKeys.Add(key);
-            if (value is not { } observed)
+            if (agent.RecentHealth.Count == 0 || read(agent.RecentHealth[0]) is not { } observed)
             {
                 continue;   // not reported: neither raise nor close
             }
 
             bool over = observed >= limit;
-            if (over)
+            if (over && agent.RecentHealth.Count(r => read(r) >= limit) < AgentHealthReport.Streak)
             {
-                DateTimeOffset reported = agent.HealthReportedAtUtc ?? lastHeartbeat;
-                var streak = _agentProblems.GetValueOrDefault(key);
-                if (streak.Heartbeat != reported)
-                {
-                    streak = (reported, Math.Min(streak.Count + 1, AgentHealthStreak));
-                    _agentProblems[key] = streak;
-                }
-
-                if (streak.Count < AgentHealthStreak)
-                {
-                    continue;   // not yet lasting; a case that is open from before a restart stays open
-                }
-            }
-            else
-            {
-                _agentProblems.Remove(key);
+                continue;   // not yet lasting; a case that is open from before a restart stays open
             }
 
             string shown = observed.ToString("F1", CultureInfo.InvariantCulture);

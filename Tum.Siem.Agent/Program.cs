@@ -624,11 +624,16 @@ public static class Program
             if (!result.Success)
             {
                 allSucceeded = false;
+                client.NoteEventDelivery(delivered: false);   // now, not after the other batches and their retries
                 await Console.Error.WriteLineAsync($"[TUM-AGENT] Failed to send batch of {count} events (HTTP {result.StatusCode}): {result.ErrorMessage}").ConfigureAwait(false);
             }
         }
 
-        client.NoteEventDelivery(allSucceeded);
+        if (allSucceeded)
+        {
+            client.NoteEventDelivery(delivered: true);
+        }
+
         return allSucceeded;
     }
 
