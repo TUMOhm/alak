@@ -369,9 +369,11 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
             {
                 result = new SoarStepResultDto { Action = step.Action, Target = step.Target, Succeeded = false, Detail = $"The alert has no {step.Target} to act on." };
             }
-            else if (step.Action == SoarActionKinds.BlockIp && NormalizeIp(target) == null && IPAddress.TryParse(target.Trim(), out _))
+            else if (step.Action == SoarActionKinds.BlockIp && NormalizeIp(target) == null)
             {
-                result = new SoarStepResultDto { Action = step.Action, Target = target, Succeeded = false, Detail = "This address can be read in more than one way, so it was not sent. Block it by hand." };
+                result = new SoarStepResultDto { Action = step.Action, Target = target, Succeeded = false, Detail = IPAddress.TryParse(target.Trim(), out _)
+                    ? "This address can be read in more than one way, so it was not sent. Block it by hand."
+                    : "This is not a single IP address, so it was not sent." };
             }
             else if (step.Action == SoarActionKinds.Notify)
             {

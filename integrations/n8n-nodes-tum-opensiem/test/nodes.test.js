@@ -100,7 +100,7 @@ test('package.json lists every node and credential file n8n should load', () => 
 
 test('example workflows use our node names, branch on both actions and can report a failure', () => {
   const dir = path.join(__dirname, '..', 'examples');
-  const files = fs.readdirSync(dir);
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.workflow.json'));
   assert.notEqual(files.length, 0);
   for (const file of files) {
     const { nodes, connections } = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));

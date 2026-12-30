@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 - **Upgrade:** an upgrade script that makes a backup first and can go back, with a guide (`#450`), and a page under Settings that checks for a new version and starts the upgrade, with a helper on the Linux server (`#461`).
 - **Response:** a console page for SOAR approvals, IP blocks and playbooks (`#414`), a trial mode and an opt-in temporary automatic IP block (`#413`), and commands to list and cancel IP blocks (`#415`).
+- **n8n:** workflows that block and release an IPv4 address on 26 more firewalls, WAFs and DNS filters, and one that serves a block list for firewalls to fetch. The guide says which were tried on the real product and which only against a simulator (`#454`).
 - **Integrations & Compliance:** connector packs with a settings form built from their schema (`#400`), and jurisdiction packs with Thailand built in (`#398`).
 - **AI:** analyst questions that read as prompt injection are refused before they reach a model (`#397`).
 - **Ledger & Ingestion:** a large ledger is verified in the background with progress (`#424`), and HTTP ingest latency is reported (`#420`).
@@ -41,7 +42,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Detection:** attack signatures match next to Thai text (`#409`), and one hit of a critical rule raises an alert (`#418`).
 - **Rules:** the brute-force rules match rejected SSH passwords and Windows logons (`#436`), the Windows rules match events as Windows and Sysmon write them (`#438`), everyday web and sudo lines no longer raise critical alerts (`#437`), and rule explain agrees with the engine on `1 of selection*` (`#439`).
 - **Log Reading:** SSH and sudo lines with ISO 8601 time stamps, the Debian 12 default (`#452`), and CEF and LEEF behind a syslog header without a tag (`#455`) are decoded.
-- **Response:** playbooks run while the alert goes out, so a slow alert channel no longer delays a block (`#453`), and a report that arrives before its step is stored is kept (`#456`).
+- **Response:** playbooks run while the alert goes out, so a slow alert channel no longer delays a block (`#453`), and a report that arrives before its step is stored is kept (`#456`). `block-ip` is sent only for exactly one IP address (`#454`).
 - **Threats Tab:** events that matched a rule are shown with the rule and its level (`#446`).
 - **n8n:** the install guide loads the example workflow, and the MikroTik and OPNsense examples block and unblock (`#449`).
 - **Busy Servers:** a parser, query, Sigma, threat or masking check that runs out of time on a busy CPU is tried once more, so an ordinary message is less likely to be lost, left unparsed or misjudged (`#405`, `#410`, `#426`, `#430`).
