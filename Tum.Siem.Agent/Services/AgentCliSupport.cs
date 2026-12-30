@@ -51,19 +51,9 @@ public static class AgentCliSupport
 
     private static readonly IAgentHostEnvironment DefaultHost = new SystemAgentHostEnvironment();
 
+    /// <summary>The release version, without the "+commit" part. The build always writes the attribute.</summary>
     public static string GetAgentVersion()
-    {
-        Assembly assembly = typeof(AgentCliSupport).Assembly;
-        string? infoVersion = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-        if (!string.IsNullOrWhiteSpace(infoVersion))
-        {
-            int plusIndex = infoVersion.IndexOf('+');
-            return plusIndex > 0 ? infoVersion[..plusIndex] : infoVersion;
-        }
-
-        Version? ver = assembly.GetName().Version;
-        return ver is not null ? $"{ver.Major}.{ver.Minor}.{ver.Build}" : "2.1.1";
-    }
+        => typeof(AgentCliSupport).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
 
     public static bool HasConfiguredCredentials(string? workingDirectory = null)
     {
