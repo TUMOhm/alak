@@ -27,7 +27,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?:^(?:(?:<\d+>)?[A-Z][a-z]{2} +\d+ [\d:]+ (?:[^\s:]+ )?)?(?:charon(?:-systemd|-nm)?|ipsec|strongswan)(?:\[\d+\])?: |^[A-Z][a-z]{2} +\d+ [\d:]+ )\d+\[[A-Z]{3}\] (?:<[^>]*> )?(?:tried \d+ shared keys? for ''[^'']*'' - ''(?<user>[^'']*)'', but (?<why>MAC mismatched)|(?<why2>EAP method [^\s]+ failed) for peer (?<user2>[^\s]+))'
+  pattern: '(?:^(?:charon(?:-systemd|-nm)?|ipsec|strongswan)(?:\[\d+\])?: |^[A-Z][a-z]{2} +\d+ [\d:]+ )\d+\[[A-Z]{3}\] (?:<[^>]*> )?(?:tried \d+ shared keys? for ''[^'']*'' - ''(?<user>[^'']*)'', but (?<why>MAC mismatched)|(?<why2>EAP method [^\s]+ failed) for peer (?<user2>[^\s]+))'
 
 mappings:
   keep_unmapped: false

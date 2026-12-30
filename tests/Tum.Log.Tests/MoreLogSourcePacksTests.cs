@@ -156,6 +156,38 @@ public sealed class MoreLogSourcePacksTests
         Assert.NotEqual(Forged, Pipeline.Decode(line.Replace(at, forged, StringComparison.Ordinal)).ClientIp);
     }
 
+    /// <summary>The same line as the network sends it and as rsyslog writes it to a file, with the old and the ISO 8601 time.</summary>
+    [Theory]
+    [MemberData(nameof(AllPacks))]
+    public void A_Line_Of_A_Syslog_File_Is_Read_Like_The_One_From_The_Network(string pack)
+    {
+        foreach (string sample in Samples(pack))
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(sample, @"^(<\d+>)[A-Z][a-z]{2} +\d+ [\d:]+ (.*)$");
+            if (!m.Success)
+            {
+                continue;
+            }
+
+            DecodedLogResult expected = Pipeline.Decode(sample);
+            foreach (string header in new[] { "Dec 30 20:15:00 ", "2026-12-30T20:15:00.123456+07:00 ", m.Groups[1].Value + "2026-12-30T20:15:00.123456+07:00 " })
+            {
+                DecodedLogResult result = Pipeline.Decode(header + m.Groups[2].Value);
+                Assert.Equal((expected.DecoderName, expected.EventName, expected.ClientIp, expected.UserId, expected.Hostname), (result.DecoderName, result.EventName, result.ClientIp, result.UserId, result.Hostname));
+            }
+        }
+    }
+
+    [Fact]
+    public void A_Line_Of_A_Syslog_File_Keeps_Its_Time_And_One_That_No_Reader_Knows_Stays_As_It_Is()
+    {
+        DecodedLogResult query = Pipeline.Decode("2026-12-30T20:15:00.123456+07:00 gw dnsmasq[7160]: query[A] www.lab.example from 192.0.2.50");
+        Assert.Equal(new DateTimeOffset(2026, 12, 30, 13, 15, 0, TimeSpan.Zero).AddMicroseconds(123456), query.TimestampUtc);
+
+        DecodedLogResult unknown = Pipeline.Decode("2026-12-30T20:15:00.123456+07:00 gw backup[1]: copied 4 files");
+        Assert.Equal(("RawFallback", "RAW.LOG"), (unknown.DecoderName, unknown.EventName));
+    }
+
     [Fact]
     public void Syslog_Without_A_Host_Name_And_Epoch_Seconds_With_A_Fraction_Are_Read()
     {

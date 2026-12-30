@@ -145,6 +145,7 @@ The Web Console (`DecodersView` -> **Decoder Packs** tab) displays the read-only
 
 74 packs ship in [`decoder-packs/`](../../decoder-packs/) and load by default. They are copied next to the server binaries at build and publish time and into the container image.
 
+- **Syslog headers:** a line can come from the network or from a syslog file. RFC 5424, `Dec 30 20:15:00 host program[pid]: ` and `2026-12-30T20:15:00.123456+07:00 host program[pid]: ` are taken off before a pack sees the message, with or without the `<priority>`.
 - **Override:** set `Siem:DecoderPacks:Directory` to your own directory. It replaces the built-in set, so copy over any built-in packs you still want.
 - **Disable:** set it to an empty string.
 - **Evidence:** every pack is tested on sample lines in [`tests/Tum.Log.Tests/Fixtures/DecoderPacks/`](../../tests/Tum.Log.Tests/Fixtures/DecoderPacks/) by [`SeaDecoderPacksTests.cs`](../../tests/Tum.Log.Tests/SeaDecoderPacksTests.cs), [`SeaDecoderPacksReviewTests.cs`](../../tests/Tum.Log.Tests/SeaDecoderPacksReviewTests.cs), [`DecoderPacksFollowUpTests.cs`](../../tests/Tum.Log.Tests/DecoderPacksFollowUpTests.cs) and [`MoreLogSourcePacksTests.cs`](../../tests/Tum.Log.Tests/MoreLogSourcePacksTests.cs). Each file says where its lines come from:
@@ -236,7 +237,7 @@ A target or attribute is filled only when the source line carries it, with one e
 - **Huawei USG, Sangfor NGAF:** formats vary between firmware releases; the packs cover the key-value layouts shown in the samples.
 - **Sign-in failures** of pfSense, OPNsense, Apache, OpenVPN, strongSwan, Postfix, Dovecot, MySQL, PostgreSQL, SQL Server, Dropbear and Cisco IOS all become `AUTH.FAILED`. The sign-in, brute-force and password-spraying rules read only lines that name the client address, in the attribute `client_address`:
   - strongSwan does not write it on that line;
-  - PostgreSQL writes it only when `log_line_prefix` has `%h` or `%r` between `%m` and `[%p]`, for example `'%m %r [%p] %q%u@%d '`; after the process id it is not read, since it could be a user name;
+  - PostgreSQL writes it only when `log_line_prefix` has `%h` or `%r` between `%m` and `[%p]`, for example `'%m %r [%p] %q%u@%d '`; after the process id it is not read, since it could be a user name. Never put `%u` or `%a` before `[%p]`;
   - MySQL writes a host name instead when it can look one up (`skip_name_resolve` turns that off).
 - **WAF:** a refused request is `WAF.BLOCK`, a rule that only matched is `WAF.DETECT`. BunkerWeb's refusals are read only for limits and bans, where it writes the address before any text of the visitor; the access log shows the rest as status 403.
 - **Text of a visitor:** in the sign-in and WAF packs, a user name, path or header that quotes an address cannot replace the one that the product wrote, and a log line of another program that quotes such a message is not matched.
