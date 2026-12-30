@@ -184,6 +184,12 @@ public sealed class MoreLogSourcePacksTests
         DecodedLogResult query = Pipeline.Decode("2026-12-30T20:15:00.123456+07:00 gw dnsmasq[7160]: query[A] www.lab.example from 192.0.2.50");
         Assert.Equal(new DateTimeOffset(2026, 12, 30, 13, 15, 0, TimeSpan.Zero).AddMicroseconds(123456), query.TimestampUtc);
 
+        // The old time has no zone: better the time of receipt than one that is hours off.
+        Assert.Null(Pipeline.Decode("Dec 30 20:15:00 gw dnsmasq[7160]: query[A] www.lab.example from 192.0.2.50").TimestampUtc);
+
+        DecodedLogResult application = Pipeline.Decode("2026-12-30T20:15:00Z INFO chat: Bad password attempt for 'a' from 203.0.113.9:1");
+        Assert.Equal("RAW.LOG", application.EventName);
+
         DecodedLogResult unknown = Pipeline.Decode("2026-12-30T20:15:00.123456+07:00 gw backup[1]: copied 4 files");
         Assert.Equal(("RawFallback", "RAW.LOG"), (unknown.DecoderName, unknown.EventName));
     }

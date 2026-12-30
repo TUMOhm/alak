@@ -162,9 +162,18 @@ namespace Tum.Log.Infrastructure.Decoders
             //    the message; RFC 3164 section 4.3.3 gives such a line priority 13.
             if (_syslogDecoder is not null && !syslogAttempted && StartsWithTime(trimmed) &&
                 _syslogDecoder.TryDecode("<13>" + trimmed, out var fileLine) && fileLine is not null &&
-                TryCascadeFromSyslog(trimmed, fileLine, packSnapshot) is { } fromFile)
+                !LogLevels.Contains(fileLine.Hostname ?? string.Empty))
             {
-                return fromFile;
+                if (!char.IsAsciiDigit(trimmed[0]))
+                {
+                    // "Dec 30 20:15:00" is the local time of a host whose zone is unknown; the time of receipt is closer.
+                    fileLine.TimestampUtc = null;
+                }
+
+                if (TryCascadeFromSyslog(trimmed, fileLine, packSnapshot) is { } fromFile)
+                {
+                    return fromFile;
+                }
             }
 
             // 4. Unmatched fallback
@@ -182,6 +191,12 @@ namespace Tum.Log.Infrastructure.Decoders
                 FailureReason = "No registered decoder matched the raw log format."
             };
         }
+
+        // "2026-12-30T20:15:00Z ERROR api: ..." is an application's own log, not syslog from a host called ERROR.
+        private static readonly HashSet<string> LogLevels = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "TRACE", "DEBUG", "INFO", "INFORMATION", "NOTICE", "WARN", "WARNING", "ERR", "ERROR", "CRIT", "CRITICAL", "FATAL"
+        };
 
         /// <summary>"Dec 30 ..." or "2026-12-30T..."; keeps every other line from the attempt.</summary>
         private static bool StartsWithTime(string line) =>

@@ -145,7 +145,7 @@ The Web Console (`DecodersView` -> **Decoder Packs** tab) displays the read-only
 
 74 packs ship in [`decoder-packs/`](../../decoder-packs/) and load by default. They are copied next to the server binaries at build and publish time and into the container image.
 
-- **Syslog headers:** a line can come from the network or from a syslog file. RFC 5424, `Dec 30 20:15:00 host program[pid]: ` and `2026-12-30T20:15:00.123456+07:00 host program[pid]: ` are taken off before a pack sees the message, with or without the `<priority>`.
+- **Syslog headers:** a line can come from the network or from a syslog file. RFC 5424, `Dec 30 20:15:00 host program[pid]: ` and `2026-12-30T20:15:00.123456+07:00 host program[pid]: ` are taken off before a pack sees the message, with or without the `<priority>`. `Dec 30 20:15:00` has no time zone: it is taken as UTC in a line from the network, unless the pack sets `timezone`, and in a line of a file the time of receipt is used. Prefer the ISO 8601 time.
 - **Override:** set `Siem:DecoderPacks:Directory` to your own directory. It replaces the built-in set, so copy over any built-in packs you still want.
 - **Disable:** set it to an empty string.
 - **Evidence:** every pack is tested on sample lines in [`tests/Tum.Log.Tests/Fixtures/DecoderPacks/`](../../tests/Tum.Log.Tests/Fixtures/DecoderPacks/) by [`SeaDecoderPacksTests.cs`](../../tests/Tum.Log.Tests/SeaDecoderPacksTests.cs), [`SeaDecoderPacksReviewTests.cs`](../../tests/Tum.Log.Tests/SeaDecoderPacksReviewTests.cs), [`DecoderPacksFollowUpTests.cs`](../../tests/Tum.Log.Tests/DecoderPacksFollowUpTests.cs) and [`MoreLogSourcePacksTests.cs`](../../tests/Tum.Log.Tests/MoreLogSourcePacksTests.cs). Each file says where its lines come from:
