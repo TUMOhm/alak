@@ -52,15 +52,15 @@ const readAccent = (): { preset: AccentPresetId; customHex: string } => {
     const rawHex = normalizeHexColor(window.localStorage.getItem(CUSTOM_ACCENT_HEX_STORAGE_KEY)) ?? memoryAccent?.customHex ?? '#38bdf8';
     if (rawPreset === 'custom') return { preset: 'custom', customHex: rawHex };
     const matched = ACCENT_PRESETS.find((p) => p.id === rawPreset);
-    return { preset: matched ? matched.id : 'amber', customHex: rawHex };
+    return { preset: matched ? matched.id : 'alak', customHex: rawHex };
   } catch {
-    return memoryAccent ?? { preset: 'amber', customHex: '#38bdf8' };
+    return memoryAccent ?? { preset: 'alak', customHex: '#38bdf8' };
   }
 };
 
 const applyAccentTokens = (appliedTheme: string, preset: AccentPresetId, customHex: string) => {
   const root = document.documentElement;
-  if (preset === 'amber' || appliedTheme === 'contrast') {
+  if (preset === 'alak' || appliedTheme === 'contrast') {
     root.style.removeProperty('--accent-dispatch');
     root.style.removeProperty('--accent-dispatch-hover');
     root.style.removeProperty('--accent-dispatch-ink');
@@ -72,10 +72,10 @@ const applyAccentTokens = (appliedTheme: string, preset: AccentPresetId, customH
   let hex = customHex;
   if (preset !== 'custom') {
     const found = ACCENT_PRESETS.find((p) => p.id === preset);
-    hex = found ? (appliedTheme === 'light' ? found.lightHex : found.darkHex) : '#d99b26';
+    hex = found ? (appliedTheme === 'light' ? found.lightHex : found.darkHex) : '#f04e14';
   }
 
-  const norm = normalizeHexColor(hex) ?? '#d99b26';
+  const norm = normalizeHexColor(hex) ?? '#f04e14';
   const ink = contrastInkForHex(norm);
   // Shift hover toward higher contrast with the chosen ink
   const hoverHex = adjustHexBrightness(norm, ink === '#141619' ? 14 : -14);

@@ -42,7 +42,7 @@ const TYPE_LABELS: Record<string, { th: string; en: string }> = {
 
 const getNodeColor = (type: string, risk: string) => {
   if (risk === 'Critical' || type === 'AttackerIp') return 'var(--state-critical)';
-  if (type === 'MitreTechnique') return 'var(--accent-dispatch)';
+  if (type === 'MitreTechnique') return 'var(--state-warning)';
   if (type === 'TargetAsset') return 'var(--state-info)';
   return 'var(--state-verified)';
 };
@@ -655,7 +655,7 @@ export const AttackGraphView: React.FC<AttackGraphViewProps> = ({
                     data-node
                     role="button"
                     tabIndex={0}
-                    aria-label={`${shortLabel(node.label)} ${node.value}/100 ${node.riskLevel}, ${node.label}, ${node.type}`}
+                    aria-label={`${shortLabel(node.label)} ${node.riskLevel}, ${node.label}, ${node.type}`}
                     transform={`translate(${pos.x}, ${pos.y})`}
                     opacity={dimmed ? 0.2 : 1}
                     onClick={() => setSelectedId(node.id)}
@@ -682,7 +682,7 @@ export const AttackGraphView: React.FC<AttackGraphViewProps> = ({
                     </text>
                     {' '}
                     <text x="-52" y="12" style={{ fill: color }} fontSize="9.5" fontWeight="600" textAnchor="start" fontFamily="JetBrains Mono, monospace" className="select-none">
-                      {node.value}/100 · {node.riskLevel}
+                      {node.riskLevel}
                     </text>
                   </g>
                 );
@@ -716,7 +716,7 @@ export const AttackGraphView: React.FC<AttackGraphViewProps> = ({
               <div className="flex justify-between gap-2">
                 <dt className="text-[var(--ink-muted)]">Risk</dt>
                 <dd className="text-[var(--state-critical)] font-semibold">
-                  {selected.value}/100 ({selected.riskLevel})
+                  {selected.riskLevel}
                 </dd>
               </div>
             </dl>

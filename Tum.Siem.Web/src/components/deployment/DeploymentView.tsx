@@ -95,8 +95,8 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
 
   // Generator Config State
   const [config, setConfig] = useState<DeploymentConfig>({
-    tier: 3 as ArchitectureTier,
-    domainName: 'siem.tum-enterprise.internal',
+    tier: 1 as ArchitectureTier,
+    domainName: 'siem.example.internal',
     httpPort: 5200,
     syslogUdpPort: 514,
     syslogTcpPort: 514,
