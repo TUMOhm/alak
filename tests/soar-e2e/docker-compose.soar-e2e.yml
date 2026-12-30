@@ -25,7 +25,9 @@ services:
       - N8N_PERSONALIZATION_ENABLED=false
     extra_hosts:
       - "mikrotik.example.internal:10.88.0.2"
-    networks: [tum-mesh, fwmgmt]
+    networks:
+      tum-mesh:
+      fwmgmt: { ipv4_address: 10.88.0.10 }   # Docker would hand out .2, which is the firewall
     ports: ["127.0.0.1:5678:5678"]
     volumes:
       - n8n_data:/home/node/.n8n
