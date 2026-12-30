@@ -62,7 +62,8 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
         prev.event.severity === ev.severity &&
         prev.event.httpMethod === ev.httpMethod &&
         prev.event.requestPath === ev.requestPath &&
-        alerts.get(prev.event.logId)?.ruleTitle === alerts.get(ev.logId)?.ruleTitle
+        alerts.get(prev.event.logId)?.ruleTitle === alerts.get(ev.logId)?.ruleTitle &&
+        alerts.get(prev.event.logId)?.level === alerts.get(ev.logId)?.level
       ) {
         prev.count += 1;
         prev.piiTotal += ev.piiRedactedCount || 0;
