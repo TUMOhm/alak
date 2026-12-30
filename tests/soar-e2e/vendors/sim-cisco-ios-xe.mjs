@@ -1,0 +1,8 @@
+// Copyright (c) 2026 TUM Trust Security. All rights reserved.
+// Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+// Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+import { serve, json } from './simlib.mjs';
+const g = new Set(), S = { fault: null, log: [], faults: ['auth', 'right', 'down'], replace: [['https://router.example.internal', 'http://127.0.0.1:5437']], credentials: { httpBasicAuth: { user: 'n8n', password: 'sim' } }, blocked: () => [...g],
+  start: () => serve(5437, ({ m, p, h, b }) => { const e = (c, tag) => [c, { 'ietf-restconf:errors': { error: [{ 'error-type': 'application', 'error-tag': tag }] } }, 'application/yang-data+json'], B = '/restconf/data/Cisco-IOS-XE-native:native/object-group/Cisco-IOS-XE-object-group:network=TUM-BLOCKED/obj-Mode-config-network-group/host='; if (S.fault === 'down') return null; if (S.fault === 'auth' || h.authorization !== 'Basic ' + Buffer.from('n8n:sim').toString('base64')) return e(401, 'access-denied'); if (S.fault === 'right') return e(403, 'access-denied'); if (!p.startsWith(B)) return e(404, 'invalid-value'); const i = p.slice(B.length); S.log.push([m, p, b]);
+    if (m === 'PUT') { if (h['content-type'] !== 'application/yang-data+json') return e(415, 'x'); if (json(b)?.['Cisco-IOS-XE-object-group:host']?.[0]?.['ipv4-host'] !== i) return e(400, 'invalid-value'); const had = g.has(i); g.add(i); return [had ? 204 : 201, '']; } if (!g.has(i)) return e(404, 'invalid-value'); if (m === 'DELETE') { g.delete(i); return [204, '']; } return [200, { 'Cisco-IOS-XE-object-group:host': { 'ipv4-host': i } }, 'application/yang-data+json']; }) };
+export default S;
