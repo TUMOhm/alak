@@ -1,0 +1,668 @@
+{
+  "name": "TUM-OpenSIEM SOAR: block and unblock on CrowdSec",
+  "nodes": [
+    {
+      "name": "TUM-OpenSIEM Trigger",
+      "type": "n8n-nodes-tum-opensiem.tumOpenSiemTrigger",
+      "typeVersion": 1,
+      "parameters": {
+        "toleranceSeconds": 300
+      },
+      "webhookId": "tum-opensiem-crowdsec",
+      "credentials": {
+        "tumOpenSiemApi": {
+          "name": "TUM-OpenSIEM SOAR"
+        }
+      },
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "block-ip",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "block-ip",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": false
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "unblock-ip",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "unblock-ip",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "position": [
+        200,
+        0
+      ]
+    },
+    {
+      "name": "Sign in",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "https://crowdsec.example.internal:8080/v1/watchers/login",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ scenarios: [] }) }}"
+      },
+      "credentials": {
+        "httpCustomAuth": {
+          "name": "CrowdSec machine"
+        }
+      },
+      "position": [
+        400,
+        -100
+      ]
+    },
+    {
+      "name": "Signed in",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ $json.statusCode === 200 && !!$json.body.token }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        600,
+        -100
+      ]
+    },
+    {
+      "name": "Block",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "https://crowdsec.example.internal:8080/v1/alerts",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify([{ scenario: \"tum-opensiem/block-ip\", scenario_hash: \"\", scenario_version: \"\", message: \"TUM-OpenSIEM \" + $(\"TUM-OpenSIEM Trigger\").item.json.deliveryId, events_count: 1, start_at: new Date().toISOString(), stop_at: new Date().toISOString(), capacity: 0, leakspeed: \"0\", simulated: false, events: [], source: { scope: \"Ip\", value: $(\"TUM-OpenSIEM Trigger\").item.json.target, ip: $(\"TUM-OpenSIEM Trigger\").item.json.target }, decisions: [{ origin: \"tum-opensiem\", type: \"ban\", scope: \"Ip\", value: $(\"TUM-OpenSIEM Trigger\").item.json.target, duration: Math.max(60, Math.ceil((new Date($(\"TUM-OpenSIEM Trigger\").item.json.expiresAtUtc ?? Date.now() + 864e5) - Date.now()) / 1000) + 60) + \"s\", scenario: \"tum-opensiem/block-ip\" }] }]) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $(\"Sign in\").item.json.body.token }}"
+            }
+          ]
+        }
+      },
+      "position": [
+        800,
+        -100
+      ]
+    },
+    {
+      "name": "Read the decisions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "GET",
+        "url": "=https://crowdsec.example.internal:8080/v1/alerts?has_active_decision=true&ip={{ $(\"TUM-OpenSIEM Trigger\").item.json.target }}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $(\"Sign in\").item.json.body.token }}"
+            }
+          ]
+        }
+      },
+      "position": [
+        1000,
+        -100
+      ]
+    },
+    {
+      "name": "Is blocked",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ $json.statusCode === 200 && (Array.isArray($json.body) ? $json.body : []).some(a => (a.decisions ?? []).some(d => d.value === $(\"TUM-OpenSIEM Trigger\").item.json.target && d.type === \"ban\" && !String(d.duration).startsWith(\"-\"))) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1200,
+        -100
+      ]
+    },
+    {
+      "name": "Sign in (unblock)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "https://crowdsec.example.internal:8080/v1/watchers/login",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ scenarios: [] }) }}"
+      },
+      "credentials": {
+        "httpCustomAuth": {
+          "name": "CrowdSec machine"
+        }
+      },
+      "position": [
+        400,
+        100
+      ]
+    },
+    {
+      "name": "Signed in (unblock)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ $json.statusCode === 200 && !!$json.body.token }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        600,
+        100
+      ]
+    },
+    {
+      "name": "Unblock",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "DELETE",
+        "url": "=https://crowdsec.example.internal:8080/v1/decisions?scope=Ip&value={{ $(\"TUM-OpenSIEM Trigger\").item.json.target }}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $(\"Sign in (unblock)\").item.json.body.token }}"
+            }
+          ]
+        }
+      },
+      "position": [
+        800,
+        100
+      ]
+    },
+    {
+      "name": "Read the decisions again",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "GET",
+        "url": "=https://crowdsec.example.internal:8080/v1/alerts?has_active_decision=true&ip={{ $(\"TUM-OpenSIEM Trigger\").item.json.target }}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $(\"Sign in (unblock)\").item.json.body.token }}"
+            }
+          ]
+        }
+      },
+      "position": [
+        1000,
+        100
+      ]
+    },
+    {
+      "name": "Is not blocked",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ $json.statusCode === 200 && !(Array.isArray($json.body) ? $json.body : []).some(a => (a.decisions ?? []).some(d => d.value === $(\"TUM-OpenSIEM Trigger\").item.json.target && d.type === \"ban\" && !String(d.duration).startsWith(\"-\"))) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1200,
+        100
+      ]
+    },
+    {
+      "name": "Succeeded",
+      "type": "n8n-nodes-tum-opensiem.tumOpenSiem",
+      "typeVersion": 1,
+      "position": [
+        1400,
+        -100
+      ],
+      "credentials": {
+        "tumOpenSiemApi": {
+          "name": "TUM-OpenSIEM SOAR"
+        }
+      },
+      "parameters": {
+        "callbackPath": "={{ $(\"TUM-OpenSIEM Trigger\").item.json.callbackPath }}",
+        "deliveryId": "={{ $(\"TUM-OpenSIEM Trigger\").item.json.deliveryId }}",
+        "status": "succeeded",
+        "detail": "={{ $(\"TUM-OpenSIEM Trigger\").item.json.action }} on CrowdSec"
+      }
+    },
+    {
+      "name": "Failed",
+      "type": "n8n-nodes-tum-opensiem.tumOpenSiem",
+      "typeVersion": 1,
+      "position": [
+        1400,
+        100
+      ],
+      "credentials": {
+        "tumOpenSiemApi": {
+          "name": "TUM-OpenSIEM SOAR"
+        }
+      },
+      "parameters": {
+        "callbackPath": "={{ $(\"TUM-OpenSIEM Trigger\").item.json.callbackPath }}",
+        "deliveryId": "={{ $(\"TUM-OpenSIEM Trigger\").item.json.deliveryId }}",
+        "status": "failed",
+        "detail": "={{ $(\"TUM-OpenSIEM Trigger\").item.json.action }} on CrowdSec"
+      }
+    }
+  ],
+  "connections": {
+    "TUM-OpenSIEM Trigger": {
+      "main": [
+        [
+          {
+            "node": "Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Action": {
+      "main": [
+        [
+          {
+            "node": "Sign in",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sign in (unblock)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign in": {
+      "main": [
+        [
+          {
+            "node": "Signed in",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signed in": {
+      "main": [
+        [
+          {
+            "node": "Block",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Block": {
+      "main": [
+        [
+          {
+            "node": "Read the decisions",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the decisions": {
+      "main": [
+        [
+          {
+            "node": "Is blocked",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is blocked": {
+      "main": [
+        [
+          {
+            "node": "Succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign in (unblock)": {
+      "main": [
+        [
+          {
+            "node": "Signed in (unblock)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signed in (unblock)": {
+      "main": [
+        [
+          {
+            "node": "Unblock",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unblock": {
+      "main": [
+        [
+          {
+            "node": "Read the decisions again",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the decisions again": {
+      "main": [
+        [
+          {
+            "node": "Is not blocked",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is not blocked": {
+      "main": [
+        [
+          {
+            "node": "Succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

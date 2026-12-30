@@ -1,0 +1,989 @@
+{
+  "name": "TUM-OpenSIEM SOAR: block and unblock on UniFi",
+  "nodes": [
+    {
+      "name": "TUM-OpenSIEM Trigger",
+      "type": "n8n-nodes-tum-opensiem.tumOpenSiemTrigger",
+      "typeVersion": 1,
+      "parameters": {
+        "toleranceSeconds": 300
+      },
+      "webhookId": "tum-opensiem-unifi",
+      "credentials": {
+        "tumOpenSiemApi": {
+          "name": "TUM-OpenSIEM SOAR"
+        }
+      },
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "block-ip",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "block-ip",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": false
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "unblock-ip",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "unblock-ip",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "position": [
+        200,
+        0
+      ]
+    },
+    {
+      "name": "Read the list",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "GET",
+        "url": "https://unifi.example.internal/proxy/network/integration/v1/sites/YOUR_SITE_ID/traffic-matching-lists/YOUR_LIST_ID",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "UniFi"
+        }
+      },
+      "position": [
+        400,
+        -100
+      ]
+    },
+    {
+      "name": "List was read",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ $json.statusCode === 200 && Array.isArray($json.body.items) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        600,
+        -100
+      ]
+    },
+    {
+      "name": "Block",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "PUT",
+        "url": "https://unifi.example.internal/proxy/network/integration/v1/sites/YOUR_SITE_ID/traffic-matching-lists/YOUR_LIST_ID",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ type: $json.body.type, name: $json.body.name, items: [...$json.body.items.filter(i => i.value !== $(\"TUM-OpenSIEM Trigger\").item.json.target), { type: \"IP_ADDRESS\", value: $(\"TUM-OpenSIEM Trigger\").item.json.target }] }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "UniFi"
+        }
+      },
+      "position": [
+        800,
+        -100
+      ]
+    },
+    {
+      "name": "Was accepted",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ ($json.statusCode >= 200 && $json.statusCode < 300) || [409, 412, 429].includes($json.statusCode) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1000,
+        -100
+      ]
+    },
+    {
+      "name": "Let other runs finish",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "amount": 4,
+        "unit": "seconds"
+      },
+      "position": [
+        1200,
+        -100
+      ]
+    },
+    {
+      "name": "Read it again",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "GET",
+        "url": "https://unifi.example.internal/proxy/network/integration/v1/sites/YOUR_SITE_ID/traffic-matching-lists/YOUR_LIST_ID",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "UniFi"
+        }
+      },
+      "position": [
+        1400,
+        -100
+      ]
+    },
+    {
+      "name": "Is blocked",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ $json.statusCode === 200 && Array.isArray($json.body.items) && $json.body.items.some(i => i.value === $(\"TUM-OpenSIEM Trigger\").item.json.target) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1600,
+        -100
+      ]
+    },
+    {
+      "name": "Another run undid it",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ $runIndex < 20 && ![401, 403, 404].includes($json.statusCode) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1800,
+        -100
+      ]
+    },
+    {
+      "name": "Wait",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "amount": "={{ 1 + Math.random() * 3 }}",
+        "unit": "seconds"
+      },
+      "position": [
+        2000,
+        -100
+      ]
+    },
+    {
+      "name": "Read the list (unblock)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "GET",
+        "url": "https://unifi.example.internal/proxy/network/integration/v1/sites/YOUR_SITE_ID/traffic-matching-lists/YOUR_LIST_ID",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "UniFi"
+        }
+      },
+      "position": [
+        400,
+        100
+      ]
+    },
+    {
+      "name": "List was read (unblock)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ $json.statusCode === 200 && Array.isArray($json.body.items) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        600,
+        100
+      ]
+    },
+    {
+      "name": "Unblock",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "PUT",
+        "url": "https://unifi.example.internal/proxy/network/integration/v1/sites/YOUR_SITE_ID/traffic-matching-lists/YOUR_LIST_ID",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ type: $json.body.type, name: $json.body.name, items: [...$json.body.items.filter(i => i.value !== $(\"TUM-OpenSIEM Trigger\").item.json.target)] }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "UniFi"
+        }
+      },
+      "position": [
+        800,
+        100
+      ]
+    },
+    {
+      "name": "Was accepted (unblock)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ ($json.statusCode >= 200 && $json.statusCode < 300) || [409, 412, 429].includes($json.statusCode) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1000,
+        100
+      ]
+    },
+    {
+      "name": "Let other runs finish (unblock)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "amount": 4,
+        "unit": "seconds"
+      },
+      "position": [
+        1200,
+        100
+      ]
+    },
+    {
+      "name": "Read it again (unblock)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "GET",
+        "url": "https://unifi.example.internal/proxy/network/integration/v1/sites/YOUR_SITE_ID/traffic-matching-lists/YOUR_LIST_ID",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "UniFi"
+        }
+      },
+      "position": [
+        1400,
+        100
+      ]
+    },
+    {
+      "name": "Is not blocked",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ $json.statusCode === 200 && Array.isArray($json.body.items) && !$json.body.items.some(i => i.value === $(\"TUM-OpenSIEM Trigger\").item.json.target) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1600,
+        100
+      ]
+    },
+    {
+      "name": "Another run undid it (unblock)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ $runIndex < 20 && ![401, 403, 404].includes($json.statusCode) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1800,
+        100
+      ]
+    },
+    {
+      "name": "Wait (unblock)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "amount": "={{ 1 + Math.random() * 3 }}",
+        "unit": "seconds"
+      },
+      "position": [
+        2000,
+        100
+      ]
+    },
+    {
+      "name": "Succeeded",
+      "type": "n8n-nodes-tum-opensiem.tumOpenSiem",
+      "typeVersion": 1,
+      "position": [
+        2200,
+        -100
+      ],
+      "credentials": {
+        "tumOpenSiemApi": {
+          "name": "TUM-OpenSIEM SOAR"
+        }
+      },
+      "parameters": {
+        "callbackPath": "={{ $(\"TUM-OpenSIEM Trigger\").item.json.callbackPath }}",
+        "deliveryId": "={{ $(\"TUM-OpenSIEM Trigger\").item.json.deliveryId }}",
+        "status": "succeeded",
+        "detail": "={{ $(\"TUM-OpenSIEM Trigger\").item.json.action }} on UniFi"
+      }
+    },
+    {
+      "name": "Failed",
+      "type": "n8n-nodes-tum-opensiem.tumOpenSiem",
+      "typeVersion": 1,
+      "position": [
+        2200,
+        100
+      ],
+      "credentials": {
+        "tumOpenSiemApi": {
+          "name": "TUM-OpenSIEM SOAR"
+        }
+      },
+      "parameters": {
+        "callbackPath": "={{ $(\"TUM-OpenSIEM Trigger\").item.json.callbackPath }}",
+        "deliveryId": "={{ $(\"TUM-OpenSIEM Trigger\").item.json.deliveryId }}",
+        "status": "failed",
+        "detail": "={{ $(\"TUM-OpenSIEM Trigger\").item.json.action }} on UniFi"
+      }
+    }
+  ],
+  "connections": {
+    "TUM-OpenSIEM Trigger": {
+      "main": [
+        [
+          {
+            "node": "Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Action": {
+      "main": [
+        [
+          {
+            "node": "Read the list",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read the list (unblock)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the list": {
+      "main": [
+        [
+          {
+            "node": "List was read",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List was read": {
+      "main": [
+        [
+          {
+            "node": "Block",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Block": {
+      "main": [
+        [
+          {
+            "node": "Was accepted",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Was accepted": {
+      "main": [
+        [
+          {
+            "node": "Let other runs finish",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Let other runs finish": {
+      "main": [
+        [
+          {
+            "node": "Read it again",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read it again": {
+      "main": [
+        [
+          {
+            "node": "Is blocked",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is blocked": {
+      "main": [
+        [
+          {
+            "node": "Succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Another run undid it",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Another run undid it": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Read the list",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the list (unblock)": {
+      "main": [
+        [
+          {
+            "node": "List was read (unblock)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List was read (unblock)": {
+      "main": [
+        [
+          {
+            "node": "Unblock",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unblock": {
+      "main": [
+        [
+          {
+            "node": "Was accepted (unblock)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Was accepted (unblock)": {
+      "main": [
+        [
+          {
+            "node": "Let other runs finish (unblock)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Let other runs finish (unblock)": {
+      "main": [
+        [
+          {
+            "node": "Read it again (unblock)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read it again (unblock)": {
+      "main": [
+        [
+          {
+            "node": "Is not blocked",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is not blocked": {
+      "main": [
+        [
+          {
+            "node": "Succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Another run undid it (unblock)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Another run undid it (unblock)": {
+      "main": [
+        [
+          {
+            "node": "Wait (unblock)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait (unblock)": {
+      "main": [
+        [
+          {
+            "node": "Read the list (unblock)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
