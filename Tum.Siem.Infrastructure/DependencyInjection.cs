@@ -442,6 +442,7 @@ public static class DependencyInjection
             configuration["Siem:UpdateDirectory"] ?? Path.Combine(Path.GetTempPath(), "alak-update"),
             storageDirectory,
             typeof(UpdateService).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"));
+        services.AddSingleton<IUpdateService>(sp => sp.GetRequiredService<UpdateService>());
         services.AddHostedService(sp => sp.GetRequiredService<UpdateService>());
 
         // Threat-intel IOC feeds (MISP, abuse.ch): off unless Siem:Ioc:Enabled and the feed's own Enabled are set.

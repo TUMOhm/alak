@@ -11,26 +11,18 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Tum.Siem.Application.Ports.Operations;
 using Tum.Trust.Security.Core.Interfaces.Logging;
 using Tum.Trust.Security.Core.Models.Logging;
 
 namespace Tum.Siem.Infrastructure.Operations;
-
-/// <summary>A published version, as GitHub describes it.</summary>
-public sealed record PublishedRelease(string Version, string Url, string Notes, DateTimeOffset? PublishedAtUtc);
-
-/// <summary>How the last update ended. <see cref="Code"/> is one of the codes in <c>scripts/updater.sh</c>.</summary>
-public sealed record UpdateResult(string Version, string Code);
-
-/// <summary>What the console shows about updates.</summary>
-public sealed record UpdateStatus(string CurrentVersion, bool HelperReady, string? UpdatingTo, UpdateResult? LastResult);
 
 /// <summary>
 /// Asks the helper on the host (<c>scripts/updater.sh</c>) to upgrade the appliance. This process has no access to Docker:
 /// it leaves an id and a version number in a folder of its own container, and the helper decides for itself whether that
 /// version is published and newer. GitHub is contacted only by <see cref="CheckAsync"/>.
 /// </summary>
-public sealed partial class UpdateService : BackgroundService
+public sealed partial class UpdateService : BackgroundService, IUpdateService
 {
     public const string HttpClientName = "UpdateCheck";
     private const string LatestRelease = "https://api.github.com/repos/TUMOhm/alak/releases/latest";
@@ -69,8 +61,6 @@ public sealed partial class UpdateService : BackgroundService
             result is { Code.Length: > 0 } r ? new UpdateResult(r.Version, r.Code) : null);
     }
 
-    /// <summary>Asks GitHub for the newest release. Null when this is already the newest version.</summary>
-    /// <exception cref="HttpRequestException">GitHub did not give a usable answer.</exception>
     public async Task<PublishedRelease?> CheckAsync(CancellationToken cancellationToken)
     {
         using var client = _http.CreateClient(HttpClientName);
@@ -99,8 +89,6 @@ public sealed partial class UpdateService : BackgroundService
         }
     }
 
-    /// <summary>Leaves the request for the helper, after writing it to the ledger.</summary>
-    /// <exception cref="InvalidOperationException">There is nothing to update to, no helper, or an update is running.</exception>
     public async Task RequestAsync(string version, string actor, CancellationToken cancellationToken)
     {
         EnsurePossible(version);

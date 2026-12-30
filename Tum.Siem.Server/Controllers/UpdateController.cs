@@ -14,9 +14,9 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Logging;
 using Tum.Siem.Application.Contracts.Identity;
 using Tum.Siem.Application.Ports.Identity;
+using Tum.Siem.Application.Ports.Operations;
 using Tum.Siem.Domain.Authorization;
 using Tum.Siem.Domain.Entities.Identity;
-using Tum.Siem.Infrastructure.Operations;
 using Tum.Siem.Server.Authentication;
 using Tum.Siem.Server.Extensions;
 using Tum.Siem.Server.Middleware;
@@ -25,7 +25,7 @@ namespace Tum.Siem.Server.Controllers;
 
 public sealed record StartUpdateRequest(string? Version, string? Password);
 
-/// <summary>Checks for a new version and asks the helper on the host to install it. See <see cref="UpdateService"/>.</summary>
+/// <summary>Checks for a new version and asks the helper on the host to install it. See <see cref="IUpdateService"/>.</summary>
 /// <remarks>Platform administrators only: an update stops the whole node, whichever tenant is signed in.</remarks>
 [Authorize(Policy = SiemPermissions.SettingsManage)]
 [ApiController]
@@ -33,12 +33,12 @@ public sealed record StartUpdateRequest(string? Version, string? Password);
 [Produces("application/json")]
 public sealed class UpdateController : ControllerBase
 {
-    private readonly UpdateService _updates;
+    private readonly IUpdateService _updates;
     private readonly IAuthService _auth;
     private readonly ITenantContext? _tenant;
     private readonly ILogger<UpdateController> _logger;
 
-    public UpdateController(UpdateService updates, IAuthService auth, ILogger<UpdateController> logger, ITenantContext? tenant = null)
+    public UpdateController(IUpdateService updates, IAuthService auth, ILogger<UpdateController> logger, ITenantContext? tenant = null)
     {
         _updates = updates;
         _auth = auth;
