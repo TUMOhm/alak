@@ -338,7 +338,7 @@
       "onError": "continueErrorOutput",
       "parameters": {
         "method": "DELETE",
-        "url": "=https://crowdsec.example.internal:8080/v1/decisions?scope=Ip&value={{ $(\"TUM-OpenSIEM Trigger\").item.json.target }}",
+        "url": "=https://crowdsec.example.internal:8080/v1/decisions?type=ban&value={{ $(\"TUM-OpenSIEM Trigger\").item.json.target }}",
         "options": {
           "timeout": 15000,
           "response": {
