@@ -102,11 +102,14 @@ public sealed class SigmaExplainTests
         }
     }
 
-    [Fact]
-    public void Trace_Reports_A_Condition_The_Engine_Refuses_As_Invalid()
+    [Theory]
+    [InlineData("1 of missing_*")]
+    [InlineData("1 of selection* and not missing")]
+    [InlineData("not missing")]
+    public void Trace_Reports_A_Condition_The_Engine_Refuses_As_Invalid(string condition)
     {
         var rule = Rule("q");
-        rule.Condition = "1 of missing_*";
+        rule.Condition = condition;
         var engine = Engine(rule);
         Assert.Empty(engine.Evaluate(Entry()));
 
