@@ -1518,7 +1518,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         private static List<string> ExpandedConditionTokens(SigmaRule rule, out string condition)
         {
             condition = string.IsNullOrWhiteSpace(rule.Condition) ? "selection" : rule.Condition.Trim();
-            return SigmaConditionQuantifierExpander.TryExpand(condition, rule.Selections.Keys, out string expanded)
+            // Selector names ignore case in the engine, so two spellings of one name count once.
+            var names = rule.Selections.Keys.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            return SigmaConditionQuantifierExpander.TryExpand(condition, names, out string expanded)
                 ? SigmaRuleEngine.TokenizeCondition(expanded)
                 : new List<string>();
         }
