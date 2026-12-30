@@ -4,7 +4,7 @@
 //
 // The shipped example workflows in a real n8n. usage: LAB_DIR=<folder> N8N_JS=<n8n's bin/n8n> [REAL=1] node run.mjs <example>...
 // sim-*.mjs stand in for a product, after the vendor's documentation; a pass does not prove the real product. real-*.mjs talk to the product itself.
-import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import crypto from 'node:crypto'; import { spawn, spawnSync } from 'node:child_process';
+import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import crypto from 'node:crypto'; import { spawn, spawnSync } from 'node:child_process'; import { page } from './simlib.mjs';
 const PKG = path.resolve(import.meta.dirname, '../../../integrations/n8n-nodes-tum-opensiem'), EX = PKG + '/examples/', DIR = process.env.LAB_DIR, KEY = 'lab-key-' + crypto.randomBytes(16).toString('hex');
 const BIN = process.env.N8N_JS, HOME = DIR + '/n8n-home';
 const env = { ...process.env, N8N_USER_FOLDER: HOME, N8N_LISTEN_ADDRESS: '127.0.0.1', N8N_HOST: '127.0.0.1', N8N_PORT: '5688', N8N_RUNNERS_BROKER_PORT: '5689', N8N_DIAGNOSTICS_ENABLED: 'false', N8N_VERSION_NOTIFICATIONS_ENABLED: 'false', N8N_TEMPLATES_ENABLED: 'false', N8N_PERSONALIZATION_ENABLED: 'false', N8N_PUBLIC_API_DISABLED: 'true' };
@@ -46,9 +46,11 @@ try {
     r = await o('block-ip', A); say(r?.status === (s.repeat ?? 'succeeded') && (await s.blocked()).includes(A), `block again: ${s.repeat ?? 'succeeded'}`, [r, (await s.blocked()), s.log?.slice(-5)]);
     r = await o('unblock-ip', A); say(r?.status === 'succeeded' && !(await s.blocked()).includes(A) && (await s.blocked()).includes(B), 'unblock, the other stays', [r, (await s.blocked()), s.log?.slice(-5)]);
     r = await o('unblock-ip', A); say(['succeeded', 'failed'].includes(r?.status) && !(await s.blocked()).includes(A), `unblock again: answers "${r?.status}"`, [r, (await s.blocked())]);
+    if (s.foreign) { const C = '8.8.30.3'; await o('block-ip', C); await s.foreign(C); r = await o('unblock-ip', C); say(r?.status === 'succeeded' && !(await s.blocked()).includes(C) && await s.foreignStays(C), 'unblock leaves a ban that the product made itself', [r, s.log?.slice(-5)]); }
     const t0 = Date.now(), many = Array.from({ length: 10 }, (_, i) => `8.8.31.${i + 1}`); const rs = await Promise.all(many.map(ip => o('block-ip', ip)));
     const there = await s.blocked(); say(rs.every((r, i) => r?.status === 'succeeded' && there.includes(many[i])), '10 at once: all reported and on the firewall', [rs.map(r => r?.status), (await s.blocked())]);
     console.log('     10 at once took', Math.round((Date.now() - t0) / 1000), 's'); for (const fault of s.faults ?? ['auth', 'down']) { s.fault = fault; await s.setFault?.(fault); r = await o('block-ip', '8.8.32.1'); say(r?.status === 'failed', `${fault}: block reported failed`, r); r = await o('unblock-ip', B); say(r?.status === (s.faultUnblockOk?.includes(fault) ? 'succeeded' : 'failed'), `${fault}: unblock reported ${r?.status}`, r); s.fault = ''; }
+    if (!process.env.REAL && id !== 'list') { page.on = true; for (const [a, ip] of [['block-ip', '8.8.32.2'], ['unblock-ip', B]]) { r = await o(a, ip); say(r?.status === 'failed', `a web page instead of an answer: ${a} reported failed`, r); } page.on = false; }
   }
 } catch (e) { bad++; console.log('ERR', e); } finally { n8n.kill(); siem.close(); }
 console.log(bad ? `${bad} NOT PASSED, ${good} passed` : `ALL ${good} PASSED`); process.exit(bad ? 1 : 0);
