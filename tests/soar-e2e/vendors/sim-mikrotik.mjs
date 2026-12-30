@@ -5,7 +5,7 @@ import { serve, json } from './simlib.mjs';
 // After RouterOS 7's REST API: a filtered GET answers a list, empty when nothing matches; a duplicate entry is refused.
 const g = new Map(); let n = 0;
 const S = {
-  fault: null, faults: ['auth', 'down'], repeat: 'failed', log: [], replace: [['https://mikrotik.example.internal', 'http://127.0.0.1:5441']],
+  fault: '', faults: ['auth', 'down'], repeat: 'failed', log: [], replace: [['https://mikrotik.example.internal', 'http://127.0.0.1:5441']],
   credentials: { httpBasicAuth: { user: 'n8n', password: 'sim' } }, blocked: () => [...g.values()],
   start: () => serve(5441, ({ m, p, qs, h, b }) => {
     const e = (code, detail) => [code, { error: code, message: 'x', detail }], base = '/rest/ip/firewall/address-list', id = p.slice(base.length + 1);

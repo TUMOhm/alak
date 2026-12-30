@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 import { serve, json } from './simlib.mjs';
-const addr = new Map(), group = new Set(), S = { fault: null, log: [], faults: ['auth', 'right', 'nogroup', 'down'], replace: [['https://fortigate.example.internal', 'http://127.0.0.1:5401']], credentials: { httpHeaderAuth: { name: 'Authorization', value: 'Bearer sim-token' } },
+const addr = new Map(), group = new Set(), S = { fault: '', log: [], faults: ['auth', 'right', 'nogroup', 'down'], replace: [['https://fortigate.example.internal', 'http://127.0.0.1:5401']], credentials: { httpHeaderAuth: { name: 'Authorization', value: 'Bearer sim-token' } },
   blocked: () => [...group].map(n => addr.get(n)?.split(' ')[0]),
   start: () => serve(5401, ({ m, p, qs, h, b }) => {
     const env = (http_status, more = {}) => [http_status, { http_method: m, revision: 'r', ...more, status: http_status === 200 ? 'success' : 'error', http_status, vdom: 'root', path: 'firewall', name: p.split('/')[5], serial: 'FGVMSIM', version: 'v7.6.0', build: 1 }];

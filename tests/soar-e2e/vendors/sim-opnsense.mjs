@@ -6,7 +6,7 @@ import { serve, json } from './simlib.mjs';
 // the list of the alias is empty, the list of aliases is null and kill_states answers "failed".
 const g = new Set();
 const S = {
-  fault: null, log: [], replace: [['https://opnsense.example.internal', 'http://127.0.0.1:5442']],
+  fault: '', log: [], replace: [['https://opnsense.example.internal', 'http://127.0.0.1:5442']],
   credentials: { httpBasicAuth: { user: 'key', password: 'sim' } },
   start: () => serve(5442, ({ m, p, h, b }) => {
     const F = S.fault, up = F !== 'configd';
@@ -14,7 +14,7 @@ const S = {
     if (F === 'auth' || h.authorization !== 'Basic ' + btoa('key:sim')) return [401, { status: 401, message: 'Authentication Failed' }];
     S.log.push([m, p, b]);
     if (p === '/api/firewall/alias_util/add/tum_blocked' && m === 'POST') { if (up) g.add(json(b).address); if (F === 'after-block') S.fault = 'configd'; return [200, { status: 'done' }]; }
-    if (p === '/api/firewall/alias_util/delete/tum_blocked' && m === 'POST') { if (F === 'back-again') S.fault = null; else if (up) g.delete(json(b).address); return [200, { status: 'done' }]; }
+    if (p === '/api/firewall/alias_util/delete/tum_blocked' && m === 'POST') { if (F === 'back-again') S.fault = ''; else if (up) g.delete(json(b).address); return [200, { status: 'done' }]; }
     if (p === '/api/firewall/alias_util/aliases') return [200, up ? ['bogons', 'tum_blocked'] : null];
     if (p === '/api/firewall/alias_util/list/tum_blocked') { const rows = up ? [...g].map(ip => ({ ip })) : []; return [200, { total: rows.length, rowCount: rows.length, current: 1, rows }]; }
     if (p === '/api/diagnostics/firewall/kill_states' && m === 'POST') return [200, up ? { result: 'ok', dropped_states: 0 } : { result: 'failed' }];
