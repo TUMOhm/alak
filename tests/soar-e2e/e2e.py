@@ -73,8 +73,9 @@ def reaches(ip, port=22):
 
 
 def attack(ip, user="somchai", times=12):
-    """Guesses passwords for real. The server's own sshd writes the log lines that the appliance gets."""
-    on("internet", f"for i in $(seq {times}); do sshpass -p wrong-$i ssh -b {ip} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "
+    """Guesses passwords for real. The server's own sshd writes the log lines that the appliance gets.
+    A guess that the block cuts off in the middle would wait a quarter of an hour for an answer, hence the time limit."""
+    on("internet", f"for i in $(seq {times}); do timeout 20 sshpass -p wrong-$i ssh -b {ip} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "
                    f"-o NumberOfPasswordPrompts=1 -o ConnectTimeout=4 {user}@{SERVER} true & sleep 0.1; done; wait")
 
 
