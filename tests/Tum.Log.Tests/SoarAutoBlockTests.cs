@@ -76,17 +76,19 @@ public sealed class SoarAutoBlockTests : IDisposable
         public List<string?> Tenants { get; } = [];
         public bool Down { get; set; }
         public Action<AlertNotification>? OnSend { get; set; }
-        public Task<int> DispatchAlertAsync(AlertNotification alert, CancellationToken cancellationToken = default)
+        public Task Answer { get; set; } = Task.CompletedTask;
+        public async Task<int> DispatchAlertAsync(AlertNotification alert, CancellationToken cancellationToken = default)
         {
             OnSend?.Invoke(alert);
             if (Down || alert.RiskScore < 70)
             {
-                return Task.FromResult(0);   // the default minimum of a real channel
+                return 0;   // the default minimum of a real channel
             }
 
             Sent.Add(alert);
             Tenants.Add(TenantScope.Current);
-            return Task.FromResult(1);
+            await Answer;
+            return 1;
         }
         public void Dispose() { }
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
@@ -161,6 +163,34 @@ public sealed class SoarAutoBlockTests : IDisposable
         Assert.Contains($"\"deliveryId\":\"{run.Id}.release\"", _hook.Bodies[1], StringComparison.Ordinal);
         Assert.Equal("expiry", Assert.Single(soar.GetBlocks()).ReleasedBy);
         Assert.Contains("SOAR.RELEASED", await LedgerEventsAsync());
+    }
+
+    [Fact]
+    public async Task Channels_That_Do_Not_Answer_Hold_Up_No_Playbook()
+    {
+        var (soar, dispatcher) = Build();
+        var notify = new SoarStepDto { Action = SoarActionKinds.Notify, Target = SoarTargets.ClientIp };
+        soar.UpsertPlaybook(Playbook() with { Id = "a-notify", Steps = [notify], AutoBlock = null, WebhookUrl = null, RequiresApproval = false }, "admin");
+        soar.UpsertPlaybook(Playbook(), "admin");
+        soar.UpsertPlaybook(Playbook() with { Id = "z-second" }, "admin");
+        var answer = new TaskCompletionSource();
+        _channels.Answer = answer.Task;
+
+        var dispatch = dispatcher.DispatchAlertAsync(Alert());
+        for (int i = 0; i < 200 && soar.GetRuns().Count < 3; i++)
+        {
+            await Task.Delay(25);
+        }
+
+        Assert.False(dispatch.IsCompleted);
+        Assert.Single(_hook.Bodies);   // blocked once, while every channel still waits
+        Assert.Equal(3, soar.GetRuns().Count);
+        Assert.Equal(SoarAutoDecisions.Held, Assert.Single(soar.GetRuns(), r => r.PlaybookId == "z-second").AutoDecision);
+
+        answer.SetResult();
+        Assert.Equal(1, await dispatch);
+        Assert.Equal(SoarRunStatuses.Completed, Assert.Single(soar.GetRuns(), r => r.PlaybookId == "a-notify").Status);
+        Assert.Contains(_channels.Sent, a => a.StandardAction.StartsWith("SOAR_AUTO_BLOCK:", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -990,7 +990,7 @@ public static class DependencyInjection
                         ?? ActivatorUtilities.CreateInstance(sp, dispatcher.ImplementationType!)),
                     sp.GetRequiredService<IExternalNotificationService>(),
                     sp.GetService<ITenantContext>())));
-            // SOAR playbooks react to every alert after it went out through the shield;
+            // SOAR playbooks react to every alert while it goes out through the shield;
             // ExternalNotificationDispatcher sits inside AlertStormShield so suppressed repeats stay suppressed
             // and storm summaries reach external channels; AlertDeduplicatingDispatcher sits in front.
             services.AddSingleton<IAlertDispatcher>(sp => new AlertDeduplicatingDispatcher(

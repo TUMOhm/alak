@@ -195,9 +195,11 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
         List<SoarPlaybookDto> matching;
         lock (_lock)
         {
-            matching = _playbooks.Values.Where(p => p.Enabled && Matches(p.Trigger, alert)).ToList();
+            // Automatic blocks first: nothing that another playbook waits for may hold them up.
+            matching = _playbooks.Values.Where(p => p.Enabled && Matches(p.Trigger, alert)).OrderBy(p => p.AutoBlock == null).ToList();
         }
 
+        var pending = new List<Task>();
         string originatingTenant = (_ledger as ILedgerStorageTargetProvider)?.CurrentTargetKey ?? TenantIds.Default;
         foreach (var playbook in matching)
         {
@@ -242,7 +244,7 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
 
             if (!admitted)
             {
-                // Bounded admission: the backlog of live runs is full. The alert itself was already delivered.
+                // Bounded admission: the backlog of live runs is full. The alert itself goes out all the same.
                 Audit("SOAR.RUN_DROPPED", null, $"playbook={playbook.Id} alert=\"{run.AlertTitle}\" reason=run backlog full ({MaxRuns} live runs)");
                 continue;
             }
@@ -250,7 +252,7 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
             Audit("SOAR.RUN_CREATED", null, $"run={run.Id} playbook={playbook.Id} definitionSha256={run.DefinitionSha256} alert=\"{run.AlertTitle}\" status={run.Status}");
             if (!playbook.RequiresApproval)
             {
-                await ExecuteAsync(run, playbook, cancellationToken).ConfigureAwait(false);
+                pending.Add(ExecuteAsync(run, playbook, cancellationToken));   // its notify step may take long; the next playbook does not wait
             }
             else if (playbook.AutoBlock != null)
             {
@@ -259,9 +261,11 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
                     CountDetection(playbook, originatingTenant, alert.ClientIp);
                 }
 
-                await TryAutoBlockAsync(run.Id, cancellationToken).ConfigureAwait(false);
+                pending.Add(await TryAutoBlockAsync(run.Id, cancellationToken).ConfigureAwait(false));
             }
         }
+
+        await Task.WhenAll(pending).ConfigureAwait(false);
     }
 
     public Task<SoarRunDto> ApproveAsync(string runId, string actor, string justification, CancellationToken cancellationToken = default)
@@ -873,7 +877,7 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
     }
 }
 
-/// <summary>Passes every alert on, then lets matching SOAR playbooks react to it.</summary>
+/// <summary>Passes every alert on and lets matching SOAR playbooks react to it at the same time.</summary>
 public sealed class SoarTriggerDispatcher : IAlertDispatcher
 {
     private readonly IAlertDispatcher _inner;
@@ -892,7 +896,20 @@ public sealed class SoarTriggerDispatcher : IAlertDispatcher
 
     public async Task<int> DispatchAlertAsync(AlertNotification alert, CancellationToken cancellationToken = default)
     {
-        int delivered = await _inner.DispatchAlertAsync(alert, cancellationToken).ConfigureAwait(false);
+        // Not one after the other: a channel that never answers would hold up a block until its last attempt has timed out.
+        var playbooks = RunPlaybooksAsync(alert, cancellationToken);
+        try
+        {
+            return await _inner.DispatchAlertAsync(alert, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            await playbooks.ConfigureAwait(false);
+        }
+    }
+
+    private async Task RunPlaybooksAsync(AlertNotification alert, CancellationToken cancellationToken)
+    {
         try
         {
             await _soar.OnAlertAsync(alert, cancellationToken).ConfigureAwait(false);
@@ -901,8 +918,6 @@ public sealed class SoarTriggerDispatcher : IAlertDispatcher
         {
             _logger.LogError(ex, "SOAR trigger evaluation failed for alert {AlertId}.", LogText.Sanitize(alert.AlertId));
         }
-
-        return delivered;
     }
 
     public void Dispose() => _inner.Dispose();
