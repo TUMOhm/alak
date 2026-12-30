@@ -110,6 +110,7 @@ public sealed class UpdateButtonTests : IAsyncLifetime
     public async Task A_Checked_Version_And_The_Password_Leave_One_Request_And_A_Ledger_Entry()
     {
         HelperIsAlive();
+        File.WriteAllText(Path.Combine(_box, "result"), new string('b', 32) + " 9999.0.0 updated");
         Assert.Equal(0, _calls);   // GitHub is not contacted before somebody asks
         Assert.Equal(Newer, (await Check()).GetProperty("version").GetString());
 
@@ -117,7 +118,7 @@ public sealed class UpdateButtonTests : IAsyncLifetime
 
         Assert.Matches(@"\A[0-9a-f]{32} 9999\.0\.1\z", File.ReadAllText(Path.Combine(_box, "request")));
         Assert.Equal(Newer, (await Status()).GetProperty("updatingTo").GetString());
-        Assert.Contains("SYSTEM.UPDATE_REQUESTED", Ledger());
+        Assert.Matches("(?s)to=9999.0.0 result=updated.*SYSTEM.UPDATE_REQUESTED", Ledger());   // the last result is never lost
         Assert.DoesNotContain(Password, Ledger());
         Assert.Equal(HttpStatusCode.Conflict, (await Start()).StatusCode);   // one at a time
     }

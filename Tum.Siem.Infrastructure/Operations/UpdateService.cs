@@ -41,6 +41,7 @@ public sealed partial class UpdateService : BackgroundService, IUpdateService
     private readonly string _auditedFile;
     private readonly string _currentVersion;
     private readonly object _lock = new();
+    private readonly SemaphoreSlim _recording = new(1, 1);
     private PublishedRelease? _latest;
 
     public UpdateService(IHttpClientFactory http, ITamperProofLogStorage ledger, ILogger<UpdateService> logger, string folder, string storageDirectory, string currentVersion)
@@ -93,6 +94,7 @@ public sealed partial class UpdateService : BackgroundService, IUpdateService
     public async Task RequestAsync(string version, string actor, CancellationToken cancellationToken)
     {
         EnsurePossible(version);
+        await RecordResultAsync(cancellationToken).ConfigureAwait(false);   // the next update replaces the last result
         await AuditAsync("SYSTEM.UPDATE_REQUESTED", actor, $"from={_currentVersion} to={version}", cancellationToken).ConfigureAwait(false);
         lock (_lock)
         {
@@ -152,13 +154,21 @@ public sealed partial class UpdateService : BackgroundService, IUpdateService
 
     internal async Task RecordResultAsync(CancellationToken cancellationToken)
     {
-        if (Read("result") is not { Code.Length: > 0 } result || (File.Exists(_auditedFile) && File.ReadAllText(_auditedFile) == result.Id))
+        await _recording.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
         {
-            return;
-        }
+            if (Read("result") is not { Code.Length: > 0 } result || (File.Exists(_auditedFile) && File.ReadAllText(_auditedFile) == result.Id))
+            {
+                return;
+            }
 
-        await AuditAsync("SYSTEM.UPDATE_FINISHED", "alak-updater", $"to={result.Version} result={result.Code} running={_currentVersion}", cancellationToken).ConfigureAwait(false);
-        File.WriteAllText(_auditedFile, result.Id);
+            await AuditAsync("SYSTEM.UPDATE_FINISHED", "alak-updater", $"to={result.Version} result={result.Code} running={_currentVersion}", cancellationToken).ConfigureAwait(false);
+            File.WriteAllText(_auditedFile, result.Id);
+        }
+        finally
+        {
+            _recording.Release();
+        }
     }
 
     private Task AuditAsync(string eventName, string actor, string payload, CancellationToken cancellationToken)
