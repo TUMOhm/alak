@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dnsmasq-query
+version: "1.0.0"
+vendor: Simon Kelley
+name: dnsmasq Query Log
+description: Decodes dnsmasq and Pi-hole query lines.
+priority: 32
+format: dnsmasq-Query-Log
+event_name: DNS.QUERY
+category: AuditTrail
+
+logsource:
+  product: dnsmasq
+  service: dns
+  category: dns
+
+match:
+  literals:
+    - 'query['
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+>)?[A-Z][a-z]{2} +\d+ [\d:]+ (?:[^\s:]+ )?)?(?:dnsmasq|pihole-FTL)(?:\[\d+\])?: (?:\d+ [^\s]+ )?query\[(?<type>[A-Za-z0-9=]+)\] (?<name>[^\s]+) from (?<src>[0-9a-fA-F:.]+)\s*$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    dns_query: name
+    dns_type: type

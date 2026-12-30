@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: isc-dhcpd
+version: "1.0.0"
+vendor: ISC
+name: ISC DHCP Server
+description: Decodes ISC dhcpd messages about one client.
+priority: 32
+format: ISC-DHCP-Server
+category: AuditTrail
+
+logsource:
+  product: dhcpd
+  service: dhcp
+  category: dhcp
+
+match:
+  literals:
+    - 'DHCPACK '
+    - 'DHCPOFFER '
+    - 'DHCPREQUEST '
+    - 'DHCPDISCOVER '
+    - 'DHCPNAK '
+    - 'DHCPRELEASE '
+    - 'DHCPDECLINE '
+    - 'DHCPINFORM '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+>)?[A-Z][a-z]{2} +\d+ [\d:]+ (?:[^\s:]+ )?)?dhcpd(?:\[\d+\])?: (?<act>DHCP(?:ACK|OFFER|REQUEST|DISCOVER|NAK|RELEASE|DECLINE|INFORM)) (?:(?:on|for|of|to|from) (?<ip>\d+\.\d+\.\d+\.\d+) (?:\([0-9.]+\) )?)?(?:(?:to|from) )?(?:\((?<macp>(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2})\)|(?<mac>(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}))(?: \((?<host>[^)]+)\))?(?: via (?<if>[^\s:]+))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: ip
+  action: act
+  event_name: act
+  attributes:
+    client_mac: [mac, macp]
+    client_hostname: host
+    interface: if

@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dnsmasq-dhcp
+version: "1.0.0"
+vendor: Simon Kelley
+name: dnsmasq DHCP
+description: Decodes dnsmasq DHCP messages about one client.
+priority: 32
+format: dnsmasq-DHCP
+category: AuditTrail
+
+logsource:
+  product: dnsmasq
+  service: dhcp
+  category: dhcp
+
+match:
+  literals:
+    - 'DHCPACK('
+    - 'DHCPOFFER('
+    - 'DHCPREQUEST('
+    - 'DHCPDISCOVER('
+    - 'DHCPNAK('
+    - 'DHCPRELEASE('
+    - 'DHCPDECLINE('
+    - 'DHCPINFORM('
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+>)?[A-Z][a-z]{2} +\d+ [\d:]+ (?:[^\s:]+ )?)?dnsmasq(?:-dhcp)?(?:\[\d+\])?: (?:\d+ )?(?<act>DHCP[A-Z]+)\((?<if>[^)]+)\) (?:(?<ip>\d+\.\d+\.\d+\.\d+) )?(?<mac>(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2})(?: (?<host>[^\s]+))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: ip
+  action: act
+  event_name: act
+  attributes:
+    client_mac: mac
+    client_hostname: host
+    interface: if
