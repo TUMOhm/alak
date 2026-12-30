@@ -95,7 +95,7 @@ C
   begin "modsecurity v2 and apache errors over syslog"
   sudo sed -i 's|ErrorLog .*|ErrorLog syslog:local1|' /etc/apache2/sites-available/000-default.conf; sudo systemctl restart apache2
   attack_web $u; get -u somchai:$BAD $u/private/; get $u/closed/
-  arrived 'apache2|httpd' 14
+  arrived 'apache2\[.*(denied|AH0|UNION)' 24
 }
 
 modsec3() {
@@ -124,7 +124,7 @@ bunkerweb() {
     for q in "" "?id=1%27%20UNION%20SELECT%20a%20FROM%20b--" "?q=%3Cscript%3Ealert(1)%3C/script%3E" "nope" "wp-login.php"; do
       get -A Mozilla/5.0 -H 'Host: www.example.com' "http://$SRV:8084/$q"; done; get -A "sqlmap/1.8" -H 'Host: www.example.com' "http://$SRV:8084/"
   done
-  sleep 3; sudo docker logs bw 2>&1 | grep -a "$CLI" | cut -c1-4000 | tail -40
+  sleep 3; sudo docker logs bw 2>&1 | grep -a "$CLI" | cut -c1-4000 | tail -40; echo '--- its last lines'; sudo docker ps -a --format '{{.Names}} {{.Status}}'; sudo docker logs bw 2>&1 | tail -25 | cut -c1-400
   sudo docker rm -f bw > /dev/null
 }
 
@@ -159,7 +159,7 @@ dnsmasq() {
   sudo dnsmasq --conf-file=/dev/null --port=5354 --interface=vsrv --bind-interfaces --log-queries --log-dhcp --no-resolv \
     --address=/blocked.example/0.0.0.0 --address=/www.lab.example/192.0.2.10 --dhcp-range=192.0.2.100,192.0.2.150,1h --dhcp-authoritative --pid-file="$OUT/dm.pid"
   for n in www.lab.example blocked.example nope.example; do client dig +tries=1 +time=2 -p 5354 @$SRV $n > /dev/null; done
-  lease; release; arrived 'dnsmasq' 45
+  lease; release; arrived 'dnsmasq.*(query|config|reply|cached|DHCP[A-Z]+\()' 45
   sudo kill "$(sudo cat "$OUT/dm.pid")"
 }
 
@@ -189,7 +189,7 @@ kea() {
   "loggers": [ { "name": "kea-dhcp4", "severity": "INFO", "output_options": [ { "output": "syslog" } ] } ] } }
 C
   begin "kea dhcp4 over syslog"; sudo systemctl restart kea-dhcp4-server
-  sleep 2; rm -f "$OUT/lease"; lease; release; arrived 'kea' 25; off kea-dhcp4-server
+  sleep 2; rm -f "$OUT/lease"; lease; release; arrived 'kea.*(LEASE|DHCP4_(PACKET|QUERY|RELEASE|INIT))' 25; off kea-dhcp4-server
 }
 
 haproxy() {
@@ -264,7 +264,7 @@ C
   local p=http://$SRV:3128
   get -x $p -U somchai:$GOOD http://$SRV:8081/; get -x $p -U somchai:$BAD http://$SRV:8081/; get -x $p http://$SRV:8081/
   get -x $p http://www.blocked.example/malware.exe; get -x $p -U somchai:$GOOD https://www.example.com/; get -x $p -U somchai:$GOOD -p telnet://$SRV:22
-  sleep 1; sudo cat /var/log/squid/access.log; echo "--- syslog"; arrived 'squid' 12; off squid
+  sleep 1; sudo cat /var/log/squid/access.log; echo "--- syslog"; arrived 'squid.*TCP_' 12; off squid
 }
 
 openvpn() {
@@ -343,7 +343,7 @@ C
     client unshare -m sh -c "mount -t tmpfs none /run; mount --bind '$OUT/cli.conf' /etc/ipsec.conf; mount --bind '$OUT/cli.secrets' /etc/ipsec.secrets; mount --bind /dev/null /dev/log 2>/dev/null
       ipsec start > /dev/null 2>&1; sleep 3; for c in site users; do timeout 8 ipsec up \$c; timeout 5 ipsec down \$c; done; ipsec stop" > "$OUT/sw.log" 2>&1
   done
-  arrived 'charon|ipsec' 170; sudo ipsec stop > /dev/null 2>&1
+  arrived 'charon.*(IKE_SA|authentication of|identity|virtual IP|MAC mismatched|failed|AUTH_FAILED|no .*found|received packet)' 170; sudo ipsec stop > /dev/null 2>&1
 }
 
 mail() {
@@ -352,17 +352,27 @@ mail() {
   sudo useradd -m somchai; echo "somchai:$GOOD" | sudo chpasswd
   sudo postconf -e "inet_interfaces=$SRV" "mydestination=lab.example" "smtpd_sasl_type=dovecot" "smtpd_sasl_path=private/auth" "smtpd_sasl_auth_enable=yes" \
     "smtpd_tls_auth_only=no" "mynetworks=127.0.0.0/8" "smtpd_relay_restrictions=permit_sasl_authenticated,reject_unauth_destination" "home_mailbox=Maildir/"
-  sudo tee /etc/dovecot/conf.d/99-lab.conf > /dev/null <<'C'
-disable_plaintext_auth = no
+  sudo tee /etc/dovecot/dovecot.conf > /dev/null <<C
+dovecot_config_version = 2.4.0
+dovecot_storage_version = 2.4.0
+protocols = imap
+listen = $SRV
+ssl = no
+auth_allow_cleartext = yes
 auth_mechanisms = plain login
-mail_location = maildir:~/Maildir
+mail_driver = maildir
+mail_path = ~/Maildir
+passdb pam {
+}
+userdb passwd {
+}
 service auth {
   unix_listener /var/spool/postfix/private/auth {
     mode = 0666
   }
 }
 C
-  sudo systemctl restart dovecot postfix; sleep 3; begin "postfix and dovecot over syslog"
+  sudo systemctl restart dovecot postfix || sudo journalctl -u dovecot -n 8 --no-pager; sleep 3; begin "postfix and dovecot over syslog"
   client python3 - $SRV $GOOD $BAD <<'P'
 import imaplib, smtplib, sys
 srv, good, bad = sys.argv[1:]
@@ -389,7 +399,7 @@ databases() {
   sudo docker run -d --name my --network host "${e[@]}" mysql:8.4 --port=3308 --mysqlx=0 --log-error-verbosity=3 > /dev/null 2>&1
   sudo docker run -d --name pg --network host "${e[@]}" postgres:17 -c port=5433 -c log_connections=on -c log_disconnections=on > /dev/null 2>&1
   sudo docker run -d --name ms --network host -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD=$GOOD mcr.microsoft.com/mssql/server:2022-latest > /dev/null 2>&1
-  sleep 60
+  sleep 75; sudo docker ps -a --format '{{.Names}} {{.Status}}'; for c in maria my pg ms; do sudo docker logs $c 2>&1 | tail -3; done
   for port in 3307 3308; do for a in "root $GOOD" "root $BAD" "nobody1 $BAD"; do set -- $a
     client mariadb --skip-ssl -h $SRV -P $port -u "$1" -p"$2" -e 'select 1' > /dev/null 2>&1; done; done
   for a in "postgres $GOOD" "postgres $BAD" "nobody1 $BAD"; do set -- $a
@@ -415,7 +425,7 @@ accesspoint() {
   arrived 'dropbear' 20; sudo kill "$(sudo cat "$OUT/db.pid")"
 
   begin "hostapd (WPA2 access point) over syslog"
-  inst hostapd wpasupplicant iw "linux-modules-extra-$(uname -r)"
+  inst hostapd wpasupplicant iw
   sudo modprobe mac80211_hwsim radios=2 || { echo "no simulated radio on this kernel"; return; }
   sleep 2; local w; w=($(ls /sys/class/net | grep -E '^wlan'))
   printf 'interface=%s\ndriver=nl80211\nssid=lab-wifi\nhw_mode=g\nchannel=1\nwpa=2\nwpa_key_mgmt=WPA-PSK\nrsn_pairwise=CCMP\nwpa_passphrase=%s\nlogger_syslog=-1\nlogger_syslog_level=2\n' "${w[0]}" $GOOD > "$OUT/ap.conf"
