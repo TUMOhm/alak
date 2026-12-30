@@ -46,8 +46,9 @@ namespace Tum.Log.Infrastructure.Decoders
         private static partial Regex Rfc5424UnparsedSdRegex();
 
         // RFC 3164: <PRI>Mmm dd HH:MM:SS HOSTNAME TAG[PID]: MSG
+        // pfSense leaves out the host name; a word that ends with a colon is the program, never the host.
         [GeneratedRegex(
-            @"^<(?<pri>\d{1,3})>(?<month>[A-Z][a-z]{2})\s+(?<day>\d{1,2})\s+(?<time>\d{2}:\d{2}:\d{2})\s+(?<host>\S+)\s+(?<tag>[A-Za-z0-9_.\-\/]+)(?:\[(?<pid>\d+)\])?:\s*(?<msg>.*)$",
+            @"^<(?<pri>\d{1,3})>(?<month>[A-Z][a-z]{2})\s+(?<day>\d{1,2})\s+(?<time>\d{2}:\d{2}:\d{2})\s+(?:(?<host>\S*[^\s:])\s+)?(?<tag>[A-Za-z0-9_.\-\/]+)(?:\[(?<pid>\d+)\])?:\s*(?<msg>.*)$",
             RegexOptions.CultureInvariant,
             matchTimeoutMilliseconds: 100)]
         private static partial Regex Rfc3164Regex();

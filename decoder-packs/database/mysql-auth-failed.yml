@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: mysql-auth-failed
+version: "1.0.0"
+vendor: Oracle
+name: MySQL and MariaDB Sign-in Failed
+description: Decodes refused sign-ins in the MySQL and MariaDB error log.
+priority: 32
+format: MySQL-and-MariaDB-Sign-in-Failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: mysql
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Access denied for user '''
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^\d[^\[]{8,60}\[(?:Note|Warning|ERROR)\] (?:\[[^\]]+\] ){0,2}Access denied for user ''(?<user>.*)''@''(?:(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:.]+)|(?<host>[^'']*))''(?: \((?<why>using password: [A-Z]+)\))\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    client_hostname: host
+    reason: why

@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+# The address is read only where log_line_prefix has %h or %r right after the time and process id, for example %m [%p] %h %q%u@%d. The default prefix has no address.
+id: postgresql-auth-failed
+version: "1.0.0"
+vendor: PostgreSQL
+name: PostgreSQL Sign-in Failed
+description: Decodes refused sign-ins in the PostgreSQL log.
+priority: 32
+format: PostgreSQL-Sign-in-Failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: postgresql
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'authentication failed for user "'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^\d{4}-\d\d-\d\d [\d:.]+ [^\s]+ (?:\[\d+\]:? )?(?:(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:]+)(?:\(\d+\))? )?.*?FATAL: +(?<method>[^\s]+) authentication failed for user "(?<user>.*)"\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    auth_method: method

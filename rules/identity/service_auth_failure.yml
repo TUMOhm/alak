@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in Refused By A Network Service
+id: 7cdf5c19-015e-4f6b-bbf4-3ee9f4d1ac7a
+status: experimental
+description: One refused sign-in on a VPN, mail, database, web, firewall or network device. Low on its own, since people mistype; the burst and spraying rules count it.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+logsource:
+    category: authentication
+    service: auth
+detection:
+    selection:
+        EventName: 'AUTH.FAILED'
+        # The name that these readers give; sshd and Windows have rules of their own, and one attempt must count once.
+        ApplicationName: 'auth'
+    condition: selection
+falsepositives:
+    - Mistyped passwords

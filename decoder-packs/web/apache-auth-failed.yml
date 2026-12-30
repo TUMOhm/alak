@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: apache-auth-failed
+version: "1.0.0"
+vendor: Apache
+name: Apache Sign-in Failed
+description: Decodes refused basic and digest sign-ins in the Apache error log.
+priority: 30
+format: Apache-Sign-in-Failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: apache
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'AH01617: '
+    - 'AH01618: '
+    - 'AH01790: '
+    - 'AH01792: '
+    - 'AH01794: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:\[[^\]]+\] )?\[(?<mod>[a-z0-9_]+):(?<sev>[a-z]+)\] \[pid [^\]]+\] (?:\[remote [^\]]+\] )?\[client (?<src>[0-9a-fA-F:.]+):(?<spt>\d+)\] (?<code>AH\d{5}): user [`]?(?<user>.*?)[\'']?(?:: | not found|: password mismatch| in realm)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  source_port: spt
+  user_id: user
+  attributes:
+    reason: code
+    module: mod

@@ -1,0 +1,2 @@
+# Captured from the real product on a test machine; see tests/log-capture/. Names, passwords and addresses are made up.
+<134>Dec 30 19:55:57 lab-host haproxy[9354]: 192.0.2.50:57732 [30/Dec/2026:19:55:57.818] raw rawapp/raw1 1/0/0 411 -- 1/1/0/0/0 0/0

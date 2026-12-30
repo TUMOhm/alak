@@ -11,7 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Before you upgrade
 - Upgrade with `./scripts/upgrade.sh`, in the folder that you started the appliance from; see [`UPGRADE.md`](docs/UPGRADE.md). A new clone in a folder with another name starts empty.
 - **Alert mails:** the subject starts with `[ALAK]` instead of `[TUM-OpenSIEM]`. Change mail filters that look for the old text.
-- **More alerts:** rules now see real Windows, Sysmon and SSH events, and CEF and LEEF lines behind a plain syslog header. Rules can alert on these sources for the first time.
+- **More alerts:** rules now see real Windows, Sysmon and SSH events, and CEF and LEEF lines behind a plain syslog header, and the log sources added below. Rules can alert on these sources for the first time.
 - **Playbooks:** a playbook's message can arrive before the alert that started it.
 - **n8n:** import the firewall workflows again to get the corrected ones.
 
@@ -22,6 +22,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **AI:** analyst questions that read as prompt injection are refused before they reach a model (`#397`).
 - **Ledger & Ingestion:** a large ledger is verified in the background with progress (`#424`), and HTTP ingest latency is reported (`#420`).
 - **Windows Agent:** MSI installer, `--status`, `--uninstall`, and a start screen when someone opens it before it is set up (`#416`).
+- **Log Sources:** 41 more decoder packs, 74 in all: pfSense, OPNsense, Cisco IOS, ModSecurity, Coraza, BunkerWeb, Apache, HAProxy, Squid, BIND, dnsmasq, Pi-hole, ISC DHCP, Kea, OpenVPN, strongSwan, Postfix, Dovecot, MySQL and MariaDB, PostgreSQL, SQL Server, Dropbear and hostapd. 35 of the new packs were tried on lines that the real product wrote; pfSense and Cisco IOS only on hand-written samples (`#462`).
+- **Rules:** three more, 44 in all: a failed sign-in to a VPN, mail server, database or web server, a request refused by a WAF, and ten refusals from one address within five minutes. Failed sign-ins of these services also count for the brute-force and password-spraying rules (`#462`).
 - **Release Proof:** `proof-manifest.json` lists the test results behind each claim and links the CI run (`#428`).
 - **Documentation:** technical guide as PDF in English and Thai (`#407`, `#422`).
 
@@ -30,6 +32,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Web Console:** a calmer layout that is easier to read (`#417`), and new ALAK colours, the most urgent alerts at the top of the radar, one tools menu, and larger touch targets on phones (`#460`). Amber stays available under Settings.
 - **Tenants:** each tenant has its own containment proposals (`#432`), autonomous hunts and hunt history (`#433`, `#448`).
 - **Connectors:** tighter handling of endpoints, tokens and responses (`#423`). Check your connector settings after upgrading.
+- **Decoder Packs:** a pack takes memory for its pattern only after the first line of its product, and Unix time stamps with a fraction of a second are read (`#462`).
 - **Audit Records:** threats seen in `ActiveBlock` mode are recorded as `BlockRequested`, not as blocked (`#412`).
 - **Container Image & CI:** Debian updates are installed when the image is built (`#425`), the web build uses Node 26 (`#393`), workflow token permissions are narrower (`#402`), and dependencies are updated (`#394`, `#403`, `#404`, `#444`).
 

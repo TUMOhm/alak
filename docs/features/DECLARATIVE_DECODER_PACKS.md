@@ -143,12 +143,13 @@ The Web Console (`DecodersView` -> **Decoder Packs** tab) displays the read-only
 
 ## 6. Built-In Vendor Packs
 
-33 packs ship in [`decoder-packs/`](../../decoder-packs/) and load by default. They are copied next to the server binaries at build and publish time and into the container image.
+74 packs ship in [`decoder-packs/`](../../decoder-packs/) and load by default. They are copied next to the server binaries at build and publish time and into the container image.
 
 - **Override:** set `Siem:DecoderPacks:Directory` to your own directory. It replaces the built-in set, so copy over any built-in packs you still want.
 - **Disable:** set it to an empty string.
-- **Evidence:** every pack is tested against hand-written, sanitized samples in [`tests/Tum.Log.Tests/Fixtures/DecoderPacks/`](../../tests/Tum.Log.Tests/Fixtures/DecoderPacks/) by [`SeaDecoderPacksTests.cs`](../../tests/Tum.Log.Tests/SeaDecoderPacksTests.cs) and the regression tests in [`SeaDecoderPacksReviewTests.cs`](../../tests/Tum.Log.Tests/SeaDecoderPacksReviewTests.cs) and [`DecoderPacksFollowUpTests.cs`](../../tests/Tum.Log.Tests/DecoderPacksFollowUpTests.cs). All samples are synthetic, written from the formats the packs target.
-- **Known limit, no validation on real devices:** no pack has been run against output captured from a vendor device, appliance firmware or cloud tenant, and none has been checked against the vendor's own documentation or the SigmaHQ corpus. Field names, message layouts and severity scales may differ from the samples. Validate each pack against your own logs before relying on it.
+- **Evidence:** every pack is tested on sample lines in [`tests/Tum.Log.Tests/Fixtures/DecoderPacks/`](../../tests/Tum.Log.Tests/Fixtures/DecoderPacks/) by [`SeaDecoderPacksTests.cs`](../../tests/Tum.Log.Tests/SeaDecoderPacksTests.cs), [`SeaDecoderPacksReviewTests.cs`](../../tests/Tum.Log.Tests/SeaDecoderPacksReviewTests.cs), [`DecoderPacksFollowUpTests.cs`](../../tests/Tum.Log.Tests/DecoderPacksFollowUpTests.cs) and [`MoreLogSourcePacksTests.cs`](../../tests/Tum.Log.Tests/MoreLogSourcePacksTests.cs). Each file says where its lines come from:
+  - **Written by the real product (35 packs):** OPNsense, ModSecurity 2 and 3, Coraza, BunkerWeb, Apache, HAProxy, Squid, BIND, dnsmasq, Pi-hole, ISC DHCP, Kea, OpenVPN, strongSwan, Postfix, Dovecot, MySQL and MariaDB, PostgreSQL, SQL Server, Dropbear, hostapd. The products ran on a test machine ([`capture.sh`](../../tests/log-capture/capture.sh)), one version of each.
+  - **Written by hand (39 packs):** all others, pfSense and Cisco IOS included. No such device was available, so names, layouts and severity scales may differ. Check these packs with your own logs before you rely on them.
 - **`logsource` values** follow SigmaHQ naming where a convention exists. They have not been validated against the SigmaHQ rule corpus.
 
 | Pack id | Primitive | `product` / `service` / `category` | Normalized targets | `TumLogEntry.Attributes` |
@@ -176,6 +177,47 @@ The Web Console (`DecodersView` -> **Decoder Packs** tab) displays the read-only
 | `sentinelone-json` | `json` | `sentinelone` / `threats` / `edr` | `timestamp`, `hostname`, `client_ip`, `user_id`, `application_name`, `action`, `severity`, `event_name`, `message` | `threat_id`, `rule_name`, `classification`, `confidence`, `mitigation_status`, `file_path`, `sha256`, `agent_uuid`, `site_name` |
 | `sangfor-ngaf-syslog` | `kv` | `sangfor` / `ngaf` / `firewall` | `timestamp`, `hostname`, `client_ip`, `destination_ip`, `source_port`, `destination_port`, `protocol`, `user_id`, `application_name`, `action`, `severity`, `event_name`, `message` | `rule_name`, `rule_id`, `log_type`, `src_zone`, `dst_zone`, `attack_type` |
 | `suricata-eve-alert-info-not-suspicious`, `suricata-eve-alert-info-protocol-decode`, `suricata-eve-alert-info-unknown`, `suricata-eve-alert-info-misc`, `suricata-eve-alert-high`, `suricata-eve-alert-low`, `suricata-eve-alert`, `suricata-eve-dns`, `suricata-eve-http`, `suricata-eve-tls`, `suricata-eve-flow` | `json` | `suricata` / `eve` / `ids`, `dns`, `http`, `tls`, `network_connection` | `timestamp`, `hostname`, `client_ip`, `destination_ip`, `source_port`, `destination_port`, `protocol`, `application_name`, `action`, `severity`, `event_name`, `message`, `http_method`, `request_path`, `status_code` | `rule_name`, `signature_id`, `alert_category`, `alert_severity`, `community_id`, `flow_id`, `dns_query`, `http_host`, `tls_sni`, `tls_version`, `ja3`, `ja3s`, `ja4`, `bytes_sent`, `BytesReceived`, `packets_sent`, `packets_received` (see [SURICATA_EVE_PACKS.md](SURICATA_EVE_PACKS.md)) |
+| `mssql-auth-failed` | `regex` | `mssql` / `auth` / `authentication` | `user_id`, `client_ip` | `reason` |
+| `mysql-auth-failed` | `regex` | `mysql` / `auth` / `authentication` | `user_id`, `client_ip` | `client_hostname`, `reason` |
+| `postgresql-auth-failed` | `regex` | `postgresql` / `auth` / `authentication` | `user_id`, `client_ip` | `auth_method` |
+| `dnsmasq-dhcp` | `regex` | `dnsmasq` / `dhcp` / `dhcp` | `client_ip`, `action`, `event_name` | `client_mac`, `client_hostname`, `interface` |
+| `isc-dhcpd` | `regex` | `dhcpd` / `dhcp` / `dhcp` | `client_ip`, `action`, `event_name` | `client_mac`, `client_hostname`, `interface` |
+| `kea-dhcp4` | `regex` | `kea` / `dhcp` / `dhcp` | `client_ip`, `action`, `event_name` | `client_mac`, `lease_seconds` |
+| `bind-denied` | `regex` | `bind` / `dns` / `dns` | `client_ip`, `source_port`, `action` | `dns_query`, `dns_type`, `dns_request` |
+| `bind-query` | `regex` | `bind` / `dns` / `dns` | `client_ip`, `source_port`, `destination_ip` | `dns_query`, `dns_type`, `dns_flags` |
+| `dnsmasq-query` | `regex` | `dnsmasq` / `dns` / `dns` | `client_ip` | `dns_query`, `dns_type` |
+| `pihole-blocked` | `regex` | `pihole` / `dns` / `dns` | (none) | `dns_query`, `dns_answer`, `reason` |
+| `opnsense-auth-failed` | `regex` | `opnsense` / `auth` / `authentication` | `user_id`, `client_ip` | `reason` |
+| `opnsense-filterlog` | `regex` | `opnsense` / `firewall` / `firewall` | `client_ip`, `destination_ip`, `source_port`, `destination_port`, `protocol`, `action` | `rule_id`, `rule_number`, `anchor`, `interface`, `direction`, `reason`, `tcp_flags`, `packet_len` |
+| `pfsense-auth-failed` | `regex` | `pfsense` / `auth` / `authentication` | `user_id`, `client_ip` | `reason` |
+| `pfsense-filterlog` | `regex` | `pfsense` / `firewall` / `firewall` | `client_ip`, `destination_ip`, `source_port`, `destination_port`, `protocol`, `action` | `rule_id`, `rule_number`, `anchor`, `interface`, `direction`, `reason`, `tcp_flags`, `packet_len` |
+| `dovecot-auth-failed` | `regex` | `dovecot` / `auth` / `authentication` | `user_id`, `client_ip`, `destination_ip` | `attempts`, `auth_method` |
+| `dovecot-login` | `regex` | `dovecot` / `mail` / `authentication` | `user_id`, `client_ip`, `destination_ip`, `application_name` | `auth_method` |
+| `postfix-auth-failed` | `regex` | `postfix` / `auth` / `authentication` | `user_id`, `client_ip` | `reason`, `auth_method`, `client_hostname` |
+| `postfix-rejected` | `regex` | `postfix` / `mail` / `mail` | `client_ip`, `action`, `status_code` | `reason`, `mail_from`, `mail_to`, `smtp_stage` |
+| `cisco-ios-auth-failed` | `regex` | `cisco` / `auth` / `authentication` | `user_id`, `client_ip`, `destination_port` | `reason` |
+| `cisco-ios-config` | `regex` | `cisco` / `ios` / `audit` | `user_id`, `client_ip` | `config_source`, `terminal` |
+| `cisco-ios-login` | `regex` | `cisco` / `ios` / `authentication` | `user_id`, `client_ip`, `destination_port` | (none) |
+| `cisco-ios-port` | `regex` | `cisco` / `ios` / `network` | (none) | `interface`, `port_state`, `cisco_message_id` |
+| `dropbear-auth-failed` | `regex` | `dropbear` / `auth` / `authentication` | `user_id`, `client_ip`, `source_port` | `reason` |
+| `hostapd-client` | `regex` | `hostapd` / `wifi` / `network` | (none) | `client_mac`, `interface`, `wifi_state` |
+| `openvpn-auth-failed` | `regex` | `openvpn` / `auth` / `authentication` | `client_ip`, `source_port` | `reason` |
+| `openvpn-connected` | `regex` | `openvpn` / `vpn` / `authentication` | `user_id`, `client_ip`, `source_port` | (none) |
+| `strongswan-auth-failed` | `regex` | `strongswan` / `auth` / `authentication` | `user_id` | `reason` |
+| `strongswan-connected` | `regex` | `strongswan` / `vpn` / `authentication` | `user_id`, `client_ip`, `destination_ip` | `connection` |
+| `bunkerweb-access` | `regex` | `bunkerweb` / `webserver` / `webserver` | `client_ip`, `user_id`, `http_method`, `request_path`, `status_code` | `site`, `transaction_id`, `BytesReceived` |
+| `bunkerweb-denied` | `regex` | `bunkerweb` / `waf` / `waf` | `client_ip`, `action` | `reason`, `ban_seconds` |
+| `coraza-blocked` | `regex` | `coraza` / `waf` / `waf` | `client_ip`, `source_port`, `request_path`, `message`, `action` | `rule_id`, `rule_msg`, `waf_severity`, `transaction_id` |
+| `coraza-detected` | `regex` | `coraza` / `waf` / `waf` | `client_ip`, `source_port`, `request_path`, `message` | `rule_id`, `rule_msg`, `waf_severity`, `transaction_id` |
+| `modsecurity-blocked` | `regex` | `modsecurity` / `waf` / `waf` | `client_ip`, `source_port`, `request_path`, `message`, `action` | `rule_id`, `rule_msg`, `waf_severity`, `transaction_id` |
+| `modsecurity-detected` | `regex` | `modsecurity` / `waf` / `waf` | `client_ip`, `source_port`, `request_path`, `message` | `rule_id`, `rule_msg`, `waf_severity`, `transaction_id` |
+| `modsecurity-nginx-detected` | `regex` | `modsecurity` / `waf` / `waf` | `client_ip`, `request_path`, `message` | `rule_id`, `rule_msg`, `waf_severity`, `transaction_id` |
+| `apache-auth-failed` | `regex` | `apache` / `auth` / `authentication` | `client_ip`, `source_port`, `user_id` | `reason`, `module` |
+| `apache-error` | `regex` | `apache` / `webserver` / `webserver` | `client_ip`, `source_port`, `severity`, `message` | `error_code`, `module` |
+| `haproxy-http` | `regex` | `haproxy` / `webserver` / `webserver` | `client_ip`, `source_port`, `status_code`, `http_method`, `request_path` | `frontend`, `backend`, `server`, `termination_state`, `BytesReceived` |
+| `haproxy-tcp` | `regex` | `haproxy` / `proxy` / `network_connection` | `client_ip`, `source_port` | `frontend`, `backend`, `server`, `termination_state`, `BytesReceived` |
+| `squid-access` | `regex` | `squid` / `proxy` / `proxy` | `timestamp`, `client_ip`, `status_code`, `http_method`, `request_path`, `user_id` | `cache_result`, `server`, `content_type`, `duration_ms`, `BytesReceived` |
+| `squid-denied` | `regex` | `squid` / `proxy` / `proxy` | `timestamp`, `client_ip`, `status_code`, `http_method`, `request_path`, `user_id`, `action` | `cache_result`, `server`, `content_type`, `duration_ms`, `BytesReceived` |
 
 A target or attribute is filled only when the source line carries it, with one exception: `severity` is always set. When the line carries none, it is the pack's declared default `severity` if there is one, otherwise `Information`, so an `Information` result does not prove the source line said so. Unmapped keys are kept in the decoded fields.
 
@@ -192,11 +234,22 @@ A target or attribute is filled only when the source line carries it, with one e
 - **Check Point, SentinelOne:** CEF, key-value (`key=value`, the Generic export) and for Check Point the native Log Exporter syslog layout (`[key:"value"; ...]`, pack `checkpoint-syslog-native`) or JSON forms only; LEEF is not covered.
 - **Suricata EVE:** the level of an alert comes from which pack matches its raw text, not from a field mapping, because the numeric `alert.severity` has no value translation in the pack format. See [SURICATA_EVE_PACKS.md](SURICATA_EVE_PACKS.md) for the routing rules and limits.
 - **Huawei USG, Sangfor NGAF:** formats vary between firmware releases; the packs cover the key-value layouts shown in the samples.
+- **Sign-in failures** of pfSense, OPNsense, Apache, OpenVPN, strongSwan, Postfix, Dovecot, MySQL, PostgreSQL, SQL Server, Dropbear and Cisco IOS all become `AUTH.FAILED` with `application_name` `auth`, which the brute-force and password-spraying rules count. The burst rule needs the client address:
+  - strongSwan does not write it on that line;
+  - PostgreSQL writes it only when `log_line_prefix` has `%h` or `%r` right after `%m [%p] `, for example `'%m [%p] %r %q%u@%d '`;
+  - MySQL writes a host name instead when it can look one up (`skip_name_resolve` turns that off).
+- **WAF:** a refused request is `WAF.BLOCK`, a rule that only matched is `WAF.DETECT`. BunkerWeb's refusals are read only for limits and bans, where it writes the address before any text of the visitor; the access log shows the rest as status 403.
+- **Text of a visitor:** in the sign-in and WAF packs, a user name, path or header that quotes an address cannot replace the one that the product wrote, and a log line of another program that quotes such a message is not matched.
+- **Apache and Nginx error logs, Kea, Pi-hole:** the time in the line has no zone and is not read; the time of arrival is used.
+- **Squid:** the native `access.log` format. With proxy sign-in, the first request of a browser is always refused with 407.
+- **Postfix:** the user name of a failed sign-in is written from version 3.8 on.
+- **pfSense and OPNsense:** filter log lines for TCP, UDP and others over IPv4 and IPv6; `rule_id` is the rule's tracker or label, not its description.
+- **Cisco IOS:** `LOGIN_FAILED` and `LOGIN_SUCCESS` appear only after `login on-failure log` and `login on-success log`.
 
 ### Engine Behaviour the Packs Rely On
 
 - `kv` skips a leading syslog `<PRI>` of one to three digits.
-- Epoch timestamps may be in seconds, milliseconds or nanoseconds.
+- Epoch timestamps may be in seconds, milliseconds or nanoseconds; seconds may have a fraction (`1767052800.123`).
 - A `timestamp` mapping source written `date+time` or `date+time+timezone` joins those fields; the timezone must be UTC/GMT/Z or a numeric offset from `-14:00` to `+14:00` (`+07`, `+0700`, `+07:00`), otherwise that source is skipped, as is a result outside the supported date range. A field literally named like the source (for example `event+time`) is used as the timestamp itself and wins over joining. In `json` packs the component fields are extracted ahead of the field budget; components nested under arrays are not available.
 - `delimited` accepts `expect_column` with `expect_value`: the parsed column must equal the value (case-insensitive) or the pack does not match, so a literal in a free-text column cannot pull a record of another type into the pack. The PAN-OS packs check `log_type`.
 - A numeric segment in a `json` source path selects an array element, for the first 64 elements (`evidence.0.hostName`).

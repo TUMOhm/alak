@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+# OpenVPN does not write the name that was tried on this line.
+id: openvpn-auth-failed
+version: "1.0.0"
+vendor: OpenVPN
+name: OpenVPN Sign-in Failed
+description: Decodes refused user names and passwords on an OpenVPN server.
+priority: 32
+format: OpenVPN-Sign-in-Failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: openvpn
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Auth Username/Password verification failed for peer'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:\d{4}-\d\d-\d\d [\d:]+ )?(?:(?:udp|tcp)[46]?(?:-server)?:)?(?:\[(?<b>[0-9a-fA-F:.]+)\]|(?<src>[0-9a-fA-F:.]+)):(?<spt>\d+) (?<why>TLS Auth Error: Auth Username/Password verification failed) for peer'
+
+mappings:
+  keep_unmapped: false
+  client_ip: [src, b]
+  source_port: spt
+  attributes:
+    reason: why

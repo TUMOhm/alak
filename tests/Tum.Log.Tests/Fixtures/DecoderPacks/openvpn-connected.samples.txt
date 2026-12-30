@@ -1,0 +1,2 @@
+# Captured from the real product on a test machine; see tests/log-capture/. Names, passwords and addresses are made up.
+<29>Dec 30 19:57:17 lab-host ovpn-server[10521]: udp4:192.0.2.50:42586 [somchai] Peer Connection Initiated with [AF_INET]192.0.2.50:42586

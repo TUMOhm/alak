@@ -1,0 +1,5 @@
+# Captured from the real product on a test machine; see tests/log-capture/. Names, passwords and addresses are made up.
+[NGINX.ACCESS] www.example.com 192.0.2.50 - bbf0e7db7073fd81bf670cb5c8265a38 - [30/Dec/2026:20:17:36 +0000] "GET / HTTP/1.1" 503 10849 "-" "curl/8.18.0"
+[NGINX.ACCESS] www.example.com 192.0.2.50 - 73a257b8ea9d99c6676539759df61ac1 - [30/Dec/2026:20:17:36 +0000] "GET / HTTP/1.1" 503 10849 "-" "Mozilla/5.0"
+[NGINX.ACCESS] www.example.com 192.0.2.50 - 4879ec70e4b829e3b914cf0b67dd6842 - [30/Dec/2026:20:17:36 +0000] "GET /?id=1%27%20UNION%20SELECT%20a%20FROM%20b-- HTTP/1.1" 503 10849 "-" "Mozilla/5.0"
+[NGINX.ACCESS] www.example.com 192.0.2.50 - e4a0471296271a19152b5364704bfca9 - [30/Dec/2026:20:17:36 +0000] "GET /?q=%3Cscript%3Ealert(1)%3C/script%3E HTTP/1.1" 503 10849 "-" "Mozilla/5.0"

@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: modsecurity-nginx-detected
+version: "1.0.0"
+vendor: OWASP
+name: ModSecurity Rule Match in Nginx
+description: Decodes ModSecurity 3 rules that matched without refusing the request by themselves, where Nginx writes the address at the end.
+priority: 12
+format: ModSecurity-Rule-Match-in-Nginx
+event_name: WAF.DETECT
+category: SecurityThreat
+
+logsource:
+  product: modsecurity
+  service: waf
+  category: waf
+
+match:
+  literals:
+    - 'ModSecurity: Warning. Matched'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:\[[A-Z.]+\] )?\d{4}/\d\d/\d\d [\d:]+ \[[a-z]+\] \d+#\d+: (?:\*\d+ )?ModSecurity: Warning.*?\[id "(?<id>[^"]*)"\].*?\[msg "(?<msg>[^"]*)"\](?:.*?\[severity "(?<sev>[^"]*)"\])?.*?\[uri "(?<uri>[^"]*)"\] \[unique_id "(?<uid>[^"]*)"\] \[ref "[^"]*"\], client: (?<src>[0-9a-fA-F:.]+), server: '
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  request_path: uri
+  message: msg
+  attributes:
+    rule_id: id
+    rule_msg: msg
+    waf_severity: sev
+    transaction_id: uid

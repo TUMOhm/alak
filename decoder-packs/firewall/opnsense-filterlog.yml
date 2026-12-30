@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+# The fourth field is the label of the rule, or "0" when the firewall could not look it up. pfSense puts a shorter number there; see pfsense-filterlog.yml.
+id: opnsense-filterlog
+version: "1.0.0"
+vendor: OPNsense
+name: OPNsense Filter Log
+description: Decodes OPNsense packet filter lines (filterlog CSV, IPv4 and IPv6).
+priority: 32
+format: OPNsense-Filterlog
+
+logsource:
+  product: opnsense
+  service: firewall
+  category: firewall
+
+match:
+  literals:
+    - "filterlog"
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '(?:^|[\s:])(?<rule>\d*),(?<sub>\d*),(?<anchor>[^,]*),(?<label>0|[0-9a-f]{32}|[0-9a-f-]{36}),(?<if>[^,]+),(?<reason>[a-z-]+),(?<act>[a-z]+),(?<dir>in|out),(?:4,[^,]*,[^,]*,(?<ttl>\d*),[^,]*,[^,]*,[^,]*,\d*,(?<p4>[^,]+),(?<l4>\d*),(?<s4>[0-9.]+),(?<d4>[0-9.]+)|6,[^,]*,[^,]*,[^,]*,(?<p6>[^,]+),\d*,(?<l6>\d*),(?<s6>[0-9a-fA-F:.]+),(?<d6>[0-9a-fA-F:.]+))(?:,(?<spt>\d+),(?<dpt>\d+),-?\d*(?:,(?<flags>[A-Z]*),|\s*$))?'
+
+mappings:
+  client_ip: [s4, s6]
+  destination_ip: [d4, d6]
+  source_port: spt
+  destination_port: dpt
+  protocol: [p4, p6]
+  action: act
+  attributes:
+    rule_id: label
+    rule_number: rule
+    anchor: anchor
+    interface: if
+    direction: dir
+    reason: reason
+    tcp_flags: flags
+    packet_len: [l4, l6]

@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: kea-dhcp4
+version: "1.0.0"
+vendor: ISC
+name: Kea DHCPv4 Lease
+description: Decodes leases that the Kea DHCPv4 server offers and gives.
+priority: 32
+format: Kea-DHCPv4-Lease
+category: AuditTrail
+
+logsource:
+  product: kea
+  service: dhcp
+  category: dhcp
+
+match:
+  literals:
+    - 'DHCP4_LEASE_ALLOC'
+    - 'DHCP4_LEASE_OFFER'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '(?<act>DHCP4_LEASE_(?:ALLOC|OFFER)) \[hwtype=\d+ (?<mac>(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2})\].*?: lease (?<ip>\d+\.\d+\.\d+\.\d+) (?:has been allocated for (?<secs>\d+) seconds|will be offered)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: ip
+  action: act
+  event_name: act
+  attributes:
+    client_mac: mac
+    lease_seconds: secs

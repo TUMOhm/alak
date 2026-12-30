@@ -77,6 +77,7 @@ public sealed class ThreatHuntingService : IThreatHuntingService
             ["T1136"] = ("Create Account", ["persistence"]),
             ["T1136.001"] = ("Local Account", ["persistence"]),
             ["T1136.002"] = ("Domain Account", ["persistence"]),
+            ["T1595.002"] = ("Vulnerability Scanning", ["reconnaissance"]),
             ["T1190"] = ("Exploit Public-Facing Application", ["initial_access"]),
             ["T1203"] = ("Exploitation for Client Execution", ["execution"]),
             ["T1482"] = ("Domain Trust Discovery", ["discovery"]),

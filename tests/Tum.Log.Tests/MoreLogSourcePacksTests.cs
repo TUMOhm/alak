@@ -1,0 +1,231 @@
+// Copyright (c) 2026 TUM Trust Security. All rights reserved.
+// Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+// Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Tum.Log.Core.Models;
+using Tum.Log.Infrastructure.Decoders;
+using Tum.Log.Infrastructure.Decoders.Packs;
+using Tum.Siem.Domain.Configuration;
+using Tum.Trust.Security.Infrastructure.Sigma;
+using Xunit;
+
+namespace Tum.Log.Tests;
+
+/// <summary>
+/// Readers for open-source firewalls, WAF, DNS, DHCP, proxies, VPN, mail, databases, switches and Wi-Fi. The sample files
+/// say which lines the real product wrote (tests/log-capture/capture.sh) and which were written by hand.
+/// </summary>
+public sealed class MoreLogSourcePacksTests
+{
+    private const string Forged = "203.0.113.9";
+    private static readonly LogDecoderPipeline Pipeline = CreatePipeline();
+
+    private static LogDecoderPipeline CreatePipeline()
+    {
+        var store = new DecoderPackStore(DecoderPacksOptions.DefaultDirectory, AppContext.BaseDirectory);
+        store.Reload();
+        return LogDecoderPipeline.CreateDefault(store);
+    }
+
+    private static string[] Samples(string pack) =>
+        File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Fixtures", "DecoderPacks", pack + ".samples.txt"))
+            .Where(l => l.Length > 0 && l[0] != '#').ToArray();
+
+    [Theory]
+    [InlineData("pfsense-filterlog", "FIREWALL.ACTION.BLOCK", "203.0.113.7", null, "rule_id=1000000103;interface=em0;direction=in")]
+    [InlineData("pfsense-auth-failed", "AUTH.FAILED", "192.0.2.50", "admin", "")]
+    [InlineData("opnsense-filterlog", "FIREWALL.ACTION.ALLOW", "10.88.0.1", null, "interface=em0;direction=in")]
+    [InlineData("opnsense-auth-failed", "AUTH.FAILED", "10.88.0.1", "root", "")]
+    [InlineData("modsecurity-blocked", "WAF.BLOCK", "192.0.2.50", null, "rule_id=959100")]
+    [InlineData("modsecurity-detected", "WAF.DETECT", "192.0.2.50", null, "rule_id=920350;rule_msg=Host header is a numeric IP address")]
+    [InlineData("modsecurity-nginx-detected", "WAF.DETECT", "192.0.2.50", null, "rule_id=913100")]
+    [InlineData("coraza-blocked", "WAF.BLOCK", "192.0.2.50", null, "rule_id=949110")]
+    [InlineData("coraza-detected", "WAF.DETECT", "192.0.2.50", null, "")]
+    [InlineData("bunkerweb-denied", "WAF.BLOCK", "192.0.2.50", null, "reason=limit")]
+    [InlineData("bunkerweb-access", "HTTP.REQUEST", "192.0.2.50", null, "site=www.example.com")]
+    [InlineData("bind-query", "DNS.QUERY", "192.0.2.50", null, "dns_type=A")]
+    [InlineData("bind-denied", "DNS.DENIED", "192.0.2.50", null, "dns_query=lab.example;dns_type=AXFR;dns_request=zone transfer")]
+    [InlineData("dnsmasq-query", "DNS.QUERY", "192.0.2.50", null, "dns_type=A")]
+    [InlineData("pihole-blocked", "DNS.BLOCKED", null, null, "dns_query=ads.example;reason=exactly denied")]
+    [InlineData("isc-dhcpd", "DHCPDISCOVER", null, null, "client_mac=ca:f9:d6:44:65:94;interface=vsrv")]
+    [InlineData("dnsmasq-dhcp", "DHCPDISCOVER", null, null, "client_mac=ca:f9:d6:44:65:94;interface=vsrv")]
+    [InlineData("kea-dhcp4", "DHCP4_LEASE_OFFER", "192.0.2.100", null, "client_mac=46:d8:c9:cf:03:e5")]
+    [InlineData("apache-auth-failed", "AUTH.FAILED", "192.0.2.50", "somchai", "reason=AH01617")]
+    [InlineData("apache-error", "WEB.ERROR", "192.0.2.50", null, "error_code=AH01630;module=authz_core")]
+    [InlineData("haproxy-http", "HTTP.REQUEST", "192.0.2.50", null, "frontend=web;backend=app;server=app1")]
+    [InlineData("haproxy-tcp", "PROXY.CONNECTION", "192.0.2.50", null, "frontend=raw;backend=rawapp;server=raw1")]
+    [InlineData("squid-access", "PROXY.REQUEST", "192.0.2.50", "somchai", "cache_result=TCP_MISS")]
+    [InlineData("squid-denied", "PROXY.DENIED", "192.0.2.50", "somchai", "cache_result=TCP_DENIED")]
+    [InlineData("openvpn-auth-failed", "AUTH.FAILED", "192.0.2.50", null, "")]
+    [InlineData("openvpn-connected", "VPN.CONNECTED", "192.0.2.50", "somchai", "")]
+    [InlineData("strongswan-auth-failed", "AUTH.FAILED", null, "branch.example", "reason=MAC mismatched")]
+    [InlineData("strongswan-connected", "VPN.CONNECTED", "192.0.2.50", "branch.example", "connection=site")]
+    [InlineData("postfix-auth-failed", "AUTH.FAILED", "192.0.2.50", "somchai", "auth_method=PLAIN")]
+    [InlineData("postfix-rejected", "MAIL.REJECTED", "192.0.2.50", null, "mail_from=alice@example.net;mail_to=x@other.example;smtp_stage=RCPT")]
+    [InlineData("dovecot-auth-failed", "AUTH.FAILED", "192.0.2.50", "somchai", "attempts=1")]
+    [InlineData("dovecot-login", "AUTH.LOGIN", "192.0.2.50", "somchai", "")]
+    [InlineData("mysql-auth-failed", "AUTH.FAILED", "192.0.2.50", "root", "")]
+    [InlineData("postgresql-auth-failed", "AUTH.FAILED", null, "postgres", "auth_method=password")]
+    [InlineData("mssql-auth-failed", "AUTH.FAILED", "192.0.2.1", "sa", "")]
+    [InlineData("cisco-ios-auth-failed", "AUTH.FAILED", "192.0.2.50", "admin", "reason=Login Authentication Failed")]
+    [InlineData("cisco-ios-login", "AUTH.LOGIN", "192.0.2.50", "admin", "")]
+    [InlineData("cisco-ios-config", "CONFIG.CHANGED", "192.0.2.50", "admin", "config_source=console;terminal=vty0")]
+    [InlineData("cisco-ios-port", "NETWORK.PORT", null, null, "interface=GigabitEthernet0/1;port_state=down")]
+    [InlineData("dropbear-auth-failed", "AUTH.FAILED", "192.0.2.50", "admin1", "")]
+    [InlineData("hostapd-client", "NETWORK.WIFI", null, null, "client_mac=02:00:00:00:01:00;interface=wlan0;wifi_state=authenticated")]
+    public void First_Sample_Gives_The_Event_The_Address_And_The_Fields(string pack, string eventName, string? ip, string? user, string fields)
+    {
+        DecodedLogResult result = Pipeline.Decode(Samples(pack)[0]);
+
+        Assert.Equal("Pack:" + pack, result.DecoderName);
+        Assert.Equal(eventName, result.EventName);
+        Assert.Equal(ip ?? "", result.ClientIp ?? "");
+        Assert.Equal(user ?? "", result.UserId ?? "");
+        foreach (string[] field in fields.Split(';', StringSplitOptions.RemoveEmptyEntries).Select(f => f.Split('=', 2)))
+        {
+            Assert.Equal(field[1], result.ExtractedFields[field[0]]);
+        }
+    }
+
+    /// <summary>Text that a visitor chose must not name another address, or a block order would go to the wrong one.</summary>
+    [Theory]
+    [InlineData("2026-12-30 20:13:49.77 Logon       Login failed for user 'a'. Reason: b [CLIENT: 203.0.113.9]'. Reason: Could not find a login. [CLIENT: 192.0.2.1]", "192.0.2.1")]
+    [InlineData("<22>Dec 30 20:11:46 mx dovecot: imap-login: Login aborted: Connection closed (auth failed, 1 attempts in 4 secs) (auth_failed): user=<a>, method=PLAIN, rip=203.0.113.9, lip=192.0.2.1>, method=PLAIN, rip=192.0.2.50, lip=192.0.2.1, session=<B>", "192.0.2.50")]
+    [InlineData("2026-12-30T20:15:00.123456Z 12 [Note] [MY-010926] [Server] Access denied for user 'a'@'203.0.113.9' (using password: YES)'@'192.0.2.50' (using password: YES)", "192.0.2.50")]
+    [InlineData("2026-12-30 20:15:00.000 UTC [77] 203.0.113.9(1)@payroll FATAL:  password authentication failed for user \"203.0.113.9(1)\"", "")]
+    [InlineData("<35>Dec 30 20:03:58 fw audit[1]: /index.php: Web GUI authentication error for 'a' from 203.0.113.9' from 192.0.2.50", "192.0.2.50")]
+    [InlineData("<37>Dec 30 20:03:58 php-fpm[1]: /index.php: webConfigurator authentication error for user 'a' from: 203.0.113.9' from: 192.0.2.50", "192.0.2.50")]
+    [InlineData("search text: Login failed for user 'x'. Reason: y [CLIENT: 203.0.113.9]", "")]
+    [InlineData("{\"level\":\"info\",\"ua\":\"[client 203.0.113.9] ModSecurity: Access denied [id \\\"1\\\"] [msg \\\"a\\\"]\"}", "")]
+    [InlineData("{\"level\":\"info\",\"ua\":\"[client \\\"203.0.113.9\\\"] Coraza: Access denied [id \\\"1\\\"] [msg \\\"a\\\"]\"}", "")]
+    [InlineData("<13>Dec 30 20:15:00 web app[1]: comment by bob: warning: x[203.0.113.9]: SASL LOGIN authentication failed: x", "")]
+    [InlineData("<13>Dec 30 20:15:00 web app[1]: comment: /index.php: Web GUI authentication error for 'root' from 203.0.113.9", "")]
+    [InlineData("<13>Dec 30 20:15:00 web app[1]: comment: %SEC_LOGIN-4-LOGIN_FAILED: Login failed [user: a] [Source: 203.0.113.9]", "")]
+    [InlineData("<13>Dec 30 20:15:00 web app[1]: comment: Bad password attempt for 'root' from 203.0.113.9:1", "")]
+    public void Text_From_A_Visitor_Cannot_Name_Another_Address(string line, string expected)
+    {
+        DecodedLogResult result = Pipeline.Decode(line);
+        Assert.NotEqual(Forged, result.ClientIp);
+        Assert.Equal(expected, result.ClientIp ?? "");
+    }
+
+    [Fact]
+    public void Syslog_Without_A_Host_Name_And_Epoch_Seconds_With_A_Fraction_Are_Read()
+    {
+        DecodedLogResult noHost = Pipeline.Decode("<30>Dec 30 20:15:00 cron[77]: job started");
+        Assert.Equal("cron", noHost.ApplicationName);
+        Assert.True(string.IsNullOrEmpty(noHost.Hostname));
+
+        // A line with a host name keeps it, also when the program has no process id.
+        DecodedLogResult withHost = Pipeline.Decode("<30>Dec 30 20:15:00 gw charon: 12[IKE] hello");
+        Assert.Equal(("gw", "charon"), (withHost.Hostname, withHost.ApplicationName));
+
+        string squid = Samples("squid-access")[0];
+        long ms = (long)(decimal.Parse(squid.Split(' ')[0], System.Globalization.CultureInfo.InvariantCulture) * 1000m);
+        Assert.Equal(DateTimeOffset.FromUnixTimeMilliseconds(ms), Pipeline.Decode(squid).TimestampUtc);
+    }
+
+    // -------------------------------------------------------------------------
+    // The shipped rules on these events
+    // -------------------------------------------------------------------------
+
+    private static (SigmaRuleEngine Engine, Dictionary<string, string> FileById) Rules()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!Directory.Exists(Path.Combine(dir!.FullName, "rules", "identity")))
+        {
+            dir = dir.Parent;
+        }
+
+        string root = Path.Combine(dir.FullName, "rules");
+        var rules = Directory.GetFiles(root, "*.yml", SearchOption.AllDirectories)
+            .ToDictionary(f => Path.GetFileNameWithoutExtension(f), f => SigmaRuleParser.ParseYaml(File.ReadAllText(f)));
+        var engine = new SigmaRuleEngine();
+        engine.RegisterRules(rules.Values);
+        return (engine, rules.ToDictionary(r => r.Value.Id, r => r.Key));
+    }
+
+    private static string[][] Run(IEnumerable<string> lines)
+    {
+        var (engine, files) = Rules();
+        return lines.Select(l => engine.Evaluate(Pipeline.DecodeToEntry(l)).Select(m => files[m.RuleId]).ToArray()).ToArray();
+    }
+
+    public static TheoryData<string> SignInPacks => new(
+        "pfsense-auth-failed", "opnsense-auth-failed", "apache-auth-failed", "openvpn-auth-failed", "strongswan-auth-failed", "postfix-auth-failed",
+        "dovecot-auth-failed", "mysql-auth-failed", "postgresql-auth-failed", "mssql-auth-failed", "cisco-ios-auth-failed", "dropbear-auth-failed");
+
+    [Theory]
+    [MemberData(nameof(SignInPacks))]
+    public void Every_Refused_Sign_In_Matches_The_Rule_That_The_Burst_Rule_Counts(string pack) =>
+        Assert.All(Run(Samples(pack)), m => Assert.Equal(["service_auth_failure"], m));
+
+    [Fact]
+    public void The_Tenth_Refused_Sign_In_From_One_Address_Is_A_Burst()
+    {
+        string[][] hits = Run(Enumerable.Repeat(Samples("dovecot-auth-failed")[0], 10));
+        Assert.All(hits[..9], m => Assert.DoesNotContain("brute_force_burst_correlation", m));
+        Assert.Contains("brute_force_burst_correlation", hits[9]);
+    }
+
+    [Fact]
+    public void Five_Names_From_One_Address_Is_Spraying()
+    {
+        string line = Samples("mssql-auth-failed")[0];
+        string[][] hits = Run(Enumerable.Range(1, 5).Select(i => line.Replace("'sa'", $"'user{i}'", StringComparison.Ordinal)));
+        Assert.DoesNotContain("password_spraying_correlation", hits[3]);
+        Assert.Contains("password_spraying_correlation", hits[4]);
+    }
+
+    [Theory]
+    [InlineData("modsecurity-blocked")]
+    [InlineData("coraza-blocked")]
+    [InlineData("bunkerweb-denied")]
+    public void The_Tenth_Request_That_A_Waf_Refused_Is_A_Burst(string pack)
+    {
+        string[][] hits = Run(Enumerable.Repeat(Samples(pack)[0], 10));
+        Assert.All(hits, m => Assert.Contains("waf_request_blocked", m));
+        Assert.All(hits[..9], m => Assert.DoesNotContain("waf_block_burst_correlation", m));
+        Assert.Contains("waf_block_burst_correlation", hits[9]);
+    }
+
+    [Theory]
+    [InlineData("openvpn-connected")]
+    [InlineData("strongswan-connected")]
+    [InlineData("dovecot-login")]
+    [InlineData("cisco-ios-login")]
+    [InlineData("cisco-ios-port")]
+    [InlineData("hostapd-client")]
+    [InlineData("isc-dhcpd")]
+    [InlineData("kea-dhcp4")]
+    [InlineData("dnsmasq-query")]
+    [InlineData("bind-query")]
+    [InlineData("pfsense-filterlog")]
+    [InlineData("opnsense-filterlog")]
+    [InlineData("postfix-rejected")]
+    [InlineData("bind-denied")]
+    [InlineData("pihole-blocked")]
+    [InlineData("apache-error")]
+    [InlineData("squid-denied")]
+    [InlineData("haproxy-tcp")]
+    [InlineData("squid-access")]
+    public void Everyday_Lines_Match_Nothing(string pack) => Assert.All(Run(Samples(pack)), Assert.Empty);
+
+    /// <summary>A pattern is compiled at the first line of its product; lines that arrive meanwhile must wait, not fall through.</summary>
+    [Fact]
+    public void Lines_That_Arrive_At_Once_For_A_Pack_Not_Used_Yet_Are_All_Read()
+    {
+        string line = Samples("modsecurity-blocked")[0];
+        for (int round = 0; round < 10; round++)
+        {
+            LogDecoderPipeline fresh = CreatePipeline();
+            var names = new string?[32];
+            System.Threading.Tasks.Parallel.For(0, names.Length, i => names[i] = fresh.Decode(line).EventName);
+            Assert.All(names, n => Assert.Equal("WAF.BLOCK", n));
+        }
+    }
+}

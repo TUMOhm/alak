@@ -1,0 +1,3 @@
+# Captured from the real product on a test machine; see tests/log-capture/. Names, passwords and addresses are made up.
+<30>Dec 30 19:57:43 lab-host charon: 12[IKE] IKE_SA site[1] established between 192.0.2.1[gw.example]...192.0.2.50[branch.example]
+<30>Dec 30 19:57:43 lab-host charon: 10[IKE] IKE_SA users[2] established between 192.0.2.1[vpn.example]...192.0.2.50[somchai]

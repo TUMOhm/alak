@@ -1,0 +1,4 @@
+# Captured from the real product on a test machine; see tests/log-capture/. Names, passwords and addresses are made up.
+<30>Dec 30 19:57:46 lab-host charon: 13[IKE] tried 1 shared key for 'gw.example' - 'branch.example', but MAC mismatched
+# Written by hand after the documented layout; not captured from a product.
+<30>Dec 30 20:07:21 gw charon: 07[IKE] EAP method EAP_MSCHAPV2 failed for peer somchai

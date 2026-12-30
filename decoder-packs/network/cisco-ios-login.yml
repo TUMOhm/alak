@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+# No line from a real device was available; the layout is the one Cisco IOS and IOS XE document.
+id: cisco-ios-login
+version: "1.0.0"
+vendor: Cisco
+name: Cisco IOS Sign-in
+description: Decodes accepted sign-ins on Cisco IOS and IOS XE switches and routers.
+priority: 32
+format: Cisco-IOS-Sign-in
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: ios
+  category: authentication
+
+match:
+  literals:
+    - '%SEC_LOGIN-5-LOGIN_SUCCESS'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:\d+: )?(?:[A-Za-z0-9_.-]+: )?(?:\d+: )?[*.]?[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+(?: [A-Za-z]+)?: )?%SEC_LOGIN-5-LOGIN_SUCCESS: Login Success \[user: (?<user>[^\]]*)\] \[Source: (?<src>[0-9a-fA-F:.]+)\](?: \[localport: (?<dpt>\d+)\])?'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  destination_port: dpt

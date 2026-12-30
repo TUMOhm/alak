@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dropbear-auth-failed
+version: "1.0.0"
+vendor: Dropbear
+name: Dropbear Sign-in Failed
+description: Decodes refused SSH sign-ins on Dropbear, the SSH server of many routers and access points.
+priority: 32
+format: Dropbear-Sign-in-Failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: dropbear
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Bad password attempt for '''
+    - 'Login attempt for nonexistent user'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:dropbear: )?(?<why>Bad password attempt|Login attempt) for (?:''(?<user>[^'']*)''|nonexistent user) from (?<src>[0-9a-fA-F:.]+):(?<spt>\d+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  source_port: spt
+  attributes:
+    reason: why

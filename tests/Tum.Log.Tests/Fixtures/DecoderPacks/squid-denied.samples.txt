@@ -1,0 +1,5 @@
+# Captured from the real product on a test machine; see tests/log-capture/. Names, passwords and addresses are made up.
+1798660598.776      0 192.0.2.50 TCP_DENIED/407 3477 GET http://192.0.2.1:8081/ somchai HIER_NONE/- text/html
+1798660598.786      0 192.0.2.50 TCP_DENIED/407 3477 GET http://192.0.2.1:8081/ - HIER_NONE/- text/html
+1798660598.796      0 192.0.2.50 TCP_DENIED/403 3413 GET http://www.blocked.example/malware.exe - HIER_NONE/- text/html
+1798660598.882      0 192.0.2.50 TCP_DENIED/403 3361 CONNECT 192.0.2.1:22 - HIER_NONE/- text/html

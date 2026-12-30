@@ -1,0 +1,5 @@
+# Captured from the real product on a test machine; see tests/log-capture/. Names, passwords and addresses are made up.
+<30>Dec 30 19:54:43 lab-host dnsmasq[7160]: query[A] www.lab.example from 192.0.2.50
+<30>Dec 30 19:54:43 lab-host dnsmasq[7160]: query[A] blocked.example from 192.0.2.50
+<30>Dec 30 19:54:43 lab-host dnsmasq[7160]: query[A] nope.example from 192.0.2.50
+Dec 30 19:55:20 dnsmasq[210]: query[A] pi.hole from 127.0.0.1

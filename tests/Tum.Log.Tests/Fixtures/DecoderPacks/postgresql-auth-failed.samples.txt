@@ -1,0 +1,6 @@
+# Captured from the real product on a test machine; see tests/log-capture/. Names, passwords and addresses are made up.
+2026-12-30 20:19:29.858 UTC [71] FATAL:  password authentication failed for user "postgres"
+2026-12-30 20:19:29.903 UTC [72] FATAL:  password authentication failed for user "nobody1"
+# Written by hand after the documented layout; not captured from a product.
+2026-12-30 20:15:00.000 UTC [77] 192.0.2.50(5123) postgres@payroll FATAL:  password authentication failed for user "postgres"
+2026-12-30 20:15:00.000 UTC [77] 192.0.2.50 postgres@payroll FATAL:  password authentication failed for user "postgres"
