@@ -101,15 +101,8 @@
           }
         },
         "sendBody": true,
-        "contentType": "form-urlencoded",
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "data",
-              "value": "={{ JSON.stringify({ op: \"set\", path: [\"firewall\", \"group\", \"address-group\", \"TUM-BLOCKED\", \"address\", $(\"TUM-OpenSIEM Trigger\").item.json.target] }) }}"
-            }
-          ]
-        }
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ op: \"set\", path: [\"firewall\", \"group\", \"address-group\", \"TUM-BLOCKED\", \"address\", $(\"TUM-OpenSIEM Trigger\").item.json.target] }) }}"
       },
       "credentials": {
         "httpHeaderAuth": {
@@ -141,15 +134,8 @@
           }
         },
         "sendBody": true,
-        "contentType": "form-urlencoded",
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "data",
-              "value": "={{ JSON.stringify({ op: \"exists\", path: [\"firewall\", \"group\", \"address-group\", \"TUM-BLOCKED\", \"address\", $(\"TUM-OpenSIEM Trigger\").item.json.target] }) }}"
-            }
-          ]
-        }
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ op: \"exists\", path: [\"firewall\", \"group\", \"address-group\", \"TUM-BLOCKED\", \"address\", $(\"TUM-OpenSIEM Trigger\").item.json.target] }) }}"
       },
       "credentials": {
         "httpHeaderAuth": {
@@ -214,15 +200,8 @@
           }
         },
         "sendBody": true,
-        "contentType": "form-urlencoded",
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "data",
-              "value": "={{ JSON.stringify({ op: \"save\" }) }}"
-            }
-          ]
-        }
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ op: \"save\" }) }}"
       },
       "credentials": {
         "httpHeaderAuth": {
@@ -287,15 +266,8 @@
           }
         },
         "sendBody": true,
-        "contentType": "form-urlencoded",
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "data",
-              "value": "={{ JSON.stringify({ op: \"delete\", path: [\"firewall\", \"group\", \"address-group\", \"TUM-BLOCKED\", \"address\", $(\"TUM-OpenSIEM Trigger\").item.json.target] }) }}"
-            }
-          ]
-        }
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ op: \"delete\", path: [\"firewall\", \"group\", \"address-group\", \"TUM-BLOCKED\", \"address\", $(\"TUM-OpenSIEM Trigger\").item.json.target] }) }}"
       },
       "credentials": {
         "httpHeaderAuth": {
@@ -327,15 +299,8 @@
           }
         },
         "sendBody": true,
-        "contentType": "form-urlencoded",
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "data",
-              "value": "={{ JSON.stringify({ op: \"exists\", path: [\"firewall\", \"group\", \"address-group\", \"TUM-BLOCKED\", \"address\", $(\"TUM-OpenSIEM Trigger\").item.json.target] }) }}"
-            }
-          ]
-        }
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ op: \"exists\", path: [\"firewall\", \"group\", \"address-group\", \"TUM-BLOCKED\", \"address\", $(\"TUM-OpenSIEM Trigger\").item.json.target] }) }}"
       },
       "credentials": {
         "httpHeaderAuth": {
@@ -400,15 +365,8 @@
           }
         },
         "sendBody": true,
-        "contentType": "form-urlencoded",
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "data",
-              "value": "={{ JSON.stringify({ op: \"save\" }) }}"
-            }
-          ]
-        }
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ op: \"save\" }) }}"
       },
       "credentials": {
         "httpHeaderAuth": {
