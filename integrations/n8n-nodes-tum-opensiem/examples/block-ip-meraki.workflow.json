@@ -178,6 +178,53 @@
       ]
     },
     {
+      "name": "Too many requests",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ $runIndex < 10 && [200, 429].includes($json.statusCode) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1000,
+        -100
+      ]
+    },
+    {
+      "name": "Wait for a turn",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "amount": "={{ 1 + Math.random() * 3 }}",
+        "unit": "seconds"
+      },
+      "position": [
+        1200,
+        -100
+      ]
+    },
+    {
       "name": "Read the list",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -203,7 +250,7 @@
         }
       },
       "position": [
-        1000,
+        1400,
         -100
       ]
     },
@@ -236,7 +283,40 @@
         "options": {}
       },
       "position": [
-        1200,
+        1600,
+        -100
+      ]
+    },
+    {
+      "name": "Still to do",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ !($json.body.objectIds.map(String).includes(String($(\"Find the object\").first().json.body.find(x => x.name === \"tum-\" + $(\"TUM-OpenSIEM Trigger\").item.json.target.replaceAll(\".\", \"-\") && x.cidr === $(\"TUM-OpenSIEM Trigger\").item.json.target + \"/32\")?.id))) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1800,
         -100
       ]
     },
@@ -269,7 +349,7 @@
         }
       },
       "position": [
-        1400,
+        2000,
         -100
       ]
     },
@@ -302,7 +382,7 @@
         "options": {}
       },
       "position": [
-        1600,
+        2200,
         -100
       ]
     },
@@ -316,7 +396,7 @@
         "unit": "seconds"
       },
       "position": [
-        1800,
+        2400,
         -100
       ]
     },
@@ -346,7 +426,7 @@
         }
       },
       "position": [
-        2000,
+        2600,
         -100
       ]
     },
@@ -379,7 +459,7 @@
         "options": {}
       },
       "position": [
-        2200,
+        2800,
         -100
       ]
     },
@@ -398,7 +478,7 @@
           "conditions": [
             {
               "id": "d",
-              "leftValue": "={{ $runIndex < 20 && ![401, 403, 404].includes($json.statusCode) }}",
+              "leftValue": "={{ $runIndex < 20 && ![400, 401, 403, 404].includes($json.statusCode) }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -412,7 +492,7 @@
         "options": {}
       },
       "position": [
-        2400,
+        3000,
         -100
       ]
     },
@@ -426,7 +506,7 @@
         "unit": "seconds"
       },
       "position": [
-        2600,
+        3200,
         -100
       ]
     },
@@ -494,6 +574,53 @@
       ]
     },
     {
+      "name": "Too many requests (unblock)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ $runIndex < 10 && $json.statusCode === 429 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        800,
+        100
+      ]
+    },
+    {
+      "name": "Wait for a turn (unblock)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "amount": "={{ 1 + Math.random() * 3 }}",
+        "unit": "seconds"
+      },
+      "position": [
+        1000,
+        100
+      ]
+    },
+    {
       "name": "Object exists",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -522,7 +649,7 @@
         "options": {}
       },
       "position": [
-        800,
+        1200,
         100
       ]
     },
@@ -552,7 +679,7 @@
         }
       },
       "position": [
-        1000,
+        1400,
         100
       ]
     },
@@ -585,7 +712,40 @@
         "options": {}
       },
       "position": [
-        1200,
+        1600,
+        100
+      ]
+    },
+    {
+      "name": "Still to do (unblock)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ !(!$json.body.objectIds.map(String).includes(String($(\"Find the object (unblock)\").first().json.body.find(x => x.name === \"tum-\" + $(\"TUM-OpenSIEM Trigger\").item.json.target.replaceAll(\".\", \"-\") && x.cidr === $(\"TUM-OpenSIEM Trigger\").item.json.target + \"/32\")?.id))) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1800,
         100
       ]
     },
@@ -618,7 +778,7 @@
         }
       },
       "position": [
-        1400,
+        2000,
         100
       ]
     },
@@ -651,7 +811,7 @@
         "options": {}
       },
       "position": [
-        1600,
+        2200,
         100
       ]
     },
@@ -665,7 +825,7 @@
         "unit": "seconds"
       },
       "position": [
-        1800,
+        2400,
         100
       ]
     },
@@ -695,7 +855,7 @@
         }
       },
       "position": [
-        2000,
+        2600,
         100
       ]
     },
@@ -728,7 +888,7 @@
         "options": {}
       },
       "position": [
-        2200,
+        2800,
         100
       ]
     },
@@ -747,7 +907,7 @@
           "conditions": [
             {
               "id": "d",
-              "leftValue": "={{ $runIndex < 20 && ![401, 403, 404].includes($json.statusCode) }}",
+              "leftValue": "={{ $runIndex < 20 && ![400, 401, 403, 404].includes($json.statusCode) }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -761,7 +921,7 @@
         "options": {}
       },
       "position": [
-        2400,
+        3000,
         100
       ]
     },
@@ -775,7 +935,7 @@
         "unit": "seconds"
       },
       "position": [
-        2600,
+        3200,
         100
       ]
     },
@@ -805,7 +965,7 @@
         }
       },
       "position": [
-        2800,
+        3400,
         100
       ]
     },
@@ -814,7 +974,7 @@
       "type": "n8n-nodes-tum-opensiem.tumOpenSiem",
       "typeVersion": 1,
       "position": [
-        3000,
+        3600,
         -100
       ],
       "credentials": {
@@ -834,7 +994,7 @@
       "type": "n8n-nodes-tum-opensiem.tumOpenSiem",
       "typeVersion": 1,
       "position": [
-        3000,
+        3600,
         100
       ],
       "credentials": {
@@ -927,6 +1087,42 @@
         ],
         [
           {
+            "node": "Too many requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Too many requests": {
+      "main": [
+        [
+          {
+            "node": "Wait for a turn",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for a turn": {
+      "main": [
+        [
+          {
+            "node": "Make the object",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
             "node": "Failed",
             "type": "main",
             "index": 0
@@ -956,6 +1152,24 @@
       "main": [
         [
           {
+            "node": "Still to do",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Another run undid it",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still to do": {
+      "main": [
+        [
+          {
             "node": "Block",
             "type": "main",
             "index": 0
@@ -963,7 +1177,7 @@
         ],
         [
           {
-            "node": "Failed",
+            "node": "Let other runs finish",
             "type": "main",
             "index": 0
           }
@@ -1125,6 +1339,42 @@
         ],
         [
           {
+            "node": "Too many requests (unblock)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Too many requests (unblock)": {
+      "main": [
+        [
+          {
+            "node": "Wait for a turn (unblock)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for a turn (unblock)": {
+      "main": [
+        [
+          {
+            "node": "Find the object (unblock)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
             "node": "Failed",
             "type": "main",
             "index": 0
@@ -1172,6 +1422,24 @@
       "main": [
         [
           {
+            "node": "Still to do (unblock)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Another run undid it (unblock)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still to do (unblock)": {
+      "main": [
+        [
+          {
             "node": "Unblock",
             "type": "main",
             "index": 0
@@ -1179,7 +1447,7 @@
         ],
         [
           {
-            "node": "Failed",
+            "node": "Let other runs finish (unblock)",
             "type": "main",
             "index": 0
           }
