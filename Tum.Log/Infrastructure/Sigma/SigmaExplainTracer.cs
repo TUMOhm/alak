@@ -1520,9 +1520,15 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             condition = string.IsNullOrWhiteSpace(rule.Condition) ? "selection" : rule.Condition.Trim();
             // Selector names ignore case in the engine, so two spellings of one name count once.
             var names = rule.Selections.Keys.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            return SigmaConditionQuantifierExpander.TryExpand(condition, names, out string expanded)
-                ? SigmaRuleEngine.TokenizeCondition(expanded)
-                : new List<string>();
+            if (!SigmaConditionQuantifierExpander.TryExpand(condition, names, out string expanded))
+            {
+                return new List<string>();
+            }
+
+            var tokens = SigmaRuleEngine.TokenizeCondition(expanded);
+            // The engine refuses a condition that names a selection the rule does not have.
+            string[] known = [.. names, "(", ")", "and", "or", "not"];
+            return tokens.TrueForAll(t => known.Contains(t, StringComparer.OrdinalIgnoreCase)) ? tokens : new List<string>();
         }
 
         private static bool TryParseConditionAst(List<string> tokens, ref int index, out ConditionAstNode? node)
