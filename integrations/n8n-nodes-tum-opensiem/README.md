@@ -34,8 +34,15 @@ For another firewall, replace the **Block** and **Unblock** steps. Keep the two 
 
 Give n8n an account of its own on the firewall, with only the rights it needs. The examples handle IPv4 addresses.
 
-- **MikroTik:** add a drop rule for the address list `tum-blocked` above the rules that accept traffic, also above the one for established connections: `/ip firewall filter add chain=forward action=drop src-address-list=tum-blocked`. Add the same rule with `chain=input` to protect the router itself. RouterOS refuses an address that is already on the list, so a repeated block is reported as `failed`.
-- **OPNsense:** create the alias `tum_blocked` (type Host(s)) and a block rule on WAN with that alias as source, above the pass rules. The Basic Auth user is the API key and the password is its secret. A new rule leaves open connections alone, so the example also closes the address's connections after the block.
+- **MikroTik:** add a drop rule for the address list `tum-blocked` above every rule that accepts traffic, also above the ones for established connections and FastTrack. `add` puts a rule last, so give the position:
+
+  ```
+  /ip firewall filter add chain=forward action=drop src-address-list=tum-blocked place-before=[:pick [find chain=forward dynamic=no] 0]
+  /ip firewall filter add chain=input action=drop src-address-list=tum-blocked place-before=[:pick [find chain=input dynamic=no] 0]
+  ```
+
+  The second rule protects the router itself. In a chain that has no rules yet, leave out `place-before`. With FastTrack on, an address that already has a connection open keeps it after the block, because FastTracked packets skip the filter. To cut those too, disable the FastTrack rule and run `/ip firewall connection remove [find]` once, which closes all open connections. RouterOS refuses an address that is already on the list, so a repeated block is reported as `failed`.
+- **OPNsense:** create the alias `tum_blocked` (type Host(s)) and a block rule on WAN with that alias as source, above the pass rules. This blocks traffic that enters on WAN. To block clients of an internal network too, add the same rule on that interface. The Basic Auth user is the API key and the password is its secret. A new rule leaves open connections alone, so the example also closes the address's connections after the block.
 
 These two were tested on 30 December 2026 with n8n 2.50.21, RouterOS 7.25.3 (CHR) and OPNsense 26.7 in virtual machines.
 
