@@ -6,7 +6,10 @@ using System;
 using System.IO;
 using System.Linq;
 using Tum.Log.Core.Models;
+using Tum.Log.Core.Models.Decoders;
 using Tum.Log.Infrastructure.Decoders;
+using Tum.Log.Infrastructure.Decoders.Packs;
+using Tum.Siem.Domain.Configuration;
 using Tum.Trust.Security.Core.Models.Logging;
 using Tum.Trust.Security.Core.Models.Sigma;
 using Tum.Trust.Security.Infrastructure.Logging;
@@ -79,6 +82,95 @@ public sealed class CefLeefJsonK8sDecoderTests
 
         var leef = new LeefLogDecoder();
         Assert.False(leef.TryDecode("LEEF:1.0|Incomplete|Header", out _));
+    }
+
+    private const string CefBody = "CEF:0|Acme|Gateway|1.0|100|Blocked connection|8|src=198.51.100.7 dst=10.0.0.5 spt=4711 dpt=22 act=block";
+    private const string LeefBody = "LEEF:1.0|Acme|Gateway|1.0|100|src=198.51.100.7\tdst=10.0.0.5\tsrcPort=4711\tdstPort=22\taction=block\tsev=8";
+
+    // The headers that devices put before CEF and LEEF: none names a program before the record.
+    [Theory]
+    [InlineData("<134>Oct 26 20:01:31 fw-01 ", "fw-01", true)]
+    [InlineData("<134>Oct  6 20:01:31 fw-01 ", "fw-01", true)]
+    [InlineData("<134>Oct 26 20:01:31 ", null, true)]
+    [InlineData("<134>2026-10-26T20:01:31+07:00 fw-01 ", "fw-01", true)]
+    [InlineData("<134>", null, false)]
+    [InlineData("Oct 26 20:01:31 fw-01 ", "fw-01", true)]
+    [InlineData("2026-10-26T20:01:31Z fw-01 ", "fw-01", true)]
+    [InlineData("<134>Oct 26 20:01:31 fw-01 exporter[42]: ", "fw-01", true)]
+    public void CefAndLeef_BehindASyslogHeader_AreDecodedLikeTheBareRecord(string header, string? host, bool hasTime)
+    {
+        foreach (string body in new[] { CefBody, LeefBody })
+        {
+            DecodedLogResult bare = _pipeline.Decode(body);
+            DecodedLogResult decoded = _pipeline.Decode(header + body);
+
+            Assert.True(decoded.Success);
+            Assert.Equal(bare.DecoderName, decoded.DecoderName);
+            Assert.Equal(bare.EventName, decoded.EventName);
+            Assert.Equal(bare.Severity, decoded.Severity);
+            Assert.Equal("block", decoded.Action);
+            Assert.Equal("198.51.100.7", decoded.ClientIp);
+            Assert.Equal("10.0.0.5", decoded.DestinationIp);
+            Assert.Equal(4711, decoded.SourcePort);
+            Assert.Equal(22, decoded.DestinationPort);
+            Assert.Equal(host, decoded.Hostname);
+            Assert.Equal(hasTime, decoded.TimestampUtc.HasValue);
+            Assert.Equal(header + body, decoded.RawLog);
+        }
+    }
+
+    [Theory]
+    [InlineData("<38>Oct 26 20:01:31 web-01 sshd[42]: Invalid user ")]
+    [InlineData("<13>Oct 26 20:01:31 web-01 app: the client sent ")]
+    [InlineData("<13>Oct 26 20:01:31 web-01 said ")]
+    [InlineData("Oct 26 20:01:31 web-01 said ")]
+    public void CefInsideTheTextOfAnotherMessage_IsNotTakenAsARecord(string before)
+    {
+        // Whoever can write into another program's message must not be able to forge a firewall event.
+        foreach (string body in new[] { CefBody, LeefBody })
+        {
+            DecodedLogResult decoded = _pipeline.Decode(before + body);
+            Assert.NotEqual(nameof(CefLogDecoder), decoded.DecoderName);
+            Assert.NotEqual(nameof(LeefLogDecoder), decoded.DecoderName);
+        }
+    }
+
+    [Fact]
+    public void BareCef_KeepsItsOwnForm_WithoutAnEnvelope()
+    {
+        DecodedLogResult decoded = _pipeline.Decode(CefBody);
+        Assert.Equal([nameof(CefLogDecoder)], decoded.AppliedDecoders);
+        Assert.False(decoded.ExtractedFields.ContainsKey("envelope_decoder"));
+    }
+
+    [Fact]
+    public void CefBehindABsdHeader_ReachesTheVendorPack()
+    {
+        var store = new DecoderPackStore(DecoderPacksOptions.DefaultDirectory, AppContext.BaseDirectory);
+        store.Reload();
+        DecodedLogResult decoded = LogDecoderPipeline.CreateDefault(store).Decode(
+            "<14>Oct 26 20:01:31 console CEF:0|SentinelOne|Mgmt|4.0|99|Threat detected|8|src=198.51.100.7 suser=analyst act=quarantine");
+        Assert.Equal(["SyslogRfcDecoder", "Pack:sentinelone-cef"], decoded.AppliedDecoders);
+        Assert.Equal("198.51.100.7", decoded.ClientIp);
+    }
+
+    [Fact]
+    public void CefBehindABsdHeader_TriggersTheFirewallRule()
+    {
+        string repoRoot = FindRepoRoot();
+        var engine = new SigmaRuleEngine();
+        foreach (string file in Directory.EnumerateFiles(Path.Combine(repoRoot, "rules"), "*.yml", SearchOption.AllDirectories))
+        {
+            engine.RegisterRule(SigmaRuleParser.ParseYaml(File.ReadAllText(file)));
+        }
+
+        // The same record as in the baseline rule test, bare and behind the header.
+        const string record = "CEF:0|PaloAlto|PAN-OS|11.0|THREAT|Exploit|9|src=192.0.2.10 dst=10.0.0.1 act=block";
+        foreach (string header in new[] { "", "<134>Oct 26 20:01:31 fw-01 " })
+        {
+            var matches = engine.Evaluate(_pipeline.Decode(header + record).ToTumLogEntry("cef"));
+            Assert.Contains(matches, m => m.RuleTitle.Contains("CEF or LEEF", StringComparison.OrdinalIgnoreCase));
+        }
     }
 
     [Fact]

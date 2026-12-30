@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# TUM-OpenSIEM Single-Node Sandbox Installer (Linux / macOS — Mandatory SSL/TLS)
+# ALAK Single-Node Sandbox Installer (Linux / macOS — Mandatory SSL/TLS)
 # 1. Validates host prerequisites (Docker >= 20.10, Compose v2, RAM, Disk, sysctl)
 # 2. Generates CSPRNG credentials into .env (mode 600)
 # 3. Issues & verifies internal X.509 SSL/TLS PKI via generate-certs.yml
@@ -37,7 +37,7 @@ for arg in "$@"; do
   esac
 done
 
-echo "[PREFLIGHT] Checking TUM-OpenSIEM Docker host prerequisites..."
+echo "[PREFLIGHT] Checking ALAK Docker host prerequisites..."
 if ! command -v docker >/dev/null 2>&1; then
   echo "[FATAL] Docker CLI not found in PATH. Install Docker Engine >= 20.10.0." >&2
   exit 1

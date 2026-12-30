@@ -1,6 +1,6 @@
 ---
 name: Feature Request
-about: Suggest an idea or capability enhancement for TUM-OpenSIEM
+about: Suggest an idea or capability enhancement for ALAK
 title: '[FEAT] <Short Description>'
 labels: ['enhancement']
 assignees: ''

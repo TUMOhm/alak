@@ -393,7 +393,7 @@ public sealed class ExternalNotificationService : IExternalNotificationService
                         break;
                     }
 
-                    string subject = $"[TUM-OpenSIEM] [{alert.SeverityBand}] {redactedTitle}";
+                    string subject = $"[ALAK] [{alert.SeverityBand}] {redactedTitle}";
                     string body = BuildEmailBody(alert, redactedTitle, redactedDesc, redactedRules);
                     await _smtpClient.SendAsync(
                         channel.SmtpHost,
@@ -565,7 +565,7 @@ public sealed class ExternalNotificationService : IExternalNotificationService
                 ["@context"] = "https://schema.org/extensions",
                 ["summary"] = title,
                 ["themeColor"] = alert.RiskScore >= 80 ? "D13438" : "FFAA44",
-                ["title"] = $"[TUM-OpenSIEM] [{alert.SeverityBand}] {title}",
+                ["title"] = $"[ALAK] [{alert.SeverityBand}] {title}",
                 ["text"] = $"{description}\n\nSource IP: {alert.ClientIp} | Risk: {alert.RiskScore:F0} | Rules: {string.Join(", ", rules)}"
             }.ToJsonString(PayloadJsonOptions),
 

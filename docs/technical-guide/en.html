@@ -4,14 +4,14 @@
 <div class="cover">
   <div>
     <img class="logo" src="asset:logo" alt="">
-    <h1>TUM-OpenSIEM</h1>
+    <h1>ALAK</h1>
     <p class="lead">{{title}}</p>
   </div>
-  <img class="console" src="asset:console" alt="The global threat map in the TUM-OpenSIEM console">
+  <img class="console" src="asset:console" alt="The global threat map in the ALAK console">
   <dl>
     <dt>Version</dt><dd>{{version}}</dd>
     <dt>Built from commit</dt><dd>{{commit}} ({{date}})</dd>
-    <dt>Source</dt><dd>github.com/TUMOhm/tum-socs</dd>
+    <dt>Source</dt><dd>github.com/TUMOhm/alak</dd>
     <dt>Licence</dt><dd>AGPL-3.0-or-later (platform), Apache-2.0 (Tum.Log SDK)</dd>
   </dl>
 </div>
@@ -32,8 +32,8 @@
 </section>
 
 <section class="page">
-  <h2 id="overview">What TUM-OpenSIEM is</h2>
-  <p>TUM-OpenSIEM is an open-source SIEM that an organization runs on its own servers. It collects security logs, removes personal data before anything is written to disk, seals every record in a tamper-evident ledger, and detects threats with Sigma rules. There is no charge per gigabyte.</p>
+  <h2 id="overview">What ALAK is</h2>
+  <p>ALAK is an open-source SIEM that an organization runs on its own servers. It collects security logs, removes personal data before anything is written to disk, seals every record in a tamper-evident ledger, and detects threats with Sigma rules. There is no charge per gigabyte.</p>
   <ul>
     <li><strong>Ingest:</strong> HTTP, OpenTelemetry, syslog over UDP, TCP and TLS, SNMP traps, NetFlow and IPFIX, and an endpoint agent. {{decoders}} structured decoders and {{vendorPacks}} vendor decoder packs are built in.</li>
     <li><strong>Detect:</strong> {{sigmaBuiltIn}} built-in Sigma rules with correlation, risk scoring, and threat hunting on the MITRE ATT&amp;CK matrix.</li>
@@ -125,7 +125,7 @@
 <section class="page">
   <h2 id="install">Installation</h2>
   <p>The quickest way to run the platform is Docker Compose. It starts the server and ClickHouse.</p>
-  <pre>git clone https://github.com/TUMOhm/tum-socs.git
+  <pre>git clone https://github.com/TUMOhm/alak.git
 cd tum-socs
 cp .env.example .env
 # Edit .env: set strong values for CLICKHOUSE_PASSWORD and TUM_ADMIN_PASSWORD.

@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows User Account Created
+id: 7d1f0b52-6c3e-4a8f-9b27-e15c84d2a963
+status: experimental
+description: A user account was created on a Windows machine or domain (event 4720). Normal when staff join, so it adds risk but raises no alert alone.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1136.001
+    - attack.t1136.002
+logsource:
+    product: windows
+detection:
+    selection:
+        EventID: '4720'
+        provider: 'Microsoft-Windows-Security-Auditing'
+    condition: selection
+falsepositives:
+    - Accounts created by administrators or identity management tools

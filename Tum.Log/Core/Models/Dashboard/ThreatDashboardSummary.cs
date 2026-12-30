@@ -25,6 +25,16 @@ namespace Tum.Trust.Security.Core.Models.Dashboard
         public Dictionary<string, int> TopAttackerIps { get; set; } = new Dictionary<string, int>();
         public Dictionary<string, int> TopAttackedEndpoints { get; set; } = new Dictionary<string, int>();
         public Dictionary<string, int> MitreTechniquesSummary { get; set; } = new Dictionary<string, int>();
+        /// <summary>The latest events a detection rule matched, newest first, so the console can mark them.</summary>
+        public List<RecentRuleAlert> RecentRuleAlerts { get; set; } = new List<RecentRuleAlert>();
         public DateTimeOffset LastUpdatedUtc { get; set; } = DateTimeOffset.UtcNow;
+    }
+
+    /// <summary>One event a detection rule matched, with the most severe of its rules.</summary>
+    public class RecentRuleAlert
+    {
+        public string LogId { get; set; } = string.Empty;
+        public string RuleTitle { get; set; } = string.Empty;
+        public string Level { get; set; } = string.Empty;
     }
 }

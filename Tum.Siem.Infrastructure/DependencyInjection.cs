@@ -478,15 +478,21 @@ public static class DependencyInjection
         services.AddHostedService<ResidencyRuntimeMonitor>();
         services.AddSingleton<IAiEvalService>(sp => new AiEvalService(
             sp.GetRequiredService<IAiThreatAnalyzerService>(), sp.GetRequiredService<ITamperProofLogStorage>(), sp.GetRequiredService<IOptions<SiemServerOptions>>()));
-        services.AddSingleton<IContainmentApprovalService>(sp => new ContainmentApprovalService(
-            sp.GetRequiredService<ITamperProofLogStorage>(), sp.GetService<IContainmentExecutor>(), otLock: otActuationLock));
+        // Proposals per tenant: listed, decided and limited within the tenant whose analysis proposed them.
+        services.AddSingleton<IContainmentApprovalService>(sp =>
+        {
+            ContainmentApprovalService Create() => new(
+                sp.GetRequiredService<ITamperProofLogStorage>(), sp.GetService<IContainmentExecutor>(), otLock: otActuationLock);
+            return Tenanted<IContainmentApprovalService>(sp, Create(), _ => Create());
+        });
         // Run history per tenant: the platform keeps its file in StorageDirectory, others get tenants/{id}/.
         services.AddSingleton<IAutonomousHuntService>(sp =>
         {
-            AutonomousHuntService Create(string directory) => new(
+            AutonomousHuntService Create(string directory, string tenant) => new(
                 sp.GetRequiredService<ILogQueryStore>(), sp.GetRequiredService<IContainmentApprovalService>(),
-                Path.Combine(directory, "hunting", "hunt_runs.jsonl"), logger: sp.GetRequiredService<ILogger<AutonomousHuntService>>());
-            return Tenanted<IAutonomousHuntService>(sp, Create(storageDirectory), tenant => Create(TenantDir(tenant)));
+                Path.Combine(directory, "hunting", "hunt_runs.jsonl"), logger: sp.GetRequiredService<ILogger<AutonomousHuntService>>(),
+                tenantId: tenancyEnabled ? tenant : null);
+            return Tenanted<IAutonomousHuntService>(sp, Create(storageDirectory, Tum.Siem.Domain.Entities.Identity.TenantIds.Default), tenant => Create(TenantDir(tenant), tenant));
         });
         if (configuration.GetValue("Siem:Hunting:Autonomous:Enabled", true))
         {
@@ -984,7 +990,7 @@ public static class DependencyInjection
                         ?? ActivatorUtilities.CreateInstance(sp, dispatcher.ImplementationType!)),
                     sp.GetRequiredService<IExternalNotificationService>(),
                     sp.GetService<ITenantContext>())));
-            // SOAR playbooks react to every alert after it went out through the shield;
+            // SOAR playbooks react to every alert while it goes out through the shield;
             // ExternalNotificationDispatcher sits inside AlertStormShield so suppressed repeats stay suppressed
             // and storm summaries reach external channels; AlertDeduplicatingDispatcher sits in front.
             services.AddSingleton<IAlertDispatcher>(sp => new AlertDeduplicatingDispatcher(

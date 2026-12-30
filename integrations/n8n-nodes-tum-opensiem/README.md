@@ -42,7 +42,7 @@ Give n8n an account of its own on the firewall, with only the rights it needs. T
   ```
 
   The second rule protects the router itself. In a chain that has no rules yet, leave out `place-before`. With FastTrack on, an address that already has a connection open keeps it after the block, because FastTracked packets skip the filter. To cut those too, disable the FastTrack rule and run `/ip firewall connection remove [find]` once, which closes all open connections. RouterOS refuses an address that is already on the list, so a repeated block is reported as `failed`.
-- **OPNsense:** create the alias `tum_blocked` (type Host(s)) and a block rule on WAN with that alias as source, above the pass rules. This blocks traffic that enters on WAN. To block clients of an internal network too, add the same rule on that interface. The Basic Auth user is the API key and the password is its secret. A new rule leaves open connections alone, so the example also closes the address's connections after the block.
+- **OPNsense:** create the alias `tum_blocked` (type Host(s)) and a block rule on WAN with that alias as source, above the pass rules. This blocks traffic that enters on WAN. To block clients of an internal network too, add the same rule on that interface. The Basic Auth user is the API key and the password is its secret. The key's user needs the rights "Diagnostics: PF Table IP addresses" and "Diagnostics: Show States", nothing else. A new rule leaves open connections alone, so the example also closes the address's connections after the block.
 
 These two were tested on 30 December 2026 with n8n 2.50.21, RouterOS 7.25.3 (CHR) and OPNsense 26.7 in virtual machines.
 

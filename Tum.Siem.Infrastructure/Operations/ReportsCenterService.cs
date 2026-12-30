@@ -562,7 +562,7 @@ public sealed partial class ReportsCenterService : IReportsCenterService
                 smtpChannel.SmtpPassword,
                 string.IsNullOrWhiteSpace(smtpChannel.SmtpFromAddress) ? "tum-siem@localhost" : smtpChannel.SmtpFromAddress,
                 schedule.EmailRecipients,
-                $"[TUM-OpenSIEM] {template.Name} ({template.WindowDays}d)",
+                $"[ALAK] {template.Name} ({template.WindowDays}d)",
                 report,
                 cancellationToken).ConfigureAwait(false);
             return (ReportDeliveryStatuses.Sent, $"Delivered '{template.Name}' to {schedule.EmailRecipients.Count} recipient(s) via SMTP.", null);
@@ -1060,7 +1060,7 @@ public sealed partial class ReportsCenterService : IReportsCenterService
                 Content =
                 [
                     Heading(1, "Executive Security & Compliance Brief"),
-                    Paragraph("Prepared from live TUM-OpenSIEM WORM ledger telemetry and endpoint posture baselines."),
+                    Paragraph("Prepared from live ALAK WORM ledger telemetry and endpoint posture baselines."),
                     KpiChip("serious-alerts", 30),
                     KpiChip("overdue-patches", 30),
                     KpiChip("data-leaks-caught", 30),
