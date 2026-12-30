@@ -133,7 +133,7 @@ export const WebAuditView: React.FC<WebAuditViewProps> = ({ lang, user }) => {
       {/* KPI Summary Strip */}
       <section className="dispatch-strip grid grid-cols-2 lg:grid-cols-5">
         <div className="bg-[var(--bg-surface)] px-4 py-3.5">
-          <span className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+          <span className="text-[11px] text-[var(--ink-muted)] font-semibold">
             {tr(lang).webAuditAuditedWebActions}
           </span>
           <div className="text-2xl font-semibold font-tabular text-[var(--ink-primary)] mt-1">
@@ -145,10 +145,10 @@ export const WebAuditView: React.FC<WebAuditViewProps> = ({ lang, user }) => {
         </div>
 
         <div className="bg-[var(--bg-surface)] px-4 py-3.5">
-          <span className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+          <span className="text-[11px] text-[var(--ink-muted)] font-semibold">
             {tr(lang).webAuditAccessDenials401403}
           </span>
-          <div className="text-2xl font-semibold font-tabular text-[var(--state-critical)] mt-1">
+          <div className={`text-2xl font-semibold font-tabular ${Number(summary ? summary.deniedCount : '—') > 0 ? 'text-[var(--state-critical)]' : 'text-[var(--ink-primary)]'} mt-1`}>
             {summary ? summary.deniedCount : '—'}
           </div>
           <span className="text-[11px] font-tabular text-[var(--ink-muted)]">
@@ -157,7 +157,7 @@ export const WebAuditView: React.FC<WebAuditViewProps> = ({ lang, user }) => {
         </div>
 
         <div className="bg-[var(--bg-surface)] px-4 py-3.5">
-          <span className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+          <span className="text-[11px] text-[var(--ink-muted)] font-semibold">
             {tr(lang).webAuditActiveActorsIps}
           </span>
           <div className="text-2xl font-semibold font-tabular text-[var(--ink-primary)] mt-1">
@@ -169,10 +169,10 @@ export const WebAuditView: React.FC<WebAuditViewProps> = ({ lang, user }) => {
         </div>
 
         <div className="bg-[var(--bg-surface)] px-4 py-3.5">
-          <span className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+          <span className="text-[11px] text-[var(--ink-muted)] font-semibold">
             {tr(lang).webAuditWORMLedgerMirrored}
           </span>
-          <div className="text-2xl font-semibold font-tabular text-[var(--accent-dispatch)] mt-1">
+          <div className="text-2xl font-semibold font-tabular text-[var(--ink-primary)] mt-1">
             {summary ? summary.wormMirroredCount : '—'}
           </div>
           <span className="text-[11px] font-tabular text-[var(--ink-muted)]">
@@ -181,7 +181,7 @@ export const WebAuditView: React.FC<WebAuditViewProps> = ({ lang, user }) => {
         </div>
 
         <div className="bg-[var(--bg-surface)] px-4 py-3.5">
-          <span className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+          <span className="text-[11px] text-[var(--ink-muted)] font-semibold">
             {tr(lang).webAuditSHA256ChainIntegrity}
           </span>
           <div className="mt-1.5 flex items-center gap-1.5">
@@ -212,7 +212,7 @@ export const WebAuditView: React.FC<WebAuditViewProps> = ({ lang, user }) => {
       <section className="dispatch-surface overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <ClipboardList className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
+            <ClipboardList className="w-4 h-4 text-[var(--ink-secondary)] shrink-0" />
             <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
               {fmt(tr(lang).webAuditOperatorWebUsageAPIActivityAudit, { totalMatched: data?.totalMatched ?? 0 })}
             </h2>
@@ -231,7 +231,7 @@ export const WebAuditView: React.FC<WebAuditViewProps> = ({ lang, user }) => {
                 tr(lang).webAuditHideBackgroundUIPollingToFocus
               }
             >
-              <Filter className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+              <Filter className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
               <span>
                 {!includePolling
                   ? fmt(tr(lang).webAuditPollingHidden, { pollingFilteredCount: summary?.pollingFilteredCount ?? 0 })
@@ -282,6 +282,7 @@ export const WebAuditView: React.FC<WebAuditViewProps> = ({ lang, user }) => {
               value={usernameFilter}
               onChange={(e) => setUsernameFilter(e.target.value)}
               placeholder={tr(lang).webAuditFilterUsername}
+              aria-label={tr(lang).webAuditFilterUsername}
               className="w-full pl-8 pr-3 py-1.5 bg-[var(--bg-well)] border border-[var(--border-strong)] rounded-[3px] text-xs text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-dispatch)]"
             />
           </div>
@@ -291,6 +292,7 @@ export const WebAuditView: React.FC<WebAuditViewProps> = ({ lang, user }) => {
             value={pathFilter}
             onChange={(e) => setPathFilter(e.target.value)}
             placeholder={tr(lang).webAuditSearchDescriptionResourceOrPath}
+            aria-label={tr(lang).webAuditSearchDescriptionResourceOrPath}
             className="w-full px-3 py-1.5 bg-[var(--bg-well)] border border-[var(--border-strong)] rounded-[3px] text-xs text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-dispatch)]"
           />
 
@@ -391,7 +393,7 @@ export const WebAuditView: React.FC<WebAuditViewProps> = ({ lang, user }) => {
                         </span>
                         <span className="text-[var(--ink-muted)] break-all">{ev.requestPath}</span>
                         {ev.targetResource && (
-                          <span className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[10px] text-[var(--accent-dispatch)]">
+                          <span className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[10px] text-[var(--ink-primary)]">
                             {ev.targetResource}
                           </span>
                         )}
@@ -452,7 +454,7 @@ export const WebAuditView: React.FC<WebAuditViewProps> = ({ lang, user }) => {
           >
             <div className="flex items-start justify-between gap-3 border-b border-[var(--border-hairline)] pb-3">
               <div>
-                <div className="text-[11px] font-tabular uppercase text-[var(--accent-dispatch)] font-semibold">
+                <div className="text-[11px] font-tabular text-[var(--ink-primary)] font-semibold">
                   OWASP ASVS V7 · Web Activity Forensic Record
                 </div>
                 <h3 className="text-sm font-semibold text-[var(--ink-primary)] mt-1">

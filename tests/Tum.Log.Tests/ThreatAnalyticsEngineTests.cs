@@ -68,6 +68,8 @@ namespace Tum.Trust.Security.Tests
             Assert.Equal(
                 [("login-005", "Brute force", "High"), ("threat-001", "SQL Injection in Admin Portal", "Critical")],
                 analytics.GetDashboardSummary().RecentRuleAlerts.Select(a => (a.LogId, a.RuleTitle, a.Level)));
+            Assert.Equal((threatEntry.ClientIp, threatEntry.TimestampUtc),
+                analytics.GetDashboardSummary().RecentRuleAlerts.Select(a => (a.ClientIp, a.TimestampUtc)).Last());
 
             // Verify Attack Graph
             var graph = analytics.GetAttackGraph(50);

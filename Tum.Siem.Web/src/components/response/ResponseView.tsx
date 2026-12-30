@@ -148,7 +148,7 @@ export const ResponseView: React.FC<ResponseViewProps> = ({ lang, user }) => {
     <div className="space-y-5">
       <section className="dispatch-surface p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <ShieldAlert className="w-5 h-5 text-[var(--accent-dispatch)]" />
+          <ShieldAlert className="w-5 h-5 text-[var(--ink-secondary)]" />
           <div>
             <h2 className="text-sm font-semibold text-[var(--ink-primary)]">{t.navResponse}</h2>
             <p className="text-xs text-[var(--ink-muted)] mt-0.5">{t.responseIntro}</p>

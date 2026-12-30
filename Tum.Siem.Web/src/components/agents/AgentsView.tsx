@@ -348,7 +348,7 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
           <span className="text-xs text-[var(--ink-secondary)]">
             {tr(lang).agentsActive}
           </span>
-          <div className="text-2xl font-semibold text-[var(--state-verified)] font-tabular mt-1">
+          <div className="text-2xl font-semibold text-[var(--ink-primary)] font-tabular mt-1">
             {fleet ? fleet.activeCount : '—'}
           </div>
           <span className="text-[11px] text-[var(--ink-muted)] font-tabular">
@@ -360,7 +360,7 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
           <span className="text-xs text-[var(--ink-secondary)]">
             {tr(lang).agentsDisconnected}
           </span>
-          <div className="text-2xl font-semibold text-[var(--state-critical)] font-tabular mt-1">
+          <div className={`text-2xl font-semibold ${Number(fleet ? fleet.disconnectedCount : '—') > 0 ? 'text-[var(--state-critical)]' : 'text-[var(--ink-primary)]'} font-tabular mt-1`}>
             {fleet ? fleet.disconnectedCount : '—'}
           </div>
           <span className="text-[11px] text-[var(--ink-muted)] font-tabular">
@@ -372,7 +372,7 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
           <span className="text-xs text-[var(--ink-secondary)]">
             {tr(lang).agentsPending}
           </span>
-          <div className="text-2xl font-semibold text-[var(--state-warning)] font-tabular mt-1">
+          <div className={`text-2xl font-semibold ${Number(fleet ? fleet.pendingCount : '—') > 0 ? 'text-[var(--state-warning)]' : 'text-[var(--ink-primary)]'} font-tabular mt-1`}>
             {fleet ? fleet.pendingCount : '—'}
           </div>
           <span className="text-[11px] text-[var(--ink-muted)] font-tabular">
@@ -451,7 +451,7 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
                   key={os}
                   type="button"
                   onClick={() => setWizardOs(os)}
-                  className={`px-3 py-1.5 rounded-[3px] font-tabular uppercase cursor-pointer border ${
+                  className={`px-3 py-1.5 rounded-[3px] font-tabular cursor-pointer border ${
                     wizardOs === os
                       ? 'bg-[var(--accent-dispatch)] text-[var(--accent-dispatch-ink)] border-transparent font-semibold'
                       : 'bg-[var(--bg-well)] text-[var(--ink-secondary)] border-[var(--border-hairline)]'
@@ -588,7 +588,7 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
       <section className="dispatch-surface overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <KeyRound className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
+            <KeyRound className="w-4 h-4 text-[var(--ink-secondary)] shrink-0" />
             <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
               {tr(lang).agentsEnrollNewEndpointAgent}
             </h2>
@@ -702,7 +702,7 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
                 </p>
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                  <code className="flex-1 px-3 py-2 rounded-[2px] bg-[var(--bg-surface)] border border-[var(--border-strong)] font-tabular text-xs text-[var(--accent-dispatch)] break-all">
+                  <code className="flex-1 px-3 py-2 rounded-[2px] bg-[var(--bg-surface)] border border-[var(--border-strong)] font-tabular text-xs text-[var(--ink-primary)] break-all">
                     {enrolledResult.enrollmentToken}
                   </code>
                   <button
@@ -722,7 +722,7 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
                 {(enrolledResult.linuxInstallCommand || enrolledResult.windowsInstallCommand) && (
                   <div className="space-y-2 pt-1 border-t border-[var(--border-hairline)]">
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-dispatch)]">
+                      <span className="text-[11px] font-semibold text-[var(--ink-primary)]">
                         One-Liner Unattended Installer (Single-Use · 15m TTL)
                       </span>
                       {enrolledResult.bootstrapExpiresAtUtc && (
@@ -736,7 +736,7 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
                         <div className="space-y-1.5 min-w-0">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-[11px] font-tabular text-[var(--ink-secondary)] inline-flex items-center gap-1.5">
-                              <Terminal className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+                              <Terminal className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
                               Linux (systemd + appsettings.json)
                             </span>
                             <button
@@ -790,7 +790,7 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-tabular text-[var(--ink-secondary)] inline-flex items-center gap-1.5">
-                        <Terminal className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+                        <Terminal className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
                         Linux / macOS (curl Heartbeat)
                       </span>
                       <button
@@ -846,7 +846,7 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
       <section className="dispatch-surface overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Server className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
+            <Server className="w-4 h-4 text-[var(--ink-secondary)] shrink-0" />
             <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
               {fmt(tr(lang).agentsEndpointAgentsFleet, { filteredAgentsCount: filteredAgents.length, agentsCount: agents.length })}
             </h2>
@@ -890,6 +890,9 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder={
+                tr(lang).agentsSearchHostnameAgentIDIPGroup
+              }
+              aria-label={
                 tr(lang).agentsSearchHostnameAgentIDIPGroup
               }
               className="w-full pl-8 pr-3 py-1.5 bg-[var(--bg-well)] border border-[var(--border-strong)] focus:border-[var(--accent-dispatch)] rounded-[3px] text-[var(--ink-primary)] text-xs focus:outline-none placeholder:text-[var(--ink-muted)]"
@@ -1046,7 +1049,7 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
                             onClick={() => void handleOpenExplore(agent.agentId)}
                             className="px-2.5 py-1 rounded-[3px] bg-[var(--bg-elevated)] hover:bg-[var(--border-hairline)] border border-[var(--border-strong)] text-[11px] font-medium text-[var(--ink-primary)] inline-flex items-center gap-1 cursor-pointer"
                           >
-                            <Eye className="w-3 h-3 text-[var(--accent-dispatch)]" />
+                            <Eye className="w-3 h-3 text-[var(--ink-secondary)]" />
                             <span>{tr(lang).agentsExplore}</span>
                           </button>
                           {canManageAgents && (
@@ -1095,7 +1098,7 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
         <section className="dispatch-surface overflow-hidden">
           <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2 bg-[var(--bg-elevated)]">
             <div className="flex items-center gap-2 min-w-0">
-              <Server className="w-4 h-4 text-[var(--accent-dispatch)]" />
+              <Server className="w-4 h-4 text-[var(--ink-secondary)]" />
               <h3 className="text-sm font-semibold text-[var(--ink-primary)] truncate">
                 {tr(lang).agentsExploreAgent}
                 {exploreDetail?.agent.hostname ?? exploreAgentId}
@@ -1131,7 +1134,7 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
           </div>
 
           {cveNotice && (
-            <div className="px-4 py-2 bg-[var(--bg-well)] border-b border-[var(--border-hairline)] text-xs font-tabular text-[var(--accent-dispatch)]">
+            <div className="px-4 py-2 bg-[var(--bg-well)] border-b border-[var(--border-hairline)] text-xs font-tabular text-[var(--ink-primary)]">
               {cveNotice}
             </div>
           )}
@@ -1218,7 +1221,7 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
                           <tr key={`${p.protocol}-${p.localPort}-${idx}`}>
                             <td className="py-1.5 px-3"><span className="stamp stamp-info">{p.protocol}</span></td>
                             <td className="py-1.5 px-3 text-[var(--ink-primary)]">{p.localAddress}</td>
-                            <td className="py-1.5 px-3 font-semibold text-[var(--accent-dispatch)]">{p.localPort}</td>
+                            <td className="py-1.5 px-3 font-semibold text-[var(--ink-primary)]">{p.localPort}</td>
                             <td className="py-1.5 px-3 text-[var(--ink-muted)]">{p.state}</td>
                           </tr>
                         ))
@@ -1264,7 +1267,7 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
                         <span className="stamp stamp-verified">{nic.status}</span>
                       </div>
                       <div className="text-[11px] text-[var(--ink-muted)]">{nic.interfaceType} · MAC {nic.macAddress || 'n/a'}</div>
-                      <div className="text-[11px] text-[var(--accent-dispatch)] break-all">{nic.ipAddresses.join(', ') || 'No IP'}</div>
+                      <div className="text-[11px] text-[var(--ink-primary)] break-all">{nic.ipAddresses.join(', ') || 'No IP'}</div>
                     </div>
                   ))}
                 </div>
@@ -1287,7 +1290,7 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
                         exploreDetail.fimSnapshot!.files.map((f) => (
                           <tr key={f.filePath}>
                             <td className="py-1.5 px-3 text-[var(--ink-primary)] break-all">{f.filePath}</td>
-                            <td className="py-1.5 px-3 text-[var(--accent-dispatch)] break-all">{f.sha256Hex}</td>
+                            <td className="py-1.5 px-3 text-[var(--ink-primary)] break-all">{f.sha256Hex}</td>
                             <td className="py-1.5 px-3 text-[var(--ink-muted)]">{f.sizeBytes}</td>
                           </tr>
                         ))

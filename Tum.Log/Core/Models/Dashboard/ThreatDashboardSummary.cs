@@ -36,5 +36,7 @@ namespace Tum.Trust.Security.Core.Models.Dashboard
         public string LogId { get; set; } = string.Empty;
         public string RuleTitle { get; set; } = string.Empty;
         public string Level { get; set; } = string.Empty;
+        public string? ClientIp { get; set; }
+        public DateTimeOffset TimestampUtc { get; set; }
     }
 }

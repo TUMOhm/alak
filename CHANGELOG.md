@@ -27,7 +27,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 - **Name:** the product is now called ALAK, with a new logo. Settings, image, volume and service names stay the same (`#457`).
-- **Web Console:** a calmer layout that is easier to read (`#417`).
+- **Web Console:** a calmer layout that is easier to read (`#417`), and new ALAK colours, the most urgent alerts at the top of the radar, one tools menu, and larger touch targets on phones (`#460`). Amber stays available under Settings.
 - **Tenants:** each tenant has its own containment proposals (`#432`), autonomous hunts and hunt history (`#433`, `#448`).
 - **Connectors:** tighter handling of endpoints, tokens and responses (`#423`). Check your connector settings after upgrading.
 - **Audit Records:** threats seen in `ActiveBlock` mode are recorded as `BlockRequested`, not as blocked (`#412`).
