@@ -143,13 +143,18 @@ public sealed class RawAuthLogBruteForceTests
         }
     }
 
-    /// <summary>A failed logon at the keyboard has no address: such events must not add up to one source.</summary>
-    [Fact]
-    public void Windows_Logon_Failures_Without_An_Address_Are_Not_One_Source()
+    /// <summary>A failed logon at the keyboard has no address or a loopback one: such events must not add up to one source.</summary>
+    [Theory]
+    [InlineData("-")]
+    [InlineData("127.0.0.1")]
+    [InlineData("::1")]
+    [InlineData("::ffff:127.0.0.1")]
+    [InlineData("0:0:0:0:0:0:0:1")]
+    public void Windows_Logon_Failures_At_The_Machine_Itself_Are_Not_One_Source(string address)
     {
         for (int n = 1; n <= 12; n++)
         {
-            Assert.DoesNotContain(Burst, Feed(WindowsFailed($"user{n}", "-")).Rules);
+            Assert.DoesNotContain(Burst, Feed(WindowsFailed($"user{n}", address)).Rules);
         }
     }
 }
