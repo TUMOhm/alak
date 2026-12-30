@@ -96,7 +96,8 @@
           "response": {
             "response": {
               "fullResponse": true,
-              "neverError": true
+              "neverError": true,
+              "responseFormat": "json"
             }
           }
         },
@@ -129,7 +130,8 @@
           "response": {
             "response": {
               "fullResponse": true,
-              "neverError": true
+              "neverError": true,
+              "responseFormat": "json"
             }
           }
         },
@@ -195,7 +197,8 @@
           "response": {
             "response": {
               "fullResponse": true,
-              "neverError": true
+              "neverError": true,
+              "responseFormat": "json"
             }
           }
         },
@@ -261,7 +264,8 @@
           "response": {
             "response": {
               "fullResponse": true,
-              "neverError": true
+              "neverError": true,
+              "responseFormat": "json"
             }
           }
         },
@@ -294,7 +298,8 @@
           "response": {
             "response": {
               "fullResponse": true,
-              "neverError": true
+              "neverError": true,
+              "responseFormat": "json"
             }
           }
         },
@@ -360,7 +365,8 @@
           "response": {
             "response": {
               "fullResponse": true,
-              "neverError": true
+              "neverError": true,
+              "responseFormat": "json"
             }
           }
         },
