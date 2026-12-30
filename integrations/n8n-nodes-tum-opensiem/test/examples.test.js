@@ -35,6 +35,20 @@ for (const file of fs.readdirSync(DIR).filter(f => f.endsWith('.workflow.json'))
     const reports = [...seen].map(n => byName.get(n)).filter(isReport).map(n => n.parameters.status ?? 'succeeded');
     assert.ok(reports.includes('succeeded') && reports.includes('failed'), 'both outcomes are reported');
     assert.ok(/block-ip/.test(text) && /unblock-ip/.test(text), 'handles both orders');
+    // Nothing but one address may reach a product: a range would block a network, other text could be read as a command.
+    if (!file.includes('opnsense')) {
+      const action = byName.get('Action'), rules = action.parameters.rules.values;
+      for (const { conditions: { conditions, combinator } } of rules) {
+        const guard = conditions.find(c => c.leftValue === '={{ $json.target }}' && c.operator.operation === 'regex');
+        assert.ok(guard && combinator === 'and', 'checks the target before it acts');
+        const ok = t => new RegExp(guard.rightValue).test(t);
+        for (const good of ['203.0.113.7', '8.8.8.8', '255.255.255.255']) assert.ok(ok(good), good);
+        for (const bad of ['0.0.0.0', '0.0.0.0/0', '10.0.0.5/8', '10.0.0.05', '256.1.1.1', '1.2.3', '2001:db8::1', '1.2.3.4/write+erase', '1.2.3.4\n5.6.7.8', '1.2.3.4\n', ' 1.2.3.4', 'web01', '']) assert.ok(!ok(bad), JSON.stringify(bad));
+      }
+      assert.equal(action.parameters.options.fallbackOutput, 'extra');
+      assert.deepEqual(next('Action')[rules.length], ['Failed'], 'a refused target is reported');
+    }
+    assert.ok(!/Date\.now\(\) \+ 864e5/.test(text), 'a block without an end does not stop after a day');
     assert.ok(guide.includes(file), 'is in the list in examples/README.md');
     for (const [, host] of text.matchAll(/https?:\/\/([^/"{ :]+)/g)) assert.match(host, /(\.example\.internal|amazonaws\.com|googleapis\.com|azure\.com|cloudflare\.com|meraki\.com|imperva\.com|fastly\.com|infoblox\.com)$/);
     for (const n of nodes) for (const c of Object.values(n.credentials ?? {})) assert.ok(!c.id, 'no credential id of somebody else');

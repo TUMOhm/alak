@@ -43,6 +43,15 @@
                       "type": "string",
                       "operation": "equals"
                     }
+                  },
+                  {
+                    "id": "one-ipv4",
+                    "leftValue": "={{ $json.target }}",
+                    "rightValue": "^(?!0\\.)(?:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)$",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
                   }
                 ],
                 "combinator": "and"
@@ -66,6 +75,15 @@
                       "type": "string",
                       "operation": "equals"
                     }
+                  },
+                  {
+                    "id": "one-ipv4",
+                    "leftValue": "={{ $json.target }}",
+                    "rightValue": "^(?!0\\.)(?:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)$",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
                   }
                 ],
                 "combinator": "and"
@@ -74,7 +92,9 @@
             }
           ]
         },
-        "options": {}
+        "options": {
+          "fallbackOutput": "extra"
+        }
       },
       "position": [
         200,
@@ -372,6 +392,13 @@
         [
           {
             "node": "Unblock",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
             "type": "main",
             "index": 0
           }

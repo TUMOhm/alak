@@ -1,6 +1,6 @@
 # Which firewalls and WAFs the examples cover
 
-Every example blocks one IPv4 address on `block-ip`, takes it back on `unblock-ip`, asks the product afterwards whether that is so where it can, and reports `failed` when it is not.
+Every example blocks one IPv4 address on `block-ip`, takes it back on `unblock-ip`, asks the product afterwards whether that is so where it can, and reports `failed` when it is not. Anything that is not a single IPv4 address is refused and reported as `failed`; only the OPNsense example also takes IPv6.
 
 **How it was tested** says what is proven:
 
@@ -30,12 +30,12 @@ Import the file, select the credential, replace the `example.internal` address a
 | Cisco Meraki MX | [meraki](block-ip-meraki.workflow.json) | policy object group in a deny rule. Connections that are already open may live on | Cisco Meraki API | Simulator |
 | Cisco IOS-XE | [cisco-ios-xe](block-ip-cisco-ios-xe.workflow.json) | RESTCONF on; `object-group network TUM-BLOCKED` with `host 192.0.2.1`, denied as source in the access list of the interface. Not saved to the startup configuration | Basic Auth | Simulator |
 | Stormshield SNS 5 | [stormshield](block-ip-stormshield.workflow.json) | REST API on; a key with *Blacklist management*. The documentation hints at a small limit (64) for the number of addresses | Header Auth: `Authorization` = `Bearer …` | Simulator |
-| Azure Firewall | [azure-firewall](block-ip-azure-firewall.workflow.json) | IP Group `tum-blocked` in a deny rule; *Network Contributor* on that group only. A change takes minutes | Microsoft Azure Monitor OAuth2 | Simulator |
+| Azure Firewall | [azure-firewall](block-ip-azure-firewall.workflow.json) | IP Group `tum-blocked` in a deny rule; *Network Contributor* on that group only. A change takes minutes | Microsoft Azure Monitor OAuth2, with *Azure Management* as its resource | Simulator |
 | AWS WAF | [aws-waf](block-ip-aws-waf.workflow.json) | IP set `tum-blocked` in a blocking rule; `wafv2:GetIPSet` and `wafv2:UpdateIPSet` on it. Set your region in the address | AWS | Independent imitation of AWS (moto), not AWS itself |
-| Google Cloud Armor | [cloud-armor](block-ip-cloud-armor.workflow.json) | security policy on the backend service; it needs room for one rule per address | Google Service Account | Simulator, without Google's sign-in |
+| Google Cloud Armor | [cloud-armor](block-ip-cloud-armor.workflow.json) | security policy on the backend service; it needs room for one rule per address. These rules get numbers from 1,000,000,000 up, so an allow rule with a lower number wins | Google Service Account, set up for use in the HTTP Request node, with the scope `https://www.googleapis.com/auth/compute` | Simulator, without Google's sign-in |
 | Cloudflare | [cloudflare](block-ip-cloudflare.workflow.json) | API token with *Account Firewall Access Rules: Edit* | Cloudflare API | Simulator |
 | Fastly | [fastly](block-ip-fastly.workflow.json) | ACL that the active service's VCL refuses; 1,000 entries at most | Header Auth: `Fastly-Key` | Simulator |
-| F5 BIG-IP | [f5](block-ip-f5.workflow.json) | address data group `tum_blocked`, an iRule that drops its members | F5 Big-IP API | Simulator |
+| F5 BIG-IP | [f5](block-ip-f5.workflow.json) | address data group `tum_blocked`, an iRule that drops its members. Save the configuration yourself (`tmsh save sys config`): changes are lost when the device restarts | F5 Big-IP API | Simulator |
 | Imperva Cloud WAF | [imperva](block-ip-imperva.workflow.json) | IP policy that blocks, applied to the sites, with one placeholder address | Imperva WAF API | Simulator |
 | Imperva SecureSphere | [imperva-securesphere](block-ip-imperva-securesphere.workflow.json) | IP group `tum-blocked` in a blocking policy | Basic Auth | Simulator |
 | Barracuda WAF | [barracuda](block-ip-barracuda.workflow.json) | one service per workflow, its IP reputation filter on. Behind a load balancer this would block the load balancer | Custom Auth: `{"body":{"username":"…","password":"…"}}` | Simulator |
@@ -44,7 +44,9 @@ Import the file, select the credential, replace the `example.internal` address a
 
 **Infoblox is not a firewall.** These two stop your own machines from finding an address *by name*. They do not drop packets, so they do not stop an attacker who comes in from the internet. Use a firewall for that.
 
-Orders that rewrite a whole list (pfSense, UniFi, Azure, Meraki, Imperva Cloud) read it back a few seconds later and try again when another order undid the change. A person who edits the same list at the same moment can still lose an entry, so keep a list that only n8n writes.
+**One order at a time.** pfSense, UniFi, Azure, Meraki and Imperva Cloud only take the whole list back, so two orders at once can undo each other. The examples read the list again a few seconds later and repeat a lost change, but a slow answer from the product can still come after that check, and a block that quickly follows a release of the same address can be undone. Start n8n with `N8N_CONCURRENCY_PRODUCTION_LIMIT=1` for these five; it holds for every workflow of that n8n. Keep a list that only n8n writes: a person who edits it at the same moment can lose an entry too.
+
+**A block without an end.** A block that a person approved has none. CrowdSec, BunkerWeb and Stormshield want one, so they get ten years.
 
 ## A list that the firewall fetches
 
