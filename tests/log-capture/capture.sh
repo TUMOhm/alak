@@ -119,7 +119,7 @@ bunkerweb() {
   sudo docker run -d --security-opt apparmor=unconfined --name bw --network host -e SERVER_NAME=www.example.com -e HTTP_PORT=8084 -e HTTPS_PORT=8447 -e SERVE_FILES=yes \
     -e USE_BLACKLIST=no -e USE_DNSBL=no -e USE_UI=no -e DISABLE_DEFAULT_SERVER=no -e WHITELIST_COUNTRY= \
     -e BAD_BEHAVIOR_THRESHOLD=4 -e USE_LIMIT_REQ=yes -e LIMIT_REQ_RATE=2r/s bunkerity/bunkerweb-all-in-one:latest 2>&1 | tail -1
-  for _ in $(seq 40); do sleep 5; client curl -s -m 5 -H 'Host: www.example.com' http://$SRV:8084/ | grep -qi html && break; done
+  for _ in $(seq 40); do sleep 5; [[ $(client curl -s -o /dev/null -w '%{http_code}' -m 5 -H 'Host: www.example.com' http://$SRV:8084/) == [24]* ]] && break; done
   for _ in 1 2; do
     for q in "" "?id=1%27%20UNION%20SELECT%20a%20FROM%20b--" "?q=%3Cscript%3Ealert(1)%3C/script%3E" "nope" "wp-login.php"; do
       get -A Mozilla/5.0 -H 'Host: www.example.com' "http://$SRV:8084/$q"; done; get -A "sqlmap/1.8" -H 'Host: www.example.com' "http://$SRV:8084/"
