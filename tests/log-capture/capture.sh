@@ -116,7 +116,7 @@ coraza() {
 
 bunkerweb() {
   begin "bunkerweb (bunkerity/bunkerweb-all-in-one)"
-  sudo docker run -d --name bw --network host -e SERVER_NAME=www.example.com -e HTTP_PORT=8084 -e HTTPS_PORT=8447 -e SERVE_FILES=yes \
+  sudo docker run -d --security-opt apparmor=unconfined --name bw --network host -e SERVER_NAME=www.example.com -e HTTP_PORT=8084 -e HTTPS_PORT=8447 -e SERVE_FILES=yes \
     -e USE_BLACKLIST=no -e USE_DNSBL=no -e USE_UI=no -e DISABLE_DEFAULT_SERVER=no -e WHITELIST_COUNTRY= \
     -e BAD_BEHAVIOR_THRESHOLD=4 -e USE_LIMIT_REQ=yes -e LIMIT_REQ_RATE=2r/s bunkerity/bunkerweb-all-in-one:latest 2>&1 | tail -1
   for _ in $(seq 40); do sleep 5; client curl -s -m 5 -H 'Host: www.example.com' http://$SRV:8084/ | grep -qi html && break; done
@@ -395,11 +395,11 @@ P
 databases() {
   inst mariadb-client postgresql-client
   local e=(-e MARIADB_ROOT_PASSWORD=$GOOD -e MYSQL_ROOT_PASSWORD=$GOOD -e POSTGRES_PASSWORD=$GOOD)
-  sudo docker run -d --name maria --network host "${e[@]}" mariadb:11.4 --port=3307 > /dev/null 2>&1
-  sudo docker run -d --name my --network host "${e[@]}" mysql:8.4 --port=3308 --mysqlx=0 --log-error-verbosity=3 > /dev/null 2>&1
-  sudo docker run -d --name pg --network host "${e[@]}" postgres:17 -c port=5433 -c log_connections=on -c log_disconnections=on > /dev/null 2>&1
+  sudo docker run -d --security-opt apparmor=unconfined --name maria --network host "${e[@]}" mariadb:11.4 --port=3307 --log-error=/var/lib/mysql/server.log > /dev/null 2>&1
+  sudo docker run -d --security-opt apparmor=unconfined --name my --network host "${e[@]}" mysql:8.4 --port=3308 --mysqlx=0 --log-error-verbosity=3 --log-error=/var/lib/mysql/server.log > /dev/null 2>&1
+  sudo docker run -d --security-opt apparmor=unconfined --name pg --network host "${e[@]}" postgres:17 -c port=5433 -c log_connections=on -c log_disconnections=on -c logging_collector=on -c log_directory=/var/lib/postgresql/data/log -c log_filename=server.log > /dev/null 2>&1
   sudo docker run -d --name ms --network host -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD=$GOOD mcr.microsoft.com/mssql/server:2022-latest > /dev/null 2>&1
-  sleep 75; sudo docker ps -a --format '{{.Names}} {{.Status}}'; for c in maria my pg ms; do sudo docker logs $c 2>&1 | tail -3; done
+  sleep 75; sudo docker ps -a --format '{{.Names}} {{.Status}}'; for c in maria my pg; do sudo docker logs $c 2>&1 | tail -4; done
   for port in 3307 3308; do for a in "root $GOOD" "root $BAD" "nobody1 $BAD"; do set -- $a
     client mariadb --skip-ssl -h $SRV -P $port -u "$1" -p"$2" -e 'select 1' > /dev/null 2>&1; done; done
   for a in "postgres $GOOD" "postgres $BAD" "nobody1 $BAD"; do set -- $a
@@ -408,9 +408,9 @@ databases() {
   for a in "sa $GOOD" "sa $BAD" "nobody1 $BAD"; do set -- $a
     sudo docker exec ms /opt/mssql-tools18/bin/sqlcmd -C -S $SRV -U "$1" -P "$2" -Q 'select 1' > /dev/null 2>&1; done
   sleep 2
-  begin "mariadb 11.4 error log"; sudo docker logs maria 2>&1 | grep -aE 'denied|Warning|Aborted' | tail -8
-  begin "mysql 8.4 error log"; sudo docker logs my 2>&1 | grep -aE 'denied|Aborted' | tail -8
-  begin "postgresql 17 log"; sudo docker logs pg 2>&1 | grep -aE 'FATAL|DETAIL|connection|LOG' | tail -22
+  begin "mariadb 11.4 error log"; sudo docker exec maria cat /var/lib/mysql/server.log | grep -aE 'denied|Warning|Aborted' | tail -8
+  begin "mysql 8.4 error log"; sudo docker exec my cat /var/lib/mysql/server.log | grep -aE 'denied|Aborted' | tail -8
+  begin "postgresql 17 log"; sudo docker exec pg cat /var/lib/postgresql/data/log/server.log | grep -aE 'FATAL|DETAIL|connection|LOG' | tail -22
   begin "sql server 2022 error log"; sudo docker exec ms sh -c "tr -d '\0' < /var/opt/mssql/log/errorlog" | tr -d '\r' | grep -aE 'Login|Logon|Error: 18' | tail -10
   sudo docker rm -f maria my pg ms > /dev/null
 }
@@ -429,7 +429,7 @@ accesspoint() {
   sudo modprobe mac80211_hwsim radios=2 || { echo "no simulated radio on this kernel"; return; }
   sleep 2; local w; w=($(ls /sys/class/net | grep -E '^wlan'))
   printf 'interface=%s\ndriver=nl80211\nssid=lab-wifi\nhw_mode=g\nchannel=1\nwpa=2\nwpa_key_mgmt=WPA-PSK\nrsn_pairwise=CCMP\nwpa_passphrase=%s\nlogger_syslog=-1\nlogger_syslog_level=2\n' "${w[0]}" $GOOD > "$OUT/ap.conf"
-  sudo hostapd -B -s "$OUT/ap.conf" > /dev/null; sleep 2
+  sudo hostapd -B "$OUT/ap.conf" > /dev/null; sleep 2
   for p in $GOOD $BAD; do
     printf 'network={\n ssid="lab-wifi"\n psk="%s"\n}\n' "$p" > "$OUT/sta.conf"
     sudo timeout 12 wpa_supplicant -i "${w[1]}" -c "$OUT/sta.conf" > /dev/null 2>&1
