@@ -1,3 +1,3 @@
-# Captured from the real product on a test machine; see tests/log-capture/. Names, passwords and addresses are made up.
+# Captured from the real product on a test machine. Names, passwords and addresses are made up.
 <134>Dec 30 20:08:39 lab-host kea-dhcp4: INFO  [kea-dhcp4.leases.139842036111040] DHCP4_LEASE_OFFER [hwtype=1 46:d8:c9:cf:03:e5], cid=[no info], tid=0x38b99165: lease 192.0.2.100 will be offered
 <134>Dec 30 20:08:39 lab-host kea-dhcp4: INFO  [kea-dhcp4.leases.139842019329728] DHCP4_LEASE_ALLOC [hwtype=1 46:d8:c9:cf:03:e5], cid=[no info], tid=0x38b99165: lease 192.0.2.100 has been allocated for 600 seconds

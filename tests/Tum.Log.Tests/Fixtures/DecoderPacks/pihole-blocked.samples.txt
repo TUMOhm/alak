@@ -1,2 +1,2 @@
-# Captured from the real product on a test machine; see tests/log-capture/. Names, passwords and addresses are made up.
+# Captured from the real product on a test machine. Names, passwords and addresses are made up.
 Dec 30 19:55:34 dnsmasq[210]: exactly denied ads.example is 0.0.0.0

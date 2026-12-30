@@ -33,3 +33,4 @@ mappings:
   client_ip: src
   attributes:
     reason: why
+    client_address: src

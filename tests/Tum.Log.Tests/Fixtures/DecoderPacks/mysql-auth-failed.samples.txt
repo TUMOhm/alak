@@ -1,4 +1,4 @@
-# Captured from the real product on a test machine; see tests/log-capture/. Names, passwords and addresses are made up.
+# Captured from the real product on a test machine. Names, passwords and addresses are made up.
 2026-12-30 20:19:29 4 [Warning] Access denied for user 'root'@'192.0.2.50' (using password: YES)
 2026-12-30 20:19:29 5 [Warning] Access denied for user 'nobody1'@'192.0.2.50' (using password: YES)
 2026-12-30T20:19:29.694633Z 9 [Note] [MY-010926] [Server] Access denied for user 'root'@'192.0.2.50' (using password: YES)

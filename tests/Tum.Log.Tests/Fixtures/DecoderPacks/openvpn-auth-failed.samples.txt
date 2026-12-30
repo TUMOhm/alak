@@ -1,2 +1,2 @@
-# Captured from the real product on a test machine; see tests/log-capture/. Names, passwords and addresses are made up.
+# Captured from the real product on a test machine. Names, passwords and addresses are made up.
 <27>Dec 30 19:57:26 lab-host ovpn-server[10521]: udp4:192.0.2.50:33019 TLS Auth Error: Auth Username/Password verification failed for peer

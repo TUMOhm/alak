@@ -31,7 +31,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?<why>gravity blocked|exactly denied|regex denied|exactly blacklisted|regex blacklisted|blocked upstream[^\s]*(?: with [^\s]+)?|blocked during CNAME inspection) (?<name>[^\s]+) is (?<ans>[^\s]+)'
+  pattern: '^(?:(?:<\d+>)?[A-Z][a-z]{2} +\d+ [\d:]+ (?:[^\s:]+ )?)?(?:dnsmasq|pihole-FTL)(?:\[\d+\])?: (?:\d+ [^\s]+ )?(?<why>gravity blocked|exactly denied|regex denied|exactly blacklisted|regex blacklisted|blocked upstream[^\s]*(?: with [^\s]+)?|blocked during CNAME inspection) (?<name>[^\s]+) is (?<ans>[^\s]+)\s*$'
 
 mappings:
   keep_unmapped: false

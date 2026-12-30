@@ -16,8 +16,11 @@ logsource:
 detection:
     selection:
         EventName: 'AUTH.FAILED'
-        # The name that these readers give; sshd and Windows have rules of their own, and one attempt must count once.
-        ApplicationName: 'auth'
+        # Set by the readers of these services, and only when the line names an address. Without one the event carries the
+        # address of the log's sender, which must not be blamed. sshd and Windows have rules of their own.
+        client_address|contains:
+            - '.'
+            - ':'
     condition: selection
 falsepositives:
     - Mistyped passwords

@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'IKE_SA (?<conn>[^\s\[]+)\[\d+\] established between (?<dst>[0-9a-fA-F:.]+)\[[^\]]*\]\.\.\.(?<src>[0-9a-fA-F:.]+)\[(?<user>[^\]]*)\]'
+  pattern: '(?:^(?:(?:<\d+>)?[A-Z][a-z]{2} +\d+ [\d:]+ (?:[^\s:]+ )?)?(?:charon(?:-systemd|-nm)?|ipsec|strongswan)(?:\[\d+\])?: |^[A-Z][a-z]{2} +\d+ [\d:]+ )\d+\[[A-Z]{3}\] (?:<[^>]*> )?IKE_SA (?<conn>[^\s\[]+)\[\d+\] established between (?<dst>[0-9a-fA-F:.]+)\[[^\]]*\]\.\.\.(?<src>[0-9a-fA-F:.]+)\[(?<user>[^\]]*)\]'
 
 mappings:
   keep_unmapped: false

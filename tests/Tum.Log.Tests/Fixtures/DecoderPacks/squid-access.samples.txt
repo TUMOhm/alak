@@ -1,4 +1,4 @@
-# Captured from the real product on a test machine; see tests/log-capture/. Names, passwords and addresses are made up.
+# Captured from the real product on a test machine. Names, passwords and addresses are made up.
 1798660598.765     25 192.0.2.50 TCP_MISS/200 11022 GET http://192.0.2.1:8081/ somchai HIER_DIRECT/192.0.2.1 text/html
 1798660598.871     65 192.0.2.50 TCP_TUNNEL/200 6503 CONNECT www.example.com:443 somchai HIER_DIRECT/172.66.147.243 -
 <150>Dec 30 20:09:20 lab-host squid[5605]: 1798661360.280     31 192.0.2.50 TCP_MISS/200 11022 GET http://192.0.2.1:8081/ somchai HIER_DIRECT/192.0.2.1 text/html

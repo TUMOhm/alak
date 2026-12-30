@@ -1,4 +1,4 @@
-# Captured from the real product on a test machine; see tests/log-capture/. Names, passwords and addresses are made up.
+# Captured from the real product on a test machine. Names, passwords and addresses are made up.
 <27>Dec 30 19:54:36 lab-host named[6067]: security: error: client @0x7f296383c000 192.0.2.50#45690 (lab.example): zone transfer 'lab.example/AXFR/IN' denied
 <30>Dec 30 19:54:36 lab-host named[6067]: security: info: client @0x7f296b8e9000 192.0.2.1#57211 (www.example.com): query (cache) 'www.example.com/A/IN' denied (allow-query-cache did not match)
 <27>Dec 30 19:54:38 lab-host named[6419]: client @0x7f0f6e03c000 192.0.2.50#45698 (lab.example): zone transfer 'lab.example/AXFR/IN' denied

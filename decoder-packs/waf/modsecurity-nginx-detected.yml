@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:\[[A-Z.]+\] )?\d{4}/\d\d/\d\d [\d:]+ \[[a-z]+\] \d+#\d+: (?:\*\d+ )?ModSecurity: Warning.*?\[id "(?<id>[^"]*)"\].*?\[msg "(?<msg>[^"]*)"\](?:.*?\[severity "(?<sev>[^"]*)"\])?.*?\[uri "(?<uri>[^"]*)"\] \[unique_id "(?<uid>[^"]*)"\] \[ref "[^"]*"\], client: (?<src>[0-9a-fA-F:.]+), server: '
+  pattern: '^(?:\[[A-Z.]+\] )?\d{4}/\d\d/\d\d [\d:]+ \[[a-z]+\] \d+#\d+: (?:\*\d+ )?ModSecurity: Warning(?:[^\]]|\](?:[^,]|,[^ ]|, [^c]))*?\[id "(?<id>[^"]*)"\](?:[^\]]|\](?:[^,]|,[^ ]|, [^c]))*?\[msg "(?<msg>[^"]*)"\](?:(?:[^\]]|\](?:[^,]|,[^ ]|, [^c]))*?\[severity "(?<sev>[^"]*)"\])?(?:[^\]]|\](?:[^,]|,[^ ]|, [^c]))*?\[uri "(?<uri>[^"]*)"\] \[unique_id "(?<uid>[^"]*)"\] \[ref "[^"]*"\], client: (?<src>[0-9a-fA-F:.]+), server: (?:[^\]]|\](?:[^,]|,[^ ]|, [^c]))*$'
 
 mappings:
   keep_unmapped: false

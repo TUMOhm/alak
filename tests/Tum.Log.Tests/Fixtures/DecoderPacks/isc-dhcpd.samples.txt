@@ -1,4 +1,4 @@
-# Captured from the real product on a test machine; see tests/log-capture/. Names, passwords and addresses are made up.
+# Captured from the real product on a test machine. Names, passwords and addresses are made up.
 <30>Dec 30 19:55:42 lab-host dhcpd[8207]: DHCPDISCOVER from ca:f9:d6:44:65:94 via vsrv
 <30>Dec 30 19:55:43 lab-host dhcpd[8207]: DHCPOFFER on 192.0.2.100 to ca:f9:d6:44:65:94 (lab-host) via vsrv
 <30>Dec 30 19:55:43 lab-host dhcpd[8207]: DHCPREQUEST for 192.0.2.100 (192.0.2.1) from ca:f9:d6:44:65:94 (lab-host) via vsrv

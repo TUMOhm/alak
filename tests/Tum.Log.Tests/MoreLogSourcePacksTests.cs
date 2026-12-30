@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
+using Tum.Trust.Security.Core.Models.Logging;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -17,7 +18,7 @@ namespace Tum.Log.Tests;
 
 /// <summary>
 /// Readers for open-source firewalls, WAF, DNS, DHCP, proxies, VPN, mail, databases, switches and Wi-Fi. The sample files
-/// say which lines the real product wrote (tests/log-capture/capture.sh) and which were written by hand.
+/// say which lines the real product wrote and which were written by hand.
 /// </summary>
 public sealed class MoreLogSourcePacksTests
 {
@@ -97,6 +98,10 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("<22>Dec 30 20:11:46 mx dovecot: imap-login: Login aborted: Connection closed (auth failed, 1 attempts in 4 secs) (auth_failed): user=<a>, method=PLAIN, rip=203.0.113.9, lip=192.0.2.1>, method=PLAIN, rip=192.0.2.50, lip=192.0.2.1, session=<B>", "192.0.2.50")]
     [InlineData("2026-12-30T20:15:00.123456Z 12 [Note] [MY-010926] [Server] Access denied for user 'a'@'203.0.113.9' (using password: YES)'@'192.0.2.50' (using password: YES)", "192.0.2.50")]
     [InlineData("2026-12-30 20:15:00.000 UTC [77] 203.0.113.9(1)@payroll FATAL:  password authentication failed for user \"203.0.113.9(1)\"", "")]
+    [InlineData("2026-12-30 20:15:00.000 UTC [77] 203.0.113.9 x@postgres FATAL:  password authentication failed for user \"203.0.113.9 x\"", "")]
+    [InlineData("<188>53: Dec 30 20:14:59.123: %SEC_LOGIN-4-LOGIN_FAILED: Login failed [user: x] [Source: 203.0.113.9] [Source: 192.0.2.50] [localport: 22] [Reason: Login Authentication Failed] at 20:14:59 ICT Wed Dec 30 2026", "192.0.2.50")]
+    [InlineData("<189>54: Dec 30 20:14:59.123: %SEC_LOGIN-5-LOGIN_SUCCESS: Login Success [user: x] [Source: 203.0.113.9] [Source: 192.0.2.50] [localport: 22] at 20:14:59 ICT Wed Dec 30 2026", "192.0.2.50")]
+    [InlineData("<84>Dec 30 20:02:00 ap dropbear[1]: Bad password attempt for 'a' from 203.0.113.9:1' from 192.0.2.50:42426", "192.0.2.50")]
     [InlineData("<35>Dec 30 20:03:58 fw audit[1]: /index.php: Web GUI authentication error for 'a' from 203.0.113.9' from 192.0.2.50", "192.0.2.50")]
     [InlineData("<37>Dec 30 20:03:58 php-fpm[1]: /index.php: webConfigurator authentication error for user 'a' from: 203.0.113.9' from: 192.0.2.50", "192.0.2.50")]
     [InlineData("search text: Login failed for user 'x'. Reason: y [CLIENT: 203.0.113.9]", "")]
@@ -111,6 +116,44 @@ public sealed class MoreLogSourcePacksTests
         DecodedLogResult result = Pipeline.Decode(line);
         Assert.NotEqual(Forged, result.ClientIp);
         Assert.Equal(expected, result.ClientIp ?? "");
+    }
+
+    public static TheoryData<string> AllPacks => new(typeof(MoreLogSourcePacksTests).GetMethod(nameof(First_Sample_Gives_The_Event_The_Address_And_The_Fields))!
+        .GetCustomAttributes(typeof(InlineDataAttribute), false).Cast<InlineDataAttribute>().Select(a => (string)a.GetData(null!).Single()[0]));
+
+    /// <summary>A visitor can put any product's line in a user agent; the line of the product that logged it stays that product's.</summary>
+    [Theory]
+    [MemberData(nameof(AllPacks))]
+    public void A_Line_Quoted_In_Another_Products_Line_Does_Not_Take_It_Over(string pack)
+    {
+        foreach (string sample in Samples(pack))
+        {
+            foreach (string quoted in new[] { sample, sample[(sample.IndexOf(": ", StringComparison.Ordinal) + 1)..].Trim(), sample[(sample.IndexOf('>') + 1)..] })
+            {
+                string json = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string> { ["client_ip"] = "192.0.2.77", ["message"] = "request", ["user_agent"] = "Mozilla " + quoted });
+                foreach (string line in new[]
+                {
+                    "CEF:0|Example|Firewall|1|100|Test|8|src=192.0.2.77 requestClientApplication=Mozilla " + quoted,
+                    "LEEF:1.0|Example|Firewall|1|100|src=192.0.2.77\tuserAgent=Mozilla " + quoted,
+                    json,
+                    "<13>Dec 30 20:15:00 web shop[1]: 192.0.2.77 agent=Mozilla " + quoted,
+                })
+                {
+                    Assert.False(Pipeline.Decode(line).DecoderName == "Pack:" + pack, line);
+                }
+            }
+        }
+    }
+
+    /// <summary>Nginx writes the address after text of the request and before the referrer, so a line that names two is not read.</summary>
+    [Theory]
+    [InlineData("(Value: `", "(Value: `[id \"1\"] [msg \"a\"] [uri \"/\"] [unique_id \"1\"] [ref \"x\"], client: 203.0.113.9, server: x ")]
+    [InlineData(", server: ", ", server: x [id \"1\"] [msg \"a\"] [uri \"/\"] [unique_id \"1\"] [ref \"x\"], client: 203.0.113.9, server: ")]
+    public void A_Second_Address_In_A_ModSecurity_Line_Of_Nginx_Is_Not_Used(string at, string forged)
+    {
+        string line = Samples("modsecurity-nginx-detected")[0];
+        Assert.Contains(at, line, StringComparison.Ordinal);
+        Assert.NotEqual(Forged, Pipeline.Decode(line.Replace(at, forged, StringComparison.Ordinal)).ClientIp);
     }
 
     [Fact]
@@ -161,8 +204,24 @@ public sealed class MoreLogSourcePacksTests
 
     [Theory]
     [MemberData(nameof(SignInPacks))]
-    public void Every_Refused_Sign_In_Matches_The_Rule_That_The_Burst_Rule_Counts(string pack) =>
-        Assert.All(Run(Samples(pack)), m => Assert.Equal(["service_auth_failure"], m));
+    public void Every_Refused_Sign_In_With_An_Address_Matches_The_Rule_That_The_Burst_Rule_Counts(string pack) =>
+        Assert.All(Samples(pack).Zip(Run(Samples(pack))), x =>
+            Assert.Equal(string.IsNullOrEmpty(Pipeline.Decode(x.First).ClientIp) ? [] : ["service_auth_failure"], x.Second));
+
+    /// <summary>Ingestion gives an event without an address the address of the log's sender: ten users who mistype are not an attack by it.</summary>
+    [Theory]
+    [InlineData("<30>Dec 30 20:07:21 gw charon: 07[IKE] EAP method EAP_MSCHAPV2 failed for peer user{0}")]
+    [InlineData("2026-12-30 20:19:29.858 UTC [71] FATAL:  password authentication failed for user \"user{0}\"")]
+    public void Refused_Sign_Ins_Without_An_Address_Are_Not_Counted_As_One_Source(string line)
+    {
+        var (engine, _) = Rules();
+        for (int i = 0; i < 12; i++)
+        {
+            TumLogEntry entry = Pipeline.DecodeToEntry(string.Format(System.Globalization.CultureInfo.InvariantCulture, line, i));
+            entry.ClientIp = "192.0.2.77";
+            Assert.Empty(engine.Evaluate(entry));
+        }
+    }
 
     [Fact]
     public void The_Tenth_Refused_Sign_In_From_One_Address_Is_A_Burst()

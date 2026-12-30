@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?<act>DHCP4_LEASE_(?:ALLOC|OFFER)) \[hwtype=\d+ (?<mac>(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2})\].*?: lease (?<ip>\d+\.\d+\.\d+\.\d+) (?:has been allocated for (?<secs>\d+) seconds|will be offered)'
+  pattern: '(?:^(?:(?:<\d+>)?[A-Z][a-z]{2} +\d+ [\d:]+ (?:[^\s:]+ )?)?kea-dhcp4(?:\[\d+\])?: |^\d{4}-\d\d-\d\d [\d:.]+ )[A-Z]+ +\[kea-dhcp4\.[^\]]+\] (?<act>DHCP4_LEASE_(?:ALLOC|OFFER)) \[hwtype=\d+ (?<mac>(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2})\].*?: lease (?<ip>\d+\.\d+\.\d+\.\d+) (?:has been allocated for (?<secs>\d+) seconds|will be offered)'
 
 mappings:
   keep_unmapped: false

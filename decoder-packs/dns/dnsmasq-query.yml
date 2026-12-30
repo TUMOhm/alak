@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?:^|[\s:])query\[(?<type>[A-Za-z0-9=]+)\] (?<name>[^\s]+) from (?<src>[0-9a-fA-F:.]+)'
+  pattern: '^(?:(?:<\d+>)?[A-Z][a-z]{2} +\d+ [\d:]+ (?:[^\s:]+ )?)?(?:dnsmasq|pihole-FTL)(?:\[\d+\])?: (?:\d+ [^\s]+ )?query\[(?<type>[A-Za-z0-9=]+)\] (?<name>[^\s]+) from (?<src>[0-9a-fA-F:.]+)\s*$'
 
 mappings:
   keep_unmapped: false

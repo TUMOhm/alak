@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^\d[^\[]{8,60}\[(?:Note|Warning|ERROR)\] (?:\[[^\]]+\] ){0,2}Access denied for user ''(?<user>.*)''@''(?:(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:.]+)|(?<host>[^'']*))''(?: \((?<why>using password: [A-Z]+)\))\s*$'
+  pattern: '^(?:\d{4}-\d\d-\d\d[T ]+[\d:.]+(?:Z|[+-]\d\d:\d\d)?|\d{6} +[\d:]+) +(?:\d+ )?\[(?:Note|Warning|ERROR)\] (?:\[[^\]]+\] ){0,2}Access denied for user ''(?<user>.*)''@''(?:(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:.]+)|(?<host>[^'']*))''(?: \((?<why>using password: [A-Z]+)\))\s*$'
 
 mappings:
   keep_unmapped: false
@@ -34,3 +34,4 @@ mappings:
   attributes:
     client_hostname: host
     reason: why
+    client_address: src

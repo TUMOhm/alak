@@ -34,3 +34,4 @@ mappings:
   source_port: spt
   attributes:
     reason: why
+    client_address: [src, b]

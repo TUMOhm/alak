@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
-# The address is read only where log_line_prefix has %h or %r right after the time and process id, for example %m [%p] %h %q%u@%d. The default prefix has no address.
+# The address is read only where log_line_prefix has %h or %r between the time and the process id, for example %m %r [%p] %q%u@%d. After the process id it could be a user name.
 id: postgresql-auth-failed
 version: "1.0.0"
 vendor: PostgreSQL
@@ -26,7 +26,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^\d{4}-\d\d-\d\d [\d:.]+ [^\s]+ (?:\[\d+\]:? )?(?:(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:]+)(?:\(\d+\))? )?.*?FATAL: +(?<method>[^\s]+) authentication failed for user "(?<user>.*)"\s*$'
+  pattern: '^\d{4}-\d\d-\d\d [\d:.]+ [^\s]+ (?:(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:]+)(?:\(\d+\))? )?(?:\[local\] )?\[\d+\].*?FATAL: +(?<method>[^\s]+) authentication failed for user "(?<user>.*)"\s*$'
 
 mappings:
   keep_unmapped: false
@@ -34,3 +34,4 @@ mappings:
   client_ip: src
   attributes:
     auth_method: method
+    client_address: src

@@ -30,7 +30,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?<act>DHCP[A-Z]+)\((?<if>[^)]+)\) (?:(?<ip>\d+\.\d+\.\d+\.\d+) )?(?<mac>(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2})(?: (?<host>[^\s]+))?'
+  pattern: '^(?:(?:<\d+>)?[A-Z][a-z]{2} +\d+ [\d:]+ (?:[^\s:]+ )?)?dnsmasq(?:-dhcp)?(?:\[\d+\])?: (?:\d+ )?(?<act>DHCP[A-Z]+)\((?<if>[^)]+)\) (?:(?<ip>\d+\.\d+\.\d+\.\d+) )?(?<mac>(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2})(?: (?<host>[^\s]+))?'
 
 mappings:
   keep_unmapped: false

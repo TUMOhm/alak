@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '"(?:msg|message)":"\[client \\?"?(?:(?<a>\d+\.\d+\.\d+\.\d+)(?::(?<spt>\d+))?|(?<b>[0-9a-fA-F:.]+))\\?"?\] Coraza: Warning.*?\[id \\?"(?<id>[^"\\]*)\\?"\].*?\[msg \\?"(?<msg>[^"\\]*)\\?"\](?:.*?\[severity \\?"(?<sev>[^"\\]*)\\?"\])?(?:.*?\[uri \\?"(?<uri>[^"\\]*)\\?"\])?(?:.*?\[unique_id \\?"(?<uid>[^"\\]*)\\?"\])?'
+  pattern: '^(?:[^\s:]+: )?\{.*?"(?:msg|message)":"\[client \\?"?(?:(?<a>\d+\.\d+\.\d+\.\d+)(?::(?<spt>\d+))?|(?<b>[0-9a-fA-F:.]+))\\?"?\] Coraza: Warning.*?\[id \\?"(?<id>[^"\\]*)\\?"\].*?\[msg \\?"(?<msg>[^"\\]*)\\?"\](?:.*?\[severity \\?"(?<sev>[^"\\]*)\\?"\])?(?:.*?\[uri \\?"(?<uri>[^"\\]*)\\?"\])?(?:.*?\[unique_id \\?"(?<uid>[^"\\]*)\\?"\])?'
 
 mappings:
   keep_unmapped: false

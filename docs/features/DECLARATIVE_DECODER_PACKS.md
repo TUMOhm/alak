@@ -148,7 +148,7 @@ The Web Console (`DecodersView` -> **Decoder Packs** tab) displays the read-only
 - **Override:** set `Siem:DecoderPacks:Directory` to your own directory. It replaces the built-in set, so copy over any built-in packs you still want.
 - **Disable:** set it to an empty string.
 - **Evidence:** every pack is tested on sample lines in [`tests/Tum.Log.Tests/Fixtures/DecoderPacks/`](../../tests/Tum.Log.Tests/Fixtures/DecoderPacks/) by [`SeaDecoderPacksTests.cs`](../../tests/Tum.Log.Tests/SeaDecoderPacksTests.cs), [`SeaDecoderPacksReviewTests.cs`](../../tests/Tum.Log.Tests/SeaDecoderPacksReviewTests.cs), [`DecoderPacksFollowUpTests.cs`](../../tests/Tum.Log.Tests/DecoderPacksFollowUpTests.cs) and [`MoreLogSourcePacksTests.cs`](../../tests/Tum.Log.Tests/MoreLogSourcePacksTests.cs). Each file says where its lines come from:
-  - **Written by the real product (35 packs):** OPNsense, ModSecurity 2 and 3, Coraza, BunkerWeb, Apache, HAProxy, Squid, BIND, dnsmasq, Pi-hole, ISC DHCP, Kea, OpenVPN, strongSwan, Postfix, Dovecot, MySQL and MariaDB, PostgreSQL, SQL Server, Dropbear, hostapd. The products ran on a test machine ([`capture.sh`](../../tests/log-capture/capture.sh)), one version of each.
+  - **Written by the real product (35 packs):** OPNsense, ModSecurity 2 and 3, Coraza, BunkerWeb, Apache, HAProxy, Squid, BIND, dnsmasq, Pi-hole, ISC DHCP, Kea, OpenVPN, strongSwan, Postfix, Dovecot, MySQL and MariaDB, PostgreSQL, SQL Server, Dropbear, hostapd. The products ran on a test machine, one version of each.
   - **Written by hand (39 packs):** all others, pfSense and Cisco IOS included. No such device was available, so names, layouts and severity scales may differ. Check these packs with your own logs before you rely on them.
 - **`logsource` values** follow SigmaHQ naming where a convention exists. They have not been validated against the SigmaHQ rule corpus.
 
@@ -177,9 +177,9 @@ The Web Console (`DecodersView` -> **Decoder Packs** tab) displays the read-only
 | `sentinelone-json` | `json` | `sentinelone` / `threats` / `edr` | `timestamp`, `hostname`, `client_ip`, `user_id`, `application_name`, `action`, `severity`, `event_name`, `message` | `threat_id`, `rule_name`, `classification`, `confidence`, `mitigation_status`, `file_path`, `sha256`, `agent_uuid`, `site_name` |
 | `sangfor-ngaf-syslog` | `kv` | `sangfor` / `ngaf` / `firewall` | `timestamp`, `hostname`, `client_ip`, `destination_ip`, `source_port`, `destination_port`, `protocol`, `user_id`, `application_name`, `action`, `severity`, `event_name`, `message` | `rule_name`, `rule_id`, `log_type`, `src_zone`, `dst_zone`, `attack_type` |
 | `suricata-eve-alert-info-not-suspicious`, `suricata-eve-alert-info-protocol-decode`, `suricata-eve-alert-info-unknown`, `suricata-eve-alert-info-misc`, `suricata-eve-alert-high`, `suricata-eve-alert-low`, `suricata-eve-alert`, `suricata-eve-dns`, `suricata-eve-http`, `suricata-eve-tls`, `suricata-eve-flow` | `json` | `suricata` / `eve` / `ids`, `dns`, `http`, `tls`, `network_connection` | `timestamp`, `hostname`, `client_ip`, `destination_ip`, `source_port`, `destination_port`, `protocol`, `application_name`, `action`, `severity`, `event_name`, `message`, `http_method`, `request_path`, `status_code` | `rule_name`, `signature_id`, `alert_category`, `alert_severity`, `community_id`, `flow_id`, `dns_query`, `http_host`, `tls_sni`, `tls_version`, `ja3`, `ja3s`, `ja4`, `bytes_sent`, `BytesReceived`, `packets_sent`, `packets_received` (see [SURICATA_EVE_PACKS.md](SURICATA_EVE_PACKS.md)) |
-| `mssql-auth-failed` | `regex` | `mssql` / `auth` / `authentication` | `user_id`, `client_ip` | `reason` |
-| `mysql-auth-failed` | `regex` | `mysql` / `auth` / `authentication` | `user_id`, `client_ip` | `client_hostname`, `reason` |
-| `postgresql-auth-failed` | `regex` | `postgresql` / `auth` / `authentication` | `user_id`, `client_ip` | `auth_method` |
+| `mssql-auth-failed` | `regex` | `mssql` / `auth` / `authentication` | `user_id`, `client_ip` | `reason`, `client_address` |
+| `mysql-auth-failed` | `regex` | `mysql` / `auth` / `authentication` | `user_id`, `client_ip` | `client_hostname`, `reason`, `client_address` |
+| `postgresql-auth-failed` | `regex` | `postgresql` / `auth` / `authentication` | `user_id`, `client_ip` | `auth_method`, `client_address` |
 | `dnsmasq-dhcp` | `regex` | `dnsmasq` / `dhcp` / `dhcp` | `client_ip`, `action`, `event_name` | `client_mac`, `client_hostname`, `interface` |
 | `isc-dhcpd` | `regex` | `dhcpd` / `dhcp` / `dhcp` | `client_ip`, `action`, `event_name` | `client_mac`, `client_hostname`, `interface` |
 | `kea-dhcp4` | `regex` | `kea` / `dhcp` / `dhcp` | `client_ip`, `action`, `event_name` | `client_mac`, `lease_seconds` |
@@ -187,21 +187,21 @@ The Web Console (`DecodersView` -> **Decoder Packs** tab) displays the read-only
 | `bind-query` | `regex` | `bind` / `dns` / `dns` | `client_ip`, `source_port`, `destination_ip` | `dns_query`, `dns_type`, `dns_flags` |
 | `dnsmasq-query` | `regex` | `dnsmasq` / `dns` / `dns` | `client_ip` | `dns_query`, `dns_type` |
 | `pihole-blocked` | `regex` | `pihole` / `dns` / `dns` | (none) | `dns_query`, `dns_answer`, `reason` |
-| `opnsense-auth-failed` | `regex` | `opnsense` / `auth` / `authentication` | `user_id`, `client_ip` | `reason` |
+| `opnsense-auth-failed` | `regex` | `opnsense` / `auth` / `authentication` | `user_id`, `client_ip` | `reason`, `client_address` |
 | `opnsense-filterlog` | `regex` | `opnsense` / `firewall` / `firewall` | `client_ip`, `destination_ip`, `source_port`, `destination_port`, `protocol`, `action` | `rule_id`, `rule_number`, `anchor`, `interface`, `direction`, `reason`, `tcp_flags`, `packet_len` |
-| `pfsense-auth-failed` | `regex` | `pfsense` / `auth` / `authentication` | `user_id`, `client_ip` | `reason` |
+| `pfsense-auth-failed` | `regex` | `pfsense` / `auth` / `authentication` | `user_id`, `client_ip` | `reason`, `client_address` |
 | `pfsense-filterlog` | `regex` | `pfsense` / `firewall` / `firewall` | `client_ip`, `destination_ip`, `source_port`, `destination_port`, `protocol`, `action` | `rule_id`, `rule_number`, `anchor`, `interface`, `direction`, `reason`, `tcp_flags`, `packet_len` |
-| `dovecot-auth-failed` | `regex` | `dovecot` / `auth` / `authentication` | `user_id`, `client_ip`, `destination_ip` | `attempts`, `auth_method` |
+| `dovecot-auth-failed` | `regex` | `dovecot` / `auth` / `authentication` | `user_id`, `client_ip`, `destination_ip` | `attempts`, `auth_method`, `client_address` |
 | `dovecot-login` | `regex` | `dovecot` / `mail` / `authentication` | `user_id`, `client_ip`, `destination_ip`, `application_name` | `auth_method` |
-| `postfix-auth-failed` | `regex` | `postfix` / `auth` / `authentication` | `user_id`, `client_ip` | `reason`, `auth_method`, `client_hostname` |
+| `postfix-auth-failed` | `regex` | `postfix` / `auth` / `authentication` | `user_id`, `client_ip` | `reason`, `auth_method`, `client_hostname`, `client_address` |
 | `postfix-rejected` | `regex` | `postfix` / `mail` / `mail` | `client_ip`, `action`, `status_code` | `reason`, `mail_from`, `mail_to`, `smtp_stage` |
-| `cisco-ios-auth-failed` | `regex` | `cisco` / `auth` / `authentication` | `user_id`, `client_ip`, `destination_port` | `reason` |
+| `cisco-ios-auth-failed` | `regex` | `cisco` / `auth` / `authentication` | `user_id`, `client_ip`, `destination_port` | `reason`, `client_address` |
 | `cisco-ios-config` | `regex` | `cisco` / `ios` / `audit` | `user_id`, `client_ip` | `config_source`, `terminal` |
 | `cisco-ios-login` | `regex` | `cisco` / `ios` / `authentication` | `user_id`, `client_ip`, `destination_port` | (none) |
 | `cisco-ios-port` | `regex` | `cisco` / `ios` / `network` | (none) | `interface`, `port_state`, `cisco_message_id` |
-| `dropbear-auth-failed` | `regex` | `dropbear` / `auth` / `authentication` | `user_id`, `client_ip`, `source_port` | `reason` |
+| `dropbear-auth-failed` | `regex` | `dropbear` / `auth` / `authentication` | `user_id`, `client_ip`, `source_port` | `reason`, `client_address` |
 | `hostapd-client` | `regex` | `hostapd` / `wifi` / `network` | (none) | `client_mac`, `interface`, `wifi_state` |
-| `openvpn-auth-failed` | `regex` | `openvpn` / `auth` / `authentication` | `client_ip`, `source_port` | `reason` |
+| `openvpn-auth-failed` | `regex` | `openvpn` / `auth` / `authentication` | `client_ip`, `source_port` | `reason`, `client_address` |
 | `openvpn-connected` | `regex` | `openvpn` / `vpn` / `authentication` | `user_id`, `client_ip`, `source_port` | (none) |
 | `strongswan-auth-failed` | `regex` | `strongswan` / `auth` / `authentication` | `user_id` | `reason` |
 | `strongswan-connected` | `regex` | `strongswan` / `vpn` / `authentication` | `user_id`, `client_ip`, `destination_ip` | `connection` |
@@ -212,7 +212,7 @@ The Web Console (`DecodersView` -> **Decoder Packs** tab) displays the read-only
 | `modsecurity-blocked` | `regex` | `modsecurity` / `waf` / `waf` | `client_ip`, `source_port`, `request_path`, `message`, `action` | `rule_id`, `rule_msg`, `waf_severity`, `transaction_id` |
 | `modsecurity-detected` | `regex` | `modsecurity` / `waf` / `waf` | `client_ip`, `source_port`, `request_path`, `message` | `rule_id`, `rule_msg`, `waf_severity`, `transaction_id` |
 | `modsecurity-nginx-detected` | `regex` | `modsecurity` / `waf` / `waf` | `client_ip`, `request_path`, `message` | `rule_id`, `rule_msg`, `waf_severity`, `transaction_id` |
-| `apache-auth-failed` | `regex` | `apache` / `auth` / `authentication` | `client_ip`, `source_port`, `user_id` | `reason`, `module` |
+| `apache-auth-failed` | `regex` | `apache` / `auth` / `authentication` | `client_ip`, `source_port`, `user_id` | `reason`, `module`, `client_address` |
 | `apache-error` | `regex` | `apache` / `webserver` / `webserver` | `client_ip`, `source_port`, `severity`, `message` | `error_code`, `module` |
 | `haproxy-http` | `regex` | `haproxy` / `webserver` / `webserver` | `client_ip`, `source_port`, `status_code`, `http_method`, `request_path` | `frontend`, `backend`, `server`, `termination_state`, `BytesReceived` |
 | `haproxy-tcp` | `regex` | `haproxy` / `proxy` / `network_connection` | `client_ip`, `source_port` | `frontend`, `backend`, `server`, `termination_state`, `BytesReceived` |
@@ -234,9 +234,9 @@ A target or attribute is filled only when the source line carries it, with one e
 - **Check Point, SentinelOne:** CEF, key-value (`key=value`, the Generic export) and for Check Point the native Log Exporter syslog layout (`[key:"value"; ...]`, pack `checkpoint-syslog-native`) or JSON forms only; LEEF is not covered.
 - **Suricata EVE:** the level of an alert comes from which pack matches its raw text, not from a field mapping, because the numeric `alert.severity` has no value translation in the pack format. See [SURICATA_EVE_PACKS.md](SURICATA_EVE_PACKS.md) for the routing rules and limits.
 - **Huawei USG, Sangfor NGAF:** formats vary between firmware releases; the packs cover the key-value layouts shown in the samples.
-- **Sign-in failures** of pfSense, OPNsense, Apache, OpenVPN, strongSwan, Postfix, Dovecot, MySQL, PostgreSQL, SQL Server, Dropbear and Cisco IOS all become `AUTH.FAILED` with `application_name` `auth`, which the brute-force and password-spraying rules count. The burst rule needs the client address:
+- **Sign-in failures** of pfSense, OPNsense, Apache, OpenVPN, strongSwan, Postfix, Dovecot, MySQL, PostgreSQL, SQL Server, Dropbear and Cisco IOS all become `AUTH.FAILED`. The sign-in, brute-force and password-spraying rules read only lines that name the client address, in the attribute `client_address`:
   - strongSwan does not write it on that line;
-  - PostgreSQL writes it only when `log_line_prefix` has `%h` or `%r` right after `%m [%p] `, for example `'%m [%p] %r %q%u@%d '`;
+  - PostgreSQL writes it only when `log_line_prefix` has `%h` or `%r` between `%m` and `[%p]`, for example `'%m %r [%p] %q%u@%d '`; after the process id it is not read, since it could be a user name;
   - MySQL writes a host name instead when it can look one up (`skip_name_resolve` turns that off).
 - **WAF:** a refused request is `WAF.BLOCK`, a rule that only matched is `WAF.DETECT`. BunkerWeb's refusals are read only for limits and bans, where it writes the address before any text of the visitor; the access log shows the rest as status 403.
 - **Text of a visitor:** in the sign-in and WAF packs, a user name, path or header that quotes an address cannot replace the one that the product wrote, and a log line of another program that quotes such a message is not matched.

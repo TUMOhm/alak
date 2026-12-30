@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
-# strongSwan does not write the address on this line, so rules that count by address do not see it.
+# strongSwan does not write the address on this line, so the sign-in rules, which count by address, do not see it.
 id: strongswan-auth-failed
 version: "1.0.0"
 vendor: strongSwan
@@ -27,7 +27,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?:tried \d+ shared keys? for ''[^'']*'' - ''(?<user>[^'']*)'', but (?<why>MAC mismatched)|(?<why2>EAP method [^\s]+ failed) for peer (?<user2>[^\s]+))'
+  pattern: '(?:^(?:(?:<\d+>)?[A-Z][a-z]{2} +\d+ [\d:]+ (?:[^\s:]+ )?)?(?:charon(?:-systemd|-nm)?|ipsec|strongswan)(?:\[\d+\])?: |^[A-Z][a-z]{2} +\d+ [\d:]+ )\d+\[[A-Z]{3}\] (?:<[^>]*> )?(?:tried \d+ shared keys? for ''[^'']*'' - ''(?<user>[^'']*)'', but (?<why>MAC mismatched)|(?<why2>EAP method [^\s]+ failed) for peer (?<user2>[^\s]+))'
 
 mappings:
   keep_unmapped: false

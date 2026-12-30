@@ -1,4 +1,4 @@
-# Captured from the real product on a test machine; see tests/log-capture/. Names, passwords and addresses are made up.
+# Captured from the real product on a test machine. Names, passwords and addresses are made up.
 <30>Dec 30 19:54:46 lab-host dnsmasq-dhcp[7160]: 787583513 DHCPDISCOVER(vsrv) ca:f9:d6:44:65:94 
 <30>Dec 30 19:54:46 lab-host dnsmasq-dhcp[7160]: 787583513 DHCPOFFER(vsrv) 192.0.2.150 ca:f9:d6:44:65:94 
 <30>Dec 30 20:08:32 lab-host dnsmasq-dhcp[4539]: 3659734107 DHCPREQUEST(vsrv) 192.0.2.110 46:d8:c9:cf:03:e5 

@@ -35,3 +35,4 @@ mappings:
   attributes:
     attempts: n
     auth_method: method
+    client_address: src
