@@ -115,14 +115,19 @@
         "authentication": "genericCredentialType",
         "genericAuthType": "httpBasicAuth",
         "options": {
-          "timeout": 15000
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
         }
       },
       "name": "Find",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        400,
+        380,
         100
       ],
       "onError": "continueErrorOutput",
@@ -134,8 +139,41 @@
     },
     {
       "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ Array.isArray($json.body) && $json.body.length === 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Already gone",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        580,
+        100
+      ]
+    },
+    {
+      "parameters": {
         "method": "DELETE",
-        "url": "=https://mikrotik.example.internal/rest/ip/firewall/address-list/{{ $json[\".id\"] }}",
+        "url": "=https://mikrotik.example.internal/rest/ip/firewall/address-list/{{ $json.body[0][\".id\"] }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpBasicAuth",
         "options": {
@@ -146,8 +184,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        640,
-        100
+        780,
+        200
       ],
       "onError": "continueErrorOutput",
       "credentials": {
@@ -167,7 +205,7 @@
       "type": "n8n-nodes-tum-opensiem.tumOpenSiem",
       "typeVersion": 1,
       "position": [
-        900,
+        1000,
         -100
       ],
       "credentials": {
@@ -187,7 +225,7 @@
       "type": "n8n-nodes-tum-opensiem.tumOpenSiem",
       "typeVersion": 1,
       "position": [
-        900,
+        1000,
         100
       ],
       "credentials": {
@@ -249,7 +287,7 @@
       "main": [
         [
           {
-            "node": "Unblock",
+            "node": "Already gone",
             "type": "main",
             "index": 0
           }
@@ -275,6 +313,24 @@
         [
           {
             "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already gone": {
+      "main": [
+        [
+          {
+            "node": "Succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Unblock",
             "type": "main",
             "index": 0
           }
