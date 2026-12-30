@@ -8,7 +8,7 @@
 
 ## 1. Operational Semantics & Guarantees
 
-TUM-OpenSIEM writes live immutable audit records into Gregorian UTC daily WORM ledger segments (`tumlog_yyyyMMdd.jsonl`, ordered via `LedgerFileOrder`). Cold archiving and disaster-recovery verification follow strict fail-closed invariants:
+ALAK writes live immutable audit records into Gregorian UTC daily WORM ledger segments (`tumlog_yyyyMMdd.jsonl`, ordered via `LedgerFileOrder`). Cold archiving and disaster-recovery verification follow strict fail-closed invariants:
 
 1. **Copy-Only Archiving:** Archiving **never** moves, rewrites, or deletes live ledger segments. Only completed, sealed prior-day segments (`segmentDateUtc < todayUtc` and age `>= ArchiveAfterDays`, with valid `.checkpoint.json` sidecars) are copied into an archive bundle. Today's active segment is never archived.
 2. **Cryptographic Integrity Before Copy:** Every candidate segment is verified against the SHA-256 (v1/v2) or HMAC-SHA256 (v3) entry hash, previous-entry chain link, and rolling Merkle root before copying. Corrupt segments fail closed and abort the archive run.

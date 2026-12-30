@@ -53,7 +53,8 @@ upgrade() {
   local name path
   while read -r name path; do
     echo "      $name"
-    (umask 077 && docker run --rm -v "$name:/data:ro" "$HELPER" tar -C /data -czf - . </dev/null >"$dir/$name.tar.gz")
+    # In "sh -c", because Git Bash on Windows would rewrite a bare /data to a Windows path.
+    (umask 077 && docker run --rm -v "$name:/data:ro" "$HELPER" sh -c 'tar -C /data -czf - .' </dev/null >"$dir/$name.tar.gz")
     gzip -t "$dir/$name.tar.gz"
   done <<<"$volumes"
   echo "$volumes" >"$dir/volumes"   # written last: a folder without it is an unfinished backup

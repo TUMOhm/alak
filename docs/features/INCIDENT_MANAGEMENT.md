@@ -142,7 +142,7 @@ Limits to know:
 
 ### Signed webhooks, idempotency and callbacks (`IMPLEMENTED`; n8n community node `IMPLEMENTED`)
 
-Approval, the OT actuation lock and the WORM audit stay inside TUM-OpenSIEM; the action itself runs in your automation (n8n, a SOAR, a script). With `Siem:SoarWebhookSigningKey` set (32+ characters, from a secret store), every webhook carries:
+Approval, the OT actuation lock and the WORM audit stay inside ALAK; the action itself runs in your automation (n8n, a SOAR, a script). With `Siem:SoarWebhookSigningKey` set (32+ characters, from a secret store), every webhook carries:
 
 | Header | Value |
 | :--- | :--- |
@@ -152,7 +152,7 @@ Approval, the OT actuation lock and the WORM audit stay inside TUM-OpenSIEM; the
 
 The body adds `deliveryId` and `callbackPath` (`/api/soar/runs/{runId}/callback`). Without a key, webhooks are sent unsigned (still with the idempotency key) and callbacks are refused.
 
-`action` is `block-ip`, `revoke-sessions`, `isolate-host` or `unblock-ip` (delivery id `{runId}.release`, with a suffix for a further address of the run or a new try after a reported failure). **Check it:** an automation that blocks whatever it receives would block again on `unblock-ip`. A temporary block also carries `expiresAtUtc`; set it as the lifetime of the firewall rule where you can, so the block ends even if TUM-OpenSIEM is down.
+`action` is `block-ip`, `revoke-sessions`, `isolate-host` or `unblock-ip` (delivery id `{runId}.release`, with a suffix for a further address of the run or a new try after a reported failure). **Check it:** an automation that blocks whatever it receives would block again on `unblock-ip`. A temporary block also carries `expiresAtUtc`; set it as the lifetime of the firewall rule where you can, so the block ends even if ALAK is down.
 
 The automation reports the outcome with `POST {callbackPath}`, body `{"deliveryId":"…","status":"succeeded|failed","detail":"…"}`, signed the same way. No user token is needed: the server checks the signature (constant-time) and that the timestamp is within 300 s, writes a `SOAR.CALLBACK` WORM entry, then records it on the step; a reported failure turns a finished run to `failed`. A report may arrive before the automation has answered the webhook, or while later steps run. A redelivered identical report changes nothing; a contradicting one is refused (409). Answers: 401 bad/missing signature or stale timestamp, 404 unknown run or delivery, 400 malformed body.
 
@@ -169,7 +169,7 @@ const raw = $input.first().binary.data ? Buffer.from($input.first().binary.data.
 const h = $json.headers;
 const fresh = Math.abs(Date.now() / 1000 - Number(h['x-tum-timestamp'])) <= 300;
 const valid = fresh && crypto.timingSafeEqual(Buffer.from(sign(h['x-tum-timestamp'], raw)), Buffer.from(h['x-tum-signature'] ?? ''));
-if (!valid) throw new Error('TUM-OpenSIEM webhook signature invalid');
+if (!valid) throw new Error('ALAK webhook signature invalid');
 
 // After the action: the signed callback for an HTTP Request node (POST {SIEM}{callbackPath}, body = callbackBody).
 const payload = JSON.parse(raw);

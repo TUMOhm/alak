@@ -1,5 +1,8 @@
 <h1 align="center">
-  <img src="docs/assets/tum-opensiem-logo.png" alt="TUM-OpenSIEM" width="48" valign="middle" /> TUM-OpenSIEM
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/alak-logo-dark.svg" />
+    <img src="docs/assets/alak-logo-light.svg" alt="ALAK" width="320" />
+  </picture>
 </h1>
 
 <p align="center">
@@ -11,7 +14,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/Core_License-AGPLv3-DC2626?style=flat-square" alt="Core GNU AGPLv3 License" /></a>
   <a href="Tum.Log/LICENSE"><img src="https://img.shields.io/badge/Tum.Log_SDK-Apache%202.0-2563EB?style=flat-square" alt="Tum.Log Apache 2.0 License" /></a>
   <a href="https://sonarcloud.io/summary/new_code?id=TUMOhm_tum-socs"><img src="https://sonarcloud.io/api/project_badges/measure?project=TUMOhm_tum-socs&metric=alert_status" alt="SonarQube Cloud Quality Gate" /></a>
-  <a href="https://securityscorecards.dev/viewer/?uri=github.com/TUMOhm/tum-socs"><img src="https://github.com/TUMOhm/tum-socs/actions/workflows/scorecard.yml/badge.svg" alt="OpenSSF Scorecard" /></a>
+  <a href="https://securityscorecards.dev/viewer/?uri=github.com/TUMOhm/alak"><img src="https://github.com/TUMOhm/alak/actions/workflows/scorecard.yml/badge.svg" alt="OpenSSF Scorecard" /></a>
   <a href="https://discord.gg/btPSWtQnX"><img src="https://img.shields.io/badge/Discord-Community-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord Community" /></a>
 </p>
 
@@ -32,7 +35,7 @@
 </h3>
 
 <p align="center">
-  <img src="docs/assets/screenshot-threat-map.jpg" alt="TUM-OpenSIEM Global Threat Map showing live attack origins, geo-telemetry, and threat severity distribution" width="960" />
+  <img src="docs/assets/screenshot-threat-map.jpg" alt="ALAK Global Threat Map showing live attack origins, geo-telemetry, and threat severity distribution" width="960" />
 </p>
 
 ---
@@ -52,7 +55,7 @@ Every accepted log stream passes through deterministic boundary redaction before
 </td>
 <td width="50%">
   <a href="docs/security/AUDIT_LOGGING.md">
-    <img src="docs/assets/screenshot-worm-audit.jpg" alt="TUM-OpenSIEM SHA-256 hash chain verification and WORM-mirrored OWASP audit trail console" width="100%" />
+    <img src="docs/assets/screenshot-worm-audit.jpg" alt="ALAK SHA-256 hash chain verification and WORM-mirrored OWASP audit trail console" width="100%" />
   </a>
 </td>
 </tr>
@@ -68,7 +71,7 @@ Bounded `Channel<T>` ring-buffer ingestion pairs with a non-blocking UDP/TCP Sys
 </td>
 <td width="50%">
   <a href="docs/features/LOG_INGESTION.md">
-    <img src="docs/assets/screenshot-decoders.jpg" alt="TUM-OpenSIEM Raw Log Decoders and live normalized telemetry preview console" width="100%" />
+    <img src="docs/assets/screenshot-decoders.jpg" alt="ALAK Raw Log Decoders and live normalized telemetry preview console" width="100%" />
   </a>
 </td>
 </tr>
@@ -84,7 +87,7 @@ Run real-time rule matching across 41 built-in Sigma YAML signatures—including
 </td>
 <td width="50%">
   <a href="docs/features/DETECTION_ENGINE.md">
-    <img src="docs/assets/screenshot-mitre-hunting.jpg" alt="TUM-OpenSIEM 15-tactic MITRE ATT&CK Enterprise coverage matrix with observed live Sigma hits" width="100%" />
+    <img src="docs/assets/screenshot-mitre-hunting.jpg" alt="ALAK 15-tactic MITRE ATT&CK Enterprise coverage matrix with observed live Sigma hits" width="100%" />
   </a>
 </td>
 </tr>
@@ -100,7 +103,7 @@ Protect console and API boundaries with PBKDF2-SHA256 credentials, OAuth 2.0 PKC
 </td>
 <td width="50%">
   <a href="docs/ai/AI_ARCHITECTURE.md">
-    <img src="docs/assets/screenshot-rbac-sso.jpg" alt="TUM-OpenSIEM Users, 39-permission RBAC directory, and OAuth 2.0 OIDC SSO administration view" width="100%" />
+    <img src="docs/assets/screenshot-rbac-sso.jpg" alt="ALAK Users, 39-permission RBAC directory, and OAuth 2.0 OIDC SSO administration view" width="100%" />
   </a>
 </td>
 </tr>
@@ -114,7 +117,7 @@ Bilingual Thai/English operations console built for 24/7 triage: 5-domain groupe
 
 ## Verified Baseline (`develop`)
 
-TUM-OpenSIEM strictly distinguishes verified runtime behavior from opt-in or in-progress components under [`EI-VS v2.0.0`](GEMINI.md) and [`RFC-DOCS-001`](docs/RFC-DOCS-001.md):
+ALAK strictly distinguishes verified runtime behavior from opt-in or in-progress components under [`EI-VS v2.0.0`](GEMINI.md) and [`RFC-DOCS-001`](docs/RFC-DOCS-001.md):
 
 | Component / Area | Status | Verified Reality & Engineering Scope |
 | :--- | :--- | :--- |
@@ -137,7 +140,7 @@ Full capability matrix: **[`docs/FEATURES.md`](docs/FEATURES.md)**
 ### Option 1 — Docker Compose Appliance
 
 ```bash
-git clone https://github.com/TUMOhm/tum-socs.git
+git clone https://github.com/TUMOhm/alak.git
 cd tum-socs
 cp .env.example .env
 # Edit .env (or export CLICKHOUSE_PASSWORD and TUM_ADMIN_PASSWORD) with strong passwords
@@ -177,7 +180,7 @@ For full Windows/Linux/macOS build options, frontend dev server setup (`Tum.Siem
 
 | Domain | Key Documents |
 | :--- | :--- |
-| **Overview** | [`PROJECT_VISION.md`](docs/PROJECT_VISION.md) &middot; [`FEATURES.md`](docs/FEATURES.md) &middot; [`README-PLATFORMS.md`](README-PLATFORMS.md) &middot; [`RFC-DOCS-001.md`](docs/RFC-DOCS-001.md) &middot; Technical Guide 2.1.1 PDF: [English](https://github.com/TUMOhm/tum-socs/releases/download/v2.1.1/TUM-OpenSIEM-2.1.1-Technical-Guide-EN.pdf), [Thai](https://github.com/TUMOhm/tum-socs/releases/download/v2.1.1/TUM-OpenSIEM-2.1.1-Technical-Guide-TH.pdf) ([build it](docs/technical-guide/README.md)) |
+| **Overview** | [`PROJECT_VISION.md`](docs/PROJECT_VISION.md) &middot; [`FEATURES.md`](docs/FEATURES.md) &middot; [`README-PLATFORMS.md`](README-PLATFORMS.md) &middot; [`RFC-DOCS-001.md`](docs/RFC-DOCS-001.md) &middot; Technical Guide 2.1.1 PDF: [English](https://github.com/TUMOhm/alak/releases/download/v2.1.1/TUM-OpenSIEM-2.1.1-Technical-Guide-EN.pdf), [Thai](https://github.com/TUMOhm/alak/releases/download/v2.1.1/TUM-OpenSIEM-2.1.1-Technical-Guide-TH.pdf) ([build it](docs/technical-guide/README.md)) |
 | **Architecture** | [`docs/architecture/`](docs/architecture/README.md) &middot; [`SYSTEM_ARCHITECTURE.md`](docs/architecture/SYSTEM_ARCHITECTURE.md) &middot; [`DATA_FLOW.md`](docs/architecture/DATA_FLOW.md) &middot; [`TECH_STACK.md`](docs/architecture/TECH_STACK.md) |
 | **Engineering** | [`CONTRIBUTING.md`](CONTRIBUTING.md) &middot; [`GIT_FLOW.md`](GIT_FLOW.md) &middot; [`DEVELOPMENT_SETUP.md`](docs/development/DEVELOPMENT_SETUP.md) &middot; [`CODING_STANDARDS.md`](docs/development/CODING_STANDARDS.md) &middot; [`TESTING.md`](docs/development/TESTING.md) |
 | **Security** | [`SECURITY.md`](SECURITY.md) &middot; [`SECURITY_ARCHITECTURE.md`](docs/security/SECURITY_ARCHITECTURE.md) &middot; [`AUTHENTICATION_AUTHORIZATION.md`](docs/security/AUTHENTICATION_AUTHORIZATION.md) &middot; [`RBAC.md`](docs/security/RBAC.md) &middot; [`THREAT_MODEL.md`](docs/security/THREAT_MODEL.md) &middot; [`AUDIT_LOGGING.md`](docs/security/AUDIT_LOGGING.md) |
@@ -188,22 +191,22 @@ For full Windows/Linux/macOS build options, frontend dev server setup (`Tum.Siem
 
 ## Community
 
-- **Discord:** Join the [TUM-OpenSIEM Discord Server](https://discord.gg/btPSWtQnX) for setup help, release updates, and architecture discussions.
-- **GitHub Issues:** Report bugs or propose public OSS enhancements in [Issues](https://github.com/TUMOhm/tum-socs/issues).
+- **Discord:** Join the [ALAK Discord Server](https://discord.gg/btPSWtQnX) for setup help, release updates, and architecture discussions.
+- **GitHub Issues:** Report bugs or propose public OSS enhancements in [Issues](https://github.com/TUMOhm/alak/issues).
 
 ---
 
 ## License
 
-TUM-OpenSIEM uses a clear module-level open-source licensing boundary:
-- **TUM-OpenSIEM Core (`Tum.Siem.*`, `Tum.Siem.Agent`, `Tum.Siem.Web`, `rules/`, `tests/`):** Licensed under the **[GNU Affero General Public License v3.0 (AGPL-3.0-or-later)](LICENSE)**.
+ALAK uses a clear module-level open-source licensing boundary:
+- **ALAK Core (`Tum.Siem.*`, `Tum.Siem.Agent`, `Tum.Siem.Web`, `rules/`, `tests/`):** Licensed under the **[GNU Affero General Public License v3.0 (AGPL-3.0-or-later)](LICENSE)**.
 - **`Tum.Log` Application SDK (`Tum.Log/`):** Licensed permissively under the **[Apache License 2.0](Tum.Log/LICENSE)** so applications can embed logging & PII boundary guards without copyleft propagation.
 
 ### Free core and commercial licensing
 
 All project-authored code in this repository is free open-source software under the licenses listed above (`AGPL-3.0-or-later` for the core platform, `Apache-2.0` for `Tum.Log`), and no project-authored feature is paywalled. Bundled third-party code (e.g. the React runtime in the web bundle) stays under its own licenses, listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
-Organizations that cannot accept AGPL-3.0 obligations can ask the maintainers for a separate commercial license; the [Contributor License Agreement](CLA.md) is what enables the maintainers to offer that option. For commercial licensing inquiries, use the maintainer contact addresses in [`SECURITY.md`](SECURITY.md); for general licensing questions, open a [GitHub issue](https://github.com/TUMOhm/tum-socs/issues).
+Organizations that cannot accept AGPL-3.0 obligations can ask the maintainers for a separate commercial license; the [Contributor License Agreement](CLA.md) is what enables the maintainers to offer that option. For commercial licensing inquiries, use the maintainer contact addresses in [`SECURITY.md`](SECURITY.md); for general licensing questions, open a [GitHub issue](https://github.com/TUMOhm/alak/issues).
 
 Contributions to this repository are accepted under the CLA; see [`CONTRIBUTING.md`](CONTRIBUTING.md#contributor-license-agreement-cla) for signing details.
 

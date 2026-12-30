@@ -1,6 +1,6 @@
 apiVersion: v2
 name: tum-opensiem
-description: TUM-OpenSIEM All-in-One Enterprise Cyber Defense & Regulatory SIEM Appliance
+description: ALAK All-in-One Enterprise Cyber Defense & Regulatory SIEM Appliance
 type: application
 version: 2.1.1
 appVersion: "2.1.1"

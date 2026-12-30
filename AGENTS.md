@@ -94,7 +94,7 @@ Every AI coding agent operating within `tum-socs` must strictly adhere to the fo
 
 ## 5. Documentation & AI Governance (`RFC-DOCS-001`)
 
-All developers and autonomous AI agents operating on `TUMOhm/tum-socs` MUST enforce:
+All developers and autonomous AI agents operating on `TUMOhm/alak` MUST enforce:
 1. Read `docs/architecture/SYSTEM_ARCHITECTURE.md` and target `Tum.Siem.*` ports before modifying code.
 2. Never silently alter REST API contracts or DTO schemas without updating tests and corresponding documentation.
 3. Never bypass Authentication, `SiemPermissions` authorization policies, or Tenant Isolation invariants.
@@ -105,7 +105,7 @@ All developers and autonomous AI agents operating on `TUMOhm/tum-socs` MUST enfo
 
 ## 6. Open-Source GitHub vs. Internal Jira (`TS`) Dual-Tracking Standard
 
-All maintainers and autonomous AI agents operating on `TUMOhm/tum-socs` MUST enforce the dual-tracking boundary defined alongside [`GIT_FLOW.md`](GIT_FLOW.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md):
+All maintainers and autonomous AI agents operating on `TUMOhm/alak` MUST enforce the dual-tracking boundary defined alongside [`GIT_FLOW.md`](GIT_FLOW.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md):
 
 1. **Public vs. Internal Separation (No Jira Required for OSS Contributors):**
    - External/open-source contributors operate strictly in **GitHub** (`Issues` + `Pull Requests` targeting `develop`). They **never** require Jira access or a Jira account, and MUST NOT be required to include Jira keys in branch names, commits, or PR descriptions.
