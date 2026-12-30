@@ -150,6 +150,7 @@ docker compose up -d
 
 - **Web Console & API:** `http://localhost:5200` (initial bootstrap username: `admin`, password from `TUM_ADMIN_PASSWORD`; ASP.NET Core DataProtection keys persist in the `data_protection_keys` volume)
 - **Syslog Receiver:** Host port `514` (UDP/TCP) forwarded to container port `5514` (UDP `RFC 5426`; TCP `RFC 6587` octet-counting `<len> <msg>` or `\n`-terminated; RFC 5424 UTC timestamps or RFC 3164 assumed UTC; replicated to ClickHouse on a ~1s poll interval — query `app:<name>` for Syslog `APP-NAME`/`TAG` or free-text terms present in `MSG`)
+- **Upgrade to a new version:** `git checkout v<version>`, then `./scripts/upgrade.sh`. It backs up your data first; see [`UPGRADE.md`](docs/UPGRADE.md).
 - **Offline Ledger Maintenance** *(stop the server first and mount a persistent backup volume)*:
   ```bash
   mkdir -p ./tum_logs_backup && chmod 700 ./tum_logs_backup && \

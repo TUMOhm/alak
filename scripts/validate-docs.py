@@ -33,6 +33,7 @@ GOVERNED_LINK_FILES = [
     REPO_ROOT / "docs" / "AI_CODE_REVIEW_STRATEGY.md",
     REPO_ROOT / "docs" / "CENTRAL_DIRECTOR_CONSOLE_HANDOVER.md",
     REPO_ROOT / "docs" / "INSTALL.md",
+    REPO_ROOT / "docs" / "UPGRADE.md",
     REPO_ROOT / "docs" / "INSTALL_AND_QUICKSTART_GUIDE.md",
     REPO_ROOT / ".github" / "copilot-instructions.md",
 ]
