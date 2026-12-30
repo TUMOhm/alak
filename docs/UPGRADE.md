@@ -25,6 +25,8 @@ The appliance takes no logs from step 2 until the new version runs. How long dep
 
 If the backup fails, the old version starts again and nothing has changed.
 
+**Keep the folder and its name.** Docker Compose names the data volumes after the folder, so a new clone in a folder with another name starts empty. Your data is not deleted: it stays in the volumes of the old name. If you must use another folder, set `COMPOSE_PROJECT_NAME` in its `.env` to the old project name, which `docker compose ls -a` shows, and copy your other `.env` settings too.
+
 **`git checkout` refuses because you changed a file?** Keep your own settings in `.env` and `docker-compose.override.yml`; Git leaves both alone. Move your change there, run `git checkout -- <file>`, and try again. Detection rules that you made in the web console are stored with the data and stay. Do not put your own rules in `rules/`; see [`SIGMA_EXTERNAL_LOADER.md`](features/SIGMA_EXTERNAL_LOADER.md) for a folder of your own.
 
 **Extra Compose files?** Name them all in `COMPOSE_FILE` (for example in `.env`), so that the script uses them too: `COMPOSE_FILE=docker-compose.yml:docker-compose.syslog-tls.yml` (on Windows, separate them with `;`).
@@ -40,7 +42,7 @@ This puts the copy back and prints the commands that start the version it belong
 ## After the upgrade
 
 - Keep the backup until you are sure, then delete it or move it somewhere safe. It holds your logs and encryption keys.
-- Upgrade the agents too: download the new agent from the [release page](https://github.com/TUMOhm/tum-socs/releases) and install it over the old one. For the single-file agent, stop it, replace the file and start it again.
+- Upgrade the agents too: download the new agent from the [release page](https://github.com/TUMOhm/alak/releases) and install it over the old one. For the single-file agent, stop it, replace the file and start it again.
 
 ## Helm
 
