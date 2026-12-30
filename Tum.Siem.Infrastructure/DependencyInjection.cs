@@ -478,8 +478,13 @@ public static class DependencyInjection
         services.AddHostedService<ResidencyRuntimeMonitor>();
         services.AddSingleton<IAiEvalService>(sp => new AiEvalService(
             sp.GetRequiredService<IAiThreatAnalyzerService>(), sp.GetRequiredService<ITamperProofLogStorage>(), sp.GetRequiredService<IOptions<SiemServerOptions>>()));
-        services.AddSingleton<IContainmentApprovalService>(sp => new ContainmentApprovalService(
-            sp.GetRequiredService<ITamperProofLogStorage>(), sp.GetService<IContainmentExecutor>(), otLock: otActuationLock));
+        // Proposals per tenant: listed, decided and limited within the tenant whose analysis proposed them.
+        services.AddSingleton<IContainmentApprovalService>(sp =>
+        {
+            ContainmentApprovalService Create() => new(
+                sp.GetRequiredService<ITamperProofLogStorage>(), sp.GetService<IContainmentExecutor>(), otLock: otActuationLock);
+            return Tenanted<IContainmentApprovalService>(sp, Create(), _ => Create());
+        });
         // Run history per tenant: the platform keeps its file in StorageDirectory, others get tenants/{id}/.
         services.AddSingleton<IAutonomousHuntService>(sp =>
         {
