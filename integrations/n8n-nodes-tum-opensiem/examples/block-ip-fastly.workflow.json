@@ -179,7 +179,7 @@
           "conditions": [
             {
               "id": "d",
-              "leftValue": "={{ $json.statusCode === 200 && Array.isArray($json.body) && !!$json.body.find(e => e.ip === $(\"TUM-OpenSIEM Trigger\").item.json.target && String(e.negated) !== \"1\") }}",
+              "leftValue": "={{ $json.statusCode === 200 && Array.isArray($json.body) && !!$json.body.find(e => e.ip === $(\"TUM-OpenSIEM Trigger\").item.json.target && Number(e.subnet ?? 32) === 32 && String(e.negated) !== \"1\") }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -267,7 +267,7 @@
       "onError": "continueErrorOutput",
       "parameters": {
         "method": "DELETE",
-        "url": "=https://api.fastly.com/service/YOUR_SERVICE_ID/acl/YOUR_ACL_ID/entry/{{ $json.body.find(e => e.ip === $(\"TUM-OpenSIEM Trigger\").item.json.target && String(e.negated) !== \"1\")?.id ?? \"none\" }}",
+        "url": "=https://api.fastly.com/service/YOUR_SERVICE_ID/acl/YOUR_ACL_ID/entry/{{ $json.body.find(e => e.ip === $(\"TUM-OpenSIEM Trigger\").item.json.target && Number(e.subnet ?? 32) === 32 && String(e.negated) !== \"1\")?.id ?? \"none\" }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
@@ -335,7 +335,7 @@
           "conditions": [
             {
               "id": "d",
-              "leftValue": "={{ $json.statusCode === 200 && Array.isArray($json.body) && !$json.body.find(e => e.ip === $(\"TUM-OpenSIEM Trigger\").item.json.target && String(e.negated) !== \"1\") }}",
+              "leftValue": "={{ $json.statusCode === 200 && Array.isArray($json.body) && !$json.body.find(e => e.ip === $(\"TUM-OpenSIEM Trigger\").item.json.target && Number(e.subnet ?? 32) === 32 && String(e.negated) !== \"1\") }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",

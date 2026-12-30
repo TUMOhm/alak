@@ -1,6 +1,6 @@
 # Which firewalls and WAFs the examples cover
 
-Every example blocks one IPv4 address on `block-ip`, takes it back on `unblock-ip`, asks the product afterwards whether that is so where it can, and reports `failed` when it is not. Anything that is not a single IPv4 address is refused and reported as `failed`; only the OPNsense example also takes IPv6.
+Every example blocks one IPv4 address on `block-ip`, takes it back on `unblock-ip`, asks the product afterwards whether that is so, and reports `failed` when it is not. AWS WAF, Cisco FMC, Infoblox Threat Defense and MikroTik are not asked again: there the answer to the change itself counts. Anything that is not a single IPv4 address is refused and reported as `failed`; only the OPNsense example also takes IPv6.
 
 **How it was tested** says what is proven:
 
@@ -45,6 +45,8 @@ Import the file, select the credential, replace the `example.internal` address a
 **Infoblox is not a firewall.** These two stop your own machines from finding an address *by name*. They do not drop packets, so they do not stop an attacker who comes in from the internet. Use a firewall for that.
 
 **One order at a time.** pfSense, UniFi, Azure, Meraki and Imperva Cloud only take the whole list back, so two orders at once can undo each other. The examples read the list again a few seconds later and repeat a lost change, but a slow answer from the product can still come after that check, and a block that quickly follows a release of the same address can be undone. Start n8n with `N8N_CONCURRENCY_PRODUCTION_LIMIT=1` for these five; it holds for every workflow of that n8n. Keep a list that only n8n writes: a person who edits it at the same moment can lose an entry too.
+
+**Bans that BunkerWeb made itself.** An unblock names only the address, so it can also end a ban that BunkerWeb had put on it. CrowdSec keeps them apart: only our own ban is removed, and the address stays blocked while CrowdSec has one too.
 
 **A block without an end.** A block that a person approved has none. CrowdSec, BunkerWeb and Stormshield want one, so they get ten years.
 

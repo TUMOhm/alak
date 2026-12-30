@@ -164,7 +164,7 @@
         "authentication": "privateKey",
         "resource": "command",
         "operation": "execute",
-        "command": "=$ErrorActionPreference = 'Stop'; $ip = '{{ $(\"TUM-OpenSIEM Trigger\").item.json.target.replace(/[^0-9.]/g, \"\") }}'; $name = 'tum-blocked-' + $ip; Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue | Remove-NetFirewallRule; if (Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue) { exit 1 } else { 'gone' }",
+        "command": "=$ErrorActionPreference = 'Stop'; $ip = '{{ $(\"TUM-OpenSIEM Trigger\").item.json.target.replace(/[^0-9.]/g, \"\") }}'; $name = 'tum-blocked-' + $ip; function Find { try { Get-NetFirewallRule -Name $name } catch { if ($_.CategoryInfo.Category -ne 'ObjectNotFound') { throw } } }; Find | Remove-NetFirewallRule; if (Find) { exit 1 } else { 'gone' }",
         "cwd": "/"
       },
       "onError": "continueErrorOutput",
