@@ -31,6 +31,25 @@ If the backup fails, the old version starts again and nothing has changed.
 
 **Extra Compose files?** Name them all in `COMPOSE_FILE` (for example in `.env`), so that the script uses them too: `COMPOSE_FILE=docker-compose.yml:docker-compose.syslog-tls.yml` (on Windows, separate them with `;`).
 
+## Upgrade from the web console
+
+From 2.1.2 an administrator can start an upgrade under **Settings → Updates**. It needs a small helper on the server, installed once in the folder that you started the appliance from:
+
+```bash
+sudo ./scripts/updater.sh install
+```
+
+Then press **Check for a new version**, read what is new, enter your password and start the update. The console contacts GitHub only when you press that button.
+
+- **What it does:** the same as `scripts/upgrade.sh`, backup included. If the new version does not start properly, the helper puts the old version and its data back by itself. Logs that the new version took in the meantime are then lost.
+- **What the console can do:** it has no access to Docker. It can only leave the number of a version. The helper installs it only if it is a published release, newer than the running version, and the downloaded image is exactly the one that the release built.
+- **Record:** who asked for an update, and how it ended, are in the audit ledger.
+- **Who can start it:** an administrator of the platform with a local password. Accounts that sign in with SSO cannot.
+- **Where it works:** Linux with systemd and `curl`, started from a `git clone` with the published image. On Windows, on Kubernetes, and with an image of your own, the console shows the commands instead.
+- **Extra Compose files** must be named in `COMPOSE_FILE` in `.env`; the helper does not see your shell's settings.
+
+What the helper did: `journalctl -u alak-updater`. To remove it: `sudo ./scripts/updater.sh uninstall`.
+
 ## Go back
 
 ```bash
