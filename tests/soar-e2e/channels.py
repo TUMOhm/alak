@@ -242,7 +242,7 @@ ok(until(lambda: any(key in text and "10.99.0.21" in text and RULE in text for t
 signed = until(lambda: got("/signed", key), 20)
 ok(signed and signed[0]["signed"] and abs(int(signed[0]["headers"]["x-tum-timestamp"]) - signed[0]["at"]) < 60, "signed webhook: the signature fits the exact body and the time stamp is current")
 letter = until(lambda: next((m for m in mailbox() if key in m.get_content()), None), 30)
-ok(letter and "[TUM-OpenSIEM]" in letter["Subject"] and "10.99.0.21" in letter.get_content(), "mail: read back over IMAPS", letter and letter["Subject"])
+ok(letter and "[ALAK]" in letter["Subject"] and "10.99.0.21" in letter.get_content(), "mail: read back over IMAPS", letter and letter["Subject"])
 ok(letter and "ESMTPSA" in str(letter["Received"]), "mail: came in encrypted and signed in", letter and " ".join(str(letter["Received"]).split()))
 ok(until(lambda: any("10.99.0.21" in text and alert["title"] in text for text in chat_text(slack_room)), 20), "Slack format: the message stands in the chat room", chat_text(slack_room)[:1])
 for name in ("discord", "teams"):
