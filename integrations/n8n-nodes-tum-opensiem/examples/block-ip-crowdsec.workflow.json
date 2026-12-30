@@ -102,7 +102,16 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ scenarios: [] }) }}"
+        "jsonBody": "={{ JSON.stringify({ scenarios: [] }) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "n8n/1"
+            }
+          ]
+        }
       },
       "credentials": {
         "httpCustomAuth": {
@@ -268,7 +277,16 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ scenarios: [] }) }}"
+        "jsonBody": "={{ JSON.stringify({ scenarios: [] }) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "n8n/1"
+            }
+          ]
+        }
       },
       "credentials": {
         "httpCustomAuth": {
