@@ -96,6 +96,10 @@ def released(ip):
     return block and block["releasedAtUtc"]
 
 
+def clickhouse(sql):
+    return on("clickhouse", f'clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" -q "{sql}"')
+
+
 def playbook(name, **fields):
     """The only playbook that is switched on."""
     for old in api("GET", "/api/soar/playbooks")[1]:
@@ -176,6 +180,10 @@ crowd = [f"8.8.30.{n}" for n in range(30, 50)]
 with concurrent.futures.ThreadPoolExecutor(20) as pool:
     list(pool.map(attack, crowd))
     ok(until(lambda: all(reported(ip, "auto", "succeeded") for ip in crowd), 90), "all twenty are blocked", f"{sum(reported(ip, 'auto', 'succeeded') for ip in crowd)}/20")
+    counts = lambda text: {ip: int(n) for n, ip in (line.split() for line in text.splitlines())}
+    written = counts(on("target", "grep -h 'Failed password' /var/log/auth.log | grep -oE '8[.]8[.]30[.][0-9]+' | sort | uniq -c").stdout)
+    stored = counts(clickhouse("SELECT count(), client_ip FROM tum_siem.tum_security_logs WHERE client_ip LIKE '8.8.30.%' AND event_name = 'AUTH.FAILED' GROUP BY 2").stdout)
+    print("      failures written by sshd / stored / blocked:", ", ".join(f"{ip} {written.get(ip, 0)}/{stored.get(ip, 0)}/{'yes' if run_of(ip, 'auto') else 'no'}" for ip in crowd))
     still = [ip for ip, through in zip(crowd, pool.map(reaches, crowd)) if through and not released(ip)]
     ok(not still, "none of them connects while blocked", still)
     ok(reaches("8.8.30.12"), "the customer does")
@@ -250,7 +258,6 @@ print("== The record")
 _, ledger = api("POST", "/api/compliance/worm/verify")
 ok(ledger["chainIntact"], "the ledger is intact", f"{ledger['checkedEntries']} entries")
 query = "SELECT event_name, count() FROM tum_siem.tum_security_logs WHERE event_name LIKE 'SOAR.%' GROUP BY 1 ORDER BY 1"
-clickhouse = lambda sql: on("clickhouse", f'clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" -q "{sql}"')
 ok(until(lambda: int(clickhouse("SELECT count() FROM tum_siem.tum_security_logs").stdout or 0) >= ledger["checkedEntries"], 60), "every entry is in ClickHouse too")
 print(clickhouse(query).stdout or clickhouse("DESCRIBE tum_siem.tum_security_logs").stdout)
 
