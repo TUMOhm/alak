@@ -31,4 +31,4 @@ for p, name in ((5515, "BSD"), (5516, "RFC 5424")):
         if k == "filterlog":
             c = r.split(","); k = ",".join(c[i] if len(c) > i else "" for i in (6, 7, 8, 16)) + (c[12] if len(c) > 12 and c[8] == "6" else "")
         seen[k] = seen.get(k, 0) + 1
-        if seen[k] <= (3 if "," in k or k == "audit" else 1): print(r)
+        if seen[k] <= (30 if k == "audit" else 2 if "," in k else 1): print(r)
