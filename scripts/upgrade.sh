@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+# Upgrades a Docker Compose appliance to the version of this checkout, with a backup first. See docs/UPGRADE.md.
+#   scripts/upgrade.sh                      back up, start this version, check it
+#   scripts/upgrade.sh --restore <backup>   put a backup back and start the version it was made with
+set -euo pipefail
+
+APP=tum-siem-appliance
+HELPER=busybox:1.36   # already used by docker-compose.yml
+
+die() { echo "[ERROR] $*" >&2; exit 1; }
+
+# "<volume> <mount path>" of the data volumes of this project's containers; ClickHouse's own log files are left out.
+data_volumes() {
+  local ids
+  ids="$(docker compose ps -aq clickhouse "$APP")"
+  [[ -n "$ids" ]] || die "No containers of this project found. Run this in the folder that you started the appliance from."
+  # shellcheck disable=SC2086
+  docker inspect -f '{{range .Mounts}}{{if eq .Type "volume"}}{{.Name}} {{.Destination}}{{println}}{{end}}{{end}}' $ids |
+    awk 'NF == 2 && $2 != "/var/log/clickhouse-server"' | sort -u
+}
+
+check() {
+  local status=""
+  for _ in $(seq 30); do
+    status="$(docker compose exec -T "$APP" wget -qO- http://localhost:5200/api/status 2>/dev/null)" && break
+    sleep 2
+  done
+  [[ "$status" == *'"chainIntact":true'* ]] || return 1
+  echo "[OK] Running, version $(sed -E 's/.*"version":"([^"]*)".*/\1/' <<<"$status"), log ledger intact."
+}
+
+upgrade() {
+  local volumes old_image dir
+  docker compose config -q
+  volumes="$(data_volumes)"
+  [[ -n "$volumes" ]] || die "No data volumes found; nothing was changed."
+  old_image="$(docker inspect -f '{{.Config.Image}}' "$(docker compose ps -aq "$APP")")"
+
+  echo "[1/4] Downloading the new version while the old one keeps running"
+  docker compose pull -q --policy missing
+
+  dir="upgrade-backups/$(date -u +%Y%m%dT%H%M%SZ)"
+  echo "[2/4] Stopping, then backing up to $dir"
+  (umask 077 && mkdir -p "$dir")
+  # From here to the new start, any failure starts the old containers again.
+  trap 'echo "[ERROR] The backup failed. Starting the old version again; its data was not changed." >&2; docker compose start' ERR
+  docker compose stop
+  echo "$old_image" >"$dir/image"
+  local name path
+  while read -r name path; do
+    echo "      $name"
+    (umask 077 && docker run --rm -v "$name:/data:ro" "$HELPER" tar -C /data -czf - . </dev/null >"$dir/$name.tar.gz")
+    gzip -t "$dir/$name.tar.gz"
+  done <<<"$volumes"
+  echo "$volumes" >"$dir/volumes"   # written last: a folder without it is an unfinished backup
+  trap - ERR
+
+  echo "[3/4] Starting the new version"
+  if docker compose up -d --wait --wait-timeout 300 && echo "[4/4] Checking" && check; then
+    echo "[DONE] Backup kept in $dir. It holds your logs and keys: move it somewhere safe or delete it."
+  else
+    die "The new version did not pass the check. To go back: scripts/upgrade.sh --restore $dir"
+  fi
+}
+
+restore() {
+  local dir="${1%/}" image name path
+  [[ -f "$dir/volumes" && -f "$dir/image" ]] || die "$dir is not a finished backup of this script."
+  image="$(<"$dir/image")"
+  while read -r name path; do gzip -t "$dir/$name.tar.gz"; done <"$dir/volumes"
+
+  echo "This replaces the current data with the backup. Everything recorded since then is lost."
+  if [[ "${2:-}" != "--yes" ]]; then
+    read -r -p "Type RESTORE to go on: " answer
+    [[ "$answer" == RESTORE ]] || die "Nothing was changed."
+  fi
+  docker compose stop
+  while read -r name path; do
+    echo "      $name"
+    docker run --rm -i -v "$name:/data" "$HELPER" \
+      sh -c 'find /data -mindepth 1 -delete && tar -C /data -xzf -' <"$dir/$name.tar.gz"
+  done <"$dir/volumes"
+  echo "[OK] Data restored. Now start the version it belongs to ($image):"
+  echo "     git checkout v${image##*:} && docker compose up -d"
+}
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+command -v docker >/dev/null || die "Docker was not found."
+case "${1:-}" in
+  "") upgrade ;;
+  --restore) [[ -n "${2:-}" ]] || die "Which backup? See the folders in upgrade-backups/."; restore "$2" "${3:-}" ;;
+  *) die "Usage: scripts/upgrade.sh [--restore <backup folder>]" ;;
+esac

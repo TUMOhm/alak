@@ -59,3 +59,6 @@ qa-evidence/
 docs/internal/
 **/*.private.md
 **/*.confidential.md
+
+# Backups made by scripts/upgrade.sh (logs and keys)
+upgrade-backups/
