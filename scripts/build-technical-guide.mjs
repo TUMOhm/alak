@@ -140,7 +140,7 @@ export function renderBody(lang, facts = readFacts(), sections = readFeatures())
 }
 
 export function renderPage(lang) {
-  const images = { logo: ['tum-opensiem-logo.png', 'image/png'], console: ['screenshot-threat-map.jpg', 'image/jpeg'] };
+  const images = { logo: ['alak-logo-light.svg', 'image/svg+xml'], console: ['screenshot-radar-hud.jpg', 'image/jpeg'] };
   const body = renderBody(lang).replace(/src="asset:(\w+)"/g, (_, name) => `src="${dataUri(path.join(ROOT, 'docs', 'assets', images[name][0]), images[name][1])}"`);
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>ALAK ${TEXT[lang].title}</title><style>${fontFaces()}\n${fs.readFileSync(path.join(GUIDE, 'guide.css'), 'utf8')}</style></head><body>${body}</body></html>`;
 }
