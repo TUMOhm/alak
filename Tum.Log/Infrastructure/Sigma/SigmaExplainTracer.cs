@@ -913,8 +913,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 selectorMasks[kvp.Key] = mask;
             }
 
-            string condition = string.IsNullOrWhiteSpace(rule.Condition) ? "selection" : rule.Condition.Trim();
-            var tokens = TokenizeCondition(condition);
+            var tokens = ExpandedConditionTokens(rule, out _);
             if (tokens.Count == 0)
             {
                 return 0UL;
@@ -972,8 +971,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 return;
             }
 
-            string condition = string.IsNullOrWhiteSpace(rule.Condition) ? "selection" : rule.Condition.Trim();
-            var tokens = TokenizeCondition(condition);
+            var tokens = ExpandedConditionTokens(rule, out string condition);
             int idx = 0;
             if (tokens.Count == 0 || !TryParseConditionAst(tokens, ref idx, out var ast) || idx != tokens.Count || ast == null)
             {
@@ -1513,34 +1511,18 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             public List<ConditionAstNode> Children { get; init; } = new();
         }
 
-        private static List<string> TokenizeCondition(string condition)
+        /// <summary>
+        /// The tokens of the condition with <c>1 of ...</c>, <c>all of ...</c> and <c>N of ...</c> spelled out as the
+        /// engine does, or none when the engine refuses the condition. <paramref name="condition"/> is the text as written.
+        /// </summary>
+        private static List<string> ExpandedConditionTokens(SigmaRule rule, out string condition)
         {
-            var tokens = new List<string>();
-            int i = 0;
-            while (i < condition.Length)
-            {
-                char c = condition[i];
-                if (char.IsWhiteSpace(c))
-                {
-                    i++;
-                    continue;
-                }
-
-                if (c == '(' || c == ')')
-                {
-                    tokens.Add(c.ToString());
-                    i++;
-                    continue;
-                }
-
-                int start = i;
-                while (i < condition.Length && !char.IsWhiteSpace(condition[i]) && condition[i] != '(' && condition[i] != ')')
-                {
-                    i++;
-                }
-                tokens.Add(condition.Substring(start, i - start));
-            }
-            return tokens;
+            condition = string.IsNullOrWhiteSpace(rule.Condition) ? "selection" : rule.Condition.Trim();
+            // Selector names ignore case in the engine, so two spellings of one name count once.
+            var names = rule.Selections.Keys.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            return SigmaConditionQuantifierExpander.TryExpand(condition, names, out string expanded)
+                ? SigmaRuleEngine.TokenizeCondition(expanded)
+                : new List<string>();
         }
 
         private static bool TryParseConditionAst(List<string> tokens, ref int index, out ConditionAstNode? node)
