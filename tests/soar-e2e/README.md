@@ -37,4 +37,6 @@ The attacks are wrong passwords typed into the server's own `sshd`. The checks a
 
 It also covers filters, repeated tries, wrong certificates and receivers that are down.
 
-Not covered: the real Slack, Discord and Teams clouds, OPNsense, physical devices, IPv6.
+`setup-opnsense.sh` and `opnsense_e2e.py` run the OPNsense example against a real OPNsense: the automatic block with new and open connections, its end, block and release by hand, a firewall that does not answer, and one that answers HTTP 200 but refuses.
+
+Not covered: the real Slack, Discord and Teams clouds, physical devices, IPv6.

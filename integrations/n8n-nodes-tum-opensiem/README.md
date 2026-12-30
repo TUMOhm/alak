@@ -37,7 +37,7 @@ For another firewall, replace the **Block** and **Unblock** steps. Keep the two 
 Give n8n an account of its own on the firewall, with only the rights it needs. The examples handle IPv4 addresses.
 
 - **MikroTik:** add a drop rule for the address list `tum-blocked` above the rules that accept traffic, also above the one for established connections: `/ip firewall filter add chain=forward action=drop src-address-list=tum-blocked`. Add the same rule with `chain=input` to protect the router itself. RouterOS refuses an address that is already on the list, so a repeated block is reported as `failed`.
-- **OPNsense:** create the alias `tum_blocked` (type Host(s)) and a block rule on WAN with that alias as source, above the pass rules. The Basic Auth user is the API key and the password is its secret. A new rule leaves open connections alone, so the example also closes the address's connections after the block.
+- **OPNsense:** create the alias `tum_blocked` (type Host(s)) and a block rule on WAN with that alias as source, above the pass rules. The Basic Auth user is the API key and the password is its secret. The key's user needs the rights "Diagnostics: PF Table IP addresses" and "Diagnostics: Show States", nothing else. A new rule leaves open connections alone, so the example also closes the address's connections after the block.
 
 Tested on 30 December 2026 with n8n 2.50.21, RouterOS 7.25.3 (CHR) and OPNsense 26.7 in virtual machines.
 
