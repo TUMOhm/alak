@@ -91,6 +91,21 @@ ok(reload() and not reaches("8.8.30.19") and opnsense.blocked() == ["8.8.30.19"]
 ok(api("POST", f"/api/soar/blocks/{run['id']}/release")[0] == 200 and until(lambda: reaches("8.8.30.19"), 30), "UNBLOCKED by hand")
 ok(reload() and reaches("8.8.30.19") and opnsense.blocked() == [], "still free after the firewall loads its settings again", opnsense.blocked())
 
+print("== Only the firewall's web server still works")
+playbook("auto", autoBlock=AUTO)
+attack("8.8.30.18")
+ok(until(lambda: reported("8.8.30.18", "auto", "succeeded"), 60) and not reaches("8.8.30.18"), "blocked", result("8.8.30.18", "auto"))
+opnsense.shell("service configd stop")
+ok(opnsense.call("firewall/alias_util/delete/tum_blocked", {"address": "8.8.30.200"})[1] == {"status": "done"}, "the firewall says \"done\" although nothing behind its web server runs")
+ok(until(lambda: next((r for r in (run_of("8.8.30.18", "auto") or {}).get("results", []) if r["action"] == "unblock-ip" and r.get("callbackStatus") == "failed"), None), 180),
+   "the unblock is reported as failed", result("8.8.30.18", "auto"))
+ok(not reaches("8.8.30.18") and not released("8.8.30.18"), "the address is still blocked, on the firewall and in the list")
+attack("8.8.30.14")
+ok(until(lambda: reported("8.8.30.14", "auto", "failed"), 90), "a new block is reported as failed", result("8.8.30.14", "auto"))
+opnsense.shell("service configd start")
+ok(until(lambda: released("8.8.30.18") and reaches("8.8.30.18"), 420), "once the firewall works again the block is lifted", result("8.8.30.18", "auto"))
+playbook("manual")
+
 print("== The firewall answers, but refuses")
 ids = json.load(open(opnsense.LAB + "/firewall-ids.json"))
 gone = [opnsense.call(path, {}) for path in (f"firewall/filter/delRule/{ids['rule']}", "firewall/filter/apply", f"firewall/alias/delItem/{ids['alias']}", "firewall/alias/reconfigure")]

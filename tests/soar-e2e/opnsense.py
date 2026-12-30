@@ -38,6 +38,31 @@ def blocked():
     return sorted(row["ip"] for row in answer["rows"]) if status == 200 else answer
 
 
+def shell(command, seconds=60):
+    """Runs a command as root on the machine's console."""
+    console = socket.create_connection(("127.0.0.1", 5281), 5)
+    console.settimeout(1)
+    text, end = "", time.time() + seconds
+    # The first empty line shows where the console is: at the sign-in, in the menu or in a shell.
+    for answer, wanted in (("", r"login: |Enter an option: |# "), *((step, None) for step in ("root", "opnsense", "8")), (command + '; echo DO""NE', r"DONE\r?\n")):
+        if wanted is None:
+            prompt = {"root": "login: ", "opnsense": "Password:", "8": "Enter an option: "}[answer]
+            if not text.endswith(prompt):
+                continue
+            wanted = {"root": "Password:", "opnsense": "Enter an option: ", "8": "# "}[answer]
+        text = ""
+        console.sendall(answer.encode() + b"\r")
+        while not re.search(wanted if wanted[0] == "D" else f"(?:{wanted})$", text):
+            if time.time() > end:
+                sys.exit(f"The firewall's console did not show {wanted!r}:\n{text[-600:]}")
+            try:
+                text = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", text + console.recv(4096).decode(errors="replace"))
+            except TimeoutError:
+                pass
+    console.close()
+    return text
+
+
 # Interfaces and name; without a certificate for the new name the web server makes one at the next start.
 SETUP = f"""<?php
 set_include_path(get_include_path() . ':/usr/local/etc/inc:/usr/local/opnsense/mvc'); require_once('util.inc'); require_once('config.inc');

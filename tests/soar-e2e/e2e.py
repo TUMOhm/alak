@@ -168,6 +168,17 @@ ok("signed-in" in on("internet", good).stdout, "a customer still signs in with t
 ok(until(lambda: released("8.8.30.11"), 130), "the block ends by itself", f"{time.time() - began:.0f} s, {(block_of('8.8.30.11') or {}).get('releasedBy')}")
 ok(until(lambda: reaches("8.8.30.11"), 20), "UNBLOCKED: the address connects again")
 
+print("== Somebody lifts the block on the firewall by hand")
+attack("8.8.30.22")
+ok(until(lambda: reported("8.8.30.22", "auto", "succeeded"), 60) and not reaches("8.8.30.22"), "blocked")
+print("      removed on the firewall:", compose("exec", "-T", "n8n", "node", "-e", """
+const auth = 'n8n:' + require('fs').readFileSync('/lab/firewall-password', 'utf8').trim(), url = 'https://mikrotik.example.internal/rest/ip/firewall/address-list'
+const ask = (method, path) => new Promise((done, bad) => require('https').request(url + path, { auth, method, timeout: 9000 }, r => { let b = ''; r.on('data', d => b += d).on('end', () => done([r.statusCode, b])) }).on('error', bad).end())
+ask('GET', '?address=8.8.30.22').then(([, b]) => ask('DELETE', '/' + JSON.parse(b)[0]['.id'])).then(([status]) => console.log(status))""").stdout.strip())
+ok(until(lambda: reaches("8.8.30.22"), 20), "the address connects again")
+ok(until(lambda: next((r for r in (run_of("8.8.30.22", "auto") or {}).get("results", []) if r["action"] == "unblock-ip" and r.get("callbackStatus") == "succeeded"), None), 150),
+   "the unblock at the end is still reported as done", json.dumps((run_of("8.8.30.22", "auto") or {}).get("results")))
+
 print("== What must not be blocked")
 attack("8.8.30.81")
 ok(until(lambda: (run_of("8.8.30.81", "auto") or {}).get("autoDecision") == "held", 60), "an attack from the never-block list waits for a person", (run_of("8.8.30.81", "auto") or {}).get("autoReason"))

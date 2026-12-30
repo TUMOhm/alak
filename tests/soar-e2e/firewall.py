@@ -72,10 +72,12 @@ for command in (
         "/ip address add address=10.88.0.2/24 interface=ether1",
         "/ip address add address=8.8.30.2/24 interface=ether2",
         "/ip address add address=10.77.0.2/24 interface=ether3",
-        # The two rules that the package's README asks for, above the one for established connections.
-        "/ip firewall filter add chain=forward action=drop src-address-list=tum-blocked",
-        "/ip firewall filter add chain=input action=drop src-address-list=tum-blocked",
         "/ip firewall filter add chain=forward action=accept connection-state=established,related",
+        "/ip firewall filter add chain=input action=accept connection-state=established,related",
+        # The two commands from the package's README, which must come to stand above the rules that are there.
+        "/ip firewall filter add chain=forward action=drop src-address-list=tum-blocked place-before=[:pick [find chain=forward dynamic=no] 0]",
+        "/ip firewall filter add chain=input action=drop src-address-list=tum-blocked place-before=[:pick [find chain=input dynamic=no] 0]",
+        "/ip firewall filter print terse",
         "/user group add name=n8n policy=read,write,rest-api,api",
         f"/user add name=n8n group=n8n password={PASSWORD}",
         f"/certificate add name=web common-name={HOST} subject-alt-name=DNS:{HOST} key-usage=digital-signature,key-cert-sign,crl-sign,tls-server",
