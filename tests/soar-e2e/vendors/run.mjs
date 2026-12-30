@@ -50,7 +50,12 @@ try {
     const t0 = Date.now(), many = Array.from({ length: 10 }, (_, i) => `8.8.31.${i + 1}`); const rs = await Promise.all(many.map(ip => o('block-ip', ip)));
     const there = await s.blocked(); say(rs.every((r, i) => r?.status === 'succeeded' && there.includes(many[i])), '10 at once: all reported and on the firewall', [rs.map(r => r?.status), (await s.blocked())]);
     console.log('     10 at once took', Math.round((Date.now() - t0) / 1000), 's'); for (const fault of s.faults ?? ['auth', 'down']) { s.fault = fault; await s.setFault?.(fault); r = await o('block-ip', '8.8.32.1'); say(r?.status === 'failed', `${fault}: block reported failed`, r); r = await o('unblock-ip', B); say(r?.status === (s.faultUnblockOk?.includes(fault) ? 'succeeded' : 'failed'), `${fault}: unblock reported ${r?.status}`, r); s.fault = ''; }
-    if (!process.env.REAL && id !== 'list') { page.on = true; for (const [a, ip] of [['block-ip', '8.8.32.2'], ['unblock-ip', B]]) { r = await o(a, ip); say(r?.status === 'failed', `a web page instead of an answer: ${a} reported failed`, r); } page.on = false; }
+    if (!process.env.REAL && id !== 'list') {
+      // Whatever the step at which the answers turn into web pages: "succeeded" only when the product really did it.
+      const C = '8.8.32.2'; for (const [a, undo] of [['block-ip', 'unblock-ip'], ['unblock-ip', 'block-ip']]) {
+        if (a === 'unblock-ip') await o(undo, C); page.seen = 0; r = await o(a, C); await sleep(300); const needs = page.seen; say(r?.status === 'succeeded', `${a}: ${needs} requests`, r);
+        for (let left = 0; left < needs; left++) { await o(undo, C); page.left = left; r = await o(a, C); page.left = Infinity; const done = (await s.blocked()).includes(C) === (a === 'block-ip');
+          say(r?.status === 'failed' || (r?.status === 'succeeded' && done), `a web page from request ${left + 1} of ${needs} on: ${a} reported ${r?.status}, done: ${done}`, r); } } }
   }
 } catch (e) { bad++; console.log('ERR', e); } finally { n8n.kill(); siem.close(); }
 console.log(bad ? `${bad} NOT PASSED, ${good} passed` : `ALL ${good} PASSED`); process.exit(bad ? 1 : 0);
