@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Logging;
 using Tum.Siem.Application.Contracts.Identity;
+using Tum.Siem.Application.Contracts.Operations;
 using Tum.Siem.Application.Ports.Identity;
 using Tum.Siem.Application.Ports.Operations;
 using Tum.Siem.Domain.Authorization;

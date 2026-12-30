@@ -5,17 +5,9 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Tum.Siem.Application.Contracts.Operations;
 
 namespace Tum.Siem.Application.Ports.Operations;
-
-/// <summary>A published version, as GitHub describes it.</summary>
-public sealed record PublishedRelease(string Version, string Url, string Notes, DateTimeOffset? PublishedAtUtc);
-
-/// <summary>How the last update ended. <see cref="Code"/> is one of the codes in <c>scripts/updater.sh</c>.</summary>
-public sealed record UpdateResult(string Version, string Code);
-
-/// <summary>What the console shows about updates.</summary>
-public sealed record UpdateStatus(string CurrentVersion, bool HelperReady, string? UpdatingTo, UpdateResult? LastResult);
 
 /// <summary>Finds a new version and asks the helper on the host to install it.</summary>
 public interface IUpdateService
