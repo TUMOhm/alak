@@ -81,3 +81,39 @@ jobs:
       - name: Container logs on failure
         if: failure()
         run: docker compose logs --tail 150 tum-siem-appliance n8n mail chat cloud workstation
+
+  opnsense:
+    name: Attack, Block, Unblock (OPNsense)
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      COMPOSE_FILE: docker-compose.yml:docker-compose.ci.yml:tests/soar-e2e/docker-compose.soar-e2e.yml:tests/soar-e2e/docker-compose.opnsense.yml
+      # Throwaway CI-only credentials for an ephemeral stack.
+      CLICKHOUSE_PASSWORD: ci-only-clickhouse-password
+      TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Choose the lab's folder and signing key
+        run: |
+          echo "LAB_DIR=$RUNNER_TEMP/lab" >> "$GITHUB_ENV"
+          echo "SOAR_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+
+      - name: Start the lab
+        run: bash tests/soar-e2e/setup-opnsense.sh
+
+      - name: Attack it
+        run: python3 tests/soar-e2e/opnsense_e2e.py
+
+      - name: Container logs on failure
+        if: failure()
+        run: |
+          docker compose cp n8n:/home/node/.n8n/. "$RUNNER_TEMP/n8n" > /dev/null || true
+          echo "Errors inside n8n's runs:"
+          python3 -c 'import re, sqlite3, sys
+          for (data,) in sqlite3.connect(sys.argv[1]).execute("SELECT data FROM execution_data ORDER BY executionId DESC LIMIT 5"):
+              print(sorted(set(re.findall(r"[^\"]*(?:rror|ERR_|cert|refused|denied|timed)[^\"]*", data)))[:15])' "$RUNNER_TEMP/n8n/database.sqlite" || true
+          docker compose logs --tail 150 tum-siem-appliance n8n target
