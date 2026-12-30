@@ -1,4 +1,4 @@
-# TUM-SOCS – AI Code Review Strategy & Configuration
+# ALAK – AI Code Review Strategy & Configuration
 
 **Project:** ALAK  
 **Repository:** https://github.com/TUMOhm/alak  
@@ -10,7 +10,7 @@
 
 ## 1. Objective
 
-Establish a consistent multi-reviewer AI Code Review workflow for **TUM-SOCS** to raise software quality, security posture, and architectural integrity without vendor lock-in.
+Establish a consistent multi-reviewer AI Code Review workflow for **ALAK** to raise software quality, security posture, and architectural integrity without vendor lock-in.
 
 Primary objectives:
 - Improve code quality and maintainability across `.NET 8` and `React/TypeScript` layers.

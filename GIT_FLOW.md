@@ -1,4 +1,4 @@
-﻿# TUM-SOCS — Git Flow Branching & Release Strategy
+﻿# ALAK — Git Flow Branching & Release Strategy
 
 - **Repository:** `TUMOhm/alak`
 - **Governance Baseline:** [RFC-DOCS-001](docs/RFC-DOCS-001.md) · [AGENTS.md](AGENTS.md)

@@ -217,7 +217,7 @@ volumes:
         {
             Path = "docker-compose.yml",
             Language = "yaml",
-            Description = "Single-node Docker Compose specification for OpenSIEM and ClickHouse",
+            Description = "Single-node Docker Compose specification for ALAK and ClickHouse",
             Content = compose
         });
 
@@ -429,7 +429,7 @@ services:
     command: redis-server --maxmemory 2gb --maxmemory-policy allkeys-lru --save """"
     restart: unless-stopped
 
-  # 4. OpenSIEM Ingestion Gateway & Web Console
+  # 4. ALAK Ingestion Gateway & Web Console
   ledger-permissions:
     image: busybox:1.36
     user: ""0:0""
@@ -585,7 +585,7 @@ sysctl -q vm.max_map_count || echo ""[!] Recommendation: Apply sysctl-tuning.con
 echo ""[+] Pulling Clustered Docker Images...""
 docker compose -f docker-compose.enterprise.yml pull
 
-echo ""[+] Starting Redpanda, ClickHouse, Redis, and OpenSIEM Cluster...""
+echo ""[+] Starting Redpanda, ClickHouse, Redis, and ALAK Cluster...""
 docker compose -f docker-compose.enterprise.yml up -d
 
 echo ""[+] Clustered Fleet successfully initiated!""
@@ -746,7 +746,7 @@ spec:
   cooldownPeriod: 30
   pollingInterval: 5
   triggers:
-    # Trigger 1: Prometheus Real-time EPS Metric from OpenSIEM Internal Governor
+    # Trigger 1: Prometheus Real-time EPS Metric from ALAK Internal Governor
     - type: prometheus
       metadata:
         serverAddress: http://prometheus-k8s.monitoring.svc:9090

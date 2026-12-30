@@ -73,7 +73,7 @@
   "settingsSubtitle": "Manage RBAC accounts, outbound alert webhooks, and persistent runtime SIEM engine settings",
   "tierSelectTitle": "Select Architecture Scale Tier",
   "tier1Name": "Single-Node Lab (< 5,000 EPS)",
-  "tier1Desc": "All-in-one container appliance with OpenSIEM and ClickHouse for branches, labs, and testing",
+  "tier1Desc": "All-in-one container appliance with ALAK and ClickHouse for branches, labs, and testing",
   "tier2Name": "Enterprise Clustered Mesh (5,000 - 50,000 EPS)",
   "tier2Desc": "Clustered architecture with Redpanda streaming buffer and parallel worker containers",
   "tier3Name": "National Scale & Flash Crowd (> 100,000 EPS)",

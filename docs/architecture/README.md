@@ -1,4 +1,4 @@
-# 02 — Architecture & Design (`TUM-SOCS`)
+# 02 — Architecture & Design (ALAK)
 
 - **Governance Baseline:** [RFC-DOCS-001](../RFC-DOCS-001.md) · [EI-VS v2.0.0](../../GEMINI.md)
 
