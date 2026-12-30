@@ -159,8 +159,15 @@ namespace Tum.Trust.Security.Infrastructure.Analytics
                     .Where(t => t.Matches.Count > 0)
                     .Reverse()
                     .Take(MaxRecentRuleAlerts)
-                    .Select(t => (t.Entry.LogId, Rule: t.Matches.MaxBy(m => m.Level)!))
-                    .Select(t => new RecentRuleAlert { LogId = t.LogId, RuleTitle = t.Rule.RuleTitle, Level = t.Rule.Level.ToString() })
+                    .Select(t => (t.Entry, Rule: t.Matches.MaxBy(m => m.Level)!))
+                    .Select(t => new RecentRuleAlert
+                    {
+                        LogId = t.Entry.LogId,
+                        RuleTitle = t.Rule.RuleTitle,
+                        Level = t.Rule.Level.ToString(),
+                        ClientIp = t.Entry.ClientIp,
+                        TimestampUtc = t.Entry.TimestampUtc
+                    })
                     .ToList(),
                 LastUpdatedUtc = DateTimeOffset.UtcNow
             };

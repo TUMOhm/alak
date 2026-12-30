@@ -78,6 +78,8 @@ export interface RecentRuleAlert {
   logId: string;
   ruleTitle: string;
   level: string;
+  clientIp?: string | null;
+  timestampUtc?: string;
 }
 
 export interface ThreatDashboardSummary {
@@ -147,10 +149,13 @@ export interface PiiDetectionResult {
 }
 
 export interface SecurityThreatAlert {
-  threatType: string;
-  description: string;
+  /** The server sends its enum number; see threatName(). */
+  threatType: number | string;
   severity: string;
-  confidenceScore: number;
+  matchedPattern: string;
+  suspiciousSnippet?: string;
+  mitigationAction?: string;
+  sourceIp?: string | null;
 }
 
 export interface TumLogEntry {

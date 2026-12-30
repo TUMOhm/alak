@@ -125,7 +125,7 @@ export const SigmaExternalReportPanel: React.FC<SigmaExternalReportPanelProps> =
             disabled={importing || reloading}
             className="px-3 py-1.5 rounded-[3px] bg-[var(--bg-elevated)] hover:bg-[var(--border-hairline)] border border-[var(--border-strong)] text-[var(--ink-primary)] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
-            <Upload className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+            <Upload className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
             <span>{importing ? dict.sigmaExternalImporting : dict.sigmaExternalImport}</span>
           </button>
           <button

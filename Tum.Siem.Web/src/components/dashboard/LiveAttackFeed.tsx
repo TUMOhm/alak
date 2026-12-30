@@ -184,7 +184,7 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
                   <div className="flex sm:hidden items-center justify-between gap-2 w-full">
                     <div className="flex items-center gap-1.5 font-tabular text-xs text-[var(--ink-secondary)] min-w-0">
                       {isExpanded ? (
-                        <ChevronDown className="w-3.5 h-3.5 text-[var(--accent-dispatch)] shrink-0" />
+                        <ChevronDown className="w-3.5 h-3.5 text-[var(--ink-secondary)] shrink-0" />
                       ) : (
                         <ChevronRight className="w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0" />
                       )}
@@ -216,7 +216,7 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
                   {/* Desktop/Tablet columns */}
                   <div className="hidden sm:flex sm:col-span-2 items-center gap-1.5 font-tabular text-xs text-[var(--ink-secondary)]">
                     {isExpanded ? (
-                      <ChevronDown className="w-3.5 h-3.5 text-[var(--accent-dispatch)] shrink-0" />
+                      <ChevronDown className="w-3.5 h-3.5 text-[var(--ink-secondary)] shrink-0" />
                     ) : (
                       <ChevronRight className="w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0" />
                     )}
@@ -254,13 +254,13 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
                         {ev.requestPath || ev.eventName}
                       </span>
                       {count > 1 && (
-                        <span className="px-1.5 py-0.2 rounded-[2px] bg-[var(--accent-dispatch-tint)] border border-[var(--accent-dispatch-border)] text-[10px] font-semibold text-[var(--accent-dispatch)] shrink-0">
+                        <span className="px-1.5 py-0.2 rounded-[2px] bg-[var(--bg-elevated)] text-[10px] font-semibold text-[var(--ink-secondary)] shrink-0">
                           ×{count}
                         </span>
                       )}
                     </div>
                     {alert && (
-                      <div className={`text-xs truncate mt-0.5 ${isCritical ? 'text-[var(--state-critical)]' : 'text-[var(--state-warning)]'}`}>
+                      <div className="text-xs truncate mt-0.5 text-[var(--ink-primary)]">
                         {alert.ruleTitle}
                       </div>
                     )}
@@ -333,7 +333,7 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
                             onClick={() => onAnalyzeEvent(ev)}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] text-xs font-medium bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-strong)] hover:border-[var(--accent-dispatch)] text-[var(--ink-primary)] transition-colors cursor-pointer"
                           >
-                            <Cpu className="w-3.5 h-3.5 text-[var(--accent-dispatch)] shrink-0" />
+                            <Cpu className="w-3.5 h-3.5 text-[var(--ink-secondary)] shrink-0" />
                             <span>{tr(lang).liveAttackFeedAnalyzeWithAI}</span>
                           </button>
                         )}
