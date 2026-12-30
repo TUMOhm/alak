@@ -219,7 +219,7 @@ jobs:
       - name: Upgrade with scripts/upgrade.sh and compare
         run: |
           set -euo pipefail
-          rows() { docker compose exec -T clickhouse sh -c 'clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" -q "SELECT count() FROM tum_siem.tum_logs"'; }
+          rows() { docker compose exec -T clickhouse sh -c 'clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" -q "SELECT count() FROM tum_siem.tum_security_logs"'; }
           for _ in $(seq 30); do BEFORE="$(rows)"; [ "$BEFORE" -ge 40 ] && break; sleep 2; done
           [ "$BEFORE" -ge 40 ]
           git checkout -q "$GITHUB_SHA"
