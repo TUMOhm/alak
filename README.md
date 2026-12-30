@@ -35,7 +35,7 @@
 </h3>
 
 <p align="center">
-  <img src="docs/assets/screenshot-threat-map.jpg" alt="ALAK Global Threat Map showing live attack origins, geo-telemetry, and threat severity distribution" width="960" />
+  <img src="docs/assets/screenshot-radar-hud.jpg" alt="ALAK Threat Radar HUD with live events, risk level, and attack graph" width="960" />
 </p>
 
 ---

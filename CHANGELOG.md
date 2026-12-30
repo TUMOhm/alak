@@ -1,8 +1,49 @@
 # Changelog
 
-All notable changes to `TUM-OpenSIEM` (`TUMOhm/tum-socs`) are documented in this file.
+All notable changes to ALAK (`TUMOhm/alak`, called TUM-OpenSIEM up to 2.1.1) are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and release versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [2.1.2] - 2026-12-31
+
+### Before you upgrade
+- Upgrade with `./scripts/upgrade.sh`, in the folder that you started the appliance from; see [`UPGRADE.md`](docs/UPGRADE.md). A new clone in a folder with another name starts empty.
+- **Alert mails:** the subject starts with `[ALAK]` instead of `[TUM-OpenSIEM]`. Change mail filters that look for the old text.
+- **More alerts:** rules now see real Windows, Sysmon and SSH events, and CEF and LEEF lines behind a plain syslog header. Rules can alert on these sources for the first time.
+- **Playbooks:** a playbook's message can arrive before the alert that started it.
+- **n8n:** import the firewall workflows again to get the corrected ones.
+
+### Added
+- **Upgrade:** an upgrade script that makes a backup first and can go back, with a guide (`#450`).
+- **Response:** a console page for SOAR approvals, IP blocks and playbooks (`#414`), a trial mode and an opt-in temporary automatic IP block (`#413`), and commands to list and cancel IP blocks (`#415`).
+- **Integrations & Compliance:** connector packs with a settings form built from their schema (`#400`), and jurisdiction packs with Thailand built in (`#398`).
+- **AI:** analyst questions that read as prompt injection are refused before they reach a model (`#397`).
+- **Ledger & Ingestion:** a large ledger is verified in the background with progress (`#424`), and HTTP ingest latency is reported (`#420`).
+- **Windows Agent:** MSI installer, `--status`, `--uninstall`, and a start screen when someone opens it before it is set up (`#416`).
+- **Release Proof:** `proof-manifest.json` lists the test results behind each claim and links the CI run (`#428`).
+- **Documentation:** technical guide as PDF in English and Thai (`#407`, `#422`).
+
+### Changed
+- **Name:** the product is now called ALAK, with a new logo. Settings, image, volume and service names stay the same (`#457`).
+- **Web Console:** a calmer layout that is easier to read (`#417`).
+- **Tenants:** each tenant has its own containment proposals (`#432`), autonomous hunts and hunt history (`#433`, `#448`).
+- **Connectors:** tighter handling of endpoints, tokens and responses (`#423`). Check your connector settings after upgrading.
+- **Audit Records:** threats seen in `ActiveBlock` mode are recorded as `BlockRequested`, not as blocked (`#412`).
+- **Container Image & CI:** Debian updates are installed when the image is built (`#425`), the web build uses Node 26 (`#393`), workflow token permissions are narrower (`#402`), and dependencies are updated (`#394`, `#403`, `#404`, `#444`).
+
+### Fixed
+- **Masking:** secrets and personal data next to Thai text, and emails with hidden characters, are masked (`#406`, `#408`).
+- **Detection:** attack signatures match next to Thai text (`#409`), and one hit of a critical rule raises an alert (`#418`).
+- **Rules:** the brute-force rules match rejected SSH passwords and Windows logons (`#436`), the Windows rules match events as Windows and Sysmon write them (`#438`), everyday web and sudo lines no longer raise critical alerts (`#437`), and rule explain agrees with the engine on `1 of selection*` (`#439`).
+- **Log Reading:** SSH and sudo lines with ISO 8601 time stamps, the Debian 12 default (`#452`), and CEF and LEEF behind a syslog header without a tag (`#455`) are decoded.
+- **Response:** playbooks run while the alert goes out, so a slow alert channel no longer delays a block (`#453`), and a report that arrives before its step is stored is kept (`#456`).
+- **Threats Tab:** events that matched a rule are shown with the rule and its level (`#446`).
+- **n8n:** the install guide loads the example workflow, and the MikroTik and OPNsense examples block and unblock (`#449`).
+- **Busy Servers:** a parser, query, Sigma, threat or masking check that runs out of time on a busy CPU is tried once more, so an ordinary message is less likely to be lost, left unparsed or misjudged (`#405`, `#410`, `#426`, `#430`).
+- **Dates:** Gregorian years are kept on hosts set to Thai (`#399`).
+- **AI & Search:** retired OpenAI and Gemini preset models are replaced (`#421`), and the search examples and the Claude preset work (`#419`).
 
 ---
 
