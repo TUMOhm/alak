@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
-## [2.1.2] - 2026-12-30
+## [2.1.2] - 2026-12-31
 
 ### Before you upgrade
 - Upgrade with `./scripts/upgrade.sh`, in the folder that you started the appliance from; see [`UPGRADE.md`](docs/UPGRADE.md). A new clone in a folder with another name starts empty.
