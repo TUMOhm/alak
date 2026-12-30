@@ -1,0 +1,23 @@
+name: Capture real OPNsense logs (temporary)
+on:
+  push:
+    branches: [ 'capture/**' ]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      COMPOSE_FILE: docker-compose.yml:docker-compose.ci.yml:tests/soar-e2e/docker-compose.soar-e2e.yml:tests/soar-e2e/docker-compose.opnsense.yml
+      CLICKHOUSE_PASSWORD: ci-only-clickhouse-password
+      TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          echo "LAB_DIR=$RUNNER_TEMP/lab" >> "$GITHUB_ENV"
+          echo "SOAR_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - run: bash tests/soar-e2e/setup-opnsense.sh
+      - run: python3 tests/soar-e2e/capture_opnsense.py
