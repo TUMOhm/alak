@@ -16,7 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **n8n:** import the firewall workflows again to get the corrected ones.
 
 ### Added
-- **Upgrade:** an upgrade script that makes a backup first and can go back, with a guide (`#450`).
+- **Upgrade:** an upgrade script that makes a backup first and can go back, with a guide (`#450`), and a page under Settings that checks for a new version and starts the upgrade, with a helper on the Linux server (`#PRNO`).
 - **Response:** a console page for SOAR approvals, IP blocks and playbooks (`#414`), a trial mode and an opt-in temporary automatic IP block (`#413`), and commands to list and cancel IP blocks (`#415`).
 - **Integrations & Compliance:** connector packs with a settings form built from their schema (`#400`), and jurisdiction packs with Thailand built in (`#398`).
 - **AI:** analyst questions that read as prompt injection are refused before they reach a model (`#397`).
