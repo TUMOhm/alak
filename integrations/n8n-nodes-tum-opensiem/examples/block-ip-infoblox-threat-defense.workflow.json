@@ -149,7 +149,7 @@
           "conditions": [
             {
               "id": "d",
-              "leftValue": "={{ $json.statusCode >= 200 && $json.statusCode < 300 }}",
+              "leftValue": "={{ $json.statusCode >= 200 && $json.statusCode < 300 && typeof $json.body === \"object\" }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -215,7 +215,7 @@
           "conditions": [
             {
               "id": "d",
-              "leftValue": "={{ $json.statusCode >= 200 && $json.statusCode < 300 }}",
+              "leftValue": "={{ $json.statusCode >= 200 && $json.statusCode < 300 && typeof $json.body === \"object\" }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
