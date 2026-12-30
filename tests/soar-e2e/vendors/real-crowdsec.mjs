@@ -1,0 +1,7 @@
+// Copyright (c) 2026 TUM Trust Security. All rights reserved.
+// Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+// Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+import crypto from 'node:crypto'; import { execFileSync } from 'node:child_process';
+const D = (...a) => execFileSync('docker', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }), pw = crypto.randomBytes(16).toString('hex'), list = () => (JSON.parse(D('exec', 'lab-crowdsec', 'cscli', 'decisions', 'list', '-o', 'json')) ?? []).flatMap(a => a.decisions).map(d => d.value);
+export default { replace: [['https://crowdsec.example.internal:8080', 'http://127.0.0.1:5420']], credentials: { httpCustomAuth: { json: JSON.stringify({ body: { machine_id: 'n8n', password: pw } }) } }, faults: ['down'], blocked: () => [...new Set(list())], setFault: () => D('stop', '-t', '1', 'lab-crowdsec'),
+  async start() { D('run', '-d', '--name', 'lab-crowdsec', '-p', '127.0.0.1:5420:8080', '-e', 'DISABLE_ONLINE_API=true', 'crowdsecurity/crowdsec:v1.8.3'); for (let i = 0; i < 60; i++) { await new Promise(r => setTimeout(r, 1000)); try { D('exec', 'lab-crowdsec', 'cscli', 'lapi', 'status'); break; } catch { /* still starting */ } } D('exec', 'lab-crowdsec', 'cscli', 'machines', 'add', 'n8n', '--password', pw, '-f', '/dev/null'); } };
