@@ -25,7 +25,7 @@ detection:
             - '(?i)vssadmin(\.exe)?"?\s+delete\s+shadows'
             - '(?i)wmic(\.exe)?"?\s+shadowcopy\s+delete'
             - '(?i)wbadmin(\.exe)?"?\s+delete\s+catalog'
-            - '(?i)bcdedit(\.exe)?"?\s+/set\s+(\{\w+\}\s+)?(recoveryenabled\s+no|bootstatuspolicy\s+ignoreallfailures)'
+            - '(?i)bcdedit(\.exe)?"?\s+/set\s+("?\{[\w-]+\}"?\s+)?(recoveryenabled\s+no|bootstatuspolicy\s+ignoreallfailures)'
     condition: selection or selection_quoted
 falsepositives:
     - Disaster recovery testing performed by authorized infrastructure engineers

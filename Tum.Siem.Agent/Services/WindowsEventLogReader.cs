@@ -312,7 +312,8 @@ public sealed partial class WindowsEventLogReader
             // forwarded over syslog. The flat text below stays for an event that is still too long.
             foreach (var value in root.Descendants().Where(e => !e.HasElements && e.Value.Length > MaxValueLength))
             {
-                value.Value = value.Value[..MaxValueLength];
+                // Not between the two halves of a character: XML refuses a half, and the event would be lost.
+                value.Value = value.Value[..(char.IsHighSurrogate(value.Value[MaxValueLength - 1]) ? MaxValueLength - 1 : MaxValueLength)];
             }
 
             string line = root.ToString(SaveOptions.DisableFormatting);

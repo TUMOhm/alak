@@ -22,9 +22,9 @@ detection:
             - '.'
             - ':'
     filter_local:
-        IpAddress:
-            - '127.0.0.1'
-            - '::1'
+        IpAddress|cidr:
+            - '127.0.0.0/8'
+            - '::1/128'
     condition: selection and not filter_local
 falsepositives:
     - Mistyped passwords

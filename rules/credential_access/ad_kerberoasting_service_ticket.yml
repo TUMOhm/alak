@@ -24,9 +24,9 @@ detection:
         TicketEncryptionType: '0x17'
     filter_event:
         # Computer accounts and the ticket service have long random passwords.
-        ServiceName|endswith:
-            - '$'
-            - 'krbtgt'
-    condition: selection or (selection_event and not filter_event)
+        ServiceName|endswith: '$'
+    filter_krbtgt:
+        ServiceName: 'krbtgt'
+    condition: selection or (selection_event and not filter_event and not filter_krbtgt)
 falsepositives:
     - Legacy Active Directory domain controllers or legacy non-AES service accounts

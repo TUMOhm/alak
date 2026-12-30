@@ -90,10 +90,14 @@ public sealed class RawWindowsEventRulesTests
         { ShadowCopies, Process(Sys32 + "vssadmin.exe", $"\"{Sys32}vssadmin.exe\" delete shadows /all /quiet", Sys32 + "cmd.exe") },
         { ShadowCopies, Process(Sys32 + @"wbem\WMIC.exe", $"\"{Sys32}wbem\\WMIC.exe\" shadowcopy delete", Sys32 + "cmd.exe") },
         { ShadowCopies, Process(Sys32 + "bcdedit.exe", $"\"{Sys32}bcdedit.exe\" /set {{default}} recoveryenabled No", Sys32 + "cmd.exe") },
+        { ShadowCopies, Process(Sys32 + "bcdedit.exe", "bcdedit /set {49916baf-0e08-11db-9af4-000bdbd316a0} recoveryenabled No", Sys32 + "cmd.exe") },
+        { ShadowCopies, Process(Sys32 + "bcdedit.exe", "bcdedit.exe /set \"{current}\" bootstatuspolicy ignoreallfailures", Sys32 + "cmd.exe") },
         { Kerberoasting, Ticket("svc-sql", "0x17") },
+        { Kerberoasting, Ticket("svc-krbtgt", "0x17") },
         { Office, Process(Sys32 + @"WindowsPowerShell\v1.0\powershell.exe", "powershell -nop -w hidden", OfficeDir + "WINWORD.EXE") },
         { Office, Sysmon(1, $"Image={Sys32}cmd.exe", "CommandLine=cmd /c whoami", $"ParentImage={OfficeDir}EXCEL.EXE") },
         { Lsass, LsassAccess(@"C:\Users\alice\Downloads\tool.exe", "0x1010") },
+        { Lsass, LsassAccess(Sys32 + "csrss.exe.backup.exe", "0x1010") },
         { Lsass, Process(Sys32 + "rundll32.exe", $"rundll32 {Sys32}comsvcs.dll, MiniDump 640 C:\\Temp\\x.dmp full", Sys32 + "cmd.exe") },
         { RunKey, Sysmon(13, "EventType=SetValue", $"Image={Sys32}reg.exe", $"TargetObject={RunValue}", @"Details=C:\Users\alice\u.exe") },
         { PsExec, Service("PSEXESVC", @"%SystemRoot%\PSEXESVC.exe") },
@@ -118,6 +122,10 @@ public sealed class RawWindowsEventRulesTests
         Sysmon(13, "EventType=SetValue", $"Image={Sys32}svchost.exe", @"TargetObject=HKLM\System\CurrentControlSet\Services\bam\State"),
         Service("Printer Helper", @"C:\Program Files\Printer\helper.exe"),
         Security(4624, "TargetUserName=alice", "LogonType=2", "IpAddress=127.0.0.1"),
+        Security(4625, "TargetUserName=alice", "LogonType=2", "IpAddress=127.0.0.1"),
+        Security(4625, "TargetUserName=alice", "LogonType=2", "IpAddress=::1"),
+        Security(4625, "TargetUserName=alice", "LogonType=2", "IpAddress=::ffff:127.0.0.1"),
+        Security(4625, "TargetUserName=alice", "LogonType=2", "IpAddress=0:0:0:0:0:0:0:1"),
         Security(4672, "SubjectUserName=SYSTEM", "PrivilegeList=SeDebugPrivilege"),
     };
 
@@ -156,6 +164,10 @@ public sealed class RawWindowsEventRulesTests
         var logon = await ThroughAgent(Security(4625, "TargetUserName=admin", "IpAddress=203.0.113.50"));
         Assert.Equal("203.0.113.50", logon.ClientIp);
         Assert.Equal("admin", logon.UserId);
+
+        // A value is never cut through the middle of a character, which would lose the event.
+        var cut = await ThroughAgent(Security(4625, "TargetUserName=" + new string('x', 4095) + "\U0001F600", "IpAddress=203.0.113.51"));
+        Assert.Equal("203.0.113.51", cut.ClientIp);
 
         // Classic event sources write unnamed values.
         var app = await ThroughAgent(Event("Application", "Legacy App", 100).Replace("<EventData>", "<EventData><Data>disk quota reached</Data>", StringComparison.Ordinal));
