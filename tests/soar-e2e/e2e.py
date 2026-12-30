@@ -72,11 +72,11 @@ def reaches(ip, port=22):
     return on("internet", f"for i in 1 2 3; do nc -z -w 2 -s {ip} {SERVER} {port} && exit 0; done; exit 1").returncode == 0
 
 
-def attack(ip, user="somchai", times=12):
+def attack(ip, user="somchai", times=12, gap=0.1):
     """Guesses passwords for real. The server's own sshd writes the log lines that the appliance gets.
     A guess that the block cuts off in the middle would wait a quarter of an hour for an answer, hence the time limit."""
     on("internet", f"for i in $(seq {times}); do timeout 20 sshpass -p wrong-$i ssh -b {ip} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "
-                   f"-o NumberOfPasswordPrompts=1 -o ConnectTimeout=4 {user}@{SERVER} true & sleep 0.1; done; wait")
+                   f"-o NumberOfPasswordPrompts=1 -o ConnectTimeout=4 {user}@{SERVER} true & sleep {gap}; done; wait")
 
 
 def run_of(ip, playbook):
@@ -190,7 +190,8 @@ ok(until(lambda: (run_of("10.77.0.10", "auto") or {}).get("autoDecision") == "he
 print("== Twenty attackers at once")
 crowd = [f"8.8.30.{n}" for n in range(30, 50)]
 with concurrent.futures.ThreadPoolExecutor(20) as pool:
-    list(pool.map(attack, crowd))
+    # 240 sign-ins within two seconds are too many for a machine with two processors: most guesses never reach sshd.
+    list(pool.map(lambda ip: attack(ip, gap=3), crowd))
     ok(until(lambda: all(reported(ip, "auto", "succeeded") for ip in crowd), 90), "all twenty are blocked", f"{sum(reported(ip, 'auto', 'succeeded') for ip in crowd)}/20")
     counts = lambda text: {ip: int(n) for n, ip in (line.split() for line in text.splitlines())}
     written = counts(on("target", "grep -h 'Failed password' /var/log/auth.log | grep -oE '8[.]8[.]30[.][0-9]+' | sort | uniq -c").stdout)
