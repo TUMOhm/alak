@@ -441,6 +441,7 @@
   "liveAttackFeedCluster": "Cluster",
   "liveAttackFeedAll": "All",
   "liveAttackFeedThreats": "Threats",
+  "liveAttackFeedNoneInLatest": "None in the latest {count} events. Older ones are in the Event Query Explorer.",
   "liveAttackFeedTime": "Time",
   "liveAttackFeedState": "State",
   "liveAttackFeedSourceIP": "Source IP",

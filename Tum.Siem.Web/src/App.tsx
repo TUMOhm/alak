@@ -855,6 +855,7 @@ export const App: React.FC = () => {
                     <div className="xl:col-span-7 min-w-0">
                       <LiveAttackFeed
                         events={liveEvents}
+                        ruleAlerts={summary?.recentRuleAlerts}
                         lang={lang}
                         onAnalyzeEvent={canAnalyzeAi ? handleAnalyzeEventWithAi : undefined}
                         onCreateIncident={canWriteIncidents ? handleCreateIncidentFromLog : undefined}
