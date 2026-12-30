@@ -24,9 +24,11 @@ def sign(stamp, body):
 
 class Handler(http.server.BaseHTTPRequestHandler):
     def answer(self, code, value):
+        body = json.dumps(value).encode()
         self.send_response(code)
+        self.send_header("Content-Length", str(len(body)))   # the appliance knows at once that the answer is complete
         self.end_headers()
-        self.wfile.write(json.dumps(value).encode())
+        self.wfile.write(body)
 
     def do_GET(self):
         self.answer(200, SEEN)
