@@ -52,6 +52,24 @@ namespace Tum.Log.Infrastructure.Decoders
             matchTimeoutMilliseconds: 100)]
         private static partial Regex Rfc3164Regex();
 
+        // CEF and LEEF devices put the record straight after the header, without a program name, so the pattern above would take
+        // "CEF" for one. Many leave out the priority, the time or the host, or write the time as ISO 8601. The record must
+        // follow the header at once: CEF text further on belongs to another program's message and may come from an attacker.
+        [GeneratedRegex(
+            @"^(?=<\d|[A-Z][a-z]{2}\s+\d|\d{4}-)(?:<(?<pri>\d{1,3})>\s*)?(?:(?:(?<month>[A-Z][a-z]{2})\s+(?<day>\d{1,2})\s+(?<time>\d{2}:\d{2}:\d{2})|(?<iso>\d{4}-\d{2}-\d{2}T[0-9:.+\-Z]+))\s+(?:(?<host>[^\s|]+)\s+)?)?(?:(?<tag>[A-Za-z0-9_.\-\/]+)(?:\[(?<pid>\d+)\])?:\s*)?(?<msg>(?:[Cc][Ee][Ff]:0|[Ll][Ee][Ee][Ff]:[12]\.0)\|[\s\S]*)$",
+            RegexOptions.CultureInvariant,
+            matchTimeoutMilliseconds: 100)]
+        private static partial Regex CefHeaderRegex();
+
+        // A header is far shorter than this; looking no further keeps other lines cheap.
+        private const int MaxCefHeaderLength = 512;
+
+        private static bool MayCarryCef(ReadOnlySpan<char> line)
+        {
+            ReadOnlySpan<char> start = line[..Math.Min(line.Length, MaxCefHeaderLength)];
+            return start.Contains("CEF:0|", StringComparison.OrdinalIgnoreCase) || start.Contains("LEEF:", StringComparison.OrdinalIgnoreCase);
+        }
+
         /// <inheritdoc />
         public string Name => nameof(SyslogRfcDecoder);
 
@@ -73,7 +91,8 @@ namespace Tum.Log.Infrastructure.Decoders
             }
 
             ReadOnlySpan<char> span = rawLog.AsSpan().TrimStart();
-            return span.Length >= 5 && span[0] == '<' && char.IsAsciiDigit(span[1]);
+            return (span.Length >= 5 && span[0] == '<' && char.IsAsciiDigit(span[1])) ||
+                   (char.IsAsciiLetterOrDigit(span[0]) && MayCarryCef(span));
         }
 
         /// <inheritdoc />
@@ -143,16 +162,34 @@ namespace Tum.Log.Infrastructure.Decoders
                 }
 
                 // 2. Try RFC 3164 (BSD Syslog)
-                var m3164 = Rfc3164Regex().MatchRetrying(trimmed);
-                if (m3164.Success && TryParsePri(m3164.Groups["pri"].Value, out int pri3164, out int fac3164, out int sev3164))
+                Match m3164 = MayCarryCef(trimmed) ? CefHeaderRegex().MatchRetrying(trimmed) : Match.Empty;
+                if (!m3164.Success)
                 {
-                    DateTimeOffset? timestampUtc = OpenSshAuthLogDecoder.ParseBsdTimestamp(
-                        m3164.Groups["month"].Value,
-                        m3164.Groups["day"].Value,
-                        m3164.Groups["time"].Value);
+                    m3164 = Rfc3164Regex().MatchRetrying(trimmed);
+                }
 
-                    string host = m3164.Groups["host"].Value;
-                    string tag = m3164.Groups["tag"].Value;
+                // RFC 3164 section 4.3.3: a message without a priority counts as 13 (user, notice).
+                if (m3164.Success && TryParsePri(m3164.Groups["pri"].Success ? m3164.Groups["pri"].Value : "13", out int pri3164, out int fac3164, out int sev3164))
+                {
+                    DateTimeOffset? timestampUtc = null;
+                    if (m3164.Groups["month"].Success)
+                    {
+                        timestampUtc = OpenSshAuthLogDecoder.ParseBsdTimestamp(
+                            m3164.Groups["month"].Value,
+                            m3164.Groups["day"].Value,
+                            m3164.Groups["time"].Value);
+                    }
+                    else if (DateTimeOffset.TryParse(
+                                 m3164.Groups["iso"].Value,
+                                 CultureInfo.InvariantCulture,
+                                 DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                                 out var parsedIso))
+                    {
+                        timestampUtc = parsedIso;
+                    }
+
+                    string? host = m3164.Groups["host"].Success ? m3164.Groups["host"].Value : null;
+                    string? tag = m3164.Groups["tag"].Success ? m3164.Groups["tag"].Value : null;
                     string? pid = m3164.Groups["pid"].Success ? m3164.Groups["pid"].Value : null;
                     string msg = m3164.Groups["msg"].Value.Trim();
 
@@ -172,7 +209,7 @@ namespace Tum.Log.Infrastructure.Decoders
                         Severity = MapSyslogSeverity(sev3164),
                         TimestampUtc = timestampUtc,
                         Hostname = host,
-                        ApplicationName = tag,
+                        ApplicationName = tag ?? "syslog",
                         Message = msg,
                         RawLog = trimmed,
                         ExtractedFields = fields,

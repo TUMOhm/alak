@@ -22,7 +22,7 @@ Raw logs arriving via HTTP batch endpoints (`DecodersController`) or Syslog (`Sy
 | `LeefLogDecoder` | IBM QRadar LEEF (`1.0` & `2.0` custom delimiters) | Extracts `src`/`dst`/`srcPort`/`dstPort`/`action`/`usrName`/`sev` | `IMPLEMENTED` |
 | `FirewallLogDecoder` | UFW, iptables, pf kernel drop/allow logs | Extracts src/dst IP, ports, protocol, action | `IMPLEMENTED` |
 | `GenericJsonDecoder` | Structured JSON object logs | Fallback after specialized JSON decoders; flattens up to 48 keys (`MaxDepth=3`) into `ExtractedFields` | `IMPLEMENTED` |
-| `SyslogRfcDecoder` | RFC 5424 & RFC 3164 headers | Parses facility/severity/host and cascades inner message to specialized decoders above | `IMPLEMENTED` |
+| `SyslogRfcDecoder` | RFC 5424 & RFC 3164 headers | Parses facility/severity/host and cascades inner message to specialized decoders above. CEF and LEEF are also read straight after a header without a program name, and when the header lacks the priority, the time or the host, or writes the time as ISO 8601 | `IMPLEMENTED` |
 
 ### Declarative YAML / JSON Decoder Packs
 
