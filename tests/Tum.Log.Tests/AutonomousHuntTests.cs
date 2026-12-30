@@ -21,6 +21,7 @@ using Tum.Siem.Domain.Authorization;
 using Tum.Siem.Domain.Entities.Detection;
 using Tum.Siem.Domain.Entities.Identity;
 using Tum.Siem.Infrastructure.Detection;
+using Tum.Siem.Infrastructure.Serialization;
 using Tum.Siem.Server.Controllers;
 using Tum.Siem.Server.Extensions;
 using Tum.Trust.Security.Core.Interfaces.Logging;
@@ -398,6 +399,11 @@ public sealed class AutonomousHuntTests : IDisposable
         async Task<string[]> Runs(HttpClient client)
             => (await client.GetFromJsonAsync<List<HuntRunRecord>>("/api/hunting/autonomous/runs"))!.Select(r => r.Id).ToArray();
 
+        // As written before runs had a tenant: the scheduled run is the platform's, nobody knows whose the manual one is.
+        Directory.CreateDirectory(Path.Combine(_dir, "hunting"));
+        string history = Path.Combine(_dir, "hunting", "hunt_runs.jsonl");
+        await File.WriteAllLinesAsync(history, [AotJson.Serialize(new HuntRunRecord { Id = "old-manual", Trigger = "manual" }), AotJson.Serialize(new HuntRunRecord { Id = "old-scheduled", Trigger = "schedule" })]);
+
         string runId, platformRunId;
         await using (var app = await Start())
         {
@@ -423,7 +429,7 @@ public sealed class AutonomousHuntTests : IDisposable
 
             Assert.Equal([runId], await Runs(a));
             Assert.Empty(await Runs(b));
-            Assert.Equal([platformRunId], await Runs(platform));
+            Assert.Equal([platformRunId, "old-scheduled"], await Runs(platform));
             await app.StopAsync();
         }
 
@@ -435,7 +441,8 @@ public sealed class AutonomousHuntTests : IDisposable
 
             Assert.Equal([runId], await Runs(a));
             Assert.Empty(await Runs(b));
-            Assert.Equal([platformRunId], await Runs(platform));
+            Assert.Equal([platformRunId, "old-scheduled"], await Runs(platform));
+            Assert.Contains("old-manual", await File.ReadAllTextAsync(history), StringComparison.Ordinal);
             await app.StopAsync();
         }
     }

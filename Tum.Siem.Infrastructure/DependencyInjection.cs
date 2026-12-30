@@ -488,10 +488,11 @@ public static class DependencyInjection
         // Run history per tenant: the platform keeps its file in StorageDirectory, others get tenants/{id}/.
         services.AddSingleton<IAutonomousHuntService>(sp =>
         {
-            AutonomousHuntService Create(string directory) => new(
+            AutonomousHuntService Create(string directory, string tenant) => new(
                 sp.GetRequiredService<ILogQueryStore>(), sp.GetRequiredService<IContainmentApprovalService>(),
-                Path.Combine(directory, "hunting", "hunt_runs.jsonl"), logger: sp.GetRequiredService<ILogger<AutonomousHuntService>>());
-            return Tenanted<IAutonomousHuntService>(sp, Create(storageDirectory), tenant => Create(TenantDir(tenant)));
+                Path.Combine(directory, "hunting", "hunt_runs.jsonl"), logger: sp.GetRequiredService<ILogger<AutonomousHuntService>>(),
+                tenantId: tenancyEnabled ? tenant : null);
+            return Tenanted<IAutonomousHuntService>(sp, Create(storageDirectory, Tum.Siem.Domain.Entities.Identity.TenantIds.Default), tenant => Create(TenantDir(tenant), tenant));
         });
         if (configuration.GetValue("Siem:Hunting:Autonomous:Enabled", true))
         {
