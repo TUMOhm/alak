@@ -439,6 +439,88 @@ public sealed class SoarAutoBlockTests : IDisposable
         return soar.RecordCallbackAsync(runId, ts.ToString(System.Globalization.CultureInfo.InvariantCulture), SoarPlaybookService.Sign(Key, ts, body), body);
     }
 
+    private static string DeliveryOf(string body) => System.Text.Json.JsonDocument.Parse(body).RootElement.GetProperty("deliveryId").GetString()!;
+
+    [Theory]
+    [InlineData(true, "succeeded")]
+    [InlineData(true, "failed")]
+    [InlineData(false, "succeeded")]
+    [InlineData(false, "failed")]
+    public async Task A_Report_That_Overtakes_The_Webhooks_Answer_Is_Kept(bool automatic, string status)
+    {
+        var (soar, dispatcher) = Build();
+        soar.UpsertPlaybook(automatic ? Playbook() : Playbook() with { AutoBlock = null }, "admin");
+        _hook.Answer = b =>
+        {
+            string delivery = DeliveryOf(b), runId = delivery.Split('.')[0];
+            CallbackAsync(soar, runId, delivery, status).GetAwaiter().GetResult();
+            CallbackAsync(soar, runId, delivery, status).GetAwaiter().GetResult();   // redelivered: no second record
+            Assert.Throws<InvalidOperationException>(() => CallbackAsync(soar, runId, delivery, status == "failed" ? "succeeded" : "failed").GetAwaiter().GetResult());
+            Assert.Throws<KeyNotFoundException>(() => CallbackAsync(soar, runId, runId + ".9", status).GetAwaiter().GetResult());
+            return HttpStatusCode.OK;
+        };
+
+        await dispatcher.DispatchAlertAsync(Alert());
+        if (!automatic)
+        {
+            await soar.ApproveAsync(Assert.Single(soar.GetRuns()).Id, "analyst", "Confirmed attacker in the log");
+        }
+
+        var run = Assert.Single(soar.GetRuns());
+        Assert.Equal(status, Assert.Single(run.Results).CallbackStatus);
+        Assert.Equal(status == "succeeded" ? SoarRunStatuses.Completed : SoarRunStatuses.Failed, run.Status);
+        Assert.Equal(status == "failed", Assert.Single(soar.GetBlocks()).Unconfirmed);
+        Assert.Single(await LedgerEventsAsync(), e => e == "SOAR.CALLBACK");
+    }
+
+    [Theory]
+    [InlineData("succeeded")]
+    [InlineData("failed")]
+    public async Task A_Report_On_A_Step_Is_Taken_While_A_Later_Step_Runs(string status)
+    {
+        var (soar, dispatcher) = Build();
+        soar.UpsertPlaybook(Playbook() with { AutoBlock = null, Steps = [.. Playbook().Steps, new SoarStepDto { Action = SoarActionKinds.Notify, Target = SoarTargets.ClientIp }] }, "admin");
+        await dispatcher.DispatchAlertAsync(Alert());
+        string runId = Assert.Single(soar.GetRuns()).Id;
+        _channels.OnSend = _ => CallbackAsync(soar, runId, runId + ".0", status).GetAwaiter().GetResult();
+
+        var run = await soar.ApproveAsync(runId, "analyst", "Confirmed attacker in the log");
+
+        Assert.Equal(2, run.Results.Count);
+        Assert.Equal(status, run.Results[0].CallbackStatus);
+        Assert.Equal(status == "succeeded" ? SoarRunStatuses.Completed : SoarRunStatuses.Failed, run.Status);
+    }
+
+    [Fact]
+    public async Task An_Unblock_Whose_Failure_Is_Reported_Before_The_Answer_Leaves_The_Block_In_Force()
+    {
+        var (soar, dispatcher) = Build();
+        soar.UpsertPlaybook(Playbook(), "admin");
+        await dispatcher.DispatchAlertAsync(Alert());
+        string runId = Assert.Single(soar.GetRuns()).Id;
+        _hook.Answer = b =>
+        {
+            try
+            {
+                CallbackAsync(soar, runId, DeliveryOf(b), "failed").GetAwaiter().GetResult();
+            }
+            catch (KeyNotFoundException)
+            {
+                // An automation whose report is refused still answers the webhook.
+            }
+
+            return HttpStatusCode.OK;
+        };
+        _clock.Now = _clock.Now.AddMinutes(16);
+        await soar.ReleaseExpiredAsync();
+
+        Assert.Null(Assert.Single(soar.GetBlocks()).ReleasedAtUtc);
+        _hook.Answer = _ => HttpStatusCode.OK;
+        await soar.ReleaseExpiredAsync();
+        Assert.Equal(2, Sent("unblock-ip"));   // tried again
+        Assert.NotNull(Assert.Single(soar.GetBlocks()).ReleasedAtUtc);
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.OK)]
     [InlineData(HttpStatusCode.ServiceUnavailable)]
