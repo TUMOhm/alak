@@ -220,14 +220,15 @@ jobs:
         run: |
           set -euo pipefail
           rows() { docker compose exec -T clickhouse sh -c 'clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" -q "SELECT count() FROM tum_siem.tum_security_logs"'; }
-          for _ in $(seq 30); do BEFORE="$(rows)"; [ "$BEFORE" -ge 40 ] && break; sleep 2; done
-          [ "$BEFORE" -ge 40 ]
+          # Every ledger entry has to reach ClickHouse, also those written just before the upgrade.
+          BEFORE="$(rows)"
           git checkout -q "$GITHUB_SHA"
           COMPOSE_FILE="$COMPOSE_FILE:$RUNNER_TEMP/new-image.yml" ./scripts/upgrade.sh
           docker compose ps --format '{{.Image}}' tum-siem-appliance | grep -x 'tum-opensiem:upgrade-test'
           python3 "$RUNNER_TEMP/upgrade_data.py" check "$LOGS"
-          AFTER="$(rows)"; echo "ClickHouse rows: $BEFORE before, $AFTER after"
-          [ "$AFTER" -ge "$BEFORE" ]
+          for _ in $(seq 30); do AFTER="$(rows)"; [ "$AFTER" -ge "$LOGS" ] && break; sleep 2; done
+          echo "Ledger entries: $LOGS. ClickHouse rows: $BEFORE before, $AFTER after"
+          [ "$AFTER" -ge "$LOGS" ]
 
       - name: Go back to the released version with the backup
         run: |
