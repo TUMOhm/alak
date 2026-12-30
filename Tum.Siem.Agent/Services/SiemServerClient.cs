@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
+using System.Diagnostics;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -73,24 +74,22 @@ public sealed class SiemServerClient : IDisposable
         }
     }
 
-    private DateTimeOffset? _eventsFailingSinceUtc;
+    private long? _eventsFailingSince;   // Stopwatch time: correcting the clock does not change it
 
-    /// <summary>Records whether a whole round of events was delivered; the next heartbeat reports how long rounds have failed.</summary>
+    /// <summary>Records a failed batch, or a round that was delivered whole; the next heartbeat reports how long delivery has failed.</summary>
     public void NoteEventDelivery(bool delivered)
-        => _eventsFailingSinceUtc = delivered ? null : _eventsFailingSinceUtc ?? DateTimeOffset.UtcNow;
+        => _eventsFailingSince = delivered ? null : _eventsFailingSince ?? Stopwatch.GetTimestamp();
 
     public Task<SiemPostResult> SendHeartbeatAsync(AgentHeartbeatPayload payload, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(payload);
-        DateTimeOffset now = DateTimeOffset.UtcNow;
-        payload = payload with
+        string url = $"{_serverUrl}/api/agents/{Uri.EscapeDataString(_agentId)}/heartbeat";
+        return PostJsonWithRetryAsync(url, payload, AgentJsonContext.Default.AgentHeartbeatPayload, cancellationToken, p => p with
         {
             AgentVersion = AgentCliSupport.GetAgentVersion(),
-            SentAtUtc = now,
-            EventsUnsentSeconds = _eventsFailingSinceUtc is { } since ? (int)Math.Clamp((now - since).TotalSeconds, 0, int.MaxValue) : 0
-        };
-        string url = $"{_serverUrl}/api/agents/{Uri.EscapeDataString(_agentId)}/heartbeat";
-        return PostJsonWithRetryAsync(url, payload, AgentJsonContext.Default.AgentHeartbeatPayload, cancellationToken);
+            SentAtUtc = DateTimeOffset.UtcNow,
+            EventsUnsentSeconds = _eventsFailingSince is { } since ? (int)Math.Min(Stopwatch.GetElapsedTime(since).TotalSeconds, int.MaxValue) : 0
+        });
     }
 
     public Task<SiemPostResult> SendEventsAsync(IReadOnlyList<AgentEventDto> events, CancellationToken cancellationToken = default)
@@ -124,12 +123,18 @@ public sealed class SiemServerClient : IDisposable
         string url,
         T payload,
         JsonTypeInfo<T> jsonTypeInfo,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Func<T, T>? stamp = null)
     {
-        string jsonBody = JsonSerializer.Serialize(payload, jsonTypeInfo);
+        string jsonBody = stamp == null ? JsonSerializer.Serialize(payload, jsonTypeInfo) : string.Empty;
 
         for (int attempt = 0; attempt <= _maxRetryAttempts; attempt++)
         {
+            if (stamp != null)
+            {
+                jsonBody = JsonSerializer.Serialize(stamp(payload), jsonTypeInfo);   // a retry carries its own send time
+            }
+
             try
             {
                 using var request = new HttpRequestMessage(HttpMethod.Post, url)

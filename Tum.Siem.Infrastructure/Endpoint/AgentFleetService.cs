@@ -75,7 +75,8 @@ public sealed class AgentFleetService : IAgentFleetService
         public string? AgentVersion { get; set; }
         public double? ClockOffsetSeconds { get; set; }
         public int? EventsUnsentSeconds { get; set; }
-        public DateTimeOffset? HealthReportedAtUtc { get; set; }
+
+        internal AgentHealthReport[] RecentHealth { get; set; } = [];
     }
 
     private readonly string _registryFilePath;
@@ -326,7 +327,11 @@ public sealed class AgentFleetService : IAgentFleetService
                 record.AgentVersion = string.IsNullOrWhiteSpace(request.AgentVersion) ? null : request.AgentVersion.Trim();
                 record.ClockOffsetSeconds = request.SentAtUtc is { } sent ? Math.Round((sent - now).TotalSeconds, 1) : null;
                 record.EventsUnsentSeconds = request.EventsUnsentSeconds;
-                record.HealthReportedAtUtc = now;
+                record.RecentHealth =
+                [
+                    new AgentHealthReport(request.CpuUsagePercent, request.MemoryUsagePercent, request.DiskUsagePercent, record.ClockOffsetSeconds, record.EventsUnsentSeconds),
+                    .. record.RecentHealth.Take(AgentHealthReport.Streak - 1)
+                ];
             }
 
             if (_controlPlaneStore == null)
@@ -438,7 +443,7 @@ public sealed class AgentFleetService : IAgentFleetService
             AgentVersion = record.AgentVersion,
             ClockOffsetSeconds = record.ClockOffsetSeconds,
             EventsUnsentSeconds = record.EventsUnsentSeconds,
-            HealthReportedAtUtc = record.HealthReportedAtUtc,
+            RecentHealth = record.RecentHealth,
             TenantId = TenantIds.Normalize(record.TenantId)
         };
     }

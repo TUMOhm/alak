@@ -572,11 +572,13 @@ public sealed class SelfMonitoringTests
         async Task<(SelfMonitoringSnapshotDto Snapshot, TenantScopedFakeIncidents Incidents, Func<AgentSummaryDto, Task<SelfMonitoringSnapshotDto>> Beat)> StartAsync(bool on)
         {
             var (monitor, clock, _, _, _, fleet, _, incidents, _) = CreateHarness(new SelfMonitoringOptions { AgentHealthChecks = on, CooldownSeconds = 0 });
+            var recent = new List<AgentHealthReport>();
             async Task<SelfMonitoringSnapshotDto> Beat(AgentSummaryDto agent)
             {
                 clock.Advance(TimeSpan.FromMinutes(1));
+                recent.Insert(0, new AgentHealthReport(agent.CpuUsagePercent, agent.MemoryUsagePercent, agent.DiskUsagePercent, agent.ClockOffsetSeconds, agent.EventsUnsentSeconds));
                 fleet.Agents.Clear();
-                fleet.Agents.Add(agent with { LastHeartbeatUtc = clock.Now, HealthReportedAtUtc = clock.Now });
+                fleet.Agents.Add(agent with { LastHeartbeatUtc = clock.Now, RecentHealth = recent.Take(AgentHealthReport.Streak).ToArray() });
                 await monitor.EvaluateAsync();
                 fleet.Agents[0] = fleet.Agents[0] with { LastHeartbeatUtc = clock.Now.AddSeconds(5) };
                 await monitor.EvaluateAsync();   // the same report again does not count twice, whatever the agent sent since
@@ -603,6 +605,27 @@ public sealed class SelfMonitoringTests
         await beat(new AgentSummaryDto { AgentId = "agt-1", Hostname = "WEB-1", TenantId = "acme", DiskUsagePercent = 40 });
         Assert.Single(raised.ForTenant("acme"), i => i.Status == "resolved" && i.Title.Contains("Disk", StringComparison.Ordinal));
         Assert.Single(raised.ForTenant("acme"), i => i.Status == "open" && i.Title.Contains("Clock", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_Good_Report_Between_Two_Passes_Ends_The_Streak()
+    {
+        var (monitor, clock, _, _, _, fleet, _, incidents, _) = CreateHarness(new SelfMonitoringOptions { AgentHealthChecks = true });
+        static AgentHealthReport Cpu(double value) => new(value, null, null, null, null);
+        async Task<int> PassAsync(params AgentHealthReport[] recent)
+        {
+            fleet.Agents.Clear();
+            fleet.Agents.Add(new AgentSummaryDto { AgentId = "agt-1", Hostname = "WEB-1", TenantId = "acme", CpuUsagePercent = 97, LastHeartbeatUtc = clock.Now, RecentHealth = recent });
+            await monitor.EvaluateAsync();
+            return incidents.ForTenant("acme").Count;
+        }
+
+        // Every pass sees a bad report last; the good one in between is only in the history.
+        Assert.Equal(0, await PassAsync(Cpu(97)));
+        Assert.Equal(0, await PassAsync(Cpu(97), Cpu(20), Cpu(97)));
+        Assert.Equal(0, await PassAsync(Cpu(97), Cpu(20), Cpu(97)));
+        Assert.Equal(0, await PassAsync());   // after a restart only the last value is known, and it is not a report
+        Assert.Equal(1, await PassAsync(Cpu(97), Cpu(97), Cpu(97)));
     }
 
     // =========================================================================
