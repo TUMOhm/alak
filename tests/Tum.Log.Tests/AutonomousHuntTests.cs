@@ -448,6 +448,40 @@ public sealed class AutonomousHuntTests : IDisposable
     }
 
     [Fact]
+    public async Task Each_Tenant_Gets_Its_Own_Proposal_For_The_Same_Destination()
+    {
+        Noise(100);
+        _events.Add(Web(T0, "web-01", "/wp-content/uploads/x.php", 4_000_000));
+        _events.Add(Allow(T0.AddMinutes(4), "web-01", "185.220.101.77"));
+        var builder = WebApplication.CreateBuilder();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Siem:StorageDirectory"] = _dir,
+            ["Siem:RulesDirectory"] = "nonexistent_rules_hunt",
+            ["Siem:Tenancy:Enabled"] = "true",
+            ["Auth:SigningKey"] = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"),
+            ["Auth:AdminPassword"] = "Admin!A1" + Guid.NewGuid().ToString("N")
+        });
+        builder.Services.AddSiemInfrastructure(builder.Configuration);
+        builder.Services.AddSingleton<ILogQueryStore>(_store);   // the same campaign for whoever asks
+        await using var app = builder.Build();
+        var hunts = app.Services.GetRequiredService<IAutonomousHuntService>();
+        var containment = app.Services.GetRequiredService<IContainmentApprovalService>();
+
+        foreach (string tenant in new[] { "tenant-a", "tenant-b" })
+        {
+            using (TenantScope.Use(tenant))
+            {
+                async Task<string?> Proposed() => Assert.Single((await hunts.RunAsync(HuntTemplates.WebUploadThenRareEgress, T0.AddHours(-6), T0.AddHours(1), "manual", "analyst")).Findings).ProposedContainmentId;
+                string? id = await Proposed();
+                Assert.NotNull(id);
+                Assert.Null(await Proposed());   // once per tenant
+                Assert.Equal(id, Assert.Single(containment.List()).Id);
+            }
+        }
+    }
+
+    [Fact]
     public async Task The_Worker_Runs_Every_Template_And_The_Permission_Is_Analyst_Level()
     {
         var service = Service();
