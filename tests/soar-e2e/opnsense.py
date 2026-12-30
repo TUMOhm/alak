@@ -135,7 +135,9 @@ def main():
         expect("Enter an option: ", 120)
         console.sendall(b"8\r")
         expect("# ")
-        for command in ("ifconfig | grep -E '^[a-z]|inet '", "sockstat -4l | grep -E ':(80|443) '", "pfctl -sr | tail -30", "pfctl -t tum_blocked -T show"):
+        for command in ("ifconfig | grep -E '^[a-z]|inet '", "sockstat -4l | grep -E ':(80|443) '", "pfctl -sr | tail -30", "pfctl -t tum_blocked -T show",
+                        "sysctl net.inet.ip.forwarding", "netstat -rn4", "arp -an", "pfctl -ss | grep -v 10.88 | tail -20", "pfctl -si | head -30",
+                        "timeout 8 tcpdump -c 20 -nei pflog0", "timeout 8 tcpdump -c 20 -nei em1", "timeout 8 tcpdump -c 20 -nei em2"):
             print(run(command)[-2500:])
         sys.exit("The firewall does not answer as it should")
 
@@ -173,9 +175,15 @@ def main():
     for _ in range(20):
         status, answer = call("firewall/alias_util/list/tum_blocked", who=ACCOUNT)
         if status == 200:
-            return print("Firewall:", status, answer)
+            break
         time.sleep(2)
-    give_up(f"n8n's account cannot read the alias: {status} {answer}")
+    else:
+        give_up(f"n8n's account cannot read the alias: {status} {answer}")
+    print("Firewall:", status, answer, flush=True)
+    probe = "for i in $(seq 30); do nc -z -w 2 10.77.0.10 22 && exit 0; sleep 1; done; exit 1"
+    if subprocess.run(["docker", "compose", "exec", "-T", "internet", "sh", "-c", probe]).returncode != 0:
+        subprocess.Popen(["docker", "compose", "exec", "-T", "internet", "sh", "-c", probe])   # something to see while it looks
+        give_up("The server cannot be reached through the firewall")
 
 
 if __name__ == "__main__":

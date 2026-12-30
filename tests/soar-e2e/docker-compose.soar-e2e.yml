@@ -39,6 +39,7 @@ services:
     build: ./tests/soar-e2e/machine
     hostname: web01
     command: ["target"]
+    init: true   # clears away the processes of a user who was thrown out
     environment:
       - SOAR_KEY=${SOAR_KEY:?}
     cap_add: [NET_ADMIN]

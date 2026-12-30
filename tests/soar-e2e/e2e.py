@@ -252,7 +252,8 @@ ok(until(lambda: on("target", "pgrep -u somying").returncode == 0, 20), "somying
 attack("8.8.30.21", user="somying")
 ok(until(lambda: run_of("8.8.30.21", "revoke"), 60) and session.poll() is None, "waits for approval; somying is still signed in")
 ok(approve(run_of("8.8.30.21", "revoke"))[0] == 200 and until(lambda: session.poll() is not None, 20), "THROWN OUT after approval")
-ok(on("target", "pgrep -u somying").returncode != 0 and until(lambda: reported("8.8.30.21", "revoke", "succeeded"), 20), "no session is left and that is reported back")
+ok(until(lambda: on("target", "pgrep -u somying").returncode != 0, 10), "no session is left", on("target", "ps -o pid,stat,args -u somying").stdout)
+ok(until(lambda: reported("8.8.30.21", "revoke", "succeeded"), 20), "and that is reported back", json.dumps((run_of("8.8.30.21", "revoke") or {}).get("results")))
 
 print("== The record")
 _, ledger = api("POST", "/api/compliance/worm/verify")

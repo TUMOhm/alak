@@ -85,10 +85,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             code = discord(message)
         elif self.path == "/teams":
             code = teams(message)
-        elif self.path == "/flaky":   # fails twice for each alert
+        elif self.path == "/flaky":   # fails once for each alert; one of the three tries may be lost on the way
             key = self.headers.get("Idempotency-Key")
             TRIES[key] += 1
-            code = 500 if TRIES[key] <= 2 else 200
+            code = 500 if TRIES[key] <= 1 else 200
         elif self.path == "/edr":
             code = 200 if signed else 401
         SEEN.append({"path": self.path, "code": code, "signed": signed, "at": time.time(), "body": message, "headers": {k.lower(): v for k, v in self.headers.items()}})

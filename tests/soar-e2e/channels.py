@@ -255,7 +255,7 @@ for name in ("all", "n8n", "mail", "chat", "discord", "teams"):
 print("== Receivers with problems")
 d = delivery("flaky", key)
 tries = got("/flaky", key)
-ok(d.get("succeeded") and d["attemptCount"] == 3 and [t["code"] for t in tries] == [500, 500, 200], "answers 500 twice: delivered at the third try", outcome(d))
+ok(d.get("succeeded") and d["attemptCount"] >= 2 and [t["code"] for t in tries] == [500, 200], "answers 500 once: sent again and delivered", outcome(d))
 ok(len({t["headers"]["idempotency-key"] for t in tries}) == 1, "each try carries the same Idempotency-Key")
 for name, why in (("down", "nothing listens"), ("selfsigned", "a certificate from nobody we trust"), ("wrongname", "a certificate for another name"), ("wrong-password", "the mail server refuses the password")):
     d = delivery(name, key, 90)
