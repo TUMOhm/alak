@@ -45,7 +45,7 @@ Then press **Check for a new version**, read what is new, enter your password an
 - **What the console can do:** it has no access to Docker. It can only leave the number of a version. The helper installs it only if it is a published release, newer than the running version, and the downloaded image is exactly the one that the release built.
 - **Record:** who asked for an update, and how it ended, are in the audit ledger.
 - **Who can start it:** an administrator of the platform with a local password. Accounts that sign in with SSO cannot.
-- **Where it works:** Linux with systemd, `curl` and the published image. On Windows, on Kubernetes, and with an image of your own, the console shows the commands instead.
+- **Where it works:** Linux with systemd and `curl`, started from a `git clone` with the published image. On Windows, on Kubernetes, and with an image of your own, the console shows the commands instead.
 - **Extra Compose files** must be named in `COMPOSE_FILE` in `.env`; the helper does not see your shell's settings.
 
 What the helper did: `journalctl -u alak-updater`. To remove it: `sudo ./scripts/updater.sh uninstall`.

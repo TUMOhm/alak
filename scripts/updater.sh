@@ -94,6 +94,7 @@ install_service() {
   [[ -d /run/systemd/system ]] || die "This needs systemd. Upgrade with scripts/upgrade.sh instead."
   [[ "$PWD" =~ ^[A-Za-z0-9/._-]+$ ]] || die "The folder name may only have letters, digits and / . _ -"
   command -v curl >/dev/null || die "curl was not found."
+  [[ -e .git ]] || die "This folder is not a git clone, which the update needs. Upgrade by hand: docs/UPGRADE.md."
   owner="$(stat -c %U .)"   # git refuses a folder that belongs to somebody else
   runuser -u "$owner" -- docker compose ps -q "$APP" | grep -q . ||
     die "$owner, the owner of this folder, sees no running appliance here. Start it, or give $owner access to Docker."
