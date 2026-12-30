@@ -195,6 +195,7 @@ public sealed partial class SoarPlaybookService
 
         SoarStepResultDto? result = null;
         SoarBlockDto updated;
+        StillBlocked? stillBlocked = null;
         bool ok;
         bool notice;
         try
@@ -231,14 +232,19 @@ public sealed partial class SoarPlaybookService
                     _retryAt[block.Key] = _time.GetUtcNow() + SlowRetry;
                 }
 
+                var early = TakeEarlyReport(runId, result?.DeliveryId);
                 if (ok && result != null)
                 {
+                    _settling[block.Block.Ip] = (result.DeliveryId!, _time.GetUtcNow() + UnblockSettles, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
                     if (_runs.TryGetValue(runId, out var run))   // not after a restart
                     {
                         _runs[runId] = run with { Results = [.. run.Results, result] };   // so the automation can report on it
+                        if (early is { } report)
+                        {
+                            stillBlocked = ApplyReport(runId, result.DeliveryId!, report.Status, report.Detail, out _);
+                            updated = _blocks.Find(b => b.Key == block.Key)?.Block ?? updated;
+                        }
                     }
-
-                    _settling[block.Block.Ip] = (result.DeliveryId!, _time.GetUtcNow() + UnblockSettles, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
                 }
             }
 
@@ -261,6 +267,7 @@ public sealed partial class SoarPlaybookService
             }
         }
 
+        await NotifyStillBlockedAsync(runId, stillBlocked).ConfigureAwait(false);
         return updated;
     }
 
