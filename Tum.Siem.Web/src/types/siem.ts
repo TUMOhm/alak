@@ -74,6 +74,12 @@ export interface SelfMonitoringSnapshot {
   thresholds: SelfMonitoringThresholds;
 }
 
+export interface RecentRuleAlert {
+  logId: string;
+  ruleTitle: string;
+  level: string;
+}
+
 export interface ThreatDashboardSummary {
   totalEventsIngested: number;
   currentEventsPerSecond: number;
@@ -88,6 +94,8 @@ export interface ThreatDashboardSummary {
   topAttackerIps: Record<string, number>;
   topAttackedEndpoints: Record<string, number>;
   mitreTechniquesSummary: Record<string, number>;
+  /** Latest events a detection rule matched, newest first. */
+  recentRuleAlerts?: RecentRuleAlert[];
   lastUpdatedUtc: string;
 }
 

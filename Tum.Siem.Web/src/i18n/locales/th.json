@@ -441,6 +441,7 @@
   "liveAttackFeedCluster": "จัดกลุ่มซ้ำ",
   "liveAttackFeedAll": "ทั้งหมด",
   "liveAttackFeedThreats": "ภัยคุกคาม",
+  "liveAttackFeedNoneInLatest": "ไม่พบใน {count} เหตุการณ์ล่าสุด รายการที่เก่ากว่านี้ดูได้ในหน้า \"ค้นหา Log พยานหลักฐาน\"",
   "liveAttackFeedTime": "เวลา",
   "liveAttackFeedState": "สถานะ",
   "liveAttackFeedSourceIP": "ต้นทาง",
