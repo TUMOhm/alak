@@ -11,7 +11,7 @@ ROUTEROS_SHA256=ece5e7624fc037f20d6b9b97c74de0046ebda1e572527af220017491e40ff589
 HERE=tests/soar-e2e
 mkdir -p "$LAB_DIR/tls"
 
-curl -fsSL --retry 3 -o "$LAB_DIR/chr.zip" "https://download.mikrotik.com/routeros/$ROUTEROS/chr-$ROUTEROS.vhdx.zip"
+curl -fsSL --proto "=https" --retry 3 -o "$LAB_DIR/chr.zip" "https://download.mikrotik.com/routeros/$ROUTEROS/chr-$ROUTEROS.vhdx.zip"
 echo "$ROUTEROS_SHA256  $LAB_DIR/chr.zip" | sha256sum -c
 unzip -oq "$LAB_DIR/chr.zip" -d "$LAB_DIR/chr"
 sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends qemu-system-x86 qemu-utils > /dev/null
@@ -28,7 +28,7 @@ touch "$LAB_DIR/tls/firewall.pem"
 openssl rand -hex 12 > "$LAB_DIR/firewall-password"
 chmod -R a+rX "$LAB_DIR"
 
-[ -n "${TUM_IMAGE:-}" ] || docker compose build -q tum-siem-appliance
+[[ -n "${TUM_IMAGE:-}" ]] || docker compose build -q tum-siem-appliance
 docker compose build -q target internet
 docker compose up -d --no-build --wait --wait-timeout 300 tum-siem-appliance target internet
 docker compose create --no-build n8n   # makes the network that the firewall is managed through

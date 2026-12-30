@@ -12,7 +12,7 @@ OPNSENSE_SHA256=28d5e2f37e40d87468a924e3006ef10e2ddc6de485b85333d9e3958c84d0cb9d
 HERE=tests/soar-e2e
 mkdir -p "$LAB_DIR/tls"
 
-curl -fsSL --retry 3 -o "$LAB_DIR/opnsense.img.bz2" "https://pkg.opnsense.org/releases/$OPNSENSE/OPNsense-$OPNSENSE-nano-amd64.img.bz2"
+curl -fsSL --proto "=https" --retry 3 -o "$LAB_DIR/opnsense.img.bz2" "https://pkg.opnsense.org/releases/$OPNSENSE/OPNsense-$OPNSENSE-nano-amd64.img.bz2"
 echo "$OPNSENSE_SHA256  $LAB_DIR/opnsense.img.bz2" | sha256sum -c
 bunzip2 -f "$LAB_DIR/opnsense.img.bz2"   # 3 GB; the packed file goes away
 sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends qemu-system-x86 > /dev/null
@@ -27,7 +27,7 @@ cp "$LAB_DIR/tls/n8n.pem" "$LAB_DIR/tls/actions.pem"
 touch "$LAB_DIR/tls/firewall.pem"
 chmod -R a+rX "$LAB_DIR"
 
-[ -n "${TUM_IMAGE:-}" ] || docker compose build -q tum-siem-appliance
+[[ -n "${TUM_IMAGE:-}" ]] || docker compose build -q tum-siem-appliance
 docker compose build -q target internet
 docker compose up -d --no-build --wait --wait-timeout 300 tum-siem-appliance target internet
 docker compose create --no-build n8n   # makes the network that the firewall is managed through

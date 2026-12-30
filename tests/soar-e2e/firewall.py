@@ -10,7 +10,7 @@ import time
 
 IMAGE, PASSWORD, CERT = sys.argv[1], open(sys.argv[2]).read().strip(), sys.argv[3]
 args = ["sudo", "qemu-system-x86_64", "-accel", "kvm", "-accel", "tcg", "-m", "384", "-smp", "2", "-display", "none", "-daemonize",
-        "-pidfile", "/tmp/chr.pid", "-drive", f"file={IMAGE},format=raw,if=ide", "-serial", "tcp:127.0.0.1:5281,server=on,wait=off"]
+        "-drive", f"file={IMAGE},format=raw,if=ide", "-serial", "tcp:127.0.0.1:5281,server=on,wait=off"]
 for n, bridge in enumerate(("lab-mgmt", "lab-wan", "lab-lan")):
     tap = f"tap{n}"
     for command in (f"ip tuntap add {tap} mode tap", f"ip link set {tap} master {bridge} up"):

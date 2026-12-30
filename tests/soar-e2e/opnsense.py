@@ -64,7 +64,7 @@ def save(path, account, mode):
 
 def main():
     args = ["sudo", "qemu-system-x86_64", "-accel", "kvm", "-accel", "tcg", "-m", "2048", "-smp", "2", "-display", "none", "-daemonize",
-            "-pidfile", "/tmp/opnsense.pid", "-drive", f"file={sys.argv[1]},format=raw,if=ide", "-serial", "tcp:127.0.0.1:5281,server=on,wait=off"]
+            "-drive", f"file={sys.argv[1]},format=raw,if=ide", "-serial", "tcp:127.0.0.1:5281,server=on,wait=off"]
     for n, bridge in enumerate(("lab-mgmt", "lab-wan", "lab-lan")):
         tap = f"tap{n}"
         for command in (f"ip tuntap add {tap} mode tap", f"ip link set {tap} master {bridge} up"):
