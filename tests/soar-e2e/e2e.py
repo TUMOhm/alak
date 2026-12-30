@@ -108,7 +108,7 @@ def playbook(name, **fields):
 
 
 def approve(run, who=None):
-    return api("POST", f"/api/soar/runs/{run['id']}/approve", {"justification": "lab test"}, who)
+    return api("POST", f"/api/soar/runs/{run['id']}/approve", {"justification": "Decided by the lab test"}, who)
 
 
 def signed(body, age=0, key=KEY):
@@ -226,8 +226,8 @@ ok(until(lambda: run_of("8.8.30.19", "manual") and run_of("8.8.30.20", "manual")
 run = run_of("8.8.30.19", "manual")
 reader = login("reader", os.environ["TUM_ADMIN_PASSWORD"] + "-2")
 ok(approve(run, reader)[0] == 403 and reaches("8.8.30.19"), "a user who may only read cannot approve")
-ok(request(f"{API}/api/soar/runs/{run['id']}/approve", "POST", {"justification": "x"})[0] == 401, "nor can somebody who is not signed in")
-ok(api("POST", f"/api/soar/runs/{run_of('8.8.30.20', 'manual')['id']}/reject", {"justification": "lab test"})[0] == 200 and reaches("8.8.30.20"), "a rejected order is not carried out")
+ok(request(f"{API}/api/soar/runs/{run['id']}/approve", "POST", {"justification": "Decided by nobody"})[0] == 401, "nor can somebody who is not signed in")
+ok(api("POST", f"/api/soar/runs/{run_of('8.8.30.20', 'manual')['id']}/reject", {"justification": "Decided by the lab test"})[0] == 200 and reaches("8.8.30.20"), "a rejected order is not carried out")
 ok(approve(run)[0] == 200 and until(lambda: reported("8.8.30.19", "manual", "succeeded"), 30) and not reaches("8.8.30.19"), "BLOCKED after approval")
 ok(approve(run)[0] == 409, "the same order cannot be approved twice")
 report = json.dumps({"deliveryId": run["id"] + ".0", "status": "failed", "detail": "forged"}).encode()

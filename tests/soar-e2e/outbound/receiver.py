@@ -99,11 +99,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             threading.Thread(target=isolate, args=(message,)).start()
 
 
+class Server(http.server.ThreadingHTTPServer):
+    request_queue_size = 128   # one alert goes to every channel at the same time
+
+
 def serve(port, certificate):
-    server = http.server.ThreadingHTTPServer(("", port), Handler)
+    server = Server(("", port), Handler)
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     tls.load_cert_chain(f"/lab/tls/{certificate}.pem", f"/lab/tls/{certificate}.key")
-    server.socket = tls.wrap_socket(server.socket, server_side=True)
+    server.socket = tls.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
     server.serve_forever()
 
 

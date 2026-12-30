@@ -297,7 +297,7 @@ print("== A playbook that notifies")
 playbook("notify", steps=[{"action": "notify", "target": "client-ip"}], requiresApproval=False)
 attack("10.99.0.25")
 ok(until(lambda: any("SOAR notify" in text and "10.99.0.25" in text for text in chat_text(slack_room)), 60), "its message stands in the chat room")
-ok((run_of("10.99.0.25", "notify") or {}).get("status") == "completed", "the run is shown as completed")
+ok(until(lambda: (run_of("10.99.0.25", "notify") or {}).get("status") == "completed", 10), "the run is shown as completed")
 playbook("notify", steps=[{"action": "notify", "target": "client-ip"}], enabled=False)
 
 print("== A receiver that never answers")
@@ -319,7 +319,7 @@ session = subprocess.Popen(["docker", "compose", "exec", "-T", "visitor", "sh", 
                             f"-o ServerAliveInterval=2 -o ServerAliveCountMax=3 somchai@{HOST} sleep 600"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 ok(until(lambda: on("workstation", "pgrep -u somchai sleep").returncode == 0, 20) and session.poll() is None, "somebody is signed in on it")
 if run:
-    status, answer = api("POST", f"/api/soar/runs/{run['id']}/approve", {"justification": "lab test"})
+    status, answer = api("POST", f"/api/soar/runs/{run['id']}/approve", {"justification": "Approved by the lab test"})
     ok(status == 200, "approved", "" if status == 200 else answer)
     ok(until(lambda: any(r.get("callbackStatus") == "succeeded" for r in run_of("10.99.0.26", "isolate")["results"]), 30), "carried out and reported back")
     ok(not ssh_open(), "CUT OFF: nobody reaches the workstation")
