@@ -258,7 +258,7 @@
           "conditions": [
             {
               "id": "d",
-              "leftValue": "={{ $json.statusCode === 200 && (Array.isArray($json.body) ? $json.body : []).some(a => (a.decisions ?? []).some(d => d.value === $(\"TUM-OpenSIEM Trigger\").item.json.target && d.type === \"ban\" && !String(d.duration).startsWith(\"-\"))) }}",
+              "leftValue": "={{ $json.statusCode === 200 && (Array.isArray($json.body) ? $json.body : []).some(a => (a.decisions ?? []).some(d => d.value === $(\"TUM-OpenSIEM Trigger\").item.json.target && d.type === \"ban\" && d.scenario === \"tum-opensiem/block-ip\" && !String(d.duration).startsWith(\"-\"))) }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -358,7 +358,7 @@
       "onError": "continueErrorOutput",
       "parameters": {
         "method": "DELETE",
-        "url": "=https://crowdsec.example.internal:8080/v1/decisions?type=ban&value={{ $(\"TUM-OpenSIEM Trigger\").item.json.target }}",
+        "url": "=https://crowdsec.example.internal:8080/v1/decisions?type=ban&scenario=tum-opensiem/block-ip&value={{ $(\"TUM-OpenSIEM Trigger\").item.json.target }}",
         "options": {
           "timeout": 15000,
           "response": {
@@ -430,7 +430,7 @@
           "conditions": [
             {
               "id": "d",
-              "leftValue": "={{ $json.statusCode === 200 && !(Array.isArray($json.body) ? $json.body : []).some(a => (a.decisions ?? []).some(d => d.value === $(\"TUM-OpenSIEM Trigger\").item.json.target && d.type === \"ban\" && !String(d.duration).startsWith(\"-\"))) }}",
+              "leftValue": "={{ $json.statusCode === 200 && !(Array.isArray($json.body) ? $json.body : []).some(a => (a.decisions ?? []).some(d => d.value === $(\"TUM-OpenSIEM Trigger\").item.json.target && d.type === \"ban\" && d.scenario === \"tum-opensiem/block-ip\" && !String(d.duration).startsWith(\"-\"))) }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
