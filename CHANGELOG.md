@@ -21,7 +21,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Integrations & Compliance:** connector packs with a settings form built from their schema (`#400`), and jurisdiction packs with Thailand built in (`#398`).
 - **AI:** analyst questions that read as prompt injection are refused before they reach a model (`#397`).
 - **Ledger & Ingestion:** a large ledger is verified in the background with progress (`#424`), and HTTP ingest latency is reported (`#420`).
-- **Windows Agent:** MSI installer, `--status`, `--uninstall`, and a start screen when run without arguments (`#416`).
+- **Windows Agent:** MSI installer, `--status`, `--uninstall`, and a start screen when someone opens it before it is set up (`#416`).
 - **Release Proof:** `proof-manifest.json` lists the test results behind each claim and links the CI run (`#428`).
 - **Documentation:** technical guide as PDF in English and Thai (`#407`, `#422`).
 
