@@ -26,6 +26,7 @@ import {
   Palette,
   Activity,
   Factory,
+  Download,
 } from 'lucide-react';
 import { ThemeSwitcher } from '../../theme/ThemeSwitcher';
 import { ReadOnlyApiKeysPanel } from './ReadOnlyApiKeysPanel';
@@ -65,8 +66,9 @@ import { PermissionMatrixEditor } from './PermissionMatrixEditor';
 import { PermissionGroupsPanel } from './PermissionGroupsPanel';
 import { OidcSsoSettingsTab } from './OidcSsoSettingsTab';
 import { DiagnosticsTab } from './DiagnosticsTab';
+import { UpdatesTab } from './UpdatesTab';
 
-type SettingsTab = 'users' | 'alerts' | 'system' | 'oidc' | 'diagnostics';
+type SettingsTab = 'users' | 'alerts' | 'system' | 'oidc' | 'diagnostics' | 'updates';
 
 interface SettingsViewProps {
   lang: Language;
@@ -84,7 +86,8 @@ function parseInitialTab(): SettingsTab {
     param === 'system' ||
     param === 'users' ||
     param === 'oidc' ||
-    param === 'diagnostics'
+    param === 'diagnostics' ||
+    param === 'updates'
   ) {
     return param;
   }
@@ -155,6 +158,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     allowedTabs.push('system');
     allowedTabs.push('oidc');
     allowedTabs.push('diagnostics');
+    allowedTabs.push('updates');
   }
 
   const [requestedTab, setRequestedTab] = useState<SettingsTab>(() => parseInitialTab());
@@ -938,6 +942,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               >
                 <Activity className="w-3.5 h-3.5 text-[var(--ink-secondary)] shrink-0" />
                 <span>{tr(lang).settingsDiagnostics}</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'updates'}
+                onClick={() => handleTabChange('updates')}
+                className={`px-3 py-1.5 rounded-[2px] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  activeTab === 'updates'
+                    ? 'bg-[var(--bg-elevated)] text-[var(--ink-primary)] font-semibold'
+                    : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                }`}
+              >
+                <Download className="w-3.5 h-3.5 text-[var(--ink-secondary)] shrink-0" />
+                <span>{tr(lang).updatesTitle}</span>
               </button>
             </>
           )}
@@ -2404,6 +2423,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* ==================================================================== */}
       {activeTab === 'diagnostics' && canManageSettings && (
         <DiagnosticsTab lang={lang} />
+      )}
+
+      {activeTab === 'updates' && canManageSettings && (
+        <UpdatesTab lang={lang} canStart={hasAnyPermission(user, [PERMISSIONS.SETTINGS_MANAGE])} />
       )}
     </div>
   );

@@ -427,6 +427,24 @@ public static class DependencyInjection
         services.AddSingleton<IPersonaReportService, PersonaReportService>();
         services.AddHostedService<KevSyncBackgroundService>();
 
+        // The update button. The folder is in the container's own /tmp: scripts/updater.sh on the host reads it there.
+        services.AddHttpClient(UpdateService.HttpClientName, client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(15);
+                client.MaxResponseContentBufferSize = 1024 * 1024;
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("alak-console");
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => OutboundHttpSecurity.CreateSsrfProtectedHandler());
+        services.AddSingleton(sp => new UpdateService(
+            sp.GetRequiredService<IHttpClientFactory>(),
+            sp.GetRequiredService<ITamperProofLogStorage>(),
+            sp.GetRequiredService<ILogger<UpdateService>>(),
+            configuration["Siem:UpdateDirectory"] ?? Path.Combine(Path.GetTempPath(), "alak-update"),
+            storageDirectory,
+            typeof(UpdateService).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"));
+        services.AddSingleton<IUpdateService>(sp => sp.GetRequiredService<UpdateService>());
+        services.AddHostedService(sp => sp.GetRequiredService<UpdateService>());
+
         // Threat-intel IOC feeds (MISP, abuse.ch): off unless Siem:Ioc:Enabled and the feed's own Enabled are set.
         services.Configure<IocOptions>(configuration.GetSection(IocOptions.SectionName));
         services.AddIocFeedHttpClient();
