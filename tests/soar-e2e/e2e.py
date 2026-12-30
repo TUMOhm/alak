@@ -207,7 +207,8 @@ ok(reaches("8.8.30.14"), "the address is indeed not blocked")
 compose("start", "n8n")
 ok(until(lambda: to_n8n(lambda b: {}) == "401", 90), "n8n is back")
 attack("8.8.30.15")
-ok(until(lambda: reported("8.8.30.15", "auto", "succeeded"), 60) and not reaches("8.8.30.15"), "the next attacker is blocked again")
+ok(until(lambda: reported("8.8.30.15", "auto", "succeeded"), 60) and not reaches("8.8.30.15"), "the next attacker is blocked again",
+   json.dumps({"run": (run_of("8.8.30.15", "auto") or {}).get("results"), "block": block_of("8.8.30.15")}))
 
 print("== The firewall is gone")
 subprocess.run(["sudo", "ip", "link", "set", "tap0", "down"], check=True)
