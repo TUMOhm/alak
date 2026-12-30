@@ -44,4 +44,10 @@ jobs:
 
       - name: Container logs on failure
         if: failure()
-        run: docker compose logs --tail 150 tum-siem-appliance n8n target
+        run: |
+          docker compose cp n8n:/home/node/.n8n/. "$RUNNER_TEMP/n8n" > /dev/null
+          echo "Errors inside n8n's runs:"
+          python3 -c 'import re, sqlite3, sys
+          for (data,) in sqlite3.connect(sys.argv[1]).execute("SELECT data FROM execution_data ORDER BY executionId DESC LIMIT 5"):
+              print(sorted(set(re.findall(r"[^\"]*(?:rror|ERR_|cert|refused|denied|timed)[^\"]*", data)))[:15])' "$RUNNER_TEMP/n8n/database.sqlite"
+          docker compose logs --tail 150 tum-siem-appliance n8n target

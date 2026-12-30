@@ -50,7 +50,13 @@ def login(user, password):
 
 
 def api(method, path, body=None, who=None):
-    return request(API + path, method, body, who or admin)
+    """As the administrator, who signs in again when the token is no longer good (15 minutes, or a restart)."""
+    global admin
+    status, answer = request(API + path, method, body, who or admin)
+    if status == 401 and who is None:
+        admin = login("admin", os.environ["TUM_ADMIN_PASSWORD"])
+        status, answer = request(API + path, method, body, admin)
+    return status, answer
 
 
 def compose(*args, **more):
@@ -119,12 +125,18 @@ def to_n8n(headers):
 
 admin = login("admin", os.environ["TUM_ADMIN_PASSWORD"])
 api("POST", "/api/users", {"username": "reader", "password": os.environ["TUM_ADMIN_PASSWORD"] + "-2", "fullName": "Read Only", "permissions": ["alerts:read"]})
-reader = login("reader", os.environ["TUM_ADMIN_PASSWORD"] + "-2")
 
 print("== Who may give orders")
 ok(until(lambda: to_n8n(lambda b: {}) == "401", 90), "n8n is up and refuses an unsigned order")
 ok(to_n8n(lambda b: signed(b, key=b"x" * 32)) == "401", "n8n refuses an order signed with another key")
 ok(to_n8n(lambda b: signed(b, age=900)) == "401", "n8n refuses an old order that is sent again")
+
+# The question that the workflow asks, from the same container with the same trust and account.
+seen = compose("exec", "-T", "n8n", "node", "-e", """
+const auth = 'n8n:' + require('fs').readFileSync('/lab/firewall-password', 'utf8').trim()
+require('https').get('https://mikrotik.example.internal/rest/ip/firewall/address-list', { auth, timeout: 9000 }, r => { console.log(r.statusCode); r.resume() })
+  .on('timeout', () => { console.log('timeout'); process.exit() }).on('error', e => console.log(e.code, e.message))""").stdout.strip()
+ok(seen == "200", "n8n can sign in to the firewall over HTTPS", seen)
 
 print("== Automatic block of a real password attack")
 playbook("auto", autoBlock=AUTO)
@@ -136,6 +148,8 @@ ok(line.stdout.readline() == "before\n", "the attacker has a connection open")
 attack("8.8.30.11")
 began = time.time()
 ok(until(lambda: reported("8.8.30.11", "auto", "succeeded"), 60), "attack detected, order carried out by the firewall and reported back", json.dumps(run_of("8.8.30.11", "auto") and run_of("8.8.30.11", "auto")["results"]))
+if failed:
+    sys.exit("The chain does not work, so the other checks would say nothing.")
 ok(not reaches("8.8.30.11") and not reaches("8.8.30.11", 7), "BLOCKED: the attacker cannot connect to any port")
 line.stdin.write("after\n")
 with concurrent.futures.ThreadPoolExecutor() as pool:
@@ -210,6 +224,7 @@ attack("8.8.30.19")
 attack("8.8.30.20")
 ok(until(lambda: run_of("8.8.30.19", "manual") and run_of("8.8.30.20", "manual"), 60) and reaches("8.8.30.19"), "nothing is blocked before the decision")
 run = run_of("8.8.30.19", "manual")
+reader = login("reader", os.environ["TUM_ADMIN_PASSWORD"] + "-2")
 ok(approve(run, reader)[0] == 403 and reaches("8.8.30.19"), "a user who may only read cannot approve")
 ok(request(f"{API}/api/soar/runs/{run['id']}/approve", "POST", {"justification": "x"})[0] == 401, "nor can somebody who is not signed in")
 ok(api("POST", f"/api/soar/runs/{run_of('8.8.30.20', 'manual')['id']}/reject", {"justification": "lab test"})[0] == 200 and reaches("8.8.30.20"), "a rejected order is not carried out")
