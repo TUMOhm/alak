@@ -61,6 +61,65 @@ public sealed class SigmaExplainTests
         => SigmaExplainTracer.Trace(entry, engine.GetRules(), engine.GetLogsourceRouting(), engine.GetEvaluationSettings(),
             engine.GetLogsourceRoutingLimits(), ruleId, maxRules, timeout);
 
+    [Theory]
+    [InlineData("1 of selection_*", "aaa", true)]
+    [InlineData("1 of selection_*", "none", false)]
+    [InlineData("all of selection_*", "aaa bbb ccc", true)]
+    [InlineData("all of them", "aaa bbb", false)]
+    [InlineData("2 of selection_*", "aaa ccc", true)]
+    [InlineData("2 of selection_*", "ccc", false)]
+    [InlineData("selection_a and not 1 of selection_b*", "aaa", true)]
+    public void Trace_Agrees_With_The_Engine_On_Quantified_Conditions(string condition, string payload, bool matches)
+    {
+        var rule = Rule("q");
+        rule.Selections = new[] { "a", "b", "c" }.ToDictionary(
+            s => "selection_" + s, s => new Dictionary<string, List<string>> { ["PayloadSanitized|contains"] = new() { s + s + s } });
+        rule.Condition = condition;
+        var engine = Engine(rule);
+        var entry = Entry(payload: payload);
+
+        Assert.Equal(matches, engine.Evaluate(entry).Any());
+        Assert.Equal(matches, Trace(engine, entry).RuleTraces.Any(t => t.Matched));
+    }
+
+    [Fact]
+    public void Trace_Counts_Two_Spellings_Of_A_Selection_Once_Like_The_Engine()
+    {
+        var rule = Rule("q");
+        rule.Selections = new Dictionary<string, Dictionary<string, List<string>>>(StringComparer.Ordinal)
+        {
+            ["selection_a"] = new() { ["PayloadSanitized|contains"] = new() { "aaa" } },
+            ["SELECTION_A"] = new() { ["PayloadSanitized|contains"] = new() { "aaa" } },
+            ["selection_b"] = new() { ["PayloadSanitized|contains"] = new() { "bbb" } }
+        };
+        rule.Condition = "2 of selection_*";
+        var engine = Engine(rule);
+
+        foreach (var (payload, matches) in new[] { ("aaa", false), ("aaa bbb", true) })
+        {
+            Assert.Equal(matches, engine.Evaluate(Entry(payload: payload)).Any());
+            Assert.Equal(matches, Assert.Single(Trace(engine, Entry(payload: payload)).RuleTraces).Matched);
+        }
+    }
+
+    [Theory]
+    [InlineData("1 of missing_*")]
+    [InlineData("1 of selection* and not missing")]
+    [InlineData("not missing")]
+    public void Trace_Reports_A_Condition_The_Engine_Refuses_As_Invalid(string condition)
+    {
+        var rule = Rule("q");
+        rule.Condition = condition;
+        var engine = Engine(rule);
+        Assert.Empty(engine.Evaluate(Entry()));
+
+        var trace = Assert.Single(SigmaExplainTracer.Trace(Entry(), new[] { rule }, engine.GetLogsourceRouting(), engine.GetEvaluationSettings(),
+            engine.GetLogsourceRoutingLimits()).RuleTraces);
+
+        Assert.False(trace.Evaluated);
+        Assert.Equal("invalid_condition", trace.SkippedReason);
+    }
+
     [Fact]
     public void Trace_Match_ReportsBucketsBitmaskAndDecidingSelection()
     {
