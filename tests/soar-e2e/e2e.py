@@ -249,7 +249,7 @@ ok(on("target", "pgrep -u somying").returncode != 0 and until(lambda: reported("
 print("== The record")
 _, ledger = api("POST", "/api/compliance/worm/verify")
 ok(ledger["chainIntact"], "the ledger is intact", f"{ledger['checkedEntries']} entries")
-query = "SELECT eventName, count() FROM tum_siem.tum_security_logs WHERE eventName LIKE 'SOAR.%' GROUP BY 1 ORDER BY 1"
+query = "SELECT event_name, count() FROM tum_siem.tum_security_logs WHERE event_name LIKE 'SOAR.%' GROUP BY 1 ORDER BY 1"
 clickhouse = lambda sql: on("clickhouse", f'clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" -q "{sql}"')
 ok(until(lambda: int(clickhouse("SELECT count() FROM tum_siem.tum_security_logs").stdout or 0) >= ledger["checkedEntries"], 60), "every entry is in ClickHouse too")
 print(clickhouse(query).stdout or clickhouse("DESCRIBE tum_siem.tum_security_logs").stdout)

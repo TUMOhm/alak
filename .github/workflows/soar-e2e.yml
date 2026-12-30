@@ -10,6 +10,9 @@ on:
       - 'integrations/n8n-nodes-tum-opensiem/**'
       - 'Tum.Siem.Infrastructure/Operations/Soar*'
       - 'Tum.Siem.Server/Controllers/SoarController.cs'
+      - 'Tum.Siem.Infrastructure/Operations/*Notification*'
+      - 'Tum.Siem.Infrastructure/Operations/AlertChannelManagerService.cs'
+      - 'Tum.Siem.Agent/**'
       - 'rules/identity/**'
 
 permissions:
@@ -51,3 +54,30 @@ jobs:
           for (data,) in sqlite3.connect(sys.argv[1]).execute("SELECT data FROM execution_data ORDER BY executionId DESC LIMIT 5"):
               print(sorted(set(re.findall(r"[^\"]*(?:rror|ERR_|cert|refused|denied|timed)[^\"]*", data)))[:15])' "$RUNNER_TEMP/n8n/database.sqlite" || true
           docker compose logs --tail 150 tum-siem-appliance n8n target
+
+  outbound:
+    name: Alerts Arrive
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      COMPOSE_FILE: docker-compose.yml:docker-compose.ci.yml:tests/soar-e2e/docker-compose.soar-e2e.yml:tests/soar-e2e/docker-compose.channels.yml
+      # Throwaway CI-only credentials for an ephemeral stack.
+      CLICKHOUSE_PASSWORD: ci-only-clickhouse-password
+      TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Choose the lab's folder and signing key
+        run: |
+          echo "LAB_DIR=$RUNNER_TEMP/lab" >> "$GITHUB_ENV"
+          echo "SOAR_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+
+      - name: Send alerts and read them at the other end
+        run: python3 tests/soar-e2e/channels.py
+
+      - name: Container logs on failure
+        if: failure()
+        run: docker compose logs --tail 150 tum-siem-appliance n8n mail chat cloud workstation

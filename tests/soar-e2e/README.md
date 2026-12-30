@@ -23,4 +23,18 @@ The attacks are wrong passwords typed into the server's own `sshd`. The checks a
 
 `.github/workflows/soar-e2e.yml` runs it. `setup.sh` changes the machine's bridge settings and starts a virtual machine as root, so use a machine that you can throw away. All names, passwords and addresses are made up; the networks have no way out.
 
-Not covered: OPNsense, `isolate-host`, physical devices, IPv6.
+## Other destinations
+
+`channels.py` sends real alerts to the other places that TUM-OpenSIEM can write to, and reads them back there. It needs no firewall.
+
+| Destination | Receiver |
+| :--- | :--- |
+| Signed webhook | n8n |
+| Email | Postfix and Dovecot |
+| Slack | Mattermost, which takes the same messages |
+| Discord, Teams | a stand-in that follows the vendor's documentation |
+| `isolate-host` | the Linux agent on a machine that is really cut off; the EDR that does it is a stand-in |
+
+It also covers filters, repeated tries, wrong certificates and receivers that are down.
+
+Not covered: the real Slack, Discord and Teams clouds, OPNsense, physical devices, IPv6.
