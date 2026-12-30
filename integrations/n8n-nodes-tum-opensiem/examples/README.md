@@ -4,7 +4,7 @@ Every example blocks one IPv4 address on `block-ip`, takes it back on `unblock-i
 
 **How it was tested** says what is proven:
 
-- **Real**: ran against the vendor's own software.
+- **Real**: ran against the vendor's own software. *With traffic* means that another machine really could not connect after the order, and could again after the release.
 - **Simulator**: ran in a real n8n against a stand-in written from the vendor's documentation. The orders, the answers and the errors match what is documented. The product itself has not been seen to obey. Try it on a test device first, and please tell us what you find.
 
 ## Direct orders
@@ -13,14 +13,14 @@ Import the file, select the credential, replace the `example.internal` address a
 
 | Product | Example | Prepare on the product | Credential in n8n | How it was tested |
 | :--- | :--- | :--- | :--- | :--- |
-| MikroTik RouterOS 7 | [mikrotik](block-ip-mikrotik.workflow.json) | see the [package README](../README.md#prepare-the-firewall) | Basic Auth | Real |
-| OPNsense | [opnsense](block-ip-opnsense.workflow.json) | see the [package README](../README.md#prepare-the-firewall) | Basic Auth: key, secret | Real |
-| Linux nftables | [nftables](block-ip-nftables.workflow.json) | [below](#linux-nftables) | SSH private key | NFTABLES |
-| CrowdSec | [crowdsec](block-ip-crowdsec.workflow.json) | `cscli machines add n8n`; a bouncer enforces the decision | Custom Auth: `{"body":{"machine_id":"n8n","password":"…"}}` | CROWDSEC |
-| VyOS | [vyos](block-ip-vyos.workflow.json) | address group `TUM-BLOCKED` with the entry `192.0.2.1`, a drop rule with it as source, `service https api rest` and a key | Custom Auth: `{"body":{"key":"…"}}` | VYOS |
-| HAProxy | [haproxy](block-ip-haproxy.workflow.json) | Data Plane API; an empty file `tum-blocked.map` in its `maps_dir` and `http-request deny if { src,map_str(<that file>) -m found }` in the frontend. The API account can change all of HAProxy | Basic Auth | HAPROXY |
-| BunkerWeb 1.6 | [bunkerweb](block-ip-bunkerweb.workflow.json) | API service on; a user that is not an admin with `ban_read`, `ban_created` and `ban_delete` on `bans`; raise `API_RATE_LIMIT_AUTH`, 10 sign-ins a minute is too few for an attack from many addresses | Basic Auth | BUNKERWEB |
-| Windows Firewall | [windows](block-ip-windows.workflow.json) | OpenSSH Server with PowerShell as `DefaultShell`. The account must be an administrator, so let its key in from n8n's address only (`from="…"`). Group Policy can overrule local rules | SSH private key | WINDOWS |
+| MikroTik RouterOS 7 | [mikrotik](block-ip-mikrotik.workflow.json) | see the [package README](../README.md#prepare-the-firewall) | Basic Auth | Real, with traffic |
+| OPNsense | [opnsense](block-ip-opnsense.workflow.json) | see the [package README](../README.md#prepare-the-firewall) | Basic Auth: key, secret | Real, with traffic |
+| Linux nftables | [nftables](block-ip-nftables.workflow.json) | [below](#linux-nftables) | SSH private key | Real, with traffic |
+| CrowdSec | [crowdsec](block-ip-crowdsec.workflow.json) | `cscli machines add n8n`; a bouncer enforces the decision | Custom Auth: `{"body":{"machine_id":"n8n","password":"…"}}` | Real: the decision; no bouncer was attached |
+| VyOS | [vyos](block-ip-vyos.workflow.json) | address group `TUM-BLOCKED` with the entry `192.0.2.1`, a drop rule with it as source, `service https api rest` and a key | Custom Auth: `{"body":{"key":"…"}}` | Real: the address group; no traffic was sent |
+| HAProxy | [haproxy](block-ip-haproxy.workflow.json) | Data Plane API; an empty file `tum-blocked.map` in its `maps_dir` and `http-request deny if { src,map_str(<that file>) -m found }` in the frontend. The API account can change all of HAProxy | Basic Auth | Real, with traffic |
+| BunkerWeb 1.6 | [bunkerweb](block-ip-bunkerweb.workflow.json) | API service on; a user that is not an admin with `ban_read`, `ban_created` and `ban_delete` on `bans`; raise `API_RATE_LIMIT_AUTH`, 10 sign-ins a minute is too few for an attack from many addresses | Basic Auth | Real, with traffic |
+| Windows Firewall | [windows](block-ip-windows.workflow.json) | OpenSSH Server with PowerShell as `DefaultShell`. The account must be an administrator, so let its key in from n8n's address only (`from="…"`). Group Policy can overrule local rules | SSH private key | Real: the active rules; no traffic was sent |
 | FortiGate (FortiOS 7) | [fortigate](block-ip-fortigate.workflow.json) | address group `tum-blocked` with one placeholder address; a deny policy with it as source above the policies that accept, with `match-vip` on; a REST API admin with read and write on firewall addresses only | Header Auth: `Authorization` = `Bearer …` | Simulator |
 | Palo Alto PAN-OS | [paloalto](block-ip-paloalto.workflow.json) | dynamic address group that matches the tag `tum-blocked`, a deny rule with it as source; a role with XML API *User-ID Agent* and *Operational Requests* | Header Auth: `X-PAN-KEY` | Simulator |
 | Cisco Secure Firewall (FMC 7.0+) | [cisco-fmc](block-ip-cisco-fmc.workflow.json) | dynamic object, used as source in a block rule and deployed once | Basic Auth | Simulator |
@@ -31,7 +31,7 @@ Import the file, select the credential, replace the `example.internal` address a
 | Cisco IOS-XE | [cisco-ios-xe](block-ip-cisco-ios-xe.workflow.json) | RESTCONF on; `object-group network TUM-BLOCKED` with `host 192.0.2.1`, denied as source in the access list of the interface. Not saved to the startup configuration | Basic Auth | Simulator |
 | Stormshield SNS 5 | [stormshield](block-ip-stormshield.workflow.json) | REST API on; a key with *Blacklist management*. The documentation hints at a small limit (64) for the number of addresses | Header Auth: `Authorization` = `Bearer …` | Simulator |
 | Azure Firewall | [azure-firewall](block-ip-azure-firewall.workflow.json) | IP Group `tum-blocked` in a deny rule; *Network Contributor* on that group only. A change takes minutes | Microsoft Azure Monitor OAuth2 | Simulator |
-| AWS WAF | [aws-waf](block-ip-aws-waf.workflow.json) | IP set `tum-blocked` in a blocking rule; `wafv2:GetIPSet` and `wafv2:UpdateIPSet` on it. Set your region in the address | AWS | AWSWAF |
+| AWS WAF | [aws-waf](block-ip-aws-waf.workflow.json) | IP set `tum-blocked` in a blocking rule; `wafv2:GetIPSet` and `wafv2:UpdateIPSet` on it. Set your region in the address | AWS | Independent imitation of AWS (moto), not AWS itself |
 | Google Cloud Armor | [cloud-armor](block-ip-cloud-armor.workflow.json) | security policy on the backend service; it needs room for one rule per address | Google Service Account | Simulator, without Google's sign-in |
 | Cloudflare | [cloudflare](block-ip-cloudflare.workflow.json) | API token with *Account Firewall Access Rules: Edit* | Cloudflare API | Simulator |
 | Fastly | [fastly](block-ip-fastly.workflow.json) | ACL that the active service's VCL refuses; 1,000 entries at most | Header Auth: `Fastly-Key` | Simulator |
