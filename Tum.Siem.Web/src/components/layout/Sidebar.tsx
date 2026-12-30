@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Shield,
   Crosshair,
@@ -94,6 +94,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   showOtSidebar = false,
 }) => {
   const t = translations[lang];
+  // Stays mounted until the slide-out animation ends.
+  const [drawerMounted, setDrawerMounted] = useState(isMobileOpen);
+  if (isMobileOpen && !drawerMounted) setDrawerMounted(true);
 
   useEffect(() => {
     if (!isMobileOpen) return;
@@ -207,7 +210,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {t.brandName}
           </span>
           {formatEditionBadge(edition) && (
-            <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-[2px] bg-[var(--accent-dispatch)] text-[var(--accent-dispatch-ink)] shrink-0">
+            <span className="px-1.5 py-0.5 text-[9px] font-semibold rounded-[2px] bg-[var(--accent-dispatch)] text-[var(--accent-dispatch-ink)] shrink-0">
               {formatEditionBadge(edition)}
             </span>
           )}
@@ -226,7 +229,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Grouped Route Navigation (5 SOC domains; wraps cleanly without ellipsis truncation) */}
-      <nav aria-label="Main navigation" className="flex-1 overflow-y-auto py-3 px-3 space-y-4">
+      <nav aria-label="Main navigation" className="flex-1 overflow-y-auto py-2 px-3 space-y-2">
         {visibleGroups.map((group) => (
           <div key={group.id} className="space-y-0.5">
             <div className="px-2.5 pb-1 text-[11px] font-medium text-[var(--ink-muted)]">
@@ -246,9 +249,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onCloseMobile?.();
                   }}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[3px] text-left text-[13px] leading-snug transition-colors duration-150 cursor-pointer ${
+                  className={`w-full flex items-center gap-2.5 px-2.5 py-[5px] rounded-[3px] text-left text-[13px] leading-snug transition-colors duration-150 cursor-pointer ${
                     isActive
-                      ? 'bg-[var(--accent-dispatch-tint)] text-[var(--ink-primary)] font-medium'
+                      ? 'bg-[var(--bg-elevated)] shadow-[inset_2px_0_0_var(--accent-dispatch)] text-[var(--ink-primary)] font-medium'
                       : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-surface)] font-normal'
                   }`}
                 >
@@ -281,9 +284,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onCloseMobile?.();
                   }}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[3px] text-left text-[13px] leading-snug transition-colors duration-150 cursor-pointer ${
+                  className={`w-full flex items-center gap-2.5 px-2.5 py-[5px] rounded-[3px] text-left text-[13px] leading-snug transition-colors duration-150 cursor-pointer ${
                     isActive
-                      ? 'bg-[var(--accent-dispatch-tint)] text-[var(--ink-primary)] font-medium'
+                      ? 'bg-[var(--bg-elevated)] shadow-[inset_2px_0_0_var(--accent-dispatch)] text-[var(--ink-primary)] font-medium'
                       : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-surface)] font-normal'
                   }`}
                 >
@@ -301,7 +304,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </nav>
 
       {/* Bottom Custody & Operator Readout (flat hairline rows, no nested boxes) */}
-      <div className="mt-auto border-t border-[var(--border-hairline)] px-5 py-4 space-y-4">
+      <div className="mt-auto border-t border-[var(--border-hairline)] px-5 py-2.5 space-y-2">
         {/* One line while all is well; opens by itself when one of these is wrong. */}
         <details open={status?.status !== 'Operational'}>
           <summary className="flex items-center gap-2 text-xs text-[var(--ink-secondary)] cursor-pointer rounded-[3px]">
@@ -361,10 +364,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </details>
 
         {user && (
-          <div className="pt-3 border-t border-[var(--border-hairline)] space-y-1.5">
+          <div className="flex items-baseline justify-between gap-2">
             <div className="text-xs font-medium text-[var(--ink-primary)] truncate">{user.fullName}</div>
             <div
-              className="text-[11px] text-[var(--ink-muted)] truncate"
+              className="text-[11px] text-[var(--ink-muted)] shrink-0"
               title={fmt(tr(lang).sidebarOfGranularPermissionsGranted, { grantedPermCount, totalPermCount })}
             >
               {user.role}
@@ -372,7 +375,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         )}
 
-        <div className="pt-2 border-t border-[var(--border-hairline)] text-[10px] text-[var(--ink-muted)] flex items-center justify-between gap-2">
+        <div className="text-[10px] text-[var(--ink-muted)] flex items-center justify-between gap-2">
           {(() => {
             const footer = getFooterLicenseDisplay(
               capabilities ?? (edition ? { edition, features: [] } : null),
@@ -412,15 +415,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {sidebarContent}
       </aside>
 
-      {isMobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
+      {drawerMounted && (
+        <div
+          className="drawer fixed inset-0 z-50 lg:hidden"
+          data-closing={!isMobileOpen}
+          inert={!isMobileOpen}
+          onAnimationEnd={(e) => {
+            if (!isMobileOpen && e.animationName === 'drawer-out') setDrawerMounted(false);
+          }}
+        >
           <button
             type="button"
             aria-label={tr(lang).sidebarCloseMenu}
-            className="fixed inset-0 w-full h-full bg-black/70 border-0 p-0"
+            className="drawer-scrim fixed inset-0 w-full h-full bg-black/70 border-0 p-0"
             onClick={onCloseMobile}
           />
-          <div className="fixed inset-y-0 left-0 w-64 max-w-[85vw] bg-[var(--bg-rail)] border-r border-[var(--border-strong)] flex flex-col z-50">
+          <div className="drawer-panel fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-[var(--bg-rail)] border-r border-[var(--border-strong)] flex flex-col z-50">
             {sidebarContent}
           </div>
         </div>

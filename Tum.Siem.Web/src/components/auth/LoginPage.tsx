@@ -8,9 +8,7 @@ import {
   ArrowRight,
   Eye,
   EyeOff,
-  KeyRound,
   Building2,
-  Lock,
   Loader2,
 } from 'lucide-react';
 import { siemApi } from '../../api/siemApi';
@@ -38,10 +36,6 @@ interface LoginPageProps {
 
 const EXTERNAL_SSO_PENDING_KEY = 'tum_siem_external_sso_pending';
 
-function formatUtcNow(): string {
-  return new Date().toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
-}
-
 function parseCallbackParams(): URLSearchParams {
   const combined = new URLSearchParams(window.location.search);
   const hash = window.location.hash.replace(/^#/, '');
@@ -68,7 +62,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [loading, setLoading] = useState<boolean>(false);
   const [ssoProcessing, setSsoProcessing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [currentTime, setCurrentTime] = useState<string>(() => formatUtcNow());
   const [providers, setProviders] = useState<OidcProvidersResponse | null>(null);
 
   const t = translations[lang];
@@ -79,13 +72,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     langRef.current = lang;
     onLoginSuccessRef.current = onLoginSuccess;
   }, [lang, onLoginSuccess]);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentTime(formatUtcNow());
-    }, 1000);
-    return () => clearInterval(interval);
-  }, []);
 
   // Load OIDC/OAuth2 provider discovery & handle OIDC callback params on mount
   useEffect(() => {
@@ -240,7 +226,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   return (
     <div className="min-h-screen bg-[var(--bg-ground)] text-[var(--ink-primary)] grid grid-cols-1 lg:grid-cols-12">
       {/* Left: Dispatch Identity & Custody Specification */}
-      <section className="lg:col-span-5 bg-[var(--bg-rail)] border-b lg:border-b-0 lg:border-r border-[var(--border-hairline)] p-5 sm:p-8 lg:p-12 flex flex-col justify-between gap-6 lg:gap-10">
+      <section className="lg:col-span-5 bg-[var(--bg-rail)] border-b lg:border-b-0 lg:border-r border-[var(--border-hairline)] p-5 sm:p-8 lg:p-12 flex flex-col gap-6 lg:gap-0">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <img
@@ -277,16 +263,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           </div>
         </div>
 
-        <div className="space-y-4 max-w-md">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className={`stamp ${pkceSupported ? 'stamp-verified' : 'stamp-info'}`}>
-              <KeyRound className="w-3 h-3" />
-              {pkceSupported ? 'OAUTH 2.0 + PKCE (S256)' : 'STANDARD AUTH FALLBACK'}
-            </span>
-            {externalProvider && (
-              <span className="stamp stamp-info">OIDC SSO READY</span>
-            )}
-          </div>
+        <div className="space-y-3 max-w-md lg:my-auto lg:pb-16">
           <h1 className="text-2xl lg:text-3xl font-semibold tracking-tight leading-snug text-[var(--ink-primary)]">
             {t.loginPortalTitle}
           </h1>
@@ -295,34 +272,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           </p>
         </div>
 
-        <dl className="hidden sm:block border-t border-[var(--border-hairline)] pt-5 space-y-2.5 text-xs">
-          <div className="flex items-center justify-between gap-2">
-            <dt className="text-[var(--ink-muted)]">
-              {tr(lang).loginPageLocalSystemUTC}
-            </dt>
-            <dd className="font-tabular text-[var(--ink-primary)]">{currentTime}</dd>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <dt className="text-[var(--ink-muted)]">
-              {tr(lang).loginPageIdentityProtocol}
-            </dt>
-            <dd className="font-tabular text-[var(--state-verified)]">
-              {pkceSupported ? 'OAuth 2.0 Auth Code + PKCE S256' : 'HTTPS Required for WebCrypto PKCE'}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <dt className="text-[var(--ink-muted)]">
-              {tr(lang).loginPageAuditStorage}
-            </dt>
-            <dd className="font-tabular text-[var(--ink-secondary)]">SHA-256 WORM JSONL</dd>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <dt className="text-[var(--ink-muted)]">
-              {tr(lang).loginPageComplianceScope}
-            </dt>
-            <dd className="font-tabular text-[var(--ink-secondary)]">Thai CCA Sec. 26 / PDPA</dd>
-          </div>
-        </dl>
       </section>
 
       {/* Right: Operator Authentication Form */}
@@ -337,10 +286,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 {t.complianceNote}
               </p>
             </div>
-            <span className="stamp shrink-0">
-              <Lock className="w-3 h-3 text-[var(--accent-dispatch)]" />
-              RBAC
-            </span>
           </div>
 
           {ssoProcessing && (
@@ -370,7 +315,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 disabled={ssoProcessing || loading}
                 className="w-full py-2.5 px-4 rounded-[3px] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-strong)] hover:border-[var(--accent-dispatch)] text-[var(--ink-primary)] font-semibold text-sm flex items-center justify-center gap-2.5 cursor-pointer transition-colors disabled:opacity-50"
               >
-                <Building2 className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
+                <Building2 className="w-4 h-4 text-[var(--ink-secondary)] shrink-0" />
                 <span>
                   {fmt(tr(lang).loginPageEnterpriseSSOOIDC, { displayName: externalProvider.displayName })}
                 </span>
@@ -379,7 +324,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               {localLoginEnabled && (
                 <div className="relative flex items-center py-1">
                   <div className="flex-grow border-t border-[var(--border-hairline)]" />
-                  <span className="shrink-0 mx-3 text-[11px] font-tabular uppercase text-[var(--ink-muted)]">
+                  <span className="shrink-0 mx-3 text-[11px] font-tabular text-[var(--ink-muted)]">
                     {tr(lang).loginPageOrLocalOperatorCredentials}
                   </span>
                   <div className="flex-grow border-t border-[var(--border-hairline)]" />
@@ -449,9 +394,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-tabular text-[var(--ink-muted)]">
                 <span>
-                  {pkceSupported
-                    ? tr(lang).loginPageSecuredViaWebcryptoSHA256PKCE
-                    : tr(lang).loginPageFallbackModeWebcryptoSubtleRequiresHttps}
+                  {!pkceSupported && tr(lang).loginPageFallbackModeWebcryptoSubtleRequiresHttps}
                 </span>
                 {providers?.oauth2DiscoveryUrl && (
                   <a
