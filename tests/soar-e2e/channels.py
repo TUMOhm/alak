@@ -78,9 +78,9 @@ def api(method, path, body=None):
 def certificates():
     tls = LAB / "tls"
     tls.mkdir(parents=True, exist_ok=True)
-    sh("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=Lab CA", "-keyout", LAB / "ca.key", "-out", tls / "ca.pem")
+    sh("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=Lab CA", "-addext", "keyUsage=critical,keyCertSign,cRLSign", "-keyout", LAB / "ca.key", "-out", tls / "ca.pem")
     for name in ("n8n", "mail", "chat", "cloud", "edr"):
-        (LAB / "san").write_text(f"subjectAltName=DNS:{name},IP:127.0.0.1")
+        (LAB / "san").write_text(f"subjectAltName=DNS:{name},IP:127.0.0.1\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid")
         sh("openssl", "req", "-newkey", "rsa:2048", "-nodes", "-subj", f"/CN={name}", "-keyout", tls / f"{name}.key", "-out", LAB / "csr")
         sh("openssl", "x509", "-req", "-in", LAB / "csr", "-CA", tls / "ca.pem", "-CAkey", LAB / "ca.key", "-CAcreateserial", "-days", "2",
            "-extfile", LAB / "san", "-out", tls / f"{name}.pem")
