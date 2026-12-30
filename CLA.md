@@ -1,6 +1,6 @@
 # TUM-OpenSIEM Contributor License Agreement (CLA)
 
-Thank you for your interest in contributing to **TUM-OpenSIEM** (`TUMOhm/tum-socs`) maintained by **the TUM-OpenSIEM Maintainers (Pasit Boonpanase and Patchanon Wongtangton, and their successors and assigns)** ("**We**" or "**Us**").
+Thank you for your interest in contributing to **TUM-OpenSIEM** (`TUMOhm/alak`) maintained by **the TUM-OpenSIEM Maintainers (Pasit Boonpanase and Patchanon Wongtangton, and their successors and assigns)** ("**We**" or "**Us**").
 
 This Contributor License Agreement ("**Agreement**") documents the rights granted by contributors ("**You**") to Us. Please read this document carefully before signing.
 
@@ -36,7 +36,7 @@ You are not expected to provide support for Your Contributions, except to the ex
 
 ## 6. How to Sign
 
-When you open a Pull Request on `TUMOhm/tum-socs`, the CLA assistant bot will post a comment. Reply on the Pull Request with the exact phrase:
+When you open a Pull Request on `TUMOhm/alak`, the CLA assistant bot will post a comment. Reply on the Pull Request with the exact phrase:
 
 ```text
 I have read the CLA Document and I hereby sign the CLA

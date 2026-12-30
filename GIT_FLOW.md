@@ -1,6 +1,6 @@
 ﻿# TUM-SOCS — Git Flow Branching & Release Strategy
 
-- **Repository:** `TUMOhm/tum-socs`
+- **Repository:** `TUMOhm/alak`
 - **Governance Baseline:** [RFC-DOCS-001](docs/RFC-DOCS-001.md) · [AGENTS.md](AGENTS.md)
 
 This repository follows the **Git Flow** branching model enforced by GitHub branch governance and CI gates.
@@ -21,7 +21,7 @@ This repository follows the **Git Flow** branching model enforced by GitHub bran
 
 ---
 
-## 2. Active Branch Governance Rules (`TUMOhm/tum-socs`)
+## 2. Active Branch Governance Rules (`TUMOhm/alak`)
 
 | Branch | Protection Mechanism | Required Checks | Human Approval Gate | Notes |
 | :--- | :--- | :--- | :--- | :--- |

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# TUM-OpenSIEM Multi-Platform Desktop Console Builder
+# ALAK Multi-Platform Desktop Console Builder
 # Packages standalone desktop console for Linux / macOS / Windows
 # ==============================================================================
 
@@ -12,7 +12,7 @@ REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 WEB_DIR="$REPO_ROOT/Tum.Siem.Web"
 
 echo "================================================================="
-echo " TUM-OpenSIEM Multi-Platform Desktop Console Builder"
+echo " ALAK Multi-Platform Desktop Console Builder"
 echo " Target Platform: $TARGET"
 echo "================================================================="
 

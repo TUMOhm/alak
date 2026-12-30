@@ -4,14 +4,14 @@
 <div class="cover">
   <div>
     <img class="logo" src="asset:logo" alt="">
-    <h1>TUM-OpenSIEM</h1>
+    <h1>ALAK</h1>
     <p class="lead">{{title}}</p>
   </div>
-  <img class="console" src="asset:console" alt="แผนที่ภัยคุกคามทั่วโลกในหน้าจอของ TUM-OpenSIEM">
+  <img class="console" src="asset:console" alt="แผนที่ภัยคุกคามทั่วโลกในหน้าจอของ ALAK">
   <dl>
     <dt>รุ่น</dt><dd>{{version}}</dd>
     <dt>สร้างจาก commit</dt><dd>{{commit}} ({{date}})</dd>
-    <dt>ซอร์สโค้ด</dt><dd>github.com/TUMOhm/tum-socs</dd>
+    <dt>ซอร์สโค้ด</dt><dd>github.com/TUMOhm/alak</dd>
     <dt>สัญญาอนุญาต</dt><dd>AGPL-3.0-or-later (แพลตฟอร์ม), Apache-2.0 (Tum.Log SDK)</dd>
   </dl>
 </div>
@@ -32,8 +32,8 @@
 </section>
 
 <section class="page">
-  <h2 id="overview">TUM-OpenSIEM คืออะไร</h2>
-  <p>TUM-OpenSIEM เป็น SIEM แบบโอเพนซอร์สที่องค์กรติดตั้งบนเครื่องของตัวเอง ระบบรวบรวม log ด้านความปลอดภัย ปิดบังข้อมูลส่วนบุคคลก่อนเขียนลงดิสก์ ผนึกทุกรายการไว้ในบัญชีที่ตรวจพบการแก้ไขได้ และตรวจจับภัยคุกคามด้วยกฎ Sigma โดยไม่คิดค่าใช้จ่ายตามปริมาณข้อมูล</p>
+  <h2 id="overview">ALAK คืออะไร</h2>
+  <p>ALAK เป็น SIEM แบบโอเพนซอร์สที่องค์กรติดตั้งบนเครื่องของตัวเอง ระบบรวบรวม log ด้านความปลอดภัย ปิดบังข้อมูลส่วนบุคคลก่อนเขียนลงดิสก์ ผนึกทุกรายการไว้ในบัญชีที่ตรวจพบการแก้ไขได้ และตรวจจับภัยคุกคามด้วยกฎ Sigma โดยไม่คิดค่าใช้จ่ายตามปริมาณข้อมูล</p>
   <ul>
     <li><strong>รับข้อมูล:</strong> HTTP, OpenTelemetry, syslog ผ่าน UDP, TCP และ TLS, SNMP trap, NetFlow, IPFIX และ agent บนเครื่องปลายทาง มีตัวถอดรหัสแบบมีโครงสร้าง {{decoders}} ตัว และชุดถอดรหัสของผู้ผลิตอุปกรณ์ {{vendorPacks}} ชุดมาให้ในตัว</li>
     <li><strong>ตรวจจับ:</strong> กฎ Sigma ในตัว {{sigmaBuiltIn}} ข้อพร้อมการเชื่อมโยงเหตุการณ์ การให้คะแนนความเสี่ยง และการไล่ล่าภัยคุกคามบนตาราง MITRE ATT&amp;CK</li>
@@ -125,7 +125,7 @@
 <section class="page">
   <h2 id="install">การติดตั้ง</h2>
   <p>วิธีที่เร็วที่สุดคือ Docker Compose ซึ่งจะเริ่มเซิร์ฟเวอร์และ ClickHouse ให้</p>
-  <pre>git clone https://github.com/TUMOhm/tum-socs.git
+  <pre>git clone https://github.com/TUMOhm/alak.git
 cd tum-socs
 cp .env.example .env
 # แก้ .env: ตั้งค่า CLICKHOUSE_PASSWORD และ TUM_ADMIN_PASSWORD ให้คาดเดายาก

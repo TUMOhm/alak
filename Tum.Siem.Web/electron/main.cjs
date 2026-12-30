@@ -22,7 +22,7 @@ function createWindow() {
     height: 900,
     minWidth: 1024,
     minHeight: 700,
-    title: 'TUM-OpenSIEM — Sovereign Cyber Defense Console',
+    title: 'ALAK — Sovereign Cyber Defense Console',
     backgroundColor: '#030712',
     icon: path.join(__dirname, '../public/icon.png'),
     webPreferences: {
@@ -73,7 +73,7 @@ ipcMain.handle('show-notification', async (event, { title, body, isCritical } = 
 
   if (Notification.isSupported()) {
     const notif = new Notification({
-      title: String(title || 'TUM-OpenSIEM Security Alert').slice(0, 200),
+      title: String(title || 'ALAK Security Alert').slice(0, 200),
       body: String(body || 'Threat alert detected').slice(0, 1000),
       urgency: isCritical ? 'critical' : 'normal',
       icon: path.join(__dirname, '../public/icon.png'),

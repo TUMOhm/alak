@@ -940,7 +940,7 @@ public sealed class EndpointDepthService : IEndpointDepthService
                     CommandSnippet = $$"""
                         cat <<'EOF' | sudo tee {{AgentInstallLayout.LinuxServicePath}} > /dev/null
                         [Unit]
-                        Description=TUM-OpenSIEM Endpoint Agent ({{safeGroup}})
+                        Description=ALAK Endpoint Agent ({{safeGroup}})
                         After=network-online.target
                         Wants=network-online.target
 

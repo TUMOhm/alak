@@ -200,8 +200,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="flex items-center gap-2.5 min-w-0">
           <img
             src="/logo.png"
-            alt="TUM-OpenSIEM"
-            className="w-6 h-6 rounded-[3px] object-cover shrink-0"
+            alt="ALAK"
+            className="w-6 h-6 object-contain shrink-0"
           />
           <span className="text-sm font-semibold tracking-tight text-[var(--ink-primary)] truncate">
             {t.brandName}
@@ -391,7 +391,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <>
                 <span>{footer.label}</span>
                 <a
-                  href="https://github.com/TUMOhm/tum-socs"
+                  href="https://github.com/TUMOhm/alak"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="underline hover:text-[var(--ink-primary)] truncate"

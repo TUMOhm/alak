@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# TUM-OpenSIEM Hallmark Console Web HUD Launcher (Linux / macOS)
+# ALAK Hallmark Console Web HUD Launcher (Linux / macOS)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 echo "=========================================================="
-echo " TUM-OpenSIEM — Hallmark Cybersecurity Visualizer"
+echo " ALAK — Hallmark Cybersecurity Visualizer"
 echo "=========================================================="
 echo "Launching standalone zero-dependency Web HUD..."
 
