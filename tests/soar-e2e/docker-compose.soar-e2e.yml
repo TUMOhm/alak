@@ -1,0 +1,73 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+# Test only: puts the appliance, n8n and two small machines around a firewall. See README.md.
+services:
+  tum-siem-appliance:
+    environment:
+      - Siem__SoarWebhookSigningKey=${SOAR_KEY:?}
+      - SSL_CERT_FILE=/lab/tls/ca.pem   # the lab's own CA, for https://n8n and https://actions
+    volumes:
+      - ${LAB_DIR:?}/tls/ca.pem:/lab/tls/ca.pem:ro
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.50.21
+    environment:
+      - N8N_PROTOCOL=https
+      - N8N_HOST=n8n
+      - N8N_SSL_KEY=/lab/tls/n8n.key
+      - N8N_SSL_CERT=/lab/tls/n8n.pem
+      - NODE_EXTRA_CA_CERTS=/lab/tls/firewall.pem
+      - N8N_DIAGNOSTICS_ENABLED=false
+      - N8N_VERSION_NOTIFICATIONS_ENABLED=false
+      - N8N_TEMPLATES_ENABLED=false
+      - N8N_PERSONALIZATION_ENABLED=false
+    extra_hosts:
+      - "mikrotik.example.internal:10.88.0.2"
+    networks: [tum-mesh, fwmgmt]
+    ports: ["127.0.0.1:5678:5678"]
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ${LAB_DIR:?}:/lab:ro
+      - ./integrations/n8n-nodes-tum-opensiem:/pkg:ro
+
+  # The protected server: real sshd, its log goes to the appliance by syslog. Also performs revoke-sessions.
+  target:
+    build: ./tests/soar-e2e/machine
+    hostname: web01
+    command: ["target"]
+    environment:
+      - SOAR_KEY=${SOAR_KEY:?}
+    cap_add: [NET_ADMIN]
+    networks:
+      tum-mesh: { aliases: [actions] }
+      lan: { ipv4_address: 10.77.0.10 }
+    volumes:
+      - ${LAB_DIR:?}/tls:/lab/tls:ro
+
+  # Every machine on the internet side; each address in 8.8.30.0/24 is one of them.
+  internet:
+    build: ./tests/soar-e2e/machine
+    command: ["internet"]
+    cap_add: [NET_ADMIN]
+    networks:
+      wan: { ipv4_address: 8.8.30.10 }
+
+# The addresses look public, because only those may be blocked automatically. The networks are internal: nothing leaves.
+networks:
+  fwmgmt:
+    internal: true
+    driver_opts: { com.docker.network.bridge.name: lab-mgmt }
+    ipam: { config: [{ subnet: 10.88.0.0/24, gateway: 10.88.0.1 }] }
+  wan:
+    internal: true
+    driver_opts: { com.docker.network.bridge.name: lab-wan }
+    ipam: { config: [{ subnet: 8.8.30.0/24, gateway: 8.8.30.1 }] }
+  lan:
+    internal: true
+    driver_opts: { com.docker.network.bridge.name: lab-lan }
+    ipam: { config: [{ subnet: 10.77.0.0/24, gateway: 10.77.0.1 }] }
+
+volumes:
+  n8n_data:
