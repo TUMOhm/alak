@@ -135,7 +135,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/n8n" --no-audit --no-fund --loglevel error n8n@2.50.21
           echo "N8N_JS=$RUNNER_TEMP/n8n/node_modules/n8n/bin/n8n" >> "$GITHUB_ENV"
           curl -fsSL -o "$RUNNER_TEMP/vyos.iso" https://community-downloads.vyos.dev/stream/2026.11/vyos-2026.11-generic-amd64.iso
-          sha256sum "$RUNNER_TEMP/vyos.iso"
+          echo "c604343f179bc749510bb08e9731b9822e011484fe6b8b3623a2876a3aa7ccd0  $RUNNER_TEMP/vyos.iso" | sha256sum -c
 
       - name: Real products
         run: LAB_DIR="$RUNNER_TEMP/real" VYOS_ISO="$RUNNER_TEMP/vyos.iso" REAL=1 node tests/soar-e2e/vendors/run.mjs nftables crowdsec aws-waf bunkerweb haproxy vyos
@@ -172,5 +172,6 @@ jobs:
       - name: Block and unblock
         shell: bash
         run: |
-          npm install --prefix "$RUNNER_TEMP/n8n" --no-audit --no-fund --loglevel error n8n@2.50.21
+          npm install --prefix "$RUNNER_TEMP/n8n" --no-audit --no-fund --loglevel error --ignore-scripts n8n@2.50.21
+          npm rebuild --prefix "$RUNNER_TEMP/n8n" sqlite3 # isolated-vm does not build here; quickjs replaces it
           LAB_DIR="$RUNNER_TEMP/lab" N8N_JS="$RUNNER_TEMP/n8n/node_modules/n8n/bin/n8n" N8N_EXPRESSION_ENGINE=quickjs REAL=1 node tests/soar-e2e/vendors/run.mjs windows
