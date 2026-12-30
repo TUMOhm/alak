@@ -604,18 +604,22 @@ public sealed class SelfMonitoringService : ISelfMonitoringService
         {
             string key = $"{SelfMonitoringTaxonomy.KindAgentHealth}:{tenantId}:{agent.AgentId}:{code}";
             seenKeys.Add(key);
-            if (agent.RecentHealth.Count == 0 || read(agent.RecentHealth[0]) is not { } observed)
-            {
-                continue;   // not reported: neither raise nor close
-            }
-
+            double? observed = agent.RecentHealth.Count == 0 ? null : read(agent.RecentHealth[0]);
             bool over = observed >= limit;
-            if (over && agent.RecentHealth.Count(r => read(r) >= limit) < AgentHealthReport.Streak)
+            if (observed is null || (over && agent.RecentHealth.Count(r => read(r) >= limit) < AgentHealthReport.Streak))
             {
-                continue;   // not yet lasting; a case that is open from before a restart stays open
+                // Not reported, or not yet lasting: opens and closes nothing, but an open case stays in view.
+                var state = GetState(key, tenantId);
+                if (!state.IsOpen)
+                {
+                    Close(state, now, state.ResolutionDetail);   // only retries a resolution that failed before
+                    continue;
+                }
+
+                over = true;
             }
 
-            string shown = observed.ToString("F1", CultureInfo.InvariantCulture);
+            string reported = observed is { } value ? $"at {value.ToString("F1", CultureInfo.InvariantCulture)} {unit}" : "no value; the open case is kept";
             var dto = await ReconcileConditionAsync(
                 key: key,
                 kind: SelfMonitoringTaxonomy.KindAgentHealth,
@@ -625,8 +629,8 @@ public sealed class SelfMonitoringService : ISelfMonitoringService
                 severity: "Medium",
                 riskScore: 55,
                 title: $"Agent {problem}: {agent.Hostname} ({agent.AgentId})",
-                detail: $"Agent '{agent.Hostname}' ({agent.AgentId}) reported {code} at {shown} {unit} (threshold {limit.ToString(CultureInfo.InvariantCulture)} {unit}; last heartbeat {lastHeartbeat:u}).",
-                observedValue: Math.Round(observed, 1),
+                detail: $"Agent '{agent.Hostname}' ({agent.AgentId}) reported {code} {reported} (threshold {limit.ToString(CultureInfo.InvariantCulture)} {unit}; last heartbeat {lastHeartbeat:u}).",
+                observedValue: observed is { } reading ? Math.Round(reading, 1) : null,
                 thresholdValue: limit,
                 unit: unit,
                 standardAction: "SELF_MONITORING_AGENT_HEALTH",
