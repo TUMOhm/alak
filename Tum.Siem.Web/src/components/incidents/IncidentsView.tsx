@@ -634,7 +634,7 @@ export const IncidentsView: React.FC<IncidentsViewProps> = ({
           : inc.severity === 'medium'
           ? 'Warning'
           : 'Information',
-      applicationName: 'TUM-OpenSIEM-Case',
+      applicationName: 'ALAK-Case',
       environment: 'Operations',
       clientIp: inc.sourceIp || '',
       executionDurationMs: 0,
