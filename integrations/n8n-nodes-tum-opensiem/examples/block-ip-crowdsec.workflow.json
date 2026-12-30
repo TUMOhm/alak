@@ -430,7 +430,7 @@
           "conditions": [
             {
               "id": "d",
-              "leftValue": "={{ $json.statusCode === 200 && !(Array.isArray($json.body) ? $json.body : []).some(a => (a.decisions ?? []).some(d => d.value === $(\"TUM-OpenSIEM Trigger\").item.json.target && d.type === \"ban\" && d.scenario === \"tum-opensiem/block-ip\" && !String(d.duration).startsWith(\"-\"))) }}",
+              "leftValue": "={{ $json.statusCode === 200 && ($json.body === null || Array.isArray($json.body)) && !($json.body ?? []).some(a => (a.decisions ?? []).some(d => d.value === $(\"TUM-OpenSIEM Trigger\").item.json.target && d.type === \"ban\" && d.scenario === \"tum-opensiem/block-ip\" && !String(d.duration).startsWith(\"-\"))) }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
