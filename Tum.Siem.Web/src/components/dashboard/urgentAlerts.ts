@@ -9,28 +9,29 @@ export interface UrgentAlert {
   title: string;
   level: 'Critical' | 'High';
   count: number;
+  clientIp?: string | null;
   /** The newest event of the group. */
-  event: TumLogEntry;
+  logId: string;
+  timestampUtc?: string;
 }
 
-/** Critical and High events grouped by rule and source, worst first, then most frequent. `events` is newest first. */
-export function urgentAlerts(events: TumLogEntry[], ruleAlerts: RecentRuleAlert[] = [], limit = 3): UrgentAlert[] {
-  const rules = new Map(ruleAlerts.map((a) => [a.logId, a]));
+/**
+ * Critical and High alerts grouped by rule and source, worst first, then most frequent. Both lists are newest first.
+ * The server's alert list goes further back than the live feed, so an attack stays here after newer events push it out.
+ */
+export function urgentAlerts(ruleAlerts: RecentRuleAlert[] = [], events: TumLogEntry[] = [], limit = 3): UrgentAlert[] {
+  const matched = new Set(ruleAlerts.map((a) => a.logId));
+  const threats = events
+    .filter((e) => !matched.has(e.logId) && (e.severity === 'Critical' || (e.securityThreats?.length ?? 0) > 0))
+    .map((e) => ({ logId: e.logId, ruleTitle: e.eventName, level: 'Critical', clientIp: e.clientIp, timestampUtc: e.timestampUtc }));
+
   const groups = new Map<string, UrgentAlert>();
-  for (const event of events) {
-    const rule = rules.get(event.logId);
-    const own = event.severity === 'Critical' || (event.securityThreats?.length ?? 0) > 0;
-    const level = own || rule?.level === 'Critical' ? 'Critical' : rule?.level === 'High' ? 'High' : null;
-    if (!level) continue;
-    const title = rule?.ruleTitle ?? event.eventName;
-    const key = `${title}|${event.clientIp ?? ''}`;
+  for (const { logId, ruleTitle: title, level, clientIp, timestampUtc } of [...ruleAlerts, ...threats]) {
+    if (level !== 'Critical' && level !== 'High') continue;
+    const key = `${title}|${clientIp ?? ''}`;
     const group = groups.get(key);
-    if (group) {
-      group.count += 1;
-      if (level === 'Critical') group.level = level;
-    } else {
-      groups.set(key, { key, title, level, count: 1, event });
-    }
+    if (group) group.count += 1;
+    else groups.set(key, { key, title, level, count: 1, clientIp, logId, timestampUtc });
   }
   return [...groups.values()]
     .sort((a, b) => Number(b.level === 'Critical') - Number(a.level === 'Critical') || b.count - a.count)

@@ -1564,8 +1564,8 @@
   "responseFormCancel": "ยกเลิก",
   "responseFormSave": "บันทึก",
   "urgentTitle": "เรื่องด่วน",
-  "urgentScope": "จาก {count} เหตุการณ์ล่าสุด",
-  "urgentNone": "ไม่มีเรื่องด่วนใน {count} เหตุการณ์ล่าสุด",
+  "urgentScope": "จากการแจ้งเตือนล่าสุด",
+  "urgentNone": "ยังไม่มีแจ้งเตือนระดับสูงหรือวิกฤตนับตั้งแต่เปิดเซิร์ฟเวอร์",
   "urgentTimes": "{count} ครั้ง",
   "urgentOpenCase": "เปิดเคส",
   "urgentInspect": "ดูรายละเอียด",
@@ -1616,5 +1616,7 @@
   "huntingColHost": "เครื่อง",
   "huntingColDetector": "ตัวตรวจจับ",
   "huntingColIndicator": "ระดับ / ร่องรอย",
-  "huntingColDescription": "รายละเอียด"
+  "huntingColDescription": "รายละเอียด",
+  "urgentNoneRecent": "ไม่มีเรื่องด่วนในการแจ้งเตือนล่าสุด แต่ก่อนหน้านี้มีแจ้งเตือนระดับสูงและวิกฤต {count} ครั้ง",
+  "urgentNotFound": "หาเหตุการณ์นี้ไม่พบ ลองค้นในหน้าค้นหา Log"
 }

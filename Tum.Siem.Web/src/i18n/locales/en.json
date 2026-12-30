@@ -1564,9 +1564,9 @@
   "responseFormCancel": "Cancel",
   "responseFormSave": "Save",
   "urgentTitle": "Needs attention",
-  "urgentScope": "from the latest {count} events",
-  "urgentNone": "Nothing urgent in the latest {count} events",
-  "urgentTimes": "{count} times",
+  "urgentScope": "from the most recent alerts",
+  "urgentNone": "No high or critical alerts since the server started",
+  "urgentTimes": "×{count}",
   "urgentOpenCase": "Open a case",
   "urgentInspect": "View details",
   "headerDisplay": "Display",
@@ -1616,5 +1616,7 @@
   "huntingColHost": "Host",
   "huntingColDetector": "Detector",
   "huntingColIndicator": "Severity / indicator",
-  "huntingColDescription": "Description"
+  "huntingColDescription": "Description",
+  "urgentNoneRecent": "Nothing urgent among the most recent alerts. High or critical since the server started: {count}",
+  "urgentNotFound": "Could not load this event. Try searching for it in Event Query Explorer."
 }

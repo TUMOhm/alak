@@ -78,6 +78,8 @@ export interface RecentRuleAlert {
   logId: string;
   ruleTitle: string;
   level: string;
+  clientIp?: string | null;
+  timestampUtc?: string;
 }
 
 export interface ThreatDashboardSummary {

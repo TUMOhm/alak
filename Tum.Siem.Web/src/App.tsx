@@ -852,10 +852,10 @@ export const App: React.FC = () => {
                 <div className="space-y-5">
                   <UrgentPanel
                     events={liveEvents}
-                    ruleAlerts={summary?.recentRuleAlerts}
+                    summary={summary}
                     lang={lang}
-                    onCreateIncident={canWriteIncidents ? handleCreateIncidentFromLog : undefined}
-                    onInspectEvent={setInspectedEvent}
+                    onCreateIncident={canWriteIncidents && canReadLogs ? handleCreateIncidentFromLog : undefined}
+                    onInspectEvent={canReadLogs ? setInspectedEvent : undefined}
                   />
                   <MetricCards summary={summary} status={status} lang={lang} />
 

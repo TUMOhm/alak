@@ -7,21 +7,27 @@ import assert from 'node:assert/strict';
 import type { TumLogEntry } from '../../types/siem';
 import { urgentAlerts } from './urgentAlerts.ts';
 
-const ev = (logId: string, clientIp: string, severity = 'Warning') =>
-  ({ logId, clientIp, severity, eventName: 'E', securityThreats: [] }) as unknown as TumLogEntry;
+const alert = (logId: string, clientIp: string, ruleTitle: string, level: string) => ({ logId, clientIp, ruleTitle, level });
+const event = (logId: string, severity: string) =>
+  ({ logId, clientIp: 'c', severity, eventName: 'E', securityThreats: [] }) as unknown as TumLogEntry;
 
 test('groups by rule and source, worst first, and leaves out everything below High', () => {
-  const events = [ev('1', 'a'), ev('2', 'a'), ev('3', 'b'), ev('4', 'a'), ev('5', 'c'), ev('6', 'c', 'Critical')];
   const rules = [
-    { logId: '1', ruleTitle: 'Brute force', level: 'High' },
-    { logId: '2', ruleTitle: 'Brute force', level: 'High' },
-    { logId: '3', ruleTitle: 'Sudoers', level: 'Critical' },
-    { logId: '4', ruleTitle: 'Noise', level: 'Medium' },
+    alert('1', 'a', 'Brute force', 'High'),
+    alert('2', 'a', 'Brute force', 'High'),
+    alert('3', 'b', 'Sudoers', 'Critical'),
+    alert('4', 'a', 'Noise', 'Medium'),
   ];
+  const events = [event('3', 'Critical'), event('5', 'Warning'), event('6', 'Critical')];
   assert.deepEqual(
-    urgentAlerts(events, rules).map((g) => [g.title, g.level, g.count, g.event.logId]),
+    urgentAlerts(rules, events).map((g) => [g.title, g.level, g.count, g.logId]),
     [['Sudoers', 'Critical', 1, '3'], ['E', 'Critical', 1, '6'], ['Brute force', 'High', 2, '1']],
   );
-  assert.equal(urgentAlerts(events, rules, 1).length, 1);
-  assert.deepEqual(urgentAlerts([], undefined), []);
+  assert.equal(urgentAlerts(rules, events, 1).length, 1);
+  assert.deepEqual(urgentAlerts(), []);
+});
+
+test('an attack stays listed after quiet events fill the live feed', () => {
+  const quiet = Array.from({ length: 25 }, (_, i) => event(`q${i}`, 'Information'));
+  assert.equal(urgentAlerts([alert('1', 'a', 'Sudoers', 'Critical')], quiet)[0].logId, '1');
 });
