@@ -137,7 +137,8 @@ def main():
         expect("# ")
         for command in ("ifconfig | grep -E '^[a-z]|inet '", "sockstat -4l | grep -E ':(80|443) '", "pfctl -sr | tail -30", "pfctl -t tum_blocked -T show",
                         "sysctl net.inet.ip.forwarding", "netstat -rn4", "arp -an", "pfctl -ss | grep -v 10.88 | tail -20", "pfctl -si | head -30",
-                        "timeout 8 tcpdump -c 20 -nei pflog0", "timeout 8 tcpdump -c 20 -nei em1", "timeout 8 tcpdump -c 20 -nei em2"):
+                        "grep -n -e tum_blocked -e 10.77.0.10 /tmp/rules.debug", "pfctl -nf /tmp/rules.debug | tail", "ls -l /tmp/rules*",
+                        "tail -5 /var/log/configd/latest.log", "tail -5 /var/log/system/latest.log"):
             print(run(command)[-2500:])
         sys.exit("The firewall does not answer as it should")
 
@@ -180,10 +181,15 @@ def main():
     else:
         give_up(f"n8n's account cannot read the alias: {status} {answer}")
     print("Firewall:", status, answer, flush=True)
-    probe = "for i in $(seq 30); do nc -z -w 2 10.77.0.10 22 && exit 0; sleep 1; done; exit 1"
-    if subprocess.run(["docker", "compose", "exec", "-T", "internet", "sh", "-c", probe]).returncode != 0:
-        subprocess.Popen(["docker", "compose", "exec", "-T", "internet", "sh", "-c", probe])   # something to see while it looks
-        give_up("The server cannot be reached through the firewall")
+    # The web server answers before the machine has finished starting, and the end of the start loads the rules of before.
+    probe = ["docker", "compose", "exec", "-T", "internet", "sh", "-c", "for i in 1 2 3 4; do nc -z -w 2 10.77.0.10 22 && exit 0; done; exit 1"]
+    for _ in range(12):
+        if subprocess.run(probe).returncode == 0:
+            return print("The server can be reached through the firewall")
+        time.sleep(10)
+        must("firewall/alias/reconfigure", {}, "status", "ok")
+        must("firewall/filter/apply", {}, "status", "ok")
+    give_up("The server cannot be reached through the firewall")
 
 
 if __name__ == "__main__":
