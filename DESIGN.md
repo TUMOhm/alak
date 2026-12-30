@@ -39,3 +39,7 @@
 3. **Calm Top Bar:** Secondary workflows (`Export Audit`, the guided tour; plus `Attack Simulator`, `Datasets` and `Cyber Range` only on demo/test nodes with `Siem:EnableDemoTools`) live inside the `Operations` menu rather than crowding the `56px` header.
 4. **Stamped States (`.stamp`):** Operational states (`VERIFIED`, `CRITICAL`, `DEGRADED`, `UNAVAILABLE`, `OFFLINE`) use crisp 2px-radius bordered monospace stamps instead of decorative pulsing dots.
 5. **No Nested Cards or Accent Bars on Rounded Boxes:** Elevation is declared once via `1px` borders; `border-radius` stays sharp (`2px`–`3px`); `:focus-visible` uses `2px solid var(--accent-dispatch)`.
+6. **Navigation Selection:** The current page is a raised row with a 2px accent bar on its left edge. Filters and tabs in use are raised neutral surfaces; a filled accent means a primary action.
+7. **Counts:** A figure takes a state colour only when it is above zero and needs attention. Plain counts stay in primary ink.
+8. **Labels:** Sentence case, no wide tracking. Interface text comes from the locale files, in Thai and English.
+9. **Motion:** 120–220ms, opacity and transform only: page fade, menu, mobile drawer, press feedback. Nothing loops except a loading spinner, and `prefers-reduced-motion` turns it off.

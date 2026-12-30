@@ -673,7 +673,7 @@ export const IncidentsView: React.FC<IncidentsViewProps> = ({
       <section className="dispatch-strip grid grid-cols-2 lg:grid-cols-4">
         <div className="bg-[var(--bg-surface)] px-4 sm:px-5 py-4 min-w-0">
           <span className="text-xs text-[var(--ink-secondary)]">{dict.incidentsStateNew}</span>
-          <div className="text-2xl font-semibold text-[var(--state-critical)] font-tabular mt-1">
+          <div className={`text-2xl font-semibold ${Number(summaryCounts.open) > 0 ? 'text-[var(--state-critical)]' : 'text-[var(--ink-primary)]'} font-tabular mt-1`}>
             {summaryCounts.open}
           </div>
           <span className="text-[11px] text-[var(--ink-muted)] font-tabular">
@@ -685,7 +685,7 @@ export const IncidentsView: React.FC<IncidentsViewProps> = ({
           <span className="text-xs text-[var(--ink-secondary)]">
             {dict.incidentsInvestigating}
           </span>
-          <div className="text-2xl font-semibold text-[var(--state-warning)] font-tabular mt-1">
+          <div className={`text-2xl font-semibold ${Number(summaryCounts.investigating) > 0 ? 'text-[var(--state-warning)]' : 'text-[var(--ink-primary)]'} font-tabular mt-1`}>
             {summaryCounts.investigating}
           </div>
           <span className="text-[11px] text-[var(--ink-muted)] font-tabular">
@@ -697,7 +697,7 @@ export const IncidentsView: React.FC<IncidentsViewProps> = ({
           <span className="text-xs text-[var(--ink-secondary)]">
             {dict.incidentsResolved}
           </span>
-          <div className="text-2xl font-semibold text-[var(--state-verified)] font-tabular mt-1">
+          <div className="text-2xl font-semibold text-[var(--ink-primary)] font-tabular mt-1">
             {summaryCounts.resolved + summaryCounts.falsePositive}
           </div>
           <span className="text-[11px] text-[var(--ink-muted)] font-tabular">
@@ -709,7 +709,7 @@ export const IncidentsView: React.FC<IncidentsViewProps> = ({
           <span className="text-xs text-[var(--ink-secondary)]">
             {dict.incidentsSlaBreachedSummary}
           </span>
-          <div className="text-2xl font-semibold text-[var(--state-critical)] font-tabular mt-1">
+          <div className={`text-2xl font-semibold ${Number(summaryCounts.slaBreached) > 0 ? 'text-[var(--state-critical)]' : 'text-[var(--ink-primary)]'} font-tabular mt-1`}>
             {summaryCounts.slaBreached}
           </div>
           <span className="text-[11px] text-[var(--ink-muted)] font-tabular">
@@ -770,7 +770,7 @@ export const IncidentsView: React.FC<IncidentsViewProps> = ({
                 onClick={handleToggleSlaPanel}
                 className="px-2.5 py-1.5 rounded-[3px] bg-[var(--bg-elevated)] hover:bg-[var(--border-hairline)] border border-[var(--border-strong)] text-xs text-[var(--ink-primary)] inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <Sliders className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+                <Sliders className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
                 <span>{dict.incidentsSlaPolicyButton}</span>
               </button>
             )}
@@ -851,6 +851,7 @@ export const IncidentsView: React.FC<IncidentsViewProps> = ({
               value={assigneeFilterInput}
               onChange={(e) => setAssigneeFilterInput(e.target.value)}
               placeholder={dict.incidentsFilterAssigneePlaceholder}
+              aria-label={dict.incidentsFilterAssigneePlaceholder}
               className="px-2.5 py-1 bg-[var(--bg-well)] border border-[var(--border-strong)] focus:border-[var(--accent-dispatch)] rounded-[3px] font-tabular text-[11px] text-[var(--ink-primary)] focus:outline-none w-36"
             />
           )}
@@ -862,7 +863,7 @@ export const IncidentsView: React.FC<IncidentsViewProps> = ({
         <section className="dispatch-surface overflow-hidden">
           <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
+              <Clock className="w-4 h-4 text-[var(--ink-secondary)] shrink-0" />
               <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
                 {dict.incidentsSlaPolicyTitle}
               </h2>
@@ -1007,7 +1008,7 @@ export const IncidentsView: React.FC<IncidentsViewProps> = ({
         <section className="dispatch-surface overflow-hidden">
           <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Briefcase className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
+              <Briefcase className="w-4 h-4 text-[var(--ink-secondary)] shrink-0" />
               <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
                 {dict.incidentsCreateSecurityIncidentCase}
               </h2>
@@ -1205,7 +1206,7 @@ export const IncidentsView: React.FC<IncidentsViewProps> = ({
                   >
                     <div className="flex items-start gap-2 min-w-0 flex-1">
                       {isExpanded ? (
-                        <ChevronDown className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0 mt-0.5" />
+                        <ChevronDown className="w-4 h-4 text-[var(--ink-secondary)] shrink-0 mt-0.5" />
                       ) : (
                         <ChevronRight className="w-4 h-4 text-[var(--ink-muted)] shrink-0 mt-0.5" />
                       )}
@@ -1504,7 +1505,7 @@ export const IncidentsView: React.FC<IncidentsViewProps> = ({
                                       onClick={() => void handleAssignSelf(inc)}
                                       className="px-2.5 py-1 rounded-[3px] bg-[var(--bg-elevated)] hover:bg-[var(--border-hairline)] border border-[var(--border-strong)] text-[11px] text-[var(--ink-primary)] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                                     >
-                                      <UserCheck className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+                                      <UserCheck className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
                                       <span>{dict.incidentsAssignToMe}</span>
                                     </button>
                                   )}
@@ -1652,7 +1653,7 @@ export const IncidentsView: React.FC<IncidentsViewProps> = ({
                         {canWrite && (
                           <div className="space-y-2 pt-1">
                             <label className="block text-[11px] text-[var(--ink-secondary)] inline-flex items-center gap-1">
-                              <MessageSquarePlus className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+                              <MessageSquarePlus className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
                               <span>{dict.incidentsAppendTriageNote}</span>
                             </label>
                             <div className="flex flex-col sm:flex-row gap-2">
@@ -1688,7 +1689,7 @@ export const IncidentsView: React.FC<IncidentsViewProps> = ({
                               onClick={() => handleSendIncidentToAi(inc)}
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] text-xs font-medium bg-[var(--bg-elevated)] hover:bg-[var(--border-hairline)] border border-[var(--border-strong)] hover:border-[var(--accent-dispatch)] text-[var(--ink-primary)] transition-colors cursor-pointer"
                             >
-                              <Cpu className="w-3.5 h-3.5 text-[var(--accent-dispatch)] shrink-0" />
+                              <Cpu className="w-3.5 h-3.5 text-[var(--ink-secondary)] shrink-0" />
                               <span>{dict.incidentsAnalyzeWithAI}</span>
                             </button>
                           )}
@@ -1701,7 +1702,7 @@ export const IncidentsView: React.FC<IncidentsViewProps> = ({
                               disabled={draftingId === inc.incidentId}
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] text-xs font-medium bg-[var(--bg-elevated)] hover:bg-[var(--border-hairline)] border border-[var(--border-strong)] hover:border-[var(--accent-dispatch)] text-[var(--ink-primary)] transition-colors cursor-pointer disabled:opacity-50"
                             >
-                              <FileText className="w-3.5 h-3.5 text-[var(--accent-dispatch)] shrink-0" />
+                              <FileText className="w-3.5 h-3.5 text-[var(--ink-secondary)] shrink-0" />
                               <span>
                                 {form === 'pdpa' ? dict.incidentsPDPCNoticeDraft : dict.incidentsNCSANoticeDraft}
                               </span>

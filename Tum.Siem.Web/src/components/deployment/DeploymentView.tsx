@@ -323,8 +323,8 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[var(--bg-surface)] border border-[var(--border-strong)] p-4 sm:p-5 rounded-[3px]">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <Boxes className="w-5 h-5 text-[var(--accent-dispatch)] shrink-0" />
-            <h1 className="text-lg sm:text-xl font-bold tracking-tight text-[var(--ink-primary)]">{t.deploymentTitle}</h1>
+            <Boxes className="w-5 h-5 text-[var(--ink-secondary)] shrink-0" />
+            <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-[var(--ink-primary)]">{t.deploymentTitle}</h1>
           </div>
           <p className="text-xs text-[var(--ink-secondary)] mt-1">{t.deploymentSubtitle}</p>
         </div>
@@ -334,9 +334,9 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
           <button
             type="button"
             onClick={() => handleSubTabChange('generator')}
-            className={`px-3 py-1.5 text-xs font-mono font-semibold rounded transition cursor-pointer flex items-center justify-center gap-1.5 ${
+            className={`px-3 py-1.5 text-xs font-semibold rounded transition cursor-pointer flex items-center justify-center gap-1.5 ${
               activeSubTab === 'generator'
-                ? 'bg-[var(--accent-dispatch)] text-[var(--accent-dispatch-ink)] shadow'
+                ? 'bg-[var(--bg-elevated)] text-[var(--ink-primary)]'
                 : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
             }`}
           >
@@ -347,9 +347,9 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
           <button
             type="button"
             onClick={() => handleSubTabChange('host-orchestrator')}
-            className={`px-3 py-1.5 text-xs font-mono font-semibold rounded transition cursor-pointer flex items-center justify-center gap-1.5 ${
+            className={`px-3 py-1.5 text-xs font-semibold rounded transition cursor-pointer flex items-center justify-center gap-1.5 ${
               activeSubTab === 'host-orchestrator'
-                ? 'bg-[var(--accent-dispatch)] text-[var(--accent-dispatch-ink)] shadow'
+                ? 'bg-[var(--bg-elevated)] text-[var(--ink-primary)]'
                 : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
             }`}
           >
@@ -376,7 +376,7 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
               <div>
                 <div className="flex items-center gap-2">
                   <Zap className="w-4 h-4 text-[var(--state-warning)]" />
-                  <h2 className="text-sm font-bold text-[var(--ink-primary)] uppercase tracking-wider">{t.surgeGovernorTitle}</h2>
+                  <h2 className="text-sm font-semibold text-[var(--ink-primary)]">{t.surgeGovernorTitle}</h2>
                 </div>
                 <p className="text-xs text-[var(--ink-secondary)] mt-0.5">{t.retention100Forensic}</p>
               </div>
@@ -403,7 +403,7 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
                     type="button"
                     onClick={handleToggleSurge}
                     disabled={isTogglingSurge || !governorStats}
-                    className="px-3 py-1.5 text-xs font-mono font-medium rounded-[3px] bg-[var(--bg-elevated)] hover:bg-[var(--border-hairline)] text-[var(--ink-primary)] border border-[var(--border-strong)] transition cursor-pointer disabled:opacity-50"
+                    className="px-3 py-1.5 text-xs font-medium rounded-[3px] bg-[var(--bg-elevated)] hover:bg-[var(--border-hairline)] text-[var(--ink-primary)] border border-[var(--border-strong)] transition cursor-pointer disabled:opacity-50"
                   >
                     {t.btnToggleSurge}: {governorStats ? (governorStats.forceSurgeMode ? 'ON' : 'OFF') : 'N/A'}
                   </button>
@@ -420,29 +420,29 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
             {/* Governor Metrics Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-4">
               <div className="bg-[var(--bg-well)] p-3 rounded border border-[var(--border-hairline)]">
-                <span className="text-[11px] text-[var(--ink-secondary)] block font-mono">Current Ingestion EPS</span>
-                <span className="text-lg font-bold font-mono text-[var(--accent-dispatch)]">
+                <span className="text-[11px] text-[var(--ink-secondary)] block">Current Ingestion EPS</span>
+                <span className="text-lg font-semibold font-tabular text-[var(--ink-primary)]">
                   {governorStats ? `${governorStats.currentEps.toLocaleString()} EPS` : 'N/A'}
                 </span>
               </div>
 
               <div className="bg-[var(--bg-well)] p-3 rounded border border-[var(--border-hairline)]">
-                <span className="text-[11px] text-[var(--ink-secondary)] block font-mono">Surge Threshold</span>
-                <span className="text-lg font-bold font-mono text-[var(--ink-primary)]">
+                <span className="text-[11px] text-[var(--ink-secondary)] block">Surge Threshold</span>
+                <span className="text-lg font-semibold font-tabular text-[var(--ink-primary)]">
                   {governorStats ? `${governorStats.surgeThresholdEps.toLocaleString()} EPS` : 'N/A'}
                 </span>
               </div>
 
               <div className="bg-[var(--bg-well)] p-3 rounded border border-[var(--border-hairline)]">
-                <span className="text-[11px] text-[var(--ink-secondary)] block font-mono">Benign Noise Sampling Ratio</span>
-                <span className="text-lg font-bold font-mono text-[var(--state-warning)]">
+                <span className="text-[11px] text-[var(--ink-secondary)] block">Benign Noise Sampling Ratio</span>
+                <span className="text-lg font-semibold font-tabular text-[var(--state-warning)]">
                   {governorStats ? `1 : ${governorStats.benignSampleRate}` : 'N/A'}
                 </span>
               </div>
 
               <div className="bg-[var(--bg-well)] p-3 rounded border border-[var(--border-hairline)]">
-                <span className="text-[11px] text-[var(--ink-secondary)] block font-mono">Critical Events Retained</span>
-                <span className="text-lg font-bold font-mono text-[var(--state-verified)]">
+                <span className="text-[11px] text-[var(--ink-secondary)] block">Critical Events Retained</span>
+                <span className="text-lg font-semibold font-tabular text-[var(--state-verified)]">
                   {governorStats ? governorStats.totalCriticalRetained.toLocaleString() : 'N/A'}
                 </span>
               </div>
@@ -452,7 +452,7 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
           {/* ClickHouse & Bundle Credentials Input */}
           <div className="bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[3px] p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label htmlFor="deploy-domain" className="text-[11px] font-mono text-[var(--ink-secondary)] block mb-1">Domain Name</label>
+              <label htmlFor="deploy-domain" className="text-[11px] text-[var(--ink-secondary)] block mb-1">Domain Name</label>
               <input
                 id="deploy-domain"
                 aria-label="Domain Name"
@@ -463,7 +463,7 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
               />
             </div>
             <div>
-              <label htmlFor="deploy-ch-pass" className="text-[11px] font-mono text-[var(--ink-secondary)] block mb-1">ClickHouse Password (Required for Bundle)</label>
+              <label htmlFor="deploy-ch-pass" className="text-[11px] text-[var(--ink-secondary)] block mb-1">ClickHouse Password (Required for Bundle)</label>
               <input
                 id="deploy-ch-pass"
                 type="password"
@@ -474,7 +474,7 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
               />
             </div>
             <div>
-              <label htmlFor="deploy-worm-days" className="text-[11px] font-mono text-[var(--ink-secondary)] block mb-1">WORM Retention (Days)</label>
+              <label htmlFor="deploy-worm-days" className="text-[11px] text-[var(--ink-secondary)] block mb-1">WORM Retention (Days)</label>
               <input
                 id="deploy-worm-days"
                 aria-label="WORM Retention (Days)"
@@ -507,14 +507,14 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
 
           {/* Tier Selector Cards */}
           <div>
-            <h2 className="text-xs font-mono uppercase tracking-wider text-[var(--ink-secondary)] mb-3">{t.tierSelectTitle}</h2>
+            <h2 className="text-xs font-medium text-[var(--ink-secondary)] mb-3">{t.tierSelectTitle}</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {/* Tier 1 */}
               <button
                 type="button"
                 aria-pressed={config.tier === 1}
                 onClick={() => setConfig({ ...config, tier: 1 as ArchitectureTier })}
-                className={`text-left p-4 rounded-[3px] border transition-all cursor-pointer ${
+                className={`text-left p-4 rounded-[3px] border transition-colors cursor-pointer ${
                   config.tier === 1
                     ? 'bg-[var(--accent-dispatch)]/10 border-[var(--accent-dispatch)] '
                     : 'bg-[var(--bg-surface)] border-[var(--border-strong)] hover:border-[var(--ink-secondary)]/50'
@@ -526,7 +526,7 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
                     &lt; 5,000 EPS
                   </span>
                 </div>
-                <h3 className="text-sm font-bold text-[var(--ink-primary)]">{t.tier1Name}</h3>
+                <h3 className="text-sm font-semibold text-[var(--ink-primary)]">{t.tier1Name}</h3>
                 <p className="text-xs text-[var(--ink-secondary)] mt-1">{t.tier1Desc}</p>
               </button>
 
@@ -535,7 +535,7 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
                 type="button"
                 aria-pressed={config.tier === 2}
                 onClick={() => setConfig({ ...config, tier: 2 as ArchitectureTier })}
-                className={`text-left p-4 rounded-[3px] border transition-all cursor-pointer ${
+                className={`text-left p-4 rounded-[3px] border transition-colors cursor-pointer ${
                   config.tier === 2
                     ? 'bg-[var(--accent-dispatch)]/10 border-[var(--accent-dispatch)] '
                     : 'bg-[var(--bg-surface)] border-[var(--border-strong)] hover:border-[var(--ink-secondary)]/50'
@@ -543,11 +543,11 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
               >
                 <div className="flex items-center justify-between mb-2">
                   <Layers className={`w-5 h-5 ${config.tier === 2 ? 'text-[var(--accent-dispatch)]' : 'text-[var(--ink-secondary)]'}`} />
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--accent-dispatch)]">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--ink-primary)]">
                     5k - 50k EPS
                   </span>
                 </div>
-                <h3 className="text-sm font-bold text-[var(--ink-primary)]">{t.tier2Name}</h3>
+                <h3 className="text-sm font-semibold text-[var(--ink-primary)]">{t.tier2Name}</h3>
                 <p className="text-xs text-[var(--ink-secondary)] mt-1">{t.tier2Desc}</p>
               </button>
 
@@ -556,13 +556,13 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
                 type="button"
                 aria-pressed={config.tier === 3}
                 onClick={() => setConfig({ ...config, tier: 3 as ArchitectureTier })}
-                className={`text-left p-4 rounded-[3px] border transition-all cursor-pointer relative overflow-hidden ${
+                className={`text-left p-4 rounded-[3px] border transition-colors cursor-pointer relative overflow-hidden ${
                   config.tier === 3
                     ? 'bg-[var(--accent-dispatch)]/10 border-[var(--accent-dispatch)] '
                     : 'bg-[var(--bg-surface)] border-[var(--border-strong)] hover:border-[var(--ink-secondary)]/50'
                 }`}
               >
-                <div className="absolute top-0 right-0 bg-[var(--state-warning)] text-[var(--bg-ground)] font-bold text-[9px] px-2 py-0.5 rounded-bl">
+                <div className="absolute top-0 right-0 bg-[var(--state-warning)] text-[var(--bg-ground)] font-semibold text-[9px] px-2 py-0.5 rounded-bl">
                   {tr(lang).deploymentOCSCCivilServiceReady}
                 </div>
                 <div className="flex items-center justify-between mb-2">
@@ -571,7 +571,7 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
                     &gt; 100k EPS
                   </span>
                 </div>
-                <h3 className="text-sm font-bold text-[var(--ink-primary)]">{t.tier3Name}</h3>
+                <h3 className="text-sm font-semibold text-[var(--ink-primary)]">{t.tier3Name}</h3>
                 <p className="text-xs text-[var(--ink-secondary)] mt-1">{t.tier3Desc}</p>
               </button>
             </div>
@@ -582,57 +582,57 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
             <div className="bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[3px] p-4 sm:p-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-2 border-b border-[var(--border-hairline)]">
                 <div className="flex items-center gap-2 min-w-0">
-                  <Cpu className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
-                  <h3 className="text-xs font-mono uppercase tracking-wider text-[var(--ink-primary)]">
+                  <Cpu className="w-4 h-4 text-[var(--ink-secondary)] shrink-0" />
+                  <h3 className="text-xs font-medium text-[var(--ink-primary)]">
                     {t.hardwareSpecTitle} ({bundle.tierName})
                   </h3>
                 </div>
-                <span className="text-xs text-[var(--ink-secondary)] italic">{bundle.targetScenario}</span>
+                <span className="text-xs text-[var(--ink-secondary)]">{bundle.targetScenario}</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
                 <div className="bg-[var(--bg-well)] p-3 rounded border border-[var(--border-hairline)]">
-                  <span className="text-[10px] text-[var(--ink-secondary)] font-mono flex items-center gap-1">
-                    <Cpu className="w-3 h-3 text-[var(--accent-dispatch)]" /> CPU Cores
+                  <span className="text-[11px] text-[var(--ink-secondary)] flex items-center gap-1">
+                    <Cpu className="w-3 h-3 text-[var(--ink-secondary)]" /> CPU Cores
                   </span>
-                  <span className="text-xs font-bold text-[var(--ink-primary)] mt-1 block">{bundle.hardware.minCpu}</span>
+                  <span className="text-xs font-semibold text-[var(--ink-primary)] mt-1 block">{bundle.hardware.minCpu}</span>
                 </div>
 
                 <div className="bg-[var(--bg-well)] p-3 rounded border border-[var(--border-hairline)]">
-                  <span className="text-[10px] text-[var(--ink-secondary)] font-mono flex items-center gap-1">
+                  <span className="text-[11px] text-[var(--ink-secondary)] flex items-center gap-1">
                     <HardDrive className="w-3 h-3 text-[var(--state-verified)]" /> RAM Memory
                   </span>
-                  <span className="text-xs font-bold text-[var(--ink-primary)] mt-1 block">{bundle.hardware.minRam}</span>
+                  <span className="text-xs font-semibold text-[var(--ink-primary)] mt-1 block">{bundle.hardware.minRam}</span>
                 </div>
 
                 <div className="bg-[var(--bg-well)] p-3 rounded border border-[var(--border-hairline)]">
-                  <span className="text-[10px] text-[var(--ink-secondary)] font-mono flex items-center gap-1">
+                  <span className="text-[11px] text-[var(--ink-secondary)] flex items-center gap-1">
                     <HardDrive className="w-3 h-3 text-[var(--state-warning)]" /> Storage Medium
                   </span>
-                  <span className="text-xs font-bold text-[var(--ink-primary)] mt-1 block">{bundle.hardware.storageType}</span>
+                  <span className="text-xs font-semibold text-[var(--ink-primary)] mt-1 block">{bundle.hardware.storageType}</span>
                 </div>
 
                 <div className="bg-[var(--bg-well)] p-3 rounded border border-[var(--border-hairline)]">
-                  <span className="text-[10px] text-[var(--ink-secondary)] font-mono flex items-center gap-1">
-                    <Network className="w-3 h-3 text-[var(--accent-dispatch)]" /> Network Fabric
+                  <span className="text-[11px] text-[var(--ink-secondary)] flex items-center gap-1">
+                    <Network className="w-3 h-3 text-[var(--ink-secondary)]" /> Network Fabric
                   </span>
-                  <span className="text-xs font-bold text-[var(--ink-primary)] mt-1 block">{bundle.hardware.networkBandwidth}</span>
+                  <span className="text-xs font-semibold text-[var(--ink-primary)] mt-1 block">{bundle.hardware.networkBandwidth}</span>
                 </div>
 
                 <div className="bg-[var(--bg-well)] p-3 rounded border border-[var(--border-hairline)]">
-                  <span className="text-[10px] text-[var(--ink-secondary)] font-mono flex items-center gap-1">
-                    <Zap className="w-3 h-3 text-[var(--accent-dispatch)]" /> Max Sustained EPS
+                  <span className="text-[11px] text-[var(--ink-secondary)] flex items-center gap-1">
+                    <Zap className="w-3 h-3 text-[var(--ink-secondary)]" /> Max Sustained EPS
                   </span>
-                  <span className="text-xs font-bold text-[var(--accent-dispatch)] mt-1 block font-mono">
+                  <span className="text-xs font-semibold text-[var(--ink-primary)] mt-1 block font-mono">
                     {bundle.hardware.maxSustainedEps}
                   </span>
                 </div>
 
                 <div className="bg-[var(--bg-well)] p-3 rounded border border-[var(--border-hairline)]">
-                  <span className="text-[10px] text-[var(--ink-secondary)] font-mono flex items-center gap-1">
+                  <span className="text-[11px] text-[var(--ink-secondary)] flex items-center gap-1">
                     <Boxes className="w-3 h-3 text-[var(--state-warning)]" /> Peak Concurrency
                   </span>
-                  <span className="text-xs font-bold text-[var(--state-warning)] mt-1 block font-mono">
+                  <span className="text-xs font-semibold text-[var(--state-warning)] mt-1 block font-mono">
                     {bundle.hardware.peakConcurrencyUsers}
                   </span>
                 </div>
@@ -663,7 +663,7 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
 
                 <div className="flex flex-wrap items-center gap-2 pb-2 lg:py-1 shrink-0">
                   {isGenerating && (
-                    <span className="text-[11px] font-mono text-[var(--ink-secondary)] animate-pulse">Generating...</span>
+                    <span className="text-[11px] font-mono text-[var(--ink-secondary)]">Generating...</span>
                   )}
                   <button
                     type="button"
@@ -689,7 +689,7 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
               {selectedFile && (
                 <div className="bg-[var(--bg-surface)] px-4 py-2 border-b border-[var(--border-hairline)] text-xs text-[var(--ink-secondary)] flex flex-wrap items-center justify-between gap-2">
                   <span>{selectedFile.description}</span>
-                  <span className="font-mono text-[11px] text-[var(--accent-dispatch)] uppercase shrink-0">{selectedFile.language}</span>
+                  <span className="font-mono text-[11px] text-[var(--ink-primary)] uppercase shrink-0">{selectedFile.language}</span>
                 </div>
               )}
 
@@ -729,8 +729,8 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
           {/* Host Nodes List (Zabbix-like Cards) */}
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-bold text-[var(--ink-primary)] flex items-center gap-2">
-                <Server className="w-4 h-4 text-[var(--accent-dispatch)]" />
+              <h2 className="text-sm font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+                <Server className="w-4 h-4 text-[var(--ink-secondary)]" />
                 {t.nodesTitle}
               </h2>
               <button
@@ -764,7 +764,7 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
                   <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-sm font-bold text-[var(--ink-primary)] break-all">{node.hostname}</h3>
+                        <h3 className="text-sm font-semibold text-[var(--ink-primary)] break-all">{node.hostname}</h3>
                         <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--ink-secondary)]">
                           {node.ipAddress}
                         </span>
@@ -787,7 +787,7 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
                         <span>{node.cpuCoreCount} Cores</span>
                       </div>
                       <div className="mt-1 flex items-baseline gap-1">
-                        <span className="text-lg font-bold font-mono text-[var(--accent-dispatch)]">{node.cpuUsagePercent}%</span>
+                        <span className="text-lg font-semibold font-tabular text-[var(--ink-primary)]">{node.cpuUsagePercent}%</span>
                       </div>
                       <div className="w-full bg-[var(--bg-elevated)] h-1.5 rounded-full mt-2 overflow-hidden">
                         <div
@@ -804,7 +804,7 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
                         <span>{Math.round(node.totalMemoryBytes / (1024 * 1024 * 1024))} GB</span>
                       </div>
                       <div className="mt-1 flex items-baseline gap-1">
-                        <span className="text-lg font-bold font-mono text-[var(--state-verified)]">
+                        <span className="text-lg font-semibold font-tabular text-[var(--state-verified)]">
                           {node.memoryUsagePercent.toFixed(1)}%
                         </span>
                         <span className="text-[10px] text-[var(--ink-secondary)] font-mono">
@@ -826,7 +826,7 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
                         <span>Active Sockets</span>
                       </div>
                       <div className="mt-1 flex items-baseline gap-1">
-                        <span className="text-lg font-bold font-mono text-[var(--state-warning)]">
+                        <span className="text-lg font-semibold font-tabular text-[var(--state-warning)]">
                           {node.tcpEstablishedCount} ESTAB
                         </span>
                       </div>
@@ -865,8 +865,8 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
           {canOperateInfra && (
           <div className="bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[3px] p-5 space-y-5">
             <div className="border-b border-[var(--border-hairline)] pb-3">
-              <h2 className="text-sm font-bold text-[var(--ink-primary)] flex items-center gap-2">
-                <Cloud className="w-4 h-4 text-[var(--accent-dispatch)]" />
+              <h2 className="text-sm font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+                <Cloud className="w-4 h-4 text-[var(--ink-secondary)]" />
                 {t.orchestratorTitle}
               </h2>
               <p className="text-xs text-[var(--ink-secondary)] mt-1">
@@ -880,7 +880,7 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Boxes className="w-4 h-4 text-[var(--state-verified)] shrink-0" />
-                    <span className="text-xs font-bold font-mono text-[var(--ink-primary)]">Kubernetes Pod Autoscaler</span>
+                    <span className="text-xs font-semibold text-[var(--ink-primary)]">Kubernetes Pod Autoscaler</span>
                   </div>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--ink-secondary)]">
                     Provider: K8s
@@ -890,7 +890,7 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs font-mono">
                     <span className="text-[var(--ink-secondary)]">Desired Ingestion Pods:</span>
-                    <span className="text-[var(--accent-dispatch)] font-bold text-sm">{k8sReplicas} Replicas</span>
+                    <span className="text-[var(--ink-primary)] font-semibold text-sm">{k8sReplicas} Replicas</span>
                   </div>
                   <input
                     type="range"
@@ -922,7 +922,7 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Cloud className="w-4 h-4 text-[var(--state-warning)] shrink-0" />
-                    <span className="text-xs font-bold font-mono text-[var(--ink-primary)]">AWS EC2 Auto-Provisioning</span>
+                    <span className="text-xs font-semibold text-[var(--ink-primary)]">AWS EC2 Auto-Provisioning</span>
                   </div>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--ink-secondary)]">
                     Provider: AWS
@@ -979,7 +979,7 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold">{scaleResult.providerAttribution}</span>
+                  <span className="font-semibold">{scaleResult.providerAttribution}</span>
                   <span className="text-[10px] text-[var(--ink-secondary)]">
                     {formatTimeOnly(scaleResult.executedAtUtc)}
                   </span>
@@ -992,8 +992,8 @@ export const DeploymentView: React.FC<DeploymentViewProps> = ({ lang, user = nul
             <div className="bg-[var(--bg-well)] p-4 rounded border border-[var(--border-hairline)] space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Terminal className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
-                  <span className="text-xs font-bold font-mono text-[var(--ink-primary)]">
+                  <Terminal className="w-4 h-4 text-[var(--ink-secondary)] shrink-0" />
+                  <span className="text-xs font-semibold text-[var(--ink-primary)]">
                     Sentinel-Guarded Host Diagnostic Terminal
                   </span>
                 </div>

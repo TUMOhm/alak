@@ -114,7 +114,7 @@ export const EventInvestigationDrawer: React.FC<EventInvestigationDrawerProps> =
             </div>
             <div>
               <dt className="text-[11px] text-[var(--ink-muted)]">WORM Hash</dt>
-              <dd className="font-mono text-[11px] text-[var(--accent-dispatch)] mt-0.5 truncate" title={event.tamperProofHash}>
+              <dd className="font-mono text-[11px] text-[var(--ink-primary)] mt-0.5 truncate" title={event.tamperProofHash}>
                 {event.tamperProofHash ? `${event.tamperProofHash.slice(0, 18)}…` : '—'}
               </dd>
             </div>
@@ -157,7 +157,7 @@ export const EventInvestigationDrawer: React.FC<EventInvestigationDrawerProps> =
                 }}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[3px] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-xs font-medium text-[var(--ink-primary)] cursor-pointer"
               >
-                <Cpu className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+                <Cpu className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
                 <span>{tr(lang).eventInvestigationDrawerAnalyzeWithAI}</span>
               </button>
             )}

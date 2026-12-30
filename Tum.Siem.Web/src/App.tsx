@@ -23,6 +23,7 @@ import { SelfMonitoringBanner } from './components/layout/SelfMonitoringBanner';
 import { hasSelfMonitoringWarning, isSharedSessionChange } from './utils/selfMonitoringFreshness';
 import { CommandPalette } from './components/layout/CommandPalette';
 import { MobileBottomNav } from './components/layout/MobileBottomNav';
+import { UrgentPanel } from './components/dashboard/UrgentPanel';
 import { MetricCards } from './components/dashboard/MetricCards';
 import { RealtimeChart } from './components/dashboard/RealtimeChart';
 import { LiveAttackFeed } from './components/dashboard/LiveAttackFeed';
@@ -846,9 +847,16 @@ export const App: React.FC = () => {
           ) : activeExtension ? (
             <ExtensionSlotView extension={activeExtension} lang={lang} user={user} />
           ) : (
-            <>
+            <div key={activeTab} className="view-in">
               {activeTab === 'radar' && (
                 <div className="space-y-5">
+                  <UrgentPanel
+                    events={liveEvents}
+                    ruleAlerts={summary?.recentRuleAlerts}
+                    lang={lang}
+                    onCreateIncident={canWriteIncidents ? handleCreateIncidentFromLog : undefined}
+                    onInspectEvent={setInspectedEvent}
+                  />
                   <MetricCards summary={summary} status={status} lang={lang} />
 
                   <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
@@ -969,7 +977,7 @@ export const App: React.FC = () => {
                   onShowOtSidebarChange={handleShowOtSidebarChange}
                 />
               )}
-            </>
+            </div>
           )}
         </main>
       </div>
