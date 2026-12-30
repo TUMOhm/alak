@@ -8,7 +8,7 @@ class TumOpenSiemApi {
   constructor() {
     this.name = 'tumOpenSiemApi';
     this.displayName = 'TUM-OpenSIEM SOAR';
-    this.documentationUrl = 'https://github.com/TUMOhm/tum-socs/blob/develop/docs/features/INCIDENT_MANAGEMENT.md';
+    this.documentationUrl = 'https://github.com/TUMOhm/alak/blob/develop/docs/features/INCIDENT_MANAGEMENT.md';
     this.properties = [
       {
         displayName: 'SIEM Base URL',

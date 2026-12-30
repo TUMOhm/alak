@@ -61,7 +61,7 @@ namespace Tum.Trust.Security.Core.Models.Alerts
     public class DiscordWebhookPayload
     {
         [JsonPropertyName("username")]
-        public string Username { get; set; } = "TUM-OpenSIEM Sentinel";
+        public string Username { get; set; } = "ALAK Sentinel";
 
         [JsonPropertyName("embeds")]
         public List<DiscordEmbed> Embeds { get; set; } = new List<DiscordEmbed>();

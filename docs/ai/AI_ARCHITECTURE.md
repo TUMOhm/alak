@@ -7,7 +7,7 @@
 
 ## 1. Hybrid Cloud + On-Premises AI Hosting (`IMPLEMENTED` BYOM Adapter)
 
-TUM-OpenSIEM avoids external AI vendor lock-in via Bring-Your-Own-Model (BYOM) abstractions in `AiProviders`:
+ALAK avoids external AI vendor lock-in via Bring-Your-Own-Model (BYOM) abstractions in `AiProviders`:
 
 | Provider ID (`AiProviders`) | Hosting Mode | Default Endpoint | Use Case |
 | :--- | :--- | :--- | :--- |

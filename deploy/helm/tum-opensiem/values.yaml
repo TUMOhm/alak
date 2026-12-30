@@ -1,5 +1,5 @@
 # ==============================================================================
-# TUM-OpenSIEM Enterprise Helm Chart Values
+# ALAK Enterprise Helm Chart Values
 # ==============================================================================
 
 replicaCount: 1

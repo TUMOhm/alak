@@ -1,4 +1,4 @@
-# TUM-OpenSIEM Verified Feature Matrix
+# ALAK Verified Feature Matrix
 
 - **Baseline Branch:** `develop` (`4d6ab87` + `RFC-DOCS-001`)
 - **Governance Standard:** [RFC-DOCS-001](RFC-DOCS-001.md) · [EI-VS v2.0.0](../GEMINI.md) · [Live Proof Coverage Inventory](development/LIVE_PROOF_INVENTORY.md)

@@ -110,7 +110,7 @@ public sealed class DeploymentGeneratorService : IDeploymentGeneratorService
 
         // 1. docker-compose.yml
         string compose = $@"# ==============================================================================
-# TUM-OpenSIEM Single-Node Appliance Deployment
+# ALAK Single-Node Appliance Deployment
 # Architecture: Single-Node Lab / Small Branch Office (< 5,000 EPS)
 # ==============================================================================
 
@@ -217,12 +217,12 @@ volumes:
         {
             Path = "docker-compose.yml",
             Language = "yaml",
-            Description = "Single-node Docker Compose specification for OpenSIEM and ClickHouse",
+            Description = "Single-node Docker Compose specification for ALAK and ClickHouse",
             Content = compose
         });
 
         // 2. .env
-        string env = $@"# TUM-OpenSIEM Environment Configuration
+        string env = $@"# ALAK Environment Configuration
 SIEM_DOMAIN={c.DomainName}
 SIEM_HTTP_PORT={c.HttpPort}
 SIEM_SYSLOG_UDP={c.SyslogUdpPort}
@@ -242,7 +242,7 @@ TZ={(string.IsNullOrWhiteSpace(c.TimeZone) ? "UTC" : c.TimeZone.Trim())}
         });
 
         // 3. init-clickhouse.sql
-        string sql = $@"-- TUM-OpenSIEM Core Telemetry Table DDL (ReplacingMergeTree)
+        string sql = $@"-- ALAK Core Telemetry Table DDL (ReplacingMergeTree)
 CREATE DATABASE IF NOT EXISTS tum_siem;
 
 {ClickHouseSinkAdapter.BuildSchemaDefinitionSql("tum_siem", "tum_events", c.WormRetentionDays, settingsClause: "SETTINGS index_granularity = 8192")}
@@ -265,7 +265,7 @@ command -v docker >/dev/null 2>&1 || { echo ""[-] Docker not installed. Aborting
 echo ""[+] Pulling container images...""
 docker compose pull
 
-echo ""[+] Launching TUM-OpenSIEM Appliance...""
+echo ""[+] Launching ALAK Appliance...""
 docker compose up -d
 
 echo ""[+] Waiting for SIEM Health Check (timeout 120s)...""
@@ -285,7 +285,7 @@ done
 
 echo """"
 echo ""==================================================================""
-echo ""  TUM-OpenSIEM Single-Node Appliance is ONLINE!""
+echo ""  ALAK Single-Node Appliance is ONLINE!""
 echo ""  Web HUD: http://localhost:""${SIEM_HTTP_PORT:-5200}
 echo ""  API Doc: http://localhost:""${SIEM_HTTP_PORT:-5200}""/swagger""
 echo ""==================================================================""
@@ -299,7 +299,7 @@ echo ""==================================================================""
         });
 
         // 5. README.md
-        string readme = $@"# TUM-OpenSIEM Deployment Package (Single-Node Lab)
+        string readme = $@"# ALAK Deployment Package (Single-Node Lab)
 
 **Scale Tier:** Single-Node Lab (< 5,000 EPS)  
 **Target Domain:** `{c.DomainName}`  
@@ -346,7 +346,7 @@ Access the Web Console at `http://localhost:{c.HttpPort}`.
         var files = new List<DeploymentFileDto>();
 
         string compose = $@"# ==============================================================================
-# TUM-OpenSIEM Enterprise Clustered Deployment
+# ALAK Enterprise Clustered Deployment
 # Architecture: High-Throughput Redpanda Streaming Queue + Multi-Worker (5k - 50k EPS)
 # ==============================================================================
 
@@ -429,7 +429,7 @@ services:
     command: redis-server --maxmemory 2gb --maxmemory-policy allkeys-lru --save """"
     restart: unless-stopped
 
-  # 4. OpenSIEM Ingestion Gateway & Web Console
+  # 4. ALAK Ingestion Gateway & Web Console
   ledger-permissions:
     image: busybox:1.36
     user: ""0:0""
@@ -585,7 +585,7 @@ sysctl -q vm.max_map_count || echo ""[!] Recommendation: Apply sysctl-tuning.con
 echo ""[+] Pulling Clustered Docker Images...""
 docker compose -f docker-compose.enterprise.yml pull
 
-echo ""[+] Starting Redpanda, ClickHouse, Redis, and OpenSIEM Cluster...""
+echo ""[+] Starting Redpanda, ClickHouse, Redis, and ALAK Cluster...""
 docker compose -f docker-compose.enterprise.yml up -d
 
 echo ""[+] Clustered Fleet successfully initiated!""
@@ -624,7 +624,7 @@ echo ""[+] Clustered Fleet successfully initiated!""
 
         // 1. values.yaml
         string valuesYaml = $@"# ==============================================================================
-# TUM-OpenSIEM National Scale / Flash Crowd Helm Values
+# ALAK National Scale / Flash Crowd Helm Values
 # Built for Mass Public Rushes (e.g. OCSC / ก.พ. 100k-300k Applicant Surges)
 # Supported Throughput: > 100,000 EPS with Dynamic Smart In-Line Sampling
 # ==============================================================================
@@ -727,7 +727,7 @@ clickhouse:
         // 2. keda-autoscaler.yaml
         string keda = @"# ==============================================================================
 # KEDA (Kubernetes Event-driven Autoscaling) ScaledObject
-# Dynamically scales TUM-OpenSIEM Ingestion Pods from 4 to 24 replicas based on
+# Dynamically scales ALAK Ingestion Pods from 4 to 24 replicas based on
 # real-time EPS ingestion pressure and streaming buffer lag.
 # ==============================================================================
 
@@ -746,7 +746,7 @@ spec:
   cooldownPeriod: 30
   pollingInterval: 5
   triggers:
-    # Trigger 1: Prometheus Real-time EPS Metric from OpenSIEM Internal Governor
+    # Trigger 1: Prometheus Real-time EPS Metric from ALAK Internal Governor
     - type: prometheus
       metadata:
         serverAddress: http://prometheus-k8s.monitoring.svc:9090
@@ -832,7 +832,7 @@ set -euo pipefail
 echo ""[+] Validating Kubernetes Cluster Connection...""
 kubectl cluster-info >/dev/null 2>&1 || { echo ""[-] Cannot connect to Kubernetes cluster.""; exit 1; }
 
-echo ""[+] Installing or Upgrading TUM-OpenSIEM via Helm...""
+echo ""[+] Installing or Upgrading ALAK via Helm...""
 helm upgrade --install tum-opensiem ./tum-opensiem \
   --values helm-values.yaml \
   --namespace security \
@@ -853,7 +853,7 @@ kubectl get pods -n security -l app.kubernetes.io/name=tum-opensiem
         });
 
         // 6. README.md
-        string readme = $@"# TUM-OpenSIEM National-Scale Flash Crowd Architecture
+        string readme = $@"# ALAK National-Scale Flash Crowd Architecture
 
 **Scale Tier:** National / Flash Crowd (> 100,000 EPS)  
 **Target Scenario:** National portal registration surges (e.g. OCSC / ก.พ. 100k-300k concurrent users)  
