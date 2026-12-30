@@ -39,7 +39,7 @@ public sealed record HuntRunRecord
 {
     public string Id { get; set; } = string.Empty;
 
-    /// <summary>Reserved for multi-tenant deployments; null in a single-tenant install.</summary>
+    /// <summary>The tenant the run belongs to; null without tenancy and in runs recorded by an older version.</summary>
     public string? TenantId { get; set; }
 
     public string Template { get; set; } = string.Empty;
