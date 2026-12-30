@@ -214,12 +214,15 @@ public class AgentNativeReadersTests
         Assert.NotNull(dto);
         Assert.StartsWith($"win_{WindowsEventLogReader.ChannelKey("Microsoft-Windows-Sysmon/Operational")}_4242_", dto!.EventId);
         Assert.True(dto.EventId.Length <= 128);
-        Assert.Equal("SysmonEvent_1_ProcessCreate", dto.EventName);
+        Assert.Equal("AGENT.LOG_LINE", dto.EventName);   // decoded by the server, like any other log line
         Assert.Equal("Warning", dto.Severity);
         Assert.Equal("SecurityAlert", dto.Category);
         Assert.Equal("winevt://Microsoft-Windows-Sysmon/Operational", dto.SourcePath);
         Assert.Contains("powershell -enc SQBFAFgA", dto.Message);
     }
+
+    /// <summary>Still over 32 KiB after each value is cut to 4096 characters.</summary>
+    private static readonly string NineLongFields = string.Concat(Enumerable.Repeat($"<Data Name=\"TargetObject\">{new string('A', 4500)}</Data>", 9));
 
     [Fact]
     public void ParseEventXml_HandlesInvalidOrEmptyXmlGracefully()
@@ -238,7 +241,7 @@ public class AgentNativeReadersTests
     [InlineData("Microsoft-Windows-Sysmon/Operational", "4", "12", "Information", "SecurityAlert", "SysmonEvent_12_RegistryEvent")]
     [InlineData("Microsoft-Windows-Sysmon/Operational", "4", "22", "Information", "SecurityAlert", "SysmonEvent_22_DnsQuery")]
     [InlineData("Microsoft-Windows-Sysmon/Operational", "4", "99", "Information", "SecurityAlert", "SysmonEvent_99_Event")]
-    public void ParseEventXml_MapsChannelsLevelsAndSysmonIds(
+    public void ParseEventXml_FlattensAnEventTooLongForTheServerDecoder(
         string channel, string level, string eventId, string expectedSeverity, string expectedCategory, string expectedName)
     {
         string xml = $"""
@@ -251,6 +254,7 @@ public class AgentNativeReadersTests
                 <Channel>{channel}</Channel>
                 <Computer>HOST01</Computer>
               </System>
+              <EventData>{NineLongFields}</EventData>
             </Event>
             """;
 
@@ -429,10 +433,9 @@ public class AgentNativeReadersTests
     [InlineData("Microsoft-Windows-Sysmon/Operational", "4", "10", "Warning", "SecurityAlert", "SysmonEvent_10_ProcessAccess")]
     [InlineData("Microsoft-Windows-Sysmon/Operational", "4", "13", "Information", "SecurityAlert", "SysmonEvent_13_RegistryEvent")]
     [InlineData("Microsoft-Windows-Sysmon/Operational", "4", "14", "Information", "SecurityAlert", "SysmonEvent_14_RegistryEvent")]
-    public void ParseEventXml_CoversRemainingSysmonIdsAndTruncation(
+    public void ParseEventXml_FlattensRemainingSysmonIdsAndTruncates(
         string channel, string level, string eventId, string expectedSeverity, string expectedCategory, string expectedName)
     {
-        string bigPayload = new('A', 4500);
         string xml = $"""
             <Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
               <System>
@@ -442,9 +445,7 @@ public class AgentNativeReadersTests
                 <Channel>{channel}</Channel>
                 <Computer>HOST01</Computer>
               </System>
-              <EventData>
-                <Data Name="TargetObject">{bigPayload}</Data>
-              </EventData>
+              <EventData>{NineLongFields}</EventData>
             </Event>
             """;
 

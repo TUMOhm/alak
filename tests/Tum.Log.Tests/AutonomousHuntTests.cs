@@ -6,12 +6,24 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Tum.Siem.Application.Contracts.Identity;
 using Tum.Siem.Application.Ports.Detection;
 using Tum.Siem.Domain.Authorization;
 using Tum.Siem.Domain.Entities.Detection;
+using Tum.Siem.Domain.Entities.Identity;
 using Tum.Siem.Infrastructure.Detection;
+using Tum.Siem.Infrastructure.Serialization;
+using Tum.Siem.Server.Controllers;
+using Tum.Siem.Server.Extensions;
 using Tum.Trust.Security.Core.Interfaces.Logging;
 using Tum.Trust.Security.Core.Models.Logging;
 using Tum.Trust.Security.Core.Models.Query;
@@ -351,6 +363,91 @@ public sealed class AutonomousHuntTests : IDisposable
         => await Assert.ThrowsAsync<ArgumentException>(() => Service().RunAsync(template, T0, T0.AddHours(hours), "manual", null));
 
     [Fact]
+    public async Task Each_Tenant_Sees_Only_Its_Own_Runs_Also_After_A_Restart()
+    {
+        string adminPassword = "Admin!A1" + Guid.NewGuid().ToString("N"), userPassword = "User!A1" + Guid.NewGuid().ToString("N");
+        string signingKey = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
+        async Task<WebApplication> Start()
+        {
+            var builder = WebApplication.CreateBuilder();
+            builder.WebHost.UseUrls("http://127.0.0.1:0");
+            builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Siem:StorageDirectory"] = _dir,
+                ["Siem:RulesDirectory"] = "nonexistent_rules_hunt",
+                ["Siem:Tenancy:Enabled"] = "true",
+                ["Siem:Hunting:Autonomous:Enabled"] = "false",
+                ["Auth:SigningKey"] = signingKey,
+                ["Auth:AdminPassword"] = adminPassword
+            });
+            builder.Services.AddSiemInfrastructure(builder.Configuration);
+            builder.Services.AddMvcCore().AddApplicationPart(typeof(AutonomousHuntController).Assembly);
+            var app = builder.Build();
+            app.UseSiemPipeline();
+            await app.StartAsync();
+            return app;
+        }
+
+        async Task<HttpClient> Login(WebApplication app, string user, string password)
+        {
+            var client = new HttpClient { BaseAddress = new Uri(app.Urls.First()) };
+            var login = await (await client.PostAsJsonAsync("/api/auth/login", new LoginRequest { Username = user, Password = password })).Content.ReadFromJsonAsync<LoginResponse>();
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login!.Token);
+            return client;
+        }
+
+        async Task<string[]> Runs(HttpClient client)
+            => (await client.GetFromJsonAsync<List<HuntRunRecord>>("/api/hunting/autonomous/runs"))!.Select(r => r.Id).ToArray();
+
+        // As written before runs had a tenant: the scheduled run is the platform's, nobody knows whose the manual one is.
+        Directory.CreateDirectory(Path.Combine(_dir, "hunting"));
+        string history = Path.Combine(_dir, "hunting", "hunt_runs.jsonl");
+        await File.WriteAllLinesAsync(history, [AotJson.Serialize(new HuntRunRecord { Id = "old-manual", Trigger = "manual" }), AotJson.Serialize(new HuntRunRecord { Id = "old-scheduled", Trigger = "schedule" })]);
+
+        string runId, platformRunId;
+        await using (var app = await Start())
+        {
+            using var platform = await Login(app, "admin", adminPassword);
+            foreach (string tenant in new[] { "tenant-a", "tenant-b" })
+            {
+                var created = await platform.PostAsJsonAsync("/api/users", new CreateUserRequest
+                {
+                    Username = tenant + "-hunter", Password = userPassword, Role = AdminUserRoles.SocAnalyst, TenantId = tenant, IsActive = true,
+                    Permissions = [SiemPermissions.HuntingRun]
+                });
+                Assert.True(created.IsSuccessStatusCode, await created.Content.ReadAsStringAsync());
+            }
+
+            using var a = await Login(app, "tenant-a-hunter", userPassword);
+            using var b = await Login(app, "tenant-b-hunter", userPassword);
+            var run = await a.PostAsync($"/api/hunting/autonomous/{HuntTemplates.OutageAuthBurst}/run", null);
+            Assert.True(run.IsSuccessStatusCode, await run.Content.ReadAsStringAsync());
+            runId = (await run.Content.ReadFromJsonAsync<HuntRunRecord>())!.Id;
+            var platformRun = await platform.PostAsync($"/api/hunting/autonomous/{HuntTemplates.OutageAuthBurst}/run", null);
+            Assert.True(platformRun.IsSuccessStatusCode, await platformRun.Content.ReadAsStringAsync());
+            platformRunId = (await platformRun.Content.ReadFromJsonAsync<HuntRunRecord>())!.Id;
+
+            Assert.Equal([runId], await Runs(a));
+            Assert.Empty(await Runs(b));
+            Assert.Equal([platformRunId, "old-scheduled"], await Runs(platform));
+            await app.StopAsync();
+        }
+
+        await using (var app = await Start())
+        {
+            using var platform = await Login(app, "admin", adminPassword);
+            using var a = await Login(app, "tenant-a-hunter", userPassword);
+            using var b = await Login(app, "tenant-b-hunter", userPassword);
+
+            Assert.Equal([runId], await Runs(a));
+            Assert.Empty(await Runs(b));
+            Assert.Equal([platformRunId, "old-scheduled"], await Runs(platform));
+            Assert.Contains("old-manual", await File.ReadAllTextAsync(history), StringComparison.Ordinal);
+            await app.StopAsync();
+        }
+    }
+
+    [Fact]
     public async Task The_Worker_Runs_Every_Template_And_The_Permission_Is_Analyst_Level()
     {
         var service = Service();
@@ -360,6 +457,6 @@ public sealed class AutonomousHuntTests : IDisposable
         Assert.Equal(HuntTemplates.All.OrderBy(t => t), service.ListRuns().Select(r => r.Template).OrderBy(t => t));
         Assert.All(service.ListRuns(), r => Assert.Equal("schedule", r.Trigger));
         var permission = Assert.Single(SiemPermissions.Catalog, p => p.Code == SiemPermissions.HuntingRun);
-        Assert.DoesNotContain(Tum.Siem.Domain.Entities.Identity.AdminUserRoles.ComplianceAuditor, permission.DefaultRoles);
+        Assert.DoesNotContain(AdminUserRoles.ComplianceAuditor, permission.DefaultRoles);
     }
 }

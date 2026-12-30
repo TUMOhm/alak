@@ -7,7 +7,7 @@ import { ApiError } from './operationsApi';
 
 const API_BASE = '/api';
 
-export const PUBLIC_DOCS_BASE_URL = 'https://github.com/TUMOhm/tum-socs/blob/develop/docs';
+export const PUBLIC_DOCS_BASE_URL = 'https://github.com/TUMOhm/alak/blob/develop/docs';
 export const SIGMA_INTEGRATION_DOCS_URL = `${PUBLIC_DOCS_BASE_URL}/features/SIGMA_INTEGRATION.md`;
 export const SIGMA_ROUTING_DOCS_URL = `${SIGMA_INTEGRATION_DOCS_URL}#3-adaptive-logsource-alias-map--global-bucket-products-sigmaengineconfigcontroller`;
 export const SIGMA_EXPLAIN_DOCS_URL = `${SIGMA_INTEGRATION_DOCS_URL}#4-sandbox-test--explain-trace--dry-run-impact-preview`;

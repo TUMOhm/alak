@@ -86,7 +86,7 @@ public static class AgentCliSupport
     {
         var sb = new StringBuilder();
         sb.AppendLine("============================================================");
-        sb.AppendLine($"  TUM-OpenSIEM Endpoint Agent v{version}");
+        sb.AppendLine($"  ALAK Endpoint Agent v{version}");
         sb.AppendLine("============================================================");
         sb.AppendLine();
         sb.AppendLine("Nothing was installed or modified on your computer.");
@@ -96,8 +96,8 @@ public static class AgentCliSupport
         sb.AppendLine();
         sb.AppendLine("  1. Recommended (Windows): Download and run the .msi installer");
         sb.AppendLine("     (registers in Windows Installed Apps with 1-click Uninstall),");
-        sb.AppendLine("     then complete enrollment in the TUM-OpenSIEM Web Console.");
-        sb.AppendLine("  2. Web Console One-Liner: Open TUM-OpenSIEM -> Endpoints ->");
+        sb.AppendLine("     then complete enrollment in the ALAK Web Console.");
+        sb.AppendLine("  2. Web Console One-Liner: Open ALAK -> Endpoints ->");
         sb.AppendLine("     Deploy Agent and run the enrollment command as Administrator.");
         sb.AppendLine();
         sb.AppendLine("Useful commands (run in Terminal / PowerShell):");
@@ -143,7 +143,7 @@ public static class AgentCliSupport
     public static string FormatStatusReport(AgentStatusSnapshot snapshot)
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"TUM-OpenSIEM Endpoint Agent v{snapshot.Version}");
+        sb.AppendLine($"ALAK Endpoint Agent v{snapshot.Version}");
         sb.AppendLine($"  Platform       : {snapshot.PlatformLabel}");
         sb.AppendLine(snapshot.RunningOtherPids.Length > 0
             ? $"  Process State  : Running (PID {string.Join(", ", snapshot.RunningOtherPids)})"
@@ -268,13 +268,13 @@ public static class AgentCliSupport
 
         if (!taskQueryFailed && !taskExists && !msiDirExists && !legacyDirExists && !dataDirExists && otherPids.Length == 0)
         {
-            await writer.WriteLineAsync("Nothing to uninstall: TUM-OpenSIEM Endpoint Agent is not installed on this machine.").ConfigureAwait(false);
+            await writer.WriteLineAsync("Nothing to uninstall: ALAK Endpoint Agent is not installed on this machine.").ConfigureAwait(false);
             return 0;
         }
 
         if (!host.IsWindowsAdministrator())
         {
-            await writer.WriteLineAsync("Administrator privileges are required to uninstall TUM-OpenSIEM Endpoint Agent.").ConfigureAwait(false);
+            await writer.WriteLineAsync("Administrator privileges are required to uninstall ALAK Endpoint Agent.").ConfigureAwait(false);
             await writer.WriteLineAsync("Detected installation artifacts:").ConfigureAwait(false);
             if (taskExists || taskQueryFailed) await writer.WriteLineAsync($"  - Scheduled Task : {WindowsTaskName} ({taskState})").ConfigureAwait(false);
             if (msiDirExists) await writer.WriteLineAsync($"  - MSI Folder     : {WindowsProgramFilesMsiDir}").ConfigureAwait(false);
@@ -369,7 +369,7 @@ public static class AgentCliSupport
 
         if (!serviceExists && !binaryExists && !configExists && initialPids.Length == 0)
         {
-            await writer.WriteLineAsync("Nothing to uninstall: TUM-OpenSIEM Endpoint Agent is not installed on this machine.").ConfigureAwait(false);
+            await writer.WriteLineAsync("Nothing to uninstall: ALAK Endpoint Agent is not installed on this machine.").ConfigureAwait(false);
             return 0;
         }
 

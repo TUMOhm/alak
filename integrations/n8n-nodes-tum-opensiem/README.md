@@ -11,23 +11,42 @@ The **TUM-OpenSIEM SOAR** credential holds the SIEM base URL and the signing key
 
 ## Install (self-hosted n8n)
 
-The package has no dependencies and no build step. Install it from this folder into n8n's custom-nodes directory, then restart n8n:
+The package has no dependencies and no build step. Install it from this folder into n8n's `nodes` directory, then restart n8n:
 
 ```sh
-mkdir -p ~/.n8n/custom && cd ~/.n8n/custom
-npm install /path/to/tum-socs/integrations/n8n-nodes-tum-opensiem
+mkdir -p ~/.n8n/nodes && cd ~/.n8n/nodes
+npm install --install-links /path/to/tum-socs/integrations/n8n-nodes-tum-opensiem
 ```
 
-In Docker, mount the folder and set `N8N_CUSTOM_EXTENSIONS` to it.
+Do not use `~/.n8n/custom` or `N8N_CUSTOM_EXTENSIONS`: n8n renames nodes from there, and the example workflows then stop with `Unrecognized node type`.
 
 ## Use
 
-1. Import [`examples/soar-block-indicator.workflow.json`](examples/soar-block-indicator.workflow.json). It chains Trigger → your action → Report Outcome.
-2. Create the **TUM-OpenSIEM SOAR** credential.
-3. Put the trigger's production URL in the playbook's webhook step.
-4. `deliveryId` (`{runId}.{stepIndex}`) is the same on every retry of a step. Drop a repeat before acting twice.
-5. Branch on `action`. With a temporary automatic block the same webhook later receives `unblock-ip`; a workflow that ignores `action` would block the address again.
-6. Report `failed` when the action fails: the run then turns `failed` in the console.
+1. Import an example. Both branch on `action`, so the same workflow blocks and later unblocks, and both report `failed` when the firewall refuses or does not answer:
+   - [`examples/block-ip-mikrotik.workflow.json`](examples/block-ip-mikrotik.workflow.json) (RouterOS 7 REST API)
+   - [`examples/block-ip-opnsense.workflow.json`](examples/block-ip-opnsense.workflow.json) (alias API)
+2. Create the **TUM-OpenSIEM SOAR** credential and a **Basic Auth** credential for the firewall, and select them in the nodes.
+3. Replace `https://….example.internal` with your firewall's address. n8n must trust its certificate.
+4. Prepare the firewall (below) and publish the workflow.
+5. Put the trigger's production URL in the playbook's webhook step.
+
+For another firewall, replace the **Block** and **Unblock** steps. Keep the two branches: a workflow that ignores `action` would block the address again when `unblock-ip` arrives. `deliveryId` (`{runId}.{stepIndex}`) is the same on every retry of a step. Drop a repeat before acting twice.
+
+### Prepare the firewall
+
+Give n8n an account of its own on the firewall, with only the rights it needs. The examples handle IPv4 addresses.
+
+- **MikroTik:** add a drop rule for the address list `tum-blocked` above every rule that accepts traffic, also above the ones for established connections and FastTrack. `add` puts a rule last, so give the position:
+
+  ```
+  /ip firewall filter add chain=forward action=drop src-address-list=tum-blocked place-before=[:pick [find chain=forward dynamic=no] 0]
+  /ip firewall filter add chain=input action=drop src-address-list=tum-blocked place-before=[:pick [find chain=input dynamic=no] 0]
+  ```
+
+  The second rule protects the router itself. In a chain that has no rules yet, leave out `place-before`. With FastTrack on, an address that already has a connection open keeps it after the block, because FastTracked packets skip the filter. To cut those too, disable the FastTrack rule and run `/ip firewall connection remove [find]` once, which closes all open connections. RouterOS refuses an address that is already on the list, so a repeated block is reported as `failed`.
+- **OPNsense:** create the alias `tum_blocked` (type Host(s)) and a block rule on WAN with that alias as source, above the pass rules. This blocks traffic that enters on WAN. To block clients of an internal network too, add the same rule on that interface. The Basic Auth user is the API key and the password is its secret. A new rule leaves open connections alone, so the example also closes the address's connections after the block.
+
+Tested on 30 December 2026 with n8n 2.50.21, RouterOS 7.25.3 (CHR) and OPNsense 26.7 in virtual machines.
 
 ## Test
 

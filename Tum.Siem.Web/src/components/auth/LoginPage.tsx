@@ -245,8 +245,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           <div className="flex items-center gap-2.5">
             <img
               src="/logo.png"
-              alt="TUM-OpenSIEM"
-              className="w-7 h-7 rounded-[3px] object-cover shrink-0"
+              alt="ALAK"
+              className="w-7 h-7 object-contain shrink-0"
             />
             <span className="text-sm font-semibold tracking-tight">{t.brandName}</span>
           </div>
@@ -486,7 +486,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 <p>
                   {footer.label} ·{' '}
                   <a
-                    href="https://github.com/TUMOhm/tum-socs"
+                    href="https://github.com/TUMOhm/alak"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="underline hover:text-[var(--ink-primary)]"

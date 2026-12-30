@@ -1,4 +1,4 @@
-# TUM-OpenSIEM Offline Container Archive Builder
+# ALAK Offline Container Archive Builder
 $ErrorActionPreference = "Stop"
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -99,7 +99,7 @@ $manifestJson = @"
   "name": "tum-opensiem-appliance-offline",
   "version": "2.1.2",
   "releaseDate": "$releaseTimestamp",
-  "description": "TUM-OpenSIEM Enterprise Appliance Offline Bundle",
+  "description": "ALAK Enterprise Appliance Offline Bundle",
   "components": {
     "tum-siem-appliance": {
       "image": "ghcr.io/tumohm/tum-opensiem:2.1.2",

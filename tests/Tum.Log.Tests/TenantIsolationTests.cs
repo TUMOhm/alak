@@ -183,14 +183,16 @@ public sealed class TenantIsolationTests : IAsyncLifetime
         };
         using (Tum.Siem.Domain.Entities.Identity.TenantScope.Use("acme"))
         {
-            analytics.RecordEvent(acmeThreat);
+            analytics.RecordEvent(acmeThreat, [new() { RuleTitle = "Acme rule" }]);
             Assert.True(analytics.GetDashboardSummary().TopAttackerIps.ContainsKey("198.51.100.77")); // acme sees its own
+            Assert.Single(analytics.GetDashboardSummary().RecentRuleAlerts);
         }
 
         using (Tum.Siem.Domain.Entities.Identity.TenantScope.Use("globex"))
         {
             var summary = analytics.GetDashboardSummary();
             Assert.Equal(0, summary.TotalEventsIngested);
+            Assert.Empty(summary.RecentRuleAlerts);
             Assert.DoesNotContain("198.51.100.77", summary.TopAttackerIps.Keys);
             Assert.DoesNotContain("/acme/secret-admin", summary.TopAttackedEndpoints.Keys);
             Assert.DoesNotContain(analytics.GetAttackGraph().Nodes, n => n.Label.Contains("198.51.100.77", StringComparison.Ordinal));

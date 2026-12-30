@@ -4,11 +4,13 @@
 
 import React, { useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, Cpu, Layers, Lock, Briefcase, PanelRightOpen } from 'lucide-react';
-import type { TumLogEntry } from '../../types/siem';
-import { tr, translations, type Language } from '../../i18n/translations';
+import type { RecentRuleAlert, TumLogEntry } from '../../types/siem';
+import { fmt, tr, translations, type Language } from '../../i18n/translations';
 
 interface LiveAttackFeedProps {
   events: TumLogEntry[];
+  /** Events a detection rule matched; the event itself does not say so. */
+  ruleAlerts?: RecentRuleAlert[];
   lang?: Language;
   onAnalyzeEvent?: (event: TumLogEntry) => void;
   onCreateIncident?: (event: TumLogEntry) => void;
@@ -23,6 +25,7 @@ interface EventCluster {
 
 export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
   events,
+  ruleAlerts,
   lang = 'th',
   onAnalyzeEvent,
   onCreateIncident,
@@ -33,9 +36,11 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
   const [clusterEnabled, setClusterEnabled] = useState<boolean>(true);
   const t = translations[lang];
 
+  const alerts = useMemo(() => new Map((ruleAlerts ?? []).map((a) => [a.logId, a])), [ruleAlerts]);
+
   const filteredEvents = events.filter((ev) => {
     if (filter === 'threats') {
-      return ev.severity === 'Critical' || (ev.securityThreats && ev.securityThreats.length > 0);
+      return ev.severity === 'Critical' || (ev.securityThreats && ev.securityThreats.length > 0) || alerts.has(ev.logId);
     }
     if (filter === 'pii') {
       return ev.piiRedactedCount > 0;
@@ -56,7 +61,9 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
         prev.event.clientIp === ev.clientIp &&
         prev.event.severity === ev.severity &&
         prev.event.httpMethod === ev.httpMethod &&
-        prev.event.requestPath === ev.requestPath
+        prev.event.requestPath === ev.requestPath &&
+        alerts.get(prev.event.logId)?.ruleTitle === alerts.get(ev.logId)?.ruleTitle &&
+        alerts.get(prev.event.logId)?.level === alerts.get(ev.logId)?.level
       ) {
         prev.count += 1;
         prev.piiTotal += ev.piiRedactedCount || 0;
@@ -65,7 +72,7 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
       }
     }
     return grouped;
-  }, [clusterEnabled, filteredEvents]);
+  }, [clusterEnabled, filteredEvents, alerts]);
 
   return (
     <section data-tour="live-feed" className="dispatch-surface flex flex-col min-h-[300px] xl:min-h-[540px] overflow-hidden">
@@ -140,14 +147,24 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
       <div className="flex-1 overflow-y-auto divide-y divide-[var(--border-hairline)]">
         {clusters.length === 0 ? (
           <div className="h-80 flex flex-col items-center justify-center px-6 text-center">
-            <p className="text-sm font-medium text-[var(--ink-secondary)]">{t.waitingTelemetry}</p>
-            <p className="text-xs text-[var(--ink-muted)] mt-1 max-w-md">{t.simHint}</p>
+            {events.length > 0 ? (
+              <p className="text-sm font-medium text-[var(--ink-secondary)]">
+                {fmt(tr(lang).liveAttackFeedNoneInLatest, { count: events.length })}
+              </p>
+            ) : (
+              <>
+                <p className="text-sm font-medium text-[var(--ink-secondary)]">{t.waitingTelemetry}</p>
+                <p className="text-xs text-[var(--ink-muted)] mt-1 max-w-md">{t.simHint}</p>
+              </>
+            )}
           </div>
         ) : (
           clusters.map(({ event: ev, count, piiTotal }) => {
-            const isCritical =
-              ev.severity === 'Critical' || (ev.securityThreats && ev.securityThreats.length > 0);
-            const isWarning = ev.severity === 'Warning';
+            const alert = alerts.get(ev.logId);
+            const isOwnCritical = ev.severity === 'Critical' || (ev.securityThreats && ev.securityThreats.length > 0);
+            const isCritical = isOwnCritical || alert?.level === 'Critical' || alert?.level === 'High';
+            const isWarning = ev.severity === 'Warning' || alert !== undefined;
+            const state = isOwnCritical ? 'Critical' : alert?.level ?? (isWarning ? 'Warning' : 'Info');
             const isExpanded = expandedId === ev.logId;
             const timeStr = new Date(ev.timestampUtc).toISOString().substring(11, 19);
 
@@ -185,7 +202,7 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
                             : ''
                         }`}
                       >
-                        {isCritical ? 'Critical' : isWarning ? 'Warning' : 'Info'}
+                        {state}
                       </span>
                       {piiTotal > 0 && (
                         <span className="stamp stamp-verified" title="PII Redacted">
@@ -216,7 +233,7 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
                           : ''
                       }`}
                     >
-                      {isCritical ? 'Critical' : isWarning ? 'Warning' : 'Info'}
+                      {state}
                     </span>
                     {ev.piiRedactedCount > 0 && (
                       <span className="stamp stamp-verified" title="PII Redacted">
@@ -242,6 +259,11 @@ export const LiveAttackFeed: React.FC<LiveAttackFeedProps> = ({
                         </span>
                       )}
                     </div>
+                    {alert && (
+                      <div className={`text-xs truncate mt-0.5 ${isCritical ? 'text-[var(--state-critical)]' : 'text-[var(--state-warning)]'}`}>
+                        {alert.ruleTitle}
+                      </div>
+                    )}
                     <div className="text-xs text-[var(--ink-muted)] truncate mt-0.5">
                       {ev.payloadSanitized || ev.eventName}
                     </div>

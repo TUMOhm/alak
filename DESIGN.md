@@ -1,4 +1,4 @@
-# Design System — TUM-OpenSIEM Operations Console
+# Design System — ALAK Operations Console
 
 <!-- impeccable:design-schema 1 -->
 

@@ -1,5 +1,5 @@
 # ==============================================================================
-# TUM-OpenSIEM Open-Source SIEM Appliance Dockerfile (GNU AGPLv3)
+# ALAK Open-Source SIEM Appliance Dockerfile (GNU AGPLv3)
 # Multi-stage Turnkey Container Build:
 #   Stage 1: Web HUD Build (Node.js 22 Alpine)
 #   Stage 2: .NET 8.0 SDK Publish (Tum.Siem.Server with Web HUD and Sigma Rules)

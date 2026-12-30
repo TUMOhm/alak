@@ -385,11 +385,11 @@ export const App: React.FC = () => {
     const isAllowed = Boolean(activeExtension) || canAccessTab(user, activeTab);
     document.title = user
       ? activeExtension
-        ? `${activeExtension.navLabel} — TUM-OpenSIEM`
+        ? `${activeExtension.navLabel} — ALAK`
         : isAllowed
-          ? `${tabTitle(activeTab, lang)} — TUM-OpenSIEM`
-          : `403 Access Denied — TUM-OpenSIEM`
-      : 'TUM-OpenSIEM — Operations Console';
+          ? `${tabTitle(activeTab, lang)} — ALAK`
+          : `403 Access Denied — ALAK`
+      : 'ALAK — Operations Console';
   }, [activeTab, activeExtension, lang, user]);
 
   const [status, setStatus] = useState<SystemStatus | null>(null);
@@ -855,6 +855,7 @@ export const App: React.FC = () => {
                     <div className="xl:col-span-7 min-w-0">
                       <LiveAttackFeed
                         events={liveEvents}
+                        ruleAlerts={summary?.recentRuleAlerts}
                         lang={lang}
                         onAnalyzeEvent={canAnalyzeAi ? handleAnalyzeEventWithAi : undefined}
                         onCreateIncident={canWriteIncidents ? handleCreateIncidentFromLog : undefined}

@@ -1,5 +1,5 @@
 # ==============================================================================
-# TUM-OpenSIEM Autonomous Cyber Range & Multi-Layer Simulator Launcher
+# ALAK Autonomous Cyber Range & Multi-Layer Simulator Launcher
 # Starts the entire enterprise stack: Gateway, Banking Core, Database Vault, SIEM Core & UI
 # ==============================================================================
 
@@ -21,7 +21,7 @@ Write-Host " 🌐 Layer 1: Edge Web Gateway:     http://localhost:5010" -Foregro
 Write-Host " 🏦 Layer 2: Core Banking API:     http://localhost:5020" -ForegroundColor Yellow
 Write-Host " 🗄️ Layer 3: DB & Canary Vault:    http://localhost:5030" -ForegroundColor Yellow
 Write-Host " 🎛️ Cyber Range Control API:       http://localhost:5040/range/status" -ForegroundColor Yellow
-Write-Host " 🛡️ TUM-OpenSIEM Web Console:      http://localhost:5173  (or http://localhost:5000)" -ForegroundColor Green
+Write-Host " 🛡️ ALAK Web Console:      http://localhost:5173  (or http://localhost:5000)" -ForegroundColor Green
 Write-Host " 🖥️ Windows Desktop App:           dist\desktop\win-unpacked\TUM-OpenSIEM.exe" -ForegroundColor Green
 Write-Host "==============================================================================`n" -ForegroundColor Green
 

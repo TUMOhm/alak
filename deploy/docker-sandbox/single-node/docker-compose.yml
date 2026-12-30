@@ -1,6 +1,6 @@
 # ==============================================================================
-# TUM-OpenSIEM Single-Node Sandbox Installer (Docker Compose — Mandatory SSL/TLS)
-# Inspired by wazuh-docker packaging, tailored for TUM-OpenSIEM (.NET 8)
+# ALAK Single-Node Sandbox Installer (Docker Compose — Mandatory SSL/TLS)
+# Inspired by wazuh-docker packaging, tailored for ALAK (.NET 8)
 #
 # Mandatory Security & Transport Posture:
 #   - Internal OpenSSL PKI (Root CA RSA-4096 + X.509 v3 SAN certs per node)
