@@ -3,7 +3,6 @@
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 import React, { useMemo, useState } from 'react';
-import { CircleCheck } from 'lucide-react';
 import { siemApi } from '../../api/siemApi';
 import type { ThreatDashboardSummary, TumLogEntry } from '../../types/siem';
 import { fmt, tr, type Language } from '../../i18n/translations';
@@ -26,10 +25,10 @@ export const UrgentPanel: React.FC<UrgentPanelProps> = ({ events, summary, lang,
   if (!summary) return null;
 
   if (items.length === 0) {
+    // These counts cover rule alerts only, so the text must not claim more than that.
     const earlier = summary.criticalAlertsCount + summary.highAlertsCount;
     return (
-      <p className="flex items-center gap-2 text-sm text-[var(--ink-secondary)]">
-        {earlier === 0 && <CircleCheck className="w-4 h-4 shrink-0 text-[var(--state-verified)]" />}
+      <p className="text-sm text-[var(--ink-secondary)]">
         {earlier === 0 ? t.urgentNone : fmt(t.urgentNoneRecent, { count: earlier })}
       </p>
     );

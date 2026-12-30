@@ -6,6 +6,7 @@ import React, { useEffect, useRef } from 'react';
 import { Briefcase, Cpu, Lock, ShieldAlert, X } from 'lucide-react';
 import type { TumLogEntry } from '../../types/siem';
 import { tr, type Language } from '../../i18n/translations';
+import { threatName } from './threatName';
 
 interface EventInvestigationDrawerProps {
   event: TumLogEntry | null;
@@ -128,8 +129,8 @@ export const EventInvestigationDrawer: React.FC<EventInvestigationDrawerProps> =
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {event.securityThreats.map((threat, idx) => (
-                  <span key={idx} className="stamp stamp-critical" title={threat.description}>
-                    {threat.threatType} · {Math.round(threat.confidenceScore * 100)}%
+                  <span key={idx} className="stamp stamp-critical" title={threat.matchedPattern}>
+                    {threatName(threat.threatType)} · {threat.severity}
                   </span>
                 ))}
               </div>

@@ -145,7 +145,7 @@ function buildPrefillValues(ev: TumLogEntry, defaultAssignee: string) {
   const mitreSet = new Set<string>();
   const mitrePattern = /\bT\d{4}(?:\.\d{3})?\b/gi;
   for (const threat of ev.securityThreats ?? []) {
-    const matches = `${threat.threatType} ${threat.description}`.match(mitrePattern);
+    const matches = `${threat.threatType} ${threat.matchedPattern}`.match(mitrePattern);
     if (matches) {
       for (const m of matches) mitreSet.add(m.toUpperCase());
     }
@@ -649,9 +649,8 @@ export const IncidentsView: React.FC<IncidentsViewProps> = ({
       redactedDetails: [],
       securityThreats: inc.mitreTechniques.map((m) => ({
         threatType: m,
-        description: inc.title,
         severity: inc.severity,
-        confidenceScore: 1,
+        matchedPattern: inc.title,
       })),
       tamperProofHash: '',
       previousEntryHash: '',

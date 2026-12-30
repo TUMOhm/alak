@@ -504,6 +504,7 @@ export const AttackGraphView: React.FC<AttackGraphViewProps> = ({
               value={search}
               onChange={(e) => changeSearch(e.target.value)}
               placeholder={tr(lang).attackGraphFindNode}
+              aria-label={tr(lang).attackGraphFindNode}
               className="bg-transparent outline-none w-28 text-[var(--ink-primary)]"
             />
           </label>

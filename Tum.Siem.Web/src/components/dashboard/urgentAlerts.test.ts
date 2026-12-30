@@ -3,9 +3,11 @@
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import type { TumLogEntry } from '../../types/siem';
 import { urgentAlerts } from './urgentAlerts.ts';
+import { threatName } from './threatName.ts';
 
 const alert = (logId: string, clientIp: string, ruleTitle: string, level: string) => ({ logId, clientIp, ruleTitle, level });
 const event = (logId: string, severity: string) =>
@@ -30,4 +32,20 @@ test('groups by rule and source, worst first, and leaves out everything below Hi
 test('an attack stays listed after quiet events fill the live feed', () => {
   const quiet = Array.from({ length: 25 }, (_, i) => event(`q${i}`, 'Information'));
   assert.equal(urgentAlerts([alert('1', 'a', 'Sudoers', 'Critical')], quiet)[0].logId, '1');
+});
+
+test('a critical event without a rule leaves with the feed, so the empty text only speaks for the rules', () => {
+  const critical = event('c1', 'Critical');
+  const quiet = Array.from({ length: 25 }, (_, i) => event(`q${i}`, 'Information'));
+  assert.equal(urgentAlerts([], [critical]).length, 1);
+  assert.equal(urgentAlerts([], quiet).length, 0);
+  for (const [lang, rule] of [['en', 'rule'], ['th', 'กฎ']]) {
+    const text = JSON.parse(readFileSync(new URL(`../../i18n/locales/${lang}.json`, import.meta.url), 'utf8'));
+    for (const key of ['urgentNone', 'urgentNoneRecent']) assert.ok(text[key].includes(rule), `${lang} ${key}`);
+  }
+});
+
+test('threat numbers from the server get a name', () => {
+  assert.equal(threatName(1), 'SQL injection');
+  assert.equal(threatName('T1190'), 'T1190');
 });

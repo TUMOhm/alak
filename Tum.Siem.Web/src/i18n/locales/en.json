@@ -1565,7 +1565,7 @@
   "responseFormSave": "Save",
   "urgentTitle": "Needs attention",
   "urgentScope": "from the most recent alerts",
-  "urgentNone": "No high or critical alerts since the server started",
+  "urgentNone": "No detection rule has raised a high or critical alert since the server started",
   "urgentTimes": "×{count}",
   "urgentOpenCase": "Open a case",
   "urgentInspect": "View details",
@@ -1617,6 +1617,6 @@
   "huntingColDetector": "Detector",
   "huntingColIndicator": "Severity / indicator",
   "huntingColDescription": "Description",
-  "urgentNoneRecent": "Nothing urgent among the most recent alerts. High or critical since the server started: {count}",
+  "urgentNoneRecent": "Nothing urgent among the most recent rule alerts. High or critical rule alerts since the server started: {count}",
   "urgentNotFound": "Could not load this event. Try searching for it in Event Query Explorer."
 }
