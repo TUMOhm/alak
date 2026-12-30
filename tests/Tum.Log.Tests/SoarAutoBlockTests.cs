@@ -449,12 +449,17 @@ public sealed class SoarAutoBlockTests : IDisposable
         Assert.All(_hook.Bodies, b => Assert.Contains($"\"target\":\"{canonical}\"", b, StringComparison.Ordinal));
     }
 
-    [Fact]
-    public async Task An_Ambiguous_Address_Is_Not_Sent_Even_When_Approved()
+    [Theory]
+    [InlineData("010.1.2.3")]
+    [InlineData("0.0.0.0/0")]
+    [InlineData("45.83.64.0/24")]
+    [InlineData("45.83.64.10 45.83.64.11")]
+    [InlineData("web01.example.internal")]
+    public async Task Anything_But_One_Plain_Address_Is_Not_Sent_Even_When_Approved(string target)
     {
         var (soar, dispatcher) = Build();
         soar.UpsertPlaybook(Playbook(), "admin");
-        await dispatcher.DispatchAlertAsync(Alert("010.1.2.3"));
+        await dispatcher.DispatchAlertAsync(Alert(target));
 
         var run = await soar.ApproveAsync(Assert.Single(soar.GetRuns()).Id, "analyst", "Confirmed attacker in the log");
 
