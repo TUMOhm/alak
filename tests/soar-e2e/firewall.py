@@ -79,16 +79,21 @@ for command in (
         "/user group add name=n8n policy=read,write,rest-api,api",
         f"/user add name=n8n group=n8n password={PASSWORD}",
         f"/certificate add name=web common-name={HOST} subject-alt-name=DNS:{HOST} key-usage=digital-signature,key-cert-sign,crl-sign,tls-server",
-        "/certificate sign web",
-        "/ip service set www-ssl certificate=web disabled=no"):
-    run(command, 90)
+        "/certificate sign web"):
+    print(command.replace(PASSWORD, "***"), "->", " ".join(run(command, 90).split())[-300:], flush=True)
 
-for _ in range(30):
+for _ in range(30):   # signing goes on after the prompt is back, and the service takes only a signed certificate
+    run("/ip service set www-ssl certificate=web disabled=no")
     shown = subprocess.run(["openssl", "s_client", "-connect", "10.88.0.2:443", "-servername", HOST], input="", capture_output=True, text=True).stdout
     pem = re.search("-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----", shown, re.S)
     if pem:
         open(CERT, "w").write(pem[0] + "\n")
-        print("Firewall ready")
-        sys.exit()
-    time.sleep(1)
-sys.exit("The firewall does not answer on HTTPS")
+        break
+    time.sleep(2)
+answer = subprocess.run(["curl", "-sS", "--max-time", "10", "--cacert", CERT, "--resolve", f"{HOST}:443:10.88.0.2", "-u", f"n8n:{PASSWORD}", "-w", " %{http_code}",
+                         f"https://{HOST}/rest/ip/firewall/address-list"], capture_output=True, text=True)
+print("Firewall:", answer.stdout, answer.stderr)
+if not answer.stdout.endswith(" 200"):
+    for command in ("/ip service print detail", "/certificate print detail", "/user print detail", "/log print"):
+        print(run(command)[-2500:])
+    sys.exit("The firewall does not answer as it should")
