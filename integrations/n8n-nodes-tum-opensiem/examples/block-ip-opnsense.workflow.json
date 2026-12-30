@@ -126,7 +126,7 @@
       "typeVersion": 4.2,
       "position": [
         400,
-        100
+        300
       ],
       "onError": "continueErrorOutput",
       "credentials": {
@@ -163,9 +163,62 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        640,
+        600,
         0
       ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://opnsense.example.internal/api/firewall/alias_util/aliases",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "name": "Backend answers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        300
+      ],
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpBasicAuth": {
+          "name": "OPNsense"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://opnsense.example.internal/api/firewall/alias_util/list/tum_blocked",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "name": "Blocked now",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        300
+      ],
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "httpBasicAuth": {
+          "name": "OPNsense"
+        }
+      }
     },
     {
       "parameters": {
@@ -173,17 +226,38 @@
           "options": {
             "caseSensitive": true,
             "leftValue": "",
-            "typeValidation": "loose",
+            "typeValidation": "strict",
             "version": 2
           },
           "conditions": [
             {
-              "id": "d",
-              "leftValue": "={{ $json.status }}",
-              "rightValue": "done",
+              "id": "c0",
+              "leftValue": "={{ $(\"Unblock\").item.json.status === \"done\" }}",
+              "rightValue": "",
               "operator": {
-                "type": "string",
-                "operation": "equals"
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "c1",
+              "leftValue": "={{ Array.isArray($(\"Backend answers\").item.json.body) && $(\"Backend answers\").item.json.body.includes(\"tum_blocked\") }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "c2",
+              "leftValue": "={{ Array.isArray($json.rows) && !$json.rows.some((row) => row.ip === $(\"TUM-OpenSIEM Trigger\").item.json.target) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
               }
             }
           ],
@@ -195,8 +269,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        640,
-        200
+        1000,
+        300
       ]
     },
     {
@@ -216,7 +290,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        780,
+        800,
         0
       ],
       "onError": "continueErrorOutput",
@@ -225,6 +299,39 @@
           "name": "OPNsense"
         }
       }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $json.result === \"ok\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Closed",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1000,
+        0
+      ]
     },
     {
       "parameters": {
@@ -237,8 +344,8 @@
       "type": "n8n-nodes-tum-opensiem.tumOpenSiem",
       "typeVersion": 1,
       "position": [
-        900,
-        -100
+        1240,
+        0
       ],
       "credentials": {
         "tumOpenSiemApi": {
@@ -257,8 +364,8 @@
       "type": "n8n-nodes-tum-opensiem.tumOpenSiem",
       "typeVersion": 1,
       "position": [
-        900,
-        100
+        1240,
+        200
       ],
       "credentials": {
         "tumOpenSiemApi": {
@@ -319,7 +426,7 @@
       "main": [
         [
           {
-            "node": "Removed",
+            "node": "Backend answers",
             "type": "main",
             "index": 0
           }
@@ -370,6 +477,60 @@
       ]
     },
     "Close open connections": {
+      "main": [
+        [
+          {
+            "node": "Closed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Backend answers": {
+      "main": [
+        [
+          {
+            "node": "Blocked now",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Blocked now": {
+      "main": [
+        [
+          {
+            "node": "Removed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Closed": {
       "main": [
         [
           {

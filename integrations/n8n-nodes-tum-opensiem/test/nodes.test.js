@@ -110,6 +110,15 @@ test('example workflows use our node names, branch on both actions and can repor
     assert.equal(named('TUM-OpenSIEM Trigger').type, `${pkg.name}.tumOpenSiemTrigger`);
     assert.deepEqual(named(start).parameters.rules.values.map((r) => r.conditions.conditions[0].rightValue), ['block-ip', 'unblock-ip'], file);
     assert.notDeepEqual(next(start, 0), next(start, 1), file);
+    // A step behind a wire that is missing would never report back.
+    for (const n of nodes.filter((x) => /\.(if|httpRequest)$/.test(x.type))) assert.ok(next(n.name, 0).length && next(n.name, 1).length, `${file}: ${n.name}`);
+    for (const output of [0, 1]) {
+      const reached = new Set(next(start, output));
+      for (const name of reached) (connections[name]?.main ?? []).flat().forEach((c) => reached.add(c.node));
+      const reports = [...reached].map((name) => named(name).parameters.status).filter(Boolean).sort();
+      assert.deepEqual([...new Set(reports)], ['failed', 'succeeded'], `${file}: output ${output}`);
+      assert.ok([...reached].some((name) => !named(name).parameters.status), `${file}: output ${output} does nothing`);
+    }
     for (const http of nodes.filter((n) => n.type === 'n8n-nodes-base.httpRequest')) {
       assert.equal(http.onError, 'continueErrorOutput', `${file}: ${http.name}`);
       const [report] = next(http.name, 1).map(named);
