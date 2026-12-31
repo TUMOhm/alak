@@ -7,6 +7,7 @@ using Tum.Log.Infrastructure.Decoders;
 using Tum.Log.Infrastructure.Sigma;
 using Tum.Log.Infrastructure.Decoders.Packs;
 using Tum.Siem.Agent.Services;
+using Tum.Siem.Domain.Configuration;
 using Tum.Siem.Server.Controllers;
 using Xunit;
 using Xunit.Abstractions;
