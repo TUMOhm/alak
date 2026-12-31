@@ -18,7 +18,7 @@ jobs:
     name: Update button, ${{ matrix.mode }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    strategy: { fail-fast: false, matrix: { mode: [big, big-crash] } }
+    strategy: { fail-fast: false, matrix: { mode: [published] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,7 +27,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: 90a340713b02ce11cef4aa039cef56edfc982d62
+          ref: v2.2.0
           path: product
       - working-directory: product
-        run: bash "$GITHUB_WORKSPACE/tests/linux-check/button/button.sh" ${{ matrix.mode }}
+        run: bash "$GITHUB_WORKSPACE/tests/linux-check/button/published.sh"

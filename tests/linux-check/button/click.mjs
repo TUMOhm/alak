@@ -1,7 +1,7 @@
 // Throwaway: what an administrator does under Settings > Updates.
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(process.env.NODE_PATH + '/x.js')('@playwright/test');
-const pw = process.env.TUM_ADMIN_PASSWORD, B = 'http://127.0.0.1:5200';
+const pw = process.env.TUM_ADMIN_PASSWORD, B = 'http://127.0.0.1:5200', FROM = process.env.FROM ?? '2.1.0', TO = process.env.TO ?? '2.1.1';
 const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1280, height: 900 }, locale: 'en-US' });
 const shot = (n) => p.screenshot({ path: `${process.env.SHOTS}/${n}.png` });
 async function open() {
@@ -22,10 +22,10 @@ const area = p.locator('section.dispatch-surface:has(svg.lucide-refresh-cw)').la
 const must = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) throw new Error(what); };
 try {
   await open();
-  must(/2\.1\.0/.test(await area.innerText()), 'the page shows the running version 2.1.0');
+  must((await area.innerText()).includes(FROM), 'the page shows the running version ' + FROM);
   await area.locator('button:has(svg.lucide-refresh-cw)').click();
-  await p.waitForFunction(() => /v?2\.1\.1/.test(document.body.innerText), null, { timeout: 30000 });
-  must(true, 'the real GitHub names 2.1.1');
+  await p.waitForFunction((v) => document.body.innerText.includes(v), TO, { timeout: 30000 });
+  must(true, 'the real GitHub names ' + TO);
   if (process.argv[2] === 'before') {
     must(/updater\.sh install/.test(await area.innerText()) && await area.locator('input[type=password]').count() === 0, 'without the helper: the commands, no button');
     await shot('1-no-helper');
@@ -43,11 +43,11 @@ try {
       const s = (await area.innerText({ timeout: 3000 }).catch(() => '(page left)')).replace(/\n/g, ' | ');
       if (s !== last) { console.log(Math.round((Date.now() - t) / 1000) + 's ' + s); last = s; await shot('5-' + Math.round((Date.now() - t) / 1000)); }
       if (s === '(page left)') await open().catch(() => {});
-      if (await area.locator(done, { hasText: '2.1.1' }).count().catch(() => 0)) break;
+      if (await area.locator(done, { hasText: TO }).count().catch(() => 0)) break;
       await p.waitForTimeout(2000);
     }
     await shot('6-done');
-    must(await area.locator(done, { hasText: '2.1.1' }).count() === 1, `the open page says: ${process.env.WANT}`);
-    await open(); const v = back ? '2.1.0' : '2.1.1'; must((await area.innerText()).includes(v), 'after signing in again it shows ' + v); await shot('7-after');
+    must(await area.locator(done, { hasText: TO }).count() === 1, `the open page says: ${process.env.WANT}`);
+    await open(); const v = back ? FROM : TO; must((await area.innerText()).includes(v), 'after signing in again it shows ' + v); await shot('7-after');
   }
 } catch (e) { await shot('error-' + process.argv[2]); console.log((await p.locator('body').innerText().catch(() => '')).slice(0, 1500)); throw e; } finally { await b.close(); }
