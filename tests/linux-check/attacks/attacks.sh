@@ -35,6 +35,7 @@ chains) python3 "$H/chains.py" ;;
 rl) python3 "$H/rl.py" ;;
 live) python3 "$H/live.py" ;;
 pentest) python3 "$H/pentest.py" ;;
+journal) bash "$H/jr.sh" ;;
 samples) A samples "$PRODUCT/tests/Tum.Log.Tests/Fixtures/DecoderPacks" ;;
 quiet)
   echo "== the everyday logs of real machines must raise nothing"

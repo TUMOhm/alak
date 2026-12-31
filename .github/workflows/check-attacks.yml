@@ -32,8 +32,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [rl]
-        product: [a5ceef3350cfb8b73466c8f0d6eef3bf519f8124]
+        part: [journal]
+        product: [9193667e4d3e55722d84012b2f7f3340bc0f1d58]
         rules: [builtin, sigmahq]
     runs-on: ubuntu-latest
     timeout-minutes: 40
