@@ -478,7 +478,8 @@ public static class Program
             ? new WindowsEventLogReader(options.WindowsEventChannels, options.CursorStateDirectory)
             : null;
         var jnl = options.EnableJournald && OperatingSystem.IsLinux()
-            ? new SystemdJournaldReader(options.JournaldUnits, options.CursorStateDirectory, options.JournaldPriority)
+            ? new SystemdJournaldReader(options.JournaldUnits, options.CursorStateDirectory, options.JournaldPriority,
+                signInsAsLogLines: !options.LogFiles.Any(f => Path.GetFileName(f) is "auth.log" or "secure" && File.Exists(f)))
             : null;
         return (win, jnl);
     }

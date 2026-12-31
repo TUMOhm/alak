@@ -37,6 +37,7 @@ public sealed class SystemdJournaldReader
     private readonly string? _priority;
     private readonly Func<int, string?, bool, (List<string> Lines, int ExitCode)>? _runJournalctl;
     private readonly string? _cursorDirectory;
+    private readonly bool _signInsAsLogLines;
     private readonly object _lock = new();
     private string? _lastCursor;
     private string? _pendingCursor;
@@ -45,13 +46,17 @@ public sealed class SystemdJournaldReader
 
     /// <param name="priority">Optional journalctl <c>-p</c> filter; see <see cref="IsValidPriority"/>.</param>
     /// <param name="runJournalctl">Test seam replacing the journalctl process: (maxLines, cursor, filtered by unit/priority) to (lines, exit code).</param>
+    /// <param name="signInsAsLogLines">Send lines of sshd and sudo for the server to decode. False when the agent also tails the file
+    /// that syslog writes them to: decoded twice, five wrong passwords would count as ten.</param>
     /// <exception cref="ArgumentException"><paramref name="priority"/> is not a journalctl priority or range.</exception>
     public SystemdJournaldReader(
         IEnumerable<string>? units = null,
         string? cursorDirectory = null,
         string? priority = null,
-        Func<int, string?, bool, (List<string> Lines, int ExitCode)>? runJournalctl = null)
+        Func<int, string?, bool, (List<string> Lines, int ExitCode)>? runJournalctl = null,
+        bool signInsAsLogLines = true)
     {
+        _signInsAsLogLines = signInsAsLogLines;
         if (!string.IsNullOrWhiteSpace(priority) && !IsValidPriority(priority))
         {
             throw new ArgumentException(
@@ -144,7 +149,7 @@ public sealed class SystemdJournaldReader
             bool skippedInclusive = false;
             foreach (string line in lines)
             {
-                (AgentEventDto? dto, string? cursor) = ParseJournalJsonLine(line);
+                (AgentEventDto? dto, string? cursor) = ParseJournalJsonLine(line, _signInsAsLogLines);
                 if (!skippedInclusive && !string.IsNullOrWhiteSpace(startCursor) && string.Equals(cursor, startCursor, StringComparison.Ordinal))
                 {
                     skippedInclusive = true;
@@ -258,7 +263,7 @@ public sealed class SystemdJournaldReader
         return args;
     }
 
-    public static (AgentEventDto? Event, string? Cursor) ParseJournalJsonLine(string jsonLine)
+    public static (AgentEventDto? Event, string? Cursor) ParseJournalJsonLine(string jsonLine, bool signInsAsLogLines = false)
     {
         if (string.IsNullOrWhiteSpace(jsonLine))
         {
@@ -301,13 +306,17 @@ public sealed class SystemdJournaldReader
                 timestampUtc = DateTimeOffset.FromUnixTimeMilliseconds(micros / 1000);
             }
 
+            // Not the unit: Debian calls it ssh.service, and sudo runs in the unit of its caller.
+            string program = ReadStringProp(root, "SYSLOG_IDENTIFIER") ?? string.Empty;
+            bool asLogLine = signInsAsLogLines && (program == "sudo" || program == "sshd" || program.StartsWith("sshd-", StringComparison.Ordinal));
+
             string sanitizedUnit = new string(unit.Select(c => char.IsLetterOrDigit(c) || c is '.' or '-' or '_' ? c : '_').ToArray());
             var dto = new AgentEventDto
             {
                 EventId = !string.IsNullOrWhiteSpace(cursor)
                     ? $"jnl_{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(cursor)))[..24]}"
                     : Guid.NewGuid().ToString("N"),
-                EventName = $"Journald_{sanitizedUnit}",
+                EventName = asLogLine ? "AGENT.LOG_LINE" : $"Journald_{sanitizedUnit}",
                 Severity = MapSyslogPriorityToSeverity(priority),
                 Message = message.Length > 4096 ? message[..4096] : message,
                 SourcePath = $"journald://{unit}",
