@@ -14,11 +14,7 @@ TUMLog is a sovereign application-layer logging, PII redaction, and threat defen
 - **AI-Powered PII Sanitizer:** Modulo-11 Thai National ID verification & masking (`1-XXXX-XXXXX-XX-1`), Luhn PAN card masking (`4111-XXXX-XXXX-1111`), JWT token and secret token sanitization.
 - **Bidirectional Scanning:** Inbound OWASP Top 10 threat detection (SQLi, XSS, Path Traversal) + Outbound leak shield (database syntax errors, stack trace dumps, private key blocks).
 - **Automated Endpoint Discovery & PII Data Flow Matrix:** Visual catalog of all active routes, mapping sensitive data movement.
-- **Four-Tier Ingestion Strategy:**
-  1. *Tier 1: Zero-Touch Middleware (`app.UseTumLog()`)*
-  2. *Tier 2: Declarative AOP Attribute (`[TumAudit]`)*
-  3. *Tier 3: Fluent Programmatic API (`TumLog.Capture()`)*
-  4. *Tier 4: Lock-Free Async Ring Buffer Channel (< 0.15ms latency impact)*
+- **Ways to Log:** one event with `ITumLogEngine.LogEventAsync()`, a batch with `LogMany()`, or a memory queue with `ITumRingBufferIngestor`.
 - **Pluggable Multi-Destination Sinks:** Local WORM, Syslog RFC 5424 over TLS, Elasticsearch/OpenSearch, and AWS S3 Object Lock.
 
 ## Installation & Quickstart
@@ -27,9 +23,15 @@ TUMLog is a sovereign application-layer logging, PII redaction, and threat defen
 dotnet add package Tum.Log
 ```
 
-In `Program.cs`:
+In `Program.cs` of an ASP.NET Core app:
 ```csharp
-// 1. Register TUMLog services
+using System.Security.Claims;
+using Tum.Log;
+using Tum.Trust.Security.Core.Interfaces.Logging;
+using Tum.Trust.Security.Core.Models.Logging;
+
+var builder = WebApplication.CreateBuilder(args);
+
 builder.Services.AddTumLog(options =>
 {
     options.ApplicationName = "EnterpriseApp";
@@ -37,6 +39,23 @@ builder.Services.AddTumLog(options =>
     options.DefenseMode = ThreatDefenseMode.AuditOnly;
 });
 
-// 2. Add to HTTP Middleware Pipeline (Zero code changes required!)
-app.UseTumLog();
+var app = builder.Build();
+
+// The package has no middleware of its own. This one records every request; log business events with the same call.
+app.Use(async (context, next) =>
+{
+    await next(context);
+    var log = context.RequestServices.GetRequiredService<ITumLogEngine>();
+    await log.LogEventAsync(
+        "DATA.READ",
+        LogCategory.AuditTrail,
+        $"{context.Request.Method} {context.Request.Path} {context.Response.StatusCode}",
+        userId: context.User.FindFirstValue(ClaimTypes.NameIdentifier),
+        clientIp: context.Connection.RemoteIpAddress?.ToString());
+});
+
+app.MapGet("/", () => "Hello");
+app.Run();
 ```
+
+The log files are in `./tum_logs`; set `options.StorageDirectory` for another folder.
