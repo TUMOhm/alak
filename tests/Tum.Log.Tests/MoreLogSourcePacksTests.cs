@@ -236,6 +236,132 @@ public sealed class MoreLogSourcePacksTests
         return lines.Select(l => engine.Evaluate(Pipeline.DecodeToEntry(l)).Select(m => files[m.RuleId]).ToArray()).ToArray();
     }
 
+    // -------------------------------------------------------------------------
+    // Security products and sign-ins of Cisco ASA, MikroTik, Palo Alto and Entra ID
+    // -------------------------------------------------------------------------
+
+    private static string[] Lines(string file) => File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Fixtures", "DecoderPacks", file))
+        .Where(l => l.Length > 0 && l[0] != '#').ToArray();
+
+    /// <summary>One digit for each sample line: 1 where the product itself reports an attack as high or critical.</summary>
+    [Theory]
+    [InlineData("crowdstrike-falcon-json.jsonl", "11")]
+    [InlineData("sentinelone-cef.samples.txt", "11")]
+    [InlineData("sentinelone-json.jsonl", "1")]
+    [InlineData("m365-defender-alerts.jsonl", "1")]
+    [InlineData("suricata-eve-json.jsonl", "10000000000")]
+    [InlineData("fortigate-syslog.samples.txt", "010")]
+    [InlineData("sangfor-ngaf-syslog.samples.txt", "11")]
+    [InlineData("checkpoint-cef.samples.txt", "01")]
+    [InlineData("checkpoint-syslog-kv.samples.txt", "00")] // A blocked connection, even one of a rule that is rated high, is no attack report.
+    [InlineData("checkpoint-syslog-native.samples.txt", "0")]
+    [InlineData("huawei-usg-syslog.samples.txt", "01")]
+    [InlineData("sophos-firewall-kv.samples.txt", "01")]
+    [InlineData("paloalto-panos-threat.samples.txt", "1")]
+    [InlineData("paloalto-panos-traffic.samples.txt", "00")]
+    [InlineData("cisco-asa-deny.samples.txt", "0000")]
+    public void Only_What_A_Security_Product_Rates_High_Matches_The_Alert_Rule(string file, string expected) =>
+        Assert.Equal(expected, string.Concat(Run(Lines(file)).Select(m => m.Contains("security_product_alert") ? '1' : '0')));
+
+    [Theory]
+    [InlineData("crowdstrike-falcon-json.jsonl", 0, "\"SeverityName\":\"High\"", "\"SeverityName\":\"Medium\"")]
+    [InlineData("sentinelone-cef.samples.txt", 1, "Blocked|7|", "Blocked|3|")]
+    [InlineData("m365-defender-alerts.jsonl", 0, "\"severity\":\"high\"", "\"severity\":\"informational\"")]
+    [InlineData("fortigate-syslog.samples.txt", 1, "severity=\"critical\"", "severity=\"low\"")]
+    [InlineData("sangfor-ngaf-syslog.samples.txt", 0, "level=high", "level=low")]
+    [InlineData("checkpoint-cef.samples.txt", 1, "Injection|High|", "Injection|Low|")]
+    [InlineData("huawei-usg-syslog.samples.txt", 1, "severity=high", "severity=low")]
+    [InlineData("sophos-firewall-kv.samples.txt", 1, "severity=\"High\"", "severity=\"Low\"")]
+    [InlineData("paloalto-panos-threat.samples.txt", 0, ",high,", ",informational,")]
+    public void The_Same_Report_Rated_Low_Does_Not(string file, int line, string high, string low)
+    {
+        string sample = Lines(file)[line];
+        Assert.Contains(high, sample, StringComparison.Ordinal);
+        Assert.DoesNotContain("security_product_alert", Run([sample.Replace(high, low, StringComparison.Ordinal)])[0]);
+    }
+
+    /// <summary>
+    /// FortiGate writes level=warning for a virus that it found, and Sophos priority=Warning for each IPS record. The forms are those
+    /// of the vendors' log guides; the values are made up.
+    /// </summary>
+    [Theory]
+    [InlineData(FortiVirus + "eventtype=\"infected\" level=\"warning\" action=\"blocked\" virus=\"EXAMPLE\" msg=\"File is infected.\"", true)]
+    [InlineData(FortiVirus + "eventtype=\"oversize\" level=\"notice\" action=\"passthrough\" msg=\"Size limit is exceeded.\"", false)]
+    [InlineData(SophosOld + "log_type=\"IDP\" log_component=\"Signatures\" log_subtype=\"Drop\" priority=Warning rule_priority=1 signature_msg=\"EXAMPLE overflow\" src_ip=203.0.113.66 dst_ip=192.0.2.5", true)]
+    [InlineData(SophosOld + "log_type=\"IDP\" log_component=\"Signatures\" log_subtype=\"Detect\" priority=Warning rule_priority=5 signature_msg=\"EXAMPLE query\" src_ip=203.0.113.66 dst_ip=192.0.2.5", false)]
+    [InlineData(SophosOld + "log_type=\"ATP\" log_component=\"Firewall\" log_subtype=\"Alert\" priority=Notice protocol=\"TCP\" sourceip=203.0.113.66 destinationip=192.0.2.5 threatname=C2/Example", true)]
+    [InlineData(SophosOld + "log_type=\"Anti-Virus\" log_component=\"FTP\" log_subtype=\"Virus\" priority=Critical virus=\"EXAMPLE\" src_ip=203.0.113.66 dst_ip=192.0.2.5", true)]
+    [InlineData(SophosOld + "log_type=\"Anti-Virus\" log_component=\"FTP\" log_subtype=\"Allowed\" priority=Information virus=\"\" src_ip=203.0.113.66 dst_ip=192.0.2.5", false)]
+    [InlineData(SophosOld + "log_type=\"Heartbeat\" log_component=\"Endpoint\" log_subtype=\"Information\" priority=Notice ep_ip=203.0.113.66 ep_health=Green", false)]
+    public void Reports_That_Always_Carry_A_Low_Rating_Are_Judged_By_Their_Other_Fields(string line, bool expected)
+    {
+        Assert.Equal(expected, Run([line])[0].Contains("security_product_alert"));
+        if (expected)
+        {
+            Assert.Equal("203.0.113.66", Pipeline.Decode(line).ClientIp);
+        }
+    }
+
+    private const string FortiVirus = "date=2026-12-27 time=11:20:49 devname=\"FGT\" devid=\"FG1\" logid=\"0211008192\" type=\"utm\" subtype=\"virus\" vd=\"root\" srcip=203.0.113.66 dstip=192.0.2.5 srcport=44356 dstport=80 service=\"HTTP\" ";
+    private const string SophosOld = "device=\"SFW\" date=2026-12-27 time=16:20:34 timezone=\"+07\" device_name=\"XG\" device_id=X1 log_id=020703406001 ";
+
+    /// <summary>One digit for each sample line: 1 for a refused sign-in.</summary>
+    [Theory]
+    [InlineData("cisco-asa-auth.samples.txt", "01010")]
+    [InlineData("mikrotik-routeros-auth.samples.txt", "0101")]
+    [InlineData("paloalto-panos-system.samples.txt", "1")]
+    [InlineData("m365-entra-signinlogs.jsonl", "10")]
+    public void A_Refused_Sign_In_Of_A_Network_Device_Is_Counted_By_The_Burst_And_Spraying_Rules(string file, string expected)
+    {
+        string[] lines = Lines(file);
+        Assert.Equal(expected, string.Concat(Run(lines).Select(m => m.Contains("network_device_auth_failure") ? '1' : '0')));
+
+        foreach (string line in lines.Where((_, i) => expected[i] == '1'))
+        {
+            Assert.Contains("brute_force_burst_correlation", Run(Enumerable.Repeat(line, 10))[9]);
+            string user = Pipeline.Decode(line).UserId!;
+            Assert.Contains("password_spraying_correlation", Run(Enumerable.Range(1, 5).Select(i => line.Replace(user, "user" + i, StringComparison.Ordinal)))[4]);
+        }
+
+        foreach (string line in lines.Where((_, i) => expected[i] == '0'))
+        {
+            Assert.All(Run(Enumerable.Repeat(line, 12)), Assert.Empty);
+        }
+    }
+
+    [Theory]
+    [InlineData("50126", true)]
+    [InlineData("50053", true)]
+    [InlineData("50074", false)] // Asks for the second factor: a step of a normal sign-in.
+    [InlineData("50140", false)] // "Stay signed in?"
+    public void Only_A_Wrong_Password_Counts_For_Entra(string code, bool counted) =>
+        Assert.Equal(counted, Run([Lines("m365-entra-signinlogs.jsonl")[0].Replace("50126", code, StringComparison.Ordinal)])[0].Contains("network_device_auth_failure"));
+
+    [Theory]
+    [InlineData("%ASA-6-113005: AAA user authentication Rejected : reason = AAA failure : server = 192.0.2.5 : user = user{0}")]
+    [InlineData("1,2026/04/15 10:03:00,001801000001,SYSTEM,auth,2560,2026/04/15 10:03:00,vsys1,auth-fail,p,0,0,authd,high,failed authentication for user 'user{0}'. Reason: Invalid credentials.,1,0x0,0,0,0,0,vsys1,pa-bkk-01")]
+    public void Refused_Sign_Ins_Of_Devices_Without_An_Address_Are_Not_Counted(string line) => Refused_Sign_Ins_Without_An_Address_Are_Not_Counted_As_One_Source(line);
+
+    [Theory]
+    [InlineData("\"failed authentication for user 'soc.admin'. Reason: Invalid username/password. auth profile 'corp', vsys 'vsys1', server profile 'ad', From: 192.0.2.50.\"", "soc.admin", "192.0.2.50")]
+    [InlineData("failed authentication for user 'soc.admin'.  Reason: Invalid username/password. From: 192.0.2.50.", "soc.admin", "192.0.2.50")]
+    [InlineData("User 'soc.admin' failed authentication.  Reason: Invalid username/password From: 2001:db8::5.", "soc.admin", "2001:db8::5")]
+    [InlineData("\"failed authentication for user 'a'. From: 203.0.113.9.'. Reason: Invalid credentials From: 192.0.2.50.\"", null, "192.0.2.50")]
+    [InlineData("\"failed authentication for user 'a'. From: 203.0.113.9.'. Reason: Invalid credentials.\"", "", "")]
+    [InlineData("\"failed authentication for user 'a\"\",x From: 203.0.113.9.'. Reason: Invalid credentials From: 192.0.2.50.\"", null, "192.0.2.50")]
+    [InlineData("\"Commit job succeeded, From: 203.0.113.9.\"", "", "")]
+    public void Palo_Alto_Names_The_User_And_The_Address_At_The_End(string text, string? user, string ip)
+    {
+        DecodedLogResult result = Pipeline.Decode($"<14>Apr 15 10:03:00 pa-fw01 1,2026/04/15 10:03:00,001801000001,SYSTEM,auth,2560,2026/04/15 10:03:00,vsys1,auth-fail,admin-profile,0,0,authd,high,{text},700020,0x0,0,0,0,0,vsys1,pa-bkk-01,0,2026-04-15T10:03:00.000+07:00");
+        Assert.Equal(("Pack:paloalto-panos-system", "AUTH_FAIL", "pa-bkk-01", "Error"), (result.DecoderName, result.EventName, result.Hostname, result.Severity));
+        Assert.Equal(text.Trim('"').Replace("\"\"", "\"", StringComparison.Ordinal), result.Message.Replace("\"\"", "\"", StringComparison.Ordinal));
+        Assert.Equal(ip, result.ClientIp ?? "");
+        if (user is not null)
+        {
+            Assert.Equal(user, result.UserId ?? "");
+        }
+    }
+
     public static TheoryData<string> SignInPacks => new(
         "pfsense-auth-failed", "opnsense-auth-failed", "apache-auth-failed", "openvpn-auth-failed", "strongswan-auth-failed", "postfix-auth-failed",
         "dovecot-auth-failed", "mysql-auth-failed", "postgresql-auth-failed", "mssql-auth-failed", "cisco-ios-auth-failed", "dropbear-auth-failed");

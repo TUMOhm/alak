@@ -12,6 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Upgrade with `./scripts/upgrade.sh`, in the folder that you started the appliance from; see [`UPGRADE.md`](docs/UPGRADE.md). A new clone in a folder with another name starts empty.
 - **Alert mails:** the subject starts with `[ALAK]` instead of `[TUM-OpenSIEM]`. Change mail filters that look for the old text.
 - **More alerts:** rules now see real Windows, Sysmon and SSH events, and CEF and LEEF lines behind a plain syslog header, and the log sources added below. Rules can alert on these sources for the first time.
+- **PsExec:** its use now raises a critical alert, also when an administrator uses it. If that is normal in your network, turn off the rule "PsExec-Style Remote Service Running On This Computer".
+- **Alerts of your security products:** each attack that one of the products listed under Rules rates high or critical now raises an alert here too. If that is too much, for example while a scanner runs, turn off the rule "High Severity Alert From A Security Product".
 - **Playbooks:** a playbook's message can arrive before the alert that started it.
 - **n8n:** import the firewall workflows again to get the corrected ones.
 
@@ -24,7 +26,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Ledger & Ingestion:** a large ledger is verified in the background with progress (`#424`), and HTTP ingest latency is reported (`#420`).
 - **Windows Agent:** MSI installer, `--status`, `--uninstall`, and a start screen when someone opens it before it is set up (`#416`).
 - **Log Sources:** 41 more decoder packs, 74 in all: pfSense, OPNsense, Cisco IOS, ModSecurity, Coraza, BunkerWeb, Apache, HAProxy, Squid, BIND, dnsmasq, Pi-hole, ISC DHCP, Kea, OpenVPN, strongSwan, Postfix, Dovecot, MySQL and MariaDB, PostgreSQL, SQL Server, Dropbear and hostapd. 35 of the new packs were tried on lines that the real product wrote; pfSense and Cisco IOS only on hand-written samples (`#462`).
-- **Rules:** three more, 44 in all: a failed sign-in to a VPN, mail server, database or web server, a request refused by a WAF, and ten refusals from one address within five minutes. Failed sign-ins of these services also count for the brute-force and password-spraying rules (`#462`).
+- **Rules:** seven more, 48 in all: a failed sign-in to a VPN, mail server, database or web server, a request refused by a WAF, and ten refusals from one address within five minutes. Failed sign-ins of these services also count for the brute-force and password-spraying rules (`#462`). Refused sign-ins of Cisco ASA, MikroTik, Palo Alto and Microsoft Entra ID count for them too. Three raise a critical alert at once: an attack that a security product itself rates high or critical (CrowdStrike, SentinelOne, Microsoft Defender, Suricata, FortiGate, Sangfor, Check Point, Huawei, Sophos and Palo Alto), PsExec or RemCom running on a computer, and a Run key that starts a script host or a program from a public folder.
 - **Release Proof:** `proof-manifest.json` lists the test results behind each claim and links the CI run (`#428`).
 - **Documentation:** technical guide as PDF in English and Thai (`#407`, `#422`).
 

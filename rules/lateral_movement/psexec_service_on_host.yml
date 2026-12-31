@@ -1,0 +1,22 @@
+title: PsExec-Style Remote Service Running On This Computer
+id: 5b0d7a52-6a0e-4d0b-9f57-3f6f0f2f7c11
+status: experimental
+description: Detects the service that PsExec or RemCom starts on the computer it controls, by the service name or by its three pipes, which keep their form when the service is renamed
+level: critical
+tags:
+    - attack.lateral_movement
+    - attack.t1021.002
+    - attack.t1569.002
+logsource:
+    category: process_creation
+    product: tumlog
+detection:
+    selection_service:
+        PayloadSanitized|contains:
+            - 'PSEXESVC'
+            - 'RemComSvc'
+    selection_pipes:
+        PayloadSanitized|re: '(?i)PipeName=\\[^\\\s]+-\d+-(stdin|stdout|stderr)\b'
+    condition: selection_service or selection_pipes
+falsepositives:
+    - Administrators who use PsExec

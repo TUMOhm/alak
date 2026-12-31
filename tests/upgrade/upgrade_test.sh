@@ -23,7 +23,8 @@ case "$*" in
   "compose config"*) exec "$REAL_DOCKER" "$@" ;;
   "compose ps -aq"*) echo cid ;;
   *Config.Image*) echo img:1 ;;
-  *RestartCount*) head -n 1 "$STUB/health"; [ "$(wc -l <"$STUB/health")" = 1 ] || sed -i 1d "$STUB/health" ;;   # one line per look
+  *RestartCount*)   # one line per look; printed last, since the caller does not wait and the next case writes the file anew
+    line="$(head -n 1 "$STUB/health")"; [ "$(wc -l <"$STUB/health")" = 1 ] || sed -i 1d "$STUB/health"; echo "$line" ;;
   "inspect "*) cat "$STUB/mounts" ;;
   "volume inspect tum_siem_worm_storage") [ -f "$STUB/leftover" ] ;;
   "compose pull"*) echo "went on to the download"; [ -f "$STUB/health" ] || exit 9 ;;

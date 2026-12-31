@@ -48,3 +48,4 @@ mappings:
     conditional_access: [properties.conditionalAccessStatus, conditionalAccessStatus]
     rule_name: [properties.appliedConditionalAccessPolicies.0.displayName, appliedConditionalAccessPolicies.0.displayName]
     correlation_id: [correlationId, properties.correlationId]
+    client_address: [properties.ipAddress, callerIpAddress, ipAddress]
