@@ -1,0 +1,81 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+# Test only: the places that alerts and isolate-host are sent to. Used by channels.py on top of docker-compose.soar-e2e.yml,
+# without the firewall. See README.md.
+services:
+  tum-siem-appliance:
+    environment:   # the receivers have private addresses, which are refused unless they are listed
+      - Notification__AllowedHosts__0=n8n
+      - Notification__AllowedHosts__1=mail
+      - Notification__AllowedHosts__2=chat
+      - Notification__AllowedHosts__3=cloud
+      - Notification__AllowedHosts__4=wrongname
+
+  n8n:
+    environment:
+      - NODE_EXTRA_CA_CERTS=/lab/tls/ca.pem   # for https://chat
+
+  mail:
+    build: { context: ., dockerfile: tests/soar-e2e/outbound/Dockerfile, target: mail }
+    hostname: mail
+    networks: [tum-mesh]
+    volumes: ["${LAB_DIR:?}/tls:/lab/tls:ro"]
+
+  chat-db:
+    image: postgres:16-alpine
+    environment: [POSTGRES_USER=chat, POSTGRES_PASSWORD=chat, POSTGRES_DB=chat]
+    networks: [tum-mesh]
+
+  # Mattermost takes the messages of Slack's incoming webhooks.
+  chat:
+    image: mattermost/mattermost-team-edition:10.5.1
+    restart: unless-stopped   # until its database is up
+    depends_on: [chat-db]
+    healthcheck: { disable: true }   # it asks over plain HTTP
+    environment:
+      - MM_SQLSETTINGS_DRIVERNAME=postgres
+      - MM_SQLSETTINGS_DATASOURCE=postgres://chat:chat@chat-db:5432/chat?sslmode=disable
+      - MM_SERVICESETTINGS_SITEURL=https://chat:8065
+      - MM_SERVICESETTINGS_CONNECTIONSECURITY=TLS
+      - MM_SERVICESETTINGS_TLSCERTFILE=/lab/tls/chat.pem
+      - MM_SERVICESETTINGS_TLSKEYFILE=/lab/tls/chat.key
+      - MM_TEAMSETTINGS_ENABLEOPENSERVER=true
+      - MM_LOGSETTINGS_ENABLEDIAGNOSTICS=false
+      - MM_SERVICESETTINGS_ENABLESECURITYFIXALERT=false
+    networks: [tum-mesh]
+    ports: ["127.0.0.1:8065:8065"]
+    volumes: ["${LAB_DIR:?}/tls:/lab/tls:ro"]
+
+  cloud:
+    build: &lab { context: ., dockerfile: tests/soar-e2e/outbound/Dockerfile, target: lab }
+    command: ["cloud"]
+    environment: ["SOAR_KEY=${SOAR_KEY:?}"]
+    networks:
+      tum-mesh: { aliases: [wrongname] }
+    volumes: ["${LAB_DIR:?}/tls:/lab/tls:ro"]
+
+  # A real sshd, the real agent, and an endpoint protection that can cut the machine off.
+  workstation:
+    build: *lab
+    hostname: pc07
+    command: ["workstation"]
+    environment: ["SOAR_KEY=${SOAR_KEY:?}"]
+    cap_add: [NET_ADMIN]
+    networks:
+      tum-mesh: { aliases: [edr] }
+      office: { ipv4_address: 10.99.0.10 }
+    volumes: ["${LAB_DIR:?}/tls:/lab/tls:ro"]
+
+  visitor:
+    build: *lab
+    command: ["visitor"]
+    cap_add: [NET_ADMIN]
+    networks:
+      office: { ipv4_address: 10.99.0.20 }
+
+networks:
+  office:
+    internal: true
+    ipam: { config: [{ subnet: 10.99.0.0/24, gateway: 10.99.0.1 }] }
