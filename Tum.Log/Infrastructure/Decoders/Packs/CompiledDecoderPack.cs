@@ -1180,6 +1180,14 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
                 return dto;
             }
 
+            // Unix epoch seconds with a fraction, for example Squid's 1798660598.765
+            if (trimmed.Contains('.')
+                && decimal.TryParse(trimmed, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal seconds)
+                && seconds is >= 946_684_800m and <= 4_102_444_800m)
+            {
+                return DateTimeOffset.FromUnixTimeMilliseconds((long)(seconds * 1000m));
+            }
+
             // Unix epoch seconds, milliseconds, or nanoseconds fallback
             if (long.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out long epoch))
             {

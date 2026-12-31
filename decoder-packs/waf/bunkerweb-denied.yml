@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+# The address is read only where BunkerWeb writes it before any text of the request.
+id: bunkerweb-denied
+version: "1.0.0"
+vendor: Bunkerity
+name: BunkerWeb Refused Address
+description: Decodes addresses that BunkerWeb limited or banned.
+priority: 11
+format: BunkerWeb-Refused-Address
+event_name: WAF.BLOCK
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: bunkerweb
+  service: waf
+  category: waf
+
+match:
+  literals:
+    - '[ACCESS] denied access from '
+    - '[BADBEHAVIOR] IP '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:\[NGINX\.ERROR\] )?\d{4}/\d\d/\d\d [\d:]+ \[[a-z]+\] \d+#\d+: (?:\*\d+ )?(?:\[ACCESS\] (?<act>denied) access from (?<why>[a-z ]+) : client IP (?<a>[0-9a-fA-F:.]+) |\[BADBEHAVIOR\] IP (?<b>[0-9a-fA-F:.]+) is (?<act2>banned) for (?<secs>\d+)s)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: [a, b]
+  action: [act, act2]
+  attributes:
+    reason: why
+    ban_seconds: secs

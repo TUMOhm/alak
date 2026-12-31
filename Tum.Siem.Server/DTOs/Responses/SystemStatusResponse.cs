@@ -9,7 +9,7 @@ namespace Tum.Siem.Server.DTOs.Responses;
 /// </summary>
 public sealed record SystemStatusResponse
 {
-    public string Engine { get; init; } = "TUM-OpenSIEM Sovereign Edition";
+    public string Engine { get; init; } = "ALAK Sovereign Edition";
     public string Version { get; init; } = "2.0.0-PROD";
     public string Status { get; init; } = "Operational";
     public bool ChainIntact { get; init; }

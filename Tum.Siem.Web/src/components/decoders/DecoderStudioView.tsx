@@ -55,7 +55,7 @@ const buttonClass =
 const primaryButtonClass =
   'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] border border-[var(--accent-dispatch)] bg-[var(--accent-dispatch)] text-[var(--accent-dispatch-ink)] text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 const panelClass = 'dispatch-surface border border-[var(--border-hairline)] rounded-[3px] p-4 space-y-3 min-w-0';
-const labelClass = 'block text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold mb-1';
+const labelClass = 'block text-[11px] text-[var(--ink-muted)] font-semibold mb-1';
 
 const ISSUE_KEYS: Record<DraftIssueCode, TranslationKey> = {
   id: 'decoderStudioIssueId',
@@ -465,8 +465,8 @@ export const DecoderStudioView: React.FC<DecoderStudioViewProps> = ({ lang, user
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-[var(--ink-primary)] flex items-center gap-2">
-            <PencilRuler className="w-5 h-5 text-[var(--accent-dispatch)]" />
+          <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-[var(--ink-primary)] flex items-center gap-2">
+            <PencilRuler className="w-5 h-5 text-[var(--ink-secondary)]" />
             <span>{t.decoderStudioTitle}</span>
           </h1>
           <p className="text-xs text-[var(--ink-secondary)] mt-1">{t.decoderStudioSubtitle}</p>
@@ -555,7 +555,7 @@ export const DecoderStudioView: React.FC<DecoderStudioViewProps> = ({ lang, user
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead>
-              <tr className="text-[var(--ink-muted)] uppercase tracking-wider text-[10px]">
+              <tr className="text-[var(--ink-muted)] text-[10px]">
                 <th className="py-1.5 pr-3">{t.decoderStudioColId}</th>
                 <th className="py-1.5 pr-3">{t.decoderStudioColVendor}</th>
                 <th className="py-1.5 pr-3">{t.decoderStudioColPrimitive}</th>
@@ -744,7 +744,7 @@ export const DecoderStudioView: React.FC<DecoderStudioViewProps> = ({ lang, user
                         <span className="text-[var(--ink-muted)]">{' = '}</span>
                         <span className="text-[var(--ink-secondary)] break-all">{token.value}</span>
                         {targets.length > 0 && (
-                          <span className="block text-[10px] text-[var(--accent-dispatch)]">
+                          <span className="block text-[10px] text-[var(--ink-primary)]">
                             {fmt(t.decoderStudioFeeds, { targets: targets.map((m) => m.key).join(', ') })}
                           </span>
                         )}

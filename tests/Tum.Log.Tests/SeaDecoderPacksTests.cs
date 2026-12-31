@@ -40,7 +40,7 @@ namespace Tum.Log.Tests;
 /// </summary>
 public sealed class SeaDecoderPacksTests
 {
-    public const int ExpectedBuiltInPackCount = 33;
+    public const int ExpectedBuiltInPackCount = 74;
 
     private static readonly (string PackId, string FixtureFile, string Product, string Service, string Category)[] PackExpectations =
     [
@@ -69,6 +69,49 @@ public sealed class SeaDecoderPacksTests
         ("sentinelone-cef", "sentinelone-cef.samples.txt", "sentinelone", "mgmt", "edr"),
         ("sentinelone-json", "sentinelone-json.jsonl", "sentinelone", "threats", "edr"),
         ("sangfor-ngaf-syslog", "sangfor-ngaf-syslog.samples.txt", "sangfor", "ngaf", "firewall"),
+
+        // Open-source firewalls, WAF, DNS, DHCP, proxies, VPN, mail, databases, switches and Wi-Fi (see MoreLogSourcePacksTests)
+        ("mssql-auth-failed", "mssql-auth-failed.samples.txt", "mssql", "auth", "authentication"),
+        ("mysql-auth-failed", "mysql-auth-failed.samples.txt", "mysql", "auth", "authentication"),
+        ("postgresql-auth-failed", "postgresql-auth-failed.samples.txt", "postgresql", "auth", "authentication"),
+        ("dnsmasq-dhcp", "dnsmasq-dhcp.samples.txt", "dnsmasq", "dhcp", "dhcp"),
+        ("isc-dhcpd", "isc-dhcpd.samples.txt", "dhcpd", "dhcp", "dhcp"),
+        ("kea-dhcp4", "kea-dhcp4.samples.txt", "kea", "dhcp", "dhcp"),
+        ("bind-denied", "bind-denied.samples.txt", "bind", "dns", "dns"),
+        ("bind-query", "bind-query.samples.txt", "bind", "dns", "dns"),
+        ("dnsmasq-query", "dnsmasq-query.samples.txt", "dnsmasq", "dns", "dns"),
+        ("pihole-blocked", "pihole-blocked.samples.txt", "pihole", "dns", "dns"),
+        ("opnsense-auth-failed", "opnsense-auth-failed.samples.txt", "opnsense", "auth", "authentication"),
+        ("opnsense-filterlog", "opnsense-filterlog.samples.txt", "opnsense", "firewall", "firewall"),
+        ("pfsense-auth-failed", "pfsense-auth-failed.samples.txt", "pfsense", "auth", "authentication"),
+        ("pfsense-filterlog", "pfsense-filterlog.samples.txt", "pfsense", "firewall", "firewall"),
+        ("dovecot-auth-failed", "dovecot-auth-failed.samples.txt", "dovecot", "auth", "authentication"),
+        ("dovecot-login", "dovecot-login.samples.txt", "dovecot", "mail", "authentication"),
+        ("postfix-auth-failed", "postfix-auth-failed.samples.txt", "postfix", "auth", "authentication"),
+        ("postfix-rejected", "postfix-rejected.samples.txt", "postfix", "mail", "mail"),
+        ("cisco-ios-auth-failed", "cisco-ios-auth-failed.samples.txt", "cisco", "auth", "authentication"),
+        ("cisco-ios-config", "cisco-ios-config.samples.txt", "cisco", "ios", "audit"),
+        ("cisco-ios-login", "cisco-ios-login.samples.txt", "cisco", "ios", "authentication"),
+        ("cisco-ios-port", "cisco-ios-port.samples.txt", "cisco", "ios", "network"),
+        ("dropbear-auth-failed", "dropbear-auth-failed.samples.txt", "dropbear", "auth", "authentication"),
+        ("hostapd-client", "hostapd-client.samples.txt", "hostapd", "wifi", "network"),
+        ("openvpn-auth-failed", "openvpn-auth-failed.samples.txt", "openvpn", "auth", "authentication"),
+        ("openvpn-connected", "openvpn-connected.samples.txt", "openvpn", "vpn", "authentication"),
+        ("strongswan-auth-failed", "strongswan-auth-failed.samples.txt", "strongswan", "auth", "authentication"),
+        ("strongswan-connected", "strongswan-connected.samples.txt", "strongswan", "vpn", "authentication"),
+        ("bunkerweb-access", "bunkerweb-access.samples.txt", "bunkerweb", "webserver", "webserver"),
+        ("bunkerweb-denied", "bunkerweb-denied.samples.txt", "bunkerweb", "waf", "waf"),
+        ("coraza-blocked", "coraza-blocked.samples.txt", "coraza", "waf", "waf"),
+        ("coraza-detected", "coraza-detected.samples.txt", "coraza", "waf", "waf"),
+        ("modsecurity-blocked", "modsecurity-blocked.samples.txt", "modsecurity", "waf", "waf"),
+        ("modsecurity-detected", "modsecurity-detected.samples.txt", "modsecurity", "waf", "waf"),
+        ("modsecurity-nginx-detected", "modsecurity-nginx-detected.samples.txt", "modsecurity", "waf", "waf"),
+        ("apache-auth-failed", "apache-auth-failed.samples.txt", "apache", "auth", "authentication"),
+        ("apache-error", "apache-error.samples.txt", "apache", "webserver", "webserver"),
+        ("haproxy-http", "haproxy-http.samples.txt", "haproxy", "webserver", "webserver"),
+        ("haproxy-tcp", "haproxy-tcp.samples.txt", "haproxy", "proxy", "network_connection"),
+        ("squid-access", "squid-access.samples.txt", "squid", "proxy", "proxy"),
+        ("squid-denied", "squid-denied.samples.txt", "squid", "proxy", "proxy"),
     ];
 
     private static DecoderPackStore CreateBuiltInStore()
@@ -719,6 +762,47 @@ public sealed class SeaDecoderPacksTests
             ["suricata-eve-http"] = "{\"event_type\":\"http\",\"http\":{",
             ["suricata-eve-tls"] = "{\"event_type\":\"tls\",\"tls\":{",
             ["suricata-eve-flow"] = "{\"event_type\":\"flow\",\"flow\":{",
+            ["mssql-auth-failed"] = "2026-12-30 20:13:49.77 Logon       Login failed for user 'sa'. Reason: Password did not match that for the login provided. [CLIENT: 192.0.2.1",
+            ["mysql-auth-failed"] = "2026-12-30 20:19:29 4 [Warning] Access denied for user 'root'@'192.0.2.50' (using password: YES",
+            ["postgresql-auth-failed"] = "2026-12-30 20:19:29.858 UTC [71] FATAL:  password authentication failed for user \"postgres",
+            ["dnsmasq-dhcp"] = "dnsmasq-dhcp[7160]: 787583513 DHCPDISCOVER(vsrv) ca:f9:d6:44:65:9",
+            ["isc-dhcpd"] = "dhcpd[8207]: DHCPDISCOVER from ca:f9:d6:44:65:9",
+            ["kea-dhcp4"] = "kea-dhcp4: INFO  [kea-dhcp4.leases.139842036111040] DHCP4_LEASE_OFFER [hwtype=1 46:d8:c9:cf:03:e5], cid=[no info], tid=0x38b99165: lease 192.0.2.100 will be offere",
+            ["bind-denied"] = "named[6067]: client @0x7f296383c000 192.0.2.50 (lab.example): zone transfer 'lab.example/AXFR/IN' denied",
+            ["openvpn-auth-failed"] = "TLS Auth Error: Auth Username/Password verification failed for peer",
+            ["strongswan-auth-failed"] = "charon: 13[IKE] tried 1 shared key for 'gw.example', but MAC mismatched",
+            ["bind-query"] = "named[6067]: queries: info: client @0x7f2966068000 192.0.2.50#40710 (www.lab.example): query: www.lab.example IN A ",
+            ["dnsmasq-query"] = "dnsmasq[7160]: query[A] www.lab.example from ",
+            ["pihole-blocked"] = "Dec 30 19:55:34 dnsmasq[210]: exactly denied ads.example is ",
+            ["opnsense-auth-failed"] = "/index.php: Web GUI authentication error for 'root' from ",
+            ["opnsense-filterlog"] = "<134>Dec 30 20:03:43 opnsense.example.internal filterlog[90860]: 68,,,3345e04986bd5750d23b77cbbb21271f,em0,match,pass,in,4,0x0,,64,44841,0,DF,6,tcp,60,10.88.0.1,",
+            ["pfsense-auth-failed"] = "<37>Dec 30 20:15:00 php-fpm[345]: /index.php: webConfigurator authentication error for user 'admin' from: ",
+            ["pfsense-filterlog"] = "<134>Dec 30 20:15:00 fw.example filterlog[4321]: 4,,,1000000103,em0,match,block,in,4,0x0,,64,12345,0,DF,6,tcp,60,203.0.113.7,",
+            ["dovecot-auth-failed"] = "imap-login: Login aborted: Connection closed (auth failed, 1 attempts in 5 secs) (auth_failed): user=<somchai>, method=PLAIN, rip=192.0.2.50, lip=",
+            ["dovecot-login"] = "imap-login: Logged in: user=<somchai>, method=PLAIN, rip=192.0.2.50, lip=",
+            ["postfix-auth-failed"] = "warning: unknown[192.0.2.50]: SASL PLAIN authentication failed: ",
+            ["postfix-rejected"] = "NOQUEUE: reject: RCPT from unknown[192.0.2.50]: 554 5.7.1 <x@other.example>: Relay access denied; from=<alice@example.net",
+            ["cisco-ios-auth-failed"] = "<188>53: Dec 30 20:14:59.123: %SEC_LOGIN-4-LOGIN_FAILED: Login failed [user: admin] [Source: 192.0.2.50",
+            ["cisco-ios-config"] = "<189>45: *Mar  1 18:48:50.483: %SYS-5-CONFIG_I: Configured from ",
+            ["cisco-ios-login"] = "<189>54: Dec 30 20:14:59.123: %SEC_LOGIN-5-LOGIN_SUCCESS: Login Success [user: admin] [Source: 192.0.2.50",
+            ["cisco-ios-port"] = "Dec 30 20:14:59.123 ICT: %LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to dow",
+            ["dropbear-auth-failed"] = "Bad password attempt for 'admin1' from 192.0.2.50:",
+            ["hostapd-client"] = "wlan0: STA 02:00:00:00:01:00 IEEE 802.11: ",
+            ["openvpn-connected"] = "udp4:192.0.2.50:42586 [somchai] Peer Connection Initiated with [AF_INET]192.0.2.50:",
+            ["strongswan-connected"] = "charon: 12[IKE] IKE_SA site[1] established between 192.0.2.1[gw.example]...192.0.2.50[branch.example",
+            ["bunkerweb-access"] = "[NGINX.ACCESS] www.example.com 192.0.2.50 - bbf0e7db7073fd81bf670cb5c8265a38 - [30/Dec/2026:20:17:36 +0000] \"GET / HTTP/1.1\" 503 ",
+            ["bunkerweb-denied"] = "[NGINX.ERROR] 2026/12/30 20:22:16 [warn] 526#526: *38 [ACCESS] denied access from limit : client IP 192.0.2.50 ",
+            ["coraza-blocked"] = "{\"level\":\"warn\",\"ts\":1798660245.9250317,\"logger\":\"http.handlers.waf\",\"msg\":\"[client \\\"192.0.2.50\\\"] Coraza: Access denied (phase 2). Inbound Anomaly Score Exceeded (Total Score: 33) [file \\\"/opt/coraza/owasp-crs/rules/REQUEST-949-BLOCKING-EVALUATION.conf\\\"] [line \\\"12957\\\"] [id \\\"949110\\\"] [rev \\\"\\\"] [msg \\\"Inbound Anomaly Score Exceeded (Total Score: 33)\\\"",
+            ["coraza-detected"] = "{\"level\":\"warn\",\"ts\":1798660245.9092424,\"logger\":\"http.handlers.waf\",\"msg\":\"[client \\\"192.0.2.50\\\"] Coraza: Warning. Anomaly Scores: (Inbound Scores: blocking=23, detection=23, per_pl=23-0-0-0, threshold=5) - (Outbound Scores: blocking=0, detection=0, per_pl=0-0-0-0, threshold=4) - (SQLI=0, XSS=20, RFI=0, LFI=0, RCE=0, PHPI=0, HTTP=0, SESS=0, COMBINED_SCORE=23) [file \\\"/opt/coraza/owasp-crs/rules/RESPONSE-980-CORRELATION.conf\\\"] [line \\\"15300\\\"] [id \\\"980170\\\"] [rev \\\"\\\"] [msg \\\"Anomaly Scores: (Inbound Scores: blocking=23, detection=23, per_pl=23-0-0-0, threshold=5) - (Outbound Scores: blocking=0, detection=0, per_pl=0-0-0-0, threshold=4) - (SQLI=0, XSS=20, RFI=0, LFI=0, RCE=0, PHPI=0, HTTP=0, SESS=0, COMBINED_SCORE=23)\\\"",
+            ["modsecurity-blocked"] = "[Wed Dec 30 19:50:05.923713 2026] [security2:error] [pid 3104:tid 3115] [client 192.0.2.50:48264] ModSecurity: Access denied with code 403 (phase 4). Operator GE matched 4 at TX:outbound_anomaly_score. [file \"/usr/share/modsecurity-crs/rules/RESPONSE-959-BLOCKING-EVALUATION.conf\"] [line \"77\"] [id \"959100\"] [msg \"Outbound Anomaly Score Exceeded (Total Score: 4)\"",
+            ["modsecurity-detected"] = "[Wed Dec 30 19:50:05.923029 2026] [security2:error] [pid 3104:tid 3115] [client 192.0.2.50:48264] ModSecurity: Warning. Pattern match \"^[\\\\\\\\d.:]+$\" at REQUEST_HEADERS:Host. [file \"/usr/share/modsecurity-crs/rules/REQUEST-920-PROTOCOL-ENFORCEMENT.conf\"] [line \"735\"] [id \"920350\"] [msg \"Host header is a numeric IP address\"",
+            ["modsecurity-nginx-detected"] = "[NGINX.ERROR] 2026/12/30 20:22:16 [warn] 526#526: *38 ModSecurity: Warning. Matched \"Operator `PmFromFile' with parameter `scanners-user-agents.data' against variable `REQUEST_HEADERS:User-Agent' (Value: `sqlmap/1.8' ) [file \"/usr/share/bunkerweb/core/modsecurity/files/coreruleset-v4/rules/REQUEST-913-SCANNER-DETECTION.conf\"] [line \"38\"] [id \"913100\"] [rev \"\"] [msg \"Found User-Agent associated with security scanner\"] [data \"Matched Data: sqlmap found within REQUEST_HEADERS:User-Agent: sqlmap/1.8\"] [severity \"2\"] [ver \"OWASP_CRS/4.30.0\"] [maturity \"0\"] [accuracy \"0\"] [tag \"application-multi\"] [tag \"language-multi\"] [tag \"platform-multi\"] [tag \"attack-reputation-scanner\"] [tag \"paranoia-level/1\"] [tag \"OWASP_CRS\"] [tag \"OWASP_CRS/SCANNER-DETECTION\"] [tag \"capec/1000/118/224/541/310\"] [hostname \"www.example.com\"] [uri \"/\"] [unique_id \"179866213661.838864\"] [ref \"o0,6v49,10\"], client: 192.0.2.50, server: ",
+            ["apache-auth-failed"] = "[Wed Dec 30 19:50:05.893820 2026] [auth_basic:error] [pid 3105:tid 3136] [client 192.0.2.50:48232] AH01617: user somchai: ",
+            ["apache-error"] = "[Wed Dec 30 19:50:05.937724 2026] [authz_core:error] [pid 3104:tid 3127] [client 192.0.2.50:48272] ",
+            ["haproxy-http"] = "<134>Dec 30 19:55:57 lab-host haproxy[9354]: 192.0.2.50:54936 [30/Dec/2026:19:55:57.772] web app/app1 0/0/0/0/0 200 410 - - ---- 1/1/0/0/0 0/0 \"",
+            ["haproxy-tcp"] = "<134>Dec 30 19:55:57 lab-host haproxy[9354]: 192.0.2.50:57732 [30/Dec/2026:19:55:57.818] raw rawapp/raw1 1/0/0 411 -- 1/1/0/0/0 ",
+            ["squid-access"] = "1798660598.765     25 192.0.2.50 TCP_MISS/200 11022 GET http://192.0.2.1:8081/ somchai HIER_DIRECT/",
+            ["squid-denied"] = "1798660598.776      0 192.0.2.50 TCP_DENIED/407 3477 GET http://192.0.2.1:8081/ somchai HIER_NONE/",
         };
 
         Assert.Equal(ExpectedBuiltInPackCount, malformedByPack.Count);
@@ -795,13 +879,15 @@ public sealed class SeaDecoderPacksTests
             .Where(p => p.PrimitiveKind == DecoderPackPrimitive.Regex)
             .ToArray();
 
-        // 3 MikroTik + 3 Cisco ASA/FTD = 6 regex packs
-        Assert.Equal(6, regexPacks.Length);
+        // 3 MikroTik + 3 Cisco ASA/FTD + the 41 of MoreLogSourcePacksTests = 47 regex packs
+        Assert.Equal(47, regexPacks.Length);
 
         foreach (CompiledDecoderPack pack in regexPacks)
         {
             // Construct a 16 KB adversarial near-miss payload starting with the pack's own literal
             string adversarial = $"{pack.Literals[0]} " + new string('a', 16_000) + " : 192.0.2.1 -> !!!";
+            // Untimed first: a pack compiles its pattern at the first line, and that time is not matching time.
+            pack.TryDecode(adversarial, out _);
             var sw = Stopwatch.StartNew();
             bool decoded = pack.TryDecode(adversarial, out _);
             sw.Stop();

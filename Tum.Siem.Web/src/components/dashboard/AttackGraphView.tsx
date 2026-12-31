@@ -42,7 +42,7 @@ const TYPE_LABELS: Record<string, { th: string; en: string }> = {
 
 const getNodeColor = (type: string, risk: string) => {
   if (risk === 'Critical' || type === 'AttackerIp') return 'var(--state-critical)';
-  if (type === 'MitreTechnique') return 'var(--accent-dispatch)';
+  if (type === 'MitreTechnique') return 'var(--state-warning)';
   if (type === 'TargetAsset') return 'var(--state-info)';
   return 'var(--state-verified)';
 };
@@ -395,7 +395,7 @@ export const AttackGraphView: React.FC<AttackGraphViewProps> = ({
               onClick={onRefresh}
               className="px-2.5 py-1 rounded-[3px] bg-[var(--bg-elevated)] hover:bg-[var(--border-hairline)] text-[var(--ink-primary)] border border-[var(--border-strong)] text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <RotateCcw className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+              <RotateCcw className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
               <span>{tr(lang).attackGraphRefresh}</span>
             </button>
           )}
@@ -528,7 +528,7 @@ export const AttackGraphView: React.FC<AttackGraphViewProps> = ({
               title={isFullscreen ? (tr(lang).attackGraphExitFullscreenEsc) : (tr(lang).attackGraphFullscreen)}
               className={iconButton}
             >
-              {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" /> : <Maximize2 className="w-3.5 h-3.5" />}
+              {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 text-[var(--ink-secondary)]" /> : <Maximize2 className="w-3.5 h-3.5" />}
             </button>
           </div>
             </>
@@ -655,7 +655,7 @@ export const AttackGraphView: React.FC<AttackGraphViewProps> = ({
                     data-node
                     role="button"
                     tabIndex={0}
-                    aria-label={`${shortLabel(node.label)} ${node.value}/100 ${node.riskLevel}, ${node.label}, ${node.type}`}
+                    aria-label={`${shortLabel(node.label)} ${node.riskLevel}, ${node.label}, ${node.type}`}
                     transform={`translate(${pos.x}, ${pos.y})`}
                     opacity={dimmed ? 0.2 : 1}
                     onClick={() => setSelectedId(node.id)}
@@ -682,7 +682,7 @@ export const AttackGraphView: React.FC<AttackGraphViewProps> = ({
                     </text>
                     {' '}
                     <text x="-52" y="12" style={{ fill: color }} fontSize="9.5" fontWeight="600" textAnchor="start" fontFamily="JetBrains Mono, monospace" className="select-none">
-                      {node.value}/100 · {node.riskLevel}
+                      {node.riskLevel}
                     </text>
                   </g>
                 );
@@ -711,12 +711,12 @@ export const AttackGraphView: React.FC<AttackGraphViewProps> = ({
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-[var(--ink-muted)]">Type</dt>
-                <dd className="text-[var(--accent-dispatch)]">{selected.type}</dd>
+                <dd className="text-[var(--ink-primary)]">{selected.type}</dd>
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-[var(--ink-muted)]">Risk</dt>
                 <dd className="text-[var(--state-critical)] font-semibold">
-                  {selected.value}/100 ({selected.riskLevel})
+                  {selected.riskLevel}
                 </dd>
               </div>
             </dl>

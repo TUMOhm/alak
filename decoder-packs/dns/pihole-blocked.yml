@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+# The line does not say who asked; the query line just before it does.
+id: pihole-blocked
+version: "1.0.0"
+vendor: Pi-hole
+name: Pi-hole Blocked Name
+description: Decodes names that Pi-hole did not answer because of a list.
+priority: 32
+format: Pi-hole-Blocked-Name
+event_name: DNS.BLOCKED
+category: AuditTrail
+
+logsource:
+  product: pihole
+  service: dns
+  category: dns
+
+match:
+  literals:
+    - 'gravity blocked'
+    - 'exactly denied'
+    - 'regex denied'
+    - 'exactly blacklisted'
+    - 'regex blacklisted'
+    - 'blocked upstream'
+    - 'blocked during CNAME'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:dnsmasq|pihole-FTL)(?:\[\d+\])?: (?:\d+ [^\s]+ )?(?<why>gravity blocked|exactly denied|regex denied|exactly blacklisted|regex blacklisted|blocked upstream[^\s]*(?: with [^\s]+)?|blocked during CNAME inspection) (?<name>[^\s]+) is (?<ans>[^\s]+)\s*$'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    dns_query: name
+    dns_answer: ans
+    reason: why

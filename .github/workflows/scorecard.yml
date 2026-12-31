@@ -15,7 +15,7 @@ jobs:
   analysis:
     name: Scorecard analysis
     runs-on: ubuntu-latest
-    if: github.repository == 'TUMOhm/tum-socs'
+    if: github.repository == 'TUMOhm/alak'
     permissions:
       security-events: write
       id-token: write

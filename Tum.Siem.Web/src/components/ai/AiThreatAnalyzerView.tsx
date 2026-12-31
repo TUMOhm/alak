@@ -1038,7 +1038,7 @@ export const AiThreatAnalyzerView: React.FC<AiThreatAnalyzerViewProps> = ({
               <div className="p-4 sm:p-5 space-y-5">
                 <div className="space-y-2.5 pb-4 border-b border-[var(--border-hairline)]">
                   <div className="flex flex-wrap items-center gap-2">
-                    <ShieldAlert className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
+                    <ShieldAlert className="w-4 h-4 text-[var(--ink-secondary)] shrink-0" />
                     <h3 className="text-base font-semibold text-[var(--ink-primary)]">
                       {analysisResult.attackClassification ||
                         (tr(lang).aiThreatAnalyzerThreatAssessment)}
@@ -1255,7 +1255,7 @@ export const AiThreatAnalyzerView: React.FC<AiThreatAnalyzerViewProps> = ({
                   <div className="space-y-2.5 pt-4 border-t border-[var(--border-hairline)]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <FileCode className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
+                        <FileCode className="w-4 h-4 text-[var(--ink-secondary)] shrink-0" />
                         <h4 className="text-xs font-semibold text-[var(--ink-primary)]">
                           {tr(lang).aiThreatAnalyzerSuggestedDetectionRuleYAML}
                         </h4>
@@ -1334,7 +1334,7 @@ export const AiThreatAnalyzerView: React.FC<AiThreatAnalyzerViewProps> = ({
                       className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
                     >
                       {showRawOutput ? (
-                        <ChevronDown className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+                        <ChevronDown className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
                       ) : (
                         <ChevronRight className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
                       )}

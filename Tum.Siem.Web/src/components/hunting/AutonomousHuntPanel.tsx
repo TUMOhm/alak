@@ -84,7 +84,7 @@ export const AutonomousHuntPanel: React.FC<AutonomousHuntPanelProps> = ({ lang, 
 
       <section aria-label={tr(lang).autonomousHuntPanelHuntHypotheses} className="dispatch-surface p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
+          <h2 className="text-xs font-semibold text-[var(--ink-primary)]">
             {tr(lang).autonomousHuntPanelHuntHypothesesScheduledRunsWhenEnabled}
           </h2>
           <label className="text-xs text-[var(--ink-secondary)] inline-flex items-center gap-2">
@@ -123,7 +123,7 @@ export const AutonomousHuntPanel: React.FC<AutonomousHuntPanelProps> = ({ lang, 
       </section>
 
       <section aria-label={tr(lang).autonomousHuntPanelHuntRunAuditTrail} className="dispatch-surface p-4 space-y-3">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
+        <h2 className="text-xs font-semibold text-[var(--ink-primary)]">
           {tr(lang).autonomousHuntPanelHuntRunAuditTrail}
         </h2>
         {runs.length === 0 ? (

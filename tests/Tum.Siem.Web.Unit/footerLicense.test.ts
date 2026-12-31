@@ -28,7 +28,7 @@ describe('getFooterLicenseDisplay', () => {
       }),
       {
         isCommercial: true,
-        label: 'TUM-OpenSIEM PRO',
+        label: 'ALAK PRO',
         organization: 'ACME Thailand',
       },
     );
@@ -40,7 +40,7 @@ describe('getFooterLicenseDisplay', () => {
       }),
       {
         isCommercial: true,
-        label: 'TUM-OpenSIEM ENTERPRISE',
+        label: 'ALAK ENTERPRISE',
         organization: null,
       },
     );

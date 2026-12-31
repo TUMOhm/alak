@@ -187,7 +187,7 @@ export const PermissionGroupsPanel: React.FC<PermissionGroupsPanelProps> = ({
       <section className="dispatch-surface overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <FolderLock className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
+            <FolderLock className="w-4 h-4 text-[var(--ink-secondary)] shrink-0" />
             <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
               {fmt(tr(lang).permissionGroupsPanelRBACPermissionGroups, { groupsCount: groups.length })}
             </h2>
@@ -233,7 +233,7 @@ export const PermissionGroupsPanel: React.FC<PermissionGroupsPanelProps> = ({
                         onClick={() => beginEditGroup(grp)}
                         className="px-2.5 py-1 rounded-[3px] bg-[var(--bg-elevated)] hover:bg-[var(--border-hairline)] border border-[var(--border-strong)] text-[11px] text-[var(--ink-primary)] inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <ShieldCheck className="w-3 h-3 text-[var(--accent-dispatch)]" />
+                        <ShieldCheck className="w-3 h-3 text-[var(--ink-secondary)]" />
                         <span>{tr(lang).permissionGroupsPanelEditPerms}</span>
                       </button>
                       {isConfirmDelete && (
@@ -318,7 +318,7 @@ export const PermissionGroupsPanel: React.FC<PermissionGroupsPanelProps> = ({
 
                     {availableToAdd.length > 0 && (
                       <div className="flex items-center gap-1">
-                        <UserPlus className="w-3 h-3 text-[var(--accent-dispatch)]" />
+                        <UserPlus className="w-3 h-3 text-[var(--ink-secondary)]" />
                         <select
                           aria-label={fmt(tr(lang).permissionGroupsPanelAddMemberTo, { name: grp.name })}
                           value=""
@@ -351,7 +351,7 @@ export const PermissionGroupsPanel: React.FC<PermissionGroupsPanelProps> = ({
       <section className="dispatch-surface overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Plus className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
+            <Plus className="w-4 h-4 text-[var(--ink-secondary)] shrink-0" />
             <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
               {tr(lang).permissionGroupsPanelCreatePermissionGroup}
             </h2>
@@ -467,7 +467,7 @@ export const PermissionGroupsPanel: React.FC<PermissionGroupsPanelProps> = ({
               <div>
                 <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
                   {tr(lang).permissionGroupsPanelEditPermissionGroup}
-                  <span className="font-tabular text-[var(--accent-dispatch)]">{editingGroup.groupId}</span>
+                  <span className="font-tabular text-[var(--ink-primary)]">{editingGroup.groupId}</span>
                 </h3>
                 <p className="text-[11px] text-[var(--ink-muted)]">
                   {tr(lang).permissionGroupsPanelAddOrRemovePermissionsAndMembers}

@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Network Logon Failed
+id: eeae2e14-c196-498f-954a-6cd7ca36085e
+status: experimental
+description: One failed Windows logon (event 4625) from another machine. Low on its own; the burst and spraying rules count it.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+logsource:
+    category: authentication
+    product: windows
+detection:
+    selection:
+        EventName: 'AUTH.FAILED'
+        # A logon at the keyboard has no address ("-") or the loopback one, which would join unrelated machines
+        # into one source.
+        IpAddress|contains:
+            - '.'
+            - ':'
+    filter_local:
+        IpAddress|cidr:
+            - '127.0.0.0/8'
+            - '::1/128'
+    condition: selection and not filter_local
+falsepositives:
+    - Mistyped passwords
