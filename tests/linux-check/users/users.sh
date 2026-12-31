@@ -57,6 +57,12 @@ broken)
   T=$(($(date +%s) - S)); echo "     it took $T s with a limit of 240 s; restarts so far: $(docker inspect -f '{{.RestartCount}}' "$(docker compose ps -aq tum-siem-appliance)")"; expect "a version that keeps crashing is noticed before the limit" test "$T" -lt 200
   ./scripts/upgrade.sh --restore "$(ls -d upgrade-backups/*/ | tail -1)" --yes; git checkout -q v2.1.1; docker compose up -d --no-build --wait --wait-timeout 300 2>&1 | tail -1
   expect "the old version is back with its data" python3 "$RUNNER_TEMP/upgrade_data.py" check "$LOGS" ;;
+hiccup)
+  # A new version that stops once at its first start and then runs: the upgrade must go on.
+  git checkout -q v2.1.1; docker compose pull -q; docker compose up -d --no-build --wait --wait-timeout 300 2>&1 | tail -1; LOGS="$(python3 "$RUNNER_TEMP/upgrade_data.py" create)"
+  printf 'FROM tum-opensiem:new\nENTRYPOINT ["sh","-c","[ -f /app/tum_logs/.once ] || { touch /app/tum_logs/.once; echo hiccup; sleep 2; exit 1; }; exec dotnet Tum.Siem.Server.dll"]\n' | docker build -q -t tum-opensiem:hiccup - >/dev/null; sed 's/:new/:hiccup/' "$RUNNER_TEMP/new.yml" >"$RUNNER_TEMP/hiccup.yml"
+  git checkout -q "$NEW"; export COMPOSE_FILE="$COMPOSE_FILE:$RUNNER_TEMP/hiccup.yml"; expect "one stop at the start does not end the upgrade" ./scripts/upgrade.sh
+  expect "it did stop once" test "$(docker inspect -f '{{.RestartCount}}' "$(docker compose ps -aq tum-siem-appliance)")" = 1; expect "users, case, channel, logs" python3 "$RUNNER_TEMP/upgrade_data.py" check "$LOGS" ;;
 slow)
   # How long a restart takes with a large ledger, on 2.1.1 and on this version.
   python3 "$HERE/users/snap.py" save Tum.Siem.Server/Controllers /dev/null 2>/dev/null || true

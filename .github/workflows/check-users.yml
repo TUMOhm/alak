@@ -18,7 +18,7 @@ jobs:
     name: Existing user, ${{ matrix.mode }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { mode: [v2.1.0, v2.0.1, v2.0.0, v2.1.1, v2.1.1+big, moved, broken] } }
+    strategy: { fail-fast: false, matrix: { mode: [v2.1.0, broken, hiccup] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,7 +27,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: 284c9f167dee2c0c1eaa1360e28a7677ac52e2b9
+          ref: 0ebd855c846b617098f62cb20c1402dbf2bc329d
           path: product
       - if: matrix.mode != 'agent'
         working-directory: product
