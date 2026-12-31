@@ -4,6 +4,7 @@ set -uo pipefail
 H="$GITHUB_WORKSPACE/tests/linux-check/attacks"; W="$RUNNER_TEMP/a"; mkdir -p "$W/upd"; cd "$W"
 export ASPNETCORE_ENVIRONMENT=Production ASPNETCORE_URLS=http://127.0.0.1:5200 Siem__PublicBaseUrl=http://localhost:5200 Siem__StorageDirectory="$W/data" Siem__UpdateDirectory="$W/upd" Siem__Storage__DuckDb__DatabasePath="$W/logs.duckdb" Status__RateLimitPerMinute=50000 Auth__RateLimitPerMinute=5000
 if [[ "${RULES:-}" == sigmahq ]]; then git clone -q --depth 1 https://github.com/SigmaHQ/sigma sigma; mkdir ext; cp -r sigma/rules/{windows,web,linux,network,application,cloud} ext/; export Siem__ExternalRulesDirectory="$W/ext" Siem__ExternalRulesMaxDirectoryFiles=10000; echo "SigmaHQ rule files: $(find ext -name '*.yml' | wc -l)"; fi
+[ "${1:-}" = rl ] && unset Auth__RateLimitPerMinute
 (cd "$SERVER"; exec dotnet Tum.Siem.Server.dll >"$W/server.log" 2>&1) &
 for _ in $(seq 60); do curl -fsS http://127.0.0.1:5200/health >/dev/null 2>&1 && break; sleep 1; done
 python3 -c 'import requests' 2>/dev/null || pip install -q --break-system-packages requests; A() { python3 "$H/attacks.py" "$@"; }
@@ -31,6 +32,7 @@ web)
   echo "== hydra against a real sshd, its own log"; sudo systemctl start ssh; sudo mkdir -p /etc/ssh/sshd_config.d; echo -e 'PasswordAuthentication yes\nPerSourcePenalties no' | sudo tee /etc/ssh/sshd_config.d/00-t.conf >/dev/null; sudo sshd -t 2>/dev/null || echo 'PasswordAuthentication yes' | sudo tee /etc/ssh/sshd_config.d/00-t.conf >/dev/null; sudo systemctl restart ssh; t0=$(date '+%F %T')
   hydra -l root -P pw -t 4 ssh://127.0.0.1 >/dev/null 2>&1; sleep 2; sudo journalctl -t sshd -t sshd-session --since "$t0" -o short --no-pager | grep -v '^--' >ssh.log; A lines "hydra on SSH" ssh.log 192.0.2.206 ;;
 chains) python3 "$H/chains.py" ;;
+rl) python3 "$H/rl.py" ;;
 live) python3 "$H/live.py" ;;
 pentest) python3 "$H/pentest.py" ;;
 samples) A samples "$PRODUCT/tests/Tum.Log.Tests/Fixtures/DecoderPacks" ;;
