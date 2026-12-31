@@ -280,6 +280,31 @@ public sealed class MoreLogSourcePacksTests
         Assert.DoesNotContain("security_product_alert", Run([sample.Replace(high, low, StringComparison.Ordinal)])[0]);
     }
 
+    /// <summary>
+    /// FortiGate writes level=warning for a virus that it found, and Sophos priority=Warning for each IPS record. The forms are those
+    /// of the vendors' log guides; the values are made up.
+    /// </summary>
+    [Theory]
+    [InlineData(FortiVirus + "eventtype=\"infected\" level=\"warning\" action=\"blocked\" virus=\"EXAMPLE\" msg=\"File is infected.\"", true)]
+    [InlineData(FortiVirus + "eventtype=\"oversize\" level=\"notice\" action=\"passthrough\" msg=\"Size limit is exceeded.\"", false)]
+    [InlineData(SophosOld + "log_type=\"IDP\" log_component=\"Signatures\" log_subtype=\"Drop\" priority=Warning rule_priority=1 signature_msg=\"EXAMPLE overflow\" src_ip=203.0.113.66 dst_ip=192.0.2.5", true)]
+    [InlineData(SophosOld + "log_type=\"IDP\" log_component=\"Signatures\" log_subtype=\"Detect\" priority=Warning rule_priority=5 signature_msg=\"EXAMPLE query\" src_ip=203.0.113.66 dst_ip=192.0.2.5", false)]
+    [InlineData(SophosOld + "log_type=\"ATP\" log_component=\"Firewall\" log_subtype=\"Alert\" priority=Notice protocol=\"TCP\" sourceip=203.0.113.66 destinationip=192.0.2.5 threatname=C2/Example", true)]
+    [InlineData(SophosOld + "log_type=\"Anti-Virus\" log_component=\"FTP\" log_subtype=\"Virus\" priority=Critical virus=\"EXAMPLE\" src_ip=203.0.113.66 dst_ip=192.0.2.5", true)]
+    [InlineData(SophosOld + "log_type=\"Anti-Virus\" log_component=\"FTP\" log_subtype=\"Allowed\" priority=Information virus=\"\" src_ip=203.0.113.66 dst_ip=192.0.2.5", false)]
+    [InlineData(SophosOld + "log_type=\"Heartbeat\" log_component=\"Endpoint\" log_subtype=\"Information\" priority=Notice ep_ip=203.0.113.66 ep_health=Green", false)]
+    public void Reports_That_Always_Carry_A_Low_Rating_Are_Judged_By_Their_Other_Fields(string line, bool expected)
+    {
+        Assert.Equal(expected, Run([line])[0].Contains("security_product_alert"));
+        if (expected)
+        {
+            Assert.Equal("203.0.113.66", Pipeline.Decode(line).ClientIp);
+        }
+    }
+
+    private const string FortiVirus = "date=2026-12-27 time=11:20:49 devname=\"FGT\" devid=\"FG1\" logid=\"0211008192\" type=\"utm\" subtype=\"virus\" vd=\"root\" srcip=203.0.113.66 dstip=192.0.2.5 srcport=44356 dstport=80 service=\"HTTP\" ";
+    private const string SophosOld = "device=\"SFW\" date=2026-12-27 time=16:20:34 timezone=\"+07\" device_name=\"XG\" device_id=X1 log_id=020703406001 ";
+
     /// <summary>One digit for each sample line: 1 for a refused sign-in.</summary>
     [Theory]
     [InlineData("cisco-asa-auth.samples.txt", "01010")]

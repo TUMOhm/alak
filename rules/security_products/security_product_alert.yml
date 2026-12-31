@@ -66,9 +66,25 @@ detection:
         logsource.product: 'sophos'
         log_type:
             - 'IDP'
-            - 'ATP'
             - 'Anti-Virus'
-            - 'Anti Virus'
+            - 'Sandbox'
+    # These three carry the same rating whatever they report, a warning or less, so other fields decide.
+    fortigate_virus:
+        logsource.product: 'fortigate'
+        fortigate_subtype: 'virus'
+        eventtype: 'infected'
+    sophos_ips:
+        logsource.product: 'sophos'
+        log_type: 'IDP'
+        rule_priority:
+            - '1'
+            - '2'
+    sophos_atp:
+        logsource.product: 'sophos'
+        log_type: 'ATP'
+        log_subtype:
+            - 'Alert'
+            - 'Drop'
     paloalto:
         logsource.product: 'paloalto'
         log_type: 'THREAT'
@@ -77,7 +93,7 @@ detection:
             - 'spyware'
             - 'virus'
             - 'wildfire-virus'
-    condition: rated_high and (endpoint or defender or suricata or fortigate or sangfor or checkpoint_cef or checkpoint_syslog or huawei or sophos or paloalto)
+    condition: (rated_high and (endpoint or defender or suricata or fortigate or sangfor or checkpoint_cef or checkpoint_syslog or huawei or sophos or paloalto)) or fortigate_virus or sophos_ips or sophos_atp
 falsepositives:
     - Vulnerability scanners and penetration tests
     - Signatures that the product rates too high for this network
