@@ -62,13 +62,15 @@ namespace Tum.Trust.Security.Infrastructure.Logging
 
             (ThreatType.PathTraversal, "Critical",
              new Regex(@"(?i)(?:/etc/(?:passwd|shadow|hosts)|(?:c:|d:)[\\/](?:windows|winnt)[\\/](?:system32|win\.ini))", RegexOptions.Compiled, RegexTimeout),
-             "Targeted access attempt against sensitive OS system files detected"),
+             SystemFilePattern),
 
             // Command Injection
             (ThreatType.CommandInjection, "Critical",
              new Regex(@"(?i)(?:;|\||`|\$\()\s*(?:cat|ls|rm|chmod|whoami|curl|wget|powershell|cmd\.exe|nc|netcat)(?![A-Za-z0-9_])", RegexOptions.Compiled, RegexTimeout),
              "Operating system shell command chaining injection detected")
         };
+
+        internal const string SystemFilePattern = "Targeted access attempt against sensitive OS system files detected";
 
         /// <inheritdoc />
         public List<SecurityThreatAlert> InspectPayload(string payload, string sourceIp = "127.0.0.1")

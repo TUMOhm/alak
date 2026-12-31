@@ -94,6 +94,34 @@ namespace Tum.Trust.Security.Tests
             Assert.Contains(alerts, a => a.ThreatType == expectedThreat);
         }
 
+        [Theory]
+        [InlineData("windows", null, @"NewProcessName=C:\Windows\System32\svchost.exe", false)]
+        [InlineData("windows", null, @"CommandLine=type ..\..\Windows\win.ini", true)]                    // only the System32 pattern is left out
+        [InlineData("windows", @"/get?f=C:\Windows\System32\config\SAM", "IIS request", true)]          // a request, whatever the system
+        [InlineData(null, null, @"open C:\Windows\System32\config\SAM", true)]
+        public async Task Windows_Own_Events_Are_No_Threat_For_Naming_System32(string? product, string? requestPath, string payload, bool threat)
+        {
+            string tempDir = Path.Combine(Path.GetTempPath(), "tumlog_test_" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var engine = new TumLogEngine(options: new TumLogOptions { StorageDirectory = tempDir });
+                var entry = new TumLogEntry { EventName = "WINDOWS.EVENT", Severity = "Information", RequestPath = requestPath, PayloadSanitized = payload };
+                if (product != null)
+                {
+                    entry.Attributes = new Dictionary<string, string> { [TumLogAttributes.LogSourceProduct] = product };
+                }
+
+                var processed = await engine.LogAsync(entry);
+
+                Assert.Equal(threat, processed.SecurityThreats.Count > 0);
+                Assert.Equal(threat ? "Critical" : "Information", processed.Severity);
+            }
+            finally
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+
         [Fact]
         public async Task TamperProofLogChain_AppendsEntries_VerifiesIntegrity()
         {
