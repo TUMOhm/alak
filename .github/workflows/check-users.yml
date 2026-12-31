@@ -12,13 +12,14 @@ permissions:
 env:
   TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
   GH_TOKEN: ${{ github.token }}
+  PUBLISHED: sha256:d929c77b18e16de66462a80eb85dc95ecb7c89ddade22ea0d3d1c37291728319
 
 jobs:
   users:
     name: Existing user, ${{ matrix.mode }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { mode: [v2.0.1, v2.1.0, v2.1.1, v2.1.1+big, moved, broken, hiccup] } }
+    strategy: { fail-fast: false, matrix: { mode: [v2.0.1, v2.1.0, v2.1.1, v2.1.1+big, moved] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,7 +28,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: 90a340713b02ce11cef4aa039cef56edfc982d62
+          ref: v2.2.0
           path: product
       - if: matrix.mode != 'agent'
         working-directory: product

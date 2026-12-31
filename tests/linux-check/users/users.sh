@@ -14,7 +14,7 @@ same() { local l c; for _ in $(seq 60); do l="$(ledger)"; c="$(rows)"; [[ "$l" =
 load() { python3 "$HERE/load/load.py" "$1" "$2" 8 | tail -1; }
 trap 'docker compose logs --tail 40 2>/dev/null || true' ERR
 printf 'services:\n  tum-siem-appliance:\n    image: tum-opensiem:new\n' >"$RUNNER_TEMP/new.yml"
-cp docker-compose.ci.yml tests/upgrade/upgrade_data.py "$RUNNER_TEMP/"; export COMPOSE_FILE="docker-compose.yml:$RUNNER_TEMP/docker-compose.ci.yml"; docker build -q -t tum-opensiem:new . >/dev/null
+cp docker-compose.ci.yml tests/upgrade/upgrade_data.py "$RUNNER_TEMP/"; export COMPOSE_FILE="docker-compose.yml:$RUNNER_TEMP/docker-compose.ci.yml"; if [[ -n "${PUBLISHED:-}" ]]; then printf 'services: {}\n' >"$RUNNER_TEMP/new.yml"; else docker build -q -t tum-opensiem:new . >/dev/null; fi
 case "$MODE" in
 v*)
   [[ $MODE == *+fix ]] && FIX=1
@@ -24,6 +24,11 @@ v*)
   python3 "$HERE/users/snap.py" save Tum.Siem.Server/Controllers before.json
   git checkout -q "$NEW"; if [[ -n "${FIX:-}" ]]; then python3 "$HERE/users/trial.py" scripts/upgrade.sh; cp scripts/upgrade.sh "$RUNNER_TEMP/"; git checkout -q scripts/upgrade.sh; cp "$RUNNER_TEMP/upgrade.sh" scripts/upgrade.sh; fi
   S=$(date +%s); COMPOSE_FILE="$COMPOSE_FILE:$RUNNER_TEMP/new.yml" ./scripts/upgrade.sh; echo "     upgrade took $(($(date +%s) - S)) s with $LOGS log entries"; du -sh upgrade-backups
+  if [[ -n "${PUBLISHED:-}" ]]; then
+    git ls-tree --name-only "${MODE%%+*}" scripts/upgrade.sh | grep -q . && echo "     ${MODE} already has upgrade.sh" || echo "     ${MODE} has no upgrade.sh: git checkout must come first"
+    I="$(docker inspect -f '{{.Config.Image}} {{.Image}}' "$(docker compose ps -q tum-siem-appliance)")"; R="$(docker image inspect -f '{{join .RepoDigests " "}}' "${I#* }")"; echo "     runs ${I%% *}, $R"
+    expect "it runs exactly the published image" grep -qF "$PUBLISHED" <<<"$R"
+  fi
   expect "users, case, channel, logs" python3 "$RUNNER_TEMP/upgrade_data.py" check "$LOGS"
   python3 "$HERE/users/snap.py" save Tum.Siem.Server/Controllers new.json
   python3 - before.json new.json <<'PY'
