@@ -63,7 +63,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: ghcr.io/tumohm/tum-opensiem:2.1.2
+    image: ghcr.io/tumohm/tum-opensiem:2.2.0
     hostname: tum-siem
     networks:
       - tum-mesh
@@ -88,6 +88,8 @@ services:
       - TUM_AUTH_SECRET=${TUM_AUTH_SECRET:-}
       - TUM_RISK_THRESHOLD=70.0
       - TUM_DEFENSE_MODE=ActiveMitigation
+      # The first check of a very large ledger takes longer than the default of 2 minutes.
+      - Siem__StatusBackgroundVerifyTimeoutSeconds=1800
       - TZ=Asia/Bangkok
     volumes:
       - tum_worm_storage:/app/tum_logs
@@ -104,7 +106,8 @@ services:
       interval: 10s
       timeout: 3s
       retries: 3
-      start_period: 5s
+      # The server reads the log ledger before it answers: about a minute for some million logs in one day.
+      start_period: 900s
     restart: unless-stopped
     ulimits:
       nofile:

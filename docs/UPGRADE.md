@@ -10,7 +10,7 @@ Run this in the folder that you started the appliance from, with the version you
 
 ```bash
 git fetch --tags
-git checkout v2.1.2
+git checkout v2.2.0
 ./scripts/upgrade.sh
 ```
 
@@ -23,6 +23,10 @@ The script:
 
 The appliance takes no logs from step 2 until the new version runs. How long depends on the amount of data. Syslog over UDP sent in that time is lost, so choose a quiet moment. You need free disk space for a compressed copy of all data.
 
+With many logs the new version takes a while to start, because it reads the log ledger of the day first: about a minute for some million logs, longer on a slow disk. The script waits up to 15 minutes for the start, and as long again for the check of the ledger. For a very large ledger set more seconds: `ALAK_START_TIMEOUT=3600 ./scripts/upgrade.sh`. The update button in the web console always waits 15 minutes. A new version that crashes three times is given up sooner.
+
+**From 2.1.0 or older:** those versions gave the data volumes fixed names. The script writes these names to `.env` (`TUM_CH_DATA_VOLUME`, `TUM_WORM_VOLUME`), so that the new version uses the same data. Keep these lines.
+
 If the backup fails, the old version starts again and nothing has changed.
 
 **Keep the folder and its name.** Docker Compose names the data volumes after the folder, so a new clone in a folder with another name starts empty. Your data is not deleted: it stays in the volumes of the old name. If you must use another folder, set `COMPOSE_PROJECT_NAME` in its `.env` to the old project name, which `docker compose ls -a` shows, and copy your other `.env` settings too.
@@ -31,9 +35,26 @@ If the backup fails, the old version starts again and nothing has changed.
 
 **Extra Compose files?** Name them all in `COMPOSE_FILE` (for example in `.env`), so that the script uses them too: `COMPOSE_FILE=docker-compose.yml:docker-compose.syslog-tls.yml` (on Windows, separate them with `;`).
 
+## Data missing after 2.1.1
+
+An upgrade from 2.1.0 or older to 2.1.1 started with new, empty volumes. The old data was not deleted. If this command shows `tum_siem_worm_storage`, it is still there:
+
+```bash
+docker volume ls --filter name=tum_siem_
+```
+
+To use it again, add these lines to `.env` and run `docker compose up -d`:
+
+```bash
+TUM_CH_DATA_VOLUME=tum_siem_clickhouse_data
+TUM_WORM_VOLUME=tum_siem_worm_storage
+```
+
+The appliance then shows the older data. What it recorded since that upgrade stays in the volumes that it used until now, but the two cannot be joined. To go back to the newer data, remove the lines and run the command again.
+
 ## Upgrade from the web console
 
-From 2.1.2 an administrator can start an upgrade under **Settings → Updates**. It needs a small helper on the server, installed once in the folder that you started the appliance from:
+From 2.2.0 an administrator can start an upgrade under **Settings → Updates**. It needs a small helper on the server, installed once in the folder that you started the appliance from:
 
 ```bash
 sudo ./scripts/updater.sh install
@@ -65,4 +86,4 @@ This puts the copy back and prints the commands that start the version it belong
 
 ## Helm
 
-Back up the persistent volumes first, then run `helm upgrade` with the chart of the new version. The script does not cover Kubernetes.
+Back up the persistent volumes first, then run `helm upgrade` with the chart of the new version. The script does not cover Kubernetes. With `helm upgrade --wait`, add `--timeout 20m`: with many logs the server needs longer to start than the 5 minutes that Helm waits by default.

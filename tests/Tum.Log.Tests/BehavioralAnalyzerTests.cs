@@ -74,6 +74,7 @@ public sealed class BehavioralAnalyzerTests
 
     [Theory]
     [InlineData("powershell -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQAIABOAGUAdAAuAFcAZQBiAEMAbABpAGUAbgB0ACkA")]
+    [InlineData("run SHA256:Zx9Qk2Lm7Vb4Tr8Wn1Yc6Hs3Jp0Ud5Ae2Ig7Ko9Rf4XqW8e")]   // longer than a key fingerprint
     [InlineData("GET /api/x?d=Zx9Qk2Lm7Vb4Tr8Wn1Yc6Hs3Jp0Ud5Ae2Ig7Ko9Rf4Xt1Bq HTTP/1.1")]
     public void Long_High_Entropy_Tokens_Are_Flagged_With_Their_Measurements(string payload)
     {
@@ -88,6 +89,7 @@ public sealed class BehavioralAnalyzerTests
     [InlineData("GET /api/v1/customers/orders/history?page=2 HTTP/1.1 200")]
     [InlineData("User alice logged in successfully from desktop workstation-aaaaaaaaaaaaaaaaaaaaaaaa")]
     [InlineData("payload [REDACTED_SECRET] and [REDACTED_CREDENTIAL_WITH_A_LONG_MARKER_NAME]")]
+    [InlineData("Accepted publickey for deploy from 10.0.0.41 port 50122 ssh2: ED25519 SHA256:Zx9Qk2Lm7Vb4Tr8Wn1Yc6Hs3Jp0Ud5Ae2Ig7Ko9Rf4X")]
     [InlineData("FIM.MODIFIED /etc/passwd sha256=9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08")]
     public void Ordinary_Payloads_Have_No_Entropy_Finding(string payload)
     {

@@ -14,6 +14,7 @@ set -uo pipefail
 
 APP=tum-siem-appliance
 SERVICE=/etc/systemd/system/alak-updater.service
+START_TIMEOUT="${ALAK_START_TIMEOUT:-900}"   # seconds, as in upgrade.sh
 BOX=/tmp/alak-update   # inside the container, so a request never outlives it
 LAST=upgrade-backups/last-update
 # Overridden only by the tests.
@@ -61,9 +62,9 @@ update() {   # <id> <version>
   backup="$(comm -13 <(echo "$before") <(backups))"
   if [[ -z "$backup" ]]; then   # it stopped before the new version started; the old one runs on its own data
     git checkout -q "$previous"
-    docker compose up -d --no-build --wait --wait-timeout 300 && report "$id" "$version" unchanged || report "$id" "$version" needs-help
+    docker compose up -d --no-build --wait --wait-timeout "$START_TIMEOUT" && report "$id" "$version" unchanged || report "$id" "$version" needs-help
   elif ./scripts/upgrade.sh --restore "$backup" --yes && git checkout -q "$previous" &&
-    docker compose up -d --no-build --wait --wait-timeout 300; then
+    docker compose up -d --no-build --wait --wait-timeout "$START_TIMEOUT"; then
     report "$id" "$version" rolled-back
   else
     report "$id" "$version" needs-help

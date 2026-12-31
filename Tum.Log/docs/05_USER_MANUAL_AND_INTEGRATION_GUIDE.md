@@ -15,66 +15,53 @@ dotnet add package Tum.Log
 ```
 
 ### ขั้นตอนที่ 2: ลงทะเบียนใน `Program.cs`
-เพิ่มบริการ TUMLog เพียง 1 บรรทัดใน Dependency Injection Container:
 
 ```csharp
+using System.Security.Claims;
 using Tum.Log;
+using Tum.Trust.Security.Core.Interfaces.Logging;
 using Tum.Trust.Security.Core.Models.Logging;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ลงทะเบียน TUMLog
 builder.Services.AddTumLog(options =>
 {
-    options.ApplicationName = "CoreBankingPortal";
-    options.Environment = "Production";
-    options.WormRetentionDays = 90;                     // พรบ. คอมพิวเตอร์ ม.26 (อย่างน้อย 90 วัน)
-    options.NtpServerHost = "time.navy.mi.th";           // ฐานเวลากองทัพเรือไทย
-    options.DefenseMode = ThreatDefenseMode.AuditOnly;   // โหมดนุ่มนวล ไม่ขัดขวางผู้ใช้งาน
-    options.ScanOutboundResponses = true;                // สแกนขาออกป้องกันข้อมูลรั่วไหล
+    options.WormRetentionDays = 90;
+    options.DefenseMode = ThreatDefenseMode.AuditOnly;
 });
 
 var app = builder.Build();
 
-// วาง Middleware ไว้ที่ต้น Pipeline (ดักจับทุก Request/Response ทั่วทั้งระบบอัตโนมัติ)
-app.UseTumLog();
+// แพ็กเกจไม่มี middleware สำเร็จรูป ส่วนนี้บันทึกทุก request ที่จบโดยไม่มี exception และใช้คำสั่งเดียวกันบันทึกเหตุการณ์ทางธุรกิจได้
+app.Use(async (context, next) =>
+{
+    await next(context);
+    var log = context.RequestServices.GetRequiredService<ITumLogEngine>();
+    await log.LogEventAsync(
+        "DATA.READ",
+        LogCategory.AuditTrail,
+        $"{context.Request.Method} {context.Request.Path} {context.Response.StatusCode}",
+        userId: context.User.FindFirstValue(ClaimTypes.NameIdentifier),
+        clientIp: context.Connection.RemoteIpAddress?.ToString());
+});
 
-app.MapControllers();
+app.MapGet("/", () => "Hello");
 app.Run();
 ```
 
-> [!TIP]
-> **เพียงเท่านี้ ระบบของคุณจะสอดคล้องตาม พรบ. คอมพิวเตอร์ ม.26 และ PDPA โดยไม่ต้องแก้ไข Controller หรือ Business Logic เดิมเลยแม้แต่บรรทัดเดียว!**
+> [!NOTE]
+> TUMLog เป็นเครื่องมือทางเทคนิคสำหรับเก็บและป้องกันการแก้ไข log การใช้แพ็กเกจนี้อย่างเดียวไม่ได้ทำให้ระบบเป็นไปตาม พ.ร.บ. คอมพิวเตอร์ หรือ PDPA โดยอัตโนมัติ
 
 ---
 
-## 🛠️ 2. กลยุทธ์การใช้งาน 4 ระดับ (The Four-Tier Ingestion Strategy)
+## 🛠️ 2. วิธีบันทึก log
 
-### Tier 1: Zero-Touch Middleware (แนะนำสำหรับ 90% ของระบบ)
-เพียงใส่ `app.UseTumLog()` ระบบจะทำการ:
-- บันทึก Client IP, User-Agent, HTTP Status Code, และ Latency อัตโนมัติ
-- Mask ข้อมูลส่วนบุคคล (เลขบัตร ปชช. Modulo-11, บัตรเครดิต Luhn)
-- ดักจับการโจมตีทางเว็บ (SQLi, XSS, Path Traversal)
+เมื่อบันทึกผ่าน `ITumLogEngine` ระบบจะปิดบังข้อมูลส่วนบุคคล (เลขบัตรประชาชน, บัตรเครดิต) และตรวจรูปแบบการโจมตีทางเว็บ (SQLi, XSS, Path Traversal) ในข้อความให้ก่อนเก็บ
 
-### Tier 2: Declarative `[TumAudit]` Attribute (สำหรับธุรกรรมธุรกิจที่ต้องการ Audit ละเอียด)
-แปะ Attribute เหนือฟังก์ชัน Controller Action หรือ Service Method:
+> [!NOTE]
+> แอตทริบิวต์ `[TumAudit]` เก็บได้แค่ชื่อและหมวดของเหตุการณ์ แพ็กเกจยังไม่มีส่วนที่อ่านแอตทริบิวต์นี้แล้วบันทึก log ให้ ต้องเรียก `ITumLogEngine` เอง
 
-```csharp
-[ApiController]
-[Route("api/v1/payments")]
-public class PaymentController : ControllerBase
-{
-    [HttpPost("transfer")]
-    [TumAudit("PAYMENT.TRANSFER", LogCategory.BusinessTransaction, Severity = "High")]
-    public async Task<IActionResult> TransferFunds([FromBody] TransferRequest request)
-    {
-        // โค้ดโอนเงินปกติ
-        return Ok(new { success = true });
-    }
-}
-```
-
-### Tier 3: Fluent Programmatic API (สำหรับเหตุการณ์เฉพาะใน Domain Logic)
+### บันทึกเหตุการณ์จากโค้ด
 สำหรับกรณีที่ต้องการบันทึก Log เองในโค้ด:
 
 ```csharp
@@ -100,21 +87,22 @@ public class SecurityService
 }
 ```
 
-### Tier 4: Multi-Destination Configuration (`appsettings.json`)
-กำหนดปลายทางจัดเก็บ Log ได้หลากหลายในไฟล์คอนฟิก:
+### กำหนดปลายทางใน `appsettings.json`
+แพ็กเกจไม่อ่านไฟล์คอนฟิกเอง ต้องผูกค่าใน `Program.cs`:
+
+```csharp
+builder.Services.AddTumLog(options => builder.Configuration.GetSection("TumLog").Bind(options));
+```
+
+แล้วใส่ปลายทางเพิ่มใน `appsettings.json` (ไฟล์ WORM ในเครื่องเปิดอยู่แล้ว ไม่ต้องใส่ซ้ำ):
 
 ```json
 {
   "TumLog": {
-    "ApplicationName": "EnterpriseApp",
     "StorageDirectory": "./tum_logs",
     "WormRetentionDays": 90,
     "DefenseMode": "AuditOnly",
     "Destinations": [
-      {
-        "SinkType": "LocalWormFile",
-        "IsEnabled": true
-      },
       {
         "SinkType": "SyslogRfc5424",
         "EndpointUri": "syslog://siem.corp.internal:514",

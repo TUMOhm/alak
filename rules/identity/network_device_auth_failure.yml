@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in Refused By A Firewall Or Entra ID
+id: 0e5a7c1d-9b34-4f7e-8a26-6d1c3e5f7b90
+status: experimental
+description: One refused sign-in on Cisco ASA, MikroTik, Palo Alto or Microsoft Entra ID, whose events have names of their own. Low on its own, since people mistype; the burst and spraying rules count it.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+logsource:
+    category: authentication
+    product: tumlog
+detection:
+    # Only when the line names the address. Without one the event carries the address of the log's sender, which must not be blamed.
+    named_address:
+        client_address|contains:
+            - '.'
+            - ':'
+    cisco:
+        logsource.product: 'cisco'
+        EventName: 'AUTHENTICATION.ACTION.BLOCK'
+    mikrotik:
+        logsource.product: 'mikrotik'
+        EventName:
+            - 'LOGIN_FAILURE'
+            - 'AUTHENTICATION_FAILED'
+    paloalto:
+        logsource.product: 'paloalto'
+        EventName: 'AUTH_FAIL'
+    entra:
+        logsource.product: 'azure'
+        logsource.service: 'signinlogs'
+        # Wrong password, unknown user, account locked. Steps of a normal sign-in, such as a request for MFA, have other codes.
+        error_code:
+            - '50126'
+            - '50034'
+            - '50053'
+    condition: named_address and (cisco or mikrotik or paloalto or entra)
+falsepositives:
+    - Mistyped passwords

@@ -25,6 +25,7 @@ using Tum.Siem.Server.Extensions;
 using Tum.Trust.Security.Core.Interfaces.Logging;
 using Tum.Trust.Security.Core.Models.Alerts;
 using Tum.Trust.Security.Core.Models.Logging;
+using Tum.Log.Infrastructure.Decoders;
 using Xunit;
 
 namespace Tum.Trust.Security.Tests;
@@ -171,6 +172,22 @@ public sealed class CanaryTokenTests : IAsyncLifetime
         }
 
         Assert.Single(CanaryAlerts(), a => a.Description.Contains(decoy.Id, StringComparison.Ordinal));   // one sighting per source per window
+    }
+
+    /// <summary>A decoy address planted on the customer's own site is found in that site's access log.</summary>
+    [Fact]
+    public async Task A_Decoy_Address_In_The_Access_Log_Of_Another_Web_Server_Raises_The_Alert()
+    {
+        var decoy = await Mint(CanaryTokenKinds.DecoyRoute, "robots.txt of the shop");
+        var decoders = LogDecoderPipeline.CreateDefault();
+        TumLogEntry Line(string ip, string path) =>
+            decoders.DecodeToEntry($"{ip} - - [31/Dec/2026:10:00:00 +0000] \"GET {path} HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0\"")!;
+
+        using var scope = _app!.Services.CreateScope();
+        var pipeline = scope.ServiceProvider.GetRequiredService<Tum.Siem.Application.Ports.Ingestion.IEventIngestionPipeline>();
+        await pipeline.IngestBatchAsync(new[] { Line("203.0.113.70", "/robots.txt"), Line("203.0.113.71", decoy.Value) });
+
+        Assert.Equal("203.0.113.71", Assert.Single(CanaryAlerts()).ClientIp);
     }
 
     [Fact]

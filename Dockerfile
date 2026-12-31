@@ -21,7 +21,7 @@ RUN npm run build
 
 # STAGE 2: .NET 8.0 SDK Publish (Debian glibc for native DuckDB + Npgsql compatibility)
 FROM mcr.microsoft.com/dotnet/sdk:8.0-bookworm-slim AS dotnet-builder
-ARG SIEM_RELEASE_VERSION=2.1.2
+ARG SIEM_RELEASE_VERSION=2.2.0
 WORKDIR /src
 
 # Copy solution and project files for layer caching
@@ -87,7 +87,7 @@ ENV Siem__Syslog__TcpPort=5514
 ENV DOTNET_EnableDiagnostics=0
 ENV TZ=Asia/Bangkok
 
-HEALTHCHECK --interval=15s --timeout=4s --retries=3 --start-period=10s \
+HEALTHCHECK --interval=15s --timeout=4s --retries=3 --start-period=900s \
   CMD sh -c 'if [ -f /app/certs/root-ca.pem ]; then curl -fsS --cacert /app/certs/root-ca.pem https://localhost:5200/health >/dev/null; else curl -fsS http://localhost:5200/health >/dev/null; fi' || exit 1
 
 ENTRYPOINT ["dotnet", "Tum.Siem.Server.dll"]

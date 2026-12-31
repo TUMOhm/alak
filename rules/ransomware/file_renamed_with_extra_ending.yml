@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Renamed With An Extra Ending
+id: 27d4f6a1-8b3c-4e95-b0d7-5c1a9e64f382
+status: experimental
+description: A watched file kept its name and got one more ending (report.docx to report.docx.qwe), or an ending that ransomware uses. One file means nothing; mass_file_rename_correlation counts them. Needs the agent's file monitoring on the folder.
+level: low
+tags:
+    - attack.impact
+    - attack.t1486
+logsource:
+    category: file_event
+    product: tumlog
+detection:
+    selection:
+        EventName: 'FIM.FILE_RENAMED'
+    sel_extra:
+        PayloadSanitized|re: "(?i)rename from '([^']+)' to '\\1\\.[^'./\\\\]+'"
+    sel_known:
+        PayloadSanitized|re: "(?i)rename from '[^']+' to '[^']+\\.(locked|encrypted|crypted|crypt|ransom)'"
+    filter_rotation:
+        PayloadSanitized|re: "(?i)rename from '[^']+' to '[^']+\\.(\\d+|old|bak|gz|bz2|xz|zst|tmp|part)'"
+    condition: selection and (sel_extra or sel_known) and not filter_rotation
+falsepositives:
+    - Programs that mark a file as done by adding an ending

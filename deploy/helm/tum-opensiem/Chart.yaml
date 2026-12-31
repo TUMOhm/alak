@@ -2,8 +2,8 @@ apiVersion: v2
 name: tum-opensiem
 description: ALAK All-in-One Enterprise Cyber Defense & Regulatory SIEM Appliance
 type: application
-version: 2.1.2
-appVersion: "2.1.2"
+version: 2.2.0
+appVersion: "2.2.0"
 keywords:
   - siem
   - cybersecurity

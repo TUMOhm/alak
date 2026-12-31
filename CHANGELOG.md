@@ -6,12 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
-## [2.1.2] - 2026-12-31
+## [2.2.0] - 2026-12-31
 
 ### Before you upgrade
 - Upgrade with `./scripts/upgrade.sh`, in the folder that you started the appliance from; see [`UPGRADE.md`](docs/UPGRADE.md). A new clone in a folder with another name starts empty.
 - **Alert mails:** the subject starts with `[ALAK]` instead of `[TUM-OpenSIEM]`. Change mail filters that look for the old text.
 - **More alerts:** rules now see real Windows, Sysmon and SSH events, and CEF and LEEF lines behind a plain syslog header, and the log sources added below. Rules can alert on these sources for the first time.
+- **PsExec:** its use now raises a critical alert, also when an administrator uses it. If that is normal in your network, turn off the rule "PsExec-Style Remote Service Running On This Computer".
+- **Alerts of your security products:** each attack that one of the products listed under Rules rates high or critical now raises an alert here too. If that is too much, for example while a scanner runs, turn off the rule "High Severity Alert From A Security Product".
+- **Web servers that start a shell:** this now raises a critical alert. Some PHP and Java applications on Windows do it in ordinary work, for example to convert images. If yours does, turn off the rule "Web Server Or App Runtime Spawns A Shell".
+- **Your own Sigma rules:** the server now reads them as the Sigma specification says, so more of them can alert. In a value, two backslashes mean one; to match two, write four (`'\\\\server'` finds `\\server`).
 - **Playbooks:** a playbook's message can arrive before the alert that started it.
 - **n8n:** import the firewall workflows again to get the corrected ones.
 
@@ -20,11 +24,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Response:** a console page for SOAR approvals, IP blocks and playbooks (`#414`), a trial mode and an opt-in temporary automatic IP block (`#413`), and commands to list and cancel IP blocks (`#415`).
 - **n8n:** workflows that block and release an IPv4 address on 26 more firewalls, WAFs and DNS filters, and one that serves a block list for firewalls to fetch. The guide says which were tried on the real product and which only against a simulator (`#454`).
 - **Integrations & Compliance:** connector packs with a settings form built from their schema (`#400`), and jurisdiction packs with Thailand built in (`#398`).
+- **Console:** attacks on the console itself now reach the rules: ten refused sign-ins, or five different suspicious requests, from one address within five minutes raise a critical alert.
 - **AI:** analyst questions that read as prompt injection are refused before they reach a model (`#397`).
 - **Ledger & Ingestion:** a large ledger is verified in the background with progress (`#424`), and HTTP ingest latency is reported (`#420`).
 - **Windows Agent:** MSI installer, `--status`, `--uninstall`, and a start screen when someone opens it before it is set up (`#416`).
 - **Log Sources:** 41 more decoder packs, 74 in all: pfSense, OPNsense, Cisco IOS, ModSecurity, Coraza, BunkerWeb, Apache, HAProxy, Squid, BIND, dnsmasq, Pi-hole, ISC DHCP, Kea, OpenVPN, strongSwan, Postfix, Dovecot, MySQL and MariaDB, PostgreSQL, SQL Server, Dropbear and hostapd. 35 of the new packs were tried on lines that the real product wrote; pfSense and Cisco IOS only on hand-written samples (`#462`).
-- **Rules:** three more, 44 in all: a failed sign-in to a VPN, mail server, database or web server, a request refused by a WAF, and ten refusals from one address within five minutes. Failed sign-ins of these services also count for the brute-force and password-spraying rules (`#462`).
+- **Rules:** fifteen more, 53 in all: a failed sign-in over SSH, to Windows, or to a VPN, mail server, database or web server, a new Windows account, a request refused by a WAF, and ten refusals from one address within five minutes. Failed sign-ins of these services also count for the brute-force and password-spraying rules (`#462`). Refused sign-ins of Cisco ASA, MikroTik, Palo Alto and Microsoft Entra ID count for them too. Six raise a critical alert: an attack that a security product itself rates high or critical (CrowdStrike, SentinelOne, Microsoft Defender, Suricata, FortiGate, Sangfor, Check Point, Huawei, Sophos and Palo Alto), PsExec or RemCom running on a computer, a Run key that starts a script host or a program from a public folder, a web request that points the server at the cloud metadata address, and twenty watched files that get an extra ending within a minute, as ransomware does. The renames need the folder in the agent's file monitoring. The sixth is a scan of the ALAK console itself.
 - **Release Proof:** `proof-manifest.json` lists the test results behind each claim and links the CI run (`#428`).
 - **Documentation:** technical guide as PDF in English and Thai (`#407`, `#422`).
 
@@ -38,12 +43,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Container Image & CI:** Debian updates are installed when the image is built (`#425`), the web build uses Node 26 (`#393`), workflow token permissions are narrower (`#402`), and dependencies are updated (`#394`, `#403`, `#404`, `#444`).
 
 ### Fixed
+- **Upgrade:** an upgrade from 2.1.0 or older with `scripts/upgrade.sh` keeps using your data; without it, the new version would start empty. If data went missing when you went to 2.1.1, it is still there: see [`UPGRADE.md`](docs/UPGRADE.md#data-missing-after-211).
+- **Large Ledgers:** with some million logs in one day, the server needs longer to start. Docker no longer calls it unhealthy, and Kubernetes no longer restarts it, in the first 15 minutes.
+- **Linux Agent:** failed SSH sign-ins and `sudo` commands that the agent reads from the systemd journal, its default source, now reach the detection rules, so brute force over SSH raises an alert. So do the lines of other services that the server can read, such as Dovecot, Postfix and OpenVPN. Update the agents to get this.
+- **SSH:** newer versions of OpenSSH refuse an address after a few wrong passwords. These refusals now count as failed sign-ins, so the attack still raises an alert.
+- **SSH Keys:** a sign-in with a key no longer raises an alert because of the key's fingerprint.
 - **Masking:** secrets and personal data next to Thai text, and emails with hidden characters, are masked (`#406`, `#408`).
 - **Detection:** attack signatures match next to Thai text (`#409`), and one hit of a critical rule raises an alert (`#418`).
 - **Rules:** the brute-force rules match rejected SSH passwords and Windows logons (`#436`), the Windows rules match events as Windows and Sysmon write them (`#438`), everyday web and sudo lines no longer raise critical alerts (`#437`), and rule explain agrees with the engine on `1 of selection*` (`#439`).
-- **Windows Agent:** the install command and the wizard's last step create the background task again; Windows PowerShell broke the old command at the space in `Program Files`. The task now also runs on battery power.
+- **Rules:** a program that AppArmor stops from reading `/etc/passwd`, an everyday line on Ubuntu, no longer raises a critical alert.
+- **Sigma Rules:** a list of field groups means "any of these groups", also in JSON rules, where the fields of all groups were mixed up before; lists of keywords are searched for, also after a restart; `CommandLine` is compared with the command line instead of the whole event; the usual names of web fields, of Windows log channels and of registry changes are known. A rule that cannot be read this way is refused instead of matching something else.
+- **Windows Agent:** the install command and the wizard's last step create the background task again; Windows PowerShell broke the old command at the space in `Program Files`. The task now also runs on battery power. Installing over a running agent tries again while Windows still holds the old file, and starts the old agent again when it cannot be replaced.
+- **Windows Agent:** when the agent stops, for example after a crash, Windows starts it again within a minute; before, it stayed off until the next restart of the computer. Agents that are already installed get this when you run the install command again. To keep an agent stopped, disable the task `TumSiemAgent`.
 - **Log Reading:** SSH and sudo lines with ISO 8601 time stamps, the Debian 12 default (`#452`), and CEF and LEEF behind a syslog header without a tag (`#455`) are decoded. Decoder packs also read lines of syslog files, such as `/var/log/mail.log`, with the old or the ISO 8601 time (`#464`).
 - **Response:** playbooks run while the alert goes out, so a slow alert channel no longer delays a block (`#453`), and a report that arrives before its step is stored is kept (`#456`). `block-ip` is sent only for exactly one IP address (`#454`).
+- **Windows Events:** ordinary events that name a program under `C:\Windows\System32` are no longer marked critical and counted as an attack, which raised identity risk alerts for accounts such as `SYSTEM`.
 - **Threats Tab:** events that matched a rule are shown with the rule and its level (`#446`).
 - **n8n:** the install guide loads the example workflow, and the MikroTik and OPNsense examples block and unblock (`#449`).
 - **Busy Servers:** a parser, query, Sigma, threat or masking check that runs out of time on a busy CPU is tried once more, so an ordinary message is less likely to be lost, left unparsed or misjudged (`#405`, `#410`, `#426`, `#430`).

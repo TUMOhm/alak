@@ -35,14 +35,42 @@ public static class AgentInstallLayout
     public const string WindowsTaskName = "TumSiemAgent";
 
     /// <summary>
-    /// Creates (or replaces) the start-up task. Not <c>schtasks /Create /TR</c>: Windows PowerShell 5.1 drops the quotes
+    /// Creates (or replaces) the task that runs the agent. The second trigger looks every minute whether it still runs and
+    /// starts it when it does not, as systemd does on Linux: a task has no restart after the program itself has ended. The
+    /// duration is spelled out because Windows Server 2012 R2 refuses a repetition without one.
+    /// Not <c>schtasks /Create /TR</c>: Windows PowerShell 5.1 drops the quotes
     /// inside a native argument, so the space in "Program Files" broke that command. Also runs on battery power.
     /// </summary>
     public const string WindowsRegisterTaskCommand =
         "Register-ScheduledTask -Force -ErrorAction Stop -TaskName '" + WindowsTaskName + "' -User 'SYSTEM' -RunLevel Highest" +
-        " -Trigger (New-ScheduledTaskTrigger -AtStartup)" +
+        " -Trigger @((New-ScheduledTaskTrigger -AtStartup), (New-ScheduledTaskTrigger -Once -At (Get-Date).Date" +
+        " -RepetitionInterval (New-TimeSpan -Minutes 1) -RepetitionDuration (New-TimeSpan -Days 3650)))" +
         " -Action (New-ScheduledTaskAction -Execute '" + WindowsBinaryPath + "' -Argument '--config \"" + WindowsConfigPath + "\"')" +
         " -Settings (New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Seconds 0) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries) | Out-Null";
+
+    /// <summary>Lets the task start the agent again after <see cref="WindowsStopAgentCommand"/>.</summary>
+    public const string WindowsResumeTaskCommand =
+        "try { Enable-ScheduledTask -TaskName '" + WindowsTaskName + "' -ErrorAction Stop | Out-Null } catch { }";
+
+    /// <summary>
+    /// Stops the installed agent and keeps it stopped: without the first command the task would start it again within a
+    /// minute, in the middle of the replacement. <see cref="WindowsResumeTaskCommand"/> or a new registration ends that.
+    /// </summary>
+    public const string WindowsStopAgentCommand =
+        "try { Disable-ScheduledTask -TaskName '" + WindowsTaskName + "' -ErrorAction Stop | Out-Null } catch { }; " +
+        "try { & schtasks /End /TN '" + WindowsTaskName + "' *>&1 | Out-Null } catch { }; " +
+        "Get-Process -Name '" + WindowsProcessName + "' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq '" + WindowsBinaryPath + "' } | " +
+        "ForEach-Object { try { $_.Kill(); [void]$_.WaitForExit(10000) } catch { } }";
+
+    /// <summary>
+    /// Wraps the one command that puts the new agent file in place. Windows can hold the old file for a moment after its
+    /// process has ended, so the command is tried for 30 seconds. If it never works, the installed agent is started again
+    /// before the error is passed on: a failed update must not leave the computer without an agent.
+    /// </summary>
+    public static string WindowsReplaceBinaryCommand(string command) =>
+        "for ($Try = 1; ; $Try++) { try { " + command + "; break } catch { " +
+        "if ($Try -ge 30) { " + WindowsResumeTaskCommand + "; try { & schtasks /Run /TN '" + WindowsTaskName + "' *>&1 | Out-Null } catch { }; throw }; " +
+        "Start-Sleep -Seconds 1 } }; " + WindowsResumeTaskCommand;
 
     // macOS (shares canonical Unix binary/config layout; manual launch)
     public const string MacOsBinDir = LinuxBinDir;

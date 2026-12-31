@@ -47,6 +47,8 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
 
     private static readonly Regex Base64Token = new(@"^[A-Za-z0-9+/]{40,}={0,2}$", RegexOptions.Compiled, TimeSpan.FromMilliseconds(100));
     private static readonly Regex HexToken = new(@"^[0-9a-fA-F]{48,}$", RegexOptions.Compiled, TimeSpan.FromMilliseconds(100));
+    // sshd writes the fingerprint of the key at each sign-in. The exact length only: longer text with this prefix is still measured.
+    private static readonly Regex KeyFingerprint = new(@"^SHA256:[A-Za-z0-9+/]{43}=?\z", RegexOptions.Compiled, TimeSpan.FromMilliseconds(100));
     private static readonly string[] FailureMarkers = ["FAIL", "DENIED", "INVALID", "UNAUTHORIZED", "REJECT"];
 
     private sealed class SourceState
@@ -370,6 +372,11 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
         }
 
         string token = candidate.ToString();
+        if (token.Length <= 51 && KeyFingerprint.IsMatch(token))
+        {
+            return;
+        }
+
         double h = ShannonEntropy(token);
         string encoding = EncodingOf(token);
         if ((h >= MinEntropy || encoding != "none") && (best is null || h > best.Value.Entropy))

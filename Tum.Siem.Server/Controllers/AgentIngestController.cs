@@ -368,6 +368,11 @@ public sealed class AgentIngestController : ControllerBase
         string eventName = string.IsNullOrWhiteSpace(submitted.EventName)
             ? "AGENT.EVENT"
             : submitted.EventName.Trim();
+        if (string.Equals(eventName, TailedLogLineEvent, StringComparison.OrdinalIgnoreCase) &&
+            submitted.SourcePath?.Trim() is { } journal && journal.StartsWith("journald://", StringComparison.OrdinalIgnoreCase))
+        {
+            eventName = "Journald_" + journal["journald://".Length..];   // sent to be decoded, but no decoder knows it
+        }
 
         bool isFimEvent = eventName.StartsWith("FIM.", StringComparison.OrdinalIgnoreCase) ||
                           !string.IsNullOrWhiteSpace(submitted.FileHashBefore) ||

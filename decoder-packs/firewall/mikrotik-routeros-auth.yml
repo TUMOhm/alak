@@ -42,3 +42,4 @@ mappings:
   event_name: [act_ok, act_fail, act_vpn, act_vpnfail]
   attributes:
     topic: topic
+    client_address: [src_ok, src_fail, src_vpn, src_vpnfail]

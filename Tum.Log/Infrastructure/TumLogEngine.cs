@@ -310,6 +310,14 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                 var threats = new List<SecurityThreatAlert>(
                     _threatDetector.InspectRequest(reqPath, entry.HttpMethod, reqQuery, payloadForInspection, entry.ClientIp));
 
+                // Nearly every Windows event names a program under C:\Windows\System32. That is an attack in a web request,
+                // not in the operating system's own log; the Sigma rules judge what the programs there do.
+                if (string.IsNullOrEmpty(entry.RequestPath) &&
+                    string.Equals(TumLogAttributes.Get(entry, TumLogAttributes.LogSourceProduct), "windows", StringComparison.OrdinalIgnoreCase))
+                {
+                    threats.RemoveAll(t => t.MatchedPattern == TumThreatDetector.SystemFilePattern);
+                }
+
                 if (threats.Count > 0 && !string.IsNullOrEmpty(payloadForInspection) &&
                     !string.Equals(payloadForInspection, entry.PayloadSanitized, StringComparison.Ordinal))
                 {

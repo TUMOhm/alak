@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <SiemReleaseVersion Condition="'$(SiemReleaseVersion)' == ''">2.1.2</SiemReleaseVersion>
+    <SiemReleaseVersion Condition="'$(SiemReleaseVersion)' == ''">2.2.0</SiemReleaseVersion>
   </PropertyGroup>
   <PropertyGroup Condition="'$(MSBuildProjectName)' != 'Tum.Log'">
     <VersionPrefix>$(SiemReleaseVersion)</VersionPrefix>

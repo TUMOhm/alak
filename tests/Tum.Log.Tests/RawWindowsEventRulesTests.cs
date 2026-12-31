@@ -26,8 +26,11 @@ public sealed class RawWindowsEventRulesTests
     private const string Lsass = "credential_access/mimikatz_lsass_read.yml";
     private const string LogClearing = "defense_evasion/event_log_clearing.yml";
     private const string Office = "initial_access/office_spawning_command_shell.yml";
+    private const string WebShell = "web_post_exploit/web_proc_shell_spawn.yml";
     private const string PsExec = "lateral_movement/psexec_remote_service_creation.yml";
+    private const string PsExecOnHost = "lateral_movement/psexec_service_on_host.yml";
     private const string RunKey = "persistence/registry_run_keys_persistence.yml";
+    private const string RunKeyTarget = "persistence/registry_run_key_suspicious_target.yml";
     private const string UserCreated = "persistence/windows_user_account_created.yml";
     private const string ShadowCopies = "ransomware/vssadmin_shadow_copy_deletion.yml";
     private const string LogonFailed = "identity/windows_logon_failure.yml";
@@ -35,6 +38,8 @@ public sealed class RawWindowsEventRulesTests
     private const string Sys32 = @"C:\Windows\System32\";
     private const string OfficeDir = @"C:\Program Files\Microsoft Office\root\Office16\";
     private const string RunValue = @"HKU\S-1-5-21-1\Software\Microsoft\Windows\CurrentVersion\Run\Updater";
+
+    private const string CleanUp = @"rundll32.exe C:\Windows\system32\advpack.dll,DelNodeRunDLL32 ""C:\Users\alice\AppData\Local\Temp\IXP000.TMP\""";
 
     private static readonly SigmaRuleEngine Engine = new();
     private static readonly Dictionary<string, string> FileById = LoadRules();
@@ -83,6 +88,41 @@ public sealed class RawWindowsEventRulesTests
         $"<Channel>{(provider == "Microsoft-Windows-Eventlog" ? "Security" : "Application")}</Channel><Computer>PC-07</Computer></System><UserData>" +
         "<LogFileCleared xmlns='http://manifests.microsoft.com/win/2004/08/windows/eventlog'><SubjectUserName>alice</SubjectUserName></LogFileCleared></UserData></Event>";
 
+    private static string RunKeySet(string writer, string value)
+        => Sysmon(13, "EventType=SetValue", $"Image={Sys32}{writer}", $"TargetObject={RunValue}", $"Details={value}");
+
+    /// <summary>Programs that install themselves like this every day; the rule that only marks a Run value still sees them.</summary>
+    [Theory]
+    [InlineData(@"C:\Users\alice\AppData\Local\Microsoft\OneDrive\OneDrive.exe /background")]
+    [InlineData(@"C:\Program Files\Vendor\tray.exe")]
+    public async Task Run_Values_Of_Ordinary_Programs_Are_Not_Critical(string value)
+    {
+        var files = Matches(await ThroughAgent(RunKeySet("msiexec.exe", value)));
+        Assert.Contains(RunKey, files);
+        Assert.DoesNotContain(RunKeyTarget, files);
+    }
+
+    /// <summary>Self-extracting installers leave this entry to delete their folder. Its text in another command or in the value's name hides nothing.</summary>
+    [Theory]
+    [InlineData("RunOnce", "wextract_cleanup0", CleanUp, false)]
+    [InlineData("RunOnce", "wextract_cleanup12", CleanUp, false)]
+    [InlineData("Run", "Updater", @"rundll32.exe C:\Users\Public\note.dll,Start advpack.dll,DelNodeRunDLL32", true)]
+    [InlineData("Run", "Updater", @"rundll32.exe C:\Users\Public\note.dll,Start \RunOnce\wextract_cleanup0 Details=" + CleanUp, true)]
+    [InlineData("RunOnce", "wextract_cleanup0", @"rundll32.exe C:\Users\Public\note.dll,Start " + CleanUp, true)]
+    [InlineData("Run", @"x\RunOnce\wextract_cleanup0 Details=" + CleanUp, @"C:\Users\Public\note.exe", true)]
+    public async Task Only_The_Clean_Up_Of_An_Installer_Is_Left_Out(string key, string name, string value, bool expected)
+    {
+        string xml = Sysmon(13, "EventType=SetValue", $"Image={Sys32}reg.exe", $@"TargetObject=HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\{key}\{name}", $"Details={value}", @"User=PC-07\alice");
+        foreach (var entry in new[] { await ThroughAgent(xml), LogDecoderPipeline.CreateDefault().DecodeToEntry(xml) })
+        {
+            Assert.True(expected == Matches(entry).Contains(RunKeyTarget), entry.PayloadSanitized);
+        }
+    }
+
+    [Fact]
+    public async Task Pipes_Of_Ordinary_Programs_Are_Not_Remote_Services()
+        => Assert.DoesNotContain(PsExecOnHost, Matches(await ThroughAgent(Sysmon(17, "EventType=CreatePipe", @"PipeName=\mojo.4120.88.1234567", @"Image=C:\Program Files\Browser\browser.exe"))));
+
     public static TheoryData<string, string> Attacks => new()
     {
         { LogClearing, Cleared() },
@@ -96,11 +136,19 @@ public sealed class RawWindowsEventRulesTests
         { Kerberoasting, Ticket("svc-krbtgt", "0x17") },
         { Office, Process(Sys32 + @"WindowsPowerShell\v1.0\powershell.exe", "powershell -nop -w hidden", OfficeDir + "WINWORD.EXE") },
         { Office, Sysmon(1, $"Image={Sys32}cmd.exe", "CommandLine=cmd /c whoami", $"ParentImage={OfficeDir}EXCEL.EXE") },
+        { WebShell, Sysmon(1, $"Image={Sys32}cmd.exe", "CommandLine=cmd /c whoami", @"User=IIS APPPOOL\shop", $@"ParentImage={Sys32}inetsrv\w3wp.exe") },
+        { WebShell, Sysmon(1, $"Image={Sys32}whoami.exe", "CommandLine=whoami /all", $@"ParentImage={Sys32}inetsrv\w3wp.exe") },
+        { WebShell, Process(Sys32 + "cmd.exe", "cmd /c whoami", Sys32 + @"inetsrv\w3wp.exe") },
         { Lsass, LsassAccess(@"C:\Users\alice\Downloads\tool.exe", "0x1010") },
         { Lsass, LsassAccess(Sys32 + "csrss.exe.backup.exe", "0x1010") },
         { Lsass, Process(Sys32 + "rundll32.exe", $"rundll32 {Sys32}comsvcs.dll, MiniDump 640 C:\\Temp\\x.dmp full", Sys32 + "cmd.exe") },
         { RunKey, Sysmon(13, "EventType=SetValue", $"Image={Sys32}reg.exe", $"TargetObject={RunValue}", @"Details=C:\Users\alice\u.exe") },
         { PsExec, Service("PSEXESVC", @"%SystemRoot%\PSEXESVC.exe") },
+        { PsExecOnHost, Service("PSEXESVC", @"%SystemRoot%\PSEXESVC.exe") },
+        { PsExecOnHost, Sysmon(17, "EventType=CreatePipe", @"PipeName=\helper-PC-07-4120-stdin", @"Image=C:\Windows\helper.exe") },
+        { RunKeyTarget, RunKeySet("reg.exe", @"rundll32.exe C:\ProgramData\note.dll,Start") },
+        { RunKeyTarget, RunKeySet("reg.exe", @"C:\Users\Public\note.exe") },
+        { RunKeyTarget, RunKeySet(@"wbem\WmiPrvSE.exe", @"C:\Tools\note.exe") },
         { UserCreated, Security(4720, "TargetUserName=helpdesk2", "SubjectUserName=alice") },
         { LogonFailed, Security(4625, "TargetUserName=admin", "Status=0xc000006d", "LogonType=3", "IpAddress=203.0.113.50") },
     };
@@ -116,6 +164,10 @@ public sealed class RawWindowsEventRulesTests
         Ticket("krbtgt", "0x17"),
         Process(OfficeDir + "WINWORD.EXE", $"\"{OfficeDir}WINWORD.EXE\" report.docx", @"C:\Windows\explorer.exe"),
         Process(@"C:\Windows\splwow64.exe", "splwow64.exe 8192", OfficeDir + "WINWORD.EXE"),
+        Sysmon(1, $"Image={Sys32}cmd.exe", "CommandLine=cmd /c build.bat", @"User=CORP\jenkins", @"ParentImage=C:\Tools\tomcat\bin\java.exe"),
+        Sysmon(1, @"Image=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe", "CommandLine=csc.exe /noconfig", $@"ParentImage={Sys32}inetsrv\w3wp.exe"),
+        Sysmon(1, $"Image={Sys32}cmd.exe", "CommandLine=cmd", @"ParentImage=C:\Windows\explorer.exe"),
+        Sysmon(1, $"Image={Sys32}whoami.exe", "CommandLine=whoami", $@"ParentImage={Sys32}cmd.exe"),
         LsassAccess(Sys32 + "svchost.exe", "0x1000"),
         LsassAccess(Sys32 + "csrss.exe", "0x1fffff"),
         LsassAccess(@"C:\ProgramData\Microsoft\Windows Defender\Platform\4.18\MsMpEng.exe", "0x1010"),

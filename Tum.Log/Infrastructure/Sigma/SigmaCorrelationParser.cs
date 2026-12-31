@@ -404,6 +404,6 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
         private static bool ParseBool(string value) => value.Trim().ToLowerInvariant() is "true" or "yes";
 
-        private static string Unquote(string value) => value.Trim().Trim('\'', '"').Trim();
+        private static string Unquote(string value) => SigmaRuleParser.DecodeListItem(value.Trim()).Trim();
     }
 }

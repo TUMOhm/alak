@@ -35,6 +35,7 @@ public static class WebApplicationExtensions
         app.UseMiddleware<IngestLatencyMiddleware>();   // outermost: times the whole request, error answers included
         app.UseMiddleware<GlobalExceptionMiddleware>();
         app.UseMiddleware<SecurityHeadersMiddleware>();
+        app.UseMiddleware<ConsoleAttackMiddleware>();   // around the decoys, static files and sign-in, so that it sees how each answered
         app.UseMiddleware<DecoyRouteMiddleware>();   // before static files and routing: a decoy path must never resolve
 
         // 2. Swagger / OpenAPI: the full API surface (routes, DTO schemas, auth scheme). Development only, unless an

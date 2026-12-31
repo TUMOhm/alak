@@ -187,13 +187,17 @@ jobs:
           dotnet test tests/Tum.Log.Tests/Tum.Log.Tests.csproj -c Release --no-build --filter "Category=PostgresIntegration" --verbosity normal --blame-hang-timeout 120s
 
   docker-upgrade-smoke:
-    name: Docker Upgrade from the Last Release
+    name: Docker Upgrade from ${{ matrix.old }}
     needs: changes
     if: github.event_name != 'pull_request' || needs.changes.outputs.docker == 'true'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 2.1.0 is the last version with fixed volume names. Raise the other to the newest published version after each release.
+        old: [v2.1.0, v2.1.1]
     env:
-      # Raise to the newest published version after each release.
-      OLD_VERSION: v2.1.1
+      OLD_VERSION: ${{ matrix.old }}
       COMPOSE_FILE: docker-compose.yml:docker-compose.ci.yml
       # Throwaway CI-only credentials for an ephemeral stack.
       CLICKHOUSE_PASSWORD: ci-only-clickhouse-password
@@ -540,6 +544,9 @@ jobs:
 
       - name: Test the Update Helper's Decisions
         run: tests/upgrade/updater_test.sh
+
+      - name: Test That an Upgrade Keeps the Data Volumes
+        run: tests/upgrade/upgrade_test.sh
 
       - name: Validate PowerShell Scripts Syntax
         shell: pwsh

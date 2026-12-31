@@ -47,3 +47,4 @@ mappings:
     bytes_sent: tx2
     BytesReceived: rx2
     reason: [reason1, reason2]
+    client_address: [src1, src2, src3]
