@@ -57,6 +57,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$W\install2.ps1"; $x = $LAS
 Check "a second install over the running agent (process $Old -> $($now.Id))" ($x -eq 0 -and $now.Count -eq 1 -and $now[0].Id -ne $Old)
 Check 'it has the new identity and keeps the watched folder' ($c.agentId -eq $N.agent.agentId -and $c.fimPaths -contains 'C:\watched')
 Set-Content C:\watched\second.txt changed; Check 'a change arrives after the second install' (Find 'watched' 'second\.txt')
+# The program file stays held: the installer has to give up, and the old agent has to run again.
+$Old = (Get-Process Tum.Siem.Agent).Id; $Before = (Get-Content $Cfg -Raw | ConvertFrom-Json).agentId; $Hold = [IO.File]::Open($Exe, 'Open', 'Read', 'Read')
+$N = Enroll; [IO.File]::WriteAllText("$W\install3.ps1", $N.windowsInstallCommand); $S = Get-Date
+powershell -NoProfile -ExecutionPolicy Bypass -File "$W\install3.ps1"; $x = $LASTEXITCODE; $Took = [int]((Get-Date) - $S).TotalSeconds; Start-Sleep 5; $Hold.Close()
+$now = @(Get-Process Tum.Siem.Agent -ErrorAction SilentlyContinue)
+Check "file held: the installer fails (code $x, $Took s) and the old agent runs again (process $Old -> $($now.Id))" ($x -ne 0 -and $now.Count -eq 1 -and $now[0].Id -ne $Old -and (Get-Content $Cfg -Raw | ConvertFrom-Json).agentId -eq $Before)
+Set-Content C:\watched\third.txt changed; Check 'the old agent sends again' (Find 'watched' 'third\.txt')
 $P = Get-Process Tum.Siem.Agent; Write-Host "agent memory: $([int]($P.WorkingSet64 / 1MB)) MB, CPU: $([Math]::Round($P.CPU, 1)) s"
 & $Exe --uninstall; Start-Sleep 3
 Write-Host "program file left: $(Test-Path $Exe) (a running program cannot delete itself; the command says so)"
