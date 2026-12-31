@@ -31,9 +31,10 @@ mappings:
   keep_unmapped: false
   client_ip: src
   action: act
-  status_code: st
   attributes:
     reason: why
     mail_from: from
     mail_to: to
+    # Not status_code: that is an HTTP status, and the answer would be searched for leaked data.
+    smtp_status: st
     smtp_stage: stage
