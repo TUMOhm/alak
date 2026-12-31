@@ -18,6 +18,12 @@ detection:
             - 'Remove-EventLog'
             - 'Limit-EventLog'
             - 'wevtutil.exe cl Security'
-    condition: selection
+    selection_quoted:
+        # Windows records the program with its path in quotes: "C:\Windows\System32\wevtutil.exe" cl Security
+        PayloadSanitized|re: '(?i)wevtutil(\.exe)?"?\s+(cl|clear-log)\s'
+    selection_event:
+        EventID: '1102'
+        provider: 'Microsoft-Windows-Eventlog'
+    condition: selection or selection_quoted or selection_event
 falsepositives:
     - Automated system maintenance scripts during decommission testing

@@ -1,0 +1,582 @@
+{
+  "name": "TUM-OpenSIEM SOAR: block and unblock on Fastly",
+  "nodes": [
+    {
+      "name": "TUM-OpenSIEM Trigger",
+      "type": "n8n-nodes-tum-opensiem.tumOpenSiemTrigger",
+      "typeVersion": 1,
+      "parameters": {
+        "toleranceSeconds": 300
+      },
+      "webhookId": "tum-opensiem-fastly",
+      "credentials": {
+        "tumOpenSiemApi": {
+          "name": "TUM-OpenSIEM SOAR"
+        }
+      },
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "block-ip",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "block-ip",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "one-ipv4",
+                    "leftValue": "={{ $json.target }}",
+                    "rightValue": "^(?!0\\.)(?:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)$",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": false
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "unblock-ip",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "unblock-ip",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "one-ipv4",
+                    "leftValue": "={{ $json.target }}",
+                    "rightValue": "^(?!0\\.)(?:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)$",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": false
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "position": [
+        200,
+        0
+      ]
+    },
+    {
+      "name": "Block",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.fastly.com/service/YOUR_SERVICE_ID/acl/YOUR_ACL_ID/entry",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ ip: $(\"TUM-OpenSIEM Trigger\").item.json.target, subnet: 32, negated: 0, comment: \"TUM-OpenSIEM \" + $(\"TUM-OpenSIEM Trigger\").item.json.deliveryId }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Fastly"
+        }
+      },
+      "position": [
+        400,
+        -100
+      ]
+    },
+    {
+      "name": "Read the entries",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.fastly.com/service/YOUR_SERVICE_ID/acl/YOUR_ACL_ID/entries?per_page=1000",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Fastly"
+        }
+      },
+      "position": [
+        600,
+        -100
+      ]
+    },
+    {
+      "name": "Is blocked",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ $json.statusCode === 200 && Array.isArray($json.body) && !!$json.body.find(e => e.ip === $(\"TUM-OpenSIEM Trigger\").item.json.target && Number(e.subnet ?? 32) === 32 && String(e.negated) !== \"1\") }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        800,
+        -100
+      ]
+    },
+    {
+      "name": "Find the entry",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.fastly.com/service/YOUR_SERVICE_ID/acl/YOUR_ACL_ID/entries?per_page=1000",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Fastly"
+        }
+      },
+      "position": [
+        400,
+        100
+      ]
+    },
+    {
+      "name": "Entries were read",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ $json.statusCode === 200 && Array.isArray($json.body) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        600,
+        100
+      ]
+    },
+    {
+      "name": "Unblock",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "DELETE",
+        "url": "=https://api.fastly.com/service/YOUR_SERVICE_ID/acl/YOUR_ACL_ID/entry/{{ $json.body.find(e => e.ip === $(\"TUM-OpenSIEM Trigger\").item.json.target && Number(e.subnet ?? 32) === 32 && String(e.negated) !== \"1\")?.id ?? \"none\" }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Fastly"
+        }
+      },
+      "position": [
+        800,
+        100
+      ]
+    },
+    {
+      "name": "Read the entries again",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.fastly.com/service/YOUR_SERVICE_ID/acl/YOUR_ACL_ID/entries?per_page=1000",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Fastly"
+        }
+      },
+      "position": [
+        1000,
+        100
+      ]
+    },
+    {
+      "name": "Is not blocked",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ $json.statusCode === 200 && Array.isArray($json.body) && !$json.body.find(e => e.ip === $(\"TUM-OpenSIEM Trigger\").item.json.target && Number(e.subnet ?? 32) === 32 && String(e.negated) !== \"1\") }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1200,
+        100
+      ]
+    },
+    {
+      "name": "Succeeded",
+      "type": "n8n-nodes-tum-opensiem.tumOpenSiem",
+      "typeVersion": 1,
+      "position": [
+        1400,
+        -100
+      ],
+      "credentials": {
+        "tumOpenSiemApi": {
+          "name": "TUM-OpenSIEM SOAR"
+        }
+      },
+      "parameters": {
+        "callbackPath": "={{ $(\"TUM-OpenSIEM Trigger\").item.json.callbackPath }}",
+        "deliveryId": "={{ $(\"TUM-OpenSIEM Trigger\").item.json.deliveryId }}",
+        "status": "succeeded",
+        "detail": "={{ $(\"TUM-OpenSIEM Trigger\").item.json.action }} on Fastly"
+      }
+    },
+    {
+      "name": "Failed",
+      "type": "n8n-nodes-tum-opensiem.tumOpenSiem",
+      "typeVersion": 1,
+      "position": [
+        1400,
+        100
+      ],
+      "credentials": {
+        "tumOpenSiemApi": {
+          "name": "TUM-OpenSIEM SOAR"
+        }
+      },
+      "parameters": {
+        "callbackPath": "={{ $(\"TUM-OpenSIEM Trigger\").item.json.callbackPath }}",
+        "deliveryId": "={{ $(\"TUM-OpenSIEM Trigger\").item.json.deliveryId }}",
+        "status": "failed",
+        "detail": "={{ $(\"TUM-OpenSIEM Trigger\").item.json.action }} on Fastly"
+      }
+    }
+  ],
+  "connections": {
+    "TUM-OpenSIEM Trigger": {
+      "main": [
+        [
+          {
+            "node": "Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Action": {
+      "main": [
+        [
+          {
+            "node": "Block",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Find the entry",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Block": {
+      "main": [
+        [
+          {
+            "node": "Read the entries",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the entries": {
+      "main": [
+        [
+          {
+            "node": "Is blocked",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is blocked": {
+      "main": [
+        [
+          {
+            "node": "Succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the entry": {
+      "main": [
+        [
+          {
+            "node": "Entries were read",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Entries were read": {
+      "main": [
+        [
+          {
+            "node": "Unblock",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unblock": {
+      "main": [
+        [
+          {
+            "node": "Read the entries again",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the entries again": {
+      "main": [
+        [
+          {
+            "node": "Is not blocked",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is not blocked": {
+      "main": [
+        [
+          {
+            "node": "Succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

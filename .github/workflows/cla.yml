@@ -27,11 +27,11 @@ jobs:
           PERSONAL_ACCESS_TOKEN: ${{ secrets.CLA_SIGNATURES_TOKEN }}
         with:
           path-to-signatures: 'signatures/version1/cla.json'
-          path-to-document: 'https://github.com/TUMOhm/tum-socs/blob/develop/CLA.md'
+          path-to-document: 'https://github.com/TUMOhm/alak/blob/develop/CLA.md'
           branch: 'cla-signatures'
           allowlist: 'dependabot[bot],renovate[bot],coderabbitai[bot],tumoon555,Patchanon04'
           custom-notsigned-prcomment: |
-            Thank you for your submission! We require all contributors to sign our [Contributor License Agreement (CLA)](https://github.com/TUMOhm/tum-socs/blob/develop/CLA.md) before we can merge this Pull Request.
+            Thank you for your submission! We require all contributors to sign our [Contributor License Agreement (CLA)](https://github.com/TUMOhm/alak/blob/develop/CLA.md) before we can merge this Pull Request.
             Please post a comment below containing the exact text:
             `I have read the CLA Document and I hereby sign the CLA`
           custom-allsigned-prcomment: 'All contributors have signed the CLA. Thank you!'

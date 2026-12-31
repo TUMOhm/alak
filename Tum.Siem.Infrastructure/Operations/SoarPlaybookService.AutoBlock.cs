@@ -196,6 +196,7 @@ public sealed partial class SoarPlaybookService
 
         SoarStepResultDto? result = null;
         SoarBlockDto updated;
+        StillBlocked? stillBlocked = null;
         bool ok;
         bool notice;
         try
@@ -232,14 +233,19 @@ public sealed partial class SoarPlaybookService
                     _retryAt[block.Key] = _time.GetUtcNow() + SlowRetry;
                 }
 
+                var early = TakeEarlyReport(runId, result?.DeliveryId);
                 if (ok && result != null)
                 {
+                    _settling[block.Block.Ip] = (result.DeliveryId!, _time.GetUtcNow() + UnblockSettles, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
                     if (_runs.TryGetValue(runId, out var run))   // not after a restart
                     {
                         _runs[runId] = run with { Results = [.. run.Results, result] };   // so the automation can report on it
+                        if (early is { } report)
+                        {
+                            stillBlocked = ApplyReport(runId, result.DeliveryId!, report.Status, report.Detail, out _);
+                            updated = _blocks.Find(b => b.Key == block.Key)?.Block ?? updated;
+                        }
                     }
-
-                    _settling[block.Block.Ip] = (result.DeliveryId!, _time.GetUtcNow() + UnblockSettles, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
                 }
             }
 
@@ -262,6 +268,7 @@ public sealed partial class SoarPlaybookService
             }
         }
 
+        await NotifyStillBlockedAsync(runId, stillBlocked).ConfigureAwait(false);
         return updated;
     }
 
@@ -380,10 +387,13 @@ public sealed partial class SoarPlaybookService
             }
         }
 
+        var messages = new List<Task>();
         foreach (string runId in ready)
         {
-            await TryAutoBlockAsync(runId, cancellationToken).ConfigureAwait(false);
+            messages.Add(await TryAutoBlockAsync(runId, cancellationToken).ConfigureAwait(false));
         }
+
+        await Task.WhenAll(messages).ConfigureAwait(false);
     }
 
     /// <summary><see cref="OnRepeatedAlertAsync"/> for the dispatcher: a failure here must not fail ingestion.</summary>
@@ -404,7 +414,8 @@ public sealed partial class SoarPlaybookService
         : $"{auto.Mode}/{auto.Minutes}min/detections={auto.MinDetections}in{auto.WindowMinutes}min/perHour={auto.MaxPerHour}/neverBlock={auto.NeverBlock.Count}";
 
     /// <summary>Decides a waiting run once its source was detected often enough: block, record a trial, or leave it to an analyst.</summary>
-    private async Task TryAutoBlockAsync(string runId, CancellationToken cancellationToken)
+    /// <returns>The message about the block, still on its way: the next playbook does not wait for a slow channel.</returns>
+    private async Task<Task> TryAutoBlockAsync(string runId, CancellationToken cancellationToken)
     {
         SoarRunDto run;
         SoarStepDto step;
@@ -415,14 +426,14 @@ public sealed partial class SoarPlaybookService
             if (!_runs.TryGetValue(runId, out var waiting) || waiting.Status != SoarRunStatuses.AwaitingApproval || waiting.AutoDecision != null ||
                 waiting.Definition.AutoBlock is not { } auto)
             {
-                return;
+                return Task.CompletedTask;
             }
 
             string tenant = waiting.TenantId ?? TenantIds.Default;
             IPAddress? ip = NormalizeIp(waiting.ClientIp);
             if (ip != null && (_detections.GetValueOrDefault((waiting.PlaybookId, tenant, ip.ToString()))?.Count ?? 0) < auto.MinDetections)
             {
-                return;
+                return Task.CompletedTask;
             }
 
             bool trial = auto.Mode == SoarAutoBlockModes.Trial;
@@ -494,13 +505,15 @@ public sealed partial class SoarPlaybookService
             }
         }
 
-        if (sent != null)
+        if (sent == null)
         {
-            var outcome = sent.Results.FirstOrDefault(r => r.Action == SoarActionKinds.BlockIp);
-            await NotifyAsync(sent.TenantId, "SOAR_AUTO_BLOCK:" + runId, RiskSeverityBand.High, sent.ClientIp,
-                outcome?.Succeeded == true ? $"{sent.ClientIp} was blocked automatically for {sent.Definition.AutoBlock!.Minutes} min" : $"Automatic block of {sent.ClientIp} failed",
-                $"Playbook {sent.PlaybookId}, run {runId}: {sent.AlertTitle}. {outcome?.Detail} Cancel with POST /api/soar/blocks/{runId}/release.").ConfigureAwait(false);
+            return Task.CompletedTask;
         }
+
+        var outcome = sent.Results.FirstOrDefault(r => r.Action == SoarActionKinds.BlockIp);
+        return NotifyAsync(sent.TenantId, "SOAR_AUTO_BLOCK:" + runId, RiskSeverityBand.High, sent.ClientIp,
+            outcome?.Succeeded == true ? $"{sent.ClientIp} was blocked automatically for {sent.Definition.AutoBlock!.Minutes} min" : $"Automatic block of {sent.ClientIp} failed",
+            $"Playbook {sent.PlaybookId}, run {runId}: {sent.AlertTitle}. {outcome?.Detail} Cancel with POST /api/soar/blocks/{runId}/release.");
     }
 
     /// <summary>Records the decision, then blocks if that is what was decided. Returns the executed run, or null.</summary>

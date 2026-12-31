@@ -14,7 +14,7 @@ web
 
 ## Product Purpose
 
-TUM-OpenSIEM (`Tum.Siem.Web`) is the operational console for a distributed .NET 8 SIEM & tamper-evident WORM audit ledger. Success means operators can verify real system health, trace live security events, manage Sigma rules, inspect compliance chain state, and generate deployment manifests without deceptive placeholder metrics or noisy UI chrome.
+ALAK (`Tum.Siem.Web`) is the operational console for a distributed .NET 8 SIEM & tamper-evident WORM audit ledger. Success means operators can verify real system health, trace live security events, manage Sigma rules, inspect compliance chain state, and generate deployment manifests without deceptive placeholder metrics or noisy UI chrome.
 
 ## Positioning
 
@@ -34,7 +34,7 @@ Combines deterministic PII sanitization (Thai Citizen ID Modulo-11 & Luhn PAN), 
 
 ## Brand Commitments
 
-- **Product Name:** TUM-SIEM / TUM-OpenSIEM (TUM Trust Security).
+- **Product Name:** ALAK (TUM Trust Security).
 - **Language:** Bilingual Thai (`th`) and English (`en`) with tabular monospace numerals for logs, hashes, timestamps, and telemetry readings.
 
 ## Evidence on Hand

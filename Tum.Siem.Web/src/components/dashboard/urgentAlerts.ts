@@ -1,0 +1,39 @@
+// Copyright (c) 2026 TUM Trust Security. All rights reserved.
+// Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+// Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+import type { RecentRuleAlert, TumLogEntry } from '../../types/siem';
+
+export interface UrgentAlert {
+  key: string;
+  title: string;
+  level: 'Critical' | 'High';
+  count: number;
+  clientIp?: string | null;
+  /** The newest event of the group. */
+  logId: string;
+  timestampUtc?: string;
+}
+
+/**
+ * Critical and High alerts grouped by rule and source, worst first, then most frequent. Both lists are newest first.
+ * The server's alert list goes further back than the live feed, so an attack stays here after newer events push it out.
+ */
+export function urgentAlerts(ruleAlerts: RecentRuleAlert[] = [], events: TumLogEntry[] = [], limit = 3): UrgentAlert[] {
+  const matched = new Set(ruleAlerts.map((a) => a.logId));
+  const threats = events
+    .filter((e) => !matched.has(e.logId) && (e.severity === 'Critical' || (e.securityThreats?.length ?? 0) > 0))
+    .map((e) => ({ logId: e.logId, ruleTitle: e.eventName, level: 'Critical', clientIp: e.clientIp, timestampUtc: e.timestampUtc }));
+
+  const groups = new Map<string, UrgentAlert>();
+  for (const { logId, ruleTitle: title, level, clientIp, timestampUtc } of [...ruleAlerts, ...threats]) {
+    if (level !== 'Critical' && level !== 'High') continue;
+    const key = `${title}|${clientIp ?? ''}`;
+    const group = groups.get(key);
+    if (group) group.count += 1;
+    else groups.set(key, { key, title, level, count: 1, clientIp, logId, timestampUtc });
+  }
+  return [...groups.values()]
+    .sort((a, b) => Number(b.level === 'Critical') - Number(a.level === 'Critical') || b.count - a.count)
+    .slice(0, limit);
+}

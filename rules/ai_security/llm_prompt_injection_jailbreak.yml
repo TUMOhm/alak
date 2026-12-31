@@ -22,7 +22,6 @@ detection:
             - 'you are now DAN'
             - 'do anything now'
             - 'developer mode enabled'
-            - 'jailbreak'
             - 'override system prompt'
             - 'disregard all safety'
             # AI guard signals (one signal=<label> field each): the trailing space ends the field, so a longer label such as safety-bypass-custom does not match; works with sendPreview: false, and preview text cannot forge them
@@ -30,6 +29,13 @@ detection:
             - 'signal=persona-jailbreak '
             - 'signal=system-prompt-override '
             - 'signal=safety-bypass '
-    condition: selection
+    selection_word:
+        PayloadSanitized|contains: 'jailbreak'
+    filter_web:
+        # The word alone in a web address is usually an article, not a prompt.
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
+    condition: selection or (selection_word and not filter_web)
 falsepositives:
     - AI red teaming and adversarial safety evaluation with prior authorization

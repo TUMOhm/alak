@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Builds the TUM-OpenSIEM Multi-Platform Desktop Console via electron-builder.
+    Builds the ALAK Multi-Platform Desktop Console via electron-builder.
 .DESCRIPTION
     Compiles the Hallmark Console Web HUD and packages standalone desktop binaries
     for Windows, Linux, and macOS.
@@ -19,7 +19,7 @@ $repoRoot = Split-Path -Parent $scriptDir
 $webDir = Join-Path $repoRoot "Tum.Siem.Web"
 
 Write-Host "=================================================================" -ForegroundColor Cyan
-Write-Host " TUM-OpenSIEM Multi-Platform Desktop Console Builder" -ForegroundColor Cyan
+Write-Host " ALAK Multi-Platform Desktop Console Builder" -ForegroundColor Cyan
 Write-Host " Target Platform: $Platform" -ForegroundColor Yellow
 Write-Host "=================================================================" -ForegroundColor Cyan
 

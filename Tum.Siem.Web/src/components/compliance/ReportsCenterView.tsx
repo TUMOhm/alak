@@ -567,7 +567,7 @@ export const ReportsCenterView: React.FC<ReportsCenterViewProps> = ({ lang, canW
         <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
           <div>
             <h3 className="text-sm font-semibold text-[var(--ink-primary)] flex items-center gap-2">
-              <FileText className="w-4 h-4 text-[var(--accent-dispatch)]" />
+              <FileText className="w-4 h-4 text-[var(--ink-secondary)]" />
               {t.reportsCenterTitle}
             </h3>
             <p className="text-xs text-[var(--ink-muted)]">{t.reportsCenterSubtitle}</p>
@@ -884,7 +884,7 @@ export const ReportsCenterView: React.FC<ReportsCenterViewProps> = ({ lang, canW
             <div className={`tiptap-reports-surface ${fontClass} dispatch-well p-5 rounded-[3px] border border-[var(--border-hairline)]`}>
               <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2 mb-3 text-xs text-[var(--ink-muted)]">
                 <span>
-                  TUM-OpenSIEM &middot; {templateName || t.reportsCenterUntitledTemplate}
+                  ALAK &middot; {templateName || t.reportsCenterUntitledTemplate}
                 </span>
                 <span>
                   {fmt(t.personaReportPanelDays, { days })} &middot; {FONT_LABELS[fontPreset]}

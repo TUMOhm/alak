@@ -1,6 +1,6 @@
 # Third-Party Notices and Attribution
 
-TUM-OpenSIEM (`TUMOhm/tum-socs`) bundles, links, or references the following third-party software packages. License identifiers below reflect package metadata in project manifests (`*.csproj` and `Tum.Siem.Web/package.json`) and infrastructure deployment definitions.
+TUM-OpenSIEM (`TUMOhm/alak`) bundles, links, or references the following third-party software packages. License identifiers below reflect package metadata in project manifests (`*.csproj` and `Tum.Siem.Web/package.json`) and infrastructure deployment definitions.
 
 ## 1. Repository License Split
 

@@ -1,6 +1,6 @@
-# TUM-OpenSIEM Docker Sandbox Installer (Mandatory End-to-End SSL/TLS)
+# ALAK Docker Sandbox Installer (Mandatory End-to-End SSL/TLS)
 
-ชุดติดตั้งแบบ Sandbox สำหรับ **TUM-OpenSIEM** ที่ใช้มาตรฐานความปลอดภัยและ PKI เดียวกับ `wazuh-docker/single-node` โดย **บังคับเข้ารหัส SSL/TLS (TLS 1.2/1.3) ครบทุกโหนด** และ **แยกฐานข้อมูลฝั่ง Application Control-Plane ออกจากระบบจัดเก็บ Log อย่างเด็ดขาด**
+ชุดติดตั้งแบบ Sandbox สำหรับ **ALAK** ที่ใช้มาตรฐานความปลอดภัยและ PKI เดียวกับ `wazuh-docker/single-node` โดย **บังคับเข้ารหัส SSL/TLS (TLS 1.2/1.3) ครบทุกโหนด** และ **แยกฐานข้อมูลฝั่ง Application Control-Plane ออกจากระบบจัดเก็บ Log อย่างเด็ดขาด**
 
 ---
 

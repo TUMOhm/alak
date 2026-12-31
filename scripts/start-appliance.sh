@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# TUM-OpenSIEM Appliance Startup Script (Linux / macOS)
+# ALAK Appliance Startup Script (Linux / macOS)
 # Architecture: All-in-One SIEM + ClickHouse Columnar Sink
 # ==============================================================================
 
@@ -11,7 +11,7 @@ REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 cd "$REPO_ROOT"
 
 echo "=========================================================="
-echo " TUM-OpenSIEM Enterprise Appliance Launcher"
+echo " ALAK Enterprise Appliance Launcher"
 echo "=========================================================="
 
 if command -v docker >/dev/null 2>&1; then
@@ -27,7 +27,7 @@ if command -v docker >/dev/null 2>&1; then
     docker compose up -d
 
     echo "=========================================================="
-    echo " [SUCCESS] TUM-OpenSIEM Appliance Stack is Running!"
+    echo " [SUCCESS] ALAK Appliance Stack is Running!"
     echo "=========================================================="
     echo " - Web HUD / REST API   : http://localhost:5200 (login: admin)"
     echo " - Syslog Ingestion     : udp://localhost:514 / tcp://localhost:514 (container :5514)"

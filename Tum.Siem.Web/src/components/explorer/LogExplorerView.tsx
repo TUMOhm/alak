@@ -280,19 +280,19 @@ export const LogExplorerView: React.FC<LogExplorerViewProps> = ({
       <td colSpan={7} className="p-4 border-b border-[var(--border-hairline)]">
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-3 font-tabular text-xs">
           <div>
-            <span className="text-[var(--ink-muted)] block text-[11px]">Log ID</span>
+            <span className="text-[var(--ink-muted)] block text-[11px]">{tr(lang).explorerLogId}</span>
             <span className="text-[var(--ink-primary)] break-all">{entry.logId}</span>
           </div>
           <div>
-            <span className="text-[var(--ink-muted)] block text-[11px]">Timestamp (UTC)</span>
+            <span className="text-[var(--ink-muted)] block text-[11px]">{tr(lang).explorerColTime}</span>
             <span className="text-[var(--ink-primary)]">{entry.timestampUtc}</span>
           </div>
           <div>
-            <span className="text-[var(--ink-muted)] block text-[11px]">Client IP</span>
+            <span className="text-[var(--ink-muted)] block text-[11px]">{tr(lang).explorerColClientIp}</span>
             <span className="text-[var(--ink-primary)]">{entry.clientIp || '—'}</span>
           </div>
           <div>
-            <span className="text-[var(--ink-muted)] block text-[11px]">Category / PII Masked</span>
+            <span className="text-[var(--ink-muted)] block text-[11px]">{tr(lang).explorerCategoryPii}</span>
             <span className="text-[var(--ink-primary)]">
               {entry.category} ({entry.piiRedactedCount})
             </span>
@@ -300,7 +300,7 @@ export const LogExplorerView: React.FC<LogExplorerViewProps> = ({
         </div>
         <div className="space-y-2">
           <div>
-            <span className="text-[var(--ink-muted)] block text-[11px] mb-1">Sanitized Payload</span>
+            <span className="text-[var(--ink-muted)] block text-[11px] mb-1">{tr(lang).explorerColContent}</span>
             <pre className="p-2.5 rounded-[2px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] font-tabular text-xs text-[var(--ink-primary)] whitespace-pre-wrap break-all">
               {entry.payloadSanitized || entry.eventName}
             </pre>
@@ -333,6 +333,9 @@ export const LogExplorerView: React.FC<LogExplorerViewProps> = ({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={
+                tr(lang).logExplorerSearchLogsWithQuerySyntaxE
+              }
+              aria-label={
                 tr(lang).logExplorerSearchLogsWithQuerySyntaxE
               }
               className="w-full pl-9 pr-3 py-2 bg-[var(--bg-well)] border border-[var(--border-strong)] focus:border-[var(--accent-dispatch)] rounded-[3px] text-[var(--ink-primary)] font-tabular text-xs focus:outline-none placeholder:text-[var(--ink-muted)]"
@@ -385,12 +388,12 @@ export const LogExplorerView: React.FC<LogExplorerViewProps> = ({
 
           <div className="flex flex-wrap items-center gap-1.5 relative">
             <select
-              aria-label="Personal View Presets"
+              aria-label={tr(lang).explorerPresets}
               value={selectedPresetId}
               onChange={(e) => handleApplyPreset(e.target.value)}
               className="px-2 py-1 rounded-[2px] bg-[var(--bg-well)] border border-[var(--border-hairline)] text-[var(--ink-primary)] font-tabular text-[11px] cursor-pointer"
             >
-              <option value="">{presets.length > 0 ? 'Presets…' : 'No saved presets'}</option>
+              <option value="">{presets.length > 0 ? tr(lang).explorerPresets : tr(lang).explorerNoPresets}</option>
               {presets.map((p) => (
                 <option key={p.presetId} value={p.presetId}>
                   {p.name}
@@ -400,17 +403,17 @@ export const LogExplorerView: React.FC<LogExplorerViewProps> = ({
             <button
               type="button"
               onClick={() => setShowPresetForm((v) => !v)}
-              title="Save current view as preset"
+              title={tr(lang).explorerSaveView}
               className="px-2 py-1 rounded-[2px] bg-[var(--bg-well)] hover:bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] font-tabular text-[11px] inline-flex items-center gap-1 cursor-pointer"
             >
               <Bookmark className="w-3 h-3" />
-              <span>Save View</span>
+              <span>{tr(lang).explorerSaveView}</span>
             </button>
             {selectedPresetId && (
               <button
                 type="button"
                 onClick={() => void handleDeletePreset()}
-                title="Delete selected preset"
+                title={tr(lang).explorerDeletePreset}
                 className="p-1 rounded-[2px] bg-[var(--bg-well)] hover:bg-[var(--state-critical-tint)] border border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-[var(--state-critical)] cursor-pointer"
               >
                 <Trash2 className="w-3 h-3" />
@@ -431,7 +434,7 @@ export const LogExplorerView: React.FC<LogExplorerViewProps> = ({
               className="px-2 py-1 rounded-[2px] bg-[var(--bg-well)] hover:bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] font-tabular text-[11px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
             >
               <Download className="w-3 h-3" />
-              <span>{exporting ? 'Exporting…' : 'Export JSON'}</span>
+              <span>{exporting ? tr(lang).explorerExporting : tr(lang).explorerExport}</span>
             </button>
           </div>
         </div>
@@ -442,7 +445,8 @@ export const LogExplorerView: React.FC<LogExplorerViewProps> = ({
               type="text"
               value={presetName}
               onChange={(e) => setPresetName(e.target.value)}
-              placeholder="Preset name (e.g. Critical Auth Failures)"
+              placeholder={tr(lang).explorerPresetName}
+              aria-label={tr(lang).explorerPresetName}
               className="px-2.5 py-1 rounded-[2px] bg-[var(--bg-well)] border border-[var(--border-strong)] text-xs text-[var(--ink-primary)] font-tabular min-w-[220px]"
             />
             <button
@@ -450,7 +454,7 @@ export const LogExplorerView: React.FC<LogExplorerViewProps> = ({
               onClick={() => void handleSavePreset()}
               className="px-2.5 py-1 rounded-[2px] bg-[var(--accent-dispatch)] text-[var(--accent-dispatch-ink)] text-xs font-semibold cursor-pointer"
             >
-              Save
+              {tr(lang).explorerSave}
             </button>
           </div>
         )}
@@ -475,16 +479,16 @@ export const LogExplorerView: React.FC<LogExplorerViewProps> = ({
 
           {result && (
             <div className="flex flex-wrap items-center gap-3 font-tabular text-[11px] text-[var(--ink-secondary)]">
-              <span>Matched: <strong className="text-[var(--ink-primary)]">{result.totalMatched}</strong></span>
-              <span>Scanned: <strong className="text-[var(--ink-primary)]">{result.totalScanned ?? '—'}</strong></span>
-              <span>Duration: <strong className="text-[var(--state-verified)]">{result.executionDurationMs.toFixed(2)} ms</strong></span>
+              <span>{tr(lang).explorerMatched}: <strong className="text-[var(--ink-primary)]">{result.totalMatched}</strong></span>
+              <span>{tr(lang).explorerScanned}: <strong className="text-[var(--ink-primary)]">{result.totalScanned ?? '—'}</strong></span>
+              <span>{tr(lang).explorerDuration}: <strong className="text-[var(--state-verified)]">{result.executionDurationMs.toFixed(2)} ms</strong></span>
               <span
                 title={result.backend === 'ClickHouse'
                   ? 'Searched the full history in ClickHouse'
                   : 'ClickHouse is not configured: only the most recent in-memory events were searched'}
               >
                 Source: <strong className="text-[var(--ink-primary)]">
-                  {result.backend === 'ClickHouse' ? 'ClickHouse (full history)' : 'Recent events only'}
+                  {result.backend === 'ClickHouse' ? tr(lang).explorerFullHistory : tr(lang).explorerRecentOnly}
                 </strong>
               </span>
             </div>
@@ -606,7 +610,7 @@ export const LogExplorerView: React.FC<LogExplorerViewProps> = ({
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 font-tabular text-[11px] text-[var(--ink-secondary)] min-w-0">
                         {isExpanded ? (
-                          <ChevronDown className="w-3.5 h-3.5 text-[var(--accent-dispatch)] shrink-0" />
+                          <ChevronDown className="w-3.5 h-3.5 text-[var(--ink-secondary)] shrink-0" />
                         ) : (
                           <ChevronRight className="w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0" />
                         )}
@@ -652,11 +656,11 @@ export const LogExplorerView: React.FC<LogExplorerViewProps> = ({
                     <div className="px-3.5 py-3 bg-[var(--bg-well)] border-t border-[var(--border-hairline)] space-y-2.5 text-xs">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-tabular text-[11px]">
                         <div>
-                          <span className="text-[var(--ink-muted)] block">Log ID</span>
+                          <span className="text-[var(--ink-muted)] block">{tr(lang).explorerLogId}</span>
                           <span className="text-[var(--ink-primary)] break-all">{entry.logId}</span>
                         </div>
                         <div>
-                          <span className="text-[var(--ink-muted)] block">Category / PII Masked</span>
+                          <span className="text-[var(--ink-muted)] block">{tr(lang).explorerCategoryPii}</span>
                           <span className="text-[var(--ink-primary)]">
                             {entry.category} ({entry.piiRedactedCount})
                           </span>
@@ -664,7 +668,7 @@ export const LogExplorerView: React.FC<LogExplorerViewProps> = ({
                       </div>
                       <div>
                         <span className="text-[var(--ink-muted)] block text-[11px] mb-1">
-                          Sanitized Payload
+                          {tr(lang).explorerColContent}
                         </span>
                         <pre className="p-2.5 rounded-[2px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] font-tabular text-xs text-[var(--ink-primary)] whitespace-pre-wrap break-all">
                           {entry.payloadSanitized || entry.eventName}
@@ -677,7 +681,7 @@ export const LogExplorerView: React.FC<LogExplorerViewProps> = ({
                             <button
                               type="button"
                               onClick={() => copyToClipboard(entry.tamperProofHash)}
-                              aria-label="Copy SHA-256 hash"
+                              aria-label={tr(lang).explorerCopyHash}
                               className="inline-flex items-center gap-1 text-[11px] font-tabular text-[var(--ink-secondary)] hover:text-[var(--accent-dispatch)] cursor-pointer"
                             >
                               {isCopied ? (
@@ -685,7 +689,7 @@ export const LogExplorerView: React.FC<LogExplorerViewProps> = ({
                               ) : (
                                 <Copy className="w-3 h-3" />
                               )}
-                              <span>{isCopied ? 'Copied' : 'Copy'}</span>
+                              <span>{isCopied ? tr(lang).explorerCopied : tr(lang).explorerCopy}</span>
                             </button>
                           )}
                         </div>
@@ -716,11 +720,11 @@ export const LogExplorerView: React.FC<LogExplorerViewProps> = ({
                     className="w-3.5 h-3.5 accent-[var(--accent-dispatch)] cursor-pointer disabled:opacity-40"
                   />
                 </th>
-                {visibleColumns.includes('timestamp') && <th className="py-2.5 px-3.5">Timestamp (UTC)</th>}
-                {visibleColumns.includes('severity') && <th className="py-2.5 px-3.5">Severity</th>}
-                {visibleColumns.includes('sourceIp') && <th className="py-2.5 px-3.5">Client IP</th>}
-                {visibleColumns.includes('event') && <th className="py-2.5 px-3.5">Event / Path</th>}
-                {visibleColumns.includes('payload') && <th className="py-2.5 px-3.5">Sanitized Content</th>}
+                {visibleColumns.includes('timestamp') && <th className="py-2.5 px-3.5">{tr(lang).explorerColTime}</th>}
+                {visibleColumns.includes('severity') && <th className="py-2.5 px-3.5">{tr(lang).explorerColSeverity}</th>}
+                {visibleColumns.includes('sourceIp') && <th className="py-2.5 px-3.5">{tr(lang).explorerColClientIp}</th>}
+                {visibleColumns.includes('event') && <th className="py-2.5 px-3.5">{tr(lang).explorerColEvent}</th>}
+                {visibleColumns.includes('payload') && <th className="py-2.5 px-3.5">{tr(lang).explorerColContent}</th>}
                 {visibleColumns.includes('wormHash') && <th className="py-2.5 px-3.5">WORM Hash</th>}
               </tr>
             </thead>
@@ -767,7 +771,7 @@ export const LogExplorerView: React.FC<LogExplorerViewProps> = ({
                         <td className="py-2.5 px-3.5 text-[var(--ink-secondary)] whitespace-nowrap">
                           <span className="inline-flex items-center gap-1.5">
                             {isExpanded ? (
-                              <ChevronDown className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+                              <ChevronDown className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
                             ) : (
                               <ChevronRight className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
                             )}
@@ -823,7 +827,7 @@ export const LogExplorerView: React.FC<LogExplorerViewProps> = ({
                                   e.stopPropagation();
                                   copyToClipboard(entry.tamperProofHash);
                                 }}
-                                aria-label="Copy SHA-256 hash"
+                                aria-label={tr(lang).explorerCopyHash}
                                 className="text-[var(--ink-muted)] hover:text-[var(--accent-dispatch)] p-0.5 cursor-pointer"
                               >
                                 {isCopied ? (
