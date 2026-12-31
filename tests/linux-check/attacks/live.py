@@ -34,17 +34,22 @@ for p in sqli:
 shot("SQL injection in the query string", len(sqli))
 import collections as _c
 codes = _c.Counter()
-for _ in range(80):
+for _ in range(130):
     try: codes[A.post(B + "/api/auth/login", json={"username": "admin", "password": "wrong" + str(_)}, timeout=5).status_code] += 1
     except Exception: codes["err"] += 1
 print(f"  login status codes: {dict(codes)}")
-shot("brute force the admin login, 80 tries", 80)
+shot("brute force the admin login, 130 tries in a minute", 130)
 A.headers["Authorization"] = "Bearer tum_sk_live_deadbeefdeadbeefdeadbeefdeadbeef01"
 try: A.get(B + "/api/alerts", timeout=5)
 except Exception: pass
 A.headers.pop("Authorization", None)
 shot("present a stolen-looking API key", 1)
 
+print("== PHASE 1b: a signed-in operator uses the console (must stay quiet)")
+for p in ["/", "/api/alerts", "/api/alerts/groups?limit=50", "/api/identity/risk", "/api/logs/query?q=error OR failed", "/api/logs/query?q=admin"]:
+    try: ADMIN.get(B + p, timeout=5)
+    except Exception: pass
+shot("signed-in operator browses and searches 6 pages", 6)
 print("== PHASE 2: the admin sets a decoy, the same attacker comes back")
 def mint(kind):
     r = ADMIN.post(B + "/api/canaries", json={"kind": kind, "label": "decoy " + kind})
