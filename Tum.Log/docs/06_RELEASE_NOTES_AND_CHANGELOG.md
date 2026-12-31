@@ -25,6 +25,8 @@
 - **Outbound Leak Shield:** สกัดกั้นการเผลอส่งเลขบัตร ปชช., Error ฐานข้อมูล, Stack trace, และ Private Key ออกสู่ภายนอก
 
 ### 3. สถาปัตยกรรม Four-Tier Ingestion Strategy
+> แก้ไขภายหลัง: แพ็กเกจไม่มี `app.UseTumLog()` และยังไม่มีส่วนที่อ่าน `[TumAudit]` ดูวิธีใช้จริงในคู่มือ 05
+
 - **Tier 1:** Zero-Touch Middleware (`app.UseTumLog()`) ติดตั้ง 1 บรรทัด คลุมทุก Endpoint ทั่วทั้งระบบ
 - **Tier 2:** Declarative `[TumAudit]` AOP Attribute สำหรับเมธอดทางธุรกิจ
 - **Tier 3:** Fluent Programmatic API (`ITumLogEngine`)
