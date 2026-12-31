@@ -11,11 +11,11 @@
 | :--- | :--- | :--- |
 | **Server (Recommended)** | `docker compose up -d` | No manual file download needed |
 | **Kubernetes** | `tum-opensiem-<ver>.tgz` | Helm chart package |
-| **Standalone Linux Server** | `tum-opensiem-server-<ver>-linux-x64.tar.gz` | Linux x64 server archive (requires .NET 10 ASP.NET Runtime + `libicu` on bare metal) |
+| **Standalone Linux Server** | `tum-opensiem-server-<ver>-linux-x64.tar.gz` | Linux x64 server archive (requires .NET 10 ASP.NET Runtime, `libicu` and OpenSSL 3 or 1.1 (`libssl`) on the system; Fedora 45: install `openssl3-libs`) |
 | **Windows Agent (Recommended)** | `tum-siem-agent-<ver>-win-x64.msi` | Installs to Program Files, adds Windows Installed Apps entry + 1-click Uninstall |
 | **Windows Agent (CLI Portable)** | `tum-siem-agent-<ver>-win-x64.exe` | Single-file CLI executable (supports `--status`, `--uninstall`, `--help`) |
 | **Linux Agent** | `tum-siem-agent-<ver>-linux-x64.tar.gz` | Self-contained Linux x64 agent (`InvariantGlobalization=true`, no `libicu` required; includes quickstart `README.txt`) |
-| **Verification / SBOM only (do not install)** | `SHA256SUMS.txt`, `IMAGE_DIGEST.txt`, `agent-manifest.json`, `proof-manifest.json` (from v2.1.2), `*.cdx.json` | Checksums, image digest, agent manifest, test proof with a link to its CI run, CycloneDX SBOMs |
+| **Verification / SBOM only (do not install)** | `SHA256SUMS.txt`, `IMAGE_DIGEST.txt`, `agent-manifest.json`, `proof-manifest.json` (from v2.2.0), `*.cdx.json` | Checksums, image digest, agent manifest, test proof with a link to its CI run, CycloneDX SBOMs |
 
 ---
 

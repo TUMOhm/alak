@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Files Renamed With An Extra Ending In One Minute
+id: b8e15c70-4d2f-4a6b-93e8-0f7d2c5a1b94
+status: experimental
+description: Twenty or more watched files on one computer got an extra ending within a minute, as when ransomware encrypts a folder.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1486
+correlation:
+    type: value_count
+    rules:
+        - 27d4f6a1-8b3c-4e95-b0d7-5c1a9e64f382 # file_renamed_with_extra_ending
+    group-by:
+        - ApplicationName
+    timespan: 1m
+    condition:
+        field: RequestPath
+        gte: 20
+    generate: true
+falsepositives:
+    - A script that renames a whole folder this way

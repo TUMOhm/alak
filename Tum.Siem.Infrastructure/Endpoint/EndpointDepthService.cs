@@ -715,10 +715,6 @@ public sealed class EndpointDepthService : IEndpointDepthService
             LogFiles = ["/var/log/system.log"]
         }, WizardConfigJsonOptions).Replace("\r\n", "\n", StringComparison.Ordinal);
 
-        string stopWindowsAgent =
-            $"try {{ & schtasks /End /TN '{AgentInstallLayout.WindowsTaskName}' *>&1 | Out-Null }} catch {{ }}; " +
-            $"Get-Process -Name '{AgentInstallLayout.WindowsProcessName}' -ErrorAction SilentlyContinue | Where-Object {{ $_.Path -eq '{AgentInstallLayout.WindowsBinaryPath}' }} | ForEach-Object {{ try {{ $_.Kill(); [void]$_.WaitForExit(10000) }} catch {{ }} }}";
-
         var steps = os switch
         {
             "windows" => new List<DeployWizardStepDto>
@@ -741,8 +737,8 @@ public sealed class EndpointDepthService : IEndpointDepthService
                         ? $"$Src = Join-Path (Get-Location) '{AgentInstallLayout.WindowsBinaryName}'; " +
                           $"if (-not (Test-Path -LiteralPath $Src -PathType Leaf)) {{ throw \"{AgentInstallLayout.WindowsBinaryName} not found in the current directory; the running agent was left untouched.\" }}; " +
                           $"New-Item -ItemType Directory -Force '{AgentInstallLayout.WindowsBinDir}' -ErrorAction Stop | Out-Null; " +
-                          $"{stopWindowsAgent}; " +
-                          $"Copy-Item -Force -LiteralPath $Src -Destination '{AgentInstallLayout.WindowsBinaryPath}' -ErrorAction Stop"
+                          $"{AgentInstallLayout.WindowsStopAgentCommand}; " +
+                          AgentInstallLayout.WindowsReplaceBinaryCommand($"Copy-Item -Force -LiteralPath $Src -Destination '{AgentInstallLayout.WindowsBinaryPath}' -ErrorAction Stop")
                         : "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " +
                           "$TmpDir = Join-Path $env:TEMP ('tum-agent-' + [Guid]::NewGuid().ToString('N')); " +
                           "New-Item -ItemType Directory -Path $TmpDir -ErrorAction Stop | Out-Null; " +
@@ -750,15 +746,15 @@ public sealed class EndpointDepthService : IEndpointDepthService
                           $"Invoke-WebRequest -UseBasicParsing -Uri '{EscapeSingleQuotedPowerShell(artifact.Url)}' -OutFile $TmpBin -ErrorAction Stop; " +
                           $"if ((Get-FileHash -Algorithm SHA256 -Path $TmpBin -ErrorAction Stop).Hash -ne '{artifact.Sha256}') {{ throw 'SHA-256 checksum mismatch for {AgentInstallLayout.WindowsBinaryName}' }}; " +
                           $"New-Item -ItemType Directory -Force '{AgentInstallLayout.WindowsBinDir}' -ErrorAction Stop | Out-Null; " +
-                          $"{stopWindowsAgent}; " +
-                          $"Copy-Item -Force $TmpBin '{AgentInstallLayout.WindowsBinaryPath}' -ErrorAction Stop }} " +
+                          $"{AgentInstallLayout.WindowsStopAgentCommand}; " +
+                          AgentInstallLayout.WindowsReplaceBinaryCommand($"Copy-Item -Force $TmpBin '{AgentInstallLayout.WindowsBinaryPath}' -ErrorAction Stop") + " } " +
                           "finally { Remove-Item -Recurse -Force $TmpDir -ErrorAction SilentlyContinue }"
                 },
                 new()
                 {
                     StepNumber = 3,
                     Title = $"Write Protected Config File ({AgentInstallLayout.WindowsConfigPath})",
-                    Description = $"Create {AgentInstallLayout.WindowsConfigDir}, restrict ACLs to SYSTEM and Administrators, and write {AgentInstallLayout.ConfigFileName} with serverUrl, agentId, and agentToken. Re-running the wizard on an already-enrolled host replaces its identity while preserving host-specific settings; any existing {AgentInstallLayout.WindowsConfigPath} is backed up first to {AgentInstallLayout.WindowsConfigPath}.bak-<timestamp>.",
+                    Description = $"Create {AgentInstallLayout.WindowsConfigDir}, restrict ACLs to SYSTEM and Administrators, and write {AgentInstallLayout.ConfigFileName} with serverUrl, agentId, and agentToken. Re-running the wizard on an already-enrolled host replaces its identity while preserving host-specific settings; any existing {AgentInstallLayout.WindowsConfigPath} is backed up first to {AgentInstallLayout.WindowsConfigPath}.bak-<timestamp>. An agent that is already installed is stopped here and runs again after step 5.",
                     CommandSnippet = $$"""
                         New-Item -ItemType Directory -Force -Path '{{AgentInstallLayout.WindowsConfigDir}}' -ErrorAction Stop | Out-Null
                         & icacls '{{AgentInstallLayout.WindowsConfigDir}}' /inheritance:r /grant:r "SYSTEM:(OI)(CI)(F)" "Administrators:(OI)(CI)(F)" | Out-Null
@@ -807,6 +803,7 @@ public sealed class EndpointDepthService : IEndpointDepthService
                                     [Console]::Error.WriteLine("WARNING: Could not merge existing {{AgentInstallLayout.WindowsConfigPath}}; writing fresh template. Host-specific settings were not carried forward (backup saved to $BackupPath).")
                                 }
                             }
+                            {{AgentInstallLayout.WindowsStopAgentCommand}}
                             Move-Item -Force -LiteralPath $StagePath -Destination '{{AgentInstallLayout.WindowsConfigPath}}' -ErrorAction Stop
                         } finally {
                             if (Test-Path -LiteralPath $TmpTpl) { Remove-Item -Force -LiteralPath $TmpTpl -ErrorAction SilentlyContinue }
@@ -836,13 +833,10 @@ public sealed class EndpointDepthService : IEndpointDepthService
                 {
                     StepNumber = 5,
                     Title = "Register Persistent Scheduled Task",
-                    Description = $"Register the SYSTEM scheduled task '{AgentInstallLayout.WindowsTaskName}', stop any previously running agent instance, and start the task so it loads the new configuration.",
+                    Description = $"Register the SYSTEM scheduled task '{AgentInstallLayout.WindowsTaskName}', stop any previously running agent instance, and start the task so it loads the new configuration. The task starts the agent with Windows and again within a minute whenever it has stopped.",
                     CommandSnippet = $$"""
-                        & schtasks /Create /F /SC ONSTART /RU SYSTEM /TN '{{AgentInstallLayout.WindowsTaskName}}' /TR "`"{{AgentInstallLayout.WindowsBinaryPath}}`" --config `"{{AgentInstallLayout.WindowsConfigPath}}`""
-                        if ($LASTEXITCODE -ne 0) { throw "schtasks /Create failed with exit code $LASTEXITCODE" }
-                        if (Get-Command Set-ScheduledTask -ErrorAction SilentlyContinue) { Set-ScheduledTask -TaskName '{{AgentInstallLayout.WindowsTaskName}}' -Settings (New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Seconds 0)) | Out-Null }
-                        try { & schtasks /End /TN '{{AgentInstallLayout.WindowsTaskName}}' *>&1 | Out-Null } catch { }
-                        Get-Process -Name '{{AgentInstallLayout.WindowsProcessName}}' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq '{{AgentInstallLayout.WindowsBinaryPath}}' } | ForEach-Object { try { $_.Kill(); [void]$_.WaitForExit(10000) } catch { } }
+                        {{AgentInstallLayout.WindowsStopAgentCommand}}
+                        {{AgentInstallLayout.WindowsRegisterTaskCommand}}
                         & schtasks /Run /TN '{{AgentInstallLayout.WindowsTaskName}}'
                         if ($LASTEXITCODE -ne 0) { throw "schtasks /Run failed with exit code $LASTEXITCODE" }
                         """

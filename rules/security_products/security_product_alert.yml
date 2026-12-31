@@ -1,0 +1,99 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: High Severity Alert From A Security Product
+id: 3b6f0f0e-5c0d-4a53-8f0e-9a1d2b7c4e60
+status: experimental
+description: An endpoint, intrusion detection or firewall product reports an attack and rates it high or critical itself. Its medium, low and informational messages stay in the log without an alert.
+# Critical so that one report alerts; a high rule on its own stays below the alert threshold.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    category: security_product
+    product: tumlog
+detection:
+    # The readers bring each product's own scale to these names: Error is its high, Critical its critical.
+    rated_high:
+        Severity:
+            - 'Error'
+            - 'Critical'
+    endpoint:
+        logsource.product:
+            - 'crowdstrike'
+            - 'sentinelone'
+    defender:
+        logsource.product: 'm365'
+        logsource.service: 'threat_detection'
+    suricata:
+        logsource.product: 'suricata'
+        EventName: 'IDS.ALERT'
+    fortigate:
+        logsource.product: 'fortigate'
+        fortigate_type: 'utm'
+        fortigate_subtype:
+            - 'ips'
+            - 'virus'
+            - 'anomaly'
+            - 'waf'
+    sangfor:
+        logsource.product: 'sangfor'
+        attack_type|re: '\S'
+    checkpoint_cef:
+        logsource.product: 'checkpoint'
+        cef_product:
+            - 'SmartDefense'
+            - 'IPS'
+            - 'Anti-Virus'
+            - 'Anti-Bot'
+            - 'Threat Emulation'
+    checkpoint_syslog:
+        logsource.product: 'checkpoint'
+        product:
+            - 'SmartDefense'
+            - 'IPS'
+            - 'Anti-Virus'
+            - 'Anti Virus'
+            - 'Anti-Bot'
+            - 'Anti Bot'
+            - 'Threat Emulation'
+    huawei:
+        logsource.product: 'huawei'
+        attack_name|re: '\S'
+    sophos:
+        logsource.product: 'sophos'
+        log_type:
+            - 'IDP'
+            - 'Anti-Virus'
+            - 'Sandbox'
+    # These three carry the same rating whatever they report, a warning or less, so other fields decide.
+    fortigate_virus:
+        logsource.product: 'fortigate'
+        fortigate_subtype: 'virus'
+        eventtype: 'infected'
+    sophos_ips:
+        logsource.product: 'sophos'
+        log_type: 'IDP'
+        rule_priority:
+            - '1'
+            - '2'
+    sophos_atp:
+        logsource.product: 'sophos'
+        log_type: 'ATP'
+        log_subtype:
+            - 'Alert'
+            - 'Drop'
+    paloalto:
+        logsource.product: 'paloalto'
+        log_type: 'THREAT'
+        subtype:
+            - 'vulnerability'
+            - 'spyware'
+            - 'virus'
+            - 'wildfire-virus'
+    condition: (rated_high and (endpoint or defender or suricata or fortigate or sangfor or checkpoint_cef or checkpoint_syslog or huawei or sophos or paloalto)) or fortigate_virus or sophos_ips or sophos_atp
+falsepositives:
+    - Vulnerability scanners and penetration tests
+    - Signatures that the product rates too high for this network

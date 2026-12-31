@@ -54,13 +54,18 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 "provider_name" or "providername" or "provider" => AttributePrefix + "provider",
                 "processid" or "process_id" or "pid" => AttributePrefix + TumLogAttributes.ProcessId,
                 "eventname" or "event_name" => nameof(TumLogEntry.EventName),
-                "payload" or "payloadsanitized" or "commandline" or "message" => nameof(TumLogEntry.PayloadSanitized),
+                "commandline" => CommandLineProperty,
+                "user" => UserProperty,
+                "c-uri" or "cs-uri" or "cs-uri-query" or "c-uri-query" or "cs-uri-stem" or "c-uri-stem" or "cs-method" or "sc-status"
+                    or "c-ip" or "c-useragent" or "cs-user-agent" or "cs(user-agent)" or "cs-referer" or "c-referer" or "cs-username"
+                    => AttributePrefix + fieldName!.Trim().ToLowerInvariant(),
+                "payload" or "payloadsanitized" or "message" => nameof(TumLogEntry.PayloadSanitized),
                 "clientip" or "client_ip" or "ip" or "src_ip" => nameof(TumLogEntry.ClientIp),
                 "requestpath" or "request_path" or "path" or "uri" or "url" => nameof(TumLogEntry.RequestPath),
                 "httpmethod" or "http_method" or "method" => nameof(TumLogEntry.HttpMethod),
                 "statuscode" or "status_code" => nameof(TumLogEntry.StatusCode),
                 "status" => AttributePrefix + "status",
-                "userid" or "user_id" or "user" or "username" => nameof(TumLogEntry.UserId),
+                "userid" or "user_id" or "username" => nameof(TumLogEntry.UserId),
                 "severity" => nameof(TumLogEntry.Severity),
                 "standardaction" or "action" => nameof(TumLogEntry.StandardAction),
                 "applicationname" or "app" => nameof(TumLogEntry.ApplicationName),
@@ -70,6 +75,42 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
             return propertyName.Length > 0;
         }
+
+        internal const string CommandLineProperty = AttributePrefix + "CommandLine";
+        internal const string UserProperty = AttributePrefix + "User";
+
+        /// <summary>
+        /// The command line a decoder kept on its own, so <c>endswith</c> and exact values work; the whole message when there
+        /// is none, or when it was cut at <see cref="TumLogAttributes.MaxValueLength"/> and the rest is only in the message.
+        /// </summary>
+        public static string? GetCommandLine(TumLogEntry entry)
+            => TumLogAttributes.Get(entry, "CommandLine") is { Length: < TumLogAttributes.MaxValueLength } commandLine
+                ? commandLine
+                : entry.PayloadSanitized;
+
+        /// <summary>The entry's user, or the <c>User</c> attribute (Sysmon) when the decoder set no user.</summary>
+        public static string? GetUser(TumLogEntry entry)
+            => entry.UserId ?? TumLogAttributes.Get(entry, "User");
+
+        /// <summary>A name in the style of the W3C extended log format, which SigmaHQ web and proxy rules use.</summary>
+        internal static bool IsWebField(string name)
+            => name.StartsWith("c-", System.StringComparison.Ordinal) || name.StartsWith("cs", System.StringComparison.Ordinal) ||
+               name.StartsWith("sc-", System.StringComparison.Ordinal);
+
+        /// <summary>Reads a web field: the attribute of that name, else where the decoders put the same thing.</summary>
+        public static string? GetWebField(TumLogEntry entry, string name)
+            => TumLogAttributes.Get(entry, name) ?? name switch
+            {
+                "cs-uri-stem" or "c-uri-stem" => entry.RequestPath?.Split('?', 2)[0],
+                "c-uri" or "cs-uri" or "cs-uri-query" or "c-uri-query" => entry.RequestPath,
+                "cs-method" => entry.HttpMethod,
+                "sc-status" => entry.StatusCode?.ToString(CultureInfo.InvariantCulture),
+                "c-ip" => entry.ClientIp,
+                "cs-username" => entry.UserId,
+                "c-useragent" or "cs-user-agent" or "cs(user-agent)" => TumLogAttributes.Get(entry, "user_agent"),
+                "cs-referer" or "c-referer" => TumLogAttributes.Get(entry, "referer"),
+                _ => null
+            };
 
         /// <summary>Reads <c>Attributes["provider"]</c>, falling back to <paramref name="originalFieldName"/>.</summary>
         public static string? GetProviderOrAttribute(TumLogEntry entry, string originalFieldName)
@@ -100,6 +141,18 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 else if (string.Equals(attrKey, "provider", System.StringComparison.Ordinal))
                 {
                     value = GetProviderOrAttribute(entry, fieldName.Trim());
+                }
+                else if (string.Equals(property, CommandLineProperty, System.StringComparison.Ordinal))
+                {
+                    value = GetCommandLine(entry);
+                }
+                else if (string.Equals(property, UserProperty, System.StringComparison.Ordinal))
+                {
+                    value = GetUser(entry);
+                }
+                else if (IsWebField(attrKey))
+                {
+                    value = GetWebField(entry, attrKey);
                 }
                 else
                 {

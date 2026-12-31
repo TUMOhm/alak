@@ -11,7 +11,7 @@ using Tum.Trust.Security.Core.Models.Logging;
 namespace Tum.Trust.Security.Infrastructure.Sigma
 {
     /// <summary>
-    /// Canonical bit positions for the 18 <see cref="SigmaFieldMap"/> fields on <see cref="TumLogEntry"/>,
+    /// Canonical bit positions for the 19 <see cref="SigmaFieldMap"/> fields on <see cref="TumLogEntry"/>,
     /// shared by required-field bitmask pruning and the Aho-Corasick keyword pre-filter.
     /// </summary>
     internal static class SigmaFieldBits
@@ -34,6 +34,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         public const int BytesReceived = 15;
         public const int Hostname = 16;
         public const int ProcessId = 17;
+        public const int CommandLine = 18;
 
         /// <summary>Fields with low cardinality across large rule sets (deprioritized when higher-entropy clauses exist).</summary>
         public const ulong LowEntropyFieldsMask =
@@ -69,6 +70,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 SigmaFieldMap.AttributePrefix + TumLogAttributes.BytesReceived => BytesReceived,
                 SigmaFieldMap.AttributePrefix + TumLogAttributes.Hostname => Hostname,
                 SigmaFieldMap.AttributePrefix + TumLogAttributes.ProcessId => ProcessId,
+                SigmaFieldMap.CommandLineProperty => CommandLine,
                 _ => -1
             };
 
@@ -100,6 +102,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         public string? BytesReceived;
         public string? Hostname;
         public string? ProcessId;
+        public string? CommandLine;
 
         public static SigmaEntryFieldSnapshot Capture(TumLogEntry entry)
         {
@@ -114,7 +117,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 Severity = entry.Severity,
                 StandardAction = entry.StandardAction,
                 ApplicationName = entry.ApplicationName,
-                Environment = entry.Environment
+                Environment = entry.Environment,
+                CommandLine = SigmaFieldMap.GetCommandLine(entry)
             };
 
             ulong mask = 0UL;
@@ -129,6 +133,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             if (snap.StandardAction != null) mask |= 1UL << SigmaFieldBits.StandardAction;
             if (snap.ApplicationName != null) mask |= 1UL << SigmaFieldBits.ApplicationName;
             if (snap.Environment != null) mask |= 1UL << SigmaFieldBits.Environment;
+            if (snap.CommandLine != null) mask |= 1UL << SigmaFieldBits.CommandLine;
 
             if (entry.Attributes is { Count: > 0 })
             {
@@ -177,6 +182,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             SigmaFieldBits.BytesReceived => BytesReceived,
             SigmaFieldBits.Hostname => Hostname,
             SigmaFieldBits.ProcessId => ProcessId,
+            SigmaFieldBits.CommandLine => CommandLine,
             _ => null
         };
     }
@@ -376,10 +382,22 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             ref bool anyNormalized)
         {
             bool sawVariant = false;
-            foreach (string variant in modifiers.ExpandValue(value))
+            foreach (string written in modifiers.ExpandValue(value))
             {
                 sawVariant = true;
-                if (string.IsNullOrEmpty(variant) || ContainsSurrogate(variant) || SigmaModifiers.ContainsWildcardOrEscape(variant))
+                string variant = written;
+                bool escaped = SigmaModifiers.ContainsWildcardOrEscape(variant);
+                if (escaped)
+                {
+                    if (SigmaModifiers.TryCompileWildcard(variant, modifiers.Match, normalizeLiterals: false, out _, out string? literal))
+                    {
+                        return false;
+                    }
+
+                    variant = literal!;
+                }
+
+                if (string.IsNullOrEmpty(variant) || ContainsSurrogate(variant))
                 {
                     return false;
                 }
@@ -391,12 +409,17 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                     return false;
                 }
 
-                if (isContainsEvasion)
+                if (isContainsEvasion && !SigmaEvasionNormalizer.IsLookAlike(variant))
                 {
                     // Aligns strictly with SigmaRuleEngine.BuildFieldComparison:
                     // when canonicalValue is non-empty, normalizedForm searches Normalize(field) for canonicalValue;
                     // when canonicalValue is empty (e.g. zero-width-only literal), normalizedForm falls back to raw variant.
                     string canonical = SigmaEvasionNormalizer.Normalize(variant);
+                    if (escaped)
+                    {
+                        canonical = SigmaEvasionNormalizer.Normalize(canonical); // the engine normalizes an unescaped literal twice
+                    }
+
                     if (canonical.Length > 0)
                     {
                         if (ContainsSurrogate(canonical))
@@ -766,6 +789,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 normalizedFieldsMask);
         }
 
+        private const ulong PayloadBit = 1UL << SigmaFieldBits.PayloadSanitized;
+
         /// <summary>
         /// Runs one O(n) automaton pass over the entry's relevant present string fields and writes
         /// matching candidate rule indices (sorted ascending) into <paramref name="candidateBuffer"/>.
@@ -797,6 +822,14 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
                 string? value = fields.GetStringFieldByBit(bit);
                 if (string.IsNullOrEmpty(value))
+                {
+                    continue;
+                }
+
+                // Without a command line of its own the entry's message stands in for it: one scan serves both fields.
+                if (bit == SigmaFieldBits.CommandLine && ReferenceEquals(value, fields.PayloadSanitized) &&
+                    (fieldsToScan & PayloadBit) != 0UL &&
+                    ((_normalizedFieldsMask & PayloadBit) != 0UL || (_normalizedFieldsMask & (1UL << bit)) == 0UL))
                 {
                     continue;
                 }

@@ -4,20 +4,23 @@
 
 ---
 
-## 1. Built-In Rule Corpus (`44` Baseline Rules)
+## 1. Built-In Rule Corpus (`53` Baseline Rules)
 
-The repository ships **44 baseline YAML rules** under `rules/` (including 5 Sigma v2 temporal `event_count` and `value_count` correlation rules handled by `SigmaCorrelationEngine`):
-- `rules/web/` — Web exploitation, SQLi, XSS, SSRF, Path Traversal
+The repository ships **53 baseline YAML rules** under `rules/` (including 7 Sigma v2 temporal `event_count` and `value_count` correlation rules handled by `SigmaCorrelationEngine`):
+- `rules/web/` — SQL injection, path traversal, requests that a WAF refused, and requests whose parameter holds the cloud metadata address (critical; an address that is encoded twice is not seen). `console_scan` and `console_scan_burst_correlation` watch this server's own console: the server hands them requests without a session that look like an attack or a scan, at most 30 a minute from one address and 300 in all. Refused console sign-ins count for the brute-force rule within the same limit. Behind a reverse proxy, every request has the address of the proxy
 - `rules/execution/` — Suspicious PowerShell remote download cradles, reverse shells, Office spawning cmd
 - `rules/credential_access/` — LSASS dumping / Mimikatz, Kerberoasting
-- `rules/identity/` — Rejected passwords from TumLog applications, OpenSSH (`Failed password`) and Windows (event 4625 with a remote address). Ten from one address in five minutes raise an alert; five different accounts from one address in ten minutes match the password-spraying rule
-- `rules/ransomware/` — Windows Security Event Log tampering/clearing (`wevtutil` / `vssadmin`)
+- `rules/identity/` — Rejected passwords from TumLog applications, OpenSSH (`Failed password`, and connections that it refuses after failed sign-ins) and Windows (event 4625 with a remote address). Ten from one address in five minutes raise an alert; five different accounts from one address in ten minutes match the password-spraying rule
+- `rules/security_products/` — Attacks that CrowdStrike, SentinelOne, Microsoft Defender, Suricata, FortiGate, Sangfor, Check Point, Huawei, Sophos or Palo Alto report and rate high or critical themselves (critical). A virus that FortiGate found, and Sophos IPS and ATP records, always carry a low rating and are judged by their other fields. Their medium, low and informational messages, and connections that a firewall policy refused, raise no alert
+- `rules/ransomware/` — Deleted shadow copies (`vssadmin`), and twenty files that get an extra ending within a minute on one computer (critical; only in folders that the agent's file monitoring watches). `canary_file_tampering` waits for the event `CANARY.TAMPER`, which the agent does not send; your own tool has to
 - `rules/exfiltration/` — DNS tunneling, AI prompt injection / credential exfiltration probes
-- `rules/web_post_exploit/` — shell spawned by a web server, PHP-FPM or Java process (high; needs `ParentImage`: Windows 4688 or a Linux process-lineage source, since auditd gives only the parent pid), shell run as a web service account without a known parent (medium lead; PHP `mail()`, CMS cron and plugins are documented false positives), JVM exploit primitives in Java logs (JNDI, Spring4Shell binding, SpEL/OGNL runtime calls, TemplatesImpl, ysoserial), Java exception bursts (≥ 10 per process — application, host and pid — within 2 minutes), PHP scripts written to upload/media/cache/temp directories (FIM, double extensions included)
+- `rules/web_post_exploit/` — shell spawned by a web server, PHP-FPM or Java process (critical; needs `ParentImage`: Sysmon, Windows 4688 or a Linux process-lineage source, since auditd gives only the parent pid), shell run as a web service account without a known parent (medium lead; PHP `mail()`, CMS cron and plugins are documented false positives), JVM exploit primitives in Java logs (JNDI, Spring4Shell binding, SpEL/OGNL runtime calls, TemplatesImpl, ysoserial), Java exception bursts (≥ 10 per process — application, host and pid — within 2 minutes), PHP scripts written to upload/media/cache/temp directories (FIM, double extensions included)
+
+Four rules wait for events that only your own application can send: `aitm_phishing_kit_signin`, `oauth_consent_high_risk_scopes`, and `session_token_use` with `token_replay_correlation`. No log source above sends their event names.
 
 ### Field names
 
-Besides the `TumLogEntry` columns (`EventName`, `CommandLine`/`payload`, `ClientIp`, `RequestPath`, `HttpMethod`, `StatusCode`, `UserId`, ...), `SigmaFieldMap` resolves five fields from `TumLogEntry.Attributes`: `ParentImage` (`parent_image`, `ParentProcessName`), `Image` (`process_name`, `NewProcessName`), `DestinationIp` (`dst_ip`), `DestinationPort` (`dst_port`), `BytesReceived` (`bytes_received`), `Hostname` (`host`, `computer`) and `ProcessId` (`pid`). They compare as text and are null when the entry lacks them. The event query language accepts the same fields as `parent:`, `image:`, `dstip:`, `dstport:` and `bytesreceived:`.
+Besides the `TumLogEntry` columns (`EventName`, `payload`, `ClientIp`, `RequestPath`, `HttpMethod`, `StatusCode`, `UserId`, ...), `SigmaFieldMap` resolves five fields from `TumLogEntry.Attributes`: `ParentImage` (`parent_image`, `ParentProcessName`), `Image` (`process_name`, `NewProcessName`), `DestinationIp` (`dst_ip`), `DestinationPort` (`dst_port`), `BytesReceived` (`bytes_received`), `Hostname` (`host`, `computer`) and `ProcessId` (`pid`). They compare as text and are null when the entry lacks them. `CommandLine` is the attribute of that name; an entry without it, or with one cut at 2,048 characters, is compared with its payload. The W3C names of web fields (`cs-uri-query`, `cs-uri-stem`, `cs-method`, `sc-status`, `c-ip`, `cs-user-agent`, `cs-referer`, ...) resolve to the matching column. As in the Sigma specification, `\\` in a value is one backslash, and a list of field groups means any of them. The event query language accepts the same fields as `parent:`, `image:`, `dstip:`, `dstport:` and `bytesreceived:`.
 
 ---
 

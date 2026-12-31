@@ -17,7 +17,7 @@ detection:
             - 'paexec'
             - 'PSEXESVC'
             - 'remcom'
-            - 'sc create \\'
+            - 'sc create \\\\'
             - 'wmic /node:'
     condition: selection
 falsepositives:

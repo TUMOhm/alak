@@ -125,6 +125,10 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "process_access",
             "file_event",
             "registry_event",
+            "registry_set",
+            "registry_add",
+            "registry_delete",
+            "registry_rename",
             "authentication",
             "webserver",
             "firewall",
@@ -161,7 +165,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
         public static bool IsKnownProduct(string? product) => IsWildcardOrInSet(product, ProductSet);
 
-        public static bool IsKnownService(string? service) => IsWildcardOrInSet(service, ServiceSet);
+        public static bool IsKnownService(string? service) => IsWildcardOrInSet(service, ServiceSet) || SigmaWindowsChannels.IsService(service!);
 
         public static bool IsKnownCategory(string? category) => IsWildcardOrInSet(category, CategorySet);
 

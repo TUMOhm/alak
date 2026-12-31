@@ -15,6 +15,7 @@ export ALAK_UPDATE_IMAGE=localhost:5000/alak
 export ALAK_UPDATE_REPO="$WORK/remote.git"
 export ALAK_UPDATE_DOWNLOADS="file://$WORK/downloads"
 APP=tum-siem-appliance
+export ALAK_START_TIMEOUT=180   # 9.9.10 never gets healthy; do not wait the full time for it
 mkdir -p "$WORK"
 cp tests/upgrade/upgrade_data.py "$WORK/"
 

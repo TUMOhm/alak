@@ -132,7 +132,10 @@ public sealed class AgentInstallLayoutTests : IDisposable
         Assert.Contains($"$ConfigPath = Join-Path $ConfigDir '{AgentInstallLayout.ConfigFileName}'", installer, StringComparison.Ordinal);
         Assert.Contains($"$TaskName = '{AgentInstallLayout.WindowsTaskName}'", installer, StringComparison.Ordinal);
         Assert.Contains("& $BinPath --config $ConfigPath --once", installer, StringComparison.Ordinal);
-        Assert.Contains("schtasks /Create", installer, StringComparison.Ordinal);
+        Assert.Contains(AgentInstallLayout.WindowsRegisterTaskCommand, installer, StringComparison.Ordinal);
+        Assert.Contains(AgentInstallLayout.WindowsReplaceBinaryCommand("Move-Item -Force $TmpBin $BinPath -ErrorAction Stop"), installer, StringComparison.Ordinal);
+        // Windows PowerShell 5.1 drops the inner quotes of schtasks /TR, so a path with a space broke the task.
+        Assert.DoesNotContain("schtasks /Create", installer, StringComparison.Ordinal);
 
         // Wizard uses the exact same canonical paths, CLI flags, and scheduled task name
         DeployWizardStepDto installStep = wizard.Steps.Single(s => s.StepNumber == 2);
@@ -147,11 +150,12 @@ public sealed class AgentInstallLayoutTests : IDisposable
         Assert.Contains(AgentInstallLayout.WindowsConfigPath, configStep.CommandSnippet, StringComparison.Ordinal);
         Assert.Contains($"& '{AgentInstallLayout.WindowsBinaryPath}' --config '{AgentInstallLayout.WindowsConfigPath}' --once",
             verifyStep.CommandSnippet, StringComparison.Ordinal);
-        Assert.Contains("schtasks /Create", taskStep.CommandSnippet, StringComparison.Ordinal);
+        Assert.Contains(AgentInstallLayout.WindowsRegisterTaskCommand, taskStep.CommandSnippet, StringComparison.Ordinal);
+        Assert.DoesNotContain("schtasks /Create", taskStep.CommandSnippet, StringComparison.Ordinal);
         Assert.Contains(AgentInstallLayout.WindowsTaskName, taskStep.CommandSnippet, StringComparison.Ordinal);
         Assert.Contains(AgentInstallLayout.WindowsBinaryPath, taskStep.CommandSnippet, StringComparison.Ordinal);
         Assert.Contains(AgentInstallLayout.WindowsConfigPath, taskStep.CommandSnippet, StringComparison.Ordinal);
-        Assert.Contains($"--config `\"{AgentInstallLayout.WindowsConfigPath}`\"", taskStep.CommandSnippet, StringComparison.Ordinal);
+        Assert.Contains($"-Argument '--config \"{AgentInstallLayout.WindowsConfigPath}\"'", taskStep.CommandSnippet, StringComparison.Ordinal);
 
         // Windows wizard must not use sc.exe (agent is a console binary, not an SCM service) or old Linux paths
         string wizardText = JoinWizardText(wizard);
@@ -310,6 +314,43 @@ public sealed class AgentInstallLayoutTests : IDisposable
     }
 
     [Fact]
+    public void WindowsAgent_ComesBackWithinAMinute_ButNotWhileItIsReplaced()
+    {
+        var (fleet, depth) = CreateServices();
+        const string download = "Move-Item -Force $TmpBin $BinPath -ErrorAction Stop";
+        const string configMove = "Move-Item -Force -LiteralPath $StagePath";
+        const string stop = AgentInstallLayout.WindowsStopAgentCommand;
+        const string register = AgentInstallLayout.WindowsRegisterTaskCommand;
+        const string resume = AgentInstallLayout.WindowsResumeTaskCommand;
+
+        // A task is not started again after its program has ended, so a trigger looks every minute.
+        Assert.Contains("(New-ScheduledTaskTrigger -AtStartup), (New-ScheduledTaskTrigger -Once", register, StringComparison.Ordinal);
+        Assert.Contains("-RepetitionInterval (New-TimeSpan -Minutes 1)", register, StringComparison.Ordinal);
+
+        // That trigger must be off before the agent is stopped, or it starts the agent during the replacement.
+        Assert.StartsWith("try { Disable-ScheduledTask -TaskName 'TumSiemAgent'", stop, StringComparison.Ordinal);
+        Assert.EndsWith(resume, AgentInstallLayout.WindowsReplaceBinaryCommand("x"), StringComparison.Ordinal);
+
+        string installer = RedeemScript(fleet, "windows");
+        int stopForFile = installer.IndexOf(stop, StringComparison.Ordinal);
+        int replace = installer.IndexOf(download, StringComparison.Ordinal);
+        int stopForConfig = installer.IndexOf(stop, replace, StringComparison.Ordinal);
+        int config = installer.IndexOf(configMove, StringComparison.Ordinal);
+        int once = installer.IndexOf("--once", config, StringComparison.Ordinal);
+        int registered = installer.IndexOf(register, StringComparison.Ordinal);
+        int resumedOnFailure = installer.LastIndexOf(resume, StringComparison.Ordinal);
+        Assert.True(stopForFile >= 0 && replace > stopForFile && stopForConfig > replace && config > stopForConfig &&
+            once > config && registered > once && resumedOnFailure > registered, installer);
+
+        var steps = depth.BuildDeployWizard("windows", "https://siem.example.org", "web-servers").Steps;
+        string configStep = steps.Single(s => s.StepNumber == 3).CommandSnippet;
+        int stopInWizard = configStep.IndexOf(stop, StringComparison.Ordinal);
+        Assert.True(stopInWizard >= 0 && configStep.IndexOf(configMove, StringComparison.Ordinal) > stopInWizard, configStep);
+        string taskStep = steps.Single(s => s.StepNumber == 5).CommandSnippet;
+        Assert.True(taskStep.IndexOf(register, StringComparison.Ordinal) > taskStep.IndexOf(stop, StringComparison.Ordinal), taskStep);
+    }
+
+    [Fact]
     public void MacOsWizard_BacksUpExistingConfigBeforeOverwrite()
     {
         var (_, depth) = CreateServices();
@@ -362,7 +403,7 @@ public sealed class AgentInstallLayoutTests : IDisposable
             string expectedCopy = withManifest
                 ? $"Copy-Item -Force $TmpBin '{AgentInstallLayout.WindowsBinaryPath}' -ErrorAction Stop"
                 : $"Copy-Item -Force -LiteralPath $Src -Destination '{AgentInstallLayout.WindowsBinaryPath}' -ErrorAction Stop";
-            int copyPos = cmd.IndexOf(expectedCopy, StringComparison.Ordinal);
+            int copyPos = cmd.IndexOf(AgentInstallLayout.WindowsReplaceBinaryCommand(expectedCopy), StringComparison.Ordinal);
 
             Assert.True(
                 endTaskPos >= 0 && getProcPos > endTaskPos && pathFilterPos > getProcPos && killPos > pathFilterPos && copyPos > killPos,

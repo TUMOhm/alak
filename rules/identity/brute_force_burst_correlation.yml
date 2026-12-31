@@ -18,6 +18,7 @@ correlation:
         - 0d353d18-9feb-400f-9405-3fdab5d9fdae # ssh_password_failure
         - eeae2e14-c196-498f-954a-6cd7ca36085e # windows_logon_failure
         - 7cdf5c19-015e-4f6b-bbf4-3ee9f4d1ac7a # service_auth_failure
+        - 0e5a7c1d-9b34-4f7e-8a26-6d1c3e5f7b90 # network_device_auth_failure
     group-by:
         - ClientIp
     timespan: 5m

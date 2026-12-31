@@ -1,0 +1,19 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+title: Scan Of The ALAK Console
+id: 5b0f3c2e-91d7-4a86-b4ce-2d6e8f7a1c39
+status: experimental
+description: A request without a session to the console of this server whose address looks like an attack or a scan. The server sends only such requests. One means little on a server that the internet can reach; console_scan_burst_correlation counts them.
+level: medium
+tags:
+    - attack.reconnaissance
+    - attack.t1595.002
+logsource:
+    category: webserver
+detection:
+    selection:
+        EventName: 'CONSOLE.SCAN'
+    condition: selection
+falsepositives:
+    - Your own vulnerability scanner
