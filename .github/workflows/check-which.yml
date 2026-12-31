@@ -1,0 +1,34 @@
+name: Which rule sees it (throwaway)
+
+on:
+  push:
+    branches: [ 'test/linux-2.1.2' ]
+    paths: ['tests/linux-check/pick/WhichRules.cs', '.github/workflows/check-which.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  which:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, ref: 119d2a434c46bb86cee32c561f140e59f2ea59da, path: product }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { dotnet-version: 8.0.x }
+      - run: |
+          gh release download v0.18.0 -R omerbenamram/evtx -p 'evtx_dump-v0.18.0-x86_64-unknown-linux-gnu' -O evtx_dump; chmod +x evtx_dump
+          git clone -q --depth 1 https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES samples; mkdir -p in/quiet in/recordings
+          find samples -name '*.evtx' | while IFS= read -r f; do ./evtx_dump --no-indent "$f" >"in/recordings/$(sed 's#^samples/##; s#[/ ]#_#g' <<<"$f").xml" 2>/dev/null || true; done
+          gh run download 52919043266 -R "$GITHUB_REPOSITORY" -n quiet -D in/quiet
+          cp tests/linux-check/rules/AllRulesTests.cs tests/linux-check/pick/WhichRules.cs product/tests/Tum.Log.Tests/
+          export PRODUCT="$PWD/product" CASES=/dev/null WHICH="$PWD/in"; cd product
+          dotnet test tests/Tum.Log.Tests/Tum.Log.Tests.csproj -c Release --filter FullyQualifiedName~WhichRules --logger 'console;verbosity=detailed' | grep -aE 'WHICH|TEXT|Exception|error CS|Passed|Failed' | cut -c1-420 | awk '!s[$0]++'
