@@ -10,7 +10,7 @@ Run this in the folder that you started the appliance from, with the version you
 
 ```bash
 git fetch --tags
-git checkout v2.1.2
+git checkout v2.2.0
 ./scripts/upgrade.sh
 ```
 
@@ -54,7 +54,7 @@ The appliance then shows the older data. What it recorded since that upgrade sta
 
 ## Upgrade from the web console
 
-From 2.1.2 an administrator can start an upgrade under **Settings → Updates**. It needs a small helper on the server, installed once in the folder that you started the appliance from:
+From 2.2.0 an administrator can start an upgrade under **Settings → Updates**. It needs a small helper on the server, installed once in the folder that you started the appliance from:
 
 ```bash
 sudo ./scripts/updater.sh install
