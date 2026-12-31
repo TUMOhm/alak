@@ -14,25 +14,41 @@ same() { local l c; for _ in $(seq 60); do l="$(ledger)"; c="$(rows)"; [[ "$l" =
 load() { python3 "$HERE/load/load.py" "$1" "$2" 8 | tail -1; }
 trap 'docker compose logs --tail 40 2>/dev/null || true' ERR
 printf 'services:\n  tum-siem-appliance:\n    image: tum-opensiem:new\n' >"$RUNNER_TEMP/new.yml"
-cp tests/upgrade/upgrade_data.py "$RUNNER_TEMP/"; docker build -q -t tum-opensiem:new . >/dev/null
+cp docker-compose.ci.yml tests/upgrade/upgrade_data.py "$RUNNER_TEMP/"; export COMPOSE_FILE="docker-compose.yml:$RUNNER_TEMP/docker-compose.ci.yml"; docker build -q -t tum-opensiem:new . >/dev/null
 case "$MODE" in
 v*)
-  git checkout -q "${MODE%%+*}"; docker compose pull -q; docker compose up -d --no-build --wait --wait-timeout 300 2>&1 | tail -3
+  [[ $MODE == *+fix ]] && FIX=1
+  git checkout -q "${MODE%%+*}"; if [[ $MODE == v2.0.0* ]]; then docker compose build -q; else docker compose pull -q; fi; docker compose up -d --no-build --wait --wait-timeout 300 2>&1 | tail -3
   LOGS="$(python3 "$RUNNER_TEMP/upgrade_data.py" create)"; python3 "$HERE/users/snap.py" seed || true
   if [[ $MODE == *+big ]]; then load 8000 250; expect "all of it in ClickHouse before the upgrade" same; LOGS="$(ledger)"; fi
   python3 "$HERE/users/snap.py" save Tum.Siem.Server/Controllers before.json
-  git checkout -q "$NEW"; S=$(date +%s); COMPOSE_FILE="$COMPOSE_FILE:$RUNNER_TEMP/new.yml" ./scripts/upgrade.sh; echo "     upgrade took $(($(date +%s) - S)) s with $LOGS log entries"; du -sh upgrade-backups
+  git checkout -q "$NEW"; if [[ -n "${FIX:-}" ]]; then python3 "$HERE/users/trial.py" scripts/upgrade.sh; cp scripts/upgrade.sh "$RUNNER_TEMP/"; git checkout -q scripts/upgrade.sh; cp "$RUNNER_TEMP/upgrade.sh" scripts/upgrade.sh; fi
+  S=$(date +%s); COMPOSE_FILE="$COMPOSE_FILE:$RUNNER_TEMP/new.yml" ./scripts/upgrade.sh; echo "     upgrade took $(($(date +%s) - S)) s with $LOGS log entries"; du -sh upgrade-backups
   expect "users, case, channel, logs" python3 "$RUNNER_TEMP/upgrade_data.py" check "$LOGS"
   python3 "$HERE/users/snap.py" save Tum.Siem.Server/Controllers new.json
   python3 - before.json new.json <<'PY'
 import json, sys
 a, b = (json.load(open(f)) for f in sys.argv[1:3]); print("new endpoints that do not answer 200:", {p: s for p, (s, _) in b.items() if s != 200 and p not in a})
 PY
+  git checkout -q scripts/upgrade.sh; [[ -n "${FIX:-}" ]] && cat .env
   # The old paths, also those that the new version may have dropped.
   git checkout -q "${MODE%%+*}"; python3 "$HERE/users/snap.py" save Tum.Siem.Server/Controllers after.json; git checkout -q "$NEW"
   expect "every page's data answers and no setting is lost" python3 "$HERE/users/snap.py" compare before.json after.json
   expect "ledger and ClickHouse agree" same; expect "the ledger is intact" verify
   export COMPOSE_FILE="$COMPOSE_FILE:$RUNNER_TEMP/new.yml"; load 500 20; expect "new logs go in after the upgrade" same ;;
+slow)
+  # How long a restart takes with a large ledger, on 2.1.1 and on this version.
+  python3 "$HERE/users/snap.py" save Tum.Siem.Server/Controllers /dev/null 2>/dev/null || true
+  for v in v2.1.1 new; do
+    git checkout -q "$([[ $v == new ]] && echo "$NEW" || echo $v)"; F="$COMPOSE_FILE"; [[ $v == new ]] && F="$F:$RUNNER_TEMP/new.yml"; export COMPOSE_FILE="$F"
+    docker compose pull -q --policy missing || true; docker compose up -d --no-build --wait --wait-timeout 900 2>&1 | tail -1
+    for n in 1 2 3; do load 8000 125; same >/dev/null || true
+      docker compose stop tum-siem-appliance >/dev/null 2>&1; S=$(date +%s); T0="$(date -u +%FT%TZ)"; docker compose start tum-siem-appliance >/dev/null 2>&1
+      H=never; for _ in $(seq 900); do curl -fsS -m 3 http://127.0.0.1:5200/health >/dev/null 2>&1 && { H=$(($(date +%s) - S)); break; }; sleep 1; done
+      echo "     $v with $(ledger) entries: answers $H s after the start, Docker says $(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q tum-siem-appliance)"), $(curl -fsS -m 300 http://127.0.0.1:5200/api/status | jq -c '{chainIntact}')"
+      docker compose logs -t --since "$T0" tum-siem-appliance 2>&1 | cut -c1-230 | sed -n '1,6p;$p'
+    done; docker compose down -v >/dev/null 2>&1
+  done ;;
 crash)
   export COMPOSE_FILE="$COMPOSE_FILE:$RUNNER_TEMP/new.yml"; docker compose up -d --no-build --wait --wait-timeout 300 2>&1 | tail -2
   python3 "$HERE/load/load.py" 2000 150 8 >load.txt & L=$!

@@ -18,7 +18,7 @@ jobs:
     name: Existing user, ${{ matrix.mode }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { mode: [agent] } }
+    strategy: { fail-fast: false, matrix: { mode: [v2.1.0+fix, v2.0.1+fix, v2.0.0+fix, v2.1.1, slow, agent] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

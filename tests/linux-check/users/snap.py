@@ -31,11 +31,11 @@ if sys.argv[1] == "seed":
     for m, p, b in [("POST", "/api/users/groups", {"groupId": "night-shift", "id": "night-shift", "name": "Night shift", "description": "x"}),
                     ("POST", "/api/agent-groups", {"groupId": "branch", "name": "branch", "description": "Branch offices"}),
                     ("POST", "/api/agents/enroll", {"hostname": "old-host", "osPlatform": "linux"}),
-                    ("POST", "/api/alerts/suppressions", {"name": "scanner", "reason": "Own scanner", "sourceIp": "8.8.9.9", "clientIp": "8.8.9.9", "expiresAtUtc": "2030-01-01T00:00:00Z"}),
+                    ("POST", "/api/alerts/suppressions", {"name": "scanner", "reason": "Own scanner", "sourceIpCidr": "8.8.9.9/32", "expiresAtUtc": "2030-01-01T00:00:00Z"}),
                     ("POST", "/api/canaries", {"name": "backup key", "type": "Url", "description": "x"}),
                     ("POST", "/api/telemetry/keys", {"name": "firewall"}),
                     ("POST", "/api/reports/center/templates", {"name": "Weekly", "title": "Weekly", "description": "x", "sections": ["summary"]}),
-                    ("POST", "/api/sigma/rules", {"yaml": "title: My own rule\nid: 0a1b2c3d-1111-4222-8333-444455556666\nstatus: test\nlevel: high\nlogsource:\n    category: authentication\ndetection:\n    selection:\n        UserId: 'ghost'\n    condition: selection\n"})]:
+                    ("POST", "/api/sigma/rules", {"yaml": "title: My own rule\nid: 0a1b2c3d-1111-4222-8333-444455556666\nstatus: test\nlevel: high\nlogsource:\n  category: authentication\ndetection:\n  selection:\n    UserId: ghost\n  condition: selection\n"})]:
         s, r = call(m, p, b, t); print("seed", s, p, "" if s < 300 else json.dumps(r)[:260])
     for p in ("/api/alerts/deduplication/policy", "/api/compliance/policy", "/api/settings/system", "/api/incidents/sla-config"):
         s, r = call("GET", p, token=t)

@@ -25,7 +25,7 @@ line() { echo "$(date '+%b %e %H:%M:%S') web01 sshd[99]: Failed password for inv
 serve old m1.json
 for _ in $(seq 30); do docker cp caddy:/data/caddy/pki/authorities/local/root.crt root.crt 2>/dev/null && break; curl -ks https://siem.test/ >/dev/null || true; sleep 1; done
 sudo cp root.crt /usr/local/share/ca-certificates/siem-test.crt; sudo update-ca-certificates >/dev/null
-sudo touch /var/log/watched.log; sudo mkdir -p /srv/watched; install; ok "server 2.1.1 and agent 2.1.1"
+sudo touch /var/log/watched.log; sudo mkdir -p /srv/watched; for _ in $(seq 60); do curl -fsS https://siem.test/health >/dev/null 2>&1 && break; sleep 1; done; install; expect "server 2.1.1 and agent 2.1.1" sudo test -s /etc/tum-siem-agent/appsettings.json
 CFG=/etc/tum-siem-agent/appsettings.json
 sudo python3 -c 'import json;p="'$CFG'";c=json.load(open(p));c.update(logFiles=["/var/log/watched.log"],fimPaths=["/srv/watched"],flushIntervalSeconds=2);json.dump(c,open(p,"w"))'
 sudo systemctl restart tum-siem-agent; sleep 6; line userone; expect "2.1.1 to 2.1.1: logs arrive" seen userone
