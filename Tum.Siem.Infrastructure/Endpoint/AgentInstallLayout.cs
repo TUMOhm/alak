@@ -44,6 +44,16 @@ public static class AgentInstallLayout
         " -Action (New-ScheduledTaskAction -Execute '" + WindowsBinaryPath + "' -Argument '--config \"" + WindowsConfigPath + "\"')" +
         " -Settings (New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Seconds 0) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries) | Out-Null";
 
+    /// <summary>
+    /// Wraps the one command that puts the new agent file in place. Windows can hold the old file for a moment after its
+    /// process has ended, so the command is tried for 30 seconds. If it never works, the installed agent is started again
+    /// before the error is passed on: a failed update must not leave the computer without an agent.
+    /// </summary>
+    public static string WindowsReplaceBinaryCommand(string command) =>
+        "for ($Try = 1; ; $Try++) { try { " + command + "; break } catch { " +
+        "if ($Try -ge 30) { try { & schtasks /Run /TN '" + WindowsTaskName + "' *>&1 | Out-Null } catch { }; throw }; " +
+        "Start-Sleep -Seconds 1 } }";
+
     // macOS (shares canonical Unix binary/config layout; manual launch)
     public const string MacOsBinDir = LinuxBinDir;
     public const string MacOsBinaryName = LinuxBinaryName;

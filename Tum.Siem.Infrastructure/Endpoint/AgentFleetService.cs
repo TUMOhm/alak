@@ -1031,7 +1031,7 @@ public sealed class AgentFleetService : IAgentFleetService
                 Get-Process -Name '{{AgentInstallLayout.WindowsProcessName}}' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $BinPath } | ForEach-Object {
                     try { $_.Kill(); [void]$_.WaitForExit(10000) } catch { }
                 }
-                Move-Item -Force $TmpBin $BinPath
+                {{AgentInstallLayout.WindowsReplaceBinaryCommand("Move-Item -Force $TmpBin $BinPath -ErrorAction Stop")}}
             }
 
             New-Item -ItemType Directory -Force -Path $ConfigDir | Out-Null

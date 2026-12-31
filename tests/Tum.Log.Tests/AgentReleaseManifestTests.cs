@@ -288,7 +288,10 @@ public sealed class AgentReleaseManifestTests : IDisposable
             "New-Item -ItemType Directory -Force 'C:\\Program Files\\TumSiemAgent' -ErrorAction Stop | Out-Null; " +
             "try { & schtasks /End /TN 'TumSiemAgent' *>&1 | Out-Null } catch { }; " +
             "Get-Process -Name 'Tum.Siem.Agent' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq 'C:\\Program Files\\TumSiemAgent\\Tum.Siem.Agent.exe' } | ForEach-Object { try { $_.Kill(); [void]$_.WaitForExit(10000) } catch { } }; " +
-            "Copy-Item -Force -LiteralPath $Src -Destination 'C:\\Program Files\\TumSiemAgent\\Tum.Siem.Agent.exe' -ErrorAction Stop",
+            // Windows can hold the old file for a moment: try again, and start the old agent when it never lets go.
+            "for ($Try = 1; ; $Try++) { try { " +
+            "Copy-Item -Force -LiteralPath $Src -Destination 'C:\\Program Files\\TumSiemAgent\\Tum.Siem.Agent.exe' -ErrorAction Stop; break } catch { " +
+            "if ($Try -ge 30) { try { & schtasks /Run /TN 'TumSiemAgent' *>&1 | Out-Null } catch { }; throw }; Start-Sleep -Seconds 1 } }",
             winStep.CommandSnippet);
     }
 

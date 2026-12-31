@@ -133,6 +133,7 @@ public sealed class AgentInstallLayoutTests : IDisposable
         Assert.Contains($"$TaskName = '{AgentInstallLayout.WindowsTaskName}'", installer, StringComparison.Ordinal);
         Assert.Contains("& $BinPath --config $ConfigPath --once", installer, StringComparison.Ordinal);
         Assert.Contains(AgentInstallLayout.WindowsRegisterTaskCommand, installer, StringComparison.Ordinal);
+        Assert.Contains(AgentInstallLayout.WindowsReplaceBinaryCommand("Move-Item -Force $TmpBin $BinPath -ErrorAction Stop"), installer, StringComparison.Ordinal);
         // Windows PowerShell 5.1 drops the inner quotes of schtasks /TR, so a path with a space broke the task.
         Assert.DoesNotContain("schtasks /Create", installer, StringComparison.Ordinal);
 
@@ -365,7 +366,7 @@ public sealed class AgentInstallLayoutTests : IDisposable
             string expectedCopy = withManifest
                 ? $"Copy-Item -Force $TmpBin '{AgentInstallLayout.WindowsBinaryPath}' -ErrorAction Stop"
                 : $"Copy-Item -Force -LiteralPath $Src -Destination '{AgentInstallLayout.WindowsBinaryPath}' -ErrorAction Stop";
-            int copyPos = cmd.IndexOf(expectedCopy, StringComparison.Ordinal);
+            int copyPos = cmd.IndexOf(AgentInstallLayout.WindowsReplaceBinaryCommand(expectedCopy), StringComparison.Ordinal);
 
             Assert.True(
                 endTaskPos >= 0 && getProcPos > endTaskPos && pathFilterPos > getProcPos && killPos > pathFilterPos && copyPos > killPos,
