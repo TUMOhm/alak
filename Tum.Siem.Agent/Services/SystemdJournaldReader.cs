@@ -37,7 +37,12 @@ public sealed class SystemdJournaldReader
     private readonly string? _priority;
     private readonly Func<int, string?, bool, (List<string> Lines, int ExitCode)>? _runJournalctl;
     private readonly string? _cursorDirectory;
+    /// <summary>Services whose lines the server has a reader for; a name ending in '/' or '-' stands for all that begin with it.</summary>
+    private static readonly string[] ServicesWithReader =
+        ["dovecot", "postfix/", "openvpn", "ovpn-", "charon", "charon-", "ipsec", "dropbear", "hostapd", "haproxy", "named", "dnsmasq", "dhcpd", "kea-dhcp4", "nginx"];
+
     private readonly bool _signInsAsLogLines;
+    private readonly string[] _tailedFiles;
     private readonly object _lock = new();
     private string? _lastCursor;
     private string? _pendingCursor;
@@ -48,14 +53,17 @@ public sealed class SystemdJournaldReader
     /// <param name="runJournalctl">Test seam replacing the journalctl process: (maxLines, cursor, filtered by unit/priority) to (lines, exit code).</param>
     /// <param name="signInsAsLogLines">Send lines of sshd and sudo for the server to decode. False when the agent also tails the file
     /// that syslog writes them to: decoded twice, five wrong passwords would count as ten.</param>
+    /// <param name="tailedFiles">Files that the agent also tails. A service that syslog writes to one of them is not sent for decoding.</param>
     /// <exception cref="ArgumentException"><paramref name="priority"/> is not a journalctl priority or range.</exception>
     public SystemdJournaldReader(
         IEnumerable<string>? units = null,
         string? cursorDirectory = null,
         string? priority = null,
         Func<int, string?, bool, (List<string> Lines, int ExitCode)>? runJournalctl = null,
-        bool signInsAsLogLines = true)
+        bool signInsAsLogLines = true,
+        IEnumerable<string>? tailedFiles = null)
     {
+        _tailedFiles = tailedFiles?.Where(File.Exists).Select(f => Path.GetFileName(f)!).ToArray() ?? [];
         _signInsAsLogLines = signInsAsLogLines;
         if (!string.IsNullOrWhiteSpace(priority) && !IsValidPriority(priority))
         {
@@ -149,7 +157,7 @@ public sealed class SystemdJournaldReader
             bool skippedInclusive = false;
             foreach (string line in lines)
             {
-                (AgentEventDto? dto, string? cursor) = ParseJournalJsonLine(line, _signInsAsLogLines);
+                (AgentEventDto? dto, string? cursor) = ParseJournalJsonLine(line, _signInsAsLogLines, _tailedFiles);
                 if (!skippedInclusive && !string.IsNullOrWhiteSpace(startCursor) && string.Equals(cursor, startCursor, StringComparison.Ordinal))
                 {
                     skippedInclusive = true;
@@ -267,7 +275,19 @@ public sealed class SystemdJournaldReader
     public static bool IsSignInLogTailed(IEnumerable<string> logFiles) =>
         logFiles.Any(f => Path.GetFileName(f) is "auth.log" or "secure" && File.Exists(f));
 
-    public static (AgentEventDto? Event, string? Cursor) ParseJournalJsonLine(string jsonLine, bool signInsAsLogLines = false)
+    /// <summary>Whether to send a service's line for decoding: the server can read it, and syslog does not write it to a tailed file too.</summary>
+    private static bool IsServiceToDecode(string program, string[] tailedFiles)
+    {
+        if (!ServicesWithReader.Any(s => s[^1] is '/' or '-' ? program.StartsWith(s, StringComparison.Ordinal) : program == s))
+        {
+            return false;
+        }
+
+        bool mail = program == "dovecot" || program.StartsWith("postfix/", StringComparison.Ordinal);
+        return !tailedFiles.Any(f => f == "syslog" || f == program + ".log" || (mail ? f is "mail.log" or "maillog" : f is "messages" or "daemon.log"));
+    }
+
+    public static (AgentEventDto? Event, string? Cursor) ParseJournalJsonLine(string jsonLine, bool signInsAsLogLines = false, string[]? tailedFiles = null)
     {
         if (string.IsNullOrWhiteSpace(jsonLine))
         {
@@ -313,6 +333,13 @@ public sealed class SystemdJournaldReader
             // Not the unit: Debian calls it ssh.service, and sudo runs in the unit of its caller.
             string program = ReadStringProp(root, "SYSLOG_IDENTIFIER") ?? string.Empty;
             bool asLogLine = signInsAsLogLines && (program == "sudo" || program == "sshd" || program.StartsWith("sshd-", StringComparison.Ordinal));
+
+            if (!asLogLine && tailedFiles != null && IsServiceToDecode(program, tailedFiles))
+            {
+                // With the header that syslog would write: some readers know a line by the program's name, others by the text alone.
+                asLogLine = true;
+                message = $"{timestampUtc.UtcDateTime:yyyy-MM-dd'T'HH:mm:ss.fff'Z'} {ReadStringProp(root, "_HOSTNAME") ?? "localhost"} {program}: {message}";
+            }
 
             string sanitizedUnit = new string(unit.Select(c => char.IsLetterOrDigit(c) || c is '.' or '-' or '_' ? c : '_').ToArray());
             var dto = new AgentEventDto

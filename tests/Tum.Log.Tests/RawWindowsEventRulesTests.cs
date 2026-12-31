@@ -26,6 +26,7 @@ public sealed class RawWindowsEventRulesTests
     private const string Lsass = "credential_access/mimikatz_lsass_read.yml";
     private const string LogClearing = "defense_evasion/event_log_clearing.yml";
     private const string Office = "initial_access/office_spawning_command_shell.yml";
+    private const string WebShell = "web_post_exploit/web_proc_shell_spawn.yml";
     private const string PsExec = "lateral_movement/psexec_remote_service_creation.yml";
     private const string PsExecOnHost = "lateral_movement/psexec_service_on_host.yml";
     private const string RunKey = "persistence/registry_run_keys_persistence.yml";
@@ -135,6 +136,8 @@ public sealed class RawWindowsEventRulesTests
         { Kerberoasting, Ticket("svc-krbtgt", "0x17") },
         { Office, Process(Sys32 + @"WindowsPowerShell\v1.0\powershell.exe", "powershell -nop -w hidden", OfficeDir + "WINWORD.EXE") },
         { Office, Sysmon(1, $"Image={Sys32}cmd.exe", "CommandLine=cmd /c whoami", $"ParentImage={OfficeDir}EXCEL.EXE") },
+        { WebShell, Sysmon(1, $"Image={Sys32}cmd.exe", "CommandLine=cmd /c whoami", @"User=IIS APPPOOL\shop", $@"ParentImage={Sys32}inetsrv\w3wp.exe") },
+        { WebShell, Process(Sys32 + "cmd.exe", "cmd /c whoami", Sys32 + @"inetsrv\w3wp.exe") },
         { Lsass, LsassAccess(@"C:\Users\alice\Downloads\tool.exe", "0x1010") },
         { Lsass, LsassAccess(Sys32 + "csrss.exe.backup.exe", "0x1010") },
         { Lsass, Process(Sys32 + "rundll32.exe", $"rundll32 {Sys32}comsvcs.dll, MiniDump 640 C:\\Temp\\x.dmp full", Sys32 + "cmd.exe") },
@@ -160,6 +163,9 @@ public sealed class RawWindowsEventRulesTests
         Ticket("krbtgt", "0x17"),
         Process(OfficeDir + "WINWORD.EXE", $"\"{OfficeDir}WINWORD.EXE\" report.docx", @"C:\Windows\explorer.exe"),
         Process(@"C:\Windows\splwow64.exe", "splwow64.exe 8192", OfficeDir + "WINWORD.EXE"),
+        Sysmon(1, $"Image={Sys32}cmd.exe", "CommandLine=cmd /c build.bat", @"User=CORP\jenkins", @"ParentImage=C:\Tools\tomcat\bin\java.exe"),
+        Sysmon(1, @"Image=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe", "CommandLine=csc.exe /noconfig", $@"ParentImage={Sys32}inetsrv\w3wp.exe"),
+        Sysmon(1, $"Image={Sys32}cmd.exe", "CommandLine=cmd", @"ParentImage=C:\Windows\explorer.exe"),
         LsassAccess(Sys32 + "svchost.exe", "0x1000"),
         LsassAccess(Sys32 + "csrss.exe", "0x1fffff"),
         LsassAccess(@"C:\ProgramData\Microsoft\Windows Defender\Platform\4.18\MsMpEng.exe", "0x1010"),

@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Request That Points The Server At The Cloud Metadata Address
+id: 6e0c9b52-3f7a-4d18-a5c4-92b7d1e8f036
+status: experimental
+description: A request whose parameter holds the address of the cloud metadata service. An application that fetches the address hands out the keys of the cloud account (SSRF). The rule sees the attempt, not whether it succeeded.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.credential_access
+    - attack.t1552.005
+logsource:
+    category: webserver
+    product: tumlog
+detection:
+    sel_path:
+        RequestPath|contains:
+            - '=http://169.254.169.254'
+            - '=http://metadata.google.internal'
+            - '=http://2852039166'
+            - '=http://0xa9fea9fe'
+            - '=http://[::ffff:169.254.169.254]'
+            - '=http://[::ffff:a9fe:a9fe]'
+            - '=http://[fd00:ec2::254]'
+            - '=http://100.100.100.200'
+    sel_address:
+        PayloadSanitized|contains:
+            - '=http://169.254.169.254'
+            - '=http://metadata.google.internal'
+            - '=http://2852039166'
+            - '=http://0xa9fea9fe'
+            - '=http://[::ffff:169.254.169.254]'
+            - '=http://[::ffff:a9fe:a9fe]'
+            - '=http://[fd00:ec2::254]'
+            - '=http://100.100.100.200'
+    sel_request:
+        # Cloud programs write the address into their own logs as well (url=http://...), so the line has to be a request.
+        PayloadSanitized|re: '(?i)\b(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) /'
+    condition: sel_path or (sel_address and sel_request)
+falsepositives:
+    - Vulnerability scanners that you run yourself

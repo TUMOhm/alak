@@ -4,17 +4,19 @@
 
 ---
 
-## 1. Built-In Rule Corpus (`48` Baseline Rules)
+## 1. Built-In Rule Corpus (`51` Baseline Rules)
 
-The repository ships **48 baseline YAML rules** under `rules/` (including 5 Sigma v2 temporal `event_count` and `value_count` correlation rules handled by `SigmaCorrelationEngine`):
-- `rules/web/` — Web exploitation, SQLi, XSS, SSRF, Path Traversal
+The repository ships **51 baseline YAML rules** under `rules/` (including 6 Sigma v2 temporal `event_count` and `value_count` correlation rules handled by `SigmaCorrelationEngine`):
+- `rules/web/` — SQL injection, path traversal, requests that a WAF refused, and requests whose parameter holds the cloud metadata address (critical; an address that is encoded twice is not seen)
 - `rules/execution/` — Suspicious PowerShell remote download cradles, reverse shells, Office spawning cmd
 - `rules/credential_access/` — LSASS dumping / Mimikatz, Kerberoasting
-- `rules/identity/` — Rejected passwords from TumLog applications, OpenSSH (`Failed password`) and Windows (event 4625 with a remote address). Ten from one address in five minutes raise an alert; five different accounts from one address in ten minutes match the password-spraying rule
+- `rules/identity/` — Rejected passwords from TumLog applications, OpenSSH (`Failed password`, and connections that it refuses after failed sign-ins) and Windows (event 4625 with a remote address). Ten from one address in five minutes raise an alert; five different accounts from one address in ten minutes match the password-spraying rule
 - `rules/security_products/` — Attacks that CrowdStrike, SentinelOne, Microsoft Defender, Suricata, FortiGate, Sangfor, Check Point, Huawei, Sophos or Palo Alto report and rate high or critical themselves (critical). A virus that FortiGate found, and Sophos IPS and ATP records, always carry a low rating and are judged by their other fields. Their medium, low and informational messages, and connections that a firewall policy refused, raise no alert
-- `rules/ransomware/` — Windows Security Event Log tampering/clearing (`wevtutil` / `vssadmin`)
+- `rules/ransomware/` — Deleted shadow copies (`vssadmin`), and twenty files that get an extra ending within a minute on one computer (critical; only in folders that the agent's file monitoring watches). `canary_file_tampering` waits for the event `CANARY.TAMPER`, which the agent does not send; your own tool has to
 - `rules/exfiltration/` — DNS tunneling, AI prompt injection / credential exfiltration probes
-- `rules/web_post_exploit/` — shell spawned by a web server, PHP-FPM or Java process (high; needs `ParentImage`: Windows 4688 or a Linux process-lineage source, since auditd gives only the parent pid), shell run as a web service account without a known parent (medium lead; PHP `mail()`, CMS cron and plugins are documented false positives), JVM exploit primitives in Java logs (JNDI, Spring4Shell binding, SpEL/OGNL runtime calls, TemplatesImpl, ysoserial), Java exception bursts (≥ 10 per process — application, host and pid — within 2 minutes), PHP scripts written to upload/media/cache/temp directories (FIM, double extensions included)
+- `rules/web_post_exploit/` — shell spawned by a web server, PHP-FPM or Java process (critical; needs `ParentImage`: Sysmon, Windows 4688 or a Linux process-lineage source, since auditd gives only the parent pid), shell run as a web service account without a known parent (medium lead; PHP `mail()`, CMS cron and plugins are documented false positives), JVM exploit primitives in Java logs (JNDI, Spring4Shell binding, SpEL/OGNL runtime calls, TemplatesImpl, ysoserial), Java exception bursts (≥ 10 per process — application, host and pid — within 2 minutes), PHP scripts written to upload/media/cache/temp directories (FIM, double extensions included)
+
+Four rules wait for events that only your own application can send: `aitm_phishing_kit_signin`, `oauth_consent_high_risk_scopes`, and `session_token_use` with `token_replay_correlation`. No log source above sends their event names.
 
 ### Field names
 

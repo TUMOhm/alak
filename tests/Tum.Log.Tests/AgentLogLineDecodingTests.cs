@@ -19,6 +19,7 @@ using Tum.Siem.Domain.Entities.Operations;
 using Tum.Siem.Server.Controllers;
 using Tum.Trust.Security.Core.Models.Logging;
 using Tum.Trust.Security.Infrastructure.Sigma;
+using Tum.Log.Tests;
 using Xunit;
 
 namespace Tum.Trust.Security.Tests;
@@ -58,7 +59,7 @@ public sealed class AgentLogLineDecodingTests
         var capture = new Capture();
         var http = new DefaultHttpContext();
         http.Request.Headers[AgentsController.AgentTokenHeaderName] = "token";
-        var controller = new AgentIngestController(new Fleet(), capture, withDecoders ? LogDecoderPipeline.CreateDefault() : null)
+        var controller = new AgentIngestController(new Fleet(), capture, withDecoders ? MoreLogSourcePacksTests.Pipeline : null)
         {
             ControllerContext = new ControllerContext { HttpContext = http }
         };

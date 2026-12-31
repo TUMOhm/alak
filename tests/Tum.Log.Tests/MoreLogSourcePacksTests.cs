@@ -23,7 +23,7 @@ namespace Tum.Log.Tests;
 public sealed class MoreLogSourcePacksTests
 {
     private const string Forged = "203.0.113.9";
-    private static readonly LogDecoderPipeline Pipeline = CreatePipeline();
+    internal static readonly LogDecoderPipeline Pipeline = CreatePipeline();
 
     private static LogDecoderPipeline CreatePipeline()
     {
@@ -32,7 +32,7 @@ public sealed class MoreLogSourcePacksTests
         return LogDecoderPipeline.CreateDefault(store);
     }
 
-    private static string[] Samples(string pack) =>
+    internal static string[] Samples(string pack) =>
         File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Fixtures", "DecoderPacks", pack + ".samples.txt"))
             .Where(l => l.Length > 0 && l[0] != '#').ToArray();
 
