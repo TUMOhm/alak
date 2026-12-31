@@ -132,7 +132,9 @@ public sealed class AgentInstallLayoutTests : IDisposable
         Assert.Contains($"$ConfigPath = Join-Path $ConfigDir '{AgentInstallLayout.ConfigFileName}'", installer, StringComparison.Ordinal);
         Assert.Contains($"$TaskName = '{AgentInstallLayout.WindowsTaskName}'", installer, StringComparison.Ordinal);
         Assert.Contains("& $BinPath --config $ConfigPath --once", installer, StringComparison.Ordinal);
-        Assert.Contains("schtasks /Create", installer, StringComparison.Ordinal);
+        Assert.Contains(AgentInstallLayout.WindowsRegisterTaskCommand, installer, StringComparison.Ordinal);
+        // Windows PowerShell 5.1 drops the inner quotes of schtasks /TR, so a path with a space broke the task.
+        Assert.DoesNotContain("schtasks /Create", installer, StringComparison.Ordinal);
 
         // Wizard uses the exact same canonical paths, CLI flags, and scheduled task name
         DeployWizardStepDto installStep = wizard.Steps.Single(s => s.StepNumber == 2);
@@ -147,11 +149,12 @@ public sealed class AgentInstallLayoutTests : IDisposable
         Assert.Contains(AgentInstallLayout.WindowsConfigPath, configStep.CommandSnippet, StringComparison.Ordinal);
         Assert.Contains($"& '{AgentInstallLayout.WindowsBinaryPath}' --config '{AgentInstallLayout.WindowsConfigPath}' --once",
             verifyStep.CommandSnippet, StringComparison.Ordinal);
-        Assert.Contains("schtasks /Create", taskStep.CommandSnippet, StringComparison.Ordinal);
+        Assert.Contains(AgentInstallLayout.WindowsRegisterTaskCommand, taskStep.CommandSnippet, StringComparison.Ordinal);
+        Assert.DoesNotContain("schtasks /Create", taskStep.CommandSnippet, StringComparison.Ordinal);
         Assert.Contains(AgentInstallLayout.WindowsTaskName, taskStep.CommandSnippet, StringComparison.Ordinal);
         Assert.Contains(AgentInstallLayout.WindowsBinaryPath, taskStep.CommandSnippet, StringComparison.Ordinal);
         Assert.Contains(AgentInstallLayout.WindowsConfigPath, taskStep.CommandSnippet, StringComparison.Ordinal);
-        Assert.Contains($"--config `\"{AgentInstallLayout.WindowsConfigPath}`\"", taskStep.CommandSnippet, StringComparison.Ordinal);
+        Assert.Contains($"-Argument '--config \"{AgentInstallLayout.WindowsConfigPath}\"'", taskStep.CommandSnippet, StringComparison.Ordinal);
 
         // Windows wizard must not use sc.exe (agent is a console binary, not an SCM service) or old Linux paths
         string wizardText = JoinWizardText(wizard);

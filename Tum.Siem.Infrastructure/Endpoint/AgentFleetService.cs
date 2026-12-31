@@ -1095,11 +1095,7 @@ public sealed class AgentFleetService : IAgentFleetService
                     throw "{{AgentInstallLayout.WindowsProcessName}} --once verification failed with exit code $LASTEXITCODE"
                 }
                 $TaskName = '{{AgentInstallLayout.WindowsTaskName}}'
-                & schtasks /Create /F /SC ONSTART /RU SYSTEM /TN $TaskName /TR "`"$BinPath`" --config `"$ConfigPath`"" | Out-Null
-                if ($LASTEXITCODE -ne 0) { throw "schtasks /Create failed with exit code $LASTEXITCODE" }
-                if (Get-Command Set-ScheduledTask -ErrorAction SilentlyContinue) {
-                    Set-ScheduledTask -TaskName $TaskName -Settings (New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Seconds 0)) | Out-Null
-                }
+                {{AgentInstallLayout.WindowsRegisterTaskCommand}}
                 & schtasks /Run /TN $TaskName | Out-Null
                 if ($LASTEXITCODE -ne 0) { throw "schtasks /Run failed with exit code $LASTEXITCODE" }
                 Write-Output "ALAK agent '$AgentId' (group: $AgentGroup) installed, scheduled, and verified."
