@@ -1,0 +1,42 @@
+name: Check for existing users (throwaway)
+
+on:
+  push:
+    branches: [ 'test/linux-2.1.2' ]
+    paths: ['tests/linux-check/users/**', '.github/workflows/check-users.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  users:
+    name: Existing user, ${{ matrix.mode }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy: { fail-fast: false, matrix: { mode: ['v2.1.1+big', v2.1.0, v2.0.1, v2.0.0, crash, disk, agent] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: fe73073869a30e409fbf1cecdcfd24adaccf9641
+          path: product
+      - if: matrix.mode != 'agent'
+        working-directory: product
+        run: bash "$GITHUB_WORKSPACE/tests/linux-check/users/users.sh" "${{ matrix.mode }}"
+      - if: matrix.mode == 'agent'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - if: matrix.mode == 'agent'
+        run: |
+          gh run download 52867085634 -R "$GITHUB_REPOSITORY" -n tum-opensiem-release-assets -D "$RUNNER_TEMP/assets"
+          ASSETS="$RUNNER_TEMP/assets" bash tests/linux-check/users/agent.sh
