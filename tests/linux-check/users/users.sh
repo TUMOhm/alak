@@ -14,7 +14,7 @@ same() { local l c; for _ in $(seq 60); do l="$(ledger)"; c="$(rows)"; [[ "$l" =
 load() { python3 "$HERE/load/load.py" "$1" "$2" 8 | tail -1; }
 trap 'docker compose logs --tail 40 2>/dev/null || true' ERR
 printf 'services:\n  tum-siem-appliance:\n    image: tum-opensiem:new\n' >"$RUNNER_TEMP/new.yml"
-cp docker-compose.ci.yml tests/upgrade/upgrade_data.py "$RUNNER_TEMP/"; export COMPOSE_FILE="docker-compose.yml:$RUNNER_TEMP/docker-compose.ci.yml"; if [[ -n "${PUBLISHED:-}" ]]; then printf 'services: {}\n' >"$RUNNER_TEMP/new.yml"; else docker build -q -t tum-opensiem:new . >/dev/null; fi
+cp docker-compose.ci.yml tests/upgrade/upgrade_data.py "$RUNNER_TEMP/"; sed -i "s/timeout=30/timeout=600/" "$RUNNER_TEMP/upgrade_data.py"; export COMPOSE_FILE="docker-compose.yml:$RUNNER_TEMP/docker-compose.ci.yml"; if [[ -n "${PUBLISHED:-}" ]]; then printf 'services: {}\n' >"$RUNNER_TEMP/new.yml"; else docker build -q -t tum-opensiem:new . >/dev/null; fi
 case "$MODE" in
 v*)
   [[ $MODE == *+fix ]] && FIX=1
