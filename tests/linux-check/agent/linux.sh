@@ -18,6 +18,7 @@ serve() { cd "$SERVER"; dotnet Tum.Siem.Server.dll >>"$W/server.log" 2>&1 & SRV=
 api() { curl -fsS -H "Authorization: Bearer $T" -H 'Content-Type: application/json' "$@"; }
 hits() { api -G --data-urlencode "query=$1" $B/api/logs/query | jq -r '.totalMatched // 0'; }
 seen() { for _ in $(seq "${2:-20}"); do [[ "$(hits "$1")" -gt 0 ]] && return 0; sleep 2; done; return 1; }
+rulehit() { for _ in $(seq 20); do api "$B/api/mitre/techniques/$1/hits" | grep -qF "$2" && return 0; sleep 2; done; return 1; }
 alert() { for _ in $(seq 20); do api "$B/api/alerts/groups?limit=100" | grep -qi "$1" && return 0; sleep 2; done; echo "     alerts: $(api "$B/api/alerts/groups?limit=100" | grep -oE '"(title|ruleTitle|ruleName)":"[^"]*"' | sort | uniq -c | head -12)"; return 1; }
 enroll() { api -d "{\"hostname\":\"$1\",\"osPlatform\":\"linux\"}" $B/api/agents/enroll; }
 setcfg() { sudo python3 -c 'import json,sys;p="'$CFG'";c=json.load(open(p));c.update(json.loads(sys.argv[1]));json.dump(c,open(p,"w"))' "$1"; }
@@ -50,7 +51,8 @@ sources)
   sudo journalctl -u ssh --no-pager | grep -c 'Failed password' || true
   expect "real failed SSH sign-ins, read as failed sign-ins" seen event:AUTH.FAILED; expect "the brute-force alert" alert 'Authentication Failure Burst'
   sudo -u nobody sudo -n true 2>/dev/null || true
-  echo '<?php /* test */' | say /var/www/html/uploads/shell.php; expect "a PHP file in a web upload folder, watched by default" seen shell.php; expect "the web shell alert" alert 'web.\?shell'
+  echo '<?php /* test */' | say /var/www/html/uploads/shell.php; expect "a PHP file in a web upload folder, watched by default" seen shell.php; expect "the web shell rule matches it (a high rule alone sends no alert, by design)" rulehit T1505.003 uploads/shell.php
+  echo "     lines that name a secret file, before Falco runs:"; sudo grep -rhE 'id_rsa|id_ed25519|credentials\.json|/etc/shadow|/etc/passwd|\.env|service-account\.json' "$W/data" --include='tumlog_*.jsonl' | jq -r '[.eventName//.EventName,.payloadSanitized//.PayloadSanitized]|@tsv' 2>/dev/null | cut -c1-500 | sort | uniq -c | head -12
   D="$(api $B/api/agents/$ID/detail)"; jq -c '[paths(scalars)|map(tostring)|join(".")]|map(gsub("[0-9]+";"N"))|unique' <<<"$D" | cut -c1-1800
   I="$(api $B/api/agents/$ID/inventory)"; echo "     packages $(jq '.packages|length' <<<"$I"), ports $(jq '.listeningPorts|length' <<<"$I")"; expect "installed packages and open ports" jq -e '(.packages|length)>50 and (.listeningPorts|length)>0' <<<"$I" >/dev/null
   echo "== all sources switched on"
