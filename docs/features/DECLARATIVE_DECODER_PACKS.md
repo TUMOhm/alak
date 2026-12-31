@@ -195,7 +195,7 @@ The Web Console (`DecodersView` -> **Decoder Packs** tab) displays the read-only
 | `dovecot-auth-failed` | `regex` | `dovecot` / `auth` / `authentication` | `user_id`, `client_ip`, `destination_ip` | `attempts`, `auth_method`, `client_address` |
 | `dovecot-login` | `regex` | `dovecot` / `mail` / `authentication` | `user_id`, `client_ip`, `destination_ip`, `application_name` | `auth_method` |
 | `postfix-auth-failed` | `regex` | `postfix` / `auth` / `authentication` | `user_id`, `client_ip` | `reason`, `auth_method`, `client_hostname`, `client_address` |
-| `postfix-rejected` | `regex` | `postfix` / `mail` / `mail` | `client_ip`, `action`, `status_code` | `reason`, `mail_from`, `mail_to`, `smtp_stage` |
+| `postfix-rejected` | `regex` | `postfix` / `mail` / `mail` | `client_ip`, `action` | `reason`, `mail_from`, `mail_to`, `smtp_status`, `smtp_stage` |
 | `cisco-ios-auth-failed` | `regex` | `cisco` / `auth` / `authentication` | `user_id`, `client_ip`, `destination_port` | `reason`, `client_address` |
 | `cisco-ios-config` | `regex` | `cisco` / `ios` / `audit` | `user_id`, `client_ip` | `config_source`, `terminal` |
 | `cisco-ios-login` | `regex` | `cisco` / `ios` / `authentication` | `user_id`, `client_ip`, `destination_port` | (none) |

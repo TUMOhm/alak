@@ -312,6 +312,27 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("squid-access")]
     public void Everyday_Lines_Match_Nothing(string pack) => Assert.All(Run(Samples(pack)), Assert.Empty);
 
+    /// <summary>The answer 554 is not an HTTP status: read as one, the addresses in the line count as leaked data and a refused mail alerts.</summary>
+    [Fact]
+    public async System.Threading.Tasks.Task Refused_Mail_Is_Not_Searched_For_Leaked_Data()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "tumlog_test_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var engine = new Tum.Trust.Security.Infrastructure.Logging.TumLogEngine(options: new TumLogOptions { StorageDirectory = dir });
+            foreach (string line in Samples("postfix-rejected"))
+            {
+                TumLogEntry stored = await engine.LogAsync(Pipeline.DecodeToEntry(line));
+                Assert.Empty(stored.OutboundLeaks);
+                Assert.Matches("^55[04]$", stored.Attributes!["smtp_status"]);
+            }
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
     /// <summary>A pattern is compiled at the first line of its product; lines that arrive meanwhile must wait, not fall through.</summary>
     [Fact]
     public void Lines_That_Arrive_At_Once_For_A_Pack_Not_Used_Yet_Are_All_Read()
