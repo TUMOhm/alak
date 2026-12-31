@@ -130,12 +130,9 @@ namespace Tum.Log.Infrastructure.Decoders
                     processName = prefixMatch.Groups["proc"].Value;
                     pid = prefixMatch.Groups["pid"].Success ? prefixMatch.Groups["pid"].Value : null;
                     body = prefixMatch.Groups["msg"].Value.Trim();
-                    timestampUtc = prefixMatch.Groups["iso"].Success
-                        ? ParseIsoTimestamp(prefixMatch.Groups["iso"].Value)
-                        : ParseBsdTimestamp(
-                            prefixMatch.Groups["month"].Value,
-                            prefixMatch.Groups["day"].Value,
-                            prefixMatch.Groups["time"].Value);
+                    // "Dec 30 20:15:00" is a line of a file here (SyslogRfcDecoder opens those from the network): the local
+                    // time of a host whose zone is unknown. Without a time the entry gets the time of receipt.
+                    timestampUtc = prefixMatch.Groups["iso"].Success ? ParseIsoTimestamp(prefixMatch.Groups["iso"].Value) : null;
                 }
                 else
                 {

@@ -266,6 +266,24 @@ namespace Tum.Trust.Security.Tests
             Assert.Equal("somchai", sudo.UserId);
         }
 
+        [Theory]
+        [InlineData("sshd[303]: Failed password for somchai from 203.0.113.27 port 53495 ssh2", "AUTH.FAILED")]
+        [InlineData("sudo: somchai : TTY=pts/0 ; PWD=/home/somchai ; USER=root ; COMMAND=/usr/bin/id", "SEC.PRIVILEGE_CHANGE")]
+        public void OpenSshAuthLogDecoder_Should_Use_The_Time_Of_Receipt_For_A_File_Line_Without_A_Zone(string message, string eventName)
+        {
+            // Written by a host on Bangkok time: read as UTC, it would be seven hours in the future.
+            string local = DateTimeOffset.UtcNow.AddHours(7).ToString("MMM dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+
+            var fromFile = _pipeline.Decode($"{local} pc07 {message}");
+            Assert.Equal(eventName, fromFile.EventName);
+            Assert.Equal("pc07", fromFile.Hostname);
+            Assert.Null(fromFile.TimestampUtc);
+            Assert.InRange(fromFile.ToTumLogEntry().TimestampUtc, DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow);
+
+            // From the network the header time still counts as UTC, as documented.
+            Assert.Equal(10, _pipeline.Decode($"<38>Nov 28 10:15:20 pc07 {message}").TimestampUtc!.Value.Hour);
+        }
+
         [Fact]
         public void OpenSshAuthLogDecoder_Should_Keep_The_Event_When_The_Iso8601_Date_Does_Not_Exist()
         {
