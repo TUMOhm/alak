@@ -1028,86 +1028,93 @@ public sealed class AgentFleetService : IAgentFleetService
                     throw "SHA-256 checksum mismatch for {{AgentInstallLayout.WindowsBinaryName}}"
                 }
                 # Windows cannot replace a running executable: stop the installed agent first (re-enrollment).
-                Get-Process -Name '{{AgentInstallLayout.WindowsProcessName}}' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $BinPath } | ForEach-Object {
-                    try { $_.Kill(); [void]$_.WaitForExit(10000) } catch { }
-                }
+                {{AgentInstallLayout.WindowsStopAgentCommand}}
                 {{AgentInstallLayout.WindowsReplaceBinaryCommand("Move-Item -Force $TmpBin $BinPath -ErrorAction Stop")}}
             }
 
-            New-Item -ItemType Directory -Force -Path $ConfigDir | Out-Null
-            & icacls $ConfigDir /inheritance:r /grant:r "SYSTEM:(OI)(CI)(F)" "Administrators:(OI)(CI)(F)" | Out-Null
-            if ($LASTEXITCODE -ne 0) { throw "icacls on $ConfigDir failed with exit code $LASTEXITCODE" }
-            $ConfigContent = @'
+            # From here to the new registration the installed agent stays stopped: it must not use the new enrollment token
+            # while --once does. If anything fails, it is started again.
+            {{AgentInstallLayout.WindowsStopAgentCommand}}
+            try {
+                New-Item -ItemType Directory -Force -Path $ConfigDir | Out-Null
+                & icacls $ConfigDir /inheritance:r /grant:r "SYSTEM:(OI)(CI)(F)" "Administrators:(OI)(CI)(F)" | Out-Null
+                if ($LASTEXITCODE -ne 0) { throw "icacls on $ConfigDir failed with exit code $LASTEXITCODE" }
+                $ConfigContent = @'
             {{configJson}}
             '@
-            $TmpTpl = Join-Path $ConfigDir ('.appsettings.tpl.' + [Guid]::NewGuid().ToString('N') + '.tmp')
-            $TmpOut = Join-Path $ConfigDir ('.appsettings.out.' + [Guid]::NewGuid().ToString('N') + '.tmp')
-            try {
-                $BackupPath = $null
-                if (Test-Path -LiteralPath $ConfigPath -PathType Leaf) {
-                    $BackupPath = "$ConfigPath.bak-" + (Get-Date -Format 'yyyyMMddHHmmss')
-                    New-Item -ItemType File -Path $BackupPath -Force -ErrorAction Stop | Out-Null
-                    & icacls $BackupPath /inheritance:r /grant:r "SYSTEM:(F)" "Administrators:(F)" | Out-Null
-                    if ($LASTEXITCODE -ne 0) { throw "icacls on $BackupPath failed with exit code $LASTEXITCODE" }
-                    Copy-Item -Force -LiteralPath $ConfigPath -Destination $BackupPath -ErrorAction Stop
-                }
-                New-Item -ItemType File -Path $TmpTpl -Force -ErrorAction Stop | Out-Null
-                & icacls $TmpTpl /inheritance:r /grant:r "SYSTEM:(F)" "Administrators:(F)" | Out-Null
-                if ($LASTEXITCODE -ne 0) { throw "icacls on $TmpTpl failed with exit code $LASTEXITCODE" }
-                [System.IO.File]::WriteAllText($TmpTpl, $ConfigContent, (New-Object System.Text.UTF8Encoding($false)))
-                $StagePath = $TmpTpl
-                if ($null -ne $BackupPath) {
-                    $MergeOk = $false
-                    if (Test-Path -LiteralPath $BinPath -PathType Leaf) {
-                        New-Item -ItemType File -Path $TmpOut -Force -ErrorAction Stop | Out-Null
-                        & icacls $TmpOut /inheritance:r /grant:r "SYSTEM:(F)" "Administrators:(F)" | Out-Null
-                        if ($LASTEXITCODE -ne 0) { throw "icacls on $TmpOut failed with exit code $LASTEXITCODE" }
-                        $prevEap = $ErrorActionPreference
-                        $ErrorActionPreference = 'Continue'
-                        try {
-                            & $BinPath --merge-config $ConfigPath $TmpTpl $TmpOut 2>&1 | Out-Null
-                            if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $TmpOut -PathType Leaf) -and ((Get-Item -LiteralPath $TmpOut).Length -gt 0)) {
-                                $MergeOk = $true
+                $TmpTpl = Join-Path $ConfigDir ('.appsettings.tpl.' + [Guid]::NewGuid().ToString('N') + '.tmp')
+                $TmpOut = Join-Path $ConfigDir ('.appsettings.out.' + [Guid]::NewGuid().ToString('N') + '.tmp')
+                try {
+                    $BackupPath = $null
+                    if (Test-Path -LiteralPath $ConfigPath -PathType Leaf) {
+                        $BackupPath = "$ConfigPath.bak-" + (Get-Date -Format 'yyyyMMddHHmmss')
+                        New-Item -ItemType File -Path $BackupPath -Force -ErrorAction Stop | Out-Null
+                        & icacls $BackupPath /inheritance:r /grant:r "SYSTEM:(F)" "Administrators:(F)" | Out-Null
+                        if ($LASTEXITCODE -ne 0) { throw "icacls on $BackupPath failed with exit code $LASTEXITCODE" }
+                        Copy-Item -Force -LiteralPath $ConfigPath -Destination $BackupPath -ErrorAction Stop
+                    }
+                    New-Item -ItemType File -Path $TmpTpl -Force -ErrorAction Stop | Out-Null
+                    & icacls $TmpTpl /inheritance:r /grant:r "SYSTEM:(F)" "Administrators:(F)" | Out-Null
+                    if ($LASTEXITCODE -ne 0) { throw "icacls on $TmpTpl failed with exit code $LASTEXITCODE" }
+                    [System.IO.File]::WriteAllText($TmpTpl, $ConfigContent, (New-Object System.Text.UTF8Encoding($false)))
+                    $StagePath = $TmpTpl
+                    if ($null -ne $BackupPath) {
+                        $MergeOk = $false
+                        if (Test-Path -LiteralPath $BinPath -PathType Leaf) {
+                            New-Item -ItemType File -Path $TmpOut -Force -ErrorAction Stop | Out-Null
+                            & icacls $TmpOut /inheritance:r /grant:r "SYSTEM:(F)" "Administrators:(F)" | Out-Null
+                            if ($LASTEXITCODE -ne 0) { throw "icacls on $TmpOut failed with exit code $LASTEXITCODE" }
+                            $prevEap = $ErrorActionPreference
+                            $ErrorActionPreference = 'Continue'
+                            try {
+                                & $BinPath --merge-config $ConfigPath $TmpTpl $TmpOut 2>&1 | Out-Null
+                                if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $TmpOut -PathType Leaf) -and ((Get-Item -LiteralPath $TmpOut).Length -gt 0)) {
+                                    $MergeOk = $true
+                                }
+                            } catch {
+                                $MergeOk = $false
+                            } finally {
+                                $ErrorActionPreference = $prevEap
                             }
-                        } catch {
-                            $MergeOk = $false
-                        } finally {
-                            $ErrorActionPreference = $prevEap
+                        }
+                        if ($MergeOk) {
+                            $StagePath = $TmpOut
+                        } else {
+                            [Console]::Error.WriteLine("WARNING: Could not merge existing $ConfigPath; writing fresh template. Host-specific settings were not carried forward (backup saved to $BackupPath).")
                         }
                     }
-                    if ($MergeOk) {
-                        $StagePath = $TmpOut
-                    } else {
-                        [Console]::Error.WriteLine("WARNING: Could not merge existing $ConfigPath; writing fresh template. Host-specific settings were not carried forward (backup saved to $BackupPath).")
-                    }
+                    Move-Item -Force -LiteralPath $StagePath -Destination $ConfigPath -ErrorAction Stop
+                } finally {
+                    if (Test-Path -LiteralPath $TmpTpl) { Remove-Item -Force -LiteralPath $TmpTpl -ErrorAction SilentlyContinue }
+                    if (Test-Path -LiteralPath $TmpOut) { Remove-Item -Force -LiteralPath $TmpOut -ErrorAction SilentlyContinue }
                 }
-                Move-Item -Force -LiteralPath $StagePath -Destination $ConfigPath -ErrorAction Stop
-            } finally {
-                if (Test-Path -LiteralPath $TmpTpl) { Remove-Item -Force -LiteralPath $TmpTpl -ErrorAction SilentlyContinue }
-                if (Test-Path -LiteralPath $TmpOut) { Remove-Item -Force -LiteralPath $TmpOut -ErrorAction SilentlyContinue }
-            }
-            & icacls $ConfigPath /inheritance:r /grant:r "SYSTEM:(F)" "Administrators:(F)" | Out-Null
-            if ($LASTEXITCODE -ne 0) { throw "icacls on $ConfigPath failed with exit code $LASTEXITCODE" }
+                & icacls $ConfigPath /inheritance:r /grant:r "SYSTEM:(F)" "Administrators:(F)" | Out-Null
+                if ($LASTEXITCODE -ne 0) { throw "icacls on $ConfigPath failed with exit code $LASTEXITCODE" }
 
-            if (Test-Path $BinPath) {
-                & $BinPath --config $ConfigPath --once
-                if ($LASTEXITCODE -ne 0) {
-                    throw "{{AgentInstallLayout.WindowsProcessName}} --once verification failed with exit code $LASTEXITCODE"
+                if (Test-Path $BinPath) {
+                    & $BinPath --config $ConfigPath --once
+                    if ($LASTEXITCODE -ne 0) {
+                        throw "{{AgentInstallLayout.WindowsProcessName}} --once verification failed with exit code $LASTEXITCODE"
+                    }
+                    $TaskName = '{{AgentInstallLayout.WindowsTaskName}}'
+                    {{AgentInstallLayout.WindowsRegisterTaskCommand}}
+                    & schtasks /Run /TN $TaskName | Out-Null
+                    if ($LASTEXITCODE -ne 0) { throw "schtasks /Run failed with exit code $LASTEXITCODE" }
+                    Write-Output "ALAK agent '$AgentId' (group: $AgentGroup) installed, scheduled, and verified."
+                } else {
+                    # Read-only reachability check: a real heartbeat here would mark a half-installed agent Active.
+                    try {
+                        Invoke-WebRequest -UseBasicParsing -Method Get -Uri "$ServerUrl/health" | Out-Null
+                        Write-Output "DIAGNOSTIC: Config written to $ConfigPath; server $ServerUrl is reachable."
+                    } catch {
+                        Write-Warning "DIAGNOSTIC: Config written to $ConfigPath; server $ServerUrl did not answer /health."
+                    }
+                    throw "Agent binary not found at $BinPath; background task was NOT registered. Place {{AgentInstallLayout.WindowsBinaryName}} at $BinPath and register the task using $ConfigPath, or generate a new enrollment command with TUM_AGENT_BINARY_URL and TUM_AGENT_SHA256 set (bootstrap tokens are single-use)."
                 }
-                $TaskName = '{{AgentInstallLayout.WindowsTaskName}}'
-                {{AgentInstallLayout.WindowsRegisterTaskCommand}}
-                & schtasks /Run /TN $TaskName | Out-Null
-                if ($LASTEXITCODE -ne 0) { throw "schtasks /Run failed with exit code $LASTEXITCODE" }
-                Write-Output "ALAK agent '$AgentId' (group: $AgentGroup) installed, scheduled, and verified."
-            } else {
-                # Read-only reachability check: a real heartbeat here would mark a half-installed agent Active.
-                try {
-                    Invoke-WebRequest -UseBasicParsing -Method Get -Uri "$ServerUrl/health" | Out-Null
-                    Write-Output "DIAGNOSTIC: Config written to $ConfigPath; server $ServerUrl is reachable."
-                } catch {
-                    Write-Warning "DIAGNOSTIC: Config written to $ConfigPath; server $ServerUrl did not answer /health."
-                }
-                throw "Agent binary not found at $BinPath; background task was NOT registered. Place {{AgentInstallLayout.WindowsBinaryName}} at $BinPath and register the task using $ConfigPath, or generate a new enrollment command with TUM_AGENT_BINARY_URL and TUM_AGENT_SHA256 set (bootstrap tokens are single-use)."
+            } catch {
+                {{AgentInstallLayout.WindowsResumeTaskCommand}}
+                try { & schtasks /Run /TN '{{AgentInstallLayout.WindowsTaskName}}' *>&1 | Out-Null } catch { }
+                throw
             }
             """;
     }
