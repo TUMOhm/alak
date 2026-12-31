@@ -75,14 +75,14 @@ sources)
   echo "== commands"
   $BIN --status | tee st.txt | head -20; expect "--status" grep -qi active st.txt; sudo $BIN --config $CFG --posture-once | head -c 400; echo; expect "--once" sudo $BIN --config $CFG --once
   P="$(pgrep -f "$BIN --config" | head -1)"; echo "     agent: $(ps -o rss=,time= -p "$P")"
-  sudo $BIN --uninstall; expect "uninstall leaves nothing" bash -c "! test -e $BIN && ! sudo test -e /etc/tum-siem-agent && ! systemctl is-active -q tum-siem-agent && ! pgrep -f 'Tum.Siem.Agent --config'" ;;
+  sudo $BIN --uninstall; expect "uninstall leaves nothing" bash -c "! test -e $BIN && ! sudo test -e /etc/tum-siem-agent && ! systemctl is-active -q tum-siem-agent && ! pgrep -f '[T]um.Siem.Agent --config'" ;;
 failures)
   setcfg '{"logFiles":["/var/log/a.log","/var/log/b.log"],"fimPaths":["/srv/watched"]}'; sudo systemctl restart tum-siem-agent; sleep 8
   echo "== the server is away for 90 seconds"
   kill $SRV; wait $SRV 2>/dev/null || true; for i in $(seq 300); do echo "away-$i"; done | say /var/log/a.log; for i in $(seq 100); do logger -t myapp "jaway-$i"; done; echo x | say /srv/watched/awayfile; sleep 90; serve
   expect "300 lines of a log file arrive once each" settled away 300; expect "100 journal entries arrive once each" settled jaway 100; expect "the changed file arrives" seen awayfile
   echo "== the agent is killed"
-  sudo pkill -9 -f "$BIN --config"; sleep 12; echo killed-1 | say /var/log/a.log; expect "it comes back by itself and sends" seen killed-1
+  sudo systemctl kill -s KILL tum-siem-agent; sleep 12; echo killed-1 | say /var/log/a.log; expect "it comes back by itself and sends" seen killed-1
   echo "== the agent is stopped, things happen, it starts again (as in a reboot)"
   sudo systemctl stop tum-siem-agent; for i in $(seq 20); do logger -t myapp "jstopped-$i"; echo "fstopped-$i"; done | say /var/log/a.log; echo x | say /srv/watched/stoppedfile; sleep 3; sudo systemctl start tum-siem-agent; sleep 10; logger -t myapp jback-1; expect "new entries after the start" seen jback-1
   expect "journal entries from the time it was stopped" settled jstopped 20 4; expect "log file lines from the time it was stopped" settled fstopped 20 4; expect "a file made while it was stopped" seen stoppedfile 4
