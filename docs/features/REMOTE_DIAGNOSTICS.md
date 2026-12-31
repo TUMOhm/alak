@@ -1,4 +1,4 @@
-# Remote Agent Diagnostics (`IMPLEMENTED`, experimental, off by default)
+# Remote Agent Diagnostics (`PARTIAL`, experimental, off by default)
 
 - **Code References:** `Tum.Siem.Infrastructure/Endpoint/RemoteDiagnosticsService.cs`, `Tum.Siem.Server/Controllers/AgentDiagnosticsController.cs`, `Tum.Siem.Agent/Services/RemoteDiagnostics.cs`, `Tum.Siem.Web/src/components/agents/RemoteDiagnosticsPanel.tsx`
 - **Tests:** `tests/Tum.Log.Tests/RemoteDiagnosticsTests.cs`
@@ -10,7 +10,7 @@ An operator can ask an agent to look at itself. Four checks exist, they only rea
 | `agent-status` | Agent version, start time, operating system. |
 | `disk` | Free space on each fixed disk; a problem at 90% full. |
 | `server-connection` | The server address, whether the connection is unencrypted, whether events are being delivered, the last failed request. |
-| `log-sources` | For each configured log file, Windows event channel and the systemd journal: readable, not found, or no permission. Contents are never read or sent. |
+| `log-sources` | For each configured log file, Windows event channel and the systemd journal: readable, not found, or no permission. Contents are never sent: files are opened but not read, and one journal entry is read to see that journalctl answers. |
 
 There is no way to send a command line, a path or a script. An agent refuses a request that names anything outside this list.
 
@@ -25,6 +25,8 @@ Both sides are off by default, and both must be on.
 | :--- | :--- | :--- |
 | `remoteDiagnostics` | `TUM_REMOTE_DIAGNOSTICS` | `false` |
 | `remoteDiagnosticsPublicKey` | `TUM_REMOTE_DIAGNOSTICS_PUBLIC_KEY` | none; the agent does not start with the feature on and no valid key |
+
+Keep the agent's `heartbeatIntervalSeconds` at 240 or less. The agent asks after a heartbeat and a request lives 5 minutes, so with a longer interval the agent does not start.
 
 ## 2. How a request travels
 
@@ -42,6 +44,7 @@ The request is signed with ECDSA P-256 over a fixed prefix and the exact text se
 | `replayed` | Accepted once already. |
 | `unknown-check` | Names something outside the four checks. |
 | `timed-out` | The checks did not finish in time. |
+| `still-running` | An earlier run hangs, for example on a disk that does not answer. Nothing new starts until it is back. |
 
 ## 3. Stops
 

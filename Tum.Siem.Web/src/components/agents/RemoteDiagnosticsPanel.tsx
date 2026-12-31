@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { endpointDepthApi, type DiagnosticsRequest, type RemoteDiagnosticsStatus } from '../../api/endpointDepthApi';
 import type { AgentItem } from '../../api/operationsApi';
 import { type Language, fmt, tr } from '../../i18n/translations';
@@ -28,12 +28,16 @@ export const RemoteDiagnosticsPanel: React.FC<RemoteDiagnosticsPanelProps> = ({ 
   // Codes come from the agent, which may be newer than this page: an unknown one is shown as it is.
   const label = (prefix: string, code: string) => (text as Record<string, string>)[`${prefix}_${code}`] ?? code;
 
+  const latest = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++latest.current;   // answers can overtake each other: only the last question counts
     try {
-      setStatus(await endpointDepthApi.getRemoteDiagnostics());
+      const next = await endpointDepthApi.getRemoteDiagnostics();
+      if (mine !== latest.current) return;
+      setStatus(next);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load remote diagnostics');
+      if (mine === latest.current) setError(err instanceof Error ? err.message : 'Unable to load remote diagnostics');
     }
   }, []);
 
@@ -49,6 +53,14 @@ export const RemoteDiagnosticsPanel: React.FC<RemoteDiagnosticsPanelProps> = ({ 
     return () => clearInterval(timer);
   }, [waiting, load]);
 
+  if (!status && error) {
+    return (
+      <section className="dispatch-surface p-4 sm:p-5 flex flex-wrap items-center gap-2" aria-label={text.diagTitle}>
+        <p role="alert" className="text-xs text-[var(--state-critical)] break-words">{text.diagTitle}: {error}</p>
+        <button type="button" onClick={() => void load()} className={button}>{text.diagRefresh}</button>
+      </section>
+    );
+  }
   if (!status?.enabled) return null;
 
   const run = async (action: () => Promise<unknown>) => {
@@ -80,6 +92,11 @@ export const RemoteDiagnosticsPanel: React.FC<RemoteDiagnosticsPanelProps> = ({ 
           <button type="button" onClick={() => void run(async () => undefined)} disabled={busy} className={button}>
             {text.diagRefresh}
           </button>
+          {canManage && !status.pause && status.tenantPauses.some((p) => p.reason === 'limit') && (
+            <button type="button" onClick={() => void run(endpointDepthApi.resumeRemoteDiagnostics)} disabled={busy} className={button}>
+              {text.diagResumeLimit}
+            </button>
+          )}
           {canManage && (
             <button
               type="button"

@@ -240,6 +240,53 @@ public sealed class RemoteDiagnosticsTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task A_Check_That_Hangs_Is_Not_Started_Again()
+    {
+        using RemoteDiagnostics agent = Agent();
+        using var disk = new ManualResetEventSlim();
+        int started = 0;
+        List<AgentDiagnosticsFinding> Hang()
+        {
+            Interlocked.Increment(ref started);
+            disk.Wait();
+            return [];
+        }
+
+        Assert.Equal("timed-out", (await agent.RunAsync(Hang, TimeSpan.FromMilliseconds(500))).Refusal);
+        Assert.Equal("still-running", (await agent.RunAsync(Hang, TimeSpan.FromMilliseconds(500))).Refusal);
+        Assert.Equal(1, started);
+
+        disk.Set();
+        AgentDiagnosticsResult answer = new() { Refusal = "still-running" };
+        for (int i = 0; i < 100 && answer.Refusal == "still-running"; i++)
+        {
+            await Task.Delay(50);
+            answer = await agent.RunAsync(() => [new AgentDiagnosticsFinding { Status = "ok", Code = "version" }], TimeSpan.FromSeconds(20));
+        }
+
+        Assert.Null(answer.Refusal);
+    }
+
+    [Fact]
+    public void An_Agent_That_Asks_Too_Rarely_Does_Not_Start()
+    {
+        AgentOptions options = AgentConfig(_serverKey);
+        options.HeartbeatIntervalSeconds = 240;
+        Assert.Empty(options.Validate(requireServerCredentials: false));
+        options.HeartbeatIntervalSeconds = 241;
+        Assert.Contains(options.Validate(requireServerCredentials: false), e => e.Contains("HeartbeatIntervalSeconds", StringComparison.Ordinal));
+        options.RemoteDiagnostics = false;
+        Assert.Empty(options.Validate(requireServerCredentials: false));
+    }
+
+    [Fact]
+    public void A_Journal_That_Did_Not_Answer_Is_Not_Called_Readable()
+    {
+        Assert.True(new SystemdJournaldReader(runJournalctl: (_, _, _) => ([], 0)).CanRead());
+        Assert.False(new SystemdJournaldReader(runJournalctl: (_, _, _) => ([], SystemdJournaldReader.TimedOut)).CanRead());
+    }
+
     // ---- The server ----
 
     private RemoteDiagnosticsService Server(bool enabled = true) => new(
@@ -368,6 +415,76 @@ public sealed class RemoteDiagnosticsTests : IDisposable
         Assert.Equal("state-unreadable", damaged.GetStatus().Pause!.Reason);
         damaged.TakeNext(beta);
         await Assert.ThrowsAsync<InvalidOperationException>(() => damaged.RequestAsync(beta.AgentId, "ann"));
+    }
+
+    [Fact]
+    public async Task A_Pause_While_The_Ledger_Is_Written_Stops_That_Request_Even_After_A_Resume()
+    {
+        using RemoteDiagnosticsService server = Server();
+        AgentSummaryDto acme = Enroll("acme");
+        server.TakeNext(acme);
+        _ledger.BeforeAppend = () =>
+        {
+            _ledger.BeforeAppend = null;
+            server.PauseAsync("root").GetAwaiter().GetResult();
+            server.ResumeAsync("root").GetAwaiter().GetResult();
+        };
+        await Assert.ThrowsAsync<InvalidOperationException>(() => server.RequestAsync(acme.AgentId, "ann"));
+        Assert.Null(server.TakeNext(acme));
+
+        await server.RequestAsync(acme.AgentId, "ann");
+        Assert.NotNull(server.TakeNext(acme));
+    }
+
+    [Fact]
+    public async Task The_Limit_Of_The_Default_Tenant_Does_Not_Pause_The_Others()
+    {
+        using RemoteDiagnosticsService server = Server();
+        AgentSummaryDto beta = Enroll("beta");
+        server.TakeNext(beta);
+        await server.RequestAsync(beta.AgentId, "bea");
+        for (int i = 0; i <= RemoteDiagnosticsService.MinHourlyAgents; i++)
+        {
+            AgentSummaryDto own = Enroll(TenantIds.Default, $"own-{i}");
+            server.TakeNext(own);
+            Task<DiagnosticsRequestDto> asked = server.RequestAsync(own.AgentId, "root");
+            if (i == RemoteDiagnosticsService.MinHourlyAgents)
+            {
+                await Assert.ThrowsAsync<InvalidOperationException>(() => asked);
+            }
+            else
+            {
+                await asked;
+            }
+        }
+
+        Assert.Equal("limit", server.GetStatus().Pause!.Reason);
+        Assert.NotNull(server.TakeNext(beta));   // its waiting request was not withdrawn
+        using (TenantScope.Use("beta"))
+        {
+            Assert.Null(server.GetStatus().Pause);
+            await server.ResumeAsync("bea");
+        }
+
+        Assert.NotNull(server.GetStatus().Pause);
+    }
+
+    [Fact]
+    public void A_Relative_Storage_Directory_Is_The_Fleets()
+    {
+        string name = "tum-diag-" + Guid.NewGuid().ToString("N");
+        string expected = Path.Combine(AppContext.BaseDirectory, name);
+        Directory.CreateDirectory(expected);
+        try
+        {
+            using var server = new RemoteDiagnosticsService(Options.Create(new RemoteDiagnosticsOptions { Enabled = true }),
+                Options.Create(new SiemServerOptions { StorageDirectory = name }), _fleet, _ledger, NullLogger<RemoteDiagnosticsService>.Instance);
+            Assert.True(File.Exists(Path.Combine(expected, "keys", "diagnostics-signing.p8")));
+        }
+        finally
+        {
+            Directory.Delete(expected, recursive: true);
+        }
     }
 
     [Fact]

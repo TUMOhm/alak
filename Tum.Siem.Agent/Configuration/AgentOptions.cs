@@ -410,6 +410,12 @@ public sealed class AgentOptions
             {
                 errors.Add("RemoteDiagnosticsPublicKey must be the server's diagnostics public key (base64) when RemoteDiagnostics is true.");
             }
+
+            // The agent asks after a heartbeat, and a request lives 5 minutes.
+            if (HeartbeatIntervalSeconds > 240)
+            {
+                errors.Add("HeartbeatIntervalSeconds must be at most 240 when RemoteDiagnostics is true.");
+            }
         }
 
         return errors;

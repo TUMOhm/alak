@@ -60,6 +60,7 @@ public sealed partial class RemoteDiagnosticsService : IRemoteDiagnosticsService
     private readonly SemaphoreSlim _recording = new(1, 1);   // one ledger-then-change at a time; a pause does not wait for it
     private readonly Dictionary<string, DateTimeOffset> _lastFetch = new(StringComparer.OrdinalIgnoreCase);
     private PersistedState _state = new();
+    private string? _asking;   // tenant whose request is being recorded; a pause clears it, so a quick resume does not revive the request
 
     internal sealed class PersistedState
     {
@@ -87,7 +88,7 @@ public sealed partial class RemoteDiagnosticsService : IRemoteDiagnosticsService
         _tenants = tenants;
         _alerts = alerts;
         _time = time ?? TimeProvider.System;
-        string storage = server.Value.StorageDirectory;
+        string storage = Path.Combine(AppContext.BaseDirectory, server.Value.StorageDirectory);   // as AgentFleetService; an absolute path stays
         _statePath = Path.Combine(storage, "remote-diagnostics.json");
         if (!_enabled)
         {
@@ -177,6 +178,8 @@ public sealed partial class RemoteDiagnosticsService : IRemoteDiagnosticsService
                 {
                     PauseNoLock(new DiagnosticsPauseDto { TenantId = agent.TenantId, AtUtc = now, Reason = "limit" });
                 }
+
+                _asking = agent.TenantId;
             }
 
             if (tripped)
@@ -198,7 +201,11 @@ public sealed partial class RemoteDiagnosticsService : IRemoteDiagnosticsService
                 $"Remote diagnostics requested. request={request.RequestId} agent={agent.AgentId} checks={string.Join(',', DiagnosticsChecks.All)} expires={request.ExpiresAtUtc:O}", cancellationToken).ConfigureAwait(false);
             lock (_lock)
             {
-                RequireNotPaused(agent.TenantId);   // paused while the ledger was written
+                if (_asking == null)
+                {
+                    throw new InvalidOperationException("Remote diagnostics were paused.");   // while the ledger was written
+                }
+
                 Save([.. _state.Requests, request]);
             }
 
@@ -325,7 +332,7 @@ public sealed partial class RemoteDiagnosticsService : IRemoteDiagnosticsService
         List<DiagnosticsPauseDto> ending;
         lock (_lock)
         {
-            if (tenant != TenantIds.Default && _state.Pauses.ContainsKey(TenantIds.Default))
+            if (tenant != TenantIds.Default && _state.Pauses.GetValueOrDefault(TenantIds.Default) is { } platform && Covers(platform, tenant))
             {
                 throw new InvalidOperationException("Diagnostics are paused by the platform's operators.");
             }
@@ -375,8 +382,12 @@ public sealed partial class RemoteDiagnosticsService : IRemoteDiagnosticsService
         }
     }
 
-    /// <summary>The platform's pause covers every tenant. Caller holds <see cref="_lock"/>.</summary>
-    private DiagnosticsPauseDto? PauseOf(string tenant) => _state.Pauses.GetValueOrDefault(TenantIds.Default) ?? _state.Pauses.GetValueOrDefault(tenant);
+    /// <summary>The platform's pause covers every tenant, but the hourly limit only the tenant that reached it.</summary>
+    private static bool Covers(DiagnosticsPauseDto pause, string tenant) => pause.TenantId == tenant || pause.TenantId == TenantIds.Default && pause.Reason != "limit";
+
+    /// <summary>Caller holds <see cref="_lock"/>.</summary>
+    private DiagnosticsPauseDto? PauseOf(string tenant)
+        => _state.Pauses.GetValueOrDefault(TenantIds.Default) is { } platform && Covers(platform, tenant) ? platform : _state.Pauses.GetValueOrDefault(tenant);
 
     private int HourlyLimit(string tenant)
     {
@@ -399,7 +410,12 @@ public sealed partial class RemoteDiagnosticsService : IRemoteDiagnosticsService
     private void PauseNoLock(DiagnosticsPauseDto pause)
     {
         var pauses = new Dictionary<string, DiagnosticsPauseDto>(_state.Pauses) { [pause.TenantId] = pause };
-        var requests = _state.Requests.Select(r => r.State == DiagnosticsStates.Queued && Sees(pause.TenantId, r.TenantId) ? r with { State = DiagnosticsStates.Cancelled } : r).ToList();
+        if (_asking is { } asking && Covers(pause, asking))
+        {
+            _asking = null;
+        }
+
+        var requests = _state.Requests.Select(r => r.State == DiagnosticsStates.Queued && Covers(pause, r.TenantId) ? r with { State = DiagnosticsStates.Cancelled } : r).ToList();
         try
         {
             Save(requests, pauses, _state.ResumedAt);

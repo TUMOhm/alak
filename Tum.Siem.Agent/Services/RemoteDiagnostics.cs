@@ -37,6 +37,7 @@ public sealed class RemoteDiagnostics : IDisposable
     private readonly Dictionary<string, DateTimeOffset> _seen = new(StringComparer.Ordinal);   // request id -> expiry
     private readonly Dictionary<string, Func<IEnumerable<AgentDiagnosticsFinding>>> _checks;
     private string? _lastFetchProblem;
+    private Task? _running;
 
     private RemoteDiagnostics(AgentOptions options, SiemServerClient client, ECDsa serverKey, TimeProvider? time)
     {
@@ -108,7 +109,7 @@ public sealed class RemoteDiagnostics : IDisposable
         string? refusal = Check(envelope, out AgentDiagnosticsCommand? command);
         // The id outside the signature is only echoed back, so it must at least look like one.
         string? id = command?.RequestId ?? (envelope?.RequestId is { Length: 32 } claimed && claimed.All(char.IsAsciiHexDigitLower) ? claimed : null);
-        var answer = refusal != null ? new AgentDiagnosticsResult { Refusal = refusal } : await RunAsync(command!.Checks!, cancellationToken).ConfigureAwait(false);
+        var answer = refusal != null ? new AgentDiagnosticsResult { Refusal = refusal } : await RunAsync(() => Run(command!.Checks!), RunLimit, cancellationToken).ConfigureAwait(false);
         Console.WriteLine($"[TUM-AGENT] Remote diagnostics {id ?? "(no valid id)"}: {(answer.Refusal is { } why ? "refused, " + why : $"ran {string.Join(", ", command!.Checks!)}")}");
         if (id == null)
         {
@@ -200,13 +201,19 @@ public sealed class RemoteDiagnostics : IDisposable
         return null;
     }
 
-    private async Task<AgentDiagnosticsResult> RunAsync(IReadOnlyList<string> checks, CancellationToken cancellationToken)
+    /// <summary>Runs the checks within the limit. A file system that hangs keeps its thread, so nothing new starts until that one is back.</summary>
+    public async Task<AgentDiagnosticsResult> RunAsync(Func<List<AgentDiagnosticsFinding>> checks, TimeSpan limit, CancellationToken cancellationToken = default)
     {
-        // ponytail: a file system that hangs leaves one waiting thread behind per request; the server allows one request at a time.
-        Task<List<AgentDiagnosticsFinding>> run = Task.Run(() => Run(checks), cancellationToken);
+        if (_running is { IsCompleted: false })
+        {
+            return new AgentDiagnosticsResult { Refusal = "still-running" };
+        }
+
+        Task<List<AgentDiagnosticsFinding>> run = Task.Run(checks, cancellationToken);
+        _running = run;
         try
         {
-            return new AgentDiagnosticsResult { Findings = await run.WaitAsync(RunLimit, cancellationToken).ConfigureAwait(false) };
+            return new AgentDiagnosticsResult { Findings = await run.WaitAsync(limit, cancellationToken).ConfigureAwait(false) };
         }
         catch (TimeoutException)
         {
