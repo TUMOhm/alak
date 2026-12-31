@@ -105,8 +105,8 @@ sources)
 failures)
   setcfg '{"logFiles":["/var/log/a.log","/var/log/b.log"],"fimPaths":["/srv/watched"]}'; sudo systemctl restart tum-siem-agent; sleep 8
   echo "== the server is away for 90 seconds"
-  kill $SRV; wait $SRV 2>/dev/null || true; for i in $(seq 300); do echo "away-$i"; done | say /var/log/a.log; for i in $(seq 100); do logger -t myapp "jaway-$i"; done; echo x | say /srv/watched/awayfile; sleep 90; serve
-  expect "300 lines of a log file arrive once each" settled away 300; expect "100 journal entries arrive once each" settled jaway 100; expect "the changed file arrives" seen awayfile
+  kill $SRV; wait $SRV 2>/dev/null || true; for i in $(seq 300); do echo "away-$i"; done | say /var/log/a.log; for i in $(seq 100); do logger -t myapp "journalgone-$i"; done; echo x | say /srv/watched/awayfile; sleep 90; serve
+  expect "300 lines of a log file arrive once each" settled away 300; expect "100 journal entries arrive once each" settled journalgone 100; expect "the changed file arrives" seen awayfile
   echo "== the agent is killed"
   sudo systemctl kill -s KILL tum-siem-agent; sleep 12; echo killed-1 | say /var/log/a.log; expect "it comes back by itself and sends" seen killed-1
   echo "== the agent is stopped, things happen, it starts again (as in a reboot)"

@@ -32,11 +32,11 @@ $AgentId = (Get-Content $Cfg -Raw | ConvertFrom-Json).agentId; $I = Invoke-RestM
 & $Exe --status; Check '--status' ($LASTEXITCODE -eq 0)
 Write-Host '== the server is away for 60 seconds'
 $S = (Get-NetTCPConnection -LocalPort 5200 -State Listen | Select-Object -First 1).OwningProcess; Stop-Process -Id $S -Force
-foreach ($i in 1..150) { Event "away-$i" }; [IO.File]::AppendAllText('C:\logs\a.log', ((1..150 | ForEach-Object { "faway-$_" }) -join "`r`n") + "`r`n", $U); Set-Content C:\watched\awayfile.txt x; Start-Sleep 60
+foreach ($i in 1..150) { Event "away-$i" }; [IO.File]::AppendAllText('C:\logs\a.log', ((1..150 | ForEach-Object { "filegone-$_" }) -join "`r`n") + "`r`n", $U); Set-Content C:\watched\awayfile.txt x; Start-Sleep 60
 Start-Process dotnet -ArgumentList 'Tum.Siem.Server.dll' -WorkingDirectory $env:SERVER -RedirectStandardOutput "$W\server2.log" -RedirectStandardError "$W\server2.err" -WindowStyle Hidden
 foreach ($i in 1..60) { try { Invoke-RestMethod http://127.0.0.1:5200/health | Out-Null; break } catch { Start-Sleep 1 } }
 $T = (Invoke-RestMethod "$B/api/auth/login" -Method Post -ContentType application/json -Body (@{ username = 'admin'; password = $env:TUM_ADMIN_PASSWORD } | ConvertTo-Json)).token; $H = @{ Authorization = "Bearer $T" }
-Check '150 Windows events arrive once each' (Settled 'away' 150); Check '150 log file lines arrive once each' (Settled 'faway' 150); Check 'the changed file arrives' (Seen 'awayfile')
+Check '150 Windows events arrive once each' (Settled 'away' 150); Check '150 log file lines arrive once each' (Settled 'filegone' 150); Check 'the changed file arrives' (Seen 'awayfile')
 Write-Host '== the agent is stopped, things happen, it starts again (as in a reboot)'
 Stop-ScheduledTask $Task.TaskName; Get-Process Tum.Siem.Agent -ErrorAction SilentlyContinue | Stop-Process -Force; foreach ($i in 1..20) { Event "stopped-$i" }; Start-Sleep 2; Start-ScheduledTask $Task.TaskName; Start-Sleep 12; Event 'back-1'
 Check 'new events after the start' (Seen 'back-1'); Check 'Windows events from the time it was stopped' (Settled 'stopped' 20 4)

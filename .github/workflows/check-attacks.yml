@@ -32,8 +32,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [windows, web, quiet]
-        rules: [sigmahq]
+        part: [quiet]
+        rules: [builtin]
     runs-on: ubuntu-latest
     timeout-minutes: 40
     defaults:

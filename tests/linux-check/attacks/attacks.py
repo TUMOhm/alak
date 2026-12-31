@@ -1,6 +1,6 @@
 """Sends logs line by line through the running server and prints what it did with them.
 usage: attacks.py evtx <folder of .evtx.xml> | lines <name> <file> [address] | web | quiet <name> <file>"""
-import collections, glob, os, re, sys, requests
+import collections, glob, json, os, re, sys, requests
 B = "http://127.0.0.1:5200"; H = {"Authorization": "Bearer " + requests.post(B + "/api/auth/login", json={"username": "admin", "password": os.environ["TUM_ADMIN_PASSWORD"]}).json()["token"]}
 S = requests.Session(); S.headers.update(H)
 def send(lines):
@@ -33,6 +33,12 @@ elif mode in ("lines", "quiet"):
     print(f"{verdict(res)} | {sys.argv[2]} | {len(ls)} lines, {sum(r[1] >= 70 for r in res)} reach the alert score, {sum(r[2] > 0 for r in res)} match a rule | decoded as {dict(collections.Counter(r[0] for r in res).most_common(4))}")
     for t in titles() - before: print("     new alert:", t)
     if mode == "quiet":
+        risky = collections.defaultdict(list)
+        for l, r in zip(ls, res):
+            if r[1] >= 40: risky[(r[0], r[1], r[2])].append((l, r[3]))
+        print("     entries with a risk of 40 or more:", {f"{k[0]} risk {k[1]} rules {k[2]}": len(v) for k, v in risky.items()})
+        for k, v in sorted(risky.items(), key=lambda x: -len(x[1]))[:4]: print("     EXAMPLE", k, json.dumps(v[0][1].get("ingestion"), ensure_ascii=False)[:900], "|", re.sub(r"\s+", " ", v[0][0])[:700])
+        r = S.get(B + "/api/identity/risk"); print("     IDENTITIES", r.status_code, r.text[:3000])
         for l, r in [(l, r) for l, r in zip(ls, res) if r[1] >= 70][:12]: print("     FALSE ALARM", r[0], r[1], re.sub(r"\s+", " ", l)[:420])
 else:
     n = iter(range(10, 250)); log = lambda uri, ua="Mozilla/5.0", code=200: f'198.51.100.{next(n)} - - [31/Dec/2026:10:00:00 +0700] "GET {uri} HTTP/1.1" {code} 512 "-" "{ua}"'
