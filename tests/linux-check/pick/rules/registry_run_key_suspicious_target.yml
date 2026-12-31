@@ -15,7 +15,8 @@ detection:
     selection_wmi:
         PayloadSanitized|re: '(?is)Image=\S*\\wmiprvse\.exe .*\\CurrentVersion\\Run'
     filter_installer:
-        PayloadSanitized|contains: 'advpack.dll,DelNodeRunDLL32'
+        # The whole value has to be the clean-up entry, so its text inside another command hides nothing.
+        PayloadSanitized|re: '(?i)\\RunOnce\\wextract_cleanup\d+ Details="?rundll32(\.exe)?"? [A-Z]:\\Windows\\(system32|SysWOW64)\\advpack\.dll,DelNodeRunDLL32 "[^"]*\\IXP\d+\.TMP\\"'
     condition: (selection_target or selection_wmi) and not filter_installer
 falsepositives:
     - Management tools that start a script at sign-in
