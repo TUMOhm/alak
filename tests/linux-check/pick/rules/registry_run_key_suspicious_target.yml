@@ -1,0 +1,21 @@
+title: Registry Run Key Starts A Script Host Or A Program From A Public Folder
+id: 8c1e1c0e-0a7d-4a86-9f0b-0b6f3a6c2d42
+status: experimental
+description: Detects a Run or RunOnce value that starts a script host or a program from a folder every user can write to, or that was written through WMI
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1547.001
+logsource:
+    category: registry
+    product: tumlog
+detection:
+    selection_target:
+        PayloadSanitized|re: '(?is)\\CurrentVersion\\Run(Once|OnceEx|Services)?\\.*Details=.*(\b(rundll32|regsvr32|mshta|powershell|pwsh|wscript|cscript)(\.exe)?\b|\\Users\\Public\\|\\Windows\\(Tasks|Temp)\\)'
+    selection_wmi:
+        PayloadSanitized|re: '(?is)Image=\S*\\wmiprvse\.exe .*\\CurrentVersion\\Run'
+    filter_installer:
+        PayloadSanitized|contains: 'advpack.dll,DelNodeRunDLL32'
+    condition: (selection_target or selection_wmi) and not filter_installer
+falsepositives:
+    - Management tools that start a script at sign-in

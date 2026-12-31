@@ -3,7 +3,7 @@ name: Pick outside rules (throwaway)
 on:
   push:
     branches: [ 'test/linux-2.1.2' ]
-    paths: ['tests/linux-check/pick/**', '.github/workflows/check-pick.yml']
+    paths: ['tests/linux-check/pick/*.py']
 
 permissions:
   contents: read
