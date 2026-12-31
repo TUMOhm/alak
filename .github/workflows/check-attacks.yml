@@ -1,0 +1,59 @@
+name: Does it detect (throwaway)
+
+on:
+  push:
+    branches: [ 'test/linux-2.1.2' ]
+    paths: ['tests/linux-check/attacks/**', '.github/workflows/check-attacks.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  everyday:
+    name: Everyday Windows logs
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - shell: pwsh
+        run: |
+          mkdir quiet | Out-Null
+          foreach ($l in 'Security','System','Application','Microsoft-Windows-PowerShell/Operational') { $x = Get-WinEvent -LogName $l -MaxEvents 5000 -ErrorAction SilentlyContinue | ForEach-Object { $_.ToXml() }; if ($x) { $x | Set-Content -Encoding utf8 ("quiet/" + ($l -replace '[/ ]','-') + ".xml") } }
+          Get-ChildItem quiet
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: quiet, path: quiet, retention-days: 2 }
+  attacks:
+    name: Detects, ${{ matrix.part }}
+    needs: everyday
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [windows, web, quiet]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: 90a340713b02ce11cef4aa039cef56edfc982d62
+          path: product
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - run: |
+          gh run download 52867085634 -R "$GITHUB_REPOSITORY" -n tum-opensiem-release-assets -D assets
+          dotnet publish product/Tum.Siem.Server -c Release -o server -v q
+          cp -r product/rules server/
+      - run: |
+          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n quiet -D quiet
+          PRODUCT="$PWD/product" SERVER="$PWD/server" bash tests/linux-check/attacks/attacks.sh ${{ matrix.part }}

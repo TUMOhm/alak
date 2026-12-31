@@ -1,0 +1,40 @@
+"""Sends logs line by line through the running server and prints what it did with them.
+usage: attacks.py evtx <folder of .evtx.xml> | lines <name> <file> [address] | web | quiet <name> <file>"""
+import collections, glob, os, re, sys, requests
+B = "http://127.0.0.1:5200"; H = {"Authorization": "Bearer " + requests.post(B + "/api/auth/login", json={"username": "admin", "password": os.environ["TUM_ADMIN_PASSWORD"]}).json()["token"]}
+S = requests.Session(); S.headers.update(H)
+def send(lines):
+    out = []
+    for i in range(0, len(lines), 100):
+        r = S.post(B + "/api/decoders/ingest", json={"rawLogs": lines[i:i + 100]}, timeout=120)
+        if r.status_code != 200: print("     refused", r.status_code, r.text[:200]); out += [("REFUSED", 0, 0, [])] * len(lines[i:i + 100]); continue
+        for x in r.json()["results"]: g = x.get("ingestion") or {}; out.append((x.get("eventName"), g.get("riskScore") or 0, g.get("sigmaMatchesCount") or 0, x))
+    return out
+def verdict(res): return "ALERT" if any(r[1] >= 70 for r in res) else "match" if any(r[2] for r in res) else "score" if any(r[1] for r in res) else "miss "
+def titles(): return collections.Counter(g["title"] for g in S.get(B + "/api/alerts/groups?limit=500").json()["groups"])
+mode = sys.argv[1]
+if mode == "evtx":
+    tally = collections.defaultdict(collections.Counter)
+    for f in sorted(glob.glob(sys.argv[2] + "/**/*.xml", recursive=True)):
+        ev = re.findall(r"<Event[ >].*?</Event>", open(f, encoding="utf-8", errors="replace").read(), re.S)[:400]
+        if not ev: continue
+        res = send(ev); v = verdict(res); folder = os.path.relpath(f, sys.argv[2]).split(os.sep)[0]; tally[folder][v] += 1
+        ids = collections.Counter(re.search(r"<EventID[^>]*>(\d+)", e)[1] for e in ev if re.search(r"<EventID[^>]*>(\d+)", e))
+        print(f"{v} | {folder} | {os.path.basename(f)[:90]} | {len(ev)} events | ids {dict(ids.most_common(5))}")
+    for k, c in tally.items(): print("TALLY", k, dict(c))
+    print("TALLY all", dict(sum(tally.values(), collections.Counter())))
+elif mode in ("lines", "quiet"):
+    ls = [l.rstrip("\n") for l in open(sys.argv[3], encoding="utf-8", errors="replace") if l.strip()]
+    if sys.argv[3].endswith(".xml"): ls = re.findall(r"<Event[ >].*?</Event>", "\n".join(ls), re.S)
+    if len(sys.argv) > 4: ls = [l.replace("127.0.0.1", sys.argv[4]) for l in ls]
+    ls = ls[:20000]; before = titles(); res = send(ls)
+    print(f"{verdict(res)} | {sys.argv[2]} | {len(ls)} lines, {sum(r[1] >= 70 for r in res)} reach the alert score, {sum(r[2] > 0 for r in res)} match a rule | decoded as {dict(collections.Counter(r[0] for r in res).most_common(4))}")
+    for t in titles() - before: print("     new alert:", t)
+    if mode == "quiet":
+        for l, r in [(l, r) for l, r in zip(ls, res) if r[1] >= 70][:12]: print("     FALSE ALARM", r[0], r[1], re.sub(r"\s+", " ", l)[:420])
+else:
+    n = iter(range(10, 250)); log = lambda uri, ua="Mozilla/5.0", code=200: f'198.51.100.{next(n)} - - [31/Dec/2026:10:00:00 +0700] "GET {uri} HTTP/1.1" {code} 512 "-" "{ua}"'
+    bad = [l.rstrip("\n").split("\t") for l in open(os.path.dirname(__file__) + "/web_attacks.tsv", encoding="utf-8") if l.strip() and l[0] != "#"]
+    c = collections.Counter()
+    for name, uri, *ua in bad: r = send([log(uri, *ua)]); v = verdict(r); c[v] += 1; print(f"{v} | {name} | {r[0][0]} {r[0][1]} | {uri[:90]} {ua or ''}")
+    print("TALLY web payloads", dict(c))

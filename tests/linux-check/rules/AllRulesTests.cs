@@ -181,4 +181,24 @@ public class AllRulesTests(ITestOutputHelper output)
         }
         Report("real sources", cases.Count, bad);
     }
+
+    /// <summary>Every sample line of every supported log format (most captured from the real product): what it becomes and which rules see it.</summary>
+    [Fact]
+    public void Every_log_format_against_the_rules()
+    {
+        var risk = new Tum.Trust.Security.Infrastructure.Risk.DynamicRiskEngine(); var bad = new List<string>(); int all = 0;
+        foreach (string file in Directory.GetFiles(Path.Combine(Root, "tests", "Tum.Log.Tests", "Fixtures", "DecoderPacks")).Order())
+        {
+            foreach (string line in File.ReadAllLines(file).Where(l => l.Length > 0 && l[0] != '#' && !l.Contains("\"_comment\"")))
+            {
+                all++; var e = Raw(line); var engine = Engine(); string A(string n) => e.Attributes != null && e.Attributes.TryGetValue(n, out var v) ? v : "";
+                var one = engine.Evaluate(e); double score = risk.EvaluateRisk(e, one).Score;
+                var burst = new HashSet<string>();
+                for (int i = 1; i < 12; i++) { var n = Raw(line); n.TimestampUtc = e.TimestampUtc.AddSeconds(i); foreach (var m in engine.Evaluate(n).Where(m => m.IsCorrelation)) burst.Add(m.RuleTitle); }
+                output.WriteLine($"FORMAT|{Path.GetFileName(file).Split('.')[0]}|{e.EventName}|{e.Severity}|{e.ClientIp}|{e.UserId}|{score:F0}|{string.Join("; ", one.Select(m => $"{m.RuleTitle} ({m.Level})"))}|{string.Join("; ", burst)}|{line[..Math.Min(150, line.Length)]}");
+                if (e.EventName is "AUTH.FAILED" or "WAF.BLOCK" && burst.Count == 0) bad.Add($"{Path.GetFileName(file)} | {e.EventName} from [{e.ClientIp}] twelve times raises no burst: {line[..Math.Min(170, line.Length)]}");
+            }
+        }
+        Report("failed sign-ins and WAF blocks of every format", all, bad);
+    }
 }
