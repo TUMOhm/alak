@@ -31,6 +31,7 @@ web)
   echo "== hydra against a real sshd, its own log"; sudo systemctl start ssh; sudo mkdir -p /etc/ssh/sshd_config.d; echo -e 'PasswordAuthentication yes\nPerSourcePenalties no' | sudo tee /etc/ssh/sshd_config.d/00-t.conf >/dev/null; sudo sshd -t 2>/dev/null || echo 'PasswordAuthentication yes' | sudo tee /etc/ssh/sshd_config.d/00-t.conf >/dev/null; sudo systemctl restart ssh; t0=$(date '+%F %T')
   hydra -l root -P pw -t 4 ssh://127.0.0.1 >/dev/null 2>&1; sleep 2; sudo journalctl -t sshd -t sshd-session --since "$t0" -o short --no-pager | grep -v '^--' >ssh.log; A lines "hydra on SSH" ssh.log 192.0.2.206 ;;
 chains) python3 "$H/chains.py" ;;
+live) python3 "$H/live.py" ;;
 samples) A samples "$PRODUCT/tests/Tum.Log.Tests/Fixtures/DecoderPacks" ;;
 quiet)
   echo "== the everyday logs of real machines must raise nothing"
