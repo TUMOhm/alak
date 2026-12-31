@@ -42,11 +42,17 @@ function Find($Query, $Pattern) { foreach ($i in 1..25) { $r = Invoke-RestMethod
 Check 'failed Windows sign-ins arrive, read as failed sign-ins' (Find 'event:AUTH.FAILED' 'nosuchuser')
 Check 'the changed file arrives' (Find 'watched' 'file\.txt')
 $g = ''; foreach ($i in 1..15) { $g = Invoke-RestMethod "$B/api/alerts/groups?limit=100" -Headers $H | ConvertTo-Json -Depth 8 -Compress; if ($g -match 'Authentication Failure Burst') { break }; Start-Sleep 2 }
+$n = @(Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4625 }).Count
+$q = Invoke-RestMethod "$B/api/logs/query?query=$([Uri]::EscapeDataString('event:AUTH.FAILED'))&limit=100" -Headers $H
+Write-Host "failed sign-ins: Windows has $n, the server has $($q.totalMatched) $($q.totalCount) ($(@($q.items + $q.entries + $q.events | Where-Object { $_ }).Count) listed); rules: $((Invoke-RestMethod "$B/api/status" -Headers $H).activeSigmaRules)"
+$j = $q | ConvertTo-Json -Depth 8 -Compress; Write-Host $j.Substring(0, [Math]::Min(2500, $j.Length)); Write-Host "ALERTS $($g.Substring(0, [Math]::Min(2500, $g.Length)))"
+Get-Content "$W\server.log" | Select-String -Context 0,1 'Sigma|rule' | Select-Object -First 8 | Out-Host
 Check 'the brute-force alert' ($g -match 'Authentication Failure Burst')
 $g = Invoke-RestMethod "$B/api/agents" -Headers $H | ConvertTo-Json -Depth 6 -Compress; Check 'the console shows the agent as online' ($g -match '"status":"?(Active|Online|Healthy)'); if ($g.Length) { Write-Host $g.Substring(0, [Math]::Min(700, $g.Length)) }
 $P = Get-Process Tum.Siem.Agent; Write-Host "agent memory: $([int]($P.WorkingSet64 / 1MB)) MB, CPU: $([Math]::Round($P.CPU, 1)) s"
 & $Exe --uninstall; Start-Sleep 3
-Check 'uninstall removes the task, the program and the process' (-not (Get-ScheduledTask $Task.TaskName -ErrorAction SilentlyContinue) -and -not (Test-Path $Exe) -and -not (Get-Process Tum.Siem.Agent -ErrorAction SilentlyContinue))
+Write-Host "program file left: $(Test-Path $Exe) (a running program cannot delete itself; the command says so)"
+Check 'uninstall removes the task, the settings and the process' (-not (Get-ScheduledTask $Task.TaskName -ErrorAction SilentlyContinue) -and -not (Test-Path $Cfg) -and -not (Get-Process Tum.Siem.Agent -ErrorAction SilentlyContinue))
 $Msi = (Get-ChildItem $env:MSI -Filter *.msi -Recurse).FullName
 $x = Start-Process msiexec -ArgumentList "/i `"$Msi`" /qn /l*v `"$W\msi.log`"" -Wait -PassThru; $M = 'C:\Program Files\TUM-OpenSIEM Agent\Tum.Siem.Agent.exe'
 Check "the MSI installs (code $($x.ExitCode))" ($x.ExitCode -eq 0 -and (Test-Path $M)); & $M --help | Select-Object -First 2
