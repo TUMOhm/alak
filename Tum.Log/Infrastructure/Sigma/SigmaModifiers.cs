@@ -235,8 +235,11 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             }
         }
 
+        /// <summary>
+        /// A wildcard, an escaped one, or an escaped backslash: Sigma writes one backslash as <c>\</c> or <c>\\</c>.
+        /// </summary>
         internal static bool ContainsWildcardOrEscape(string value)
-            => value.IndexOfAny(['*', '?']) >= 0;
+            => value.IndexOfAny(['*', '?']) >= 0 || value.Contains(@"\\", StringComparison.Ordinal);
 
         /// <summary>
         /// Compiles a Sigma string value containing <c>*</c>/<c>?</c> wildcards (or <c>\*</c>/<c>\?</c> escapes)
