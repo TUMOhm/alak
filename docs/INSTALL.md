@@ -11,7 +11,7 @@
 | :--- | :--- | :--- |
 | **Server (Recommended)** | `docker compose up -d` | No manual file download needed |
 | **Kubernetes** | `tum-opensiem-<ver>.tgz` | Helm chart package |
-| **Standalone Linux Server** | `tum-opensiem-server-<ver>-linux-x64.tar.gz` | Linux x64 server archive (requires .NET 8 ASP.NET Runtime, `libicu` and OpenSSL (`libssl`) on the system) |
+| **Standalone Linux Server** | `tum-opensiem-server-<ver>-linux-x64.tar.gz` | Linux x64 server archive (requires .NET 8 ASP.NET Runtime, `libicu` and OpenSSL 3 or 1.1 (`libssl`) on the system) |
 | **Windows Agent (Recommended)** | `tum-siem-agent-<ver>-win-x64.msi` | Installs to Program Files, adds Windows Installed Apps entry + 1-click Uninstall |
 | **Windows Agent (CLI Portable)** | `tum-siem-agent-<ver>-win-x64.exe` | Single-file CLI executable (supports `--status`, `--uninstall`, `--help`) |
 | **Linux Agent** | `tum-siem-agent-<ver>-linux-x64.tar.gz` | Self-contained Linux x64 agent (`InvariantGlobalization=true`, no `libicu` required; includes quickstart `README.txt`) |
