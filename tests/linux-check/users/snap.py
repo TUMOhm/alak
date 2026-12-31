@@ -53,6 +53,8 @@ else:
         s2, r2 = b.get(p, [None, None])
         if s == 200 and s2 != 200: bad += 1; print("FAIL", p, "was 200, now", s2, json.dumps(r2)[:200]); continue
         if s != 200 or not re.match(CONFIG, p): continue
+        # A rule's own conditions (UserId: www-data) are the product's text, not the user's data: compare which rules exist.
+        if p == "/api/sigma/rules" and isinstance(r, list): r, r2 = ([{k: v for k, v in x.items() if not isinstance(v, (dict, list))} for x in y] for y in (r, r2))
         lost = ids(r) - ids(r2)
         if lost: bad += 1; print("LOST", p, sorted(lost)[:12])
         if isinstance(r, dict) and isinstance(r2, dict):
