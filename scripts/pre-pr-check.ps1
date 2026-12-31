@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Local Pre-PR Quality & CI Parity Gate for TUM-OpenSIEM.
+    Local Pre-PR Quality & CI Parity Gate for ALAK.
 .DESCRIPTION
     Mirrors GitHub Actions CI + SonarCloud checks locally before pushing a PR:
     1. Governance: scripts/check-leakage.py + scripts/validate-docs.py

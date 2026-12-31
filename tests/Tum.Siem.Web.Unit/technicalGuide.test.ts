@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 // @ts-expect-error plain JavaScript module without type declarations
-import { LANGUAGES, readFacts, readFeatures, renderBody } from '../../scripts/build-technical-guide.mjs';
+import { inlineImages, LANGUAGES, readFacts, readFeatures, renderBody } from '../../scripts/build-technical-guide.mjs';
 
 const source = (lang: string) => fs.readFileSync(new URL(`../../docs/technical-guide/${lang}.html`, import.meta.url), 'utf8');
 const all = (text: string, pattern: RegExp) => [...text.matchAll(pattern)].map((m) => m[1]);
@@ -22,6 +22,10 @@ test('the guide prints every capability of docs/FEATURES.md with its status, in 
     assert.doesNotMatch(body, /\{\{|undefined|NaN/);
     assert.equal(all(body, /<table class="features">.*?<tbody>(.*?)<\/tbody>/g).join('').match(/<tr>/g)?.length, features.length);
   }
+});
+
+test('the cover finds its logo and console picture', () => {
+  for (const lang of LANGUAGES) assert.equal(all(inlineImages(renderBody(lang)), /<img [^>]*src="(data:image\/)/g).length, 2);
 });
 
 test('both languages have the same sections and use the same facts', () => {

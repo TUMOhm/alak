@@ -1,6 +1,6 @@
-# Contributing to TUM-OpenSIEM (`TUMOhm/tum-socs`)
+# Contributing to ALAK (`TUMOhm/alak`)
 
-Thank you for contributing to **TUM-OpenSIEM**. Please read this guide together with [GIT_FLOW.md](GIT_FLOW.md), [CODING_STANDARDS.md](docs/development/CODING_STANDARDS.md), and [TESTING.md](docs/development/TESTING.md) before opening a Pull Request.
+Thank you for contributing to **ALAK**. Please read this guide together with [GIT_FLOW.md](GIT_FLOW.md), [CODING_STANDARDS.md](docs/development/CODING_STANDARDS.md), and [TESTING.md](docs/development/TESTING.md) before opening a Pull Request.
 
 ---
 
@@ -56,7 +56,7 @@ Include `title`, unique `id`, `status`, `level`, `tags` (`attack.*`), `detection
 
 ```bash
 # 1. Clone from the Organization repository
-git clone https://github.com/TUMOhm/tum-socs.git
+git clone https://github.com/TUMOhm/alak.git
 cd tum-socs
 
 # 2. Checkout and branch from develop (use gh-<issue> or <short-description>; no Jira key required)
@@ -95,7 +95,7 @@ For environment variables, Docker Compose / ClickHouse / PostgreSQL setup, see [
 
 ## Contributor License Agreement (CLA)
 
-Before your Pull Request can be merged into `TUMOhm/tum-socs`, external contributors must sign our [Contributor License Agreement](CLA.md).
+Before your Pull Request can be merged into `TUMOhm/alak`, external contributors must sign our [Contributor License Agreement](CLA.md).
 
 - **Why:** `TUM-OpenSIEM` uses `AGPL-3.0-or-later` (and `Apache-2.0` for `Tum.Log`) alongside commercial licensing for enterprise deployments. The CLA grants the TUM-OpenSIEM Maintainers (and their successors and assigns) permission to distribute contributions under both models.
 - **How to sign:** Once you open a PR, the CLA check will prompt you to comment:

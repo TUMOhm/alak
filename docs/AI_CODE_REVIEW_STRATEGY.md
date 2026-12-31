@@ -1,7 +1,7 @@
-# TUM-SOCS – AI Code Review Strategy & Configuration
+# ALAK – AI Code Review Strategy & Configuration
 
-**Project:** TUM-SOCS / TUM-OpenSIEM  
-**Repository:** https://github.com/TUMOhm/tum-socs  
+**Project:** ALAK  
+**Repository:** https://github.com/TUMOhm/alak  
 **Status:** Active  
 **Review Architecture:** Multi-AI Code Review  
 **Approval Model:** Human Approval Required
@@ -10,7 +10,7 @@
 
 ## 1. Objective
 
-Establish a consistent multi-reviewer AI Code Review workflow for **TUM-SOCS** to raise software quality, security posture, and architectural integrity without vendor lock-in.
+Establish a consistent multi-reviewer AI Code Review workflow for **ALAK** to raise software quality, security posture, and architectural integrity without vendor lock-in.
 
 Primary objectives:
 - Improve code quality and maintainability across `.NET 10` and `React/TypeScript` layers.
@@ -20,7 +20,7 @@ Primary objectives:
 
 ## 2. Repository Baseline
 
-**Target Repository:** `TUMOhm/tum-socs` (transferred from `PasitTum/tum-socs`)
+**Target Repository:** `TUMOhm/alak` (transferred from `PasitTum/tum-socs`)
 
 | Item | Current State |
 | :--- | :--- |
@@ -130,7 +130,7 @@ See the live repository configuration at [`.coderabbit.yaml`](../.coderabbit.yam
 
 ## 6. Sourcery Configuration
 
-Sourcery GitHub Integration is configured as an optional secondary reviewer on `TUMOhm/tum-socs`. Note that [`.sourcery.yaml`](../.sourcery.yaml) sets `request_review: author`, while automated PR creation is disabled through the Sourcery Dashboard (not via `.sourcery.yaml`).
+Sourcery GitHub Integration is configured as an optional secondary reviewer on `TUMOhm/alak`. Note that [`.sourcery.yaml`](../.sourcery.yaml) sets `request_review: author`, while automated PR creation is disabled through the Sourcery Dashboard (not via `.sourcery.yaml`).
 
 Recommended dashboard settings:
 

@@ -9,6 +9,7 @@ using System.Text.RegularExpressions;
 using Tum.Log.Core.Interfaces;
 using Tum.Log.Core.Models;
 using Tum.Trust.Security.Core.Models.Logging;
+using Tum.Trust.Security.Infrastructure;
 
 namespace Tum.Log.Infrastructure.Decoders
 {
@@ -74,7 +75,7 @@ namespace Tum.Log.Infrastructure.Decoders
             string trimmed = rawLog.Trim();
             try
             {
-                var m = LineRegex().Match(trimmed);
+                var m = LineRegex().MatchRetrying(trimmed);
                 if (!m.Success)
                 {
                     return false;
@@ -86,7 +87,7 @@ namespace Tum.Log.Infrastructure.Decoders
                 if (m.Groups["child"].Success) extracted[TumLogAttributes.ProcessId] = m.Groups["child"].Value;
                 if (m.Groups["fpm"].Success) extracted["fpm_level"] = m.Groups["fpm"].Value;
 
-                var php = PhpDiagnosticRegex().Match(message);
+                var php = PhpDiagnosticRegex().MatchRetrying(message);
                 string eventName;
                 string severity;
                 string format;

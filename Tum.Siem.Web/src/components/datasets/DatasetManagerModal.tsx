@@ -170,7 +170,7 @@ export const DatasetManagerModal: React.FC<DatasetManagerModalProps> = ({
               disabled={loadingId === 'all'}
               className="px-3.5 py-1.5 rounded-[3px] bg-[var(--bg-elevated)] hover:bg-[var(--border-hairline)] border border-[var(--border-strong)] text-[var(--ink-primary)] font-medium text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
-              <Database className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+              <Database className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
               <span>{loadingId === 'all' ? t.btnLoadingDataset : tr(lang).datasetManagerModalLoadAllDatasets}</span>
             </button>
           </div>

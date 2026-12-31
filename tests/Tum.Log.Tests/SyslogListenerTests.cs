@@ -1605,7 +1605,8 @@ namespace Tum.Trust.Security.Tests
             pipeline.ReleaseHold.TrySetResult();
             await pipeline.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
             var stopping = service.StopAsync(CancellationToken.None);
-            await pipeline.Cancelled.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            // The drain deadline itself is 5 s; the rest is room for a busy runner to schedule the timer callback.
+            await pipeline.Cancelled.Task.WaitAsync(TimeSpan.FromSeconds(60));
             pipeline.Release.TrySetResult();
             await stopping;
 

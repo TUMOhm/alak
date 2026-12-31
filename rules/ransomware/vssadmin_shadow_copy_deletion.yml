@@ -19,6 +19,13 @@ detection:
             - 'wbadmin delete catalog -quiet'
             - 'bcdedit /set {default} bootstatuspolicy ignoreallfailures'
             - 'bcdedit /set {default} recoveryenabled no'
-    condition: selection
+    selection_quoted:
+        # Windows records the program with its path in quotes: "C:\Windows\System32\vssadmin.exe" delete shadows
+        PayloadSanitized|re:
+            - '(?i)vssadmin(\.exe)?"?\s+delete\s+shadows'
+            - '(?i)wmic(\.exe)?"?\s+shadowcopy\s+delete'
+            - '(?i)wbadmin(\.exe)?"?\s+delete\s+catalog'
+            - '(?i)bcdedit(\.exe)?"?\s+/set\s+("?\{[\w-]+\}"?\s+)?(recoveryenabled\s+no|bootstatuspolicy\s+ignoreallfailures)'
+    condition: selection or selection_quoted
 falsepositives:
     - Disaster recovery testing performed by authorized infrastructure engineers

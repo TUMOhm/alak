@@ -91,7 +91,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                 {
                     try
                     {
-                        var match = regex.Match(candidate);
+                        var match = regex.MatchRetrying(candidate);
                         if (match.Success)
                         {
                             alerts.Add(new SecurityThreatAlert

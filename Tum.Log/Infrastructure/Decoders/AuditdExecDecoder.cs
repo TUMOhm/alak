@@ -10,6 +10,7 @@ using System.Text.RegularExpressions;
 using Tum.Log.Core.Interfaces;
 using Tum.Log.Core.Models;
 using Tum.Trust.Security.Core.Models.Logging;
+using Tum.Trust.Security.Infrastructure;
 
 namespace Tum.Log.Infrastructure.Decoders
 {
@@ -90,7 +91,7 @@ namespace Tum.Log.Infrastructure.Decoders
             string trimmed = rawLog.Trim();
             try
             {
-                var record = RecordRegex().Match(trimmed);
+                var record = RecordRegex().MatchRetrying(trimmed);
                 if (!record.Success)
                 {
                     return false;
@@ -98,7 +99,7 @@ namespace Tum.Log.Infrastructure.Decoders
 
                 bool execve = record.Groups["type"].Value == "EXECVE";
                 var fields = new Dictionary<string, string>(StringComparer.Ordinal);
-                foreach (Match m in FieldRegex().Matches(record.Groups["body"].Value))
+                foreach (Match m in FieldRegex().MatchesRetrying(record.Groups["body"].Value))
                 {
                     string key = m.Groups["k"].Value;
                     bool quoted = m.Groups["q"].Success;

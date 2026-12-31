@@ -1,6 +1,6 @@
-# TUM-OpenSIEM Multi-Platform Operational Guide
+# ALAK Multi-Platform Operational Guide
 
-**TUM-OpenSIEM** is a sovereign Security Information & Event Management (SIEM) platform engineered for cross-platform deployment across Linux containers, Windows, macOS, and responsive web/mobile browsers.
+**ALAK** is a sovereign Security Information & Event Management (SIEM) platform engineered for cross-platform deployment across Linux containers, Windows, macOS, and responsive web/mobile browsers.
 
 ---
 

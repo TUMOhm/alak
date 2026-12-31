@@ -1,4 +1,4 @@
-# GitHub Copilot & IDE Agent Instructions (`TUMOhm/tum-socs`)
+# GitHub Copilot & IDE Agent Instructions (`TUMOhm/alak`)
 
 Follow [`AGENTS.md`](../AGENTS.md), [`GEMINI.md`](../GEMINI.md) (`EI-VS v2.0.0`), and [`RFC-DOCS-001`](../docs/RFC-DOCS-001.md) on every change:
 

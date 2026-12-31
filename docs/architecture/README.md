@@ -1,8 +1,8 @@
-# 02 — Architecture & Design (`TUM-SOCS`)
+# 02 — Architecture & Design (ALAK)
 
 - **Governance Baseline:** [RFC-DOCS-001](../RFC-DOCS-001.md) · [EI-VS v2.0.0](../../GEMINI.md)
 
-This section documents the verified runtime and structural design of **TUM-OpenSIEM** on `develop`.
+This section documents the verified runtime and structural design of **ALAK** on `develop`.
 
 ---
 

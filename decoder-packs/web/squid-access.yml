@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: squid-access
+version: "1.0.0"
+vendor: Squid
+name: Squid Access Log
+description: Decodes the native Squid access log.
+priority: 32
+format: Squid-Access-Log
+event_name: PROXY.REQUEST
+category: AuditTrail
+
+logsource:
+  product: squid
+  service: proxy
+  category: proxy
+
+match:
+  literals:
+    - 'TCP_'
+    - 'UDP_'
+    - 'NONE_NONE'
+    - 'NONE/'
+  condition: any
+  exclude_literals:
+    - 'TCP_DENIED'
+
+parse:
+  primitive: regex
+  pattern: '^(?<ts>\d{9,11}\.\d{3}) +(?<ms>\d+) (?<src>[0-9a-fA-F:.]+) (?<res>(?:TCP|UDP|NONE)[A-Z_]*)/(?<st>\d{3}) (?<bytes>\d+) (?<m>[A-Z]+) (?<uri>[^\s]+) (?:-|(?<user>[^\s]+)) (?<hier>[A-Z_]+)/(?:-|(?<dst>[^\s]+))(?: (?<mime>[^\s]+))?'
+
+mappings:
+  keep_unmapped: false
+  timestamp: ts
+  client_ip: src
+  status_code: st
+  http_method: m
+  request_path: uri
+  user_id: user
+  attributes:
+    cache_result: res
+    server: dst
+    content_type: mime
+    duration_ms: ms
+    BytesReceived: bytes

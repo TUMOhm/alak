@@ -1,4 +1,4 @@
-TUM-OpenSIEM Server (Standalone Linux x64)
+ALAK Server (Standalone Linux x64)
 ============================================
 
 Recommended Deployment:

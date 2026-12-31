@@ -1,5 +1,5 @@
 # ==============================================================================
-# TUM-OpenSIEM End-to-End System Verification Script
+# ALAK End-to-End System Verification Script
 # Verifies live backend status, auth, ingestion, PII masking, Sigma detection,
 # WORM ledger persistence, and forensic query counts (fails closed on errors).
 # ==============================================================================
@@ -13,7 +13,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 Write-Host "==============================================================================" -ForegroundColor Cyan
-Write-Host " TUM-OpenSIEM System Verification Suite" -ForegroundColor Cyan
+Write-Host " ALAK System Verification Suite" -ForegroundColor Cyan
 Write-Host " Target Base URL: $BaseUrl" -ForegroundColor Cyan
 Write-Host "==============================================================================`n" -ForegroundColor Cyan
 

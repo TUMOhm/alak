@@ -1,4 +1,4 @@
-TUM-OpenSIEM Endpoint Agent (Windows)
+ALAK Endpoint Agent (Windows)
 ======================================
 
 Installed Location:
@@ -19,7 +19,7 @@ Common Commands (run in PowerShell):
 
 How to Uninstall:
   - MSI Installation: Open Windows Settings -> Apps -> Installed Apps ->
-    TUM-OpenSIEM Endpoint Agent -> Uninstall (or use the Start Menu
-    "Uninstall TUM-OpenSIEM Agent" shortcut).
+    ALAK Endpoint Agent -> Uninstall (or use the Start Menu
+    "Uninstall ALAK Agent" shortcut).
   - Scripted / Scheduled-Task Installation only (run as Administrator):
     & "C:\Program Files\TumSiemAgent\Tum.Siem.Agent.exe" --uninstall

@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: apache-error
+version: "1.0.0"
+vendor: Apache
+name: Apache Error Log
+description: Decodes Apache error log lines about one client.
+priority: 33
+format: Apache-Error-Log
+event_name: WEB.ERROR
+category: SystemDiagnostic
+
+logsource:
+  product: apache
+  service: webserver
+  category: webserver
+
+match:
+  literals:
+    - '] [client '
+  condition: any
+  exclude_literals:
+    - 'ModSecurity: '
+    - 'AH01617: '
+    - 'AH01618: '
+    - 'AH01790: '
+    - 'AH01792: '
+    - 'AH01794: '
+
+parse:
+  primitive: regex
+  pattern: '^(?:\[[^\]]+\] )?\[(?<mod>[a-z0-9_]+):(?<sev>[a-z]+)\] \[pid [^\]]+\] (?:\[remote [^\]]+\] )?\[client (?<src>[0-9a-fA-F:.]+):(?<spt>\d+)\] (?:(?<code>AH\d{5}): )?(?<msg>.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  source_port: spt
+  severity: sev
+  message: msg
+  attributes:
+    error_code: code
+    module: mod

@@ -48,6 +48,9 @@ jobs:
               - '.dockerignore'
               - 'docker-compose.yml'
               - 'docker-compose.ci.yml'
+              - 'scripts/upgrade.sh'
+              - 'scripts/updater.sh'
+              - 'tests/upgrade/**'
               - 'verify-system.ps1'
               - 'deploy/**'
               - 'Directory.Build.props'
@@ -182,6 +185,88 @@ jobs:
         run: |
           export TUM_TEST_POSTGRES_CONN="Host=localhost;Port=5432;Username=tum_it;Password=${PG_PW};Database=tum_it"
           dotnet test tests/Tum.Log.Tests/Tum.Log.Tests.csproj -c Release --no-build --filter "Category=PostgresIntegration" --verbosity normal --blame-hang-timeout 120s
+
+  docker-upgrade-smoke:
+    name: Docker Upgrade from the Last Release
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.docker == 'true'
+    runs-on: ubuntu-latest
+    env:
+      # Raise to the newest published version after each release.
+      OLD_VERSION: v2.1.1
+      COMPOSE_FILE: docker-compose.yml:docker-compose.ci.yml
+      # Throwaway CI-only credentials for an ephemeral stack.
+      CLICKHOUSE_PASSWORD: ci-only-clickhouse-password
+      TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Start the released version and put data in
+        run: |
+          set -euo pipefail
+          cp tests/upgrade/upgrade_data.py "$RUNNER_TEMP/"
+          # The build of this change gets its own tag, so that the released image stays what was published.
+          printf 'services:\n  tum-siem-appliance:\n    image: tum-opensiem:upgrade-test\n' > "$RUNNER_TEMP/new-image.yml"
+          docker build -q -t tum-opensiem:upgrade-test .
+          git checkout -q "$OLD_VERSION"
+          docker compose pull -q
+          docker compose up -d --no-build --wait --wait-timeout 300
+          echo "LOGS=$(python3 "$RUNNER_TEMP/upgrade_data.py" create)" >> "$GITHUB_ENV"
+
+      - name: Upgrade with scripts/upgrade.sh and compare
+        run: |
+          set -euo pipefail
+          rows() { docker compose exec -T clickhouse sh -c 'clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" -q "SELECT count() FROM tum_siem.tum_security_logs"'; }
+          # Every ledger entry has to reach ClickHouse, also those written just before the upgrade.
+          BEFORE="$(rows)"
+          git checkout -q "$GITHUB_SHA"
+          COMPOSE_FILE="$COMPOSE_FILE:$RUNNER_TEMP/new-image.yml" ./scripts/upgrade.sh
+          docker compose ps --format '{{.Image}}' tum-siem-appliance | grep -x 'tum-opensiem:upgrade-test'
+          python3 "$RUNNER_TEMP/upgrade_data.py" check "$LOGS"
+          for _ in $(seq 30); do AFTER="$(rows)"; [ "$AFTER" -ge "$LOGS" ] && break; sleep 2; done
+          echo "Ledger entries: $LOGS. ClickHouse rows: $BEFORE before, $AFTER after"
+          [ "$AFTER" -ge "$LOGS" ]
+
+      - name: Go back to the released version with the backup
+        run: |
+          set -euo pipefail
+          ./scripts/upgrade.sh --restore upgrade-backups/* --yes
+          git checkout -q "$OLD_VERSION"
+          docker compose up -d --no-build --wait --wait-timeout 300
+          docker compose ps --format '{{.Image}}' tum-siem-appliance | grep -x "ghcr.io/tumohm/tum-opensiem:${OLD_VERSION#v}"
+          python3 "$RUNNER_TEMP/upgrade_data.py" check "$LOGS"
+
+      - name: Container logs on failure
+        if: failure()
+        run: docker compose logs --tail 200
+
+  docker-update-button:
+    name: Docker Update from the Console
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.docker == 'true'
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE_FILE: docker-compose.yml:docker-compose.ci.yml
+      # Throwaway CI-only credentials for an ephemeral stack.
+      CLICKHOUSE_PASSWORD: ci-only-clickhouse-password
+      TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Update, and go back from a broken version
+        run: tests/upgrade/updater_e2e.sh
+
+      - name: Container logs on failure
+        if: failure()
+        run: docker compose logs --tail 200
 
   docker-compose-smoke:
     name: Docker Compose Smoke (full stack)
@@ -429,6 +514,9 @@ jobs:
       - name: QA Evidence Packager Self-Test
         run: python tests/staging-e2e/scripts/package-evidence.py --self-test
 
+      - name: Proof Manifest Self-Test
+        run: python scripts/proof-manifest.py --self-test
+
       - name: Check Purple Lab Isolation
         run: python tests/purple-lab/check-isolation.py tests/purple-lab/docker-compose.yml
 
@@ -442,11 +530,16 @@ jobs:
       - name: Validate Bash Scripts Syntax
         run: |
           bash -n scripts/start-appliance.sh
+          bash -n scripts/upgrade.sh
+          bash -n scripts/updater.sh
           bash -n scripts/build-desktop.sh
           bash -n tests/purple-lab/run-lab.sh
           bash -n hallmark-console/launch-console.sh
           bash -n deploy/docker-sandbox/single-node/setup-sandbox.sh
           bash -n deploy/docker-sandbox/single-node/config/certs-generator/generate-certs.sh
+
+      - name: Test the Update Helper's Decisions
+        run: tests/upgrade/updater_test.sh
 
       - name: Validate PowerShell Scripts Syntax
         shell: pwsh
@@ -484,6 +577,8 @@ jobs:
       - clickhouse-integration
       - postgres-integration
       - docker-compose-smoke
+      - docker-upgrade-smoke
+      - docker-update-button
       - web-lint-typecheck-build
       - web-e2e-smoke
       - infra-and-scripts-check
