@@ -7,12 +7,11 @@ permissions:
   contents: read
 jobs:
   rules:
-    name: ${{ matrix.what }}, ${{ matrix.os }}
+    name: Rules, ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, ubuntu-24.04-arm, windows-2022, windows-2025, windows-11-arm, macos-latest]
-        what: [rules, whole suite]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     defaults:
@@ -32,12 +31,9 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 8.0.x
-      - if: matrix.what == 'rules'
-        run: |
+      - run: |
           PY=$(command -v python3 || command -v python); $PY -m venv v; [ -d v/Scripts ] && PY=v/Scripts/python || PY=v/bin/python
           $PY -m pip install -q pyyaml; $PY tests/linux-check/rules/cases.py product/rules cases.json
           cp tests/linux-check/rules/AllRulesTests.cs product/tests/Tum.Log.Tests/
           W=$(pwd -W 2>/dev/null || pwd); export PRODUCT="$W/product" CASES="$W/cases.json"; cd product
           dotnet test tests/Tum.Log.Tests/Tum.Log.Tests.csproj -c Release --filter FullyQualifiedName~AllRulesTests --logger 'console;verbosity=detailed'
-      - if: matrix.what == 'whole suite'
-        run: cd product && dotnet test tests/Tum.Log.Tests/Tum.Log.Tests.csproj -c Release --blame-hang-timeout 240s

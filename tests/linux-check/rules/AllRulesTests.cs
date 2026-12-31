@@ -2,9 +2,9 @@
 // real sources look like after the product's own readers. Any new rule is picked up by cases.py.
 using System.Reflection;
 using System.Text.Json;
-using Tum.Log.Core.Models;
+using Tum.Trust.Security.Core.Models.Logging;
 using Tum.Log.Infrastructure.Decoders;
-using Tum.Log.Infrastructure.Sigma;
+using Tum.Trust.Security.Infrastructure.Sigma;
 using Tum.Log.Infrastructure.Decoders.Packs;
 using Tum.Siem.Agent.Services;
 using Tum.Siem.Domain.Configuration;
