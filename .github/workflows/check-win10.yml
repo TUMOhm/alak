@@ -14,7 +14,8 @@ env:
 
 jobs:
   win10:
-    name: Agent on Windows 10
+    name: Agent on Windows 10, ${{ matrix.machine }}
+    strategy: { fail-fast: false, matrix: { machine: [one, plain, hyperv] } }
     runs-on: ubuntu-latest
     timeout-minutes: 80
     steps:
@@ -24,16 +25,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: fe73073869a30e409fbf1cecdcfd24adaccf9641
+          ref: b865df608cc6a88c41ea37f516168304cfbbde32
           path: product
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 8.0.x
-      - run: bash tests/linux-check/win10/vm.sh
+      - run: bash tests/linux-check/win10/vm.sh ${{ matrix.machine }}
       - if: failure()
         run: sudo chmod 644 "$RUNNER_TEMP/vm/shot.ppm"; python3 -m pip install -q pillow; python3 -c "import os;from PIL import Image;p=os.environ['RUNNER_TEMP']+'/vm/shot';Image.open(p+'.ppm').save(p+'.png')"
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: win10-screen
+          name: win10-screen-${{ matrix.machine }}
           path: ${{ runner.temp }}/vm/shot.png
