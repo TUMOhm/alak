@@ -61,13 +61,14 @@ keep_volumes() {   # <volumes>
 
 # Not "up --wait": that would sit out the whole time while Docker restarts a version that crashes again and again.
 start() {
-  local id health restarts until=$((SECONDS + START_TIMEOUT))
+  local id state health restarts until=$((SECONDS + START_TIMEOUT))
   docker compose up -d || return 1
   id="$(docker compose ps -aq "$APP")"
   while ((SECONDS < until)); do
-    read -r health restarts < <(docker inspect -f '{{.State.Health.Status}} {{.RestartCount}}' "$id") || return 1
+    read -r state health restarts < <(docker inspect -f '{{.State.Status}} {{.State.Health.Status}} {{.RestartCount}}' "$id") || return 1
     [[ "$health" != healthy ]] || return 0
-    [[ "$health" != unhealthy ]] || { echo "[ERROR] The server does not answer." >&2; return 1; }
+    # Between two restarts Docker says "unhealthy" too; that is not yet a server that runs and does not answer.
+    [[ "$state $health" != "running unhealthy" ]] || { echo "[ERROR] The server does not answer." >&2; return 1; }
     ((restarts < 3)) || { echo "[ERROR] The server crashes at the start: docker compose logs $APP" >&2; return 1; }
     sleep 3
   done

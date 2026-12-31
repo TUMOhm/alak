@@ -23,7 +23,7 @@ case "$*" in
   "compose config"*) exec "$REAL_DOCKER" "$@" ;;
   "compose ps -aq"*) echo cid ;;
   *Config.Image*) echo img:1 ;;
-  *RestartCount*) cat "$STUB/health" ;;
+  *RestartCount*) head -n 1 "$STUB/health"; [ "$(wc -l <"$STUB/health")" = 1 ] || sed -i 1d "$STUB/health" ;;   # one line per look
   "inspect "*) cat "$STUB/mounts" ;;
   "volume inspect tum_siem_worm_storage") [ -f "$STUB/leftover" ] ;;
   "compose pull"*) echo "went on to the download"; [ -f "$STUB/health" ] || exit 9 ;;
@@ -63,7 +63,10 @@ echo TUM_WORM_VOLUME=another >.env; run; has "a wrong setting" "TUM_WORM_VOLUME 
 ! grep -q "went on" "$STUB/out" || fail "a wrong setting: the upgrade went on"
 
 printf 'product_clickhouse_data /var/lib/clickhouse\nproduct_worm_storage /app/tum_logs\n' >"$STUB/mounts"
-echo OTHER=1 >.env; echo "starting 3" >"$STUB/health"; SECONDS=0; run
+echo OTHER=1 >.env; printf 'restarting unhealthy 1\nrunning starting 2\nrestarting unhealthy 3\n' >"$STUB/health"; SECONDS=0; run
 has "a version that crashes" "crashes at the start"; has "a version that crashes" "To go back: scripts/upgrade.sh --restore"
 ((SECONDS < 60)) || fail "a version that crashes: noticed too late"
+
+echo "running unhealthy 0" >"$STUB/health"; run
+has "a version that does not answer" "The server does not answer."
 echo "All checks passed."
