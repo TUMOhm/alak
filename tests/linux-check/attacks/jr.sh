@@ -4,9 +4,14 @@
 set -uo pipefail
 B=http://127.0.0.1:5200
 j() { python3 -c "import sys,json;d=json.load(sys.stdin);print($1)"; }
-TOK=$(curl -s -H 'Content-Type: application/json' -d "{\"username\":\"admin\",\"password\":\"$TUM_ADMIN_PASSWORD\"}" "$B/api/auth/login" | j 'd["token"]')
-EN=$(curl -s -H "Authorization: Bearer $TOK" -H 'Content-Type: application/json' -d '{"hostname":"host-journal-test","platform":"linux"}' "$B/api/agents/enroll")
-AID=$(echo "$EN" | j 'd["agent"]["agentId"]'); ATOK=$(echo "$EN" | j 'd["enrollmentToken"]')
+LOGIN=$(curl -s -H 'Content-Type: application/json' -d "{\"username\":\"admin\",\"password\":\"$TUM_ADMIN_PASSWORD\"}" "$B/api/auth/login")
+TOK=$(echo "$LOGIN" | j 'd.get("token","")')
+[ -z "$TOK" ] && { echo "  LOGIN FAILED: ${LOGIN:0:200}"; exit 0; }
+EN=$(curl -s -w '\n%{http_code}' -H "Authorization: Bearer $TOK" -H 'Content-Type: application/json' -d '{"hostname":"host-journal-test","osPlatform":"linux"}' "$B/api/agents/enroll")
+CODE=$(echo "$EN" | tail -1); BODY=$(echo "$EN" | sed '$d')
+echo "  enroll HTTP $CODE; body: ${BODY:0:240}"
+AID=$(echo "$BODY" | j 'd.get("agent",{}).get("agentId","")'); ATOK=$(echo "$BODY" | j 'd.get("enrollmentToken","")')
+[ -z "$AID$ATOK" ] && { echo "  ENROLL FAILED, stopping"; exit 0; }
 echo "  enrolled agent: $AID"
 echo "  building the agent..."
 dotnet publish "$PRODUCT/Tum.Siem.Agent/Tum.Siem.Agent.csproj" -c Release -o "$PWD/agentbin" >build.log 2>&1 || { echo "  BUILD FAILED"; tail -15 build.log; exit 0; }
