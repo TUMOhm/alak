@@ -20,7 +20,7 @@ class C:
     def proc(s, image, cmd, parent, user="IIS APPPOOL\\\\shop"): return s.win(4688, SubjectUserSid="S-1-5-82-1", SubjectUserName=user.split("\\")[-1], SubjectDomainName="SHOP", SubjectLogonId="0x3e7", NewProcessId=hex(R.randrange(4000, 60000)), NewProcessName=image, TokenElevationType="%%1936", ProcessId="0x1a2c", CommandLine=cmd, TargetUserSid="S-1-0-0", TargetUserName="-", TargetDomainName="-", TargetLogonId="0x0", ParentProcessName=parent, MandatoryLabel="S-1-16-12288")
     def fim(s, kind, path, old=None):
         msg = f"FIM detected file rename from '{old}' to '{path}'. | agentId={s.host} | sourcePath={path}" if kind == "RENAMED" and old else f"FIM detected file {kind.lower()} '{path}'. | agentId={s.host} | sourcePath={path}"
-        return {"eventName": "FIM.FILE_" + kind, "payloadSanitized": msg, "clientIp": s.ip, "applicationName": s.host, "timestampUtc": s.t.isoformat()}
+        return {"eventName": "FIM.FILE_" + kind, "payloadSanitized": msg, "requestPath": path, "clientIp": s.ip, "applicationName": s.host, "timestampUtc": s.t.isoformat()}
     def step(s, what, lines):
         flat = [x for l in lines for x in (l if isinstance(l, list) else [l])]; s.n += len(flat); top = 0; rules = 0; names = collections.Counter()
         raw = [x for x in flat if isinstance(x, str)]

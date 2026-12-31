@@ -34,11 +34,11 @@ for p in sqli:
 shot("SQL injection in the query string", len(sqli))
 import collections as _c
 codes = _c.Counter()
-for _ in range(60):
+for _ in range(80):
     try: codes[A.post(B + "/api/auth/login", json={"username": "admin", "password": "wrong" + str(_)}, timeout=5).status_code] += 1
     except Exception: codes["err"] += 1
 print(f"  login status codes: {dict(codes)}")
-shot("brute force the admin login, 60 tries", 60)
+shot("brute force the admin login, 80 tries", 80)
 A.headers["Authorization"] = "Bearer tum_sk_live_deadbeefdeadbeefdeadbeefdeadbeef01"
 try: A.get(B + "/api/alerts", timeout=5)
 except Exception: pass
