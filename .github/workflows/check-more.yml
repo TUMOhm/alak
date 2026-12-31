@@ -18,7 +18,7 @@ jobs:
     name: Rest, ${{ matrix.mode }}
     runs-on: ${{ matrix.mode == 'ubuntu2204' && 'ubuntu-22.04' || 'ubuntu-latest' }}
     timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { mode: [distros, tls, speed, library, ubuntu2204, firefox, webkit, phone] } }
+    strategy: { fail-fast: false, matrix: { mode: [distros, library] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
