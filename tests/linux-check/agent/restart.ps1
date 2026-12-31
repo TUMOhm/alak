@@ -6,7 +6,7 @@ function Enroll { Invoke-RestMethod "$B/api/agents/enroll" -Method Post -Headers
 function Run($Text, $File) { [IO.File]::WriteAllText("$W\$File.ps1", $Text); $s = [Diagnostics.Stopwatch]::StartNew(); $script:Out = powershell -NoProfile -ExecutionPolicy Bypass -File "$W\$File.ps1" 2>&1 | Out-String; $script:X = $LASTEXITCODE; $script:Took = [int]$s.Elapsed.TotalSeconds }
 function State { $q = Get-ScheduledTask $Name -ErrorAction SilentlyContinue; if (-not $q) { return 'no task' }; "$($q.State), triggers $(($q.Triggers | ForEach-Object { "$($_.CimClass.CimClassName) $($_.Repetition.Interval) $($_.Repetition.Duration)" }) -join ' + ')" }
 function CfgId { (Get-Content $Cfg -Raw | ConvertFrom-Json).agentId }
-function Back($What) { $old = (Agents | Select-Object -First 1).Id; Agents | Stop-Process -Force; $s = [Diagnostics.Stopwatch]::StartNew(); while ($s.Elapsed.TotalSeconds -lt 150 -and -not (Agents)) { Start-Sleep -Milliseconds 500 }; $sec = [int]$s.Elapsed.TotalSeconds; Start-Sleep 5; $n = Agents; Check "$What (after $sec s, process $old -> $($n.Id))" ($n.Count -eq 1 -and $n[0].Id -ne $old -and $sec -le 75) }
+function Back($What) { $old = (Agents | Select-Object -First 1).Id; if (-not $old) { Check "$What (there was no agent to kill, $(State))" $false; return }; Agents | Stop-Process -Force; $s = [Diagnostics.Stopwatch]::StartNew(); while ($s.Elapsed.TotalSeconds -lt 150 -and -not (Agents | Where-Object Id -ne $old)) { Start-Sleep -Milliseconds 500 }; $sec = [int]$s.Elapsed.TotalSeconds; Start-Sleep 5; $n = @(Agents | Where-Object Id -ne $old); Check "$What (after $sec s, process $old -> $($n.Id))" ($n.Count -eq 1 -and $n[0].Id -ne $old -and $sec -le 75) }
 function NearMinute { Start-Sleep ((112 - (Get-Date).Second) % 60) } # start at :52, so that the minute comes in the middle
 Write-Host "     $(State)"
 switch ($env:PART) {
@@ -26,7 +26,7 @@ switch ($env:PART) {
         $before = CfgId; $hold = [IO.File]::Open($Exe, 'Open', 'Read', 'Read'); $N = Enroll; NearMinute; Run $N.windowsInstallCommand held; Start-Sleep 5; $a = Agents
         Check "file held: the update fails (exit $X, $Took s), the old agent runs, $(State)" ($X -ne 0 -and $a.Count -eq 1 -and (CfgId) -eq $before -and (State) -match 'Running'); $hold.Close()
         Back 'killed after the failed update, it comes back'
-        Run (Get-Content "$W\u3.ps1" -Raw) again; Start-Sleep 5; Write-Host "     a used command again: exit $X, agents $((Agents).Count), $(State)`n$($Out.Substring(0, [Math]::Min(700, $Out.Length)))"
+        Run (Get-Content "$W\u3.ps1" -Raw) again; Start-Sleep 5; Write-Host "     sign of life: $(1..13 | ForEach-Object { (Agents).Id -join '+'; Start-Sleep 10 })"; & $Exe --config $Cfg --once 2>&1 | Select-Object -Last 6 | ForEach-Object { Write-Host "     once: $_" }; Write-Host "     exit $LASTEXITCODE"; Write-Host "     a used command again: exit $X, agents $((Agents).Count), $(State)`n$($Out.Substring(0, [Math]::Min(700, $Out.Length)))"
         if ($X) { Check 'an update that fails at the end leaves the task switched on' ((State) -notmatch 'Disabled'); Back 'killed after it, it comes back' }
     }
     'wizard' {
