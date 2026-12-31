@@ -40,6 +40,10 @@ elif mode in ("lines", "quiet"):
         for k, v in sorted(risky.items(), key=lambda x: -len(x[1]))[:4]: print("     EXAMPLE", k, json.dumps(v[0][1].get("ingestion"), ensure_ascii=False)[:900], "|", re.sub(r"\s+", " ", v[0][0])[:700])
         r = S.get(B + "/api/identity/risk"); print("     IDENTITIES", r.status_code, r.text[:3000])
         for l, r in [(l, r) for l, r in zip(ls, res) if r[1] >= 70][:12]: print("     FALSE ALARM", r[0], r[1], re.sub(r"\s+", " ", l)[:420])
+elif mode == "samples":  # every sample line of every decoder pack
+    for f in sorted(glob.glob(sys.argv[2] + "/*.samples.txt")):
+        ls = [l.rstrip("\n") for l in open(f, encoding="utf-8", errors="replace") if l.strip() and l[0] != "#"]; before = titles(); res = send(ls)
+        print(f"SAMPLES | {os.path.basename(f)[:-12]} | {len(ls)} lines | highest {max([r[1] for r in res] or [0])}, {sum(r[1] >= 40 for r in res)} at 40 or more, {sum(r[1] >= 70 for r in res)} at 70 or more | {dict(collections.Counter(r[0] for r in res).most_common(3))} | new alerts: {sorted(set(titles() - before))}")
 elif mode == "severity":  # what the ledger itself says, by source of the event
     c = collections.Counter(); threats = collections.Counter()
     for f in glob.glob(sys.argv[2] + "/**/tumlog_*.jsonl", recursive=True):
