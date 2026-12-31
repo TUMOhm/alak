@@ -1,0 +1,53 @@
+name: Check the SSH fix (throwaway)
+
+on:
+  push:
+    branches: [ 'test/linux-2.1.2' ]
+    paths: ['.github/workflows/check-fix.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  agent:
+    name: Agent, ${{ matrix.os }} ${{ matrix.mode }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, mode: sources }
+          - { os: ubuntu-latest, mode: ssh }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: 5f70b4d3ac5ca41009b906a6ac937d632f4d06d5
+          path: product
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - run: |
+          gh run download 52867085634 -R "$GITHUB_REPOSITORY" -n tum-opensiem-release-assets -D assets
+          dotnet publish product/Tum.Siem.Server -c Release -o server -v q
+          cp -r product/rules server/
+          dotnet publish product/Tum.Siem.Agent -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true /p:SiemReleaseVersion=2.1.2 -o agent -v q
+      - if: runner.os == 'Linux'
+        run: AGENT="$PWD/agent/Tum.Siem.Agent" ASSETS="$PWD/assets" SERVER="$PWD/server" bash tests/linux-check/agent/linux.sh "${{ matrix.mode }}"
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:ASSETS = "$PWD\assets"; $env:SERVER = "$PWD\server"
+          ./tests/linux-check/agent/windows.ps1

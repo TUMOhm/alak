@@ -3,10 +3,12 @@
 set -euo pipefail
 MODE="$1"; W="$RUNNER_TEMP/ag"; mkdir -p "$W/dl"; cd "$W"; FAILED=0; CFG=/etc/tum-siem-agent/appsettings.json; BIN=/usr/local/bin/Tum.Siem.Agent
 ok() { echo "ok   $1"; }; bad() { echo "FAIL $1"; FAILED=1; }; expect() { local w="$1"; shift; if "$@"; then ok "$w"; else bad "$w"; fi; }
-A="$(dirname "$(find "$ASSETS" -name agent-manifest.json | head -1)")"; cp "$A"/tum-siem-agent-2.1.2-linux-x64 dl/
-python3 -c 'import json,sys
+A="$(dirname "$(find "$ASSETS" -name agent-manifest.json | head -1)")"; cp "${AGENT:-$A/tum-siem-agent-2.1.2-linux-x64}" dl/tum-siem-agent-2.1.2-linux-x64
+python3 -c 'import json,sys,hashlib
 m=json.load(open(sys.argv[1]))
 for a in m["artifacts"].values(): a["url"]="https://siem.test/dl/"+a["url"].rsplit("/",1)[1]
+for a in m["artifacts"].values():
+    if a["url"].endswith("linux-x64"): a["sha256"]=hashlib.sha256(open("dl/"+a["url"].rsplit("/",1)[1],"rb").read()).hexdigest()
 json.dump(m,open("m.json","w"))' "$A/agent-manifest.json"
 echo "127.0.0.1 siem.test" | sudo tee -a /etc/hosts >/dev/null
 printf 'siem.test {\n tls internal\n handle_path /dl/* {\n  root * /dl\n  file_server\n }\n handle {\n  reverse_proxy 127.0.0.1:5200\n }\n}\n' >Caddyfile
@@ -40,9 +42,30 @@ for _ in $(seq 30); do docker cp caddy:/data/caddy/pki/authorities/local/root.cr
 sudo cp root.crt /usr/local/share/ca-certificates/siem-test.crt; sudo update-ca-certificates >/dev/null
 for _ in $(seq 60); do curl -fsS https://siem.test/health >/dev/null 2>&1 && break; sleep 1; done
 sudo mkdir -p /var/www/html/uploads /srv/watched /var/log/falco; sudo touch /var/log/a.log /var/log/b.log /var/log/falco/events.json
-if [[ $MODE != many ]]; then E="$(enroll linux-test)"; ID="$(jq -r .agent.agentId <<<"$E")"; TOKEN="$(jq -r .enrollmentToken <<<"$E")"; bash -c "$(jq -r .linuxInstallCommand <<<"$E")" >install.log 2>&1 || cat install.log; expect "the installer leaves a running service that starts at boot" bash -c "systemctl is-active -q tum-siem-agent && systemctl is-enabled -q tum-siem-agent"; sleep 6; sudo cat $CFG | jq -c 'del(.agentToken,.AgentToken)'; fi
+if [[ $MODE != many ]]; then E="$(enroll linux-test)"; ID="$(jq -r .agent.agentId <<<"$E")"; TOKEN="$(jq -r .enrollmentToken <<<"$E")"; bash -c "$(jq -r .linuxInstallCommand <<<"$E")" >install.log 2>&1 || cat install.log; expect "the installer leaves a running service that starts at boot" bash -c "systemctl is-active -q tum-siem-agent && systemctl is-enabled -q tum-siem-agent" || cat install.log; systemctl is-active -q tum-siem-agent || tail -20 install.log; sleep 6; sudo cat $CFG | jq -c 'del(.agentToken,.AgentToken)'; fi
 
+# Sign-in failures of numbered users in the ledger: "<event> <different users> <entries>".
+users() { python3 - "$1" "$W/data" <<'PY'
+import glob, re, sys, collections
+c = collections.defaultdict(collections.Counter)
+for f in glob.glob(sys.argv[2] + "/**/tumlog_*.jsonl", recursive=True):
+    for l in open(f, encoding="utf-8", errors="replace"):
+        e = re.search(r'"eventName"\s*:\s*"([^"]+)"', l, re.I); m = re.search(sys.argv[1] + r"-(\d+)\b", l)
+        if e and m: c[e[1]][m[1]] += 1
+for e, n in c.items(): print("    ", sys.argv[1], e, len(n), "different,", sum(n.values()), "entries")
+PY
+}
 case "$MODE" in
+ssh)
+  sudo apt-get install -y -qq sshpass >/dev/null 2>&1; printf 'PasswordAuthentication yes\nKbdInteractiveAuthentication no\n' | sudo tee /etc/ssh/sshd_config.d/00-test.conf >/dev/null; sudo sshd -T | grep -i persource || true
+  echo 'PerSourcePenalties no' | sudo tee /etc/ssh/sshd_config.d/01-test.conf >/dev/null; sudo sshd -t 2>/dev/null || sudo rm /etc/ssh/sshd_config.d/01-test.conf; sudo systemctl restart ssh; IP="$(hostname -I | awk '{print $1}')"
+  tryssh() { for i in $(seq 12); do sshpass -p "wrong$i" ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password -o NumberOfPasswordPrompts=1 "$1-$i@$IP" true 2>/dev/null || true; done; sleep 12; echo "     sshd wrote $(sudo journalctl -u ssh --no-pager | grep -c "Failed password for invalid user $1-") failed passwords"; users "$1"; }
+  once() { [[ "$(users "$1" | grep 'AUTH.FAILED')" == *"AUTH.FAILED 12 different, 12 entries"* ]]; }
+  echo "== the journal only, as installed"; tryssh jssh; expect "each wrong SSH password is one failed sign-in" once jssh; expect "the brute-force alert" alert 'Authentication Failure Burst'
+  logger -t dovecot "imap-login: Disconnected (auth failed, 1 attempts in 2 secs): user=<jdove-1>, method=PLAIN, rip=203.0.113.7, lip=10.0.0.5"; sleep 8; echo "     (other services from the journal)"; users jdove
+  echo "== the agent also reads /var/log/auth.log"; ls -l /var/log/auth.log; setcfg '{"logFiles":["/var/log/auth.log"]}'; sudo systemctl restart tum-siem-agent; sleep 8
+  tryssh fssh; echo "     auth.log has $(sudo grep -c 'Failed password for invalid user fssh-' /var/log/auth.log)"; expect "each wrong SSH password is still one failed sign-in" once fssh
+  echo "== the file is named in the settings but does not exist"; setcfg '{"logFiles":["/var/log/secure"]}'; sudo systemctl restart tum-siem-agent; sleep 8; tryssh sssh; expect "the journal is used then" once sssh ;;
 sources)
   echo "== as installed, no setting touched"
   logger -t myapp "journal-default-1"; expect "the system journal" seen journal-default-1
