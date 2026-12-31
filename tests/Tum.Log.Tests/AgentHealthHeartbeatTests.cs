@@ -79,6 +79,12 @@ public sealed class AgentHealthHeartbeatTests : IDisposable
         Assert.Equal(50, partial.DiskUsagePercent);
         Assert.Equal(new (double?, double?)[] { (97, null), (null, 50) }, partial.RecentHealth.Select(r => (r.CpuPercent, r.DiskPercent)));
 
+        // Sent again because the answer was lost: one reading, so one report.
+        var measured = new AgentHeartbeatRequest { CpuUsagePercent = 98, CollectedAtUtc = DateTimeOffset.UtcNow };
+        fleet.RecordHeartbeat(enrolled.Agent.AgentId, enrolled.EnrollmentToken, measured);
+        AgentSummaryDto repeated = fleet.RecordHeartbeat(enrolled.Agent.AgentId, enrolled.EnrollmentToken, measured)!;
+        Assert.Equal(new double?[] { 98, 97, null }, repeated.RecentHealth.Select(r => r.CpuPercent));
+
         // An older agent does not report them: unknown, not the last value.
         AgentSummaryDto older = fleet.RecordHeartbeat(enrolled.Agent.AgentId, enrolled.EnrollmentToken, new AgentHeartbeatRequest { CpuUsagePercent = 5 })!;
         Assert.Equal((null, null, null), (older.AgentVersion, older.ClockOffsetSeconds, older.EventsUnsentSeconds));
@@ -87,11 +93,13 @@ public sealed class AgentHealthHeartbeatTests : IDisposable
     private sealed class FailsOnce : HttpMessageHandler
     {
         public List<DateTimeOffset> Sent { get; } = [];
+        public List<DateTimeOffset> Collected { get; } = [];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             using JsonDocument body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
             Sent.Add(body.RootElement.GetProperty("sentAtUtc").GetDateTimeOffset());
+            Collected.Add(body.RootElement.GetProperty("collectedAtUtc").GetDateTimeOffset());
             return new HttpResponseMessage(Sent.Count == 1 ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.OK) { Content = new StringContent("{}") };
         }
     }
@@ -104,6 +112,7 @@ public sealed class AgentHealthHeartbeatTests : IDisposable
         Assert.True((await client.SendHeartbeatAsync(new AgentHeartbeatPayload())).Success);
         Assert.Equal(2, wire.Sent.Count);
         Assert.True(wire.Sent[1] > wire.Sent[0]);
+        Assert.Equal(wire.Collected[0], wire.Collected[1]);
     }
 
     [Theory]

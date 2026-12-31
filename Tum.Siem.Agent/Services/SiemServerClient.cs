@@ -84,6 +84,7 @@ public sealed class SiemServerClient : IDisposable
     {
         ArgumentNullException.ThrowIfNull(payload);
         string url = $"{_serverUrl}/api/agents/{Uri.EscapeDataString(_agentId)}/heartbeat";
+        payload = payload with { CollectedAtUtc = DateTimeOffset.UtcNow };
         return PostJsonWithRetryAsync(url, payload, AgentJsonContext.Default.AgentHeartbeatPayload, cancellationToken, p => p with
         {
             AgentVersion = AgentCliSupport.GetAgentVersion(),

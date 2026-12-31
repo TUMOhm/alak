@@ -78,11 +78,12 @@ public sealed record AgentHeartbeatRequest
     public int? InstalledPackagesCount { get; init; }
     public string? AgentVersion { get; init; }
     public DateTimeOffset? SentAtUtc { get; init; }
+    public DateTimeOffset? CollectedAtUtc { get; init; }
     public int? EventsUnsentSeconds { get; init; }
 }
 
 /// <summary>The health values of one heartbeat; null where it reported none.</summary>
-public sealed record AgentHealthReport(double? CpuPercent, double? MemoryPercent, double? DiskPercent, double? ClockOffsetSeconds, int? EventsUnsentSeconds)
+public sealed record AgentHealthReport(double? CpuPercent, double? MemoryPercent, double? DiskPercent, double? ClockOffsetSeconds, int? EventsUnsentSeconds, DateTimeOffset? CollectedAtUtc = null)
 {
     /// <summary>A problem counts as lasting when this many reports in a row show it, so one busy moment does not.</summary>
     public const int Streak = 3;
