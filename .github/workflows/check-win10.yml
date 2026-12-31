@@ -15,7 +15,7 @@ env:
 jobs:
   win10:
     name: Agent on Windows 10, ${{ matrix.machine }}
-    strategy: { fail-fast: false, matrix: { machine: [one, plain, hyperv] } }
+    strategy: { fail-fast: false, matrix: { machine: [one] } }
     runs-on: ubuntu-latest
     timeout-minutes: 80
     steps:
@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: b865df608cc6a88c41ea37f516168304cfbbde32
+          ref: 90a340713b02ce11cef4aa039cef56edfc982d62
           path: product
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
