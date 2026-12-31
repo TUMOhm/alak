@@ -13,7 +13,7 @@ async function open() {
   }
   const tour = p.locator('button[aria-label="Close tour"], button[aria-label="ปิดทัวร์"]');
   if (await tour.waitFor({ timeout: 3000 }).then(() => true, () => false)) await tour.click();
-  await p.goto(B + '/?view=settings&section=updates');
+  await p.goto(B + '/settings?section=updates');
   const tab = p.locator('button[role=tab]:has(svg.lucide-download)');
   await tab.waitFor({ timeout: 20000 }); await tab.click();
 }
