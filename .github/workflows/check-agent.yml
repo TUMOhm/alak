@@ -1,0 +1,54 @@
+name: Check the agent (throwaway)
+
+on:
+  push:
+    branches: [ 'test/linux-2.1.2' ]
+    paths: ['tests/linux-check/agent/**', '.github/workflows/check-agent.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  agent:
+    name: Agent, ${{ matrix.os }} ${{ matrix.mode }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, mode: sources }
+          - { os: ubuntu-latest, mode: failures }
+          - { os: ubuntu-latest, mode: many }
+          - { os: windows-2025, mode: rest }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: 90a340713b02ce11cef4aa039cef56edfc982d62
+          path: product
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - run: |
+          gh run download 52867085634 -R "$GITHUB_REPOSITORY" -n tum-opensiem-release-assets -D assets
+          dotnet publish product/Tum.Siem.Server -c Release -o server -v q
+          cp -r product/rules server/
+      - if: runner.os == 'Linux'
+        run: ASSETS="$PWD/assets" SERVER="$PWD/server" bash tests/linux-check/agent/linux.sh "${{ matrix.mode }}"
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:ASSETS = "$PWD\assets"; $env:SERVER = "$PWD\server"
+          ./tests/linux-check/agent/windows.ps1
