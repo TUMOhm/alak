@@ -26,8 +26,15 @@ switch ($env:PART) {
         $before = CfgId; $hold = [IO.File]::Open($Exe, 'Open', 'Read', 'Read'); $N = Enroll; NearMinute; Run $N.windowsInstallCommand held; Start-Sleep 5; $a = Agents
         Check "file held: the update fails (exit $X, $Took s), the old agent runs, $(State)" ($X -ne 0 -and $a.Count -eq 1 -and (CfgId) -eq $before -and (State) -match 'Running'); $hold.Close()
         Back 'killed after the failed update, it comes back'
-        Run (Get-Content "$W\u3.ps1" -Raw) again; Start-Sleep 5; Write-Host "     sign of life: $(1..13 | ForEach-Object { (Agents).Id -join '+'; Start-Sleep 10 })"; & $Exe --config $Cfg --once 2>&1 | Select-Object -Last 6 | ForEach-Object { Write-Host "     once: $_" }; Write-Host "     exit $LASTEXITCODE"; Write-Host "     a used command again: exit $X, agents $((Agents).Count), $(State)`n$($Out.Substring(0, [Math]::Min(700, $Out.Length)))"
-        if ($X) { Check 'an update that fails at the end leaves the task switched on' ((State) -notmatch 'Disabled'); Back 'killed after it, it comes back' }
+        # The server goes away after the script was fetched: the last check of the installer fails, with the settings already replaced.
+        $N = Enroll; $url = [regex]::Match($N.windowsInstallCommand, 'https://siem\.test/api/agents/install\.ps1\?token=[^"'' ]+').Value; $script2 = Invoke-RestMethod $url
+        $S = (Get-NetTCPConnection -LocalPort 5200 -State Listen | Select-Object -First 1).OwningProcess; Stop-Process -Id $S -Force
+        Run $script2 late; Start-Sleep 5; Check "server away during the update: it fails (exit $X, $Took s), one agent runs, $(State)" ($X -ne 0 -and (Agents).Count -eq 1 -and (State) -match 'Running'); Write-Host "     $(($Out.Trim() -split "`n" | Select-Object -Last 8) -join "`n     ")"
+        Start-Process dotnet -ArgumentList 'Tum.Siem.Server.dll' -WorkingDirectory $env:SERVER -RedirectStandardOutput "$W\server2.log" -RedirectStandardError "$W\server2.err" -WindowStyle Hidden
+        foreach ($i in 1..60) { try { Invoke-RestMethod http://127.0.0.1:5200/health | Out-Null; break } catch { Start-Sleep 1 } }
+        $T = (Invoke-RestMethod "$B/api/auth/login" -Method Post -ContentType application/json -Body (@{ username = 'admin'; password = $env:TUM_ADMIN_PASSWORD } | ConvertTo-Json)).token; $H = @{ Authorization = "Bearer $T" }
+        $st = ''; foreach ($i in 1..60) { $st = ((Invoke-RestMethod "$B/api/agents" -Headers $H).agents | Where-Object agentId -eq (CfgId)).status; if ($st -eq 'active') { break }; Start-Sleep 2 }; Check "the server is back: the agent reports by itself (status $st after about $($i * 2) s, new identity in the settings: $((CfgId) -eq $N.agent.agentId))" ($st -eq 'active')
+        Back 'killed after that, it comes back'
     }
     'wizard' {
         $N = Enroll; $steps = (Invoke-RestMethod "$B/api/agents/deploy-wizard?os=windows&serverUrl=https://siem.test" -Headers $H).steps | Where-Object stepNumber -ge 2
