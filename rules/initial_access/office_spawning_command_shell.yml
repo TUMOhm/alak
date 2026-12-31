@@ -21,6 +21,19 @@ detection:
             - 'WINWORD.EXE wscript.exe'
             - 'EXCEL.EXE wscript.exe'
             - 'mshta.exe http'
-    condition: selection
+    selection_parent:
+        ParentImage|endswith:
+            - '\WINWORD.EXE'
+            - '\EXCEL.EXE'
+            - '\POWERPNT.EXE'
+            - '\OUTLOOK.EXE'
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+    condition: selection or selection_parent
 falsepositives:
     - Highly customized legacy accounting automation templates

@@ -157,6 +157,7 @@ public sealed class GoldenCorpusReplayTests : IAsyncLifetime
     {
         var corpus = LoadCorpus();
         Assert.True(corpus.Count(e => e.Kind == "benign") >= 20);
+        Assert.Empty(corpus.GroupBy(e => e.Id).Where(g => g.Count() > 1).Select(g => g.Key));   // a shared id would hide an entry that was not sealed
 
         // Every loaded detection rule has a replay case, so deleting a row cannot silently drop a rule.
         var detectionRules = _verdicts!.GetRules().Where(r => r.Correlation == null).Select(r => r.Id).OrderBy(id => id).ToList();

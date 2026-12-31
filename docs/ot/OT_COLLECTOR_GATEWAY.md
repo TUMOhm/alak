@@ -1,6 +1,6 @@
 # OT Passive Collector Gateway (Purdue L3.5) and the OT Actuation Lock
 
-How OT telemetry reaches TUM-OpenSIEM without the SIEM ever being able to act on the plant.
+How OT telemetry reaches ALAK without the SIEM ever being able to act on the plant.
 
 ## Zones and flows
 
@@ -11,7 +11,7 @@ L0-L2  PLCs / RTUs / BACnet controllers / MQTT broker
 L3.5   OT collector gateway: dissector + local disk spool
           |  one way: syslog over TLS with client certificates (RFC 5425, 6514) or batched HTTPS
           v
-L4     TUM-OpenSIEM (decodes OT records, stores samples, alerts)
+L4     ALAK (decodes OT records, stores samples, alerts)
 ```
 
 - **Receive-only capture.** The collector's capture interface sits on a SPAN port or a hardware TAP, has no IP address, and does not transmit. Modbus/TCP (502) and BACnet/IP (47808) are read off the wire, and nothing is polled.

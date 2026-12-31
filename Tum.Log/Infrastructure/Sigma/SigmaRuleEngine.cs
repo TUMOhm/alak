@@ -1578,7 +1578,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             return true;
         }
 
-        private static List<string> TokenizeCondition(string condition)
+        internal static List<string> TokenizeCondition(string condition)
         {
             var tokens = new List<string>();
             int i = 0;

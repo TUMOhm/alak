@@ -117,7 +117,7 @@ export const MitreMatrixView: React.FC<MitreMatrixViewProps> = ({ lang, user, on
       {/* KPI Strip */}
       <section className="dispatch-strip grid grid-cols-2 lg:grid-cols-4">
         <div className="bg-[var(--bg-surface)] px-4 py-3.5">
-          <span className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+          <span className="text-[11px] text-[var(--ink-muted)] font-semibold">
             {tr(lang).mitreMatrixEnterpriseTacticsCovered}
           </span>
           <div className="text-2xl font-semibold font-tabular text-[var(--ink-primary)] mt-1">
@@ -127,30 +127,30 @@ export const MitreMatrixView: React.FC<MitreMatrixViewProps> = ({ lang, user, on
         </div>
 
         <div className="bg-[var(--bg-surface)] px-4 py-3.5">
-          <span className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+          <span className="text-[11px] text-[var(--ink-muted)] font-semibold">
             {tr(lang).mitreMatrixDistinctTechniques}
           </span>
-          <div className="text-2xl font-semibold font-tabular text-[var(--accent-dispatch)] mt-1">
+          <div className="text-2xl font-semibold font-tabular text-[var(--ink-primary)] mt-1">
             {matrix ? matrix.distinctTechniquesCovered : '—'}
           </div>
           <span className="text-[11px] font-tabular text-[var(--ink-muted)]">From active &amp; catalog Sigma rules</span>
         </div>
 
         <div className="bg-[var(--bg-surface)] px-4 py-3.5">
-          <span className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+          <span className="text-[11px] text-[var(--ink-muted)] font-semibold">
             {tr(lang).mitreMatrixMappedSigmaRules}
           </span>
-          <div className="text-2xl font-semibold font-tabular text-[var(--state-verified)] mt-1">
+          <div className="text-2xl font-semibold font-tabular text-[var(--ink-primary)] mt-1">
             {matrix ? matrix.totalRulesMapped : '—'}
           </div>
           <span className="text-[11px] font-tabular text-[var(--ink-muted)]">attack.tXXXX tags compiled</span>
         </div>
 
         <div className="bg-[var(--bg-surface)] px-4 py-3.5">
-          <span className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+          <span className="text-[11px] text-[var(--ink-muted)] font-semibold">
             {tr(lang).mitreMatrixObservedLiveHits}
           </span>
-          <div className="text-2xl font-semibold font-tabular text-[var(--state-critical)] mt-1">
+          <div className={`text-2xl font-semibold font-tabular ${Number(matrix ? matrix.totalObservedHits : '—') > 0 ? 'text-[var(--state-critical)]' : 'text-[var(--ink-primary)]'} mt-1`}>
             {matrix ? matrix.totalObservedHits : '—'}
           </div>
           <span className="text-[11px] font-tabular text-[var(--ink-muted)]">
@@ -228,7 +228,7 @@ export const MitreMatrixView: React.FC<MitreMatrixViewProps> = ({ lang, user, on
 
           {selectedCell.alertHitCount > 0 && (
             <div className="space-y-1.5">
-              <div className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+              <div className="text-[11px] text-[var(--ink-muted)] font-semibold">
                 {tr(lang).mitreMatrixMatchingEvents} ({windowLabel})
               </div>
               {hitsError && <div className="text-xs text-[var(--state-critical)] font-tabular">{hitsError}</div>}
@@ -271,7 +271,7 @@ export const MitreMatrixView: React.FC<MitreMatrixViewProps> = ({ lang, user, on
       <section className="dispatch-surface overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <ShieldAlert className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
+            <ShieldAlert className="w-4 h-4 text-[var(--ink-secondary)] shrink-0" />
             <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
               {fmt(tr(lang).mitreMatrixMitreATTCKEnterpriseFrameworkCoverage, { tacticsCount: matrix?.tactics.length ?? 15 })}
             </h2>
@@ -289,7 +289,7 @@ export const MitreMatrixView: React.FC<MitreMatrixViewProps> = ({ lang, user, on
                     setSelectedCell(null);
                   }}
                   className={`px-2 py-1 text-xs font-tabular cursor-pointer ${
-                    hours === w.hours ? 'bg-[var(--accent-dispatch)] text-[var(--accent-dispatch-ink)] font-semibold' : 'bg-[var(--bg-well)] text-[var(--ink-secondary)]'
+                    hours === w.hours ? 'bg-[var(--bg-elevated)] text-[var(--ink-primary)] font-semibold' : 'bg-[var(--bg-well)] text-[var(--ink-secondary)]'
                   }`}
                 >
                   {isTh ? w.th : w.en}
@@ -301,7 +301,7 @@ export const MitreMatrixView: React.FC<MitreMatrixViewProps> = ({ lang, user, on
               onClick={() => setOnlyCoveredTactics((v) => !v)}
               className={`px-2.5 py-1 rounded-[3px] text-xs font-tabular border cursor-pointer ${
                 onlyCoveredTactics
-                  ? 'bg-[var(--accent-dispatch)] text-[var(--accent-dispatch-ink)] border-transparent font-semibold'
+                  ? 'bg-[var(--bg-elevated)] text-[var(--ink-primary)] border-[var(--border-strong)] font-semibold'
                   : 'bg-[var(--bg-well)] text-[var(--ink-secondary)] border-[var(--border-hairline)]'
               }`}
             >
@@ -378,7 +378,7 @@ export const MitreMatrixView: React.FC<MitreMatrixViewProps> = ({ lang, user, on
                           }`}
                         >
                           <div className="flex items-center justify-between gap-1 font-tabular text-[11px]">
-                            <span className="font-semibold text-[var(--accent-dispatch)]">{cell.techniqueId}</span>
+                            <span className="font-semibold text-[var(--ink-primary)]">{cell.techniqueId}</span>
                             <span className="text-[10px] text-[var(--ink-muted)]">
                               {cell.enabledRuleCount}/{cell.ruleCount}R
                             </span>

@@ -56,7 +56,7 @@ namespace Tum.Trust.Security.Tests
 
             string json = AlertDispatcher.FormatPayloadForChannel(alert, AlertChannelType.Discord);
 
-            Assert.Contains("TUM-OpenSIEM Sentinel", json);
+            Assert.Contains("ALAK Sentinel", json);
             Assert.Contains("Active Ransomware Canary Access", json);
             Assert.Contains("95.0 / 100", json);
             Assert.Contains("10.10.10.25", json);

@@ -27,7 +27,7 @@ export const DENSITY_STORAGE_KEY = 'tum.density';
 export const parseStoredDensity = (stored: string | null | undefined): UiDensity =>
   stored === 'compact' ? 'compact' : 'comfortable';
 
-export type AccentPresetId = 'amber' | 'cyan' | 'emerald' | 'cobalt' | 'crimson' | 'custom';
+export type AccentPresetId = 'alak' | 'amber' | 'cyan' | 'emerald' | 'cobalt' | 'crimson' | 'custom';
 export const ACCENT_STORAGE_KEY = 'tum.accent';
 export const CUSTOM_ACCENT_HEX_STORAGE_KEY = 'tum.accent.hex';
 
@@ -40,7 +40,8 @@ export interface AccentPreset {
 }
 
 export const ACCENT_PRESETS: readonly AccentPreset[] = [
-  { id: 'amber', labelEn: 'Dispatch Amber (Default)', labelTh: 'อำพันมาตรฐาน (ค่าเริ่มต้น)', darkHex: '#d99b26', lightHex: '#8a5300' },
+  { id: 'alak', labelEn: 'ALAK Vermilion (Default)', labelTh: 'ส้มชาด ALAK (ค่าเริ่มต้น)', darkHex: '#f04e14', lightHex: '#ad3308' },
+  { id: 'amber', labelEn: 'Amber', labelTh: 'เหลืองอำพัน', darkHex: '#d99b26', lightHex: '#8a5300' },
   { id: 'cyan', labelEn: 'Cyber Cyan', labelTh: 'ไซเบอร์ไซอัน', darkHex: '#38bdf8', lightHex: '#0369a1' },
   { id: 'emerald', labelEn: 'Emerald Ops', labelTh: 'มรกตปฏิบัติการ', darkHex: '#34d399', lightHex: '#047857' },
   { id: 'cobalt', labelEn: 'Cobalt Blue', labelTh: 'โคบอลต์บลู', darkHex: '#60a5fa', lightHex: '#1d4ed8' },

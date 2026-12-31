@@ -7,6 +7,8 @@
 // Run with: npm test (node --test). The n8n runtime is faked: each node only uses the context methods below.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const pkg = require('../package.json');
 const { sign, verify, callbackUrl, TumOpenSiemTrigger, TumOpenSiem } = require('..');
 
@@ -93,5 +95,35 @@ test('package.json lists every node and credential file n8n should load', () => 
     const exported = Object.values(require(`../${file}`))[0];
     const name = file.split('/').pop().split('.')[0];
     assert.equal(exported.name, name, `${file} must export class ${name}`);
+  }
+});
+
+test('example workflows use our node names, branch on both actions and can report a failure', () => {
+  const dir = path.join(__dirname, '..', 'examples');
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.workflow.json'));
+  assert.notEqual(files.length, 0);
+  for (const file of files) {
+    const { nodes, connections } = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
+    const next = (name, output) => (connections[name].main[output] ?? []).map((c) => c.node);
+    const named = (name) => nodes.find((n) => n.name === name);
+    const [start] = next('TUM-OpenSIEM Trigger', 0);
+    assert.equal(named('TUM-OpenSIEM Trigger').type, `${pkg.name}.tumOpenSiemTrigger`);
+    assert.deepEqual(named(start).parameters.rules.values.map((r) => r.conditions.conditions[0].rightValue), ['block-ip', 'unblock-ip'], file);
+    assert.notDeepEqual(next(start, 0), next(start, 1), file);
+    // A step behind a wire that is missing would never report back.
+    for (const n of nodes.filter((x) => /\.(if|httpRequest)$/.test(x.type))) assert.ok(next(n.name, 0).length && next(n.name, 1).length, `${file}: ${n.name}`);
+    for (const output of [0, 1]) {
+      const reached = new Set(next(start, output));
+      for (const name of reached) (connections[name]?.main ?? []).flat().forEach((c) => reached.add(c.node));
+      const reports = [...reached].map((name) => named(name).parameters.status).filter(Boolean).sort();
+      assert.deepEqual([...new Set(reports)], ['failed', 'succeeded'], `${file}: output ${output}`);
+      assert.ok([...reached].some((name) => !named(name).parameters.status), `${file}: output ${output} does nothing`);
+    }
+    for (const http of nodes.filter((n) => n.type === 'n8n-nodes-base.httpRequest')) {
+      assert.equal(http.onError, 'continueErrorOutput', `${file}: ${http.name}`);
+      const [report] = next(http.name, 1).map(named);
+      assert.equal(report.type, `${pkg.name}.tumOpenSiem`);
+      assert.equal(report.parameters.status, 'failed', `${file}: ${http.name}`);
+    }
   }
 });

@@ -301,7 +301,7 @@ public sealed class ApplianceDiagnosticsService : IApplianceDiagnosticsService
             OverallStatus = overall,
             GeneratedAtUtc = _timeProvider.GetUtcNow(),
             TotalDurationMs = Math.Round(totalSw.Elapsed.TotalMilliseconds, 1),
-            Engine = "TUM-OpenSIEM Sovereign Edition",
+            Engine = "ALAK Sovereign Edition",
             Version = typeof(ApplianceDiagnosticsService).Assembly.GetName().Version?.ToString(3) ?? "2.0.0",
             Summary = new DiagnosticsSummary
             {

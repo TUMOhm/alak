@@ -1,5 +1,5 @@
 # ==============================================================================
-# TUM-OpenSIEM Internal PKI / SSL-TLS Certificate Generator
+# ALAK Internal PKI / SSL-TLS Certificate Generator
 # Generates Root CA (RSA-4096) and X.509 v3 SAN certificates for:
 #   - tum-siem-server  (Kestrel HTTPS TLS 1.2/1.3)
 #   - tum-app-db       (PostgreSQL 16 TLS VerifyFull)

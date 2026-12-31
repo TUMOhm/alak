@@ -1,6 +1,6 @@
 # Grafana Integration (Infinity Data Source)
 
-TUM-OpenSIEM exposes a scoped, read-only JSON telemetry API that Grafana can query directly using the **Infinity** (`yesoreyeram-infinity-datasource`) plugin without any external proxy.
+ALAK exposes a scoped, read-only JSON telemetry API that Grafana can query directly using the **Infinity** (`yesoreyeram-infinity-datasource`) plugin without any external proxy.
 
 ## Endpoints Used
 
@@ -30,7 +30,7 @@ Copy the returned `plaintextKey` (`tum_ro_...`). It is shown only once.
 
 1. Install the **Infinity** plugin (`yesoreyeram-infinity-datasource`) in Grafana.
 2. Go to **Connections → Data sources → Add data source → Infinity**.
-3. Under **URL / Base URL**, set your TUM-OpenSIEM server origin (for example `https://siem.example.internal`).
+3. Under **URL / Base URL**, set your ALAK server origin (for example `https://siem.example.internal`).
 4. Under **Authentication / HTTP Headers**, add a **secure custom HTTP header**:
    - **Header name:** `X-Api-Key`
    - **Header value:** `<your tum_ro_... key>`

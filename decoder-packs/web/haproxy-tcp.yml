@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: haproxy-tcp
+version: "1.0.0"
+vendor: HAProxy
+name: HAProxy TCP Log
+description: Decodes HAProxy tcplog lines.
+priority: 32
+format: HAProxy-TCP-Log
+event_name: PROXY.CONNECTION
+category: AuditTrail
+
+logsource:
+  product: haproxy
+  service: proxy
+  category: network_connection
+
+match:
+  literals:
+    - 'haproxy'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:haproxy: )?(?<src>[0-9a-fA-F:.]+):(?<spt>\d+) \[[^\]]+\] (?<fe>[^\s]+) (?<be>[^\s/]+)/(?<srv>[^\s]+) -?\d+/-?\d+/\+?\d+ \+?(?<bytes>\d+) (?<term>[A-Za-z-]{2}) [\d/+]+ [\d/]+'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  source_port: spt
+  attributes:
+    frontend: fe
+    backend: be
+    server: srv
+    termination_state: term
+    BytesReceived: bytes
