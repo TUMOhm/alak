@@ -233,6 +233,7 @@ public class AllRulesTests(ITestOutputHelper output)
 
     private static (string? P, string? S, string? C) Label(TumLogEntry e, string raw)
     {
+        e.Attributes ??= new(StringComparer.OrdinalIgnoreCase);
         string? A(string n) => e.Attributes.TryGetValue(n, out var v) ? v : e.Attributes.FirstOrDefault(x => x.Key.Equals(n, StringComparison.OrdinalIgnoreCase)).Value;
         string? p = A(TumLogAttributes.LogSourceProduct), sv = A(TumLogAttributes.LogSourceService), c = A(TumLogAttributes.LogSourceCategory);
         if (!Fixed) return (p, sv, c);

@@ -45,7 +45,7 @@ jobs:
           mkdir -p pick/web; i=0; grep -v '^#' tests/linux-check/attacks/web_attacks.tsv | while IFS=$'\t' read -r n u a; do [ -n "$u" ] || continue; i=$((i+1)); printf '203.0.113.7 - - [31/Dec/2026:08:00:00 +0000] "GET %s HTTP/1.1" 200 512 "-" "%s"\n' "$u" "${a:-Mozilla/5.0 (Windows NT 10.0; Win64; x64) Firefox/140.0}" >"pick/web/$(printf %02d $i)_${n//[^A-Za-z0-9]/_}.log"; done; ls pick/web | wc -l
           cp tests/linux-check/rules/AllRulesTests.cs product/tests/Tum.Log.Tests/
           export FIXED=${{ matrix.fixed }} PRODUCT="$PWD/product" CASES=/dev/null PICK="$PWD/pick" OUTSIDE="$PWD/out"; H="$PWD"; cd product
-          dotnet test tests/Tum.Log.Tests/Tum.Log.Tests.csproj -c Release --filter FullyQualifiedName~Pick_outside_rules --logger 'console;verbosity=detailed' | grep -aE 'KIND|PARSE|PICKED|error|Passed|Failed' | cut -c1-220 | awk '!s[$0]++' | head -90
+          dotnet test tests/Tum.Log.Tests/Tum.Log.Tests.csproj -c Release --filter FullyQualifiedName~Pick_outside_rules --logger 'console;verbosity=detailed' | grep -aE 'KIND|PARSE|PICKED|Exception|error|Passed|Failed' | cut -c1-220 | awk '!s[$0]++' | head -90
           python3 "$H/tests/linux-check/pick/pick.py" "$PICK"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
