@@ -7,7 +7,12 @@ RE = {"ai_agent_credential_exfiltration.selection_dotenv": ["GET /prod.env x", "
  "vssadmin_shadow_copy_deletion.selection_quoted": ['"C:\\Windows\\System32\\vssadmin.exe" delete shadows /all', '"C:\\Windows\\System32\\wbem\\WMIC.exe" shadowcopy delete', '"wbadmin.exe" delete catalog', '"C:\\Windows\\System32\\bcdedit.exe" /set {default} recoveryenabled No'],
  "php_error_in_upload_dir.selection": ["PHP Fatal error: x in /var/www/html/uploads/a.php:3", "PHP Warning: x in C:\\web\\media\\a.phtml on line 3"],
  "php_webroot_webshell_drop.selection": ["/var/www/html/uploads/a.php", "/srv/www/x/media/2026/a.phtml", "C:\\inetpub\\wwwroot\\files\\a.php5", "/var/www/html/cache/a.php.jpg"]}
-FIELDS = {"EventName", "PayloadSanitized", "RequestPath", "UserId", "ClientIp", "ApplicationName"}
+RE |= {"psexec_service_on_host.selection_pipes": ["PipeName=\\\\mysvc-WKST01-4242-stdin Image=System", "PipeName=\\\\PSEXESVC-WKST01-4242-stderr"],
+ "registry_run_key_suspicious_target.selection_target": ["TargetObject=HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run\\a Details=" + x for x in ("rundll32.exe C:\\x\\a.dll,Start", "C:\\Windows\\System32\\mshta.exe http://x", "powershell -enc AAAA", "C:\\Users\\Public\\a.exe", "C:\\Windows\\Temp\\a.exe")],
+ "registry_run_key_suspicious_target.selection_wmi": ["Image=C:\\Windows\\system32\\wbem\\wmiprvse.exe TargetObject=HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run\\a"],
+ "registry_run_key_suspicious_target.filter_installer": ['TargetObject=HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\wextract_cleanup0 Details=rundll32.exe C:\\Windows\\system32\\advpack.dll,DelNodeRunDLL32 "C:\\Users\\a\\AppData\\Local\\Temp\\IXP000.TMP\\"'],
+ "security_product_alert.sangfor": ["SQL Injection"], "security_product_alert.huawei": ["HTTP.SQL.Injection"]}
+FIELDS = {"Severity", "EventName", "PayloadSanitized", "RequestPath", "UserId", "ClientIp", "ApplicationName"}
 def dnf(cond):
     """'a or (b and not c)' -> [[('a',True)], [('b',True),('c',False)]]"""
     tok = re.findall(r"\(|\)|[\w*]+", cond); pos = 0

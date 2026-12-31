@@ -43,7 +43,7 @@ public class AllRulesTests(ITestOutputHelper output)
         {
             var e = c.GetProperty("event"); string? S(string n) => e.TryGetProperty(n, out var v) ? v.GetString() : null;
             var attrs = e.GetProperty("attrs").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.OrdinalIgnoreCase);
-            var entry = new TumLogEntry { EventName = S("EventName")!, PayloadSanitized = S("PayloadSanitized")!, RequestPath = S("RequestPath"), UserId = S("UserId"), ClientIp = S("ClientIp") ?? "203.0.113.7", Attributes = attrs };
+            var entry = new TumLogEntry { EventName = S("EventName")!, PayloadSanitized = S("PayloadSanitized")!, RequestPath = S("RequestPath"), Severity = S("Severity") ?? "Information", UserId = S("UserId"), ClientIp = S("ClientIp") ?? "203.0.113.7", Attributes = attrs };
             bool hit = engine.Evaluate(entry).Any(m => !m.IsCorrelation && m.RuleId == c.GetProperty("rule").GetString()); all++;
             if (hit != c.GetProperty("expect").GetBoolean()) bad.Add($"{c.GetProperty("slug").GetString()} | {(hit ? "matched, should not" : "did not match")} | {c.GetProperty("what").GetString()}");
         }

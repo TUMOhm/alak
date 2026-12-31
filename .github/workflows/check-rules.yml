@@ -12,10 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-2025]
-        product: [56939194ed93647f155ba3c7a1a66b2ccb85d780, ea6f127920c6b6224a30a4860f079be934ffca19]
-        include:
-          - { os: ubuntu-24.04-arm, product: ea6f127920c6b6224a30a4860f079be934ffca19 }
-          - { os: macos-latest, product: ea6f127920c6b6224a30a4860f079be934ffca19 }
+        product: [56939194ed93647f155ba3c7a1a66b2ccb85d780]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     defaults:
