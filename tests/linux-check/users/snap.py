@@ -58,7 +58,7 @@ else:
         if p == "/api/sigma/rules":
             # UserId=... in this answer is a condition inside a rule (the product's text), not the user's data. Compare ids and titles.
             lost = {x for x in lost if not x.startswith("UserId=")}
-own = "My own rule"
+            own = "My own rule"
             if own not in json.dumps(r): print("the user's own rule was not there before the upgrade"); bad += 1
             else: print("the user's own rule is", "there" if own in json.dumps(r2) else "GONE"); bad += own not in json.dumps(r2)
         if lost: bad += 1; print("LOST", p, sorted(lost)[:12])
