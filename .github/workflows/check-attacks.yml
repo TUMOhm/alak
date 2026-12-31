@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [live]
+        part: [pentest, live]
         product: [a5ceef3350cfb8b73466c8f0d6eef3bf519f8124]
         rules: [builtin, sigmahq]
     runs-on: ubuntu-latest

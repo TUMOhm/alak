@@ -32,6 +32,7 @@ web)
   hydra -l root -P pw -t 4 ssh://127.0.0.1 >/dev/null 2>&1; sleep 2; sudo journalctl -t sshd -t sshd-session --since "$t0" -o short --no-pager | grep -v '^--' >ssh.log; A lines "hydra on SSH" ssh.log 192.0.2.206 ;;
 chains) python3 "$H/chains.py" ;;
 live) python3 "$H/live.py" ;;
+pentest) python3 "$H/pentest.py" ;;
 samples) A samples "$PRODUCT/tests/Tum.Log.Tests/Fixtures/DecoderPacks" ;;
 quiet)
   echo "== the everyday logs of real machines must raise nothing"
