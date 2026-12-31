@@ -1,0 +1,34 @@
+name: Run the project's whole test suite on every system (throwaway)
+on:
+  push:
+    branches: [test/linux-2.1.2]
+    paths: ['.github/workflows/check-suite.yml']
+permissions:
+  contents: read
+jobs:
+  suite:
+    name: Whole suite, ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-2022, windows-2025, windows-11-arm, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: 90a340713b02ce11cef4aa039cef56edfc982d62
+          path: product
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - run: cd product && dotnet test tests/Tum.Log.Tests/Tum.Log.Tests.csproj -c Release --blame-hang-timeout 240s
