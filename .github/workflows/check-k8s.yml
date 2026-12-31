@@ -18,10 +18,15 @@ jobs:
     name: Kubernetes, ${{ matrix.mode }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { mode: [fresh, syslog] } }
+    strategy: { fail-fast: false, matrix: { mode: [big] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: gh run download 52867085634 -R "$GITHUB_REPOSITORY" -n tum-opensiem-release-assets -D "$RUNNER_TEMP/assets"
-      - run: ASSETS="$RUNNER_TEMP/assets" bash tests/linux-check/k8s/k8s.sh ${{ matrix.mode }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: d5c12f7cb18b01398a93d726f1fc1b2658a7bd1c
+          path: product
+      - working-directory: product
+        run: CHART=deploy/helm/tum-opensiem bash ../tests/linux-check/k8s/k8s.sh ${{ matrix.mode }}

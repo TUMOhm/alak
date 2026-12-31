@@ -30,12 +30,33 @@ v*)
 import json, sys
 a, b = (json.load(open(f)) for f in sys.argv[1:3]); print("new endpoints that do not answer 200:", {p: s for p, (s, _) in b.items() if s != 200 and p not in a})
 PY
-  git checkout -q scripts/upgrade.sh; [[ -n "${FIX:-}" ]] && cat .env
+  git checkout -q scripts/upgrade.sh; echo "     .env afterwards:"; cat .env 2>/dev/null || true
   # The old paths, also those that the new version may have dropped.
   git checkout -q "${MODE%%+*}"; python3 "$HERE/users/snap.py" save Tum.Siem.Server/Controllers after.json; git checkout -q "$NEW"
   expect "every page's data answers and no setting is lost" python3 "$HERE/users/snap.py" compare before.json after.json
   expect "ledger and ClickHouse agree" same; expect "the ledger is intact" verify
   export COMPOSE_FILE="$COMPOSE_FILE:$RUNNER_TEMP/new.yml"; load 500 20; expect "new logs go in after the upgrade" same ;;
+moved)
+  # 2.1.0, then 2.1.1 by hand (starts empty), then the script of this version, then the steps in docs/UPGRADE.md.
+  git checkout -q v2.1.0; docker compose pull -q; docker compose up -d --no-build --wait --wait-timeout 300 2>&1 | tail -1
+  LOGS="$(python3 "$RUNNER_TEMP/upgrade_data.py" create)"; echo "     2.1.0 holds $LOGS log entries"
+  git checkout -q v2.1.1; docker compose pull -q; docker compose up -d --no-build --wait --wait-timeout 300 2>&1 | tail -1; load 500 5; sleep 5
+  if python3 "$RUNNER_TEMP/upgrade_data.py" check "$LOGS" >/dev/null 2>&1; then bad "2.1.1 by hand starts empty (the case to test)"; else ok "2.1.1 by hand starts empty (the case to test)"; fi
+  git checkout -q "$NEW"; export COMPOSE_FILE="$COMPOSE_FILE:$RUNNER_TEMP/new.yml"; ./scripts/upgrade.sh | tee up.txt
+  expect "the note about the older data" grep -q '^\[NOTE\] The volume tum_siem_worm_storage' up.txt; NEWER="$(ledger)"
+  docker volume ls --filter name=tum_siem_ --format '     {{.Name}}'
+  printf 'TUM_CH_DATA_VOLUME=tum_siem_clickhouse_data\nTUM_WORM_VOLUME=tum_siem_worm_storage\n' >>.env; docker compose up -d --no-build --wait --wait-timeout 300 2>&1 | tail -1
+  expect "the guide's steps bring the older data back" python3 "$RUNNER_TEMP/upgrade_data.py" check "$LOGS"; expect "its ledger is intact" verify; expect "its ledger and ClickHouse agree" same
+  sed -i '/^TUM_CH_DATA_VOLUME=/d; /^TUM_WORM_VOLUME=/d' .env; docker compose up -d --no-build --wait --wait-timeout 300 2>&1 | tail -1
+  expect "without the lines the newer data is back ($NEWER entries before)" test "$(ledger)" -ge "$NEWER" ;;
+broken)
+  # A new version that stops at once: how long until the script says so, and does going back work.
+  git checkout -q v2.1.1; docker compose pull -q; docker compose up -d --no-build --wait --wait-timeout 300 2>&1 | tail -1; LOGS="$(python3 "$RUNNER_TEMP/upgrade_data.py" create)"
+  printf 'FROM tum-opensiem:new\nENTRYPOINT ["sh","-c","echo broken; exit 1"]\n' | docker build -q -t tum-opensiem:broken - >/dev/null; sed 's/:new/:broken/' "$RUNNER_TEMP/new.yml" >"$RUNNER_TEMP/broken.yml"
+  git checkout -q "$NEW"; S=$(date +%s); if ALAK_START_TIMEOUT=240 COMPOSE_FILE="$COMPOSE_FILE:$RUNNER_TEMP/broken.yml" ./scripts/upgrade.sh; then bad "a broken version is refused"; else ok "a broken version is refused"; fi
+  T=$(($(date +%s) - S)); echo "     it took $T s with a limit of 240 s; restarts so far: $(docker inspect -f '{{.RestartCount}}' "$(docker compose ps -aq tum-siem-appliance)")"; expect "a version that keeps crashing is noticed before the limit" test "$T" -lt 200
+  ./scripts/upgrade.sh --restore "$(ls -d upgrade-backups/*/ | tail -1)" --yes; git checkout -q v2.1.1; docker compose up -d --no-build --wait --wait-timeout 300 2>&1 | tail -1
+  expect "the old version is back with its data" python3 "$RUNNER_TEMP/upgrade_data.py" check "$LOGS" ;;
 slow)
   # How long a restart takes with a large ledger, on 2.1.1 and on this version.
   python3 "$HERE/users/snap.py" save Tum.Siem.Server/Controllers /dev/null 2>/dev/null || true

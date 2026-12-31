@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Throwaway: the release chart in a real cluster (kind, three nodes). $1: fresh | upgrade (from the published 2.1.1).
 set -euo pipefail
-MODE="$1" R=tum-opensiem CHART="$(ls "$ASSETS"/tum-opensiem-2.1.2.tgz)" FAILED=0
+MODE="$1" R=tum-opensiem CHART="${CHART:-$(ls "${ASSETS:-}"/tum-opensiem-2.1.2.tgz)}" FAILED=0
 ok() { echo "ok   $1"; }; bad() { echo "FAIL $1"; FAILED=1; }; expect() { local what="$1"; shift; if "$@"; then ok "$what"; else bad "$what"; fi; }
 trap 'kubectl get pods,pvc,svc,ingress,netpol -o wide; kubectl get events --sort-by=.lastTimestamp | tail -25; kubectl logs "deploy/$R" --tail=40 || true' EXIT
 printf 'kind: Cluster\napiVersion: kind.x-k8s.io/v1alpha4\nnodes: [{role: control-plane}, {role: worker}, {role: worker}]\n' | kind create cluster --config - --wait 120s
@@ -34,6 +34,12 @@ syslog() {
 forward; LOGS="$(python3 tests/upgrade/upgrade_data.py create)"; ok "sign in, logs, user, case, channel ($LOGS ledger entries)"
 expect "the logs are in ClickHouse" rows_kept
 if [[ $MODE == syslog ]]; then syslog 'on from the first install'
+elif [[ $MODE == big ]]; then
+  python3 "$GITHUB_WORKSPACE/tests/linux-check/load/load.py" 5000 400 8 | tail -1
+  L="$(kubectl exec "deploy/$R" -- sh -c 'cat /app/tum_logs/tumlog_*.jsonl | wc -l')"; expect "a large ledger ($L entries)" test "$L" -ge 1000000
+  S=$(date +%s); kubectl delete pod -l app.kubernetes.io/component=siem --wait >/dev/null; expect "the pod gets ready again" kubectl rollout status "deploy/$R" --timeout=1000s
+  echo "     ready $(($(date +%s) - S)) s after the delete; $(kubectl get pods -l app.kubernetes.io/component=siem -o jsonpath='{range .items[*]}{.metadata.name} restarts={.status.containerStatuses[0].restartCount} last={.status.containerStatuses[0].lastState}{end}')"
+  kubectl get events --field-selector reason=Unhealthy | tail -4; forward; expect "the data is there" data
 elif [[ $MODE == upgrade ]]; then
   helm upgrade "$R" "$CHART" --wait --timeout 8m >/dev/null; forward
   expect "2.1.2 runs" test "$(image)" = ghcr.io/tumohm/tum-opensiem:2.1.2
