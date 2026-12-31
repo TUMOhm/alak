@@ -40,9 +40,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 - **Upgrade:** an upgrade from 2.1.0 or older with `scripts/upgrade.sh` keeps using your data; without it, the new version would start empty. If data went missing when you went to 2.1.1, it is still there: see [`UPGRADE.md`](docs/UPGRADE.md#data-missing-after-211).
 - **Large Ledgers:** with some million logs in one day, the server needs longer to start. Docker no longer calls it unhealthy, and Kubernetes no longer restarts it, in the first 15 minutes.
+- **Linux Agent:** failed SSH sign-ins and `sudo` commands that the agent reads from the systemd journal, its default source, now reach the detection rules, so brute force over SSH raises an alert. Update the agents to get this.
 - **Masking:** secrets and personal data next to Thai text, and emails with hidden characters, are masked (`#406`, `#408`).
 - **Detection:** attack signatures match next to Thai text (`#409`), and one hit of a critical rule raises an alert (`#418`).
 - **Rules:** the brute-force rules match rejected SSH passwords and Windows logons (`#436`), the Windows rules match events as Windows and Sysmon write them (`#438`), everyday web and sudo lines no longer raise critical alerts (`#437`), and rule explain agrees with the engine on `1 of selection*` (`#439`).
+- **Rules:** a program that AppArmor stops from reading `/etc/passwd`, an everyday line on Ubuntu, no longer raises a critical alert.
 - **Windows Agent:** the install command and the wizard's last step create the background task again; Windows PowerShell broke the old command at the space in `Program Files`. The task now also runs on battery power. Installing over a running agent tries again while Windows still holds the old file, and starts the old agent again when it cannot be replaced.
 - **Log Reading:** SSH and sudo lines with ISO 8601 time stamps, the Debian 12 default (`#452`), and CEF and LEEF behind a syslog header without a tag (`#455`) are decoded. Decoder packs also read lines of syslog files, such as `/var/log/mail.log`, with the old or the ISO 8601 time (`#464`).
 - **Response:** playbooks run while the alert goes out, so a slow alert channel no longer delays a block (`#453`), and a report that arrives before its step is stored is kept (`#456`). `block-ip` is sent only for exactly one IP address (`#454`).
