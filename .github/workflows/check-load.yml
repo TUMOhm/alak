@@ -1,0 +1,28 @@
+name: Check load (throwaway)
+
+on:
+  push:
+    branches: [ 'test/linux-2.1.2' ]
+    paths: ['tests/linux-check/load/**', '.github/workflows/check-load.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  load:
+    name: ${{ matrix.eps }} events/s, ${{ matrix.seconds }} s, ${{ matrix.how }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { include: [{ eps: 1000, seconds: 180, how: http }, { eps: 3000, seconds: 180, how: http }, { eps: 6000, seconds: 180, how: http }, { eps: 12000, seconds: 180, how: http }, { eps: 1000, seconds: 180, how: syslog }, { eps: 5000, seconds: 180, how: syslog }] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          printf 'CLICKHOUSE_PASSWORD=ci-only-clickhouse-password\nTUM_ADMIN_PASSWORD=%s\n' "$TUM_ADMIN_PASSWORD" >.env
+          bash tests/linux-check/load/load.sh ${{ matrix.eps }} ${{ matrix.seconds }} ${{ matrix.how }}

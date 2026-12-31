@@ -1,0 +1,40 @@
+name: Check Windows (throwaway)
+
+on:
+  push:
+    branches: [ 'test/linux-2.1.2' ]
+    paths: ['tests/linux-check/win/**', '.github/workflows/check-win.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  win:
+    name: Agent on Windows, ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: { os: [windows-2022, windows-2025] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - shell: pwsh
+        run: |
+          gh run download 52867085634 -R $env:GITHUB_REPOSITORY -n tum-opensiem-release-assets -D "$env:RUNNER_TEMP/assets"
+          gh run download 52867085634 -R $env:GITHUB_REPOSITORY -n tum-opensiem-windows-msi -D "$env:RUNNER_TEMP/msi"
+          dotnet publish Tum.Siem.Server -c Release -o "$env:RUNNER_TEMP/server" -v q
+      - shell: pwsh
+        run: |
+          $env:ASSETS = "$env:RUNNER_TEMP\assets"; $env:MSI = "$env:RUNNER_TEMP\msi"; $env:SERVER = "$env:RUNNER_TEMP\server"
+          ./tests/linux-check/win/agent.ps1
+      - if: always()
+        shell: pwsh
+        run: Get-Content "$env:RUNNER_TEMP\w\server.log","$env:RUNNER_TEMP\w\server.err","$env:RUNNER_TEMP\w\caddy.log" -Tail 25 -ErrorAction SilentlyContinue
