@@ -32,9 +32,12 @@ for p in sqli:
     try: A.get(B + p, timeout=5)
     except Exception: pass
 shot("SQL injection in the query string", len(sqli))
+import collections as _c
+codes = _c.Counter()
 for _ in range(60):
-    try: A.post(B + "/api/auth/login", json={"username": "admin", "password": "wrong" + str(_)}, timeout=5)
-    except Exception: pass
+    try: codes[A.post(B + "/api/auth/login", json={"username": "admin", "password": "wrong" + str(_)}, timeout=5).status_code] += 1
+    except Exception: codes["err"] += 1
+print(f"  login status codes: {dict(codes)}")
 shot("brute force the admin login, 60 tries", 60)
 A.headers["Authorization"] = "Bearer tum_sk_live_deadbeefdeadbeefdeadbeefdeadbeef01"
 try: A.get(B + "/api/alerts", timeout=5)
@@ -50,7 +53,7 @@ def mint(kind):
     v = j.get("value") or j.get("Value")
     if not v: print(f"  (mint {kind} failed: HTTP {r.status_code} {str(j)[:200] or r.text[:200]})")
     return v
-route = mint("decoy-route"); key = mint("api_key")
+route = mint("decoy-route"); key = mint("api-key")
 before = titles()
 try:
     if route: A.get(B + route, timeout=5)

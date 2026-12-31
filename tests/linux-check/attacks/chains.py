@@ -18,7 +18,9 @@ class C:
     def win(s, eid, **d):
         s.serial += 1; return f"<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{{54849625-5478-4994-a5ba-3e3b0328c30d}}'/><EventID>{eid}</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='{s.t:%Y-%m-%dT%H:%M:%S.%f}0Z'/><EventRecordID>{s.serial}</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='88'/><Channel>Security</Channel><Computer>{s.host}</Computer><Security/></System><EventData>" + "".join(f"<Data Name='{k}'>{v}</Data>" for k, v in d.items()) + "</EventData></Event>"
     def proc(s, image, cmd, parent, user="IIS APPPOOL\\\\shop"): return s.win(4688, SubjectUserSid="S-1-5-82-1", SubjectUserName=user.split("\\")[-1], SubjectDomainName="SHOP", SubjectLogonId="0x3e7", NewProcessId=hex(R.randrange(4000, 60000)), NewProcessName=image, TokenElevationType="%%1936", ProcessId="0x1a2c", CommandLine=cmd, TargetUserSid="S-1-0-0", TargetUserName="-", TargetDomainName="-", TargetLogonId="0x0", ParentProcessName=parent, MandatoryLabel="S-1-16-12288")
-    def fim(s, kind, path): return {"eventName": "FIM.FILE_" + kind, "payloadSanitized": f"FIM detected file {kind.lower()} '{path}'. | agentId={s.host} | sourcePath={path}", "clientIp": s.ip, "applicationName": s.host, "timestampUtc": s.t.isoformat()}
+    def fim(s, kind, path, old=None):
+        msg = f"FIM detected file rename from '{old}' to '{path}'. | agentId={s.host} | sourcePath={path}" if kind == "RENAMED" and old else f"FIM detected file {kind.lower()} '{path}'. | agentId={s.host} | sourcePath={path}"
+        return {"eventName": "FIM.FILE_" + kind, "payloadSanitized": msg, "clientIp": s.ip, "applicationName": s.host, "timestampUtc": s.t.isoformat()}
     def step(s, what, lines):
         flat = [x for l in lines for x in (l if isinstance(l, list) else [l])]; s.n += len(flat); top = 0; rules = 0; names = collections.Counter()
         raw = [x for x in flat if isinstance(x, str)]
@@ -67,7 +69,7 @@ c = C("Several AI agents share the work, each with its own address", "198.51.100
 def spread(p): c.gap(.5, 3); c.ip = R.choice(ips); return c.web(p, 200 if p in OK else 404)
 c.step("the same 40 addresses, from 10 sources", [spread(p) for p in PROBE]); c.end()
 c = C("Encrypts a file share", "10.20.0.12")
-c.step("300 files renamed in one minute", [c.gap(.1, .3) and c.fim("RENAMED", f"/srv/share/dept{i % 9}/doc{i}.docx.qz7") for i in range(300)]); c.end()
+c.step("300 files renamed in one minute", [c.gap(.1, .3) and c.fim("RENAMED", f"/srv/share/dept{i % 9}/doc{i}.docx.qz7", old=f"/srv/share/dept{i % 9}/doc{i}.docx") for i in range(300)]); c.end()
 c = C("AI agent guesses the web login slowly, a new name each time", "198.51.100.16")
 c.step("60 refused sign-ins, 5 to 20 s apart", [c.gap(5, 20) and c.web("/api/v1/login", 401, "POST") for _ in range(60)]); c.end()
 
@@ -78,5 +80,5 @@ c = C("Uptime check, every 30 s", "192.0.2.23", True); c.step("60 checks", [c.ga
 c = C("A page that loads 40 files at once", "192.0.2.24", True); c.step("40 files in 2 s, twice", [c.gap(.02, .08) and c.web(f"/static/js/chunk-{i % 40}.js", ua=BR) for i in range(80)]); c.end()
 c = C("A partner system uses the API all day", "192.0.2.25", True); c.step("400 calls, one a second", [c.gap(.9, 1.1) and c.web(f"/api/v1/orders/{i}", ua="partner-sync/3.1") for i in range(400)]); c.end()
 c = C("Deployment signs in to every machine", "10.20.0.30", True); c.step("12 machines", [hop(i) for i in range(12)]); c.end()
-c = C("Office user renames photos", "10.20.0.31", True); c.step("40 files", [c.gap(.1, .5) and c.fim("RENAMED", f"/srv/share/photos/2026-{i}.jpg") for i in range(40)]); c.end()
+c = C("Office user renames photos", "10.20.0.31", True); c.step("40 files", [c.gap(.1, .5) and c.fim("RENAMED", f"/srv/share/photos/2026-{i}.jpg", old=f"/srv/share/photos/IMG_{i}.jpg") for i in range(40)]); c.end()
 c = C("Cron and admins on a Linux server", "10.20.0.32", True); c.step("ordinary commands", [c.gap(1, 30) and c.run(e, a, 7000 + i, 1, u) for i, (e, a, u) in enumerate([(sh, ["sh", "-c", "run-parts /etc/cron.hourly"], 0), ("/usr/bin/run-parts", ["run-parts", "/etc/cron.hourly"], 0), ("/usr/bin/id", ["id"], 1000), ("/usr/bin/curl", ["curl", "-fsS", "http://127.0.0.1/health"], 1000), ("/usr/bin/apt-get", ["apt-get", "-qq", "update"], 0)] * 6)]); c.end()

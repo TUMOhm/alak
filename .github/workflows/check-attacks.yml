@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [chains]
+        part: [chains, live]
         product: [55cf4dae5fa6dac64cea8f6123b34bb1c5e9db4d]
         rules: [builtin, sigmahq]
     runs-on: ubuntu-latest
