@@ -121,14 +121,14 @@ public sealed class SigmaRuleReaderTests
         string yaml = Yaml("""
                 selection:
                     - 'blue: tool'
-                    - Failed password: x
+                    - Failed logon: x
                     -
                       Image|endswith: '\a.exe'
                       User: bob
                 condition: selection
             """);
         Assert.True(Matches(yaml, new TumLogEntry { PayloadSanitized = "a blue: tool ran" }));
-        Assert.True(Matches(yaml, new TumLogEntry { PayloadSanitized = "Failed password: x" }));
+        Assert.True(Matches(yaml, new TumLogEntry { PayloadSanitized = "Failed logon: x" }));
         Assert.True(Matches(yaml, Entry(("Image", @"C:\a.exe"), ("User", "bob"))));
         Assert.False(Matches(yaml, Entry(("Image", @"C:\a.exe"), ("User", "eve"))));
     }
