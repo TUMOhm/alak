@@ -56,7 +56,7 @@ $Old = (Get-Process Tum.Siem.Agent).Id; $N = Enroll; [IO.File]::WriteAllText("$W
 powershell -NoProfile -ExecutionPolicy Bypass -File "$W\install2.ps1"; $x = $LASTEXITCODE; Start-Sleep 6; $c = Get-Content $Cfg -Raw | ConvertFrom-Json; $now = @(Get-Process Tum.Siem.Agent -ErrorAction SilentlyContinue)
 Check "a second install over the running agent (process $Old -> $($now.Id))" ($x -eq 0 -and $now.Count -eq 1 -and $now[0].Id -ne $Old)
 Check 'it has the new identity and keeps the watched folder' ($c.agentId -eq $N.agent.agentId -and $c.fimPaths -contains 'C:\watched')
-Set-Content C:\watched\second.txt changed; Check 'a change arrives after the second install' (Find 'second.txt' 'second\.txt')
+Set-Content C:\watched\second.txt changed; Check 'a change arrives after the second install' (Find 'watched' 'second\.txt')
 $P = Get-Process Tum.Siem.Agent; Write-Host "agent memory: $([int]($P.WorkingSet64 / 1MB)) MB, CPU: $([Math]::Round($P.CPU, 1)) s"
 & $Exe --uninstall; Start-Sleep 3
 Write-Host "program file left: $(Test-Path $Exe) (a running program cannot delete itself; the command says so)"

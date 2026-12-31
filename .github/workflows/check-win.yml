@@ -18,7 +18,7 @@ jobs:
     name: Agent on Windows, ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
-    strategy: { fail-fast: false, matrix: { os: [windows-11-arm] } }
+    strategy: { fail-fast: false, matrix: { os: [windows-2022, windows-2025, windows-11-arm] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,6 +35,7 @@ jobs:
         run: |
           gh run download 52867085634 -R $env:GITHUB_REPOSITORY -n tum-opensiem-release-assets -D "$env:RUNNER_TEMP/assets"
           gh run download 52867085634 -R $env:GITHUB_REPOSITORY -n tum-opensiem-windows-msi -D "$env:RUNNER_TEMP/msi"
+          python tests/linux-check/win/trial.py product
           dotnet publish product/Tum.Siem.Server -c Release -o "$env:RUNNER_TEMP/server" -v q
           Copy-Item product/rules "$env:RUNNER_TEMP/server/rules" -Recurse -Force
       - shell: pwsh

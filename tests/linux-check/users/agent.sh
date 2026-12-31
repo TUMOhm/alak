@@ -19,7 +19,7 @@ export ASPNETCORE_ENVIRONMENT=Production ASPNETCORE_URLS=http://127.0.0.1:5200 S
 trap 'tail -30 "$W"/server*.log; sudo journalctl -u tum-siem-agent --no-pager | tail -30' EXIT
 serve() { cd "$W/$1"; chmod +x Tum.Siem.Server; Siem__Agent__ReleaseManifestPath="$W/$2" ./Tum.Siem.Server >"$W/server-$1.log" 2>&1 & SRV=$!; cd "$W"; for _ in $(seq 60); do curl -fsS http://127.0.0.1:5200/health >/dev/null 2>&1 && break; sleep 1; done; T="$(curl -fsS -H 'Content-Type: application/json' -d "{\"username\":\"admin\",\"password\":\"$TUM_ADMIN_PASSWORD\"}" http://127.0.0.1:5200/api/auth/login | jq -r .token)"; }
 api() { curl -fsS -H "Authorization: Bearer $T" -H 'Content-Type: application/json' "$@"; }
-seen() { for _ in $(seq 25); do api -G --data-urlencode "query=$1" http://127.0.0.1:5200/api/logs/query | grep -q "$1" && return 0; sleep 2; done; return 1; }
+seen() { for _ in $(seq 25); do api -G --data-urlencode "query=$1" http://127.0.0.1:5200/api/logs/query | jq -e ".totalMatched > 0" >/dev/null && return 0; sleep 2; done; return 1; }
 install() { bash -c "$(api -d '{"hostname":"ubuntu-test","osPlatform":"linux"}' http://127.0.0.1:5200/api/agents/enroll | jq -r .linuxInstallCommand)"; }
 line() { echo "$(date '+%b %e %H:%M:%S') web01 sshd[99]: Failed password for invalid user $1 from 8.8.41.7 port 4242 ssh2" | sudo tee -a /var/log/watched.log >/dev/null; }
 serve old m1.json
