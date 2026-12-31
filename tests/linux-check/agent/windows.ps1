@@ -12,7 +12,7 @@ New-EventLog -LogName Application -Source AlakTest; Start-Sleep 3
 Write-Host '== as installed, no setting touched'
 Event 'app-1'; Check 'an entry in the Application log' (Seen 'app-1')
 auditpol /set /subcategory:'{0CCE9235-69AE-11D9-BED3-505054503030}' /success:enable | Out-Null
-net user alaktestuser "Zx9!$(Get-Random)aB" /add | Out-Null; Check 'a new Windows account' (Seen 'alaktestuser'); net user alaktestuser /delete | Out-Null
+net user alaktestuser "Zx9!$(Get-Random)aB" /add /y | Out-Null; Check 'a new Windows account' (Seen 'alaktestuser'); net user alaktestuser /delete | Out-Null
 wevtutil cl Security; Start-Sleep 8; Check 'the Security log was cleared (event 1102)' (Seen '1102')
 $Ip = (Get-NetIPConfiguration | Where-Object IPv4DefaultGateway | Select-Object -First 1).IPv4Address.IPAddress; net use "\\$Ip\IPC`$" /user:afterclear wrong 2>&1 | Out-Null; Check 'the Security log is still read after it was cleared' (Seen 'afterclear')
 Event ('longevent ' + ('y' * 30000)); Event 'app-2'; Check 'the entry after a 30,000 character one' (Seen 'app-2')
