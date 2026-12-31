@@ -38,6 +38,8 @@ public sealed class RawWindowsEventRulesTests
     private const string OfficeDir = @"C:\Program Files\Microsoft Office\root\Office16\";
     private const string RunValue = @"HKU\S-1-5-21-1\Software\Microsoft\Windows\CurrentVersion\Run\Updater";
 
+    private const string CleanUp = @"rundll32.exe C:\Windows\system32\advpack.dll,DelNodeRunDLL32 ""C:\Users\alice\AppData\Local\Temp\IXP000.TMP\""";
+
     private static readonly SigmaRuleEngine Engine = new();
     private static readonly Dictionary<string, string> FileById = LoadRules();
 
@@ -92,12 +94,28 @@ public sealed class RawWindowsEventRulesTests
     [Theory]
     [InlineData(@"C:\Users\alice\AppData\Local\Microsoft\OneDrive\OneDrive.exe /background")]
     [InlineData(@"C:\Program Files\Vendor\tray.exe")]
-    [InlineData(@"rundll32.exe C:\Windows\system32\advpack.dll,DelNodeRunDLL32 ""C:\Users\alice\AppData\Local\Temp\IXP000.TMP\""")]
     public async Task Run_Values_Of_Ordinary_Programs_Are_Not_Critical(string value)
     {
         var files = Matches(await ThroughAgent(RunKeySet("msiexec.exe", value)));
         Assert.Contains(RunKey, files);
         Assert.DoesNotContain(RunKeyTarget, files);
+    }
+
+    /// <summary>Self-extracting installers leave this entry to delete their folder. Its text in another command or in the value's name hides nothing.</summary>
+    [Theory]
+    [InlineData("RunOnce", "wextract_cleanup0", CleanUp, false)]
+    [InlineData("RunOnce", "wextract_cleanup12", CleanUp, false)]
+    [InlineData("Run", "Updater", @"rundll32.exe C:\Users\Public\note.dll,Start advpack.dll,DelNodeRunDLL32", true)]
+    [InlineData("Run", "Updater", @"rundll32.exe C:\Users\Public\note.dll,Start \RunOnce\wextract_cleanup0 Details=" + CleanUp, true)]
+    [InlineData("RunOnce", "wextract_cleanup0", @"rundll32.exe C:\Users\Public\note.dll,Start " + CleanUp, true)]
+    [InlineData("Run", @"x\RunOnce\wextract_cleanup0 Details=" + CleanUp, @"C:\Users\Public\note.exe", true)]
+    public async Task Only_The_Clean_Up_Of_An_Installer_Is_Left_Out(string key, string name, string value, bool expected)
+    {
+        string xml = Sysmon(13, "EventType=SetValue", $"Image={Sys32}reg.exe", $@"TargetObject=HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\{key}\{name}", $"Details={value}", @"User=PC-07\alice");
+        foreach (var entry in new[] { await ThroughAgent(xml), LogDecoderPipeline.CreateDefault().DecodeToEntry(xml) })
+        {
+            Assert.True(expected == Matches(entry).Contains(RunKeyTarget), entry.PayloadSanitized);
+        }
     }
 
     [Fact]
