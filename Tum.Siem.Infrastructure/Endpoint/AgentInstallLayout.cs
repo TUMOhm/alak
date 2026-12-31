@@ -34,6 +34,16 @@ public static class AgentInstallLayout
     public const string WindowsConfigPath = WindowsConfigDir + @"\" + ConfigFileName;
     public const string WindowsTaskName = "TumSiemAgent";
 
+    /// <summary>
+    /// Creates (or replaces) the start-up task. Not <c>schtasks /Create /TR</c>: Windows PowerShell 5.1 drops the quotes
+    /// inside a native argument, so the space in "Program Files" broke that command. Also runs on battery power.
+    /// </summary>
+    public const string WindowsRegisterTaskCommand =
+        "Register-ScheduledTask -Force -ErrorAction Stop -TaskName '" + WindowsTaskName + "' -User 'SYSTEM' -RunLevel Highest" +
+        " -Trigger (New-ScheduledTaskTrigger -AtStartup)" +
+        " -Action (New-ScheduledTaskAction -Execute '" + WindowsBinaryPath + "' -Argument '--config \"" + WindowsConfigPath + "\"')" +
+        " -Settings (New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Seconds 0) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries) | Out-Null";
+
     // macOS (shares canonical Unix binary/config layout; manual launch)
     public const string MacOsBinDir = LinuxBinDir;
     public const string MacOsBinaryName = LinuxBinaryName;
