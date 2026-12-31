@@ -43,13 +43,20 @@ A.headers.pop("Authorization", None)
 shot("present a stolen-looking API key", 1)
 
 print("== PHASE 2: the admin sets a decoy, the same attacker comes back")
-route = ADMIN.post(B + "/api/canaries", json={"kind": "decoy-route", "label": "fake internal export"}).json()["value"]
-key = ADMIN.post(B + "/api/canaries", json={"kind": "api_key", "label": "fake service key"}).json()["value"]
+def mint(kind):
+    r = ADMIN.post(B + "/api/canaries", json={"kind": kind, "label": "decoy " + kind})
+    try: j = r.json()
+    except Exception: j = {}
+    v = j.get("value") or j.get("Value")
+    if not v: print(f"  (mint {kind} failed: HTTP {r.status_code} {str(j)[:200] or r.text[:200]})")
+    return v
+route = mint("decoy-route"); key = mint("api_key")
 before = titles()
-try: A.get(B + route, timeout=5)
+try:
+    if route: A.get(B + route, timeout=5)
 except Exception: pass
 shot(f"attacker opens the decoy page the admin planted", 1)
-A.headers["Authorization"] = "Bearer " + key
+if key: A.headers["Authorization"] = "Bearer " + key
 try: A.get(B + "/api/alerts", timeout=5)
 except Exception: pass
 A.headers.pop("Authorization", None)
