@@ -1,0 +1,35 @@
+name: Agent update while it starts (throwaway)
+
+on:
+  push:
+    branches: [ 'test/linux-2.1.2' ]
+    paths: ['tests/linux-check/agent/race.ps1', '.github/workflows/check-race.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  race:
+    name: Race, ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { os: [windows-2022, windows-2025] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, ref: 90a340713b02ce11cef4aa039cef56edfc982d62, path: product }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { dotnet-version: 8.0.x }
+      - shell: pwsh
+        run: |
+          gh run download 52867085634 -R $env:GITHUB_REPOSITORY -n tum-opensiem-release-assets -D assets
+          dotnet publish product/Tum.Siem.Server -c Release -o server -v q
+          Copy-Item product/rules server/rules -Recurse -Force
+          $env:ASSETS = "$PWD\assets"; $env:SERVER = "$PWD\server"
+          ./tests/linux-check/agent/race.ps1

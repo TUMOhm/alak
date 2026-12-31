@@ -3,7 +3,7 @@ name: Check the agent (throwaway)
 on:
   push:
     branches: [ 'test/linux-2.1.2' ]
-    paths: ['tests/linux-check/agent/**', '.github/workflows/check-agent.yml']
+    paths: ['tests/linux-check/agent/*.sh', 'tests/linux-check/agent/windows.ps1', '.github/workflows/check-agent.yml']
 
 permissions:
   contents: read
