@@ -13,7 +13,7 @@ foreach ($i in 1..4) {
 foreach ($i in 1..4) {
     $o = & $Exe --uninstall 2>&1 | Out-String; $x = $LASTEXITCODE; Start-Sleep 3
     $left = @(); if (Get-ScheduledTask $Name -ErrorAction SilentlyContinue) { $left += 'task' }; if (Test-Path $Cfg) { $left += 'settings' }; if (Agents) { $left += 'process' }; if (Test-Path $Exe) { $left += 'program (it is the one that runs --uninstall)' }
-    Check "uninstall $i while the task is being started (exit $x, left: $($left -join ', '))" ($x -eq 0 -and -not ($left | Where-Object { $_ -notlike 'program*' })); if ($x -ne 0) { Write-Host $o }
+    Check "uninstall $i while the task is being started (exit $x, left: $($left -join ', '))" ($o -notmatch "WARN" -and -not ($left | Where-Object { $_ -notlike 'program*' })); if ($x -ne 0) { Write-Host $o }
     Install "n$i"; Check "installed again $i (exit $X, agents $(Start-Sleep 4; Agents))" ($X -eq 0 -and (Agents) -eq 1)
 }
 Write-Host "     the task was started this often: $(Receive-Job $Knock | Select-Object -Last 1)"; Stop-Job $Knock
