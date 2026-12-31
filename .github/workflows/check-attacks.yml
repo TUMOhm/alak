@@ -32,9 +32,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [windows, quiet, samples]
+        part: [chains]
         product: [61326c6f743d2ddc1f2b7b0b836fec09fa05bdad]
-        rules: [builtin]
+        rules: [builtin, sigmahq]
     runs-on: ubuntu-latest
     timeout-minutes: 40
     defaults:
