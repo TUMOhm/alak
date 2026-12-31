@@ -97,6 +97,7 @@ public sealed class ThreatHuntingService : IThreatHuntingService
             ["T1550.001"] = ("Application Access Token", ["defense_evasion", "lateral_movement"]),
             ["T1550.004"] = ("Web Session Cookie", ["defense_evasion", "lateral_movement"]),
             ["T1552"] = ("Unsecured Credentials", ["credential_access"]),
+            ["T1552.005"] = ("Unsecured Credentials: Cloud Instance Metadata API", ["credential_access"]),
             ["T1557"] = ("Adversary-in-the-Middle", ["credential_access", "collection"]),
             ["T1558"] = ("Steal or Forge Kerberos Tickets", ["credential_access"]),
             ["T1558.003"] = ("Kerberoasting", ["credential_access"]),

@@ -479,7 +479,7 @@ public static class Program
             : null;
         var jnl = options.EnableJournald && OperatingSystem.IsLinux()
             ? new SystemdJournaldReader(options.JournaldUnits, options.CursorStateDirectory, options.JournaldPriority,
-                signInsAsLogLines: !SystemdJournaldReader.IsSignInLogTailed(options.LogFiles))
+                signInsAsLogLines: !SystemdJournaldReader.IsSignInLogTailed(options.LogFiles), tailedFiles: options.LogFiles)
             : null;
         return (win, jnl);
     }

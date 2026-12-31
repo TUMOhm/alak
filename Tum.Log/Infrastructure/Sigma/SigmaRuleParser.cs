@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 using Tum.Trust.Security.Core.Models.Sigma;
@@ -64,6 +65,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             string currentSelector = string.Empty;
             string currentField = string.Empty;
             int? detectionSelectorIndent = null;
+            int? selectorListIndent = null; // indent of the '-' items when the selector itself is a list
+            Dictionary<string, List<string>>? currentFields = null;
+            var selectorLists = new Dictionary<string, List<Dictionary<string, List<string>>>>(StringComparer.OrdinalIgnoreCase);
             var correlationLines = new List<(int Indent, string Text)>();
             var keywordOnlySelectors = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -205,12 +209,12 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 }
                 else if (currentSection == "tags" && trimmed.StartsWith('-'))
                 {
-                    string item = trimmed.Substring(1).Trim().Trim('\'', '"');
+                    string item = DecodeListItem(trimmed.Substring(1).Trim());
                     if (!string.IsNullOrWhiteSpace(item)) rule.Tags.Add(item);
                 }
                 else if (currentSection == "references" && trimmed.StartsWith('-'))
                 {
-                    string item = trimmed.Substring(1).Trim().Trim('\'', '"');
+                    string item = DecodeListItem(trimmed.Substring(1).Trim());
                     if (!string.IsNullOrWhiteSpace(item))
                     {
                         rule.References.Add(item);
@@ -219,7 +223,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 }
                 else if (currentSection == "falsepositives" && trimmed.StartsWith('-'))
                 {
-                    string item = trimmed.Substring(1).Trim().Trim('\'', '"');
+                    string item = DecodeListItem(trimmed.Substring(1).Trim());
                     if (!string.IsNullOrWhiteSpace(item)) rule.FalsePositives.Add(item);
                 }
                 else if (currentSection == "logsource")
@@ -228,7 +232,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                     if (parts.Length == 2)
                     {
                         string k = parts[0].Trim().ToLowerInvariant();
-                        string v = parts[1].Trim().Trim('\'', '"');
+                        string v = DecodeListItem(parts[1].Trim());
                         if (k == "category") rule.LogSource.Category = v;
                         else if (k == "product") rule.LogSource.Product = v;
                         else if (k == "service") rule.LogSource.Service = v;
@@ -264,72 +268,65 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                         {
                             currentSelector = key;
                             currentField = string.Empty;
-                            if (!rule.Selections.ContainsKey(currentSelector))
+                            selectorListIndent = null;
+                            if (!rule.Selections.TryGetValue(currentSelector, out currentFields))
                             {
-                                rule.Selections[currentSelector] = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+                                currentFields = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+                                rule.Selections[currentSelector] = currentFields;
                             }
                         }
                     }
                     else if (!string.IsNullOrEmpty(currentSelector))
                     {
-                        if (trimmed.StartsWith('-'))
+                        if (trimmed.StartsWith('-') && (currentField.Length == 0 || indent == selectorListIndent))
                         {
-                            // List item under currentField (or keyword-only list directly under selector)
-                            string listItem = trimmed.Substring(1).Trim().Trim('\'', '"');
-                            if (!string.IsNullOrEmpty(currentField) && rule.Selections[currentSelector].TryGetValue(currentField, out var list))
+                            // An item of the selector's own list: a keyword, or a group of fields. Any item matches.
+                            selectorListIndent ??= indent;
+                            if (!selectorLists.TryGetValue(currentSelector, out var items))
                             {
-                                list.Add(listItem);
+                                items = new List<Dictionary<string, List<string>>>();
+                                selectorLists[currentSelector] = items;
                             }
-                            else if (string.IsNullOrEmpty(currentField))
+
+                            string item = trimmed.Substring(1).Trim();
+                            if (item.Length == 0 || item[0] is '{' or '[')
                             {
-                                if (!rule.Selections[currentSelector].TryGetValue(string.Empty, out var kwList))
-                                {
-                                    kwList = new List<string>();
-                                    rule.Selections[currentSelector][string.Empty] = kwList;
-                                }
-                                kwList.Add(listItem);
+                                // '-' alone: the fields follow. Inline collections are unsupported: no fields, so the rule is rejected.
+                                currentField = string.Empty;
+                                currentFields = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+                                items.Add(currentFields);
+                            }
+                            else if (TrySplitFieldItem(item, out string itemField, out string itemValue))
+                            {
+                                currentField = itemField;
+                                currentFields = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+                                items.Add(currentFields);
+                                AddFieldValue(currentFields, itemField, itemValue);
+                            }
+                            else
+                            {
+                                currentField = string.Empty;
+                                currentFields = null;
+                                AddKeyword(items, DecodeListItem(item));
                             }
                         }
-                        else if (colonIdx > 0)
+                        else if (trimmed.StartsWith('-'))
                         {
-                            string field = DecodeRootScalar(trimmed.Substring(0, colonIdx).Trim());
-                            string rawFieldValue = trimmed.Substring(colonIdx + 1).Trim();
-                            string val = DecodeRootScalar(rawFieldValue);
-
-                            currentField = field;
-                            if (!rule.Selections[currentSelector].TryGetValue(field, out var fieldValues))
+                            if (currentFields != null && currentFields.TryGetValue(currentField, out var list))
                             {
-                                fieldValues = new List<string>();
-                                rule.Selections[currentSelector][field] = fieldValues;
+                                list.Add(DecodeListItem(trimmed.Substring(1).Trim()));
                             }
-
-                            // An unquoted flow list is the same as the block list (a quoted '[a, b]' stays a literal).
-                            if (TryParseFlowSequence(rawFieldValue, out var flowItems))
-                            {
-                                if (flowItems.Count == 0 && rawFieldValue.Trim('[', ']', ' ', '	').Length > 0)
-                                {
-                                    // Malformed list ([a, , b], nested, unbalanced quote): drop what an earlier repeat
-                                    // of this field gave too, so the field has no values and the rule is rejected.
-                                    fieldValues.Clear();
-                                }
-
-                                fieldValues.AddRange(flowItems);
-                            }
-                            else if (rawFieldValue.StartsWith('['))
-                            {
-                                // An unquoted '[' that is not a complete one-line flow list (e.g. the first line of a
-                                // list continued on the next line) is unsupported: no values, so the rule is skipped
-                                // instead of matching the literal first line.
-                                fieldValues.Clear();
-                            }
-                            else if (!string.IsNullOrEmpty(val) || IsQuotedScalar(rawFieldValue))
-                            {
-                                fieldValues.Add(val);
-                            }
+                        }
+                        else if (colonIdx > 0 && currentFields != null)
+                        {
+                            currentField = DecodeRootScalar(trimmed.Substring(0, colonIdx).Trim());
+                            AddFieldValue(currentFields, currentField, trimmed.Substring(colonIdx + 1).Trim());
                         }
                     }
                 }
             }
+
+            ApplySelectorLists(rule, selectorLists);
 
             if (correlationLines.Count > 0)
             {
@@ -353,6 +350,185 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             };
 
             return (rule, metadata);
+        }
+
+        private static void AddFieldValue(Dictionary<string, List<string>> fields, string field, string rawValue)
+        {
+            string val = DecodeRootScalar(rawValue);
+            if (!fields.TryGetValue(field, out var fieldValues))
+            {
+                fieldValues = new List<string>();
+                fields[field] = fieldValues;
+            }
+
+            // An unquoted flow list is the same as the block list (a quoted '[a, b]' stays a literal).
+            if (TryParseFlowSequence(rawValue, out var flowItems))
+            {
+                if (flowItems.Count == 0 && rawValue.Trim('[', ']', ' ', '\t').Length > 0)
+                {
+                    // Malformed list ([a, , b], nested, unbalanced quote): drop what an earlier repeat
+                    // of this field gave too, so the field has no values and the rule is rejected.
+                    fieldValues.Clear();
+                }
+
+                fieldValues.AddRange(flowItems);
+            }
+            else if (rawValue.StartsWith('['))
+            {
+                // An unquoted '[' that is not a complete one-line flow list (e.g. the first line of a
+                // list continued on the next line) is unsupported: no values, so the rule is skipped
+                // instead of matching the literal first line.
+                fieldValues.Clear();
+            }
+            else if (!string.IsNullOrEmpty(val) || IsQuotedScalar(rawValue))
+            {
+                fieldValues.Add(val);
+            }
+        }
+
+        /// <summary>
+        /// Splits a list item written as <c>Field|modifier: value</c>. A quoted item, or a key with a space in it
+        /// (<c>- Failed password: x</c>), is a keyword.
+        /// </summary>
+        private static bool TrySplitFieldItem(string item, out string field, out string rawValue)
+        {
+            field = rawValue = string.Empty;
+            int colon;
+            if (item[0] is '\'' or '"')
+            {
+                int close = item.IndexOf(item[0], 1);
+                if (close < 0 || close + 1 >= item.Length || item[close + 1] != ':')
+                {
+                    return false;
+                }
+
+                colon = close + 1;
+            }
+            else
+            {
+                colon = item.IndexOf(':');
+                while (colon >= 0 && colon + 1 < item.Length && !char.IsWhiteSpace(item[colon + 1]))
+                {
+                    colon = item.IndexOf(':', colon + 1);
+                }
+
+                if (colon <= 0 || item.AsSpan(0, colon).IndexOfAny(' ', '\t') >= 0)
+                {
+                    return false;
+                }
+            }
+
+            field = DecodeRootScalar(item.Substring(0, colon));
+            rawValue = item.Substring(colon + 1).Trim();
+            return true;
+        }
+
+        internal static string DecodeListItem(string raw)
+            => raw.Length >= 2 && raw[0] == '\'' && raw[^1] == '\'' ? DecodeRootScalar(raw) : raw.Trim('\'', '"');
+
+        /// <summary>The keywords of a list are one alternative: any of them matches.</summary>
+        private static void AddKeyword(List<Dictionary<string, List<string>>> items, string keyword)
+        {
+            var keywords = items.Find(f => f.Count == 1 && f.ContainsKey(string.Empty));
+            if (keywords == null)
+            {
+                keywords = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase) { [string.Empty] = new List<string>() };
+                items.Add(keywords);
+            }
+
+            keywords[string.Empty].Add(keyword);
+        }
+
+        /// <summary>Largest number of selector references a condition may grow to when selector lists are spelled out.</summary>
+        private const int MaxSelectorListTerms = 512;
+
+        /// <summary>
+        /// A selector that is a list matches when any item matches. Every other part of the engine knows only selectors
+        /// that are one group of fields, so each item becomes a selector of its own (<c>selection_or1</c>, ...) and the
+        /// condition names them: <c>selection and not filter</c> becomes <c>(selection_or1 or selection_or2) and not filter</c>.
+        /// Quantifiers (<c>2 of selection*</c>) are spelled out first, because they count the selectors of the rule as written.
+        /// A rule that cannot be rewritten keeps an empty selector, which the engine and the validator reject.
+        /// </summary>
+        private static void ApplySelectorLists(SigmaRule rule, Dictionary<string, List<Dictionary<string, List<string>>>> selectorLists)
+        {
+            if (selectorLists.Count == 0)
+            {
+                return;
+            }
+
+            var names = rule.Selections.Keys.ToList();
+            var selections = new Dictionary<string, Dictionary<string, List<string>>>(StringComparer.OrdinalIgnoreCase);
+            var replacements = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+            foreach (string name in names)
+            {
+                var fields = rule.Selections[name];
+                if (!selectorLists.TryGetValue(name, out var items))
+                {
+                    selections[name] = fields;
+                }
+                else if (fields.Count > 0)
+                {
+                    selections[name] = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase); // written twice, once as a list
+                }
+                else if (items.Count == 1)
+                {
+                    selections[name] = items[0];
+                }
+                else
+                {
+                    var parts = new List<string>(items.Count);
+                    for (int i = 0; i < items.Count; i++)
+                    {
+                        string part = $"{name}_or{i + 1}";
+                        while (names.Contains(part, StringComparer.OrdinalIgnoreCase) || selections.ContainsKey(part))
+                        {
+                            part += "_";
+                        }
+
+                        selections[part] = items[i];
+                        parts.Add(part);
+                    }
+
+                    replacements[name] = parts;
+                }
+            }
+
+            if (replacements.Count > 0)
+            {
+                string condition = string.IsNullOrWhiteSpace(rule.Condition) ? "selection" : rule.Condition.Trim();
+                int terms = 0;
+                var tokens = new List<string>();
+                if (SigmaConditionQuantifierExpander.TryExpand(condition, names, out string expanded))
+                {
+                    foreach (string token in SigmaRuleEngine.TokenizeCondition(expanded))
+                    {
+                        if (replacements.TryGetValue(token, out var parts))
+                        {
+                            terms += parts.Count;
+                            tokens.Add("(" + string.Join(" or ", parts) + ")");
+                        }
+                        else
+                        {
+                            tokens.Add(token);
+                        }
+                    }
+                }
+
+                if (tokens.Count > 0 && terms <= MaxSelectorListTerms)
+                {
+                    rule.Condition = string.Join(' ', tokens).Replace("( ", "(").Replace(" )", ")");
+                }
+                else
+                {
+                    foreach (var (name, parts) in replacements)
+                    {
+                        parts.ForEach(p => selections.Remove(p));
+                        selections[name] = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+                    }
+                }
+            }
+
+            rule.Selections = selections;
         }
 
         /// <summary>
@@ -484,6 +660,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         private static SigmaRule ParseJsonRuleObject(JsonElement obj)
         {
             var rule = new SigmaRule();
+            var selectorLists = new Dictionary<string, List<Dictionary<string, List<string>>>>(StringComparer.OrdinalIgnoreCase);
 
             if (TryGetStringIgnoreCase(obj, "id", out var id) && !string.IsNullOrWhiteSpace(id))
                 rule.Id = id;
@@ -553,9 +730,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                         if (prop.Value.ValueKind == JsonValueKind.String)
                             rule.Condition = prop.Value.GetString() ?? "selection";
                     }
-                    else if (prop.Value.ValueKind == JsonValueKind.Object)
+                    else
                     {
-                        rule.Selections[prop.Name] = ParseSelectionFields(prop.Value);
+                        ReadJsonSelector(rule, selectorLists, prop);
                     }
                 }
             }
@@ -565,10 +742,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             {
                 foreach (var prop in selectionsEl.EnumerateObject())
                 {
-                    if (prop.Value.ValueKind == JsonValueKind.Object)
-                    {
-                        rule.Selections[prop.Name] = ParseSelectionFields(prop.Value);
-                    }
+                    ReadJsonSelector(rule, selectorLists, prop);
                 }
             }
 
@@ -577,7 +751,44 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 rule.Condition = rootCondition;
             }
 
+            ApplySelectorLists(rule, selectorLists);
             return rule;
+        }
+
+        private static void ReadJsonSelector(
+            SigmaRule rule,
+            Dictionary<string, List<Dictionary<string, List<string>>>> selectorLists,
+            JsonProperty selector)
+        {
+            if (selector.Value.ValueKind == JsonValueKind.Object)
+            {
+                rule.Selections[selector.Name] = ParseSelectionFields(selector.Value);
+            }
+            else if (selector.Value.ValueKind == JsonValueKind.Array)
+            {
+                var items = new List<Dictionary<string, List<string>>>();
+                foreach (var item in selector.Value.EnumerateArray())
+                {
+                    if (item.ValueKind == JsonValueKind.Object)
+                    {
+                        items.Add(ParseSelectionFields(item));
+                    }
+                    else if (item.ValueKind is JsonValueKind.String or JsonValueKind.Number)
+                    {
+                        AddKeyword(items, item.ToString());
+                    }
+                    else
+                    {
+                        items.Add(new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase)); // unsupported: rejected
+                    }
+                }
+
+                rule.Selections[selector.Name] = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+                if (items.Count > 0)
+                {
+                    selectorLists[selector.Name] = items;
+                }
+            }
         }
 
         private static Dictionary<string, List<string>> ParseSelectionFields(JsonElement selectionObj)

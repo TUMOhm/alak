@@ -33,7 +33,13 @@
 
 ---
 
+## Decoy Addresses (`CanaryTokenService`) — `IMPLEMENTED`
+
+A decoy of the kind `decoy-route` is a random web address that nothing legitimate uses. ALAK watches for it on its own server and in every log it receives. To catch scanners on your own website, name the address where only a scanner looks, for example as a `Disallow` line in `robots.txt`, and send that site's access log to ALAK. The first request to it raises a critical alert.
+
 ## Process Lineage & LotL Intent Chains (`ProcessLineageTracker`) — `IMPLEMENTED` (in-memory, per instance; ClickHouse lineage `PLANNED`)
+
+**Needs a sensor of your own:** the agent sends no network events with a process id, so its events alone never complete this chain. Send the events in the table below from a tool such as an eBPF sensor. A web server that starts a shell raises an alert without it, by the rule `web_proc_shell_spawn`, from Sysmon or Windows event 4688.
 
 Process, file and network events are linked per endpoint (the agent id the ingest controller appends, else `ApplicationName`) through `pid`/`ppid` and reported as one `lotl-intent-chain` behavioral finding (score 90, alerted as `BEHAVIORAL_LOTL_INTENT_CHAIN`) when, within 30 minutes, one process subtree shows:
 

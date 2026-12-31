@@ -1,7 +1,7 @@
 title: Ransomware Canary File Tampering
 id: e5f6a7b8-c9d0-1234-efab-345678901234
 status: stable
-description: Detects unauthorized modification or encryption attempts targeting canary tripwire deception files
+description: Detects unauthorized modification or encryption attempts targeting canary tripwire deception files. The agent does not send this event; a tool of your own that watches decoy files has to send CANARY.TAMPER. mass_file_rename_correlation covers the watched folders
 level: critical
 tags:
     - attack.impact

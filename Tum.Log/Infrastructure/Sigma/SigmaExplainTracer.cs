@@ -971,6 +971,16 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 return;
             }
 
+            // The engine refuses the whole rule when one selector has no fields or one field has no values.
+            if (rule.Selections.Any(s => s.Value == null || s.Value.Count == 0 || s.Value.Values.Any(v => v == null || v.Count == 0)))
+            {
+                target.Evaluated = false;
+                target.Matched = false;
+                target.SkippedReason = "invalid_rule";
+                target.DecidingNode = "A detection selection has no fields or no values";
+                return;
+            }
+
             var tokens = ExpandedConditionTokens(rule, out string condition);
             int idx = 0;
             if (tokens.Count == 0 || !TryParseConditionAst(tokens, ref idx, out var ast) || idx != tokens.Count || ast == null)
@@ -1064,7 +1074,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             var rawModifierList = parts.Skip(1).Select(m => m.Trim().ToLowerInvariant()).Where(m => m.Length > 0).ToList();
 
             bool resolved = SigmaFieldMap.TryResolve(fieldName, out string resolvedField);
-            bool modifiersOk = SigmaModifiers.TryParse(parts.Skip(1), out var modifiers, out _);
+            // Keywords have no field name and are searched for, as in the engine.
+            bool isKeyword = fieldName.Length == 0 && !rawModifierList.Any(m => m is "contains" or "startswith" or "endswith" or "re" or "cidr");
+            bool modifiersOk = SigmaModifiers.TryParse(isKeyword ? parts.Skip(1).Prepend("contains") : parts.Skip(1), out var modifiers, out _);
 
             bool fieldPresent = false;
             string? actualValue = null;
@@ -1194,7 +1206,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             if (matchKind is SigmaMatch.Exact or SigmaMatch.Contains or SigmaMatch.StartsWith or SigmaMatch.EndsWith &&
                 SigmaModifiers.ContainsWildcardOrEscape(pattern))
             {
-                bool normalizeWildcard = normalized && matchKind == SigmaMatch.Contains;
+                bool normalizeWildcard = normalized && matchKind == SigmaMatch.Contains && !SigmaEvasionNormalizer.IsLookAlike(pattern);
                 if (SigmaModifiers.TryCompileWildcard(pattern, matchKind, normalizeWildcard, out var wildcardPlan, out var unescapedLiteral))
                 {
                     string target = normalizeWildcard ? SigmaEvasionNormalizer.Normalize(actualValue) : actualValue;
@@ -1217,7 +1229,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             {
                 case SigmaMatch.Contains:
                 {
-                    if (!normalized)
+                    if (!normalized || SigmaEvasionNormalizer.IsLookAlike(pattern))
                     {
                         return actualValue.Contains(pattern, StringComparison.OrdinalIgnoreCase);
                     }

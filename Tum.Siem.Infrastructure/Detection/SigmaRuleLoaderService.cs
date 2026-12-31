@@ -2444,6 +2444,17 @@ public sealed class SigmaRuleLoaderService : ISigmaRuleLoaderService
         foreach (var selection in rule.Selections)
         {
             sb.Append("  ").Append(selection.Key).AppendLine(":");
+            if (selection.Value.Count == 1 && selection.Value.TryGetValue(string.Empty, out var keywords))
+            {
+                // Keywords have no field name: the selector itself is the list.
+                foreach (string keyword in keywords)
+                {
+                    sb.Append("    - '").Append(keyword.Replace("\r", " ").Replace("\n", " ").Replace("'", "''")).AppendLine("'");
+                }
+
+                continue;
+            }
+
             foreach (var field in selection.Value)
             {
                 if (field.Value.Any(IsLossyAsPlainScalar))
@@ -2600,14 +2611,7 @@ public sealed class SigmaRuleLoaderService : ISigmaRuleLoaderService
             return singleLine;
         }
 
-        // The rule reader decodes quotes by trimming them (no '' escape), so a value holding an apostrophe is written
-        // double-quoted to survive a save and reload; the comment stripper keeps a '#' inside the quotes.
-        if (singleLine.Contains('\'') && !singleLine.Contains('"'))
-        {
-            return $"\"{singleLine}\"";
-        }
-
-        return $"'{singleLine}'";
+        return $"'{singleLine.Replace("'", "''")}'";
     }
 
     private UploadSigmaRulesResponse BuildUploadResponse(

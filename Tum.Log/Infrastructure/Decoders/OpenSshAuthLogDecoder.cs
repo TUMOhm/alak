@@ -64,6 +64,13 @@ namespace Tum.Log.Infrastructure.Decoders
             matchTimeoutMilliseconds: 100)]
         private static partial Regex DisconnectedAuthRegex();
 
+        // Since OpenSSH 9.8 sshd refuses an address for a while after a few failures and logs no "Failed password" for it.
+        [GeneratedRegex(
+            @"^drop connection #\d+ from \[(?<ip>[0-9A-Fa-f:\.]+)(?:%[^\]\s]+)?\]:(?<port>\d{1,5}) on \S+ penalty: failed authentication\b",
+            RegexOptions.CultureInvariant,
+            matchTimeoutMilliseconds: 100)]
+        private static partial Regex PenaltyRegex();
+
         [GeneratedRegex(
             @"^(?<user>[^\s:;]+)\s*:\s*(?:(?<err>[^;]+?)\s*;\s*)?TTY=(?<tty>[^;]*)\s*;\s*PWD=(?<workingDir>[^;]*)\s*;\s*USER=(?<target>[^;]*)\s*;\s*COMMAND=(?<cmd>.+)$",
             RegexOptions.CultureInvariant,
@@ -100,6 +107,7 @@ namespace Tum.Log.Infrastructure.Decoders
                    span.IndexOf("Failed publickey for ", StringComparison.Ordinal) >= 0 ||
                    span.IndexOf("Invalid user ", StringComparison.Ordinal) >= 0 ||
                    span.IndexOf("Accepted ", StringComparison.Ordinal) >= 0 ||
+                   span.IndexOf(" penalty: failed authentication", StringComparison.Ordinal) >= 0 ||
                    span.IndexOf("Disconnected from authenticating user ", StringComparison.Ordinal) >= 0 ||
                    (span.IndexOf("TTY=", StringComparison.Ordinal) >= 0 &&
                     span.IndexOf("COMMAND=", StringComparison.Ordinal) >= 0);
@@ -229,6 +237,43 @@ namespace Tum.Log.Infrastructure.Decoders
                         Protocol = "SSH",
                         UserId = user,
                         Action = "SSH_INVALID_USER",
+                        Message = trimmed,
+                        RawLog = trimmed,
+                        ExtractedFields = fields,
+                        AppliedDecoders = [Name]
+                    };
+                    return true;
+                }
+
+                // 2b. Connection refused after failed sign-ins; the line names no account
+                var penaltyMatch = PenaltyRegex().MatchRetrying(body);
+                if (penaltyMatch.Success)
+                {
+                    string ip = penaltyMatch.Groups["ip"].Value;
+                    int? port = ParsePort(penaltyMatch.Groups["port"].Value);
+                    var fields = CreateBaseFields(hostname, processName ?? "sshd", pid);
+                    fields["client_ip"] = ip;
+                    if (port.HasValue) fields["source_port"] = port.Value.ToString(CultureInfo.InvariantCulture);
+
+                    result = new DecodedLogResult
+                    {
+                        Success = true,
+                        DecoderName = Name,
+                        Format = "OpenSSH-Auth",
+                        LogSourceProduct = "linux",
+                        LogSourceService = processName ?? "sshd",
+                        LogSourceCategory = "authentication",
+                        EventName = StandardEventAction.AuthFailed,
+                        StandardAction = StandardEventAction.AuthFailed,
+                        Category = LogCategory.SecurityThreat,
+                        Severity = "Warning",
+                        TimestampUtc = timestampUtc,
+                        Hostname = hostname,
+                        ApplicationName = processName ?? "sshd",
+                        ClientIp = ip,
+                        SourcePort = port,
+                        Protocol = "SSH",
+                        Action = "SSH_PENALTY",
                         Message = trimmed,
                         RawLog = trimmed,
                         ExtractedFields = fields,
