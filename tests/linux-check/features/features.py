@@ -263,6 +263,14 @@ def _():
     d = {"tier": 1, "domainName": "siem.example.test", "clickHousePassword": "CiOnly-0123456789"}; want("make deployment files", call("POST", "/api/deployment/generate", d)); r = call("POST", "/api/deployment/download", d); ok("download them", r.ok and r.content[:2] == b"PK", r.status_code); want("register a server", call("POST", "/api/infra/nodes/register", {"nodeId": "n1", "hostname": "n1", "osDescription": "x", "cpuCoreCount": 1, "processWorkingSetBytes": 1, "disks": [], "telemetryScope": "host", "status": 1, "lastHeartbeatUtc": now()}), (200, 400)); want("scaling, trial provider", call("POST", "/api/infra/orchestrate/scale", {"provider": 4, "desiredReplicas": 1})); r = want("a command on a server", call("POST", "/api/infra/orchestrate/command", {"nodeId": "n1", "command": "id", "timeoutSeconds": 5}), (200, 400, 403)); print("      command:", json.dumps(r)[:240])
     ok("demo data is off", call("GET", "/api/dataset/catalog").status_code == 404 and call("POST", "/api/dataset/load", {"datasetId": "x"}).status_code == 404); want("update status", call("GET", "/api/settings/update")); want("look for an update", call("POST", "/api/settings/update/check"), (200, 502)); ok("an update without the password is refused", call("POST", "/api/settings/update/start", {"version": "9.9.9"}).status_code in (400, 401, 403, 409))
 
+@section("two customers on one server do not see each other")
+def _():
+    if not os.environ.get("TENANCY"): return print("     only in the PostgreSQL run")
+    for t in ("ta", "tb"): want(f"a user of customer {t}", call("POST", "/api/users", {"username": "u" + t, "password": "CiOnly-Pass-0123!x", "fullName": t, "role": "Administrator", "tenantId": t, "isActive": True}), (200, 201)); TOK[t] = login("u" + t, "CiOnly-Pass-0123!x"); ok(f"u{t} signs in", TOK[t])
+    want("customer ta writes a log", call("POST", "/api/logs/ingest", entry(message="only-ta-" + RUN), tok="ta")); find = lambda t: call("GET", "/api/logs/query?query=only-ta-" + RUN, tok=t).json().get("totalMatched", 0)
+    ok("ta finds it", until(lambda: find("ta") > 0)); ok("tb does not", find("tb") == 0); ok("the platform's own tenant does not", find("admin") == 0)
+    i = want("customer ta opens a case", call("POST", "/api/incidents", {"title": "ta-" + RUN, "severity": "High"}, tok="ta"), (200, 201)); ok("tb cannot list it", "ta-" + RUN not in call("GET", "/api/incidents", tok="tb").text); ok("tb cannot open it", call("GET", f"/api/incidents/{i.get('incidentId')}", tok="tb").status_code in (403, 404)); ok("tb cannot see ta's users", "uta" not in call("GET", "/api/users", tok="tb").text)
+
 @section("nothing broke on the way")
 def _():
     want("the ledger is still intact", call("GET", "/api/status"), test=lambda j: j["chainIntact"]); want("every change is in the audit trail", call("GET", "/api/audit/web"), test=lambda j: "sigma" in json.dumps(j).lower() or len(json.dumps(j)) > 2000)

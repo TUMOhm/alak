@@ -15,8 +15,15 @@ env:
 
 jobs:
   features:
-    name: Every feature
-    runs-on: ubuntu-latest
+    name: Every feature, ${{ matrix.os }}, ${{ matrix.store }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        store: [clickhouse, duckdb, postgres]
+        include:
+          - { os: ubuntu-24.04-arm, store: clickhouse }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     defaults:
       run:
@@ -37,5 +44,5 @@ jobs:
           gh run download 52867085634 -R "$GITHUB_REPOSITORY" -n tum-opensiem-release-assets -D assets
           dotnet publish product/Tum.Siem.Server -c Release -o server -v q
           cp -r product/rules server/
-      - run: PRODUCT="$PWD/product" SERVER="$PWD/server" bash tests/linux-check/features/features.sh
+      - run: STORE=${{ matrix.store }} PRODUCT="$PWD/product" SERVER="$PWD/server" bash tests/linux-check/features/features.sh
 
