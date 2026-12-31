@@ -201,4 +201,23 @@ public class AllRulesTests(ITestOutputHelper output)
         }
         Report("failed sign-ins and WAF blocks of every format", all, bad);
     }
+
+    /// <summary>Which rules fire on which file: the built-in rules and an outside set (OUTSIDE), over the logs in PICK (one event per line or &lt;Event&gt;).</summary>
+    [Fact]
+    public void Pick_outside_rules()
+    {
+        if (Environment.GetEnvironmentVariable("PICK") is not { Length: > 0 } dir) return;
+        var engine = new SigmaRuleEngine(); var rules = new List<Tum.Trust.Security.Core.Models.Sigma.SigmaRule>(); var level = new Dictionary<string, string>();
+        foreach (string f in Files.Concat(Directory.GetFiles(Environment.GetEnvironmentVariable("OUTSIDE")!, "*.yml", SearchOption.AllDirectories)))
+            try { foreach (var r in SigmaRuleParser.ParseYamlDocuments(File.ReadAllText(f))) { if (level.TryAdd(r.Id, $"{r.Level}|{r.Title}|{(Files.Contains(f) ? "built-in" : Path.GetRelativePath(Environment.GetEnvironmentVariable("OUTSIDE")!, f).Replace('\\', '/'))}")) rules.Add(r); } } catch (Exception e) { output.WriteLine($"PARSE {f} {e.Message[..Math.Min(80, e.Message.Length)]}"); }
+        engine.RegisterRules(rules); using var w = new StreamWriter(Path.Combine(dir, "hits.tsv")); int n = 0;
+        foreach (string f in Directory.GetFiles(dir, "*.*", SearchOption.AllDirectories).Where(f => f.EndsWith(".xml") || f.EndsWith(".log")).Order())
+        {
+            string text = File.ReadAllText(f); var lines = f.EndsWith(".xml") ? System.Text.RegularExpressions.Regex.Matches(text, "<Event[ >].*?</Event>", System.Text.RegularExpressions.RegexOptions.Singleline).Select(m => m.Value) : text.Split('\n').Where(l => l.Trim().Length > 0);
+            var hits = new Dictionary<string, int>();
+            foreach (string l in lines.Take(6000)) { n++; foreach (var m in engine.Evaluate(Raw(l)).Where(m => !m.IsCorrelation).DistinctBy(m => m.RuleId)) hits[m.RuleId] = hits.GetValueOrDefault(m.RuleId) + 1; }
+            w.WriteLine($"F\t{Path.GetRelativePath(dir, f).Replace('\\', '/')}"); foreach (var (id, c) in hits) w.WriteLine($"H\t{id}\t{c}\t{level.GetValueOrDefault(id, "?")}");
+        }
+        output.WriteLine($"PICKED {rules.Count} rules over {n} events");
+    }
 }
