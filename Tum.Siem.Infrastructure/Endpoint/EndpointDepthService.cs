@@ -742,7 +742,7 @@ public sealed class EndpointDepthService : IEndpointDepthService
                           $"if (-not (Test-Path -LiteralPath $Src -PathType Leaf)) {{ throw \"{AgentInstallLayout.WindowsBinaryName} not found in the current directory; the running agent was left untouched.\" }}; " +
                           $"New-Item -ItemType Directory -Force '{AgentInstallLayout.WindowsBinDir}' -ErrorAction Stop | Out-Null; " +
                           $"{stopWindowsAgent}; " +
-                          $"Copy-Item -Force -LiteralPath $Src -Destination '{AgentInstallLayout.WindowsBinaryPath}' -ErrorAction Stop"
+                          AgentInstallLayout.WindowsReplaceBinaryCommand($"Copy-Item -Force -LiteralPath $Src -Destination '{AgentInstallLayout.WindowsBinaryPath}' -ErrorAction Stop")
                         : "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " +
                           "$TmpDir = Join-Path $env:TEMP ('tum-agent-' + [Guid]::NewGuid().ToString('N')); " +
                           "New-Item -ItemType Directory -Path $TmpDir -ErrorAction Stop | Out-Null; " +
@@ -751,7 +751,7 @@ public sealed class EndpointDepthService : IEndpointDepthService
                           $"if ((Get-FileHash -Algorithm SHA256 -Path $TmpBin -ErrorAction Stop).Hash -ne '{artifact.Sha256}') {{ throw 'SHA-256 checksum mismatch for {AgentInstallLayout.WindowsBinaryName}' }}; " +
                           $"New-Item -ItemType Directory -Force '{AgentInstallLayout.WindowsBinDir}' -ErrorAction Stop | Out-Null; " +
                           $"{stopWindowsAgent}; " +
-                          $"Copy-Item -Force $TmpBin '{AgentInstallLayout.WindowsBinaryPath}' -ErrorAction Stop }} " +
+                          AgentInstallLayout.WindowsReplaceBinaryCommand($"Copy-Item -Force $TmpBin '{AgentInstallLayout.WindowsBinaryPath}' -ErrorAction Stop") + " } " +
                           "finally { Remove-Item -Recurse -Force $TmpDir -ErrorAction SilentlyContinue }"
                 },
                 new()
