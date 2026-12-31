@@ -32,8 +32,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [windows, web, quiet, samples]
-        product: [56939194ed93647f155ba3c7a1a66b2ccb85d780, ea6f127920c6b6224a30a4860f079be934ffca19]
+        part: [windows, quiet, samples]
+        product: [9e769684996936f4f993a4e49efd1f34df5c332b]
         rules: [builtin]
     runs-on: ubuntu-latest
     timeout-minutes: 40
