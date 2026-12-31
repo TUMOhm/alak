@@ -3,7 +3,7 @@ name: Check Windows (throwaway)
 on:
   push:
     branches: [ 'test/linux-2.1.2' ]
-    paths: ['tests/linux-check/win/**', '.github/workflows/check-win.yml']
+    paths: ['tests/linux-check/win/**', 'Tum.Siem.Infrastructure/Endpoint/**', '.github/workflows/check-win.yml']
 
 permissions:
   contents: read
