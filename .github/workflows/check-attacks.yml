@@ -27,12 +27,13 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: quiet, path: quiet, retention-days: 2 }
   attacks:
-    name: Detects, ${{ matrix.part }}, ${{ matrix.rules }}
+    name: Detects, ${{ matrix.part }}, ${{ matrix.product }}
     needs: everyday
     strategy:
       fail-fast: false
       matrix:
         part: [windows, web, quiet]
+        product: [90a340713b02ce11cef4aa039cef56edfc982d62, 119d2a434c46bb86cee32c561f140e59f2ea59da]
         rules: [builtin]
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -46,7 +47,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: fc350481008d50221c41e9b5637d0289ad424765
+          ref: ${{ matrix.product }}
           path: product
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:

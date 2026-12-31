@@ -40,6 +40,17 @@ elif mode in ("lines", "quiet"):
         for k, v in sorted(risky.items(), key=lambda x: -len(x[1]))[:4]: print("     EXAMPLE", k, json.dumps(v[0][1].get("ingestion"), ensure_ascii=False)[:900], "|", re.sub(r"\s+", " ", v[0][0])[:700])
         r = S.get(B + "/api/identity/risk"); print("     IDENTITIES", r.status_code, r.text[:3000])
         for l, r in [(l, r) for l, r in zip(ls, res) if r[1] >= 70][:12]: print("     FALSE ALARM", r[0], r[1], re.sub(r"\s+", " ", l)[:420])
+elif mode == "severity":  # what the ledger itself says, by source of the event
+    c = collections.Counter(); threats = collections.Counter()
+    for f in glob.glob(sys.argv[2] + "/**/tumlog_*.jsonl", recursive=True):
+        for l in open(f, encoding="utf-8", errors="replace"):
+            try: e = {k.lower(): v for k, v in json.loads(l).items()}
+            except ValueError: c["not JSON"] += 1; continue
+            e = {k.lower(): v for k, v in e["entry"].items()} if isinstance(e.get("entry"), dict) else e
+            win = str(e.get("payloadsanitized", "")).startswith(("WindowsEvent", "<Event")); c[("Windows" if win else "other", str(e.get("severity")))] += 1
+            for t in e.get("securitythreats") or []: t = {k.lower(): v for k, v in t.items()}; threats[("Windows" if win else "other", e.get("eventname"), t.get("matchedpattern"), str(t.get("suspicioussnippet"))[:60])] += 1
+    print("     SEVERITY in the ledger:", dict(c))
+    for k, v in threats.most_common(15): print("     THREAT", v, k)
 else:
     n = iter(range(10, 250)); log = lambda uri, ua="Mozilla/5.0", code=200: f'198.51.100.{next(n)} - - [31/Dec/2026:10:00:00 +0700] "GET {uri} HTTP/1.1" {code} 512 "-" "{ua}"'
     bad = [l.rstrip("\n").split("\t") for l in open(os.path.dirname(__file__) + "/web_attacks.tsv", encoding="utf-8") if l.strip() and l[0] != "#"]

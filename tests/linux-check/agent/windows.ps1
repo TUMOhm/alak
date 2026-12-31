@@ -40,8 +40,20 @@ Check '150 Windows events arrive once each' (Settled 'away' 150); Check '150 log
 Write-Host '== the agent is stopped, things happen, it starts again (as in a reboot)'
 Stop-ScheduledTask $Task.TaskName; Get-Process Tum.Siem.Agent -ErrorAction SilentlyContinue | Stop-Process -Force; foreach ($i in 1..20) { Event "stopped-$i" }; Start-Sleep 2; Start-ScheduledTask $Task.TaskName; Start-Sleep 12; Event 'back-1'
 Check 'new events after the start' (Seen 'back-1'); Check 'Windows events from the time it was stopped' (Settled 'stopped' 20 4)
+Write-Host '== the same with cursorStateDirectory set, as the guide says'
+$c = Get-Content $Cfg -Raw | ConvertFrom-Json; $c | Add-Member cursorStateDirectory 'C:\ProgramData\TumSiemAgent\cursors' -Force; [IO.File]::WriteAllText($Cfg, ($c | ConvertTo-Json -Depth 6)); Restart-Agent
+Event 'cwarm-1'; Check 'it runs with the setting' (Seen 'cwarm-1'); Start-Sleep 5; Get-ChildItem C:\ProgramData\TumSiemAgent\cursors -ErrorAction SilentlyContinue | Out-Host
+Stop-ScheduledTask $Task.TaskName; Get-Process Tum.Siem.Agent -ErrorAction SilentlyContinue | Stop-Process -Force; foreach ($i in 1..20) { Event "cstopped-$i" }; Start-Sleep 2; Start-ScheduledTask $Task.TaskName; Start-Sleep 12
+Check 'with the setting: Windows events from the time it was stopped' (Settled 'cstopped' 20 8); Check 'with the setting: nothing sent before is sent again' (Settled 'cwarm' 1 2)
 Write-Host '== the agent is killed'
 Get-Process Tum.Siem.Agent | Stop-Process -Force; $up = $false; foreach ($i in 1..40) { Start-Sleep 5; if (Get-Process Tum.Siem.Agent -ErrorAction SilentlyContinue) { $up = $true; break } }; Write-Host "     back after about $($i * 5) s: $up"; Check 'it comes back by itself' $up
+function TaskState { $q = Get-ScheduledTask $Task.TaskName; $n = $q | Get-ScheduledTaskInfo; Write-Host ("     task {0}, last result 0x{1:X}, restart count {2}, interval '{3}', triggers: {4}" -f $q.State, $n.LastTaskResult, $q.Settings.RestartCount, $q.Settings.RestartInterval, (($q.Triggers | ForEach-Object { $_.CimClass.CimClassName }) -join ',')) }
+function Back($Name) { Start-ScheduledTask $Task.TaskName; Start-Sleep 5; Get-Process Tum.Siem.Agent | Stop-Process -Force; $up = $false; foreach ($i in 1..40) { Start-Sleep 5; if (Get-Process Tum.Siem.Agent -ErrorAction SilentlyContinue) { $up = $true; break } }; Write-Host "     TRIED ${Name}: back after about $($i * 5) s: $up"; TaskState }
+TaskState
+Write-Host '== two possible fixes, tried on this task only'
+$q = Get-ScheduledTask $Task.TaskName; $q.Settings.RestartCount = 999; $q.Settings.RestartInterval = 'PT1M'; $q | Set-ScheduledTask | Out-Null; Back 'restart on failure, every minute'
+$q = Get-ScheduledTask $Task.TaskName; $q.Settings.RestartCount = 0; $q.Settings.RestartInterval = $null; $q.Triggers = @($q.Triggers) + (New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 1)); $q | Set-ScheduledTask | Out-Null; Back 'a second trigger every minute'
+Start-Sleep 130; Write-Host "     agents running after two more triggers: $(@(Get-Process Tum.Siem.Agent -ErrorAction SilentlyContinue).Count)"
 $P = Get-Process Tum.Siem.Agent -ErrorAction SilentlyContinue; if ($P) { Write-Host "agent memory: $([int]($P.WorkingSet64 / 1MB)) MB, CPU: $([Math]::Round($P.CPU, 1)) s" }
 & $Exe --uninstall; Start-Sleep 3; Check 'uninstall removes the task and the settings' (-not (Get-ScheduledTask $Task.TaskName -ErrorAction SilentlyContinue) -and -not (Test-Path $Cfg))
 if ($script:Failed) { exit 1 }; Write-Host 'ALL OK: Windows agent, the rest'; exit 0

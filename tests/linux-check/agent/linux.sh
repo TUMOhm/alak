@@ -113,6 +113,10 @@ failures)
   echo "== the agent is stopped, things happen, it starts again (as in a reboot)"
   sudo systemctl stop tum-siem-agent; for i in $(seq 20); do logger -t myapp "jstopped-$i"; echo "fstopped-$i"; done | say /var/log/a.log; echo x | say /srv/watched/stoppedfile; sleep 3; sudo systemctl start tum-siem-agent; sleep 10; logger -t myapp jback-1; expect "new entries after the start" seen jback-1
   expect "journal entries from the time it was stopped" settled jstopped 20 4; expect "log file lines from the time it was stopped" settled fstopped 20 4; expect "a file made while it was stopped" seen stoppedfile 4
+  echo "== the same with cursorStateDirectory set, as the guide says"
+  setcfg '{"cursorStateDirectory":"/etc/tum-siem-agent/cursors"}'; sudo systemctl restart tum-siem-agent; sleep 8; logger -t myapp cwarm-1; echo cwarmfile-1 | say /var/log/a.log; expect "it runs with the setting" seen cwarm-1; sleep 5; sudo ls -l /etc/tum-siem-agent/cursors
+  sudo systemctl stop tum-siem-agent; for i in $(seq 20); do logger -t myapp "cjournal-$i"; echo "clogfile-$i"; done | say /var/log/a.log; sleep 3; sudo systemctl start tum-siem-agent; sleep 10
+  expect "with the setting: journal entries from the time it was stopped" settled cjournal 20 8; expect "with the setting: log file lines from the time it was stopped" settled clogfile 20 4; expect "with the setting: nothing sent before is sent again" settled cwarm 1 2
   echo "== a busy log file, settings as installed"
   (for i in $(seq 6000); do echo "busy-$i"; [[ $((i % 100)) == 0 ]] && sleep 1; done | say /var/log/a.log) & sleep 5; echo other-1 | say /var/log/b.log; logger -t myapp jother-1; S=$(date +%s)
   for _ in $(seq 100); do [[ "$(hits other-1)" -gt 0 ]] && break; sleep 2; done; echo "     a line in a second file took $(($(date +%s) - S)) s"; expect "a line in a second file arrives within 30 s" test $(($(date +%s) - S)) -lt 30

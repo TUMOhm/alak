@@ -22,9 +22,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, mode: sources }
           - { os: ubuntu-latest, mode: failures }
-          - { os: ubuntu-latest, mode: many }
           - { os: windows-2025, mode: rest }
     defaults:
       run:

@@ -34,6 +34,6 @@ quiet)
   echo "== the everyday logs of real machines must raise nothing"
   sudo journalctl -o short --no-pager | grep -v '^--' >journal.log; A quiet "journal of a Linux machine" journal.log
   sudo cat /var/log/syslog >syslog.log 2>/dev/null && A quiet "syslog of a Linux machine" syslog.log; sudo cat /var/log/auth.log >auth.log 2>/dev/null && A quiet "auth.log of a Linux machine" auth.log
-  for f in "$GITHUB_WORKSPACE"/quiet/*.xml; do A quiet "Windows Server, $(basename "$f" .xml)" "$f"; done ;;
+  for f in "$GITHUB_WORKSPACE"/quiet/*.xml; do A quiet "Windows Server, $(basename "$f" .xml)" "$f"; done; sleep 5; A severity "$W/data" ;;
 esac
 echo "     took $SECONDS s"; echo "--- alerts in all"; curl -s -H "Authorization: Bearer $(curl -s -H 'Content-Type: application/json' -d "{\"username\":\"admin\",\"password\":\"$TUM_ADMIN_PASSWORD\"}" http://127.0.0.1:5200/api/auth/login | jq -r .token)" 'http://127.0.0.1:5200/api/alerts/groups?limit=500' | jq -r '.groups[]|"\(.occurrenceCount)x \(.title) \(.riskScore)"' | sort | uniq -c | sort -rn | head -60
