@@ -217,9 +217,9 @@ export const PostureCveView: React.FC<PostureCveViewProps> = ({ lang, status, us
       <KevUrgentQueuePanel lang={lang} refreshKey={kevRefresh} />
 
       {/* KPI Summary Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-px bg-[var(--border-hairline)] border border-[var(--border-hairline)] rounded-[3px] overflow-hidden">
+      <div className="dispatch-strip grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
         <div className="dispatch-surface p-4">
-          <div className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+          <div className="text-[11px] text-[var(--ink-muted)] font-semibold">
             {tr(lang).postureCveSCABaselineScore}
           </div>
           <div className="mt-1.5 flex items-baseline gap-2">
@@ -240,11 +240,11 @@ export const PostureCveView: React.FC<PostureCveViewProps> = ({ lang, status, us
         </div>
 
         <div className="dispatch-surface p-4">
-          <div className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+          <div className="text-[11px] text-[var(--ink-muted)] font-semibold">
             {tr(lang).postureCveControlPlaneBackend}
           </div>
           <div className="mt-1.5 flex items-center gap-2">
-            <Database className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
+            <Database className="w-4 h-4 text-[var(--ink-secondary)] shrink-0" />
             <span className="text-sm font-semibold font-tabular text-[var(--ink-primary)] truncate">
               {status?.controlPlaneBackend ?? 'LocalJsonStorage'}
             </span>
@@ -257,7 +257,7 @@ export const PostureCveView: React.FC<PostureCveViewProps> = ({ lang, status, us
         </div>
 
         <div className="dispatch-surface p-4">
-          <div className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+          <div className="text-[11px] text-[var(--ink-muted)] font-semibold">
             {tr(lang).postureCveEvaluatedHost}
           </div>
           <div className="mt-1.5 text-sm font-semibold font-tabular text-[var(--ink-primary)] truncate">
@@ -269,7 +269,7 @@ export const PostureCveView: React.FC<PostureCveViewProps> = ({ lang, status, us
         </div>
 
         <div className="dispatch-surface p-4">
-          <div className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+          <div className="text-[11px] text-[var(--ink-muted)] font-semibold">
             {tr(lang).postureCveLatestCVEScanOSVDev}
           </div>
           <div className="mt-1.5 text-2xl font-semibold font-tabular text-[var(--ink-primary)]">

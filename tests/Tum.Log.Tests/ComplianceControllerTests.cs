@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Tum.Siem.Infrastructure.Audit;
 using Tum.Siem.Server.Controllers;
 using Tum.Trust.Security.Core.Models.Logging;
 using Tum.Trust.Security.Infrastructure.Logging;
@@ -31,7 +32,7 @@ namespace Tum.Trust.Security.Tests
                 var options = new TumLogOptions { StorageDirectory = testDir };
                 var sanitizer = new TumPiiSanitizer(options);
                 var storage = new TamperProofLogChain(options);
-                var controller = new ComplianceController(options, sanitizer, storage);
+                var controller = new ComplianceController(options, sanitizer, storage, new LedgerVerificationJobs());
 
                 // 1. Default policy has all 7 PDPA rules enabled and intact Genesis chain
                 var getOk = Assert.IsType<OkObjectResult>(await controller.GetPolicy(CancellationToken.None));
@@ -108,7 +109,7 @@ namespace Tum.Trust.Security.Tests
                 Assert.Contains("alice@example.co.th", testAfter.SanitizedText);
 
                 // 5. Verify WORM chain endpoint returns intact status
-                var verifyOk = Assert.IsType<OkObjectResult>(await controller.VerifyWormChain(CancellationToken.None));
+                var verifyOk = Assert.IsType<OkObjectResult>(await controller.VerifyWormChain(null, CancellationToken.None));
                 var verifyRes = Assert.IsType<WormVerifyResponse>(verifyOk.Value);
                 Assert.True(verifyRes.ChainIntact);
 
@@ -142,6 +143,7 @@ namespace Tum.Trust.Security.Tests
                     logOptions,
                     new TumPiiSanitizer(),
                     storage,
+                    new LedgerVerificationJobs(),
                     Microsoft.Extensions.Options.Options.Create(siemOptions));
 
                 // Rejects below enforced floor

@@ -106,9 +106,9 @@ export const FimView: React.FC<FimViewProps> = ({ lang, onOpenAgents }) => {
   return (
     <div className="space-y-5">
       {/* KPI Summary Strip */}
-      <section aria-label={tr(lang).fimFIMSummaryMetrics} className="dispatch-surface overflow-hidden grid grid-cols-2 lg:grid-cols-5 gap-px bg-[var(--border-hairline)]">
+      <section aria-label={tr(lang).fimFIMSummaryMetrics} className="dispatch-strip grid grid-cols-2 lg:grid-cols-5">
         <div className="bg-[var(--bg-surface)] px-4 py-3.5">
-          <span className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+          <span className="text-[11px] text-[var(--ink-muted)] font-semibold">
             {tr(lang).fimReportingAgents}
           </span>
           <div className="text-2xl font-semibold font-tabular text-[var(--ink-primary)] mt-1">
@@ -120,10 +120,10 @@ export const FimView: React.FC<FimViewProps> = ({ lang, onOpenAgents }) => {
         </div>
 
         <div className="bg-[var(--bg-surface)] px-4 py-3.5">
-          <span className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+          <span className="text-[11px] text-[var(--ink-muted)] font-semibold">
             {tr(lang).fimIndexedFilesSHA256}
           </span>
-          <div className="text-2xl font-semibold font-tabular text-[var(--accent-dispatch)] mt-1">
+          <div className="text-2xl font-semibold font-tabular text-[var(--ink-primary)] mt-1">
             {summary ? summary.totalMonitoredFiles : '—'}
           </div>
           <span className="text-[11px] font-tabular text-[var(--ink-muted)]">
@@ -132,10 +132,10 @@ export const FimView: React.FC<FimViewProps> = ({ lang, onOpenAgents }) => {
         </div>
 
         <div className="bg-[var(--bg-surface)] px-4 py-3.5">
-          <span className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+          <span className="text-[11px] text-[var(--ink-muted)] font-semibold">
             {tr(lang).fimModifiedAlerts}
           </span>
-          <div className="text-2xl font-semibold font-tabular text-[var(--state-warning)] mt-1">
+          <div className={`text-2xl font-semibold font-tabular ${Number(summary ? summary.modifiedEventsCount : '—') > 0 ? 'text-[var(--state-warning)]' : 'text-[var(--ink-primary)]'} mt-1`}>
             {summary ? summary.modifiedEventsCount : '—'}
           </div>
           <span className="text-[11px] font-tabular text-[var(--ink-muted)]">
@@ -144,7 +144,7 @@ export const FimView: React.FC<FimViewProps> = ({ lang, onOpenAgents }) => {
         </div>
 
         <div className="bg-[var(--bg-surface)] px-4 py-3.5">
-          <span className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+          <span className="text-[11px] text-[var(--ink-muted)] font-semibold">
             {tr(lang).fimCreatedDeleted}
           </span>
           <div className="text-2xl font-semibold font-tabular text-[var(--ink-primary)] mt-1">
@@ -156,10 +156,10 @@ export const FimView: React.FC<FimViewProps> = ({ lang, onOpenAgents }) => {
         </div>
 
         <div className="bg-[var(--bg-surface)] px-4 py-3.5">
-          <span className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+          <span className="text-[11px] text-[var(--ink-muted)] font-semibold">
             {tr(lang).fimKernelSensorTamper}
           </span>
-          <div className="text-2xl font-semibold font-tabular text-[var(--state-critical)] mt-1">
+          <div className={`text-2xl font-semibold font-tabular ${Number(summary ? summary.passiveEbpfAlertsCount : '—') > 0 ? 'text-[var(--state-critical)]' : 'text-[var(--ink-primary)]'} mt-1`}>
             {summary ? summary.passiveEbpfAlertsCount : '—'}
           </div>
           <span className="text-[11px] font-tabular text-[var(--ink-muted)]">
@@ -341,7 +341,7 @@ export const FimView: React.FC<FimViewProps> = ({ lang, onOpenAgents }) => {
                       </td>
                       <td className="py-2.5 px-3.5 font-tabular text-[11px] text-[var(--ink-secondary)]">
                         {ev.oldHash && <div>Before: {ev.oldHash.slice(0, 16)}…</div>}
-                        {ev.newHash && <div className="text-[var(--accent-dispatch)]">After: {ev.newHash.slice(0, 16)}…</div>}
+                        {ev.newHash && <div className="text-[var(--ink-primary)]">After: {ev.newHash.slice(0, 16)}…</div>}
                         {!ev.oldHash && !ev.newHash && '—'}
                       </td>
                     </tr>
@@ -381,7 +381,7 @@ export const FimView: React.FC<FimViewProps> = ({ lang, onOpenAgents }) => {
                       <td className="py-2.5 px-3.5 font-tabular text-[var(--ink-primary)] break-all">
                         {row.filePath}
                       </td>
-                      <td className="py-2.5 px-3.5 font-tabular text-[11px] text-[var(--accent-dispatch)] break-all">
+                      <td className="py-2.5 px-3.5 font-tabular text-[11px] text-[var(--ink-primary)] break-all">
                         {row.sha256Hex}
                       </td>
                       <td className="py-2.5 px-3.5 font-tabular whitespace-nowrap text-[var(--ink-secondary)]">
@@ -412,7 +412,7 @@ export const FimView: React.FC<FimViewProps> = ({ lang, onOpenAgents }) => {
                     key={p}
                     className="px-3 py-2 rounded-[3px] bg-[var(--bg-well)] border border-[var(--border-hairline)] font-tabular text-xs text-[var(--ink-primary)] flex items-center gap-2"
                   >
-                    <FolderTree className="w-3.5 h-3.5 text-[var(--accent-dispatch)] shrink-0" />
+                    <FolderTree className="w-3.5 h-3.5 text-[var(--ink-secondary)] shrink-0" />
                     <span className="break-all">{p}</span>
                   </div>
                 ))}

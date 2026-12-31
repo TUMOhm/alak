@@ -24,7 +24,83 @@ public static class SoarActionKinds
     /// <summary>Send a notification through the configured alert channels (no external change).</summary>
     public const string Notify = "notify";
 
+    /// <summary>
+    /// Sent to the same webhook to undo a <see cref="BlockIp"/>, when a temporary block expires or an analyst cancels it.
+    /// Not a playbook step.
+    /// </summary>
+    public const string UnblockIp = "unblock-ip";
+
     public static readonly IReadOnlyList<string> All = [IsolateHost, RevokeSessions, BlockIp, Notify];
+}
+
+public static class SoarAutoBlockModes
+{
+    /// <summary>Records what would have been blocked; an analyst still decides every run.</summary>
+    public const string Trial = "trial";
+
+    /// <summary>Blocks first, notifies at once, unblocks after <see cref="SoarAutoBlockDto.Minutes"/>.</summary>
+    public const string On = "on";
+
+    public static readonly IReadOnlyList<string> All = [Trial, On];
+}
+
+/// <summary>Opt-in automatic, temporary block of the alert's client IP. Whatever fails a check waits for an analyst.</summary>
+public sealed record SoarAutoBlockDto
+{
+    public const int MaxMinutes = 60;
+
+    public string Mode { get; set; } = SoarAutoBlockModes.Trial;
+
+    /// <summary>How long the block lasts (1-60). A longer one needs an analyst.</summary>
+    public int Minutes { get; set; } = 15;
+
+    /// <summary>How often the source must be detected within <see cref="WindowMinutes"/>, repeats of the same alert included.</summary>
+    public int MinDetections { get; set; } = 3;
+
+    public int WindowMinutes { get; set; } = 10;
+
+    /// <summary>Automatic blocks of this playbook per hour; above it runs wait for an analyst.</summary>
+    public int MaxPerHour { get; set; } = 10;
+
+    /// <summary>Addresses and CIDR ranges that are never blocked automatically. Required in mode "on".</summary>
+    public IReadOnlyList<string> NeverBlock { get; set; } = Array.Empty<string>();
+}
+
+/// <summary>What automation decided about a run (<see cref="SoarRunDto.AutoDecision"/>).</summary>
+public static class SoarAutoDecisions
+{
+    public const string Blocked = "blocked";
+    public const string WouldBlock = "would-block";
+    public const string Held = "held";
+}
+
+/// <summary>An IP block made through a playbook: automatic and temporary, or approved by an analyst and without an end.</summary>
+/// <remarks>Settable for the same reason as <see cref="SoarPlaybookDto"/>.</remarks>
+public sealed record SoarBlockDto
+{
+    public string RunId { get; set; } = string.Empty;
+    public string PlaybookId { get; set; } = string.Empty;
+    public string Ip { get; set; } = string.Empty;
+    public bool Automatic { get; set; }
+
+    /// <summary>Recorded in trial mode: nothing was blocked.</summary>
+    public bool Trial { get; set; }
+
+    public DateTimeOffset BlockedAtUtc { get; set; }
+
+    /// <summary>When the unblock is sent; null for a block that ends only when somebody cancels it.</summary>
+    public DateTimeOffset? ExpiresAtUtc { get; set; }
+
+    public DateTimeOffset? ReleasedAtUtc { get; set; }
+
+    /// <summary>"expiry", the operator who cancelled it, or the analyst's run that replaced it.</summary>
+    public string? ReleasedBy { get; set; }
+
+    /// <summary>Unblock webhooks the automation did not accept; it is tried again every 30 s, after 10 failures every 5 min.</summary>
+    public int ReleaseFailures { get; set; }
+
+    /// <summary>The automation refused the block, did not answer or reported a failure: the address may not be blocked at all.</summary>
+    public bool Unconfirmed { get; set; }
 }
 
 /// <summary>Which alert field a step acts on.</summary>
@@ -84,6 +160,10 @@ public sealed record SoarPlaybookDto
 
     /// <summary>HTTPS endpoint of the automation (EDR, firewall, IdP) that performs isolate/revoke/block steps.</summary>
     public string? WebhookUrl { get; init; }
+
+    /// <summary>Automatic temporary IP blocking; null (default): every containment step waits for an analyst.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SoarAutoBlockDto? AutoBlock { get; set; }
 }
 
 public sealed record SoarStepResultDto
@@ -100,6 +180,10 @@ public sealed record SoarStepResultDto
     public string? CallbackStatus { get; init; }
 
     public string? CallbackDetail { get; init; }
+
+    /// <summary>The automation certainly did not act: it answered 4xx or was never reached. Otherwise a failed step may still have worked.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool Refused { get; init; }
 }
 
 /// <summary>Headers of a signed SOAR webhook or callback.</summary>
@@ -143,6 +227,15 @@ public sealed record SoarRunDto
     public bool Escalated { get; init; }
     public string? DecidedBy { get; init; }
     public string? Justification { get; init; }
+
+    /// <summary>"blocked", "would-block" or "held" (see <see cref="SoarAutoDecisions"/>); null: automation decided nothing.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AutoDecision { get; init; }
+
+    /// <summary>Why automation left the run to an analyst.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AutoReason { get; init; }
+
     [JsonIgnore]
     public string? TenantId { get; init; }
     public IReadOnlyList<SoarStepResultDto> Results { get; init; } = Array.Empty<SoarStepResultDto>();

@@ -1,5 +1,5 @@
 # ==============================================================================
-# TUM-OpenSIEM Open-Source SIEM Appliance Dockerfile (GNU AGPLv3)
+# ALAK Open-Source SIEM Appliance Dockerfile (GNU AGPLv3)
 # Multi-stage Turnkey Container Build:
 #   Stage 1: Web HUD Build (Node.js 22 Alpine)
 #   Stage 2: .NET 8.0 SDK Publish (Tum.Siem.Server with Web HUD and Sigma Rules)
@@ -7,7 +7,7 @@
 # ==============================================================================
 
 # STAGE 1: Web HUD Production Bundle
-FROM node:22-alpine AS web-builder
+FROM node:26-alpine AS web-builder
 WORKDIR /web
 ENV ELECTRON_SKIP_BINARY_DOWNLOAD=1
 
@@ -21,7 +21,7 @@ RUN npm run build
 
 # STAGE 2: .NET 8.0 SDK Publish (Debian glibc for native DuckDB + Npgsql compatibility)
 FROM mcr.microsoft.com/dotnet/sdk:8.0-bookworm-slim AS dotnet-builder
-ARG SIEM_RELEASE_VERSION=2.1.1
+ARG SIEM_RELEASE_VERSION=2.1.2
 WORKDIR /src
 
 # Copy solution and project files for layer caching
@@ -59,7 +59,9 @@ RUN dotnet publish Tum.Siem.Server/Tum.Siem.Server.csproj \
 FROM mcr.microsoft.com/dotnet/aspnet:8.0-bookworm-slim AS final
 WORKDIR /app
 
+# upgrade: the base image can lag behind Debian security updates.
 RUN apt-get update && \
+    apt-get upgrade -y && \
     apt-get install -y --no-install-recommends curl wget ca-certificates tzdata && \
     rm -rf /var/lib/apt/lists/*
 

@@ -1,0 +1,3 @@
+# Captured from the real product on a test machine. Names, passwords and addresses are made up.
+2026-12-30 20:13:49.77 Logon       Login failed for user 'sa'. Reason: Password did not match that for the login provided. [CLIENT: 192.0.2.1]
+2026-12-30 20:13:49.83 Logon       Login failed for user 'nobody1'. Reason: Could not find a login matching the name provided. [CLIENT: 192.0.2.1]

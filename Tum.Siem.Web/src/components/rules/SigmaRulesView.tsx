@@ -516,15 +516,6 @@ export const SigmaRulesView: React.FC<SigmaRulesViewProps> = ({ user = null, lan
         canOpenExplain={canWriteRules}
         refreshKey={rulesSummary}
       />
-      {canWriteRules && <SigmaExternalReportPanel lang={lang} onReloaded={loadRulesSummary} />}
-      {canWriteRules && <SigmaBacktestPanel lang={lang} />}
-      {canWriteRules && (
-        <SigmaExplainPanel
-          lang={lang}
-          canReadLogs={hasPermission(user, PERMISSIONS.LOGS_READ)}
-          canApplyFix={user?.role === 'Administrator' && hasPermission(user, PERMISSIONS.SETTINGS_MANAGE)}
-        />
-      )}
       {summaryError && (
         <div className="px-4 py-3 rounded-[3px] bg-[var(--state-critical-tint)] border border-[var(--state-critical-border)] text-[var(--state-critical)] text-xs font-tabular flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
@@ -550,7 +541,7 @@ export const SigmaRulesView: React.FC<SigmaRulesViewProps> = ({ user = null, lan
       )}
 
       {/* Horizontal Status Strip */}
-      <section className="dispatch-surface overflow-hidden grid grid-cols-1 md:grid-cols-3 gap-px bg-[var(--border-hairline)]">
+      <section className="dispatch-strip grid grid-cols-1 md:grid-cols-3">
         <div className="bg-[var(--bg-surface)] px-4 sm:px-5 py-4 min-w-0">
           <span className="text-xs text-[var(--ink-secondary)]">
             {tr(lang).sigmaRulesEnabledTotalRules}
@@ -628,7 +619,7 @@ export const SigmaRulesView: React.FC<SigmaRulesViewProps> = ({ user = null, lan
                         key={g.group}
                         className={`px-2 py-0.5 rounded-[3px] border text-[11px] font-medium ${
                           allEnabled
-                            ? 'bg-[var(--accent-dispatch)]/15 border-[var(--accent-dispatch)] text-[var(--ink-primary)]'
+                            ? 'bg-[var(--bg-elevated)] border-[var(--border-strong)] text-[var(--ink-primary)]'
                             : 'bg-[var(--bg-well)] border-[var(--border-hairline)] text-[var(--ink-muted)]'
                         }`}
                       >
@@ -640,11 +631,12 @@ export const SigmaRulesView: React.FC<SigmaRulesViewProps> = ({ user = null, lan
                     <button
                       key={g.group}
                       type="button"
+                      aria-pressed={allEnabled}
                       disabled={g.totalRules === 0 || togglingGroup === g.group}
                       onClick={() => void handleToggleGroup(g.group, !allEnabled)}
                       className={`px-2 py-0.5 rounded-[3px] border text-[11px] font-medium transition cursor-pointer disabled:opacity-40 ${
                         allEnabled
-                          ? 'bg-[var(--accent-dispatch)]/15 border-[var(--accent-dispatch)] text-[var(--ink-primary)]'
+                          ? 'bg-[var(--bg-elevated)] border-[var(--border-strong)] text-[var(--ink-primary)]'
                           : 'bg-[var(--bg-well)] border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                       }`}
                     >
@@ -681,6 +673,9 @@ export const SigmaRulesView: React.FC<SigmaRulesViewProps> = ({ user = null, lan
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder={
+                  tr(lang).sigmaRulesFilterByTitleRuleIDMitre
+                }
+                aria-label={
                   tr(lang).sigmaRulesFilterByTitleRuleIDMitre
                 }
                 className="w-full pl-8 pr-3 py-1.5 bg-[var(--bg-well)] border border-[var(--border-strong)] focus:border-[var(--accent-dispatch)] rounded-[3px] text-[var(--ink-primary)] text-xs focus:outline-none placeholder:text-[var(--ink-muted)]"
@@ -721,7 +716,7 @@ export const SigmaRulesView: React.FC<SigmaRulesViewProps> = ({ user = null, lan
                         className="flex items-start gap-2 min-w-0 flex-1 text-left cursor-pointer"
                       >
                         {isExpanded ? (
-                          <ChevronDown className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0 mt-0.5" />
+                          <ChevronDown className="w-4 h-4 text-[var(--ink-secondary)] shrink-0 mt-0.5" />
                         ) : (
                           <ChevronRight className="w-4 h-4 text-[var(--ink-muted)] shrink-0 mt-0.5" />
                         )}
@@ -731,7 +726,7 @@ export const SigmaRulesView: React.FC<SigmaRulesViewProps> = ({ user = null, lan
                           </div>
                           <div className="flex flex-wrap items-center gap-2 mt-1 font-tabular text-[11px] text-[var(--ink-muted)]">
                             {rule.mitreTechniques.length > 0 && (
-                              <span className="text-[var(--accent-dispatch)]">
+                              <span className="text-[var(--ink-primary)]">
                                 {rule.mitreTechniques.join(', ')}
                               </span>
                             )}
@@ -804,7 +799,7 @@ export const SigmaRulesView: React.FC<SigmaRulesViewProps> = ({ user = null, lan
                           </div>
                           <div>
                             <span className="text-[var(--ink-muted)] block">Condition</span>
-                            <span className="text-[var(--accent-dispatch)]">{rule.condition}</span>
+                            <span className="text-[var(--ink-primary)]">{rule.condition}</span>
                           </div>
                           <div>
                             <span className="text-[var(--ink-muted)] block">Source / State</span>
@@ -831,7 +826,7 @@ export const SigmaRulesView: React.FC<SigmaRulesViewProps> = ({ user = null, lan
                               onClick={() => handleLoadIntoEditor(rule)}
                               className="px-3 py-1.5 rounded-[3px] bg-[var(--bg-elevated)] hover:bg-[var(--border-hairline)] border border-[var(--border-strong)] text-[var(--ink-primary)] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                             >
-                              <Pencil className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+                              <Pencil className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
                               <span>{tr(lang).sigmaRulesLoadIntoYAMLEditor}</span>
                             </button>
 
@@ -917,7 +912,7 @@ export const SigmaRulesView: React.FC<SigmaRulesViewProps> = ({ user = null, lan
                         : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                     }`}
                   >
-                    <Upload className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+                    <Upload className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
                     <span>{tr(lang).sigmaRulesUploadRules}</span>
                   </button>
                 </>
@@ -963,7 +958,7 @@ export const SigmaRulesView: React.FC<SigmaRulesViewProps> = ({ user = null, lan
                     onClick={handleNewRule}
                     className="px-2.5 py-1 rounded-[3px] bg-[var(--bg-elevated)] hover:bg-[var(--border-hairline)] border border-[var(--border-strong)] text-[var(--ink-primary)] text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
                   >
-                    <Plus className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+                    <Plus className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
                     <span>{tr(lang).sigmaRulesNewRule}</span>
                   </button>
                 </>
@@ -974,7 +969,7 @@ export const SigmaRulesView: React.FC<SigmaRulesViewProps> = ({ user = null, lan
                   onClick={handleExportAllRulesJson}
                   className="px-2.5 py-1 rounded-[3px] bg-[var(--bg-elevated)] hover:bg-[var(--border-hairline)] border border-[var(--border-strong)] text-[var(--ink-primary)] text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+                  <Download className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
                   <span>{tr(lang).sigmaRulesExportJson}</span>
                 </button>
               )}
@@ -986,7 +981,7 @@ export const SigmaRulesView: React.FC<SigmaRulesViewProps> = ({ user = null, lan
               {editingRuleId && (
                 <div className="text-[11px] font-tabular text-[var(--ink-muted)] break-all">
                   {tr(lang).sigmaRulesEditingRuleID}
-                  <span className="text-[var(--accent-dispatch)]">{editingRuleId}</span>
+                  <span className="text-[var(--ink-primary)]">{editingRuleId}</span>
                 </div>
               )}
 
@@ -1073,7 +1068,7 @@ export const SigmaRulesView: React.FC<SigmaRulesViewProps> = ({ user = null, lan
                     : 'bg-[var(--bg-well)] border-[var(--border-strong)] hover:border-[var(--accent-dispatch)]'
                 }`}
               >
-                <Upload className="w-6 h-6 text-[var(--accent-dispatch)] mx-auto mb-2" />
+                <Upload className="w-6 h-6 text-[var(--ink-secondary)] mx-auto mb-2" />
                 <p className="text-xs font-semibold text-[var(--ink-primary)]">
                   {tr(lang).sigmaRulesClickToSelectFilesOrDrag}
                 </p>
@@ -1112,7 +1107,7 @@ export const SigmaRulesView: React.FC<SigmaRulesViewProps> = ({ user = null, lan
                       className="px-3 py-2 flex items-center justify-between gap-2 text-xs"
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <FileText className="w-3.5 h-3.5 text-[var(--accent-dispatch)] shrink-0" />
+                        <FileText className="w-3.5 h-3.5 text-[var(--ink-secondary)] shrink-0" />
                         <span className="font-tabular text-[var(--ink-primary)] truncate">{file.name}</span>
                         <span className="font-tabular text-[11px] text-[var(--ink-muted)] shrink-0">
                           ({(file.size / 1024).toFixed(1)} KB)
@@ -1340,7 +1335,7 @@ export const SigmaRulesView: React.FC<SigmaRulesViewProps> = ({ user = null, lan
                     </div>
                     <div className="bg-[var(--bg-surface)] px-3 py-2 min-w-0">
                       <span className="text-[10px] text-[var(--ink-muted)] block">Risk Score</span>
-                      <span className="text-base font-semibold font-tabular text-[var(--accent-dispatch)]">
+                      <span className="text-base font-semibold font-tabular text-[var(--ink-primary)]">
                         {Math.round(sandboxResult.riskScore)}/100
                       </span>
                     </div>
@@ -1411,7 +1406,7 @@ export const SigmaRulesView: React.FC<SigmaRulesViewProps> = ({ user = null, lan
                             <div className="flex flex-wrap items-center gap-2 font-tabular text-[10px] text-[var(--ink-muted)]">
                               <span className="break-all">{m.ruleId}</span>
                               {m.mitreTechniques.length > 0 && (
-                                <span className="text-[var(--accent-dispatch)]">
+                                <span className="text-[var(--ink-primary)]">
                                   {m.mitreTechniques.join(', ')}
                                 </span>
                               )}
@@ -1427,6 +1422,15 @@ export const SigmaRulesView: React.FC<SigmaRulesViewProps> = ({ user = null, lan
           )}
         </section>
       </div>
+      {canWriteRules && <SigmaExternalReportPanel lang={lang} onReloaded={loadRulesSummary} />}
+      {canWriteRules && <SigmaBacktestPanel lang={lang} />}
+      {canWriteRules && (
+        <SigmaExplainPanel
+          lang={lang}
+          canReadLogs={hasPermission(user, PERMISSIONS.LOGS_READ)}
+          canApplyFix={user?.role === 'Administrator' && hasPermission(user, PERMISSIONS.SETTINGS_MANAGE)}
+        />
+      )}
     </div>
   );
 };

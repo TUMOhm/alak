@@ -26,6 +26,7 @@ import {
   Palette,
   Activity,
   Factory,
+  Download,
 } from 'lucide-react';
 import { ThemeSwitcher } from '../../theme/ThemeSwitcher';
 import { ReadOnlyApiKeysPanel } from './ReadOnlyApiKeysPanel';
@@ -65,8 +66,9 @@ import { PermissionMatrixEditor } from './PermissionMatrixEditor';
 import { PermissionGroupsPanel } from './PermissionGroupsPanel';
 import { OidcSsoSettingsTab } from './OidcSsoSettingsTab';
 import { DiagnosticsTab } from './DiagnosticsTab';
+import { UpdatesTab } from './UpdatesTab';
 
-type SettingsTab = 'users' | 'alerts' | 'system' | 'oidc' | 'diagnostics';
+type SettingsTab = 'users' | 'alerts' | 'system' | 'oidc' | 'diagnostics' | 'updates';
 
 interface SettingsViewProps {
   lang: Language;
@@ -84,7 +86,8 @@ function parseInitialTab(): SettingsTab {
     param === 'system' ||
     param === 'users' ||
     param === 'oidc' ||
-    param === 'diagnostics'
+    param === 'diagnostics' ||
+    param === 'updates'
   ) {
     return param;
   }
@@ -155,6 +158,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     allowedTabs.push('system');
     allowedTabs.push('oidc');
     allowedTabs.push('diagnostics');
+    allowedTabs.push('updates');
   }
 
   const [requestedTab, setRequestedTab] = useState<SettingsTab>(() => parseInitialTab());
@@ -789,6 +793,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
   };
 
+  // Only the server knows the minimums of installed jurisdiction packs; its warning is about the saved value.
+  const packRetentionWarning = settings?.wormRetentionDays === wormRetentionDays ? settings.packRetentionWarning : null;
   const activeUsersCount = users.filter((u) => u.isActive).length;
   const customPermUsersCount = users.filter((u) =>
     isCustomPermissionSet(
@@ -806,7 +812,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <section className="dispatch-surface px-4 py-3 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]">
-            <Palette className="w-4 h-4 text-[var(--accent-dispatch)]" />
+            <Palette className="w-4 h-4 text-[var(--ink-secondary)]" />
             {tr(lang).settingsAppearance}
             <span className="text-xs font-normal text-[var(--ink-muted)]">
               {tr(lang).settingsSavedInThisBrowser}
@@ -869,7 +875,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
               }`}
             >
-              <Users className="w-3.5 h-3.5 text-[var(--accent-dispatch)] shrink-0" />
+              <Users className="w-3.5 h-3.5 text-[var(--ink-secondary)] shrink-0" />
               <span>{tr(lang).settingsUsersRBAC}</span>
             </button>
           )}
@@ -886,7 +892,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
               }`}
             >
-              <Bell className="w-3.5 h-3.5 text-[var(--accent-dispatch)] shrink-0" />
+              <Bell className="w-3.5 h-3.5 text-[var(--ink-secondary)] shrink-0" />
               <span>{tr(lang).settingsAlertChannels}</span>
             </button>
           )}
@@ -904,7 +910,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                 }`}
               >
-                <Sliders className="w-3.5 h-3.5 text-[var(--accent-dispatch)] shrink-0" />
+                <Sliders className="w-3.5 h-3.5 text-[var(--ink-secondary)] shrink-0" />
                 <span>{tr(lang).settingsSystemSettings}</span>
               </button>
 
@@ -919,7 +925,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                 }`}
               >
-                <KeyRound className="w-3.5 h-3.5 text-[var(--accent-dispatch)] shrink-0" />
+                <KeyRound className="w-3.5 h-3.5 text-[var(--ink-secondary)] shrink-0" />
                 <span>OAuth 2.0 / OIDC SSO</span>
               </button>
 
@@ -934,8 +940,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                 }`}
               >
-                <Activity className="w-3.5 h-3.5 text-[var(--accent-dispatch)] shrink-0" />
+                <Activity className="w-3.5 h-3.5 text-[var(--ink-secondary)] shrink-0" />
                 <span>{tr(lang).settingsDiagnostics}</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'updates'}
+                onClick={() => handleTabChange('updates')}
+                className={`px-3 py-1.5 rounded-[2px] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  activeTab === 'updates'
+                    ? 'bg-[var(--bg-elevated)] text-[var(--ink-primary)] font-semibold'
+                    : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                }`}
+              >
+                <Download className="w-3.5 h-3.5 text-[var(--ink-secondary)] shrink-0" />
+                <span>{tr(lang).updatesTitle}</span>
               </button>
             </>
           )}
@@ -979,7 +1000,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                     }`}
                   >
-                    <Users className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+                    <Users className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
                     <span>{fmt(tr(lang).settingsUserAccounts, { usersCount: users.length })}</span>
                   </button>
                   <button
@@ -991,14 +1012,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                     }`}
                   >
-                    <FolderLock className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+                    <FolderLock className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
                     <span>{fmt(tr(lang).settingsPermissionGroups2, { permissionGroupsCount: permissionGroups.length })}</span>
                   </button>
                 </div>
               </div>
 
               {/* Users KPI Strip */}
-              <section className="dispatch-surface overflow-hidden grid grid-cols-2 sm:grid-cols-4 gap-px bg-[var(--border-hairline)]">
+              <section className="dispatch-strip grid grid-cols-2 sm:grid-cols-4">
                 <div className="bg-[var(--bg-surface)] px-4 sm:px-5 py-3.5 min-w-0">
                   <span className="text-xs text-[var(--ink-secondary)]">
                     {tr(lang).settingsTotalAccounts}
@@ -1011,7 +1032,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <span className="text-xs text-[var(--ink-secondary)]">
                     {tr(lang).settingsActiveAccounts}
                   </span>
-                  <div className="text-2xl font-semibold text-[var(--state-verified)] font-tabular mt-1">
+                  <div className="text-2xl font-semibold text-[var(--ink-primary)] font-tabular mt-1">
                     {activeUsersCount}
                   </div>
                 </div>
@@ -1019,7 +1040,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <span className="text-xs text-[var(--ink-secondary)]">
                     {tr(lang).settingsPermissionGroups}
                   </span>
-                  <div className="text-2xl font-semibold text-[var(--accent-dispatch)] font-tabular mt-1">
+                  <div className="text-2xl font-semibold text-[var(--ink-primary)] font-tabular mt-1">
                     {permissionGroups.length}
                   </div>
                 </div>
@@ -1027,7 +1048,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <span className="text-xs text-[var(--ink-secondary)]">
                     {tr(lang).settingsCustomPermissionOverrides}
                   </span>
-                  <div className="text-2xl font-semibold text-[var(--accent-dispatch)] font-tabular mt-1">
+                  <div className="text-2xl font-semibold text-[var(--ink-primary)] font-tabular mt-1">
                     {customPermUsersCount}
                   </div>
                 </div>
@@ -1120,7 +1141,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                                 <div className="font-tabular text-xs font-semibold text-[var(--ink-primary)] break-all">
                                   {u.username}{' '}
                                   {isSelf && (
-                                    <span className="text-[10px] text-[var(--accent-dispatch)]">(YOU)</span>
+                                    <span className="text-[10px] text-[var(--ink-primary)]">(YOU)</span>
                                   )}
                                 </div>
                                 <div className="text-xs text-[var(--ink-secondary)] truncate">{u.fullName}</div>
@@ -1170,7 +1191,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                                 onClick={() => beginEditUser(u)}
                                 className="px-2.5 py-1 rounded-[3px] bg-[var(--bg-elevated)] hover:bg-[var(--border-hairline)] border border-[var(--border-strong)] text-[11px] text-[var(--ink-primary)] inline-flex items-center gap-1 cursor-pointer"
                               >
-                                <ShieldCheck className="w-3 h-3 text-[var(--accent-dispatch)]" />
+                                <ShieldCheck className="w-3 h-3 text-[var(--ink-secondary)]" />
                                 <span>{tr(lang).settingsEditPerms}</span>
                               </button>
                               {!isSelf && (
@@ -1241,7 +1262,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                                   <div className="font-tabular font-semibold text-[var(--ink-primary)] whitespace-nowrap">
                                     {u.username}
                                     {isSelf && (
-                                      <span className="ml-1.5 text-[10px] text-[var(--accent-dispatch)]">(YOU)</span>
+                                      <span className="ml-1.5 text-[10px] text-[var(--ink-primary)]">(YOU)</span>
                                     )}
                                   </div>
                                   <div className="text-[11px] text-[var(--ink-secondary)]">
@@ -1305,7 +1326,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                                       onClick={() => beginEditUser(u)}
                                       className="px-2.5 py-1 rounded-[3px] bg-[var(--bg-elevated)] hover:bg-[var(--border-hairline)] border border-[var(--border-strong)] text-[11px] text-[var(--ink-primary)] inline-flex items-center gap-1 cursor-pointer"
                                     >
-                                      <ShieldCheck className="w-3 h-3 text-[var(--accent-dispatch)]" />
+                                      <ShieldCheck className="w-3 h-3 text-[var(--ink-secondary)]" />
                                       <span>{tr(lang).settingsEditMatrix}</span>
                                     </button>
                                     {!isSelf && (
@@ -1358,7 +1379,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     <section className="w-full max-w-[95vw] xl:max-w-6xl max-h-[90vh] overflow-y-auto dispatch-surface shadow-2xl min-w-0">
                       <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2 sticky top-0 bg-[var(--bg-surface)] z-10">
                         <div className="flex items-center gap-2">
-                          <Plus className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
+                          <Plus className="w-4 h-4 text-[var(--ink-secondary)] shrink-0" />
                           <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
                             {tr(lang).settingsCreateUserAccount}
                           </h2>
@@ -1503,7 +1524,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       >
                         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ink-primary)]">
                           {showCreateMatrix ? (
-                            <ChevronDown className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+                            <ChevronDown className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
                           ) : (
                             <ChevronRight className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
                           )}
@@ -1612,11 +1633,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           >
             <div className="px-5 py-3.5 bg-[var(--bg-rail)] border-b border-[var(--border-hairline)] flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <ShieldCheck className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
+                <ShieldCheck className="w-4 h-4 text-[var(--ink-secondary)] shrink-0" />
                 <div className="min-w-0">
                   <h3 className="text-sm font-semibold text-[var(--ink-primary)] truncate">
                     {tr(lang).settingsEditAccountRBACPermissionMatrix}
-                    <span className="font-tabular text-[var(--accent-dispatch)]">
+                    <span className="font-tabular text-[var(--ink-primary)]">
                       {editingUser.username}
                     </span>
                   </h3>
@@ -1785,7 +1806,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* ==================================================================== */}
       {activeTab === 'alerts' && canManageAlerts && (
         <div className="space-y-5">
-          <section className="dispatch-surface overflow-hidden grid grid-cols-1 sm:grid-cols-3 gap-px bg-[var(--border-hairline)]">
+          <section className="dispatch-strip grid grid-cols-1 sm:grid-cols-3">
             <div className="bg-[var(--bg-surface)] px-4 sm:px-5 py-3.5 min-w-0">
               <span className="text-xs text-[var(--ink-secondary)]">
                 {tr(lang).settingsConfiguredChannels}
@@ -1798,7 +1819,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <span className="text-xs text-[var(--ink-secondary)]">
                 {tr(lang).settingsEnabledChannels}
               </span>
-              <div className="text-2xl font-semibold text-[var(--state-verified)] font-tabular mt-1">
+              <div className="text-2xl font-semibold text-[var(--ink-primary)] font-tabular mt-1">
                 {enabledChannelsCount}
               </div>
             </div>
@@ -1894,7 +1915,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                               disabled={testingChannelId === ch.id}
                               className="px-2.5 py-1.5 rounded-[3px] bg-[var(--bg-elevated)] hover:bg-[var(--border-hairline)] border border-[var(--border-strong)] text-xs text-[var(--ink-primary)] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
                             >
-                              <Send className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+                              <Send className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
                               <span>
                                 {testingChannelId === ch.id
                                   ? tr(lang).settingsTesting
@@ -1960,7 +1981,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {/* Add Channel Form */}
             <section className="xl:col-span-4 dispatch-surface overflow-hidden min-w-0">
               <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex items-center gap-2">
-                <Plus className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
+                <Plus className="w-4 h-4 text-[var(--ink-secondary)] shrink-0" />
                 <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
                   {tr(lang).settingsAddAlertChannel}
                 </h2>
@@ -2153,9 +2174,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     className="w-full px-2.5 py-2 bg-[var(--bg-well)] border border-[var(--border-strong)] focus:border-[var(--accent-dispatch)] rounded-[3px] font-tabular text-xs text-[var(--ink-primary)] focus:outline-none"
                   >
                     <option value="AuditOnly">AuditOnly (Log & Alert Only)</option>
-                    <option value="ActiveBlock">ActiveBlock (Auto-Mitigate)</option>
+                    <option value="ActiveBlock">ActiveBlock (Mark Only)</option>
                     <option value="Disabled">Disabled</option>
                   </select>
+                  <p className="mt-1 text-[11px] text-[var(--ink-muted)]">{tr(lang).settingsDefenseModeHint}</p>
                 </div>
 
                 <div>
@@ -2194,6 +2216,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     <span className="block text-[11px] text-[var(--state-warning)] mt-1">
                       {`Warning: ${wormRetentionDays}d is below advisory minimum (${advisoryMinRetentionDays}d) for policy '${retentionPolicyName}'.`}
                     </span>
+                  )}
+                  {packRetentionWarning && (
+                    <span className="block text-[11px] text-[var(--state-warning)] mt-1">{packRetentionWarning}</span>
                   )}
                   {wormRetentionDays < (settings?.wormRetentionDays ?? 90) && (
                     <label className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] text-[var(--state-warning)] cursor-pointer">
@@ -2398,6 +2423,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* ==================================================================== */}
       {activeTab === 'diagnostics' && canManageSettings && (
         <DiagnosticsTab lang={lang} />
+      )}
+
+      {activeTab === 'updates' && canManageSettings && (
+        <UpdatesTab lang={lang} canStart={hasAnyPermission(user, [PERMISSIONS.SETTINGS_MANAGE])} />
       )}
     </div>
   );

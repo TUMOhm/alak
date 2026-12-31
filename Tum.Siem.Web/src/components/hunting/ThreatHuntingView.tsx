@@ -86,9 +86,9 @@ export const ThreatHuntingView: React.FC<ThreatHuntingViewProps> = ({ lang, user
   return (
     <div className="space-y-5">
       {/* KPI Strip */}
-      <section className="dispatch-surface overflow-hidden grid grid-cols-2 lg:grid-cols-5 gap-px bg-[var(--border-hairline)]">
+      <section className="dispatch-strip grid grid-cols-2 lg:grid-cols-5">
         <div className="bg-[var(--bg-surface)] px-4 py-3.5">
-          <span className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+          <span className="text-[11px] text-[var(--ink-muted)] font-semibold">
             {tr(lang).threatHuntingWORMEventsScanned}
           </span>
           <div className="text-2xl font-semibold font-tabular text-[var(--ink-primary)] mt-1">
@@ -100,40 +100,40 @@ export const ThreatHuntingView: React.FC<ThreatHuntingViewProps> = ({ lang, user
         </div>
 
         <div className="bg-[var(--bg-surface)] px-4 py-3.5">
-          <span className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
-            Critical Alerts
+          <span className="text-[11px] text-[var(--ink-muted)] font-semibold">
+            {tr(lang).huntingCriticalAlerts}
           </span>
-          <div className="text-2xl font-semibold font-tabular text-[var(--state-critical)] mt-1">
+          <div className={`text-2xl font-semibold font-tabular ${Number(hunting ? hunting.criticalCount : '—') > 0 ? 'text-[var(--state-critical)]' : 'text-[var(--ink-primary)]'} mt-1`}>
             {hunting ? hunting.criticalCount : '—'}
           </div>
-          <span className="text-[11px] font-tabular text-[var(--ink-muted)]">Severity: Critical</span>
+          <span className="text-[11px] font-tabular text-[var(--ink-muted)]">{tr(lang).huntingSevCritical}</span>
         </div>
 
         <div className="bg-[var(--bg-surface)] px-4 py-3.5">
-          <span className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
-            High Alerts
+          <span className="text-[11px] text-[var(--ink-muted)] font-semibold">
+            {tr(lang).huntingHighAlerts}
           </span>
-          <div className="text-2xl font-semibold font-tabular text-[var(--state-warning)] mt-1">
+          <div className={`text-2xl font-semibold font-tabular ${Number(hunting ? hunting.highCount : '—') > 0 ? 'text-[var(--state-warning)]' : 'text-[var(--ink-primary)]'} mt-1`}>
             {hunting ? hunting.highCount : '—'}
           </div>
-          <span className="text-[11px] font-tabular text-[var(--ink-muted)]">Severity: High</span>
+          <span className="text-[11px] font-tabular text-[var(--ink-muted)]">{tr(lang).huntingSevHigh}</span>
         </div>
 
         <div className="bg-[var(--bg-surface)] px-4 py-3.5">
-          <span className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
-            Medium / Low
+          <span className="text-[11px] text-[var(--ink-muted)] font-semibold">
+            {tr(lang).huntingMediumLow}
           </span>
           <div className="text-2xl font-semibold font-tabular text-[var(--ink-primary)] mt-1">
             {hunting ? `${hunting.mediumCount} / ${hunting.lowCount}` : '—'}
           </div>
-          <span className="text-[11px] font-tabular text-[var(--ink-muted)]">Correlated alerts</span>
+          <span className="text-[11px] font-tabular text-[var(--ink-muted)]">{tr(lang).huntingCorrelated}</span>
         </div>
 
         <div className="bg-[var(--bg-surface)] px-4 py-3.5">
-          <span className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+          <span className="text-[11px] text-[var(--ink-muted)] font-semibold">
             {tr(lang).threatHuntingMalwareProcessHits}
           </span>
-          <div className="text-2xl font-semibold font-tabular text-[var(--accent-dispatch)] mt-1">
+          <div className="text-2xl font-semibold font-tabular text-[var(--ink-primary)] mt-1">
             {malware ? malware.totalDetections : canReadMalware ? '—' : 'N/A'}
           </div>
           <span className="text-[11px] font-tabular text-[var(--ink-muted)]">
@@ -214,8 +214,8 @@ export const ThreatHuntingView: React.FC<ThreatHuntingViewProps> = ({ lang, user
             <section className="xl:col-span-7 dispatch-surface p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-[var(--accent-dispatch)]" />
-                  <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
+                  <Activity className="w-4 h-4 text-[var(--ink-secondary)]" />
+                  <h2 className="text-xs font-semibold text-[var(--ink-primary)]">
                     {tr(lang).threatHuntingAlertLevelEvolutionLast12hUTC}
                   </h2>
                 </div>
@@ -233,7 +233,7 @@ export const ThreatHuntingView: React.FC<ThreatHuntingViewProps> = ({ lang, user
                       : b.highCount > 0
                       ? 'bg-[var(--state-warning)]'
                       : b.totalCount > 0
-                      ? 'bg-[var(--accent-dispatch)]'
+                      ? 'bg-[var(--state-info)]'
                       : 'bg-[var(--border-hairline)]';
                   return (
                     <div key={b.bucketLabel} className="flex flex-col items-center justify-end h-full pb-1.5 gap-1">
@@ -241,7 +241,7 @@ export const ThreatHuntingView: React.FC<ThreatHuntingViewProps> = ({ lang, user
                         {b.totalCount > 0 ? b.totalCount : ''}
                       </span>
                       <div
-                        className={`w-full max-w-[18px] rounded-t-[2px] transition-all ${barColor}`}
+                        className={`w-full max-w-[18px] rounded-t-[2px] ${barColor}`}
                         style={{ height: `${pct}%` }}
                         title={`${b.bucketLabel}: ${b.totalCount} alerts (C:${b.criticalCount}, H:${b.highCount})`}
                       />
@@ -254,12 +254,12 @@ export const ThreatHuntingView: React.FC<ThreatHuntingViewProps> = ({ lang, user
 
             <section className="xl:col-span-5 dispatch-surface p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div>
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)] mb-2">
-                  Top Matched Rules / Events
+                <h3 className="text-[11px] font-semibold text-[var(--ink-muted)] mb-2">
+                  {tr(lang).huntingTopRules}
                 </h3>
                 <div className="space-y-1.5">
                   {(hunting?.topRules ?? []).length === 0 ? (
-                    <div className="text-[var(--ink-muted)] text-[11px]">No rule matches recorded yet.</div>
+                    <div className="text-[var(--ink-muted)] text-[11px]">{tr(lang).huntingNoRules}</div>
                   ) : (
                     hunting!.topRules.slice(0, 5).map((r) => (
                       <div key={r.key} className="flex items-center justify-between gap-2 font-tabular">
@@ -272,12 +272,12 @@ export const ThreatHuntingView: React.FC<ThreatHuntingViewProps> = ({ lang, user
               </div>
 
               <div>
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)] mb-2">
-                  Top MITRE Techniques
+                <h3 className="text-[11px] font-semibold text-[var(--ink-muted)] mb-2">
+                  {tr(lang).huntingTopTechniques}
                 </h3>
                 <div className="space-y-1.5">
                   {(hunting?.topMitreTechniques ?? []).length === 0 ? (
-                    <div className="text-[var(--ink-muted)] text-[11px]">No MITRE tags matched yet.</div>
+                    <div className="text-[var(--ink-muted)] text-[11px]">{tr(lang).huntingNoTechniques}</div>
                   ) : (
                     hunting!.topMitreTechniques.slice(0, 5).map((m) => (
                       <button
@@ -286,7 +286,7 @@ export const ThreatHuntingView: React.FC<ThreatHuntingViewProps> = ({ lang, user
                         onClick={() => setTechFilter((prev) => (prev === m.key ? '' : m.key))}
                         className="w-full flex items-center justify-between gap-2 font-tabular text-left hover:bg-[var(--bg-elevated)] px-1.5 py-0.5 rounded-[2px] cursor-pointer"
                       >
-                        <span className="text-[var(--accent-dispatch)] font-semibold">{m.key}</span>
+                        <span className="text-[var(--ink-primary)] font-semibold">{m.key}</span>
                         <span className="stamp stamp-warning">{m.count}</span>
                       </button>
                     ))
@@ -306,6 +306,7 @@ export const ThreatHuntingView: React.FC<ThreatHuntingViewProps> = ({ lang, user
                   value={queryText}
                   onChange={(e) => setQueryText(e.target.value)}
                   placeholder={tr(lang).threatHuntingSearchIPRuleEventPayload}
+                  aria-label={tr(lang).threatHuntingSearchIPRuleEventPayload}
                   className="w-full pl-8 pr-3 py-1.5 bg-[var(--bg-well)] border border-[var(--border-strong)] rounded-[3px] text-xs text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent-dispatch)]"
                 />
               </div>
@@ -316,7 +317,7 @@ export const ThreatHuntingView: React.FC<ThreatHuntingViewProps> = ({ lang, user
                 onChange={(e) => setSeverityFilter(e.target.value)}
                 className="w-full px-3 py-1.5 bg-[var(--bg-well)] border border-[var(--border-strong)] rounded-[3px] text-xs text-[var(--ink-primary)]"
               >
-                <option value="">All Severities</option>
+                <option value="">{tr(lang).huntingAllSeverities}</option>
                 <option value="Critical">Critical</option>
                 <option value="High">High</option>
                 <option value="Medium">Medium</option>
@@ -327,24 +328,25 @@ export const ThreatHuntingView: React.FC<ThreatHuntingViewProps> = ({ lang, user
                 type="text"
                 value={techFilter}
                 onChange={(e) => setTechFilter(e.target.value)}
-                placeholder="Filter MITRE Technique (e.g. T1059)..."
+                placeholder={tr(lang).huntingTechniqueFilter}
+                aria-label={tr(lang).huntingTechniqueFilter}
                 className="w-full px-3 py-1.5 bg-[var(--bg-well)] border border-[var(--border-strong)] rounded-[3px] font-tabular text-xs text-[var(--ink-primary)]"
               />
             </div>
 
             <div
               role="region"
-              aria-label="Hunting alerts table"
+              aria-label={tr(lang).huntingAlertsTable}
               className="overflow-x-auto"
             >
               <table className="w-full text-left border-collapse text-xs">
                 <thead className="bg-[var(--bg-rail)] border-b border-[var(--border-hairline)] text-[11px] text-[var(--ink-muted)]">
                   <tr>
-                    <th className="py-2.5 px-3.5">Timestamp (UTC)</th>
-                    <th className="py-2.5 px-3.5">Severity</th>
-                    <th className="py-2.5 px-3.5">Agent / Source IP</th>
-                    <th className="py-2.5 px-3.5">Rule / Event &amp; MITRE</th>
-                    <th className="py-2.5 px-3.5">Payload</th>
+                    <th className="py-2.5 px-3.5">{tr(lang).explorerColTime}</th>
+                    <th className="py-2.5 px-3.5">{tr(lang).explorerColSeverity}</th>
+                    <th className="py-2.5 px-3.5">{tr(lang).huntingColSource}</th>
+                    <th className="py-2.5 px-3.5">{tr(lang).huntingColRule}</th>
+                    <th className="py-2.5 px-3.5">{tr(lang).huntingColPayload}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-hairline)]">
@@ -405,17 +407,17 @@ export const ThreatHuntingView: React.FC<ThreatHuntingViewProps> = ({ lang, user
           ) : (
             <div
               role="region"
-              aria-label="Endpoint malware findings table"
+              aria-label={tr(lang).huntingFindingsTable}
               className="overflow-x-auto"
             >
               <table className="w-full text-left border-collapse text-xs">
                 <thead className="bg-[var(--bg-rail)] border-b border-[var(--border-hairline)] text-[11px] text-[var(--ink-muted)]">
                   <tr>
-                    <th className="py-2.5 px-3.5">Timestamp (UTC)</th>
-                    <th className="py-2.5 px-3.5">Host</th>
-                    <th className="py-2.5 px-3.5">Detector</th>
-                    <th className="py-2.5 px-3.5">Severity / Indicator</th>
-                    <th className="py-2.5 px-3.5">Description</th>
+                    <th className="py-2.5 px-3.5">{tr(lang).explorerColTime}</th>
+                    <th className="py-2.5 px-3.5">{tr(lang).huntingColHost}</th>
+                    <th className="py-2.5 px-3.5">{tr(lang).huntingColDetector}</th>
+                    <th className="py-2.5 px-3.5">{tr(lang).huntingColIndicator}</th>
+                    <th className="py-2.5 px-3.5">{tr(lang).huntingColDescription}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-hairline)]">

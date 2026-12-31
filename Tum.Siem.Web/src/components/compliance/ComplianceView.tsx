@@ -78,6 +78,9 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({ user = null, lan
 
   // WORM Verify state
   const [verifyingWorm, setVerifyingWorm] = useState<boolean>(false);
+  const [wormPercent, setWormPercent] = useState<number | null>(null);
+  const wormAbort = useRef<AbortController | null>(null);
+  useEffect(() => () => wormAbort.current?.abort(), []);
   const [wormVerifyResult, setWormVerifyResult] = useState<WormVerifyResult | null>(null);
 
   // Live PDPA tester state
@@ -213,11 +216,16 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({ user = null, lan
 
   const handleVerifyWorm = async () => {
     setVerifyingWorm(true);
+    setWormVerifyResult(null);
+    setWormPercent(null);
+    const abort = new AbortController();
+    wormAbort.current = abort;
     try {
-      const res = await complianceApi.verifyWorm();
+      const res = await complianceApi.verifyWorm(setWormPercent, abort.signal);
       setWormVerifyResult(res);
       await loadAll();
     } catch (err) {
+      if (abort.signal.aborted) return;
       setError(err instanceof Error ? err.message : 'WORM verification failed');
     } finally {
       setVerifyingWorm(false);
@@ -355,7 +363,7 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({ user = null, lan
               <RefreshCw className={`w-3.5 h-3.5 text-[var(--accent-dispatch)] ${verifyingWorm ? 'animate-spin' : ''}`} />
               <span>
                 {verifyingWorm
-                  ? tr(lang).complianceVerifying
+                  ? `${tr(lang).complianceVerifying}${wormPercent === null ? '' : ` ${wormPercent}%`}`
                   : tr(lang).complianceVerifyWORMChain}
               </span>
             </button>
@@ -394,7 +402,7 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({ user = null, lan
                 : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
             }`}
           >
-            <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+            <ShieldCheck className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
             <span>{tr(lang).complianceOverviewSec26Custody}</span>
           </button>
 
@@ -414,7 +422,7 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({ user = null, lan
                 : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
             }`}
           >
-            <Sliders className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+            <Sliders className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
             <span>
               {fmt(tr(lang).compliancePDPAPolicy, { enabledPdpaCount, totalPdpaCount })}
             </span>
@@ -436,7 +444,7 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({ user = null, lan
                 : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
             }`}
           >
-            <FlaskConical className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+            <FlaskConical className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
             <span>{tr(lang).compliancePDPATesterRedactedHistory}</span>
           </button>
 
@@ -456,7 +464,7 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({ user = null, lan
                 : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
             }`}
           >
-            <Layers className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+            <Layers className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
             <span>
               {tr(lang).complianceGlobalFrameworksPCIDSSGDPRHipaa}
             </span>
@@ -493,7 +501,7 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({ user = null, lan
             <div className="leading-relaxed">
               <div>{wormVerifyResult.diagnosticMessage}</div>
               <div className="font-tabular text-[11px] opacity-80 mt-0.5">
-                Verified at {wormVerifyResult.verifiedAtUtc} · Checked {wormVerifyResult.checkedEntries} entries
+                Started at {wormVerifyResult.startedAtUtc} · Verified at {wormVerifyResult.verifiedAtUtc} · Checked {wormVerifyResult.checkedEntries} entries
               </div>
             </div>
           </div>
@@ -555,6 +563,9 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({ user = null, lan
             <span className="text-[11px] font-tabular text-[var(--ink-muted)] block mt-1">
               {tr(lang).complianceSec26StatutoryBaseline90Days}
             </span>
+            {policy?.retentionWarning && (
+              <span className="text-[11px] text-[var(--state-warning)] block mt-1">{policy.retentionWarning}</span>
+            )}
           </div>
 
           <div className="bg-[var(--bg-surface)] px-4 sm:px-5 py-4 min-w-0">
@@ -615,7 +626,7 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({ user = null, lan
             </div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
               <span className="text-[var(--ink-muted)]">Global Merkle Root</span>
-              <span className="text-[var(--accent-dispatch)] break-all">
+              <span className="text-[var(--ink-primary)] break-all">
                 {report?.globalMerkleRoot || 'UNAVAILABLE'}
               </span>
             </div>
@@ -861,7 +872,7 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({ user = null, lan
                           key={`${d.type}-${idx}`}
                           className="px-2.5 py-1 rounded-[2px] bg-[var(--bg-elevated)] border border-[var(--border-strong)] font-tabular text-[11px] text-[var(--ink-primary)]"
                         >
-                          <strong className="text-[var(--accent-dispatch)]">{d.type}</strong> → {d.maskedSnippet}
+                          <strong className="text-[var(--ink-primary)]">{d.type}</strong> → {d.maskedSnippet}
                         </span>
                       ))}
                     </div>
@@ -981,11 +992,11 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({ user = null, lan
                           </span>
                         </div>
                         <div className="mt-2 flex items-baseline justify-between">
-                          <span className="text-xl font-bold font-mono text-[var(--ink-primary)]">
+                          <span className="text-xl font-semibold font-mono text-[var(--ink-primary)]">
                             {fw.scorePercent}%
                           </span>
                           <span
-                            className={`text-[10px] font-mono uppercase px-1.5 py-0.5 rounded ${
+                            className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
                               fw.overallStatus === 'Pass' || fw.overallStatus === 'Compliant'
                                 ? 'bg-[var(--state-ok-tint)] text-[var(--state-ok)]'
                                 : fw.overallStatus === 'Warning' || fw.overallStatus === 'Partial'
@@ -1090,7 +1101,7 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({ user = null, lan
                                 className="px-3 py-2 rounded-[3px] bg-[var(--bg-rail)] border border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2 text-xs"
                               >
                                 <div className="flex items-center gap-2 min-w-0">
-                                  <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--accent-dispatch)]">
+                                  <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--ink-primary)]">
                                     {evt.severity}
                                   </span>
                                   <span className="font-medium text-[var(--ink-primary)] truncate">

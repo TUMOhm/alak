@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 namespace Tum.Trust.Security.Infrastructure.Query
@@ -132,7 +133,8 @@ namespace Tum.Trust.Security.Infrastructure.Query
         private static List<string> Tokenize(string query)
         {
             var tokens = new List<string>();
-            foreach (Match m in TokenizerRegex.Matches(query))
+            // Matches() is lazy, so the whole list is read inside the retry.
+            foreach (Match m in RegexRetry.Once(query, static q => TokenizerRegex.Matches(q).ToArray()))
             {
                 string val = m.Value.Trim();
                 if (val.Length > 0)

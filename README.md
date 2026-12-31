@@ -1,5 +1,8 @@
 <h1 align="center">
-  <img src="docs/assets/logo.svg" alt="TUM-OpenSIEM" width="48" valign="middle" /> TUM-OpenSIEM
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/alak-logo-dark.svg" />
+    <img src="docs/assets/alak-logo-light.svg" alt="ALAK" width="320" />
+  </picture>
 </h1>
 
 <p align="center">
@@ -10,14 +13,15 @@
   <br />
   <a href="LICENSE"><img src="https://img.shields.io/badge/Core_License-AGPLv3-DC2626?style=flat-square" alt="Core GNU AGPLv3 License" /></a>
   <a href="Tum.Log/LICENSE"><img src="https://img.shields.io/badge/Tum.Log_SDK-Apache%202.0-2563EB?style=flat-square" alt="Tum.Log Apache 2.0 License" /></a>
-  <a href="https://sonarcloud.io/summary/new_code?id=TUMOhm_tum-socs"><img src="https://img.shields.io/sonar/quality_gate/TUMOhm_tum-socs?server=https%3A%2F%2Fsonarcloud.io&style=flat-square&logo=sonarcloud&label=SonarQube%20Cloud" alt="SonarQube Cloud Quality Gate" /></a>
+  <a href="https://sonarcloud.io/summary/new_code?id=TUMOhm_tum-socs"><img src="https://sonarcloud.io/api/project_badges/measure?project=TUMOhm_tum-socs&metric=alert_status" alt="SonarQube Cloud Quality Gate" /></a>
+  <a href="https://securityscorecards.dev/viewer/?uri=github.com/TUMOhm/alak"><img src="https://github.com/TUMOhm/alak/actions/workflows/scorecard.yml/badge.svg" alt="OpenSSF Scorecard" /></a>
   <a href="https://discord.gg/btPSWtQnX"><img src="https://img.shields.io/badge/Discord-Community-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord Community" /></a>
 </p>
 
 <h2 align="center">Sovereign SIEM telemetry, cryptographic integrity, and detection in one architecture.</h2>
 
 <p align="center">
-  Open source under <strong>GNU AGPLv3</strong> (Core SIEM) and <strong>Apache 2.0</strong> (<code>Tum.Log</code> SDK). Built on <strong>.NET 8 Clean Architecture</strong>, <strong>ClickHouse</strong>, <strong>PostgreSQL</strong>, and an append-only <strong>SHA-256 Merkle WORM ledger</strong>—engineered to give teams full ownership of security telemetry without per-GB ingest limits, while providing the modular headroom to grow from single-node Docker appliances into distributed SOC pipelines.
+  Open source under <strong>GNU AGPLv3</strong> (Core SIEM) and <strong>Apache 2.0</strong> (<code>Tum.Log</code> SDK). Built on <strong>.NET 8 Clean Architecture</strong>, <strong>ClickHouse</strong>, an append-only <strong>SHA-256 Merkle WORM ledger</strong>, and optional <strong>PostgreSQL</strong> control-plane persistence—engineered to give teams full ownership of security telemetry without per-GB ingest limits, while providing the modular headroom to grow from single-node Docker appliances into distributed SOC pipelines.
 </p>
 
 <h3 align="center">
@@ -31,7 +35,7 @@
 </h3>
 
 <p align="center">
-  <img src="docs/assets/screenshot-threat-map.jpg" alt="TUM-OpenSIEM Global Threat Map showing live attack origins, geo-telemetry, and threat severity distribution" width="960" />
+  <img src="docs/assets/screenshot-radar-hud.jpg" alt="ALAK Threat Radar HUD with live events, risk level, and attack graph" width="960" />
 </p>
 
 ---
@@ -44,14 +48,14 @@
 
 ### Immutable WORM Ledger & Boundary PII Shield
 
-Every accepted log stream passes through deterministic boundary redaction before persistence into an append-only JSONL ledger (`TamperProofLogChain`). Versioned SHA-256 chaining (`HashVersion` v1/v2) and binary Merkle root proofs allow independent offline tamper verification (`ledger scrub-raw-pii`), while `TumPiiSanitizer` redacts Thai National IDs (Modulo-11), Credit Cards (Luhn), phones, emails, Bearer JWTs, and JSON secrets before disk writes.
+Every accepted log stream passes through deterministic boundary redaction before persistence into an append-only JSONL ledger (`TamperProofLogChain`). Versioned SHA-256 chaining (`HashVersion` v1/v2/v3) and binary Merkle root proofs allow independent offline tamper verification (`ledger scrub-raw-pii`), while `TumPiiSanitizer` redacts Thai National IDs (Modulo-11), Credit Cards (Luhn), phones, emails, Bearer JWTs, and JSON secrets before disk writes.
 
 [Audit & Merkle Spec](docs/security/AUDIT_LOGGING.md) &middot; [Data Retention](docs/features/DATA_RETENTION.md) &middot; [Log Parsing](docs/features/LOG_PARSING.md)
 
 </td>
 <td width="50%">
   <a href="docs/security/AUDIT_LOGGING.md">
-    <img src="docs/assets/screenshot-worm-audit.jpg" alt="TUM-OpenSIEM SHA-256 hash chain verification and WORM-mirrored OWASP audit trail console" width="100%" />
+    <img src="docs/assets/screenshot-worm-audit.jpg" alt="ALAK SHA-256 hash chain verification and WORM-mirrored OWASP audit trail console" width="100%" />
   </a>
 </td>
 </tr>
@@ -60,46 +64,46 @@ Every accepted log stream passes through deterministic boundary redaction before
 
 ### Multi-Source Ingestion & Columnar Pushdown
 
-Bounded `Channel<T>` ring-buffer ingestion pairs with a non-blocking UDP/TCP Syslog receiver (`RFC 5426` / `RFC 6587`) and five built-in parsers (`Syslog`, `Nginx`, `OpenSSH`, `Firewall`, `WindowsEventXml`). Repetitive benign surges are throttled safely by `SmartSamplingGovernor` *after* WORM ledger persistence, while `ColumnarLedgerReplicator` and parameterized `ClickHouseQueryTranslator` project queryable records into ClickHouse (`ReplacingMergeTree FINAL`).
+Bounded `Channel<T>` ring-buffer ingestion pairs with a non-blocking UDP/TCP Syslog receiver (`RFC 5426` / `RFC 6587`), 14 built-in structured log decoders (including `Syslog`, `Nginx`, `OpenSSH`, `Firewall`, `WindowsEventXml`, `CEF`, `LEEF`, `GenericJson`, and `KubernetesAudit`), and 74 built-in declarative vendor decoder packs (35 verified on lines that the real product wrote, the others on hand-written samples). Repetitive benign surges are throttled safely by `SmartSamplingGovernor` *after* WORM ledger persistence, while `ColumnarLedgerReplicator` and parameterized `ClickHouseQueryTranslator` project queryable records into ClickHouse (`ReplacingMergeTree FINAL`).
 
 [Log Ingestion](docs/features/LOG_INGESTION.md) &middot; [Data Flow](docs/architecture/DATA_FLOW.md) &middot; [Platform Guide](README-PLATFORMS.md)
 
 </td>
 <td width="50%">
   <a href="docs/features/LOG_INGESTION.md">
-    <img src="docs/assets/screenshot-decoders.jpg" alt="TUM-OpenSIEM Raw Log Decoders and live normalized telemetry preview console" width="100%" />
+    <img src="docs/assets/screenshot-decoders.jpg" alt="ALAK Raw Log Decoders and live normalized telemetry preview console" width="100%" />
   </a>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="middle">
 
-### Sigma Rules, Risk Scoring & MITRE Hunting
+### Sigma Rules, Attack Graph & MITRE Hunting
 
-Run real-time rule matching across 38 built-in Sigma YAML signatures—including Sigma v2 temporal correlation (`event_count` / `value_count`), custom rule persistence, and an ephemeral dry-run sandbox (`POST /api/sigma/rules/test`)—combined with a 0–100 `DynamicRiskEngine`. External SigmaHQ compatibility is verified at **97.3% (3,077 / 3,163 rules)** in external SigmaHQ parser compatibility testing (rules are not bundled) via dynamic `Attributes` fallback, `1 of` / `all of` / `N of` quantifiers, and keyword-only selectors; the remaining 2.7% (86 rules) are intentionally blocked to prevent ReDoS/invalid regexes and empty-filter ambiguity. Analysts gain a 15-tactic MITRE ATT&CK threat-hunting workspace, passive host FIM and OSV CVE posture inspection (`Tum.Siem.Agent`), multi-framework compliance posture evaluators, and integrated incident case workflows.
+Run real-time rule matching across 44 built-in Sigma YAML signatures—including Sigma v2 temporal correlation (`event_count` / `value_count`), custom rule persistence, and an ephemeral dry-run sandbox (`POST /api/sigma/rules/test`)—combined with a 0–100 `DynamicRiskEngine`. External SigmaHQ compatibility is verified at **97.3% (3,077 / 3,163 rules)** in external SigmaHQ parser compatibility testing (rules are not bundled) via dynamic `Attributes` fallback, `1 of` / `all of` / `N of` quantifiers, and keyword-only selectors; the remaining 2.7% (86 rules) are intentionally blocked to prevent ReDoS/invalid regexes and empty-filter ambiguity. Analysts gain an interactive **Attack Graph** (`GET /api/dashboard/attack-graph` with `kill-chain`, `radial`, and `threat-map` modes across `AttackerIp`, `MitreTechnique`, `TargetAsset`, and `Application` nodes, offline GeoIP metadata, and saved view presets), a 15-tactic MITRE ATT&CK threat-hunting workspace, passive host FIM and OSV CVE posture inspection (`Tum.Siem.Agent`), multi-framework compliance posture evaluators, and integrated incident case workflows.
 
 [Detection Engine](docs/features/DETECTION_ENGINE.md) &middot; [Sigma Integration](docs/features/SIGMA_INTEGRATION.md) &middot; [Incidents](docs/features/INCIDENT_MANAGEMENT.md)
 
 </td>
 <td width="50%">
   <a href="docs/features/DETECTION_ENGINE.md">
-    <img src="docs/assets/screenshot-mitre-hunting.jpg" alt="TUM-OpenSIEM 15-tactic MITRE ATT&CK Enterprise coverage matrix with observed live Sigma hits" width="100%" />
+    <img src="docs/assets/screenshot-mitre-hunting.jpg" alt="ALAK 15-tactic MITRE ATT&CK Enterprise coverage matrix with observed live Sigma hits" width="100%" />
   </a>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="middle">
 
-### Zero-Trust Identity, 35-Permission RBAC & Sovereign AI
+### Zero-Trust Identity, 39-Permission RBAC & Sovereign AI
 
-Protect console and API boundaries with PBKDF2-SHA256 credentials, OAuth 2.0 PKCE (`S256`) + RS256 OIDC issuance, external SSO federation, 35 granular CRUD+Action permissions with permission groups, and an OWASP ASVS V7 web audit trail. Built-in BYOM threat analysis (`AiThreatAnalyzerService`) connects to local air-gapped **Ollama** or external **OpenAI-compatible / Gemini / Anthropic** endpoints behind PII re-redaction, delimiter isolation, and SSRF metadata guards.
+Protect console and API boundaries with PBKDF2-SHA256 credentials, OAuth 2.0 PKCE (`S256`) + RS256 OIDC issuance, external SSO federation, 39 granular CRUD+Action permissions with permission groups, and an OWASP ASVS V7 web audit trail. Built-in BYOM threat analysis (`AiThreatAnalyzerService`) connects to an external or opt-in local air-gapped **Ollama** instance (available via `--profile local-ai` in the TLS sandbox) or external **OpenAI-compatible / Gemini / Anthropic** endpoints behind PII re-redaction, delimiter isolation, and SSRF metadata guards.
 
 [Auth & OIDC](docs/security/AUTHENTICATION_AUTHORIZATION.md) &middot; [RBAC Matrix](docs/security/RBAC.md) &middot; [AI Architecture](docs/ai/AI_ARCHITECTURE.md)
 
 </td>
 <td width="50%">
   <a href="docs/ai/AI_ARCHITECTURE.md">
-    <img src="docs/assets/screenshot-rbac-sso.jpg" alt="TUM-OpenSIEM Users, 35-permission RBAC directory, and OAuth 2.0 OIDC SSO administration view" width="100%" />
+    <img src="docs/assets/screenshot-rbac-sso.jpg" alt="ALAK Users, 39-permission RBAC directory, and OAuth 2.0 OIDC SSO administration view" width="100%" />
   </a>
 </td>
 </tr>
@@ -113,13 +117,13 @@ Bilingual Thai/English operations console built for 24/7 triage: 5-domain groupe
 
 ## Verified Baseline (`develop`)
 
-TUM-OpenSIEM strictly distinguishes verified runtime behavior from opt-in or in-progress components under [`EI-VS v2.0.0`](GEMINI.md) and [`RFC-DOCS-001`](docs/RFC-DOCS-001.md):
+ALAK strictly distinguishes verified runtime behavior from opt-in or in-progress components under [`EI-VS v2.0.0`](GEMINI.md) and [`RFC-DOCS-001`](docs/RFC-DOCS-001.md):
 
 | Component / Area | Status | Verified Reality & Engineering Scope |
 | :--- | :--- | :--- |
 | **4-Layer Clean Architecture & SDK** | `IMPLEMENTED` | Strict `Server -> Infrastructure -> Application -> Domain` layering verified by `CleanArchitectureTests`, standalone `Tum.Log` SDK, `Tum.Siem.Agent`, and `Tum.Siem.Web` (React 19, grouped 5-domain console, `Ctrl+K` palette, clustered feed, investigation drawer, and WCAG-checked custom accent/density themes). |
-| **WORM Ledger, Syslog & Decoders** | `IMPLEMENTED` | Append-only SHA-256 Merkle chain, PII boundary redaction, UDP/TCP/TLS Syslog listener, 14 structured log decoders (incl. CEF, LEEF, Generic JSON, Kubernetes Audit, Windows Event XML), 33 built-in declarative vendor decoder packs, native EventLog/journald agent readers, one-liner agent installer with signed manifest, and offline `ledger scrub-raw-pii` CLI. *(Note: built-in vendor decoder packs, Suricata EVE, Falco adapter, YARA FIM, and IOC feed matcher are verified on synthetic fixtures / test doubles unless live-validated in production environments; third-party legal certification not yet performed.)* |
-| **Sigma, Hunting, RBAC & OIDC** | `IMPLEMENTED` | 38 built-in Sigma rules (with correlation) + sandbox, 15-tactic MITRE hunting, Global Threat Map + Grafana Infinity dashboard, scoped read-only telemetry API & view presets, global warn-only WORM retention safeguards, OAuth 2.0 PKCE/RS256 OIDC + IdP SSO, and 40 granular RBAC permissions in single-instance scope. |
+| **WORM Ledger, Syslog & Decoders** | `IMPLEMENTED` | Append-only SHA-256 Merkle chain, PII boundary redaction, UDP/TCP/TLS Syslog listener, 14 structured log decoders (incl. CEF, LEEF, Generic JSON, Kubernetes Audit, Windows Event XML), 74 built-in declarative vendor decoder packs, native EventLog/journald agent readers, one-liner agent installer with signed manifest, and offline `ledger scrub-raw-pii` CLI. *(Note: 35 of the decoder packs were tried on lines that the real product wrote on a test machine; the other decoder packs, Suricata EVE, Falco adapter, YARA FIM, and IOC feed matcher are verified on synthetic fixtures / test doubles unless live-validated in production environments; third-party legal certification not yet performed.)* |
+| **Sigma, Hunting, RBAC & OIDC** | `IMPLEMENTED` | 44 built-in Sigma rules (with correlation) + sandbox, Attack Graph + 15-tactic MITRE hunting, Global Threat Map + exportable Grafana Infinity dashboard preset (`docs/integrations/grafana/tum-opensiem-telemetry.json`), scoped read-only telemetry API & view presets, global warn-only WORM retention safeguards, OAuth 2.0 PKCE/RS256 OIDC + IdP SSO, and 39 granular RBAC permissions in single-instance scope. |
 | **ClickHouse Storage & Pushdown** | `PARTIAL` | Parameterized `ReplacingMergeTree FINAL` query pushdown & background replicator; `v2.0.1` completed a 24 h `300 EPS` `udp-syslog` soak (`docs/audits/2026-12-08-v201-24h-soak.md`), while peak multi-format saturation (>300 EPS) and a fresh `develop` 24 h soak remain uncertified. |
 | **DuckDB, Native AOT & BYOM AI** | `PARTIAL` | the DuckDB analytical projection is opt-in (`Siem:Storage:DuckDb:DatabasePath`, replicated from the WORM ledger like ClickHouse; not yet a query store); `PublishAot` is not enabled on `Tum.Siem.Server`; BYOM AI triage works locally or via cloud APIs without automated fine-tuning loops. |
 | **Kernel eBPF Monitors** | `IN_PROGRESS` | `EbpfPacketSniffer` and `EbpfFileHookMonitor` operate as user-space prototype monitors rather than attached OS kernel probes. |
@@ -136,7 +140,7 @@ Full capability matrix: **[`docs/FEATURES.md`](docs/FEATURES.md)**
 ### Option 1 — Docker Compose Appliance
 
 ```bash
-git clone https://github.com/TUMOhm/tum-socs.git
+git clone https://github.com/TUMOhm/alak.git
 cd tum-socs
 cp .env.example .env
 # Edit .env (or export CLICKHOUSE_PASSWORD and TUM_ADMIN_PASSWORD) with strong passwords
@@ -149,6 +153,7 @@ docker compose up -d
 
 - **Web Console & API:** `http://localhost:5200` (initial bootstrap username: `admin`, password from `TUM_ADMIN_PASSWORD`; ASP.NET Core DataProtection keys persist in the `data_protection_keys` volume)
 - **Syslog Receiver:** Host port `514` (UDP/TCP) forwarded to container port `5514` (UDP `RFC 5426`; TCP `RFC 6587` octet-counting `<len> <msg>` or `\n`-terminated; RFC 5424 UTC timestamps or RFC 3164 assumed UTC; replicated to ClickHouse on a ~1s poll interval — query `app:<name>` for Syslog `APP-NAME`/`TAG` or free-text terms present in `MSG`)
+- **Upgrade to a new version:** `git checkout v<version>`, then `./scripts/upgrade.sh`. It backs up your data first; see [`UPGRADE.md`](docs/UPGRADE.md).
 - **Offline Ledger Maintenance** *(stop the server first and mount a persistent backup volume)*:
   ```bash
   mkdir -p ./tum_logs_backup && chmod 700 ./tum_logs_backup && \
@@ -175,7 +180,7 @@ For full Windows/Linux/macOS build options, frontend dev server setup (`Tum.Siem
 
 | Domain | Key Documents |
 | :--- | :--- |
-| **Overview** | [`PROJECT_VISION.md`](docs/PROJECT_VISION.md) &middot; [`FEATURES.md`](docs/FEATURES.md) &middot; [`README-PLATFORMS.md`](README-PLATFORMS.md) &middot; [`RFC-DOCS-001.md`](docs/RFC-DOCS-001.md) |
+| **Overview** | [`PROJECT_VISION.md`](docs/PROJECT_VISION.md) &middot; [`FEATURES.md`](docs/FEATURES.md) &middot; [`README-PLATFORMS.md`](README-PLATFORMS.md) &middot; [`RFC-DOCS-001.md`](docs/RFC-DOCS-001.md) &middot; Technical Guide 2.1.1 PDF: [English](https://github.com/TUMOhm/alak/releases/download/v2.1.1/TUM-OpenSIEM-2.1.1-Technical-Guide-EN.pdf), [Thai](https://github.com/TUMOhm/alak/releases/download/v2.1.1/TUM-OpenSIEM-2.1.1-Technical-Guide-TH.pdf) ([build it](docs/technical-guide/README.md)) |
 | **Architecture** | [`docs/architecture/`](docs/architecture/README.md) &middot; [`SYSTEM_ARCHITECTURE.md`](docs/architecture/SYSTEM_ARCHITECTURE.md) &middot; [`DATA_FLOW.md`](docs/architecture/DATA_FLOW.md) &middot; [`TECH_STACK.md`](docs/architecture/TECH_STACK.md) |
 | **Engineering** | [`CONTRIBUTING.md`](CONTRIBUTING.md) &middot; [`GIT_FLOW.md`](GIT_FLOW.md) &middot; [`DEVELOPMENT_SETUP.md`](docs/development/DEVELOPMENT_SETUP.md) &middot; [`CODING_STANDARDS.md`](docs/development/CODING_STANDARDS.md) &middot; [`TESTING.md`](docs/development/TESTING.md) |
 | **Security** | [`SECURITY.md`](SECURITY.md) &middot; [`SECURITY_ARCHITECTURE.md`](docs/security/SECURITY_ARCHITECTURE.md) &middot; [`AUTHENTICATION_AUTHORIZATION.md`](docs/security/AUTHENTICATION_AUTHORIZATION.md) &middot; [`RBAC.md`](docs/security/RBAC.md) &middot; [`THREAT_MODEL.md`](docs/security/THREAT_MODEL.md) &middot; [`AUDIT_LOGGING.md`](docs/security/AUDIT_LOGGING.md) |
@@ -186,22 +191,22 @@ For full Windows/Linux/macOS build options, frontend dev server setup (`Tum.Siem
 
 ## Community
 
-- **Discord:** Join the [TUM-OpenSIEM Discord Server](https://discord.gg/btPSWtQnX) for setup help, release updates, and architecture discussions.
-- **GitHub Issues:** Report bugs or propose public OSS enhancements in [Issues](https://github.com/TUMOhm/tum-socs/issues).
+- **Discord:** Join the [ALAK Discord Server](https://discord.gg/btPSWtQnX) for setup help, release updates, and architecture discussions.
+- **GitHub Issues:** Report bugs or propose public OSS enhancements in [Issues](https://github.com/TUMOhm/alak/issues).
 
 ---
 
 ## License
 
-TUM-OpenSIEM uses a clear module-level open-source licensing boundary:
-- **TUM-OpenSIEM Core (`Tum.Siem.*`, `Tum.Siem.Agent`, `Tum.Siem.Web`, `rules/`, `tests/`):** Licensed under the **[GNU Affero General Public License v3.0 (AGPL-3.0-or-later)](LICENSE)**.
+ALAK uses a clear module-level open-source licensing boundary:
+- **ALAK Core (`Tum.Siem.*`, `Tum.Siem.Agent`, `Tum.Siem.Web`, `rules/`, `tests/`):** Licensed under the **[GNU Affero General Public License v3.0 (AGPL-3.0-or-later)](LICENSE)**.
 - **`Tum.Log` Application SDK (`Tum.Log/`):** Licensed permissively under the **[Apache License 2.0](Tum.Log/LICENSE)** so applications can embed logging & PII boundary guards without copyleft propagation.
 
 ### Free core and commercial licensing
 
 All project-authored code in this repository is free open-source software under the licenses listed above (`AGPL-3.0-or-later` for the core platform, `Apache-2.0` for `Tum.Log`), and no project-authored feature is paywalled. Bundled third-party code (e.g. the React runtime in the web bundle) stays under its own licenses, listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
-Organizations that cannot accept AGPL-3.0 obligations can ask the maintainers for a separate commercial license; the [Contributor License Agreement](CLA.md) is what enables the maintainers to offer that option. For commercial licensing inquiries, use the maintainer contact addresses in [`SECURITY.md`](SECURITY.md); for general licensing questions, open a [GitHub issue](https://github.com/TUMOhm/tum-socs/issues).
+Organizations that cannot accept AGPL-3.0 obligations can ask the maintainers for a separate commercial license; the [Contributor License Agreement](CLA.md) is what enables the maintainers to offer that option. For commercial licensing inquiries, use the maintainer contact addresses in [`SECURITY.md`](SECURITY.md); for general licensing questions, open a [GitHub issue](https://github.com/TUMOhm/alak/issues).
 
 Contributions to this repository are accepted under the CLA; see [`CONTRIBUTING.md`](CONTRIBUTING.md#contributor-license-agreement-cla) for signing details.
 

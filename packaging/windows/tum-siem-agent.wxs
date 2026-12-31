@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Name="ALAK Endpoint Agent"
+    Manufacturer="ALAK"
+    Version="$(var.ProductVersion)"
+    UpgradeCode="8D9A2F7C-4E1B-4D8A-9C3E-7A5B2C1D8E4F"
+    Scope="perMachine">
+
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Property Id="ARPCOMMENTS" Value="ALAK Standalone Endpoint Agent" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/TUMOhm/alak" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/TUMOhm/alak/blob/main/docs/INSTALL.md" />
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="INSTALLFOLDER" Name="TUM-OpenSIEM Agent" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ApplicationProgramsFolder" Name="ALAK Agent" />
+    </StandardDirectory>
+
+    <ComponentGroup Id="AgentComponents" Directory="INSTALLFOLDER">
+      <Component Id="AgentExecutable" Guid="B7F2D9C1-3A4E-4F8B-9D21-6C5E4A3B2D10">
+        <File Id="AgentExe" Source="$(var.PublishDir)\Tum.Siem.Agent.exe" KeyPath="yes" />
+      </Component>
+      <Component Id="AgentConfigExample" Guid="C8E3E0D2-4B5F-4A9C-8E32-7D6F5B4C3E21">
+        <File Id="AppsettingsExample" Source="$(var.PublishDir)\appsettings.example.json" KeyPath="yes" />
+      </Component>
+      <Component Id="AgentReadme" Guid="D9F4F1E3-5C6A-4B0D-9F43-8E7A6C5D4F32">
+        <File Id="ReadmeTxt" Source="$(var.PackagingDir)\README.txt" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="ShortcutComponents" Directory="ApplicationProgramsFolder">
+      <Component Id="StartMenuShortcuts" Guid="E0A5A2F4-6D7B-4C1E-A054-9F8B7D6E5A43">
+        <Shortcut
+          Id="AgentStatusShortcut"
+          Name="Agent Status"
+          Description="Check ALAK Endpoint Agent status"
+          Target="[System64Folder]cmd.exe"
+          Arguments="/k &quot;[INSTALLFOLDER]Tum.Siem.Agent.exe&quot; --status"
+          WorkingDirectory="INSTALLFOLDER" />
+        <Shortcut
+          Id="AgentHelpShortcut"
+          Name="Agent Help"
+          Description="Show ALAK Endpoint Agent CLI usage"
+          Target="[System64Folder]cmd.exe"
+          Arguments="/k &quot;[INSTALLFOLDER]Tum.Siem.Agent.exe&quot; --help"
+          WorkingDirectory="INSTALLFOLDER" />
+        <Shortcut
+          Id="UninstallShortcut"
+          Name="Uninstall ALAK Agent"
+          Description="Uninstall ALAK Endpoint Agent"
+          Target="[System64Folder]msiexec.exe"
+          Arguments="/x [ProductCode]" />
+        <RemoveFolder Id="ApplicationProgramsFolder" On="uninstall" />
+        <RegistryValue
+          Root="HKLM"
+          Key="Software\TUM-OpenSIEM\EndpointAgent"
+          Name="Installed"
+          Type="integer"
+          Value="1"
+          KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <Feature Id="ProductFeature" Title="ALAK Endpoint Agent" Level="1">
+      <ComponentGroupRef Id="AgentComponents" />
+      <ComponentGroupRef Id="ShortcutComponents" />
+    </Feature>
+  </Package>
+</Wix>

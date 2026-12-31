@@ -175,9 +175,9 @@ export const DecodersView: React.FC<DecodersViewProps> = ({ lang, user = null, o
   return (
     <div className="space-y-5">
       {/* Top KPI Summary Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-px bg-[var(--border-hairline)] border border-[var(--border-hairline)] rounded-[3px] overflow-hidden">
+      <div className="dispatch-strip grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
         <div className="dispatch-surface p-4">
-          <div className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+          <div className="text-[11px] text-[var(--ink-muted)] font-semibold">
             {tr(lang).decodersRegisteredDecoders}
           </div>
           <div className="mt-1.5 text-2xl font-semibold font-tabular text-[var(--ink-primary)]">
@@ -189,7 +189,7 @@ export const DecodersView: React.FC<DecodersViewProps> = ({ lang, user = null, o
         </div>
 
         <div className="dispatch-surface p-4">
-          <div className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+          <div className="text-[11px] text-[var(--ink-muted)] font-semibold">
             {tr(lang).decodersMaxLineBoundRedos}
           </div>
           <div className="mt-1.5 text-2xl font-semibold font-tabular text-[var(--ink-primary)]">
@@ -201,7 +201,7 @@ export const DecodersView: React.FC<DecodersViewProps> = ({ lang, user = null, o
         </div>
 
         <div className="dispatch-surface p-4">
-          <div className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+          <div className="text-[11px] text-[var(--ink-muted)] font-semibold">
             {tr(lang).decodersMaxBatchSize}
           </div>
           <div className="mt-1.5 text-2xl font-semibold font-tabular text-[var(--ink-primary)]">
@@ -213,7 +213,7 @@ export const DecodersView: React.FC<DecodersViewProps> = ({ lang, user = null, o
         </div>
 
         <div className="dispatch-surface p-4">
-          <div className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold">
+          <div className="text-[11px] text-[var(--ink-muted)] font-semibold">
             {tr(lang).decodersPIIBoundaryShield}
           </div>
           <div className="mt-1.5 flex items-center gap-2">
@@ -302,7 +302,7 @@ export const DecodersView: React.FC<DecodersViewProps> = ({ lang, user = null, o
           >
             <div>
               <h2 className="text-sm font-semibold text-[var(--ink-primary)] flex items-center gap-2">
-                <Workflow className="w-4 h-4 text-[var(--accent-dispatch)]" />
+                <Workflow className="w-4 h-4 text-[var(--ink-secondary)]" />
                 <span>{tr(lang).decodersLiveDryRunNormalization}</span>
               </h2>
               <p className="text-xs text-[var(--ink-secondary)] mt-1">
@@ -311,7 +311,7 @@ export const DecodersView: React.FC<DecodersViewProps> = ({ lang, user = null, o
             </div>
 
             <div>
-              <div className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold mb-1.5">
+              <div className="text-[11px] text-[var(--ink-muted)] font-semibold mb-1.5">
                 {tr(lang).decodersSampleTestInputs}
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -436,7 +436,7 @@ export const DecodersView: React.FC<DecodersViewProps> = ({ lang, user = null, o
                       key={field.k}
                       className="dispatch-well border border-[var(--border-hairline)] rounded-[3px] p-2.5"
                     >
-                      <div className="text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
+                      <div className="text-[10px] text-[var(--ink-muted)]">
                         {field.k}
                       </div>
                       <div className="mt-1 text-xs font-tabular text-[var(--ink-primary)] break-all">
@@ -447,7 +447,7 @@ export const DecodersView: React.FC<DecodersViewProps> = ({ lang, user = null, o
                 </div>
 
                 <div>
-                  <div className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold mb-1">
+                  <div className="text-[11px] text-[var(--ink-muted)] font-semibold mb-1">
                     {tr(lang).decodersPIISanitizedPayload}
                   </div>
                   <pre className="p-3 rounded-[3px] bg-[var(--bg-well)] border border-[var(--border-hairline)] text-xs font-tabular text-[var(--ink-primary)] whitespace-pre-wrap break-all overflow-x-auto">
@@ -457,7 +457,7 @@ export const DecodersView: React.FC<DecodersViewProps> = ({ lang, user = null, o
 
                 {Object.keys(parseResult.extractedFields).length > 0 && (
                   <div>
-                    <div className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)] font-semibold mb-1.5">
+                    <div className="text-[11px] text-[var(--ink-muted)] font-semibold mb-1.5">
                       {tr(lang).decodersExtractedStructuredFields}
                     </div>
                     <div className="overflow-x-auto border border-[var(--border-hairline)] rounded-[3px]">
@@ -657,7 +657,7 @@ export const DecodersView: React.FC<DecodersViewProps> = ({ lang, user = null, o
           </div>
 
           <div className="px-4 py-2.5 border-t border-[var(--border-hairline)] bg-[var(--bg-well)] text-[11px] text-[var(--ink-muted)] flex items-center gap-2">
-            <ShieldAlert className="w-3.5 h-3.5 text-[var(--accent-dispatch)] shrink-0" />
+            <ShieldAlert className="w-3.5 h-3.5 text-[var(--ink-secondary)] shrink-0" />
             <span>
               {tr(lang).decodersAllDecodersEnforce100msRegexTimeout}
             </span>

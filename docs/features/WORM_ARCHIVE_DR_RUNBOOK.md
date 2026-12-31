@@ -8,7 +8,7 @@
 
 ## 1. Operational Semantics & Guarantees
 
-TUM-OpenSIEM writes live immutable audit records into Gregorian UTC daily WORM ledger segments (`tumlog_yyyyMMdd.jsonl`, ordered via `LedgerFileOrder`). Cold archiving and disaster-recovery verification follow strict fail-closed invariants:
+ALAK writes live immutable audit records into Gregorian UTC daily WORM ledger segments (`tumlog_yyyyMMdd.jsonl`, ordered via `LedgerFileOrder`). Cold archiving and disaster-recovery verification follow strict fail-closed invariants:
 
 1. **Copy-Only Archiving:** Archiving **never** moves, rewrites, or deletes live ledger segments. Only completed, sealed prior-day segments (`segmentDateUtc < todayUtc` and age `>= ArchiveAfterDays`, with valid `.checkpoint.json` sidecars) are copied into an archive bundle. Today's active segment is never archived.
 2. **Cryptographic Integrity Before Copy:** Every candidate segment is verified against the SHA-256 (v1/v2) or HMAC-SHA256 (v3) entry hash, previous-entry chain link, and rolling Merkle root before copying. Corrupt segments fail closed and abort the archive run.
@@ -156,6 +156,26 @@ All endpoints live under `/api/worm/archive`, require authentication (`401 Unaut
 | `POST /api/worm/archive/retention/purge` | `infra:operate` (Admin by default) | Evaluates and optionally deletes expired live segments (`{ "dryRun": true }`). Returns `409 Conflict` whenever the purge does not succeed: `refusedUnarchivedSegments` lists the segments the archive guard (`RequireArchiveBeforePurge=true`) actually refused, and `errors` lists purge errors. An expired segment under a legal hold or retention freeze is skipped before the archive check and reported in `skippedFrozenSegments` (with `200 OK` when nothing else fails), even if it is unarchived. |
 
 ---
+
+### Verifying the live ledger
+
+`POST /api/compliance/worm/verify` (`compliance:read`) checks the current tenant's ledger from its first entry, and stops
+at the first broken one.
+
+- The answer is `200` with the verdict, however long the run takes. A run that cannot finish, for example on a disk error,
+  gives an error and no verdict.
+- A client that sends `Prefer: respond-async` gets `202` with a `jobId` when the run is still going 10 seconds after that request,
+  and the run goes on in the background. Poll `GET /api/compliance/worm/verify/{jobId}` for `state` (`running`, `completed`, `failed`),
+  `percentComplete`, the files and entries read, and `result`. The console does this by itself.
+- `completed` means the run ended, not that the ledger is sound: read `result.chainIntact`. `failed` gives no verdict.
+- Each tenant has one run at a time, and a second call joins it. `startedAtUtc`, also in the verdict, tells when it began: a
+  change made after that, in a part already read, is found by the next run.
+- An intact verdict means the whole ledger was read. Files verified earlier are not skipped, because a later change would go
+  unseen. A broken verdict says nothing about the entries after the first break, in this run or the next.
+- Each tenant's last five runs are kept, in the memory of the process that ran them. After a restart their ids answer `404`;
+  start another. With more than one server process behind an address, keep a client on one process (session affinity).
+- Retention purge waits while a verification runs, and so do the tenants after it in that purge round. A run ends when it
+  has read the ledger, meets a broken entry or the server stops, not when its client leaves.
 
 ## 5. Offline CLI Commands (`ledger archive` & `ledger dr-drill`)
 

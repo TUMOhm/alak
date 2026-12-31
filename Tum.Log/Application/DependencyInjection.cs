@@ -41,6 +41,7 @@ namespace Tum.Log
             configure?.Invoke(options);
 
             services.TryAddSingleton(options);
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<IJurisdictionPack, ThailandJurisdictionPack>());
             services.TryAddSingleton<ITumPiiSanitizer, TumPiiSanitizer>();
             services.TryAddSingleton<ITumThreatDetector, TumThreatDetector>();
             services.TryAddSingleton<IOutboundLeakDetector, OutboundLeakDetector>();

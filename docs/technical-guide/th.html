@@ -1,0 +1,191 @@
+<!-- Copyright (c) 2026 TUM Trust Security. All rights reserved.
+     Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+     Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information. -->
+<div class="cover">
+  <div>
+    <img class="logo" src="asset:logo" alt="">
+    <h1>ALAK</h1>
+    <p class="lead">{{title}}</p>
+  </div>
+  <img class="console" src="asset:console" alt="หน้าสรุปภัยคุกคามในหน้าจอของ ALAK">
+  <dl>
+    <dt>รุ่น</dt><dd>{{version}}</dd>
+    <dt>สร้างจาก commit</dt><dd>{{commit}} ({{date}})</dd>
+    <dt>ซอร์สโค้ด</dt><dd>github.com/TUMOhm/alak</dd>
+    <dt>สัญญาอนุญาต</dt><dd>AGPL-3.0-or-later (แพลตฟอร์ม), Apache-2.0 (Tum.Log SDK)</dd>
+  </dl>
+</div>
+
+<section class="page">
+  <h2 id="contents">สารบัญ</h2>
+  {{toc}}
+  <h3>วิธีอ่านคู่มือนี้</h3>
+  <p>คู่มือนี้สร้างจากเอกสารสาธารณะใน repository ตาม commit ที่ระบุบนหน้าปก บอกว่าอะไรสร้างแล้ว ทดสอบมาหนักแน่นแค่ไหน และอะไรยังไม่ได้พิสูจน์</p>
+  <p>ความสามารถแต่ละข้อมีสถานะเดียว คือ <code>IMPLEMENTED</code> (ใช้งานได้), <code>PARTIAL</code> (ใช้ได้บางส่วน), <code>IN_PROGRESS</code> (กำลังทำ), <code>PLANNED</code> (อยู่ในแผน) หรือ <code>DEPRECATED</code> (เลิกใช้) และมีอีกคอลัมน์บอกหลักฐานที่หนักแน่นที่สุด:</p>
+  <ul>
+    <li><strong>Unit/Mock:</strong> เทสต์ระดับหน่วยที่ใช้ของจำลอง</li>
+    <li><strong>In-Process API:</strong> ใช้ HTTP หรือ socket จริง แต่อยู่ในโปรแกรมทดสอบ</li>
+    <li><strong>Real Container:</strong> ทดสอบกับระบบจริงที่รันใน container</li>
+    <li><strong>UI/Electron:</strong> ทดสอบผ่านหน้าเว็บหรือแอปเดสก์ท็อป</li>
+    <li><strong>Partial/No Live Proof:</strong> ทดสอบเพียงบางส่วน หรือยังไม่เคยทดสอบกับระบบที่ทำงานจริง</li>
+  </ul>
+</section>
+
+<section class="page">
+  <h2 id="overview">ALAK คืออะไร</h2>
+  <p>ALAK เป็น SIEM แบบโอเพนซอร์สที่องค์กรติดตั้งบนเครื่องของตัวเอง ระบบรวบรวม log ด้านความปลอดภัย ปิดบังข้อมูลส่วนบุคคลก่อนเขียนลงดิสก์ ผนึกทุกรายการไว้ในบัญชีที่ตรวจพบการแก้ไขได้ และตรวจจับภัยคุกคามด้วยกฎ Sigma โดยไม่คิดค่าใช้จ่ายตามปริมาณข้อมูล</p>
+  <ul>
+    <li><strong>รับข้อมูล:</strong> HTTP, OpenTelemetry, syslog ผ่าน UDP, TCP และ TLS, SNMP trap, NetFlow, IPFIX และ agent บนเครื่องปลายทาง มีตัวถอดรหัสแบบมีโครงสร้าง {{decoders}} ตัว และชุดถอดรหัสของผู้ผลิตอุปกรณ์ {{vendorPacks}} ชุดมาให้ในตัว</li>
+    <li><strong>ตรวจจับ:</strong> กฎ Sigma ในตัว {{sigmaBuiltIn}} ข้อพร้อมการเชื่อมโยงเหตุการณ์ การให้คะแนนความเสี่ยง และการไล่ล่าภัยคุกคามบนตาราง MITRE ATT&amp;CK</li>
+    <li><strong>ตอบสนอง:</strong> การจัดการเคส ช่องทางแจ้งเตือน และ playbook ซึ่งการกักกันต้องมีคนอนุมัติ และตั้งให้ playbook บล็อก IP เองชั่วคราวได้</li>
+    <li><strong>ใช้งาน:</strong> หน้าเว็บภาษาไทยและอังกฤษ สิทธิ์แยกย่อย {{permissions}} รายการ การลงชื่อเข้าใช้ครั้งเดียว และมุมมองความพร้อมด้านการปฏิบัติตามข้อกำหนด</li>
+  </ul>
+</section>
+
+<section>
+  <h2 id="architecture">สถาปัตยกรรม</h2>
+  <p>เซิร์ฟเวอร์แบ่งเป็นสี่ชั้น คือ Server, Infrastructure, Application และ Domain แต่ละชั้นพึ่งพาได้เฉพาะชั้นที่อยู่ด้านในกว่า ถ้าชั้นใดเรียกออกไปด้านนอก เทสต์อัตโนมัติจะทำให้ build ไม่ผ่าน</p>
+  <table>
+    <thead><tr><th>ส่วนประกอบ</th><th>หน้าที่</th></tr></thead>
+    <tbody>
+      <tr><td><code>Tum.Siem.Server</code></td><td>Web API การยืนยันตัวตน เครื่องมือบรรทัดคำสั่ง และการให้บริการหน้าเว็บ</td></tr>
+      <tr><td><code>Tum.Siem.Infrastructure</code></td><td>ตัวบริการจริง ได้แก่ ตัวรับ syslog ที่เก็บข้อมูลใน PostgreSQL การคัดลอกไป ClickHouse และบริการตรวจจับ</td></tr>
+      <tr><td><code>Tum.Siem.Application</code></td><td>อินเทอร์เฟซและข้อตกลงระหว่างชั้น</td></tr>
+      <tr><td><code>Tum.Siem.Domain</code></td><td>ข้อมูลหลัก สิทธิ์ และตัวเลือกการตั้งค่า</td></tr>
+      <tr><td><code>Tum.Log</code></td><td>SDK ที่ใช้แยกเดี่ยวได้ ทำหน้าที่ถอดรหัส ปิดบังข้อมูลส่วนบุคคล ประมวลผลกฎ Sigma เก็บบัญชี WORM และเชื่อมต่อ ClickHouse</td></tr>
+      <tr><td><code>Tum.Siem.Agent</code></td><td>Agent บนเครื่องปลายทาง ส่งสัญญาณสถานะ ค่าการทำงานของเครื่อง การเปลี่ยนแปลงของไฟล์ และ log</td></tr>
+      <tr><td><code>Tum.Siem.Web</code></td><td>หน้าเว็บและแอปเดสก์ท็อป (React, Electron)</td></tr>
+    </tbody>
+  </table>
+  <p>Log เก็บในบัญชีบนดิสก์ และเก็บใน ClickHouse เพื่อการค้นหาเมื่อตั้งค่าไว้ ส่วนผู้ใช้ เคส และการตั้งค่าเก็บใน PostgreSQL หรือในไฟล์ JSON บนเครื่องเมื่อไม่ได้ตั้งค่าฐานข้อมูล</p>
+</section>
+
+<section class="page">
+  <h2 id="pipeline">เส้นทางของเหตุการณ์หนึ่งรายการ</h2>
+  <ol class="flow">
+    <li><strong>รับ</strong>จำกัดขนาดและความยาวคิว</li>
+    <li><strong>ถอดรหัส</strong>แปลงเป็นรูปแบบเดียวกัน</li>
+    <li><strong>ปิดบัง</strong>ข้อมูลส่วนบุคคลและความลับ</li>
+    <li><strong>ผนึก</strong>เขียนลงบัญชีและลงดิสก์จริง</li>
+    <li><strong>ตรวจจับ</strong>กฎ คะแนนความเสี่ยง การแจ้งเตือน</li>
+    <li><strong>คัดลอก</strong>ส่งไป ClickHouse เพื่อค้นหา</li>
+  </ol>
+  <ul>
+    <li><strong>ผนึกก่อนเสมอ</strong> เหตุการณ์ถูกปิดบังและผนึกก่อนการสุ่มตัวอย่าง การตรวจจับ และการคัดลอก ถ้าผนึกไม่สำเร็จ ผู้ส่งจะได้รับข้อผิดพลาด ไม่ใช่คำตอบว่าสำเร็จ</li>
+    <li><strong>ClickHouse หยุดทำงานได้</strong> ตัวคัดลอกอ่านจากไฟล์บัญชีและทำต่อจากจุดที่บันทึกไว้ การหยุดทำงานจึงทำให้ค้นหาได้ช้าลง แต่ไม่ทำให้เหตุการณ์ที่ผนึกแล้วสูญหาย ระหว่างนั้นการค้นหาจะแจ้งข้อผิดพลาดตรงๆ</li>
+    <li><strong>เมื่อข้อมูลเข้ามากเกินไป</strong> ผู้ส่งผ่าน TCP จะถูกทำให้ส่งช้าลง ส่วน UDP ทำเช่นนั้นไม่ได้ ข้อมูลที่เกินความยาวคิวจึงถูกทิ้งและนับจำนวนไว้</li>
+    <li><strong>การสุ่มตัวอย่างมีผลเฉพาะการวิเคราะห์</strong> ช่วงที่ข้อมูลพุ่งสูง ระบบอาจข้ามคำขอซ้ำๆ ที่ไม่เป็นอันตรายในการตรวจจับแบบสด แต่ข้อมูลเหล่านั้นยังอยู่ในบัญชี</li>
+  </ul>
+</section>
+
+<section>
+  <h2 id="integrity">ความถูกต้องของข้อมูลและข้อมูลส่วนบุคคล</h2>
+  <h3>บัญชีที่ตรวจพบการแก้ไขได้</h3>
+  <p>แต่ละรายการมีค่า SHA-256 ที่รวมค่าของรายการก่อนหน้าไว้ด้วย พร้อม Merkle root ถ้ามีการแก้รายการที่เก็บแล้ว การตรวจสอบจะไม่ผ่าน เมื่อตั้งค่า <code>Siem:Ledger:HmacKey</code> รายการใหม่จะใช้ HMAC-SHA256 ผู้ที่เขียนไฟล์ได้แต่ไม่มีกุญแจจึงคำนวณค่าทั้งสายขึ้นใหม่ไม่ได้</p>
+  <p>บัญชีเป็นไฟล์ธรรมดา ระหว่างที่เซิร์ฟเวอร์หยุดทำงาน ผู้ที่มีสิทธิ์เขียนอาจลบไฟล์หรือตัดส่วนท้ายออกได้ ควรเก็บ checkpoint ที่ลงลายเซ็นหรือสำเนาไว้ในระบบอื่นเพื่อให้ตรวจพบได้</p>
+  <h3>การปิดบังข้อมูล</h3>
+  <p>เลขบัตรประชาชนไทย บัตรเครดิต เลขหนังสือเดินทาง เบอร์โทรศัพท์ไทย อีเมล bearer token และความลับใน JSON จะถูกปิดบังก่อนเขียนครั้งแรก เลขบัตรประชาชนและบัตรเครดิตตรวจด้วยเลขตรวจสอบเพื่อลดการจับผิด</p>
+</section>
+
+<section class="page">
+  <h2 id="detection">การตรวจจับและตอบสนอง</h2>
+  <ul>
+    <li><strong>กฎ Sigma:</strong> มีในตัว {{sigmaBuiltIn}} ข้อ ทีมงานเพิ่มกฎเอง ทดลองในพื้นที่ทดสอบ และนำเข้าชุดกฎภายนอกได้</li>
+    <li><strong>ความเข้ากันได้กับ SigmaHQ:</strong> กฎสาธารณะของ SigmaHQ โหลดได้ {{sigmaPassed}} จาก {{sigmaTotal}} ข้อ ({{sigmaPercent}}%) ในการทดสอบความเข้ากันได้ ที่เหลือระบบปฏิเสธโดยตั้งใจ เช่น เพราะรูปแบบไม่ปลอดภัย กฎของ SigmaHQ ไม่ได้แถมมาด้วย และการโหลดกฎได้ไม่ได้พิสูจน์ว่ากฎนั้นจะตรวจพบการโจมตีใน log ของคุณ</li>
+    <li><strong>การเชื่อมโยงและความเสี่ยง:</strong> กฎนับเหตุการณ์ตามช่วงเวลาได้ และทุกเหตุการณ์มีคะแนนความเสี่ยง 0 ถึง 100</li>
+    <li><strong>เครื่องมือภายนอก:</strong> agent เรียก YARA ตรวจไฟล์ที่เปลี่ยนและส่งต่อการแจ้งเตือนของ Falco ได้ ส่วนชุดถอดรหัสอ่านเหตุการณ์ของ Suricata ได้ ทั้ง YARA, Falco และ Suricata ไม่ได้รวมมาด้วยและต้องติดตั้งแยก</li>
+    <li><strong>เครือข่ายอุตสาหกรรม:</strong> ระบบล็อกไม่ให้กักกันอุปกรณ์ OT ทำได้เพียงแจ้งเตือนและส่งต่อให้วิศวกร OT</li>
+  </ul>
+  <h3>การวิเคราะห์ด้วย AI</h3>
+  <p>การวิเคราะห์ด้วย AI เป็นทางเลือก และใช้โมเดลที่คุณเลือกเอง ทั้งโมเดลในเครื่องผ่าน Ollama หรือบริการที่เข้ากันได้กับ OpenAI, Gemini หรือ Anthropic</p>
+  <ul>
+    <li>ข้อมูลส่วนบุคคลและรหัสลับถูกลบออกอีกครั้งก่อนส่ง และปิดขั้นตอนนี้ไม่ได้</li>
+    <li>เนื้อหาใน log ถือว่าเชื่อถือไม่ได้ ช่องข้อมูลที่ดูเหมือนคำสั่งถึงโมเดลจะถูกแทนที่ก่อนสร้างคำถาม</li>
+    <li>เซิร์ฟเวอร์ตรวจทุกเหตุการณ์ที่โมเดลอ้างถึง และทำเครื่องหมายข้อสรุปที่หลักฐานไม่รองรับ</li>
+    <li>ผู้ให้บริการบนคลาวด์จะได้รับข้อมูลก็ต่อเมื่อผู้ดูแลระบบบันทึกฐานทางกฎหมายของการส่งข้อมูลแล้ว</li>
+  </ul>
+</section>
+
+<section>
+  <h2 id="security">การเข้าถึงและการเสริมความปลอดภัย</h2>
+  <table>
+    <thead><tr><th>ด้าน</th><th>มาตรการ</th></tr></thead>
+    <tbody>
+      <tr><td>การลงชื่อเข้าใช้</td><td>เก็บรหัสผ่านเป็นค่า PBKDF2-SHA256 รองรับ OAuth 2.0 แบบ PKCE และการลงชื่อเข้าใช้ผ่านผู้ให้บริการยืนยันตัวตนภายนอก</td></tr>
+      <tr><td>การให้สิทธิ์</td><td>ตรวจสิทธิ์ {{permissions}} รายการที่เซิร์ฟเวอร์ และจัดกลุ่มสิทธิ์ได้</td></tr>
+      <tr><td>Agent</td><td>แต่ละ agent มี token ของตัวเอง เซิร์ฟเวอร์เก็บเฉพาะค่าแฮช</td></tr>
+      <tr><td>การรับส่งข้อมูล</td><td>TLS 1.2 ขึ้นไป เมื่อตั้ง <code>TUM_REQUIRE_TLS=true</code> เซิร์ฟเวอร์จะไม่เริ่มทำงานถ้ามีที่อยู่แบบ HTTP ธรรมดา</td></tr>
+      <tr><td>การเรียกออกภายนอก</td><td>กันที่อยู่ metadata ของคลาวด์ สำหรับผู้ให้บริการ AI ช่องทางแจ้งเตือน และตัวเชื่อมต่อ</td></tr>
+      <tr><td>Container</td><td>รันด้วยผู้ใช้ที่ไม่ใช่ root และ CI ตรวจโค้ดกับ image ด้วย CodeQL และ Trivy</td></tr>
+      <tr><td>การตรวจสอบย้อนหลัง</td><td>การเปลี่ยนแปลงโดยผู้ดูแลระบบบันทึกในสายแฮชแยกต่างหาก รายการสำคัญจะคัดลอกลงบัญชีหลักด้วยเมื่อบัญชีพร้อมใช้งาน</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="page">
+  <h2 id="install">การติดตั้ง</h2>
+  <p>วิธีที่เร็วที่สุดคือ Docker Compose ซึ่งจะเริ่มเซิร์ฟเวอร์และ ClickHouse ให้</p>
+  <pre>git clone https://github.com/TUMOhm/alak.git
+cd tum-socs
+cp .env.example .env
+# แก้ .env: ตั้งค่า CLICKHOUSE_PASSWORD และ TUM_ADMIN_PASSWORD ให้คาดเดายาก
+# ตั้ง TUM_AUTH_SECRET ด้วย เพื่อให้การลงชื่อเข้าใช้อยู่ต่อหลังรีสตาร์ต
+docker compose up -d</pre>
+  <table>
+    <thead><tr><th>ที่อยู่</th><th>ใช้ทำอะไร</th></tr></thead>
+    <tbody>
+      <tr><td><code>http://localhost:5200</code></td><td>หน้าเว็บและ API ผู้ใช้แรกคือ <code>admin</code> ใช้รหัสผ่านจาก <code>TUM_ADMIN_PASSWORD</code></td></tr>
+      <tr><td>พอร์ต <code>514</code> ทั้ง UDP และ TCP</td><td>Syslog</td></tr>
+      <tr><td><code>127.0.0.1:8123</code> และ <code>:9000</code></td><td>ClickHouse เข้าถึงได้จากเครื่องเดียวกันเท่านั้น</td></tr>
+    </tbody>
+  </table>
+  <h3>ก่อนใช้งานจริง</h3>
+  <ul>
+    <li>ให้บริการหน้าเว็บผ่าน HTTPS เท่านั้น ถ้าให้ proxy จัดการ HTTPS ไม่ต้องเปิด <code>TUM_REQUIRE_TLS</code> และให้เฉพาะ proxy เข้าถึงพอร์ต 5200 ได้ ถ้าให้เซิร์ฟเวอร์จัดการ HTTPS เอง ให้ตั้ง <code>TUM_REQUIRE_TLS=true</code> พร้อมกับที่อยู่แบบ <code>https://</code> ใน <code>ASPNETCORE_URLS</code> ตำแหน่งไฟล์ใบรับรองและกุญแจ และ health check แบบ HTTPS ดูตัวอย่างที่ครบได้ใน <code>deploy/docker-sandbox/single-node/docker-compose.yml</code></li>
+    <li>Syslog ผ่าน UDP และ TCP ไม่มีการยืนยันตัวตน ให้ใช้ในเครือข่ายที่เชื่อถือได้ หรือใช้ syslog ผ่าน TLS</li>
+    <li>ตั้ง <code>Siem:Ledger:HmacKey</code> และเก็บกุญแจไว้นอกเซิร์ฟเวอร์ที่เก็บบัญชี</li>
+    <li>เก็บ volume ข้อมูลไว้เมื่ออัปเกรด ถ้าไม่ใช้ PostgreSQL รายการเซสชันที่ออกจากระบบแล้วก็อยู่ใน volume นี้ด้วย</li>
+  </ul>
+  <p>Helm chart สำหรับ Kubernetes อยู่ที่ <code>deploy/helm/tum-opensiem</code> และวิธี build อยู่ที่ <code>docs/development/DEVELOPMENT_SETUP.md</code></p>
+</section>
+
+<section class="page">
+  <h2 id="results">ผลที่วัดได้</h2>
+  <h3>การรัน 24 ชั่วโมง</h3>
+  <p>รุ่น {{soakVersion}} รันต่อเนื่อง 24 ชั่วโมงที่เป้าหมาย {{soakRate}} เหตุการณ์ต่อวินาที ผ่าน syslog แบบ UDP บนเครื่องระดับแล็ปท็อปหนึ่งเครื่อง โดยเขียนทุกเหตุการณ์ลงดิสก์และลง ClickHouse</p>
+  {{soakTable}}
+  <p>ผลนี้แสดงความเสถียรที่ {{soakRate}} เหตุการณ์ต่อวินาที ไม่ใช่ค่าสูงสุด และครอบคลุมโปรโตคอลเดียว รุ่นหลังจากนั้นยังไม่ได้รันทดสอบแบบนี้</p>
+</section>
+
+<section>
+  <h2 id="limits">ข้อจำกัดที่ทราบ</h2>
+  <ul>
+    <li><strong>ปริมาณข้อมูล:</strong> ยังไม่มีการรับรองอัตราที่สูงกว่า {{soakRate}} เหตุการณ์ต่อวินาทีแบบเขียนลงดิสก์ ตัวเลขที่สูงกว่านี้ใน repository มาจากการทดสอบในหน่วยความจำ</li>
+    <li><strong>ชุดถอดรหัสของผู้ผลิต:</strong> ชุดที่มีในตัวรวมถึง Suricata ทดสอบกับตัวอย่างที่เขียนขึ้นเอง ไม่ใช่อุปกรณ์จริง</li>
+    <li><strong>YARA และ Falco:</strong> ตัวเชื่อมต่อทดสอบกับข้อมูลตัวอย่างและของจำลองเท่านั้น</li>
+    <li><strong>ข่าวกรองภัยคุกคาม:</strong> ทดสอบกับไฟล์ ไม่ใช่เซิร์ฟเวอร์ MISP หรือ abuse.ch จริง</li>
+    <li><strong>ตัวเชื่อมต่อคลาวด์และการลงชื่อเข้าใช้ภายนอก:</strong> ทดสอบกับของจำลอง เพราะ CI ไม่มีบัญชีแบบเสียเงิน</li>
+    <li><strong>การแยกหลายองค์กร:</strong> ปิดไว้ตั้งแต่ต้น และต้องรีวิวความปลอดภัยก่อนให้องค์กรที่ไม่ไว้ใจกันใช้เซิร์ฟเวอร์ร่วมกัน</li>
+    <li><strong>กุญแจในฮาร์ดแวร์:</strong> ยังไม่รองรับ HSM หรือโมดูลที่ผ่านการรับรอง FIPS</li>
+    <li><strong>การปฏิบัติตามข้อกำหนด:</strong> มุมมองความพร้อมช่วยรวบรวมหลักฐาน แต่ไม่ใช่ใบรับรองหรือคำแนะนำทางกฎหมาย</li>
+  </ul>
+</section>
+
+<section class="page">
+  <h2 id="matrix">ตารางความสามารถ</h2>
+  {{statusTable}}
+  <p>ตารางเต็มด้านล่างมาจาก <code>docs/FEATURES.md</code> ซึ่งระบุโค้ด เทสต์ และขอบเขตของแต่ละแถวไว้ด้วย ชื่อความสามารถคงไว้เป็นภาษาอังกฤษให้ตรงกับต้นฉบับ</p>
+  {{featureTables}}
+</section>
+
+<section>
+  <h2 id="more">สัญญาอนุญาตและเอกสารเพิ่มเติม</h2>
+  <p>แพลตฟอร์มใช้สัญญาอนุญาต AGPL-3.0-or-later ส่วน <code>Tum.Log</code> SDK ใช้ Apache-2.0 ไม่มีความสามารถใดใน repository ที่ต้องจ่ายเงินเพื่อใช้ องค์กรที่รับเงื่อนไข AGPL ไม่ได้สามารถขอสัญญาอนุญาตเชิงพาณิชย์จากผู้ดูแลโครงการ</p>
+  <ul>
+    <li><strong>สถาปัตยกรรม:</strong> <code>docs/architecture/</code> รวมถึงบันทึกการตัดสินใจใน <code>ADRs/</code></li>
+    <li><strong>ความปลอดภัย:</strong> <code>docs/security/</code></li>
+    <li><strong>มาตรการด้าน AI:</strong> <code>docs/ai/AI_SECURITY.md</code></li>
+    <li><strong>การรัน 24 ชั่วโมง:</strong> <code>docs/audits/2026-12-08-v201-24h-soak.md</code></li>
+    <li><strong>การแจ้งช่องโหว่:</strong> <code>SECURITY.md</code></li>
+  </ul>
+</section>

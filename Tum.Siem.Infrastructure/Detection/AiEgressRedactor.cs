@@ -3,6 +3,7 @@
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 using System.Text.RegularExpressions;
+using Tum.Trust.Security.Core.Interfaces.Logging;
 using Tum.Trust.Security.Infrastructure.Logging;
 
 namespace Tum.Siem.Infrastructure.Detection;
@@ -19,18 +20,22 @@ internal static class AiEgressRedactor
     // No options: every category enabled regardless of runtime policy.
     private static readonly TumPiiSanitizer AllCategories = new(options: null);
 
+    // All patterns here use (?<![A-Za-z0-9_]) and (?![A-Za-z0-9_]) instead of \b: to .NET a Thai
+    // letter is a word character too, so \b finds no boundary between it and a key or token written right next to it.
+
     // Header-form Authorization: the rest of the line, quoted parameters included. Redaction exempts the marker only
     // when it is the whole value up to a real line end (or the end of the text), so raw text such as a custom question
-    // cannot pass "[REDACTED_CREDENTIAL]\"Digest ..." through.
+    // cannot pass "[REDACTED_CREDENTIAL]\"Digest ..." through. The spaces after the colon stay outside the group, so they
+    // are dropped: the pre-send guard below refuses a marker that has one in front of it.
     private static readonly Regex HeaderAuthorization = new(
-        @"(?i)\b((?:Proxy-)?Authorization\s*[:=]\s*)(?!\[REDACTED_CREDENTIAL\][ \t]*(?:\r?\n|$))[^\r\n]+",
+        @"(?i)(?<![A-Za-z0-9_])((?:Proxy-)?Authorization\s*[:=])\s*(?!\[REDACTED_CREDENTIAL\][ \t]*(?:\r?\n|$))[^\r\n]+",
         RegexOptions.Compiled, Timeout);
 
     // The pre-send guard reads the assembled prompt, where event fields are JSON strings: a redacted value there also
     // ends at the field's closing quote or an escaped line break. Quotes from the input arrive escaped (\"), so a forged
     // marker followed by more text still trips it. Never used for redaction.
     private static readonly Regex HeaderAuthorizationInJson = new(
-        @"(?i)\b((?:Proxy-)?Authorization\s*[:=]\s*)(?!\[REDACTED_CREDENTIAL\][ \t]*(?:[\r\n""]|\\[rn]|$))(?:""(?:\\.|[^""\\\r\n])*""|[^""\r\n])+",
+        @"(?i)(?<![A-Za-z0-9_])((?:Proxy-)?Authorization\s*[:=]\s*)(?!\[REDACTED_CREDENTIAL\][ \t]*(?:[\r\n""]|\\[rn]|$))(?:""(?:\\.|[^""\\\r\n])*""|[^""\r\n])+",
         RegexOptions.Compiled, Timeout);
 
     private static readonly (Regex Pattern, string Replacement)[] SecretPatterns =
@@ -42,19 +47,21 @@ internal static class AiEgressRedactor
         (new Regex(@"(?i)(""(?:Proxy-)?Authorization""\s*:\s*"")(?!\[REDACTED_CREDENTIAL\]"")(?:\\.|[^""\\\r\n])+", RegexOptions.Compiled, Timeout), "$1[REDACTED_CREDENTIAL]"),
         (HeaderAuthorization, "$1[REDACTED_CREDENTIAL]"),
         // Outside headers, long enough not to swallow prose such as "Basic auth".
-        (new Regex(@"(?i)\b(Bearer|Basic)\s+(?!\[REDACTED)[A-Za-z0-9._~+/=-]{8,}", RegexOptions.Compiled, Timeout), "$1 [REDACTED_CREDENTIAL]"),
+        (new Regex(@"(?i)(?<![A-Za-z0-9_])(Bearer|Basic)\s+(?!\[REDACTED)[A-Za-z0-9._~+/=-]{8,}", RegexOptions.Compiled, Timeout), "$1 [REDACTED_CREDENTIAL]"),
         // key=value, key: value, quoted JSON keys ("access-key": "...") and single-quoted dict keys ({'password': '...'}).
         // Exempt only a value that is exactly the marker.
-        (new Regex(@"(?i)\b(password|passwd|pwd|secret|client_secret|token|access_token|refresh_token|api[_-]?key|access[_-]?key|secret[_-]?key|private[_-]?key)([""']?\s*[=:]\s*)(?!""\[REDACTED_SECRET\]""|'\[REDACTED_SECRET\]'|\[REDACTED_SECRET\](?![^\s&,;""']))(""(?:\\.|[^""\\])*""|'(?:\\.|[^'\\])*'|[^\s&,;""']+)", RegexOptions.Compiled, Timeout), "$1$2[REDACTED_SECRET]"),
-        (new Regex(@"\bsk-[A-Za-z0-9_-]{16,}", RegexOptions.Compiled, Timeout), "[REDACTED_API_KEY]"),
-        (new Regex(@"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b", RegexOptions.Compiled, Timeout), "[REDACTED_API_KEY]"),
-        (new Regex(@"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,}\b|\bgithub_pat_[A-Za-z0-9_]{22,}", RegexOptions.Compiled, Timeout), "[REDACTED_API_KEY]"),
-        (new Regex(@"\bAIza[0-9A-Za-z_-]{35}", RegexOptions.Compiled, Timeout), "[REDACTED_API_KEY]"),
-        (new Regex(@"\bxox[abprs]-[A-Za-z0-9-]{10,}", RegexOptions.Compiled, Timeout), "[REDACTED_API_KEY]"),
+        (new Regex(@"(?i)(?<![A-Za-z0-9_])(password|passwd|pwd|secret|client_secret|token|access_token|refresh_token|api[_-]?key|access[_-]?key|secret[_-]?key|private[_-]?key)([""']?\s*[=:]\s*)(?!""\[REDACTED_SECRET\]""|'\[REDACTED_SECRET\]'|\[REDACTED_SECRET\](?![^\s&,;""']))(""(?:\\.|[^""\\])*""|'(?:\\.|[^'\\])*'|[^\s&,;""']+)", RegexOptions.Compiled, Timeout), "$1$2[REDACTED_SECRET]"),
+        (new Regex(@"(?<![A-Za-z0-9_])sk-[A-Za-z0-9_-]{16,}", RegexOptions.Compiled, Timeout), "[REDACTED_API_KEY]"),
+        (new Regex(@"(?<![A-Za-z0-9_])(?:AKIA|ASIA)[0-9A-Z]{16}(?![A-Za-z0-9_])", RegexOptions.Compiled, Timeout), "[REDACTED_API_KEY]"),
+        (new Regex(@"(?<![A-Za-z0-9_])(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,}(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])github_pat_[A-Za-z0-9_]{22,}", RegexOptions.Compiled, Timeout), "[REDACTED_API_KEY]"),
+        (new Regex(@"(?<![A-Za-z0-9_])AIza[0-9A-Za-z_-]{35}", RegexOptions.Compiled, Timeout), "[REDACTED_API_KEY]"),
+        (new Regex(@"(?<![A-Za-z0-9_])xox[abprs]-[A-Za-z0-9-]{10,}", RegexOptions.Compiled, Timeout), "[REDACTED_API_KEY]"),
     ];
 
     /// <summary>Redacts PII and credentials. Input that cannot be scanned in time is withheld entirely (fail closed).</summary>
-    public static string Redact(string input)
+    /// <param name="input">Text about to leave the system.</param>
+    /// <param name="pii">From <see cref="WithPacks"/>; without it only the built-in identifiers are masked.</param>
+    public static string Redact(string input, TumPiiSanitizer? pii = null)
     {
         if (string.IsNullOrEmpty(input))
         {
@@ -63,7 +70,7 @@ internal static class AiEgressRedactor
 
         try
         {
-            return RedactOnce(input);
+            return RedactOnce(input, pii);
         }
         catch (RegexMatchTimeoutException)
         {
@@ -71,7 +78,7 @@ internal static class AiEgressRedactor
             // Retry once, as TumPiiSanitizer does; input that really backtracks times out again and is withheld.
             try
             {
-                return RedactOnce(input);
+                return RedactOnce(input, pii);
             }
             catch (RegexMatchTimeoutException)
             {
@@ -80,7 +87,10 @@ internal static class AiEgressRedactor
         }
     }
 
-    private static string RedactOnce(string input)
+    /// <summary>Every category on, plus the identifiers of the installed jurisdiction packs.</summary>
+    public static TumPiiSanitizer WithPacks(IEnumerable<IJurisdictionPack>? packs) => packs == null ? AllCategories : new TumPiiSanitizer(null, packs);
+
+    private static string RedactOnce(string input, TumPiiSanitizer? pii)
     {
         // Credential patterns first: they understand escaped JSON values, which the PII sanitizer's secret rule
         // would otherwise cut short and leave the tail of behind.
@@ -90,7 +100,7 @@ internal static class AiEgressRedactor
             text = pattern.Replace(text, replacement);
         }
 
-        return AllCategories.SanitizeText(text).SanitizedText;
+        return (pii ?? AllCategories).SanitizeText(text).SanitizedText;
     }
 
     /// <summary>

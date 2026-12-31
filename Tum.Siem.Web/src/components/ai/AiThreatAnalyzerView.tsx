@@ -87,7 +87,7 @@ const PROVIDER_PRESETS: ProviderPreset[] = [
     locality: 'cloud',
     provider: 'openai-compatible',
     baseUrl: 'https://api.openai.com/v1',
-    model: 'gpt-4o-mini',
+    model: 'gpt-6-luna',
   },
   {
     id: 'gemini',
@@ -95,7 +95,7 @@ const PROVIDER_PRESETS: ProviderPreset[] = [
     locality: 'cloud',
     provider: 'gemini',
     baseUrl: 'https://generativelanguage.googleapis.com',
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.5-flash-lite',
   },
   {
     id: 'anthropic',
@@ -103,7 +103,7 @@ const PROVIDER_PRESETS: ProviderPreset[] = [
     locality: 'cloud',
     provider: 'anthropic',
     baseUrl: 'https://api.anthropic.com',
-    model: 'claude-sonnet-4-20250514',
+    model: 'claude-sonnet-5-6',
   },
   {
     id: 'custom-oai',
@@ -114,6 +114,13 @@ const PROVIDER_PRESETS: ProviderPreset[] = [
     model: 'meta-llama/llama-3.1-70b-instruct',
   },
 ];
+
+/** Tokens the server adds for a model that thinks first; it leaves out the temperature too. Same rule as AiThreatAnalyzerService. */
+function thinkingTokens(provider: AiProviderType, baseUrl: string, model: string): number {
+  if (provider === 'anthropic') return 4096;
+  const openAi = provider === 'openai-compatible' && /^https?:\/\/api\.openai\.com([:/]|$)/i.test(baseUrl.trim());
+  return openAi && !/gpt-(4|3\.5)/i.test(model) ? 25_000 : 0;
+}
 
 function formatProviderLabel(provider: string): string {
   switch (provider) {
@@ -466,13 +473,14 @@ export const AiThreatAnalyzerView: React.FC<AiThreatAnalyzerViewProps> = ({
     formProvider === 'ollama' ||
     formBaseUrl.includes('localhost') ||
     formBaseUrl.includes('127.0.0.1');
+  const thinkingRoom = thinkingTokens(formProvider, formBaseUrl, formModel);
 
   return (
     <div className="space-y-5 min-w-0">
       {/* Top Status Strip (3-col continuous hairline-divided calibration strip) */}
       <section
         aria-label={tr(lang).aiThreatAnalyzerAIThreatAnalyzerStatusStrip}
-        className="dispatch-surface overflow-hidden grid grid-cols-1 md:grid-cols-3 gap-px bg-[var(--border-hairline)]"
+        className="dispatch-strip grid grid-cols-1 md:grid-cols-3"
       >
         {/* 1. Active Provider & Model */}
         <div className="bg-[var(--bg-surface)] px-4 sm:px-5 py-4 flex flex-col justify-between gap-2 min-w-0">
@@ -1028,7 +1036,7 @@ export const AiThreatAnalyzerView: React.FC<AiThreatAnalyzerViewProps> = ({
               <div className="p-4 sm:p-5 space-y-5">
                 <div className="space-y-2.5 pb-4 border-b border-[var(--border-hairline)]">
                   <div className="flex flex-wrap items-center gap-2">
-                    <ShieldAlert className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
+                    <ShieldAlert className="w-4 h-4 text-[var(--ink-secondary)] shrink-0" />
                     <h3 className="text-base font-semibold text-[var(--ink-primary)]">
                       {analysisResult.attackClassification ||
                         (tr(lang).aiThreatAnalyzerThreatAssessment)}
@@ -1235,7 +1243,7 @@ export const AiThreatAnalyzerView: React.FC<AiThreatAnalyzerViewProps> = ({
                   <div className="space-y-2.5 pt-4 border-t border-[var(--border-hairline)]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <FileCode className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
+                        <FileCode className="w-4 h-4 text-[var(--ink-secondary)] shrink-0" />
                         <h4 className="text-xs font-semibold text-[var(--ink-primary)]">
                           {tr(lang).aiThreatAnalyzerSuggestedDetectionRuleYAML}
                         </h4>
@@ -1314,7 +1322,7 @@ export const AiThreatAnalyzerView: React.FC<AiThreatAnalyzerViewProps> = ({
                       className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
                     >
                       {showRawOutput ? (
-                        <ChevronDown className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+                        <ChevronDown className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
                       ) : (
                         <ChevronRight className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
                       )}
@@ -1595,6 +1603,14 @@ export const AiThreatAnalyzerView: React.FC<AiThreatAnalyzerViewProps> = ({
                   />
                 </div>
               </div>
+              {thinkingRoom > 0 && (
+                <p className="text-xs text-[var(--ink-secondary)]">
+                  {fmt(tr(lang).aiThreatAnalyzerThinkingNote, {
+                    extra: thinkingRoom.toLocaleString('en-US'),
+                    total: (formMaxTokens + thinkingRoom).toLocaleString('en-US'),
+                  })}
+                </p>
+              )}
             </div>
 
             {/* Form Actions */}

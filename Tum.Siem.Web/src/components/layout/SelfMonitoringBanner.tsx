@@ -9,7 +9,7 @@ import type { UserProfile } from '../../types/auth';
 import { fmt, tr, type Language } from '../../i18n/translations';
 import { hasPermission, PERMISSIONS } from '../../utils/permissions';
 import type { ActiveTab } from './Sidebar';
-import { isSelfMonitoringStale } from '../../utils/selfMonitoringFreshness';
+import { hasSelfMonitoringIssues, hasSelfMonitoringWarning, isSelfMonitoringStale } from '../../utils/selfMonitoringFreshness';
 
 interface SelfMonitoringBannerProps {
   snapshot: SelfMonitoringSnapshot | null;
@@ -29,21 +29,12 @@ export const SelfMonitoringBanner: React.FC<SelfMonitoringBannerProps> = ({
 }) => {
   const [expanded, setExpanded] = useState(false);
 
-  if (!snapshot) {
+  if (!snapshot || !hasSelfMonitoringWarning(snapshot, checkedAtMs)) {
     return null;
   }
 
-  const errorConditions = snapshot.conditions.filter((c) => c.status === 'error');
-  const hasIssues =
-    snapshot.activeConditionCount > 0 ||
-    snapshot.silentAssets.length > 0 ||
-    errorConditions.length > 0;
-
-  // A snapshot the service stopped refreshing must not read as "all clear".
+  const hasIssues = hasSelfMonitoringIssues(snapshot);
   const isStale = isSelfMonitoringStale(snapshot, checkedAtMs);
-  if (!hasIssues && !isStale) {
-    return null;
-  }
 
   const t = tr(lang);
   const isCritical = snapshot.overallStatus === 'Critical';
@@ -81,6 +72,17 @@ export const SelfMonitoringBanner: React.FC<SelfMonitoringBannerProps> = ({
     }
   };
 
+  // Say what is wrong, worst first; leave out what is fine.
+  const active = snapshot.conditions.filter((c) => c.status !== 'healthy' && c.status !== 'unsupported');
+  const first = active.find((c) => c.status === 'firing' && c.severity === 'Critical') ?? active.find((c) => c.status === 'firing') ?? active[0];
+  const more = Math.max(snapshot.activeConditionCount, active.length) - 1;
+  const problems = [
+    first && first.title,
+    first && more > 0 && fmt(t.selfMonitoringMore, { count: more }),
+    snapshot.silentAgentCount > 0 && fmt(t.selfMonitoringSilentAgents, { count: snapshot.silentAgentCount }),
+    snapshot.silentLogSourceCount > 0 && fmt(t.selfMonitoringSilentSources, { count: snapshot.silentLogSourceCount }),
+  ].filter(Boolean);
+
   const containerStyle = isCritical
     ? 'bg-[var(--state-critical-tint)] border-[var(--state-critical-border)] text-[var(--state-critical)]'
     : 'bg-[var(--state-warning-tint)] border-[var(--state-warning-border)] text-[var(--state-warning)]';
@@ -89,7 +91,7 @@ export const SelfMonitoringBanner: React.FC<SelfMonitoringBannerProps> = ({
     <section
       role="status"
       aria-live="polite"
-      className={`mb-5 rounded-[3px] border ${containerStyle}`}
+      className={`self-monitoring mb-5 rounded-[3px] border ${containerStyle}`}
     >
       <div className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
@@ -101,11 +103,7 @@ export const SelfMonitoringBanner: React.FC<SelfMonitoringBannerProps> = ({
           {isStale && <span className="font-semibold text-[var(--ink-primary)]">{staleNotice}</span>}
           {hasIssues && (
             <span className="font-semibold text-[var(--ink-primary)]">
-              {fmt(t.selfMonitoringBannerSummary, {
-                activeCount: snapshot.activeConditionCount,
-                silentAgents: snapshot.silentAgentCount,
-                silentSources: snapshot.silentLogSourceCount,
-              })}
+              {problems.join(' · ')}
             </span>
           )}
         </div>
@@ -147,7 +145,7 @@ export const SelfMonitoringBanner: React.FC<SelfMonitoringBannerProps> = ({
         <div className="px-3.5 pb-3 pt-2 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] space-y-3 text-xs">
           {snapshot.conditions.length > 0 && (
             <div>
-              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)] mb-1.5">
+              <h3 className="text-[11px] font-semibold text-[var(--ink-muted)] mb-1.5">
                 {t.selfMonitoringConditionsHeading}
               </h3>
               <ul className="space-y-1.5">
@@ -186,7 +184,7 @@ export const SelfMonitoringBanner: React.FC<SelfMonitoringBannerProps> = ({
 
           {snapshot.silentAssets.length > 0 && (
             <div>
-              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)] mb-1.5">
+              <h3 className="text-[11px] font-semibold text-[var(--ink-muted)] mb-1.5">
                 {t.selfMonitoringSilentAssetsHeading}
               </h3>
               <ul className="space-y-1.5">

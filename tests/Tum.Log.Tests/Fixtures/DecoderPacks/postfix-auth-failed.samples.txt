@@ -1,0 +1,7 @@
+# Captured from the real product on a test machine. Names, passwords and addresses are made up.
+<20>Dec 30 20:11:02 lab-host postfix/smtpd[9210]: warning: unknown[192.0.2.50]: SASL PLAIN authentication failed: (reason unavailable), sasl_username=somchai
+<20>Dec 30 20:11:11 lab-host postfix/smtpd[9210]: warning: unknown[192.0.2.50]: SASL LOGIN authentication failed: (reason unavailable), sasl_username=somchai
+<20>Dec 30 20:11:18 lab-host postfix/smtpd[9210]: warning: unknown[192.0.2.50]: SASL PLAIN authentication failed: (reason unavailable), sasl_username=nobody1
+<20>Dec 30 20:11:29 lab-host postfix/smtpd[9210]: warning: unknown[192.0.2.50]: SASL LOGIN authentication failed: (reason unavailable), sasl_username=nobody1
+# Written by hand after the documented layout; not captured from a product.
+<20>Dec 30 20:11:02 mx postfix/smtpd[9210]: warning: unknown[192.0.2.50]: SASL LOGIN authentication failed: UGFzc3dvcmQ6

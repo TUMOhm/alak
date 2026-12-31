@@ -258,7 +258,8 @@ public sealed class ApplianceDiagnosticsTests : IDisposable
     [InlineData(8.0, DiagnosticStatus.Fail)]
     public async Task Clock_Sntp_Skew_Evaluates_Pass_Warn_Fail_Against_Thresholds(double skewSeconds, string expectedStatus)
     {
-        using var fakeNtp = new FakeSntpServer();
+        var clock = new StoppedClock();
+        using var fakeNtp = new FakeSntpServer(clock);
         var serveTask = fakeNtp.ServeOnceAsync(TimeSpan.FromSeconds(skewSeconds));
 
         var checker = new ClockDiagnosticsChecker(
@@ -266,11 +267,12 @@ public sealed class ApplianceDiagnosticsTests : IDisposable
             new DiagnosticsOptions
             {
                 NtpPort = fakeNtp.Port,
-                NtpTimeoutMs = 2_000,
+                NtpTimeoutMs = 30_000,   // a busy CI runner has stalled for longer than 2 s
                 ClockWarnSkewMs = 1_000,
                 ClockFailSkewMs = 5_000
             },
-            ntpCheckEnabled: true);
+            ntpCheckEnabled: true,
+            clock);
 
         var result = await checker.RunAsync(CancellationToken.None);
         await serveTask;
@@ -282,7 +284,8 @@ public sealed class ApplianceDiagnosticsTests : IDisposable
     [Fact]
     public async Task Clock_Custom_Skew_Thresholds_Are_Honored()
     {
-        using var fakeNtp = new FakeSntpServer();
+        var clock = new StoppedClock();
+        using var fakeNtp = new FakeSntpServer(clock);
         var serveTask = fakeNtp.ServeOnceAsync(TimeSpan.FromMilliseconds(900));
 
         var checker = new ClockDiagnosticsChecker(
@@ -290,16 +293,18 @@ public sealed class ApplianceDiagnosticsTests : IDisposable
             new DiagnosticsOptions
             {
                 NtpPort = fakeNtp.Port,
-                NtpTimeoutMs = 2_000,
+                NtpTimeoutMs = 30_000,   // a busy CI runner has stalled for longer than 2 s
                 ClockWarnSkewMs = 200,
                 ClockFailSkewMs = 500
             },
-            ntpCheckEnabled: true);
+            ntpCheckEnabled: true,
+            clock);
 
         var result = await checker.RunAsync(CancellationToken.None);
         await serveTask;
 
         Assert.Equal(DiagnosticStatus.Fail, result.Status);
+        Assert.True(result.Details!.ContainsKey("offsetMs"));   // measured, not a query that failed
     }
 
     [Fact]
@@ -1476,6 +1481,7 @@ public sealed class ApplianceDiagnosticsTests : IDisposable
         Assert.Equal(DiagnosticStatus.Warn, noHttps.Single(c => c.Id == "tls.https").Status);
 
         // 2. Empty path, missing cert, missing key, corrupt cert, future NotBefore, IP SAN match
+        System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("th-TH");   // its calendar counts Buddhist years (2026 = 2569)
         var edgeChecks = await new TlsCertificateDiagnosticsChecker(
             new DiagnosticsOptions
             {
@@ -1498,7 +1504,7 @@ public sealed class ApplianceDiagnosticsTests : IDisposable
         var futureCheck = edgeChecks.Single(c => c.Id == "tls.cert.future");
         Assert.Equal(DiagnosticStatus.Fail, futureCheck.Status);
         Assert.Equal("true", futureCheck.Details!["sanMatch"]); // IP SAN matched!
-        Assert.Contains("not valid until", futureCheck.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(FormattableString.Invariant($"not valid until {futureCert.NotBefore.ToUniversalTime():yyyy-}"), futureCheck.Message, StringComparison.OrdinalIgnoreCase);
 
         // 3. SAN matching edge cases (IP mismatch, multi-label wildcard rejection, empty expected host)
         Assert.False(TlsCertificateDiagnosticsChecker.CertificateMatchesHost(futureCert, "10.0.0.6"));
@@ -2926,7 +2932,7 @@ public sealed class ApplianceDiagnosticsTests : IDisposable
         OverallStatus = overall,
         GeneratedAtUtc = DateTimeOffset.UtcNow,
         TotalDurationMs = 12.3,
-        Engine = "TUM-OpenSIEM Sovereign Edition",
+        Engine = "ALAK Sovereign Edition",
         Version = "2.0.0",
         Summary = new DiagnosticsSummary
         {
@@ -2963,7 +2969,14 @@ public sealed class ApplianceDiagnosticsTests : IDisposable
         public void Dispose() { }
     }
 
-    private sealed class FakeSntpServer : IDisposable
+    /// <summary>One time for both ends of an exchange, so a stalled runner adds no skew of its own.</summary>
+    private sealed class StoppedClock : TimeProvider
+    {
+        private readonly DateTimeOffset _now = DateTimeOffset.UtcNow;
+        public override DateTimeOffset GetUtcNow() => _now;
+    }
+
+    private sealed class FakeSntpServer(TimeProvider? clock = null) : IDisposable
     {
         private readonly UdpClient _udp = new(new IPEndPoint(IPAddress.Loopback, 0));
         public int Port => ((IPEndPoint)_udp.Client.LocalEndPoint!).Port;
@@ -2971,7 +2984,7 @@ public sealed class ApplianceDiagnosticsTests : IDisposable
         public Task ServeOnceAsync(TimeSpan offset, byte stratum = 1, byte leap = 0) => Task.Run(async () =>
         {
             // Bounded: a probe that never sends must fail its own assertion, not hang the test run.
-            using var receiveTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            using var receiveTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             UdpReceiveResult req;
             try
             {
@@ -2986,7 +2999,7 @@ public sealed class ApplianceDiagnosticsTests : IDisposable
             reply[0] = (byte)((leap << 6) | 0x20 | 4); // VN=4, Mode=4 (server)
             reply[1] = stratum;
             Array.Copy(req.Buffer, 40, reply, 24, 8);
-            var serverNow = DateTimeOffset.UtcNow + offset;
+            var serverNow = (clock ?? TimeProvider.System).GetUtcNow() + offset;
             NtpTimeSyncService.WriteTimestamp(reply.AsSpan(32), serverNow);
             NtpTimeSyncService.WriteTimestamp(reply.AsSpan(40), serverNow);
             await _udp.SendAsync(reply, reply.Length, req.RemoteEndPoint);

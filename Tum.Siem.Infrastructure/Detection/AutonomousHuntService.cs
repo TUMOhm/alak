@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Tum.Siem.Application.Ports.Detection;
 using Tum.Siem.Domain.Entities.Detection;
+using Tum.Siem.Domain.Entities.Identity;
 using Tum.Siem.Infrastructure.Serialization;
 using Tum.Trust.Security.Core.Interfaces.Logging;
 using Tum.Trust.Security.Core.Models.Logging;
@@ -59,6 +60,7 @@ public sealed class AutonomousHuntService : IAutonomousHuntService
     private readonly ILogQueryStore _store;
     private readonly IContainmentApprovalService _containment;
     private readonly string _runsFile;
+    private readonly string? _tenantId;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
     private readonly object _lock = new();
@@ -66,11 +68,12 @@ public sealed class AutonomousHuntService : IAutonomousHuntService
     private readonly Dictionary<string, DateTimeOffset> _proposed = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Func<Scan, DateTimeOffset, DateTimeOffset, string, CancellationToken, Task<IReadOnlyList<HuntFinding>>>> _hunts;
 
-    public AutonomousHuntService(ILogQueryStore store, IContainmentApprovalService containment, string runsFilePath, TimeProvider? timeProvider = null, ILogger<AutonomousHuntService>? logger = null)
+    public AutonomousHuntService(ILogQueryStore store, IContainmentApprovalService containment, string runsFilePath, TimeProvider? timeProvider = null, ILogger<AutonomousHuntService>? logger = null, string? tenantId = null)
     {
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _containment = containment ?? throw new ArgumentNullException(nameof(containment));
         _runsFile = runsFilePath ?? throw new ArgumentNullException(nameof(runsFilePath));
+        _tenantId = tenantId;
         _time = timeProvider ?? TimeProvider.System;
         _logger = logger ?? NullLogger<AutonomousHuntService>.Instance;
         _hunts = new Dictionary<string, Func<Scan, DateTimeOffset, DateTimeOffset, string, CancellationToken, Task<IReadOnlyList<HuntFinding>>>>(StringComparer.Ordinal)
@@ -133,6 +136,7 @@ public sealed class AutonomousHuntService : IAutonomousHuntService
         Scan scan, string status, string? error, IReadOnlyList<HuntFinding> findings) => new()
     {
         Id = id,
+        TenantId = _tenantId,
         Template = template,
         Trigger = trigger,
         RequestedBy = requestedBy,
@@ -481,10 +485,12 @@ public sealed class AutonomousHuntService : IAutonomousHuntService
         IPNetwork.Parse("192.168.0.0/16"), IPNetwork.Parse("198.18.0.0/15"), IPNetwork.Parse("198.51.100.0/24"), IPNetwork.Parse("203.0.113.0/24"),
         IPNetwork.Parse("224.0.0.0/4"), IPNetwork.Parse("240.0.0.0/4"),
         IPNetwork.Parse("::/128"), IPNetwork.Parse("::1/128"), IPNetwork.Parse("fc00::/7"), IPNetwork.Parse("fe80::/10"),
-        IPNetwork.Parse("2001:db8::/32"), IPNetwork.Parse("ff00::/8"), IPNetwork.Parse("64:ff9b:1::/48")
+        IPNetwork.Parse("2001:db8::/32"), IPNetwork.Parse("ff00::/8"), IPNetwork.Parse("64:ff9b:1::/48"),
+        IPNetwork.Parse("100::/64"), IPNetwork.Parse("100:0:0:1::/64"), IPNetwork.Parse("2001:2::/48"), IPNetwork.Parse("2001:10::/28"),
+        IPNetwork.Parse("3fff::/20"), IPNetwork.Parse("5f00::/16")
     ];
 
-    private static bool IsGloballyReachable(IPAddress ip) => !NotGlobal.Any(n => n.Contains(ip));
+    internal static bool IsGloballyReachable(IPAddress ip) => !NotGlobal.Any(n => n.Contains(ip));
 
     private static bool ContainsAny(string? text, params string[] needles)
         => !string.IsNullOrEmpty(text) && needles.Any(n => text.Contains(n, StringComparison.OrdinalIgnoreCase));
@@ -512,12 +518,21 @@ public sealed class AutonomousHuntService : IAutonomousHuntService
             return;
         }
 
+        int notListed = 0;
         foreach (string line in lines)
         {
             try
             {
                 if (AotJson.Deserialize<HuntRunRecord>(line) is { } run)
                 {
+                    // Older versions recorded no tenant. Their scheduled runs were always the platform's; who a manual
+                    // run belongs to is unknown, so with tenancy on nobody gets it listed. It stays in the file.
+                    if (_tenantId != null && (run.TenantId ?? (run.Trigger == "schedule" ? TenantIds.Default : null)) != _tenantId)
+                    {
+                        notListed++;
+                        continue;
+                    }
+
                     _runs.Add(run);
                 }
             }
@@ -525,6 +540,11 @@ public sealed class AutonomousHuntService : IAutonomousHuntService
             {
                 _logger.LogWarning("Skipping an unreadable hunt run record in {File}", _runsFile);
             }
+        }
+
+        if (notListed > 0)
+        {
+            _logger.LogWarning("{Count} hunt runs in {File} have no known tenant and are not listed; they stay in the file", notListed, _runsFile);
         }
     }
 

@@ -1,0 +1,42 @@
+/* Copyright (c) 2026 TUM Trust Security. All rights reserved.
+   Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+   Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information. */
+:root { --ink: #1d2127; --muted: #59616d; --rule: #cfd3d9; --accent: #8a5a00; --well: #f4f2ed; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 10.5pt/1.6 Sarabun, sans-serif; color: var(--ink); }
+h1, h2, h3 { line-height: 1.3; break-after: avoid; }
+h1 { font-size: 30pt; margin: 0; }
+/* The tall line keeps Thai tone marks inside the heading: at the top of a page they would otherwise print on the page before. */
+h2 { font-size: 17pt; line-height: 1.8; margin: 0 0 4mm; padding-bottom: 1mm; border-bottom: 1.5px solid var(--accent); }
+h3 { font-size: 12pt; margin: 6mm 0 2mm; }
+p, ul, ol { margin: 0 0 3mm; }
+ul, ol { padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+a { color: inherit; }
+section { margin-bottom: 9mm; }
+section.page { break-before: page; }
+code, pre { font-family: Consolas, 'DejaVu Sans Mono', monospace; font-size: 9pt; }
+code { overflow-wrap: anywhere; }
+pre { background: var(--well); border: 1px solid var(--rule); padding: 3mm 4mm; margin: 0 0 3mm; white-space: pre-wrap; break-inside: avoid; line-height: 1.45; }
+table { width: 100%; border-collapse: collapse; margin: 0 0 4mm; font-size: 9.5pt; line-height: 1.45; }
+table.narrow { width: 60%; }
+th { text-align: left; border-bottom: 1.5px solid var(--ink); padding: 1.5mm 2mm; }
+td { border-bottom: 1px solid var(--rule); padding: 1.5mm 2mm; vertical-align: top; }
+tr, table:not(.features) { break-inside: avoid; }
+td:first-child code { white-space: nowrap; }
+thead { display: table-header-group; }
+.features th:nth-child(1) { width: 56%; }
+.stamp { font: 700 7.5pt Consolas, 'DejaVu Sans Mono', monospace; border: 1px solid; border-radius: 2px; padding: 0.3mm 1.2mm; white-space: nowrap; }
+.implemented { color: #14603f; } .partial, .in_progress { color: #8a5a00; } .planned, .deprecated { color: #59616d; }
+.cover { height: 255mm; display: flex; flex-direction: column; justify-content: space-between; }
+.cover img.logo { width: 50mm; }
+.cover img.console { width: 100%; border: 1px solid var(--rule); }
+.cover .lead { font-size: 14pt; color: var(--muted); margin-top: 3mm; }
+.cover dl { display: grid; grid-template-columns: max-content 1fr; gap: 1mm 6mm; margin: 0; font-size: 9.5pt; }
+.cover dt { color: var(--muted); } .cover dd { margin: 0; }
+.toc { font-size: 11.5pt; line-height: 1.9; }
+.toc a { text-decoration: none; }
+.flow { display: flex; align-items: stretch; gap: 6mm; margin: 0 0 4mm; padding: 0; list-style: none; break-inside: avoid; }
+.flow li { flex: 1; position: relative; border: 1px solid var(--ink); padding: 2.5mm; margin: 0; font-size: 8.5pt; line-height: 1.4; }
+.flow li strong { display: block; font-size: 9.5pt; }
+.flow li + li::before { content: '→'; position: absolute; left: -5.2mm; top: 50%; transform: translateY(-50%); font-size: 12pt; }

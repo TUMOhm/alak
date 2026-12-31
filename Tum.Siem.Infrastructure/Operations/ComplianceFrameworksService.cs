@@ -582,7 +582,7 @@ public sealed class ComplianceFrameworksService : IComplianceFrameworksService
                     ControlId = "A.5.33",
                     Requirement = "Protection of records",
                     Title = "Tamper-evident, retained security records (CCA Sec 26)",
-                    Status = !chainIntact ? (chainUnavailable ? "Warning" : "Fail") : retentionDays >= 90 ? "Pass" : "Warning",
+                    Status = !chainIntact ? (chainUnavailable ? "Warning" : "Fail") : retentionDays >= ThailandJurisdictionPack.CcaMinRetentionDays ? "Pass" : "Warning",
                     Evidence = $"WORM chain intact={chainStateLabel}, retention {retentionDays} days (Thai Computer Crime Act Sec 26 requires at least 90)."
                 },
                 new()
@@ -780,7 +780,7 @@ public sealed class ComplianceFrameworksService : IComplianceFrameworksService
                     ControlId = "CCA26-RET",
                     Requirement = "Retain computer traffic data at least 90 days",
                     Title = "WORM retention of at least 90 days",
-                    Status = retentionDays >= 90 ? "Pass" : "Fail",
+                    Status = retentionDays >= ThailandJurisdictionPack.CcaMinRetentionDays ? "Pass" : "Fail",
                     Evidence = $"WormRetentionDays={retentionDays} (an official order can require up to 2 years)."
                 },
                 StdLogging("CCA26-INT", "Traffic data kept intact and attributable"),

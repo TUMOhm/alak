@@ -696,16 +696,62 @@ public sealed partial class AiThreatAnalyzerTests
                 Provider = "anthropic",
                 BaseUrl = "https://api.anthropic.com",
                 CrossBorderBasis = "PDPA s.29 contract clauses (test)",
-                Model = "claude-3-5-sonnet-20241022",
-                ApiKey = "sk-ant-testkey123456"
+                Model = "claude-sonnet-5-6",
+                ApiKey = "sk-ant-testkey123456",
+                MaxTokens = 1500
             });
 
             var anthropicRes = await anthropicService.AnalyzeAsync(new AnalyzeAttackRequest { Mode = "batch", Language = "en" });
             Assert.Equal("https://api.anthropic.com/v1/messages", anthropicHandler.Requests[0].Uri.ToString());
             Assert.Equal("sk-ant-testkey123456", anthropicHandler.Requests[0].Headers["x-api-key"]);
             Assert.Equal("2023-06-01", anthropicHandler.Requests[0].Headers["anthropic-version"]);
+            Assert.DoesNotContain("temperature", anthropicHandler.Requests[0].Body);
+            Assert.Contains("\"max_tokens\":5596", anthropicHandler.Requests[0].Body);
             Assert.Equal("anthropic", anthropicRes.Provider);
             Assert.Contains("T1110", anthropicRes.MitreTechniques);
+        }
+        finally
+        {
+            CleanupDir(dir);
+        }
+    }
+
+    [Theory]
+    [InlineData("https://api.openai.com/v1", "gpt-6-luna", true)]
+    [InlineData("https://api.openai.com/v1", "gpt-4o-mini", false)]
+    [InlineData("https://api.openai.com/v1", "ft:gpt-4o-mini:org::1", false)]
+    [InlineData("https://openrouter.ai/api/v1", "openai/gpt-6-luna", false)]
+    [InlineData("http://localhost:1234/v1", "local-model", false)]
+    public async Task OpenAi_Reasoning_Models_Get_No_Temperature_And_Room_To_Think(string baseUrl, string model, bool reasoning)
+    {
+        string dir = CreateTempDir();
+        try
+        {
+            var handler = new StubHttpMessageHandler((_, _, _) =>
+                Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent("""{"choices":[{"message":{"content":"OK."}}]}""", Encoding.UTF8, "application/json")
+                }));
+
+            var probe = await CreateService(dir, handler).TestConnectionAsync(new UpdateAiProviderConfigRequest
+            {
+                Enabled = false,
+                Provider = "openai-compatible",
+                BaseUrl = baseUrl,
+                CrossBorderBasis = "PDPA s.29 contract clauses (test)",
+                Model = model,
+                ApiKey = "sk-test-12345678"
+            });
+
+            Assert.True(probe.Success);
+            using var body = JsonDocument.Parse(handler.Requests[0].Body);
+            Assert.Equal(!reasoning, body.RootElement.TryGetProperty("temperature", out _));
+            Assert.Equal(!reasoning, body.RootElement.TryGetProperty("max_tokens", out _));
+            Assert.Equal(reasoning, body.RootElement.TryGetProperty("max_completion_tokens", out var limit));
+            if (reasoning)
+            {
+                Assert.Equal(16 + 25_000, limit.GetInt32()); // the connection test asks for 16
+            }
         }
         finally
         {

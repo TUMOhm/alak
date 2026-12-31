@@ -180,6 +180,7 @@ public sealed class AiController : ControllerBase
         }
         catch (AiProviderValidationException ex)
         {
+            SetAuditDetail($"AI analysis refused: {ex.Message}");
             return BadRequest(new ProblemDetails
             {
                 Title = "Invalid Analysis Request",

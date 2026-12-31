@@ -62,7 +62,7 @@ export const RealtimeChart: React.FC<RealtimeChartProps> = ({ dataPoints, lang =
 
     // Canvas cannot use var(): read the current theme's tokens (the effect re-runs when the theme changes).
     const critical = cssVar('--state-critical', '#f0685c');
-    const accent = cssVar('--accent-dispatch', '#d99b26');
+    const accent = cssVar('--accent-dispatch', '#f04e14');
     const ink = cssVar('--ink-primary', '#edeae2');
 
     const padTop = 14;
@@ -158,12 +158,12 @@ export const RealtimeChart: React.FC<RealtimeChartProps> = ({ dataPoints, lang =
             }`}
           >
             {currentScore === null
-              ? 'NO DATA'
+              ? 'No data'
               : isHighRisk
-              ? 'CRITICAL'
+              ? 'Critical'
               : isMediumRisk
-              ? 'ELEVATED'
-              : 'NOMINAL'}
+              ? 'Elevated'
+              : 'Normal'}
           </span>
           <span className="font-tabular text-xs font-semibold text-[var(--ink-primary)]">
             {currentScore !== null ? `${currentScore.toFixed(0)}/100` : 'N/A'}

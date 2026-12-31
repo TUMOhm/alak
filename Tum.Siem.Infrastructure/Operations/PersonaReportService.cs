@@ -70,8 +70,8 @@ public sealed class PersonaReportService : IPersonaReportService
 
         var kpis = new List<ReportKpiDto>
         {
-            Kpi("serious-alerts", "Serious security alerts", serious, coversBothPeriods ? seriousBefore : null, Rag(serious, 5, 20),
-                serious == 0 ? "No serious attack activity was detected." : $"{serious} events needed urgent attention from the security team."),
+            Kpi("serious-alerts", "Serious events in the log", serious, coversBothPeriods ? seriousBefore : null, Rag(serious, 5, 20),
+                serious == 0 ? "No serious attack activity was detected." : $"{serious} stored events were marked as a threat, high or critical. The radar counts rule alerts, so its number can differ."),
             Kpi("overdue-patches", "Overdue fixes for actively exploited flaws", kev.OverdueCount, null, Rag(kev.OverdueCount, 0, 2),
                 kev.OverdueCount == 0 ? "Every known-exploited weakness is inside its fix deadline." : "Attackers are already using these weaknesses, and their fix deadline has passed."),
             Kpi("exposed-systems", "Systems exposed to actively exploited flaws", kev.AffectedHostCount, null, Rag(kev.AffectedHostCount, 0, 2),
@@ -228,7 +228,7 @@ public sealed class PersonaReportService : IPersonaReportService
                     Overdue = g.Any(i => i.Overdue),
                     EarliestDeadline = g.Min(i => i.DueDate),
                     Checklist = g.OrderBy(i => i.DueDate).Select(i =>
-                        $"Update {i.PackageName} {i.InstalledVersion} -> {i.FixedVersion ?? "vendor fix"} by {i.DueDate:yyyy-MM-dd} ({i.CveId}{(i.KnownRansomwareUse ? ", used by ransomware" : string.Empty)})").ToList()
+                        $"Update {i.PackageName} {i.InstalledVersion} -> {i.FixedVersion ?? "vendor fix"} by {i.DueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} ({i.CveId}{(i.KnownRansomwareUse ? ", used by ransomware" : string.Empty)})").ToList()
                 };
             })
             .OrderByDescending(a => a.Overdue)

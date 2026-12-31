@@ -304,33 +304,34 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                     }
                 }
 
-                // The engine builds its own list and copies alerts: the detector's results are not ours to mutate.
-                List<SecurityThreatAlert> threats;
-                bool bodyWasMasked = !string.IsNullOrEmpty(payloadForInspection) &&
-                                     !string.Equals(payloadForInspection, entry.PayloadSanitized, StringComparison.Ordinal);
-                if (!bodyWasMasked)
-                {
-                    // Nothing was masked: one call with the whole request, as custom detectors may correlate the parts.
-                    threats = new List<SecurityThreatAlert>(
-                        _threatDetector.InspectRequest(reqPath, entry.HttpMethod, reqQuery, payloadForInspection, entry.ClientIp));
-                }
-                else
-                {
-                    // Detection uses the pre-mask body, so an attack inside a secret value still raises an alert. Its
-                    // evidence, though, comes only from the stored (masked) body: whatever the detector decodes or
-                    // truncates, a snippet taken from text that no longer holds the secret cannot leak it. If the
-                    // stored body no longer shows that rule, the alert says why its evidence is withheld.
-                    threats = new List<SecurityThreatAlert>(
-                        _threatDetector.InspectRequest(reqPath, entry.HttpMethod, reqQuery, null, entry.ClientIp));
-                    List<SecurityThreatAlert> storedBodyAlerts = InspectStoredBodyForEvidence(entry);
-                    foreach (var alert in _threatDetector.InspectRequest(null, entry.HttpMethod, null, payloadForInspection, entry.ClientIp))
-                    {
-                        string snippet = storedBodyAlerts.FirstOrDefault(s =>
-                                s.ThreatType == alert.ThreatType &&
-                                string.Equals(s.MatchedPattern, alert.MatchedPattern, StringComparison.Ordinal))?.SuspiciousSnippet
-                            ?? "[REDACTED: matched inside a masked secret value]";
+                // One call with the whole pre-mask request: custom detectors may correlate the parts, and an attack inside a
+                // secret value still raises an alert. The engine builds its own list and copies alerts: the detector's
+                // results are not ours to mutate.
+                var threats = new List<SecurityThreatAlert>(
+                    _threatDetector.InspectRequest(reqPath, entry.HttpMethod, reqQuery, payloadForInspection, entry.ClientIp));
 
-                        threats.Add(new SecurityThreatAlert
+                if (threats.Count > 0 && !string.IsNullOrEmpty(payloadForInspection) &&
+                    !string.Equals(payloadForInspection, entry.PayloadSanitized, StringComparison.Ordinal))
+                {
+                    // The body was masked, so evidence comes only from the stored (masked) request: whatever the detector
+                    // decodes or truncates, a snippet taken from text that no longer holds the secret cannot leak it. If the
+                    // stored request no longer shows that rule, the alert says why its evidence is withheld.
+                    List<SecurityThreatAlert> storedAlerts = InspectStoredRequestForEvidence(entry, reqPath, reqQuery);
+                    for (int i = 0; i < threats.Count; i++)
+                    {
+                        SecurityThreatAlert alert = threats[i];
+                        int match = storedAlerts.FindIndex(s =>
+                            s.ThreatType == alert.ThreatType &&
+                            string.Equals(s.MatchedPattern, alert.MatchedPattern, StringComparison.Ordinal));
+                        string snippet = "[REDACTED: matched inside a masked secret value]";
+                        if (match >= 0)
+                        {
+                            // Each piece of evidence serves one alert, so the path's snippet is not shown again for the body.
+                            snippet = storedAlerts[match].SuspiciousSnippet;
+                            storedAlerts.RemoveAt(match);
+                        }
+
+                        threats[i] = new SecurityThreatAlert
                         {
                             ThreatType = alert.ThreatType,
                             Severity = alert.Severity,
@@ -339,7 +340,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                             MitigationAction = alert.MitigationAction,
                             SourceIp = alert.SourceIp,
                             TimestampUtc = alert.TimestampUtc
-                        });
+                        };
                     }
                 }
 
@@ -349,7 +350,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                     {
                         foreach (var threat in threats)
                         {
-                            threat.MitigationAction = "Blocked403";
+                            threat.MitigationAction = "BlockRequested";
                         }
                     }
 
@@ -456,42 +457,46 @@ namespace Tum.Trust.Security.Infrastructure.Logging
         }
 
         private static readonly System.Text.RegularExpressions.Regex SensitivePayloadKvRegex = new(
+            // (?<![A-Za-z0-9_]) instead of \b: to .NET a Thai letter is a word character too, so \b finds no boundary before the key.
             // Value right after "=" (it may itself contain "=", e.g. base64), or after spaces unless the next token is
             // another key=value field (a name, "=", then a value character; "YWJjZA==" or "YWJjZA= " is padding, not a field).
-            @"(?<=\b(?:password|passwd|secret|api_key|apikey|token|access_token|refresh_token|private_key|privatekey|client_secret|authorization)=)[^\s\t;|]+" +
-            @"|(?<=\b(?:password|passwd|secret|api_key|apikey|token|access_token|refresh_token|private_key|privatekey|client_secret|authorization)=[ ]+)(?![\w.\-]+=[^\s=])[^\s\t;|]+",
+            // The (?=...) in front of the second look-behind keeps it off the spaces themselves: scanning back from each of
+            // 32,000 of them timed out, and the entry was lost.
+            @"(?<=(?<![A-Za-z0-9_])(?:password|passwd|secret|api_key|apikey|token|access_token|refresh_token|private_key|privatekey|client_secret|authorization)=)[^\s\t;|]+" +
+            @"|(?=[^\s;|])(?<=(?<![A-Za-z0-9_])(?:password|passwd|secret|api_key|apikey|token|access_token|refresh_token|private_key|privatekey|client_secret|authorization)=[ ]+)(?![\w.\-]+=[^\s=])[^\s\t;|]+",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled,
             TimeSpan.FromMilliseconds(200));
 
         private static string RedactSensitiveKvInPayload(string text, out int count)
         {
-            int hits = 0;
-            string result = SensitivePayloadKvRegex.Replace(text, _ =>
+            // Retried like the PII masks: a busy CPU can push an ordinary match past the wall-clock timeout, and the entry was
+            // then not sealed. Hits are counted per attempt, so an abandoned one adds nothing.
+            (string result, count) = RegexRetry.Once(text, static input =>
             {
-                hits++;
-                return "[REDACTED]";
+                int hits = 0;
+                string masked = SensitivePayloadKvRegex.Replace(input, _ =>
+                {
+                    hits++;
+                    return "[REDACTED]";
+                });
+                return (masked, hits);
             });
-            count = hits;
             return result;
         }
 
-        // Evidence-only rescan of the stored (masked) body. The alert is already recorded, so a failing detector here must
+        // Evidence-only rescan of the stored (masked) request. The alert is already recorded, so a failing detector here must
         // not cost the whole entry: no replacement evidence is the safe fallback.
-        private List<SecurityThreatAlert> InspectStoredBodyForEvidence(TumLogEntry entry)
+        private List<SecurityThreatAlert> InspectStoredRequestForEvidence(TumLogEntry entry, string? path, string? query)
         {
-            if (string.IsNullOrEmpty(entry.PayloadSanitized))
-            {
-                return new List<SecurityThreatAlert>();
-            }
-
             try
             {
-                return _threatDetector.InspectRequest(null, entry.HttpMethod, null, entry.PayloadSanitized, entry.ClientIp)
-                       ?? new List<SecurityThreatAlert>();
+                // A copy: the caller removes what it uses, and the detector's list is not ours to change.
+                return new List<SecurityThreatAlert>(
+                    _threatDetector.InspectRequest(path, entry.HttpMethod, query, entry.PayloadSanitized, entry.ClientIp) ?? []);
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Evidence rescan of the masked payload failed; keeping the redaction notice.");
+                _logger.LogWarning(ex, "Evidence rescan of the masked request failed; keeping the redaction notice.");
                 return new List<SecurityThreatAlert>();
             }
         }

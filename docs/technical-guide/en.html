@@ -1,0 +1,191 @@
+<!-- Copyright (c) 2026 TUM Trust Security. All rights reserved.
+     Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+     Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information. -->
+<div class="cover">
+  <div>
+    <img class="logo" src="asset:logo" alt="">
+    <h1>ALAK</h1>
+    <p class="lead">{{title}}</p>
+  </div>
+  <img class="console" src="asset:console" alt="The threat radar in the ALAK console">
+  <dl>
+    <dt>Version</dt><dd>{{version}}</dd>
+    <dt>Built from commit</dt><dd>{{commit}} ({{date}})</dd>
+    <dt>Source</dt><dd>github.com/TUMOhm/alak</dd>
+    <dt>Licence</dt><dd>AGPL-3.0-or-later (platform), Apache-2.0 (Tum.Log SDK)</dd>
+  </dl>
+</div>
+
+<section class="page">
+  <h2 id="contents">Contents</h2>
+  {{toc}}
+  <h3>How to read this guide</h3>
+  <p>The guide is generated from the public documentation of the repository at the commit on the cover. It states what is built, how strongly it has been tested, and what has not been proven.</p>
+  <p>Each capability has one status: <code>IMPLEMENTED</code>, <code>PARTIAL</code>, <code>IN_PROGRESS</code>, <code>PLANNED</code> or <code>DEPRECATED</code>. A second column names the strongest evidence behind it:</p>
+  <ul>
+    <li><strong>Unit/Mock:</strong> unit tests with fakes or stubs.</li>
+    <li><strong>In-Process API:</strong> the real HTTP pipeline or real sockets, inside the test process.</li>
+    <li><strong>Real Container:</strong> tested against the real dependency in a container.</li>
+    <li><strong>UI/Electron:</strong> driven through the web or desktop interface.</li>
+    <li><strong>Partial/No Live Proof:</strong> only part is tested, or nothing runs it live.</li>
+  </ul>
+</section>
+
+<section class="page">
+  <h2 id="overview">What ALAK is</h2>
+  <p>ALAK is an open-source SIEM that an organization runs on its own servers. It collects security logs, removes personal data before anything is written to disk, seals every record in a tamper-evident ledger, and detects threats with Sigma rules. There is no charge per gigabyte.</p>
+  <ul>
+    <li><strong>Ingest:</strong> HTTP, OpenTelemetry, syslog over UDP, TCP and TLS, SNMP traps, NetFlow and IPFIX, and an endpoint agent. {{decoders}} structured decoders and {{vendorPacks}} vendor decoder packs are built in.</li>
+    <li><strong>Detect:</strong> {{sigmaBuiltIn}} built-in Sigma rules with correlation, risk scoring, and threat hunting on the MITRE ATT&amp;CK matrix.</li>
+    <li><strong>Respond:</strong> incident cases, alert channels, and playbooks in which containment needs a person's approval. A playbook can be set to block an address on its own for a limited time.</li>
+    <li><strong>Operate:</strong> a web console in Thai and English, {{permissions}} separate permissions, single sign-on, and compliance posture views.</li>
+  </ul>
+</section>
+
+<section>
+  <h2 id="architecture">Architecture</h2>
+  <p>The server has four layers, and each may depend only on the ones inside it: Server, Infrastructure, Application, Domain. Automated tests fail the build when a layer reaches outward.</p>
+  <table>
+    <thead><tr><th>Component</th><th>Responsibility</th></tr></thead>
+    <tbody>
+      <tr><td><code>Tum.Siem.Server</code></td><td>Web API, authentication, command line tools and hosting of the console.</td></tr>
+      <tr><td><code>Tum.Siem.Infrastructure</code></td><td>Service implementations: syslog listener, PostgreSQL store, ClickHouse replication, detection services.</td></tr>
+      <tr><td><code>Tum.Siem.Application</code></td><td>Interfaces and contracts between the layers.</td></tr>
+      <tr><td><code>Tum.Siem.Domain</code></td><td>Entities, permissions and options.</td></tr>
+      <tr><td><code>Tum.Log</code></td><td>Stand-alone SDK: decoding, masking of personal data, Sigma engine, WORM ledger and the ClickHouse adapter.</td></tr>
+      <tr><td><code>Tum.Siem.Agent</code></td><td>Endpoint agent: heartbeat, host metrics, file integrity monitoring, log tailing.</td></tr>
+      <tr><td><code>Tum.Siem.Web</code></td><td>Web console and desktop application (React, Electron).</td></tr>
+    </tbody>
+  </table>
+  <p>Logs live in the ledger on disk and, when configured, in ClickHouse for search. Users, incidents and settings live in PostgreSQL, or in local JSON files when no database is configured.</p>
+</section>
+
+<section class="page">
+  <h2 id="pipeline">The life of an event</h2>
+  <ol class="flow">
+    <li><strong>Receive</strong>Size limits and bounded queues</li>
+    <li><strong>Decode</strong>One common event format</li>
+    <li><strong>Mask</strong>Personal data and secrets</li>
+    <li><strong>Seal</strong>Written to the ledger and flushed to disk</li>
+    <li><strong>Detect</strong>Rules, risk score, alerts</li>
+    <li><strong>Project</strong>Copied to ClickHouse for search</li>
+  </ol>
+  <ul>
+    <li><strong>Sealing comes first.</strong> An event is masked and sealed before any sampling, detection or replication. If sealing fails, the sender gets an error instead of a false success.</li>
+    <li><strong>ClickHouse can be down.</strong> Replication reads the ledger files and continues from a checkpoint, so an outage delays search and loses no sealed event. Searches return an explicit error meanwhile.</li>
+    <li><strong>Overload is handled per protocol.</strong> TCP senders are slowed down. UDP cannot be slowed, so datagrams beyond the queue limit are dropped and counted.</li>
+    <li><strong>Sampling affects analysis only.</strong> During a surge, repetitive harmless requests may be skipped by live detection. They are still in the ledger.</li>
+  </ul>
+</section>
+
+<section>
+  <h2 id="integrity">Integrity and personal data</h2>
+  <h3>Tamper-evident ledger</h3>
+  <p>Each entry carries a SHA-256 hash that includes the previous entry's hash, plus a Merkle root. Changing a stored entry breaks verification. With <code>Siem:Ledger:HmacKey</code> set, new entries use HMAC-SHA256, so someone who can write to the files still cannot recompute the chain without the key.</p>
+  <p>The ledger is made of ordinary files. While the server is stopped, someone with write access could delete files or cut off the end. Keep signed checkpoints or copies on another system to detect that.</p>
+  <h3>Masking</h3>
+  <p>Thai national IDs, credit cards, passport numbers, Thai phone numbers, e-mail addresses, bearer tokens and secrets in JSON are masked before the first write. National IDs and cards are checked with their checksum to avoid false matches.</p>
+</section>
+
+<section class="page">
+  <h2 id="detection">Detection and response</h2>
+  <ul>
+    <li><strong>Sigma rules:</strong> {{sigmaBuiltIn}} rules are built in. Teams can add their own, test them in a sandbox, and import external rule packs.</li>
+    <li><strong>SigmaHQ compatibility:</strong> {{sigmaPassed}} of {{sigmaTotal}} public SigmaHQ rules ({{sigmaPercent}}%) load in the compatibility test. The rest are refused on purpose, for example because of unsafe patterns. SigmaHQ rules are not bundled. Loading a rule does not prove that it detects the attack in your logs.</li>
+    <li><strong>Correlation and risk:</strong> rules can count events over time, and every event gets a risk score from 0 to 100.</li>
+    <li><strong>External engines:</strong> the agent can run YARA on changed files and forward Falco alerts, and decoder packs read Suricata events. YARA, Falco and Suricata are not included and must be installed separately.</li>
+    <li><strong>Industrial networks:</strong> containment of OT equipment is locked. The system alerts and hands over to an OT engineer.</li>
+  </ul>
+  <h3>AI-assisted analysis</h3>
+  <p>AI analysis is optional and uses a model you choose: a local one through Ollama, or an OpenAI-compatible, Gemini or Anthropic service.</p>
+  <ul>
+    <li>Personal data and credentials are removed again before anything is sent, and this step cannot be switched off.</li>
+    <li>Log content is treated as untrusted. Fields that look like instructions to the model are replaced before the prompt is built.</li>
+    <li>The server checks every event the model cites and marks claims that the evidence does not support.</li>
+    <li>A cloud provider receives data only after an administrator records the legal basis for the transfer.</li>
+  </ul>
+</section>
+
+<section>
+  <h2 id="security">Access and hardening</h2>
+  <table>
+    <thead><tr><th>Area</th><th>Control</th></tr></thead>
+    <tbody>
+      <tr><td>Sign-in</td><td>PBKDF2-SHA256 password hashes, OAuth 2.0 with PKCE, and single sign-on through an external identity provider.</td></tr>
+      <tr><td>Authorization</td><td>{{permissions}} permissions checked on the server, with permission groups.</td></tr>
+      <tr><td>Agents</td><td>One token per agent. The server stores only its hash.</td></tr>
+      <tr><td>Transport</td><td>TLS 1.2 or later. <code>TUM_REQUIRE_TLS=true</code> stops the server from starting with a plain HTTP address.</td></tr>
+      <tr><td>Outbound calls</td><td>Cloud metadata addresses are blocked for AI providers, alert channels and connectors.</td></tr>
+      <tr><td>Container</td><td>Runs as a non-root user. CI scans code and images with CodeQL and Trivy.</td></tr>
+      <tr><td>Audit</td><td>Administrative changes go to a separate hash-chained trail. Critical ones are also copied to the ledger when it is available.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="page">
+  <h2 id="install">Installation</h2>
+  <p>The quickest way to run the platform is Docker Compose. It starts the server and ClickHouse.</p>
+  <pre>git clone https://github.com/TUMOhm/alak.git
+cd tum-socs
+cp .env.example .env
+# Edit .env: set strong values for CLICKHOUSE_PASSWORD and TUM_ADMIN_PASSWORD.
+# Set TUM_AUTH_SECRET too, so sign-ins survive a restart.
+docker compose up -d</pre>
+  <table>
+    <thead><tr><th>Address</th><th>Use</th></tr></thead>
+    <tbody>
+      <tr><td><code>http://localhost:5200</code></td><td>Console and API. The first user is <code>admin</code>, with the password from <code>TUM_ADMIN_PASSWORD</code>.</td></tr>
+      <tr><td>Port <code>514</code>, UDP and TCP</td><td>Syslog.</td></tr>
+      <tr><td><code>127.0.0.1:8123</code> and <code>:9000</code></td><td>ClickHouse, reachable only from the same machine.</td></tr>
+    </tbody>
+  </table>
+  <h3>Before production</h3>
+  <ul>
+    <li>Serve the console over HTTPS only. If a proxy handles HTTPS, leave <code>TUM_REQUIRE_TLS</code> off and let only the proxy reach port 5200. To have the server handle HTTPS itself, set <code>TUM_REQUIRE_TLS=true</code> together with an <code>https://</code> address in <code>ASPNETCORE_URLS</code>, the certificate and key paths, and an HTTPS health check. <code>deploy/docker-sandbox/single-node/docker-compose.yml</code> is a complete example.</li>
+    <li>Syslog over UDP and TCP has no authentication. Keep it on a trusted network, or use syslog over TLS.</li>
+    <li>Set <code>Siem:Ledger:HmacKey</code> and keep the key off the server that stores the ledger.</li>
+    <li>Keep the storage volume when you upgrade. Without PostgreSQL, it also holds the record of signed-out sessions.</li>
+  </ul>
+  <p>A Helm chart for Kubernetes is in <code>deploy/helm/tum-opensiem</code>. Build instructions are in <code>docs/development/DEVELOPMENT_SETUP.md</code>.</p>
+</section>
+
+<section class="page">
+  <h2 id="results">Measured results</h2>
+  <h3>24-hour run</h3>
+  <p>Version {{soakVersion}} ran for 24 hours at a target of {{soakRate}} events per second, over UDP syslog on one laptop-class machine, with every event written to disk and to ClickHouse.</p>
+  {{soakTable}}
+  <p>This shows stability at {{soakRate}} events per second. It is not a maximum, and it covers one protocol. Later versions have not had such a run.</p>
+</section>
+
+<section>
+  <h2 id="limits">Known limits</h2>
+  <ul>
+    <li><strong>Throughput:</strong> no rate above {{soakRate}} events per second has been certified with disk writes. Higher figures in the repository come from tests in memory.</li>
+    <li><strong>Vendor decoders:</strong> the built-in packs, including Suricata, were tested on hand-written samples, not on real devices.</li>
+    <li><strong>YARA and Falco:</strong> the adapters are tested with fixtures and test doubles only.</li>
+    <li><strong>Threat intelligence:</strong> feeds were tested with files, not against a live MISP or abuse.ch server.</li>
+    <li><strong>Cloud connectors and external sign-in:</strong> tested against stubs, because CI has no paid accounts.</li>
+    <li><strong>Multi-tenancy:</strong> off by default. It needs a security review before tenants that do not trust each other share a server.</li>
+    <li><strong>Hardware keys:</strong> no HSM or FIPS-validated module is supported yet.</li>
+    <li><strong>Compliance:</strong> the posture views help to collect evidence. They are not a certification or legal advice.</li>
+  </ul>
+</section>
+
+<section class="page">
+  <h2 id="matrix">Capability matrix</h2>
+  {{statusTable}}
+  <p>The full matrix below comes from <code>docs/FEATURES.md</code>, which also lists the code, the tests and the boundaries of each row.</p>
+  {{featureTables}}
+</section>
+
+<section>
+  <h2 id="more">Licence and further reading</h2>
+  <p>The platform is licensed under AGPL-3.0-or-later and the <code>Tum.Log</code> SDK under Apache-2.0. No feature in the repository is behind a payment. Organizations that cannot accept the AGPL can ask the maintainers for a commercial licence.</p>
+  <ul>
+    <li><strong>Architecture:</strong> <code>docs/architecture/</code>, including the decision records in <code>ADRs/</code></li>
+    <li><strong>Security:</strong> <code>docs/security/</code></li>
+    <li><strong>AI controls:</strong> <code>docs/ai/AI_SECURITY.md</code></li>
+    <li><strong>24-hour run:</strong> <code>docs/audits/2026-12-08-v201-24h-soak.md</code></li>
+    <li><strong>Reporting a vulnerability:</strong> <code>SECURITY.md</code></li>
+  </ul>
+</section>

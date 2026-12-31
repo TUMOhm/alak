@@ -5,6 +5,20 @@
 
 # TUM-OpenSIEM: Installation & Operations Guide (Historical)
 
+## Which File Should I Download?
+
+| Use Case | Download / Command | Notes |
+| :--- | :--- | :--- |
+| **Server (Recommended)** | `docker compose up -d` | No manual file download needed |
+| **Kubernetes** | `tum-opensiem-<ver>.tgz` | Helm chart package |
+| **Standalone Linux Server** | `tum-opensiem-server-<ver>-linux-x64.tar.gz` | Linux x64 server archive (requires .NET 8 ASP.NET Runtime + `libicu` on bare metal) |
+| **Windows Agent (Recommended)** | `tum-siem-agent-<ver>-win-x64.msi` | Installs to Program Files, adds Windows Installed Apps entry + 1-click Uninstall |
+| **Windows Agent (CLI Portable)** | `tum-siem-agent-<ver>-win-x64.exe` | Single-file CLI executable (supports `--status`, `--uninstall`, `--help`) |
+| **Linux Agent** | `tum-siem-agent-<ver>-linux-x64.tar.gz` | Self-contained Linux x64 agent (`InvariantGlobalization=true`, no `libicu` required; includes quickstart `README.txt`) |
+| **Verification / SBOM only (do not install)** | `SHA256SUMS.txt`, `IMAGE_DIGEST.txt`, `agent-manifest.json`, `proof-manifest.json` (from v2.1.2), `*.cdx.json` | Checksums, image digest, agent manifest, test proof with a link to its CI run, CycloneDX SBOMs |
+
+---
+
 **Product**: TUM-OpenSIEM Enterprise Appliance v2.0.0  
 **Target Environments**: Windows 10/11 x64, Linux (Ubuntu 22.04 LTS / RHEL 9), Kubernetes 1.28+  
 **Air-Gap Ready**: Offline bundle `tum-opensiem-appliance-offline.tar.gz` included

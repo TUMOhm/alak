@@ -1,4 +1,4 @@
-# TUM-OpenSIEM Offline Container Archive Builder
+# ALAK Offline Container Archive Builder
 $ErrorActionPreference = "Stop"
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -97,12 +97,12 @@ $releaseTimestamp = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ"
 $manifestJson = @"
 {
   "name": "tum-opensiem-appliance-offline",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "releaseDate": "$releaseTimestamp",
-  "description": "TUM-OpenSIEM Enterprise Appliance Offline Bundle",
+  "description": "ALAK Enterprise Appliance Offline Bundle",
   "components": {
     "tum-siem-appliance": {
-      "image": "ghcr.io/tumohm/tum-opensiem:2.1.1",
+      "image": "ghcr.io/tumohm/tum-opensiem:2.1.2",
       "runtime": "dotnet-8.0-aspnet-bookworm-slim",
       "ports": ["5200:5200", "514:5514/udp", "514:5514/tcp"],
       "binary": "server/Tum.Siem.Server"

@@ -20,9 +20,10 @@ import { resolveIdleTimeoutMs, startIdleSessionMonitor } from './utils/idleSessi
 import { Sidebar, type ActiveTab } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { SelfMonitoringBanner } from './components/layout/SelfMonitoringBanner';
-import { isSharedSessionChange } from './utils/selfMonitoringFreshness';
+import { hasSelfMonitoringWarning, isSharedSessionChange } from './utils/selfMonitoringFreshness';
 import { CommandPalette } from './components/layout/CommandPalette';
 import { MobileBottomNav } from './components/layout/MobileBottomNav';
+import { UrgentPanel } from './components/dashboard/UrgentPanel';
 import { MetricCards } from './components/dashboard/MetricCards';
 import { RealtimeChart } from './components/dashboard/RealtimeChart';
 import { LiveAttackFeed } from './components/dashboard/LiveAttackFeed';
@@ -41,6 +42,7 @@ import { ComplianceView } from './components/compliance/ComplianceView';
 import { DeploymentView } from './components/deployment/DeploymentView';
 import { CloudIntegrationsView } from './components/integrations/CloudIntegrationsView';
 import { IncidentsView } from './components/incidents/IncidentsView';
+import { ResponseView } from './components/response/ResponseView';
 import { AgentsView } from './components/agents/AgentsView';
 import { FimView } from './components/fim/FimView';
 import { OtDriftView } from './components/ot/OtDriftView';
@@ -74,7 +76,7 @@ import type {
   IngestLogResponse,
 } from './types/siem';
 import type { UserProfile } from './types/auth';
-import { fmt, tr, translations, type Language } from './i18n/translations';
+import { fmt, tr, type Language } from './i18n/translations';
 import { getInitialTab, navigateToTab, parseTabFromPath, TAB_ROUTES } from './utils/router';
 import { getShowOtSidebar, setShowOtSidebarPreference } from './utils/otVisibility';
 import {
@@ -86,6 +88,7 @@ import {
   hasPermission,
   PERMISSIONS,
 } from './utils/permissions';
+import { tabTitle } from './utils/tabTitle';
 
 export interface ScanResultData {
   status: SystemStatus | null;
@@ -380,36 +383,14 @@ export const App: React.FC = () => {
   }, [user, activeTab]);
 
   useEffect(() => {
-    const t = translations[lang];
-    const titles: Record<ActiveTab, string> = {
-      radar: t.navRadar,
-      hunting: t.navHunting,
-      explorer: t.navExplorer,
-      graph: t.navGraph,
-      mitre: t.navMitre,
-      incidents: t.navIncidents,
-      rules: t.navRules,
-      decoders: t.navDecoders,
-      decoderStudio: t.navDecoderStudio,
-      posture: t.navPosture,
-      agents: t.navAgents,
-      fim: t.navFim,
-      ot: t.navOt,
-      ai: t.navAi,
-      compliance: t.navCompliance,
-      audit: t.navAudit,
-      deployment: t.navDeployment,
-      integrations: t.navIntegrations,
-      settings: t.navSettings,
-    };
     const isAllowed = Boolean(activeExtension) || canAccessTab(user, activeTab);
     document.title = user
       ? activeExtension
-        ? `${activeExtension.navLabel} — TUM-OpenSIEM`
+        ? `${activeExtension.navLabel} — ALAK`
         : isAllowed
-          ? `${titles[activeTab]} — TUM-OpenSIEM`
-          : `403 Access Denied — TUM-OpenSIEM`
-      : 'TUM-OpenSIEM — Operations Console';
+          ? `${tabTitle(activeTab, lang)} — ALAK`
+          : `403 Access Denied — ALAK`
+      : 'ALAK — Operations Console';
   }, [activeTab, activeExtension, lang, user]);
 
   const [status, setStatus] = useState<SystemStatus | null>(null);
@@ -729,6 +710,7 @@ export const App: React.FC = () => {
   return (
     <div className="flex min-h-screen bg-[var(--bg-ground)] text-[var(--ink-primary)] antialiased">
       <Sidebar
+        hasSystemWarning={telemetryError !== null || hasSelfMonitoringWarning(selfMonitoring, selfMonitoringCheckedAt)}
         activeTab={activeTab}
         onTabChange={handleTabChange}
         status={status}
@@ -748,7 +730,6 @@ export const App: React.FC = () => {
         <Header
           activeTab={activeTab}
           status={status}
-          selfMonitoring={selfMonitoring}
           user={user}
           telemetryError={telemetryError}
           onOpenSimulator={() => {
@@ -866,15 +847,23 @@ export const App: React.FC = () => {
           ) : activeExtension ? (
             <ExtensionSlotView extension={activeExtension} lang={lang} user={user} />
           ) : (
-            <>
+            <div key={activeTab} className="view-in">
               {activeTab === 'radar' && (
                 <div className="space-y-5">
+                  <UrgentPanel
+                    events={liveEvents}
+                    summary={summary}
+                    lang={lang}
+                    onCreateIncident={canWriteIncidents && canReadLogs ? handleCreateIncidentFromLog : undefined}
+                    onInspectEvent={canReadLogs ? setInspectedEvent : undefined}
+                  />
                   <MetricCards summary={summary} status={status} lang={lang} />
 
                   <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
                     <div className="xl:col-span-7 min-w-0">
                       <LiveAttackFeed
                         events={liveEvents}
+                        ruleAlerts={summary?.recentRuleAlerts}
                         lang={lang}
                         onAnalyzeEvent={canAnalyzeAi ? handleAnalyzeEventWithAi : undefined}
                         onCreateIncident={canWriteIncidents ? handleCreateIncidentFromLog : undefined}
@@ -974,6 +963,8 @@ export const App: React.FC = () => {
 
               {activeTab === 'deployment' && <DeploymentView lang={lang} user={user} />}
 
+              {activeTab === 'response' && <ResponseView lang={lang} user={user} />}
+
               {activeTab === 'integrations' && <CloudIntegrationsView lang={lang} user={user} />}
 
               {activeTab === 'settings' && (
@@ -986,7 +977,7 @@ export const App: React.FC = () => {
                   onShowOtSidebarChange={handleShowOtSidebarChange}
                 />
               )}
-            </>
+            </div>
           )}
         </main>
       </div>

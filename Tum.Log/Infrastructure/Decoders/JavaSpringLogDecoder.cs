@@ -9,6 +9,7 @@ using System.Text.RegularExpressions;
 using Tum.Log.Core.Interfaces;
 using Tum.Log.Core.Models;
 using Tum.Trust.Security.Core.Models.Logging;
+using Tum.Trust.Security.Infrastructure;
 
 namespace Tum.Log.Infrastructure.Decoders
 {
@@ -77,7 +78,7 @@ namespace Tum.Log.Infrastructure.Decoders
             string trimmed = rawLog.Trim();
             try
             {
-                var m = LineRegex().Match(trimmed);
+                var m = LineRegex().MatchRetrying(trimmed);
                 if (!m.Success)
                 {
                     return false;
@@ -85,7 +86,7 @@ namespace Tum.Log.Infrastructure.Decoders
 
                 string level = m.Groups["level"].Value;
                 string message = m.Groups["msg"].Value;
-                var exception = ExceptionRegex().Match(message);
+                var exception = ExceptionRegex().MatchRetrying(message);
                 bool isError = level is "ERROR" or "FATAL";
                 string eventName = isError && exception.Success ? "APP.EXCEPTION" : isError ? "APP.ERROR" : "APP.LOG";
 

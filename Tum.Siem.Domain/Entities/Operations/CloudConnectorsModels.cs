@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace Tum.Siem.Domain.Entities.Operations;
 
@@ -14,15 +15,57 @@ public static class CloudConnectorIds
     public const string MicrosoftGraph = "ms-graph-security";
     public const string AwsCloudTrail = "aws-cloudtrail";
     public const string GcpLogging = "gcp-logging";
+}
 
-    public static readonly HashSet<string> Allowed = new(StringComparer.OrdinalIgnoreCase)
+/// <summary>
+/// The part of JSON Schema a connector's settings need: an object of text properties. The host stores three of them, so
+/// <see cref="Properties"/> may name only <see cref="EndpointUrl"/>, <see cref="TargetScope"/> and <see cref="AccessToken"/>.
+/// </summary>
+public sealed record ConnectorConfigSchema
+{
+    public const string EndpointUrl = "endpointUrl";
+    public const string TargetScope = "targetScope";
+    public const string AccessToken = "accessToken";
+
+    public string Type => "object";
+
+    /// <summary>Checked when the connector is enabled; a disabled one may be saved half filled in.</summary>
+    public IReadOnlyList<string> Required { get; init; } = [EndpointUrl];
+
+    public IReadOnlyDictionary<string, ConnectorFieldSchema> Properties { get; init; } = new Dictionary<string, ConnectorFieldSchema>();
+
+    /// <summary>Endpoint, scope and optional token.</summary>
+    public static ConnectorConfigSchema Standard(string? scopePattern = null) => new()
     {
-        Docker,
-        GitHubAudit,
-        MicrosoftGraph,
-        AwsCloudTrail,
-        GcpLogging
+        Properties = new Dictionary<string, ConnectorFieldSchema>
+        {
+            [EndpointUrl] = new() { Title = "Endpoint URL", Format = "uri", MaxLength = 2048 },
+            [TargetScope] = new() { Title = "Scope / Org / Project", MaxLength = 512, Pattern = scopePattern },
+            [AccessToken] = new() { Title = "Access Token / PAT", MaxLength = 8192, WriteOnly = true }
+        }
     };
+}
+
+public sealed record ConnectorFieldSchema
+{
+    public string Type => "string";
+    public string Title { get; init; } = string.Empty;
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Description { get; init; }
+
+    /// <summary><c>uri</c>, or null for plain text.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Format { get; init; }
+
+    /// <summary>Anchored regular expression valid in both .NET and JavaScript (escape a literal dash inside brackets).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Pattern { get; init; }
+
+    public int MaxLength { get; init; } = 512;
+
+    /// <summary>A secret: accepted, stored encrypted and never sent back.</summary>
+    public bool WriteOnly { get; init; }
 }
 
 public sealed record CloudConnectorDto
@@ -31,6 +74,7 @@ public sealed record CloudConnectorDto
     public string DisplayName { get; init; } = string.Empty;
     public string Category { get; init; } = "Cloud";
     public string Description { get; init; } = string.Empty;
+    public ConnectorConfigSchema ConfigSchema { get; init; } = new();
     public bool Enabled { get; init; }
     public string EndpointUrl { get; init; } = string.Empty;
     public string TargetScope { get; init; } = string.Empty;
@@ -56,6 +100,8 @@ public sealed record CloudConnectorSyncResult
 {
     public bool Success { get; init; }
     public string ConnectorId { get; init; } = string.Empty;
+    /// <summary>The source answered with a failure: <see cref="StatusCode"/> is its status, not the connector service's.</summary>
+    public bool SourceFailed { get; init; }
     public int StatusCode { get; init; }
     public int EventsIngested { get; init; }
     public long LatencyMs { get; init; }

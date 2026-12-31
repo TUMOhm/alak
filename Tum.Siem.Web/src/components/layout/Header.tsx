@@ -17,16 +17,16 @@ import {
   Search,
 } from 'lucide-react';
 import type { ActiveTab } from './Sidebar';
-import type { SelfMonitoringSnapshot, SystemStatus } from '../../types/siem';
+import type { SystemStatus } from '../../types/siem';
 import type { UserProfile } from '../../types/auth';
-import { fmt, translations, type Language } from '../../i18n/translations';
+import { translations, type Language } from '../../i18n/translations';
 import { hasAnyPermission, hasPermission, PERMISSIONS } from '../../utils/permissions';
+import { tabTitle } from '../../utils/tabTitle';
 import { ThemeSwitcher } from '../../theme/ThemeSwitcher';
 
 interface HeaderProps {
   activeTab: ActiveTab;
   status: SystemStatus | null;
-  selfMonitoring?: SelfMonitoringSnapshot | null;
   user: UserProfile | null;
   telemetryError?: string | null;
   onOpenSimulator: () => void;
@@ -46,7 +46,6 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   activeTab,
   status,
-  selfMonitoring,
   user,
   telemetryError,
   onOpenSimulator,
@@ -101,28 +100,6 @@ export const Header: React.FC<HeaderProps> = ({
     };
   }, []);
 
-  const tabTitles: Record<ActiveTab, string> = {
-    radar: t.radarTitle,
-    hunting: t.huntingTitle,
-    explorer: t.explorerTitle,
-    graph: t.graphTitle,
-    mitre: t.mitreTitle,
-    incidents: t.incidentsTitle,
-    rules: t.rulesTitle,
-    decoders: t.decodersTitle,
-    decoderStudio: t.decoderStudioTitle,
-    posture: t.postureTitle,
-    agents: t.agentsTitle,
-    fim: t.fimTitle,
-    ot: t.otTitle,
-    ai: t.aiTitle,
-    compliance: t.complianceTitle,
-    audit: t.auditTitle,
-    deployment: t.deploymentTitle,
-    integrations: t.integrationsTitle,
-    settings: t.settingsTitle,
-  };
-
   return (
     <header className="h-14 px-3 sm:px-6 bg-[var(--bg-rail)] border-b border-[var(--border-hairline)] flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-30 shrink-0">
       {/* Left: Mobile drawer trigger + Page Title */}
@@ -131,33 +108,18 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onToggleMobileMenu}
-            className="lg:hidden p-1.5 rounded-[3px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer shrink-0"
+            className="lg:hidden inline-flex items-center justify-center p-1.5 rounded-[3px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer shrink-0"
             aria-label="Open navigation menu"
           >
             <Menu className="w-4 h-4" />
           </button>
         )}
         <h1 className="text-sm sm:text-[15px] font-semibold tracking-tight text-[var(--ink-primary)] truncate">
-          {tabTitles[activeTab]}
+          {tabTitle(activeTab, lang)}
         </h1>
         {status && !telemetryError ? null : (
           <span className="hidden md:inline-flex stamp stamp-critical shrink-0">
             {status ? 'DEGRADED' : 'OFFLINE'}
-          </span>
-        )}
-        {selfMonitoring &&
-          (selfMonitoring.activeConditionCount > 0 ||
-            selfMonitoring.conditions.some((c) => c.status === 'error')) && (
-          <span
-            className={`hidden md:inline-flex stamp shrink-0 ${
-              selfMonitoring.overallStatus === 'Critical' ? 'stamp-critical' : 'stamp-warning'
-            }`}
-          >
-            {fmt(t.selfMonitoringHeaderBadge, {
-              count:
-                selfMonitoring.activeConditionCount +
-                selfMonitoring.conditions.filter((c) => c.status === 'error').length,
-            })}
           </span>
         )}
       </div>
@@ -200,7 +162,7 @@ export const Header: React.FC<HeaderProps> = ({
           {toolsOpen && (
             <div
               role="menu"
-              className="fixed sm:absolute right-3 sm:right-0 top-14 sm:top-auto sm:mt-1.5 w-60 max-w-[calc(100vw-1.5rem)] bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[3px] shadow-xl py-1 z-50"
+              className="fixed sm:absolute right-3 sm:right-0 top-14 sm:top-auto sm:mt-1.5 w-60 max-w-[calc(100vw-1.5rem)] bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[3px] shadow-xl py-1 z-50 pop-in"
             >
               {canIngestLogs && (
                 <button
@@ -212,7 +174,7 @@ export const Header: React.FC<HeaderProps> = ({
                   }}
                   className="w-full px-3.5 py-2 text-left text-xs text-[var(--ink-primary)] hover:bg-[var(--bg-elevated)] flex items-center gap-2.5 cursor-pointer"
                 >
-                  <Play className="w-3.5 h-3.5 text-[var(--state-critical)]" />
+                  <Play className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
                   <span>{t.btnSimulate}</span>
                 </button>
               )}
@@ -240,12 +202,27 @@ export const Header: React.FC<HeaderProps> = ({
                   }}
                   className="w-full px-3.5 py-2 text-left text-xs text-[var(--ink-primary)] hover:bg-[var(--bg-elevated)] flex items-center gap-2.5 cursor-pointer"
                 >
-                  <Layers className="w-3.5 h-3.5 text-[var(--state-info)]" />
+                  <Layers className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
                   <span>{t.btnCyberRange}</span>
                 </button>
               )}
               {hasOperationsSection && (
                 <div className="my-1 border-t border-[var(--border-hairline)]" />
+              )}
+              {canTriggerScan && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={isScanning}
+                  onClick={() => {
+                    setToolsOpen(false);
+                    onTriggerScan();
+                  }}
+                  className="w-full px-3.5 py-2 text-left text-xs text-[var(--ink-primary)] hover:bg-[var(--bg-elevated)] flex items-center gap-2.5 cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 text-[var(--ink-secondary)] ${isScanning ? 'animate-spin' : ''}`} />
+                  <span>{isScanning ? t.btnScanning : t.btnScan}</span>
+                </button>
               )}
               {canReadCompliance && (
                 <button
@@ -257,7 +234,7 @@ export const Header: React.FC<HeaderProps> = ({
                   }}
                   className="w-full px-3.5 py-2 text-left text-xs text-[var(--ink-primary)] hover:bg-[var(--bg-elevated)] flex items-center gap-2.5 cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+                  <Download className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
                   <span>{t.btnExport}</span>
                 </button>
               )}
@@ -270,41 +247,25 @@ export const Header: React.FC<HeaderProps> = ({
                 }}
                 className="w-full px-3.5 py-2 text-left text-xs text-[var(--ink-primary)] hover:bg-[var(--bg-elevated)] flex items-center gap-2.5 cursor-pointer"
               >
-                <Compass className="w-3.5 h-3.5 text-[var(--accent-dispatch)]" />
+                <Compass className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
                 <span>{t.headerGuidedTour}</span>
+              </button>
+              <div className="my-1 border-t border-[var(--border-hairline)]" />
+              <div className="px-3.5 py-2 flex items-center justify-between gap-2 text-xs text-[var(--ink-secondary)]">
+                <span>{t.headerDisplay}</span>
+                <ThemeSwitcher lang={lang} compact />
+              </div>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={onLogout}
+                className="sm:hidden w-full px-3.5 py-2 text-left text-xs text-[var(--ink-primary)] hover:bg-[var(--bg-elevated)] flex items-center gap-2.5 cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
+                <span>{t.btnLogout}</span>
               </button>
             </div>
           )}
-        </div>
-
-        {/* Guided Tour Quick Trigger (desktop/tablet; also available in Operations menu on mobile) */}
-        <button
-          type="button"
-          onClick={onStartTour}
-          title={t.headerGuidedTour}
-          aria-label={t.headerGuidedTour}
-          className="hidden sm:inline-flex p-1.5 rounded-[3px] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:text-[var(--accent-dispatch)] transition-colors duration-150 cursor-pointer"
-        >
-          <Compass className="w-4 h-4" />
-        </button>
-
-        {/* Primary Verification Action */}
-        {canTriggerScan && (
-          <button
-            type="button"
-            onClick={onTriggerScan}
-            disabled={isScanning}
-            aria-label={isScanning ? t.btnScanning : t.btnScan}
-            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-[3px] text-xs font-semibold bg-[var(--accent-dispatch)] hover:bg-[var(--accent-dispatch-hover)] text-[var(--accent-dispatch-ink)] transition-colors duration-150 cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${isScanning ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">{isScanning ? t.btnScanning : t.btnScan}</span>
-          </button>
-        )}
-
-        {/* Theme (Dark / Light / High contrast / System) */}
-        <div className="hidden md:block">
-          <ThemeSwitcher lang={lang} compact />
         </div>
 
         {/* Language Toggle */}
@@ -339,7 +300,7 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={onLogout}
           title={t.btnLogout}
           aria-label={t.btnLogout}
-          className="p-1.5 rounded-[3px] bg-[var(--bg-surface)] hover:bg-[var(--state-critical-tint)] hover:text-[var(--state-critical)] hover:border-[var(--state-critical-border)] border border-[var(--border-hairline)] text-[var(--ink-secondary)] transition-colors duration-150 cursor-pointer"
+          className="hidden sm:inline-flex p-1.5 rounded-[3px] bg-[var(--bg-surface)] hover:bg-[var(--state-critical-tint)] hover:text-[var(--state-critical)] hover:border-[var(--state-critical-border)] border border-[var(--border-hairline)] text-[var(--ink-secondary)] transition-colors duration-150 cursor-pointer"
         >
           <LogOut className="w-4 h-4" />
         </button>

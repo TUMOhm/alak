@@ -142,7 +142,7 @@ public static class DependencyInjection
         Tum.Trust.Security.Infrastructure.Logging.CompliancePolicyPersistence.ApplyIfPresent(persistedWorm);
         if (persistedWorm.WormRetentionDays >= 0)
         {
-            clickHouseOptions.RetentionDays = persistedWorm.WormRetentionDays > 0 ? Math.Max(90, persistedWorm.WormRetentionDays) : 0;
+            clickHouseOptions.RetentionDays = persistedWorm.WormRetentionDays > 0 ? Math.Max(ThailandJurisdictionPack.CcaMinRetentionDays, persistedWorm.WormRetentionDays) : 0;
             services.PostConfigure<ClickHouseStorageOptions>(opts => opts.RetentionDays = clickHouseOptions.RetentionDays);
         }
         if (useClickHouse)
@@ -374,6 +374,7 @@ public static class DependencyInjection
         // ponytail: software key next to the ledger by default; point Siem:KeyCustody:KeyPath elsewhere or register an HSM IKeyCustody.
         services.AddSingleton<IKeyCustody>(_ => new SoftwareKeyCustody(configuration["Siem:KeyCustody:KeyPath"] ?? Path.Combine(storageDirectory, "keys", "ledger-signing.p8")));
         services.AddSingleton<ILedgerCheckpointService, LedgerCheckpointService>();
+        services.AddSingleton<ILedgerVerificationJobs, LedgerVerificationJobs>();
         services.AddSingleton<IEbpfFileTracingService, EbpfFileTracingService>();
         services.AddSingleton<ISmartSamplingGovernor, SmartSamplingGovernor>();
         services.AddSingleton<IDeploymentGeneratorService, DeploymentGeneratorService>();
@@ -395,7 +396,18 @@ public static class DependencyInjection
         services.AddHostedService<SoarSlaMonitor>();
         services.AddHttpClient(OidcFederationService.HttpClientName)
             .ConfigurePrimaryHttpMessageHandler(() => OutboundHttpSecurity.CreateSsrfProtectedHandler());
-        services.AddHttpClient(CloudConnectorsService.HttpClientName)
+        static void ConnectorLimits(HttpClient client)
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
+            client.MaxResponseContentBufferSize = CloudConnectorsService.MaxResponseBytes;
+        }
+
+        // The default loggers write the full address, query included, and at Trace the bearer token.
+        services.AddHttpClient(CloudConnectorsService.RestrictedHttpClientName, ConnectorLimits)
+            .RemoveAllLoggers()
+            .ConfigurePrimaryHttpMessageHandler(() => OutboundHttpSecurity.CreateSsrfProtectedHandler((_, ip) => !OutboundHttpSecurity.IsPrivateOrLoopbackAddress(ip)));
+        services.AddHttpClient(CloudConnectorsService.HttpClientName, ConnectorLimits)
+            .RemoveAllLoggers()
             .ConfigurePrimaryHttpMessageHandler(sp =>
             {
                 var allowedHosts = sp.GetService<IOptions<SiemServerOptions>>()?.Value?.CloudConnectorAllowedHosts;
@@ -414,6 +426,24 @@ public static class DependencyInjection
         services.AddSingleton<IKevPrioritizerService, KevPrioritizerService>();
         services.AddSingleton<IPersonaReportService, PersonaReportService>();
         services.AddHostedService<KevSyncBackgroundService>();
+
+        // The update button. The folder is in the container's own /tmp: scripts/updater.sh on the host reads it there.
+        services.AddHttpClient(UpdateService.HttpClientName, client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(15);
+                client.MaxResponseContentBufferSize = 1024 * 1024;
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("alak-console");
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => OutboundHttpSecurity.CreateSsrfProtectedHandler());
+        services.AddSingleton(sp => new UpdateService(
+            sp.GetRequiredService<IHttpClientFactory>(),
+            sp.GetRequiredService<ITamperProofLogStorage>(),
+            sp.GetRequiredService<ILogger<UpdateService>>(),
+            configuration["Siem:UpdateDirectory"] ?? Path.Combine(Path.GetTempPath(), "alak-update"),
+            storageDirectory,
+            typeof(UpdateService).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"));
+        services.AddSingleton<IUpdateService>(sp => sp.GetRequiredService<UpdateService>());
+        services.AddHostedService(sp => sp.GetRequiredService<UpdateService>());
 
         // Threat-intel IOC feeds (MISP, abuse.ch): off unless Siem:Ioc:Enabled and the feed's own Enabled are set.
         services.Configure<IocOptions>(configuration.GetSection(IocOptions.SectionName));
@@ -466,11 +496,22 @@ public static class DependencyInjection
         services.AddHostedService<ResidencyRuntimeMonitor>();
         services.AddSingleton<IAiEvalService>(sp => new AiEvalService(
             sp.GetRequiredService<IAiThreatAnalyzerService>(), sp.GetRequiredService<ITamperProofLogStorage>(), sp.GetRequiredService<IOptions<SiemServerOptions>>()));
-        services.AddSingleton<IContainmentApprovalService>(sp => new ContainmentApprovalService(
-            sp.GetRequiredService<ITamperProofLogStorage>(), sp.GetService<IContainmentExecutor>(), otLock: otActuationLock));
-        services.AddSingleton<IAutonomousHuntService>(sp => new AutonomousHuntService(
-            sp.GetRequiredService<ILogQueryStore>(), sp.GetRequiredService<IContainmentApprovalService>(),
-            Path.Combine(storageDirectory, "hunting", "hunt_runs.jsonl"), logger: sp.GetRequiredService<ILogger<AutonomousHuntService>>()));
+        // Proposals per tenant: listed, decided and limited within the tenant whose analysis proposed them.
+        services.AddSingleton<IContainmentApprovalService>(sp =>
+        {
+            ContainmentApprovalService Create() => new(
+                sp.GetRequiredService<ITamperProofLogStorage>(), sp.GetService<IContainmentExecutor>(), otLock: otActuationLock);
+            return Tenanted<IContainmentApprovalService>(sp, Create(), _ => Create());
+        });
+        // Run history per tenant: the platform keeps its file in StorageDirectory, others get tenants/{id}/.
+        services.AddSingleton<IAutonomousHuntService>(sp =>
+        {
+            AutonomousHuntService Create(string directory, string tenant) => new(
+                sp.GetRequiredService<ILogQueryStore>(), sp.GetRequiredService<IContainmentApprovalService>(),
+                Path.Combine(directory, "hunting", "hunt_runs.jsonl"), logger: sp.GetRequiredService<ILogger<AutonomousHuntService>>(),
+                tenantId: tenancyEnabled ? tenant : null);
+            return Tenanted<IAutonomousHuntService>(sp, Create(storageDirectory, Tum.Siem.Domain.Entities.Identity.TenantIds.Default), tenant => Create(TenantDir(tenant), tenant));
+        });
         if (configuration.GetValue("Siem:Hunting:Autonomous:Enabled", true))
         {
             var huntInterval = TimeSpan.FromMinutes(Math.Clamp(configuration.GetValue("Siem:Hunting:Autonomous:IntervalMinutes", 15), 1, 1440));
@@ -615,7 +656,8 @@ public static class DependencyInjection
                 sp.GetRequiredService<IConfiguration>(),
                 sp.GetRequiredService<ILogger<AiThreatAnalyzerService>>(),
                 sp.GetService<IControlPlaneStore>(),
-                sp.GetService<IAlertDispatcher>()),
+                sp.GetService<IAlertDispatcher>(),
+                sp.GetServices<IJurisdictionPack>()),
             tenant => new AiThreatAnalyzerService(
                 sp.GetRequiredService<IHttpClientFactory>(),
                 sp.GetRequiredService<ITamperProofLogStorage>(),
@@ -624,7 +666,8 @@ public static class DependencyInjection
                 sp.GetRequiredService<IConfiguration>(),
                 sp.GetRequiredService<ILogger<AiThreatAnalyzerService>>(),
                 TenantStore(sp, tenant),
-                sp.GetService<IAlertDispatcher>())));
+                sp.GetService<IAlertDispatcher>(),
+                sp.GetServices<IJurisdictionPack>())));
         var decoderPacksSection = configuration.GetSection(DecoderPacksOptions.SectionName);
         services.Configure<DecoderPacksOptions>(decoderPacksSection);
         var decoderPacksOptions = decoderPacksSection.Get<DecoderPacksOptions>() ?? new DecoderPacksOptions();
@@ -716,6 +759,11 @@ public static class DependencyInjection
             sp.GetService<IControlPlaneStore>(),
             sp.GetService<ITimeSyncStatus>(),
             sp.GetService<IIncidentManagementService>()));
+        foreach (var pack in BuiltInConnectorPack.All)
+        {
+            services.AddSingleton(pack);
+        }
+
         services.AddSingleton<ICloudConnectorsService>(sp => Tenanted<ICloudConnectorsService>(sp,
             new CloudConnectorsService(
                 sp.GetRequiredService<IHttpClientFactory>(),
@@ -724,7 +772,8 @@ public static class DependencyInjection
                 sp.GetRequiredService<ILogger<CloudConnectorsService>>(),
                 sp.GetService<ITumPiiSanitizer>(),
                 sp.GetService<TimeProvider>(),
-                Tum.Siem.Infrastructure.Security.SecretProtector.Create(configuration, storageDirectory)),
+                Tum.Siem.Infrastructure.Security.SecretProtector.Create(configuration, storageDirectory),
+                sp.GetServices<IConnectorPack>()),
             tenant => new CloudConnectorsService(
                 sp.GetRequiredService<IHttpClientFactory>(),
                 sp.GetRequiredService<ITamperProofLogStorage>(),
@@ -732,7 +781,8 @@ public static class DependencyInjection
                 sp.GetRequiredService<ILogger<CloudConnectorsService>>(),
                 sp.GetService<ITumPiiSanitizer>(),
                 sp.GetService<TimeProvider>(),
-                Tum.Siem.Infrastructure.Security.SecretProtector.Create(configuration, storageDirectory))));
+                Tum.Siem.Infrastructure.Security.SecretProtector.Create(configuration, storageDirectory),
+                sp.GetServices<IConnectorPack>())));
         services.AddSingleton<IReadOnlyApiKeyService>(sp => new ReadOnlyApiKeyService(
             sp.GetRequiredService<IOptions<SiemServerOptions>>(),
             sp.GetRequiredService<ILogger<ReadOnlyApiKeyService>>(),
@@ -915,7 +965,8 @@ public static class DependencyInjection
             sp.GetService<ITamperProofLogStorage>(),
             sp.GetService<IOptions<ExternalNotificationOptions>>(),
             sp.GetRequiredService<ILogger<ExternalNotificationService>>(),
-            sp.GetService<TimeProvider>()));
+            sp.GetService<TimeProvider>(),
+            sp.GetServices<IJurisdictionPack>()));
         services.AddSingleton<SensorSilenceMonitor>();
         services.AddHostedService(sp => sp.GetRequiredService<SensorSilenceMonitor>());
 
@@ -957,7 +1008,7 @@ public static class DependencyInjection
                         ?? ActivatorUtilities.CreateInstance(sp, dispatcher.ImplementationType!)),
                     sp.GetRequiredService<IExternalNotificationService>(),
                     sp.GetService<ITenantContext>())));
-            // SOAR playbooks react to every alert after it went out through the shield;
+            // SOAR playbooks react to every alert while it goes out through the shield;
             // ExternalNotificationDispatcher sits inside AlertStormShield so suppressed repeats stay suppressed
             // and storm summaries reach external channels; AlertDeduplicatingDispatcher sits in front.
             services.AddSingleton<IAlertDispatcher>(sp => new AlertDeduplicatingDispatcher(
@@ -966,7 +1017,8 @@ public static class DependencyInjection
                     sp.GetRequiredService<SoarPlaybookService>(),
                     sp.GetRequiredService<ILogger<SoarTriggerDispatcher>>()),
                 sp.GetRequiredService<IAlertDeduplicationService>(),
-                sp.GetService<ITenantContext>()));
+                sp.GetService<ITenantContext>(),
+                sp.GetRequiredService<SoarPlaybookService>().OnRepeatedAlertSafeAsync));
             services.AddHostedService(sp => new AlertStormFlusher(
                 sp.GetRequiredService<AlertStormShield>(), sp.GetRequiredService<ILogger<AlertStormFlusher>>()));
         }

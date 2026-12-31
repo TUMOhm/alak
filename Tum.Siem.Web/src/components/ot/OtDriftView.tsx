@@ -187,9 +187,9 @@ export const OtDriftView: React.FC<OtDriftViewProps> = ({
       {showOnboarding && (
         <section aria-label={tr(lang).otDriftOnboardingTitle} className="dispatch-surface p-4 space-y-3">
           <div className="flex items-start gap-2.5">
-            <Factory className="w-4 h-4 text-[var(--accent-dispatch)] mt-0.5 shrink-0" />
+            <Factory className="w-4 h-4 text-[var(--ink-secondary)] mt-0.5 shrink-0" />
             <div className="space-y-1.5 min-w-0">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
+              <h2 className="text-xs font-semibold text-[var(--ink-primary)]">
                 {tr(lang).otDriftOnboardingTitle}
               </h2>
               <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
@@ -206,7 +206,7 @@ export const OtDriftView: React.FC<OtDriftViewProps> = ({
 
           <div className="dispatch-well p-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-secondary)]">
+              <span className="text-[11px] font-semibold text-[var(--ink-secondary)]">
                 {tr(lang).otDriftOnboardingPayloadTitle}
               </span>
               <button
@@ -230,7 +230,7 @@ export const OtDriftView: React.FC<OtDriftViewProps> = ({
       )}
 
       <section aria-label={tr(lang).otDriftRecentOTAlerts} className="dispatch-surface p-4 space-y-3">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-primary)]">{tr(lang).otDriftRecentOTAlerts}</h2>
+        <h2 className="text-xs font-semibold text-[var(--ink-primary)]">{tr(lang).otDriftRecentOTAlerts}</h2>
         {alerts.length === 0 ? (
           <p className="text-xs text-[var(--ink-muted)]">{tr(lang).otDriftNoAlerts}</p>
         ) : (
@@ -250,7 +250,7 @@ export const OtDriftView: React.FC<OtDriftViewProps> = ({
       </section>
 
       <section aria-label={tr(lang).otDriftBaselinesPerDevice} className="dispatch-surface p-4 space-y-3">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-primary)]">{tr(lang).otDriftBaselinesPerDevice}</h2>
+        <h2 className="text-xs font-semibold text-[var(--ink-primary)]">{tr(lang).otDriftBaselinesPerDevice}</h2>
         {devices.length === 0 ? (
           <p className="text-xs text-[var(--ink-muted)]">{tr(lang).otDriftNoOTTelemetryYet}</p>
         ) : (

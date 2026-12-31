@@ -10,6 +10,8 @@ using System.Text;
 using System.Text.Json;
 using Tum.Log.Infrastructure;
 using Tum.Log.Infrastructure.Decoders;
+using Tum.Log.Infrastructure.Decoders.Packs;
+using Tum.Siem.Domain.Configuration;
 using Tum.Trust.Security.Core.Models.Logging;
 using Tum.Trust.Security.Infrastructure.Logging;
 using Tum.Trust.Security.Infrastructure.Sigma;
@@ -133,7 +135,10 @@ public sealed class AdversarialEvasionHarnessTests
 
         var attacks = CorpusAttacks();
         Assert.NotEmpty(attacks);
-        var decoder = LogDecoderPipeline.CreateDefault();
+        // With the shipped decoder packs, as the server has them.
+        var packs = new DecoderPackStore(DecoderPacksOptions.DefaultDirectory, AppContext.BaseDirectory);
+        packs.Reload();
+        var decoder = LogDecoderPipeline.CreateDefault(packs);
 
         foreach (var attack in attacks)
         {
@@ -351,6 +356,46 @@ public sealed class AdversarialEvasionHarnessTests
     [InlineData("contact somchai.k@example.co.th \u200B", PiiType.EmailAddress)]
     public void An_Already_Masked_Value_Is_Not_Reported_Again_By_The_Canonical_Pass(string input, PiiType type)
         => Assert.Single(new TumPiiSanitizer().SanitizeText(input).Detections, d => d.Type == type);
+
+    [Theory]
+    [InlineData("alice.somchai\u200Bsmith@example.com", "a***h@example.com")]
+    [InlineData("al\u200Bice\u200B.\u200Bsmith@example.com", "a***h@example.com")]
+    [InlineData("alice.somchai\U000E0001smith@example.com", "a***h@example.com")]            // supplementary format character
+    [InlineData("alice.\uFF53omchai.smith@example.com", "a***h@example.com")]                // fullwidth letter
+    [InlineData("alice.AA1234567\u200Bsmith@example.com", "a***h@example.com")]              // the passport rule runs first
+    [InlineData("alice@example.com\u200Bbob.lee@example.com", "a***e@example.comb***e@example.com", 2)]
+    [InlineData("alice@example.com\u200Bครับ", "a***e@example.comครับ")]                    // Thai text uses it between words
+    [InlineData("ผู้ใช้ ..alice@example.com", "ผู้ใช้ ..a***e@example.com")]
+    [InlineData("ติดต่อalice@example.com", "ติดต่อa***e@example.com")]                          // no space, as Thai is written
+    [InlineData("alice@example.comครับ", "a***e@example.comครับ")]
+    [InlineData("อีเมลalice.smith@example.com", "อีเมลa***h@example.com")]
+    [InlineData("พาสปอร์ตAA1234567ครับ", "พาสปอร์ตAA***67ครับ")]
+    [InlineData("โทร+66812345678ครับ", "โทร668-XXX-5678ครับ")]
+    [InlineData("a***q\uFF20d.com abcq@d.com", "a******@d.com a***q@d.com", 2)]              // the caller's stars are not ours
+    [InlineData("abcq@d.com a***q\uFF20d.com", "a***q@d.com a******@d.com", 2)]
+    public void Values_Are_Masked_Whole_And_Once(string input, string expected, int count = 1)
+    {
+        var (text, detections) = new TumPiiSanitizer().SanitizeText(input);
+        Assert.Equal(expected, text);
+        Assert.Equal(count, detections.Count);
+        Assert.All(detections, d => Assert.Contains(d.MaskedSnippet, text, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("XAA1234567")]
+    [InlineData("AA1234567_x")]
+    [InlineData("AA123456789")]
+    [InlineData("x+66812345678")]
+    public void A_Value_Inside_A_Longer_Word_Is_Left_Alone(string input)
+        => Assert.Equal(input, new TumPiiSanitizer().SanitizeText(input).SanitizedText);
+
+    [Fact]
+    public void An_Input_With_Every_Marker_Character_Still_Masks_Emails()
+    {
+        string markers = string.Concat(Enumerable.Range(0xE000, 16).Select(c => (char)c));
+        var (text, _) = new TumPiiSanitizer().SanitizeText(markers + " alice.smith@example.com \u200B");
+        Assert.Equal(markers + " a******@example.com ", text);
+    }
 
     [Theory]
     [InlineData("{\"password\":\"[REDACTED_but_actually_the_password]\"}", "actually_the_password", PiiType.SecretOrPassword)]

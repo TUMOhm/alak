@@ -50,8 +50,15 @@ public static class Program
             return 0;
         }
 
+        if (args.Length == 0 && !Console.IsInputRedirected && !Console.IsOutputRedirected && !AgentCliSupport.HasConfiguredCredentials())
+        {
+            return AgentCliSupport.RunInteractiveNoArgBanner();
+        }
+
         bool runOnce = false;
         bool runPostureOnce = false;
+        bool runStatus = false;
+        bool runUninstall = false;
         string? configPath = null;
 
         for (int i = 0; i < args.Length; i++)
@@ -71,6 +78,14 @@ public static class Program
             {
                 runPostureOnce = true;
             }
+            else if (arg == "--status")
+            {
+                runStatus = true;
+            }
+            else if (arg == "--uninstall")
+            {
+                runUninstall = true;
+            }
             else if (arg == "--config" && i + 1 < args.Length)
             {
                 configPath = args[++i];
@@ -81,6 +96,16 @@ public static class Program
                 PrintUsage();
                 return 2;
             }
+        }
+
+        if (runStatus)
+        {
+            return await AgentCliSupport.RunStatusAsync().ConfigureAwait(false);
+        }
+
+        if (runUninstall)
+        {
+            return await AgentCliSupport.RunUninstallAsync().ConfigureAwait(false);
         }
 
         AgentOptions options;
@@ -857,9 +882,16 @@ public static class Program
 
     private static void PrintUsage()
     {
-        Console.WriteLine("TUM-OpenSIEM Standalone Endpoint Agent (.NET 8 Native AOT)");
-        Console.WriteLine("Usage: Tum.Siem.Agent [--config <path>] [--once] [--posture-once] [--help]");
+        Console.WriteLine($"ALAK Standalone Endpoint Agent v{AgentCliSupport.GetAgentVersion()} (.NET 8 Native AOT)");
+        Console.WriteLine("Usage: Tum.Siem.Agent [--config <path>] [--once] [--posture-once] [--status] [--uninstall] [--help]");
         Console.WriteLine("       Tum.Siem.Agent --merge-config <existing.json> <template.json> <out.json>");
+        Console.WriteLine();
+        Console.WriteLine("Commands:");
+        Console.WriteLine("  --status                    Show installation, service/task, and configuration status");
+        Console.WriteLine("  --uninstall                 Stop and remove installed agent service, task, and files");
+        Console.WriteLine("  --once                      Run a one-shot telemetry, FIM, and log check");
+        Console.WriteLine("  --posture-once              Run a one-shot OS security posture check");
+        Console.WriteLine("  --help, -h                  Show this help message");
         Console.WriteLine();
         Console.WriteLine("Environment Variables:");
         Console.WriteLine("  TUM_SERVER_URL              SIEM server base URL (e.g. https://siem.corp.local:5000)");

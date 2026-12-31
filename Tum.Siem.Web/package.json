@@ -1,8 +1,8 @@
 {
   "name": "tum-siem-web",
   "private": true,
-  "version": "2.1.1",
-  "description": "TUM-OpenSIEM Sovereign Cyber Defense & Hallmark Console",
+  "version": "2.1.2",
+  "description": "ALAK Sovereign Cyber Defense & Hallmark Console",
   "author": "Pasit Boonpanase & Patchanon Wongtangton",
   "license": "AGPL-3.0-or-later",
   "type": "module",
@@ -21,7 +21,8 @@
     "desktop:build:all": "npm run build:desktop && electron-builder -mwl",
     "test:electron": "node --test \"../tests/Tum.Siem.Web.Electron/*.test.cjs\"",
     "test:unit": "node --experimental-strip-types --test \"src/**/*.test.ts\" \"../tests/Tum.Siem.Web.Unit/*.test.ts\"",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "docs:guide": "node ../scripts/build-technical-guide.mjs"
   },
   "build": {
     "appId": "com.tum.siem.console",
@@ -109,9 +110,9 @@
     "oxlint": "^1.99.0",
     "tailwindcss": "^4.3.3",
     "typescript": "~7.1.2",
-    "vite": "^8.4.5"
+    "vite": "^8.4.6"
   },
   "overrides": {
-    "tar": "^8.0.5"
+    "tar": "^8.1.4"
   }
 }

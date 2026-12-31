@@ -16,6 +16,7 @@ using Tum.Siem.Application.Ports.Persistence;
 using Tum.Siem.Domain.Configuration;
 using Tum.Siem.Domain.Entities.Identity;
 using Tum.Siem.Infrastructure.Persistence;
+using Tum.Siem.Infrastructure.Audit;
 using Tum.Siem.Server.Controllers;
 using Tum.Trust.Security.Core.Interfaces.Logging;
 using Tum.Trust.Security.Core.Models.Logging;
@@ -141,7 +142,7 @@ public sealed class ClickHouseRetentionSyncTests : IDisposable
         });
         var ledger = new TamperProofLogChain(logOptions);
         var spy = new SpyRetentionSyncPort();
-        var controller = new ComplianceController(logOptions, new TumPiiSanitizer(), ledger, siemOptions, spy);
+        var controller = new ComplianceController(logOptions, new TumPiiSanitizer(), ledger, new LedgerVerificationJobs(), siemOptions, spy);
 
         var res = await controller.UpdatePolicy(new UpdateCompliancePolicyRequest
         {
@@ -231,7 +232,7 @@ public sealed class ClickHouseRetentionSyncTests : IDisposable
         var ledger = new TamperProofLogChain(logOptions);
         var spy = new SpyRetentionSyncPort { ShouldFail = true };
 
-        var compliance = new ComplianceController(logOptions, new TumPiiSanitizer(), ledger, siemOptions, spy);
+        var compliance = new ComplianceController(logOptions, new TumPiiSanitizer(), ledger, new LedgerVerificationJobs(), siemOptions, spy);
         var failCompliance = await compliance.UpdatePolicy(new UpdateCompliancePolicyRequest
         {
             WormRetentionDays = 180,

@@ -230,40 +230,10 @@ public static class DiagnoseCommand
                 "Use an https:// URL (with --ca-cert or --cert-sha256 for self-signed certificates).");
         }
 
-        bool ownsClient = injectedClient == null;
-        X509Certificate2Collection? customRoots = null;
         HttpClient? ownedClient = null;
-        HttpClient client;
-
         try
         {
-            if (injectedClient != null)
-            {
-                client = injectedClient;
-            }
-            else
-            {
-                var handler = new HttpClientHandler
-                {
-                    AllowAutoRedirect = false
-                };
-
-                if (!string.IsNullOrWhiteSpace(caCertPath))
-                {
-                    customRoots = await LoadCustomCaRootsAsync(caCertPath.Trim(), cancellationToken).ConfigureAwait(false);
-                }
-
-                if (customRoots != null || pinnedSha256 != null)
-                {
-                    X509Certificate2Collection? rootsForCallback = customRoots;
-                    byte[]? pinForCallback = pinnedSha256;
-                    handler.ServerCertificateCustomValidationCallback = (_, cert, serverChain, sslPolicyErrors)
-                        => ValidateServerCertificate(cert, serverChain, sslPolicyErrors, rootsForCallback, pinForCallback);
-                }
-
-                ownedClient = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(30) };
-                client = ownedClient;
-            }
+            HttpClient client = injectedClient ?? (ownedClient = await CreateHttpClientAsync(caCertPath, pinnedSha256, cancellationToken).ConfigureAwait(false));
 
             // The suffix goes on the path, not the end of the string: a query or fragment must not swallow it.
             var endpointBuilder = new UriBuilder(baseUri) { Fragment = string.Empty };
@@ -293,19 +263,23 @@ public static class DiagnoseCommand
         }
         finally
         {
-            if (ownsClient)
-            {
-                ownedClient?.Dispose();
-            }
-
-            if (customRoots != null)
-            {
-                foreach (var root in customRoots)
-                {
-                    root.Dispose();
-                }
-            }
+            ownedClient?.Dispose();
         }
+    }
+
+    /// <summary>A client that follows no redirect and trusts the given CA or pinned certificate instead of the system's store.</summary>
+    internal static async Task<HttpClient> CreateHttpClientAsync(string? caCertPath, byte[]? pinnedSha256, CancellationToken cancellationToken)
+    {
+        var customRoots = string.IsNullOrWhiteSpace(caCertPath) ? null : await LoadCustomCaRootsAsync(caCertPath.Trim(), cancellationToken).ConfigureAwait(false);
+        var handler = new HttpClientHandler { AllowAutoRedirect = false };
+        if (customRoots != null || pinnedSha256 != null)
+        {
+            // The roots live as long as the client, which is the whole run of a command.
+            handler.ServerCertificateCustomValidationCallback = (_, cert, serverChain, sslPolicyErrors)
+                => ValidateServerCertificate(cert, serverChain, sslPolicyErrors, customRoots, pinnedSha256);
+        }
+
+        return new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(30) };
     }
 
     public static bool ValidateServerCertificate(
@@ -496,7 +470,7 @@ public static class DiagnoseCommand
     {
         string overallLabel = report.OverallStatus.ToUpperInvariant();
         await output.WriteLineAsync(
-            $"TUM-OpenSIEM Appliance Diagnostics [{overallLabel}]  " +
+            $"ALAK Appliance Diagnostics [{overallLabel}]  " +
             $"({report.Summary.PassedCount} pass, {report.Summary.WarnCount} warn, {report.Summary.FailCount} fail, {report.Summary.SkippedCount} skipped, " +
             $"{report.TotalDurationMs.ToString("F1", CultureInfo.InvariantCulture)} ms)").ConfigureAwait(false);
         await output.WriteLineAsync($"Generated: {report.GeneratedAtUtc:O}  Engine: {report.Engine} v{report.Version}").ConfigureAwait(false);

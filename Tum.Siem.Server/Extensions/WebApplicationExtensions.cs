@@ -5,6 +5,8 @@
 using Tum.Siem.Server.Middleware;
 using Tum.Trust.Security.Core.Interfaces.Logging;
 using Tum.Siem.Application.Ports.Detection;
+using Tum.Siem.Application.Ports.Operations;
+using Tum.Siem.Infrastructure.Operations;
 
 namespace Tum.Siem.Server.Extensions;
 
@@ -18,15 +20,19 @@ public static class WebApplicationExtensions
         app.UseSwagger();
         app.UseSwaggerUI(c =>
         {
-            c.SwaggerEndpoint("/swagger/v1/swagger.json", "TUM-SOC Core v2.0 (SIEM Edition)");
+            c.SwaggerEndpoint("/swagger/v1/swagger.json", "ALAK Core v2.0 (SIEM Edition)");
             c.RoutePrefix = "swagger";
-            c.DocumentTitle = "TUM-SOC Platform API Explorer (SIEM Core)";
+            c.DocumentTitle = "ALAK Platform API Explorer (SIEM Core)";
         });
     }
 
     public static WebApplication UseSiemPipeline(this WebApplication app)
     {
+        // The connector service is built on first use; a bad pack must stop startup instead.
+        CloudConnectorsService.ValidatePacks(app.Services.GetServices<IConnectorPack>());
+
         // 1. Global Exception Shielding & Security Headers
+        app.UseMiddleware<IngestLatencyMiddleware>();   // outermost: times the whole request, error answers included
         app.UseMiddleware<GlobalExceptionMiddleware>();
         app.UseMiddleware<SecurityHeadersMiddleware>();
         app.UseMiddleware<DecoyRouteMiddleware>();   // before static files and routing: a decoy path must never resolve
@@ -110,7 +116,7 @@ public static class WebApplicationExtensions
             }
 
             context.Response.ContentType = "text/html; charset=utf-8";
-            await context.Response.WriteAsync("<h1>TUM-OpenSIEM Core Online</h1><p>Web console bundle not found. Please build frontend or place static assets in wwwroot.</p>");
+            await context.Response.WriteAsync("<h1>ALAK Core Online</h1><p>Web console bundle not found. Please build frontend or place static assets in wwwroot.</p>");
         });
 
         // 8. Restore persisted Sigma engine logsource routing config, then auto-load Sigma Detection Rules

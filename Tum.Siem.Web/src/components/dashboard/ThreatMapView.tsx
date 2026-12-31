@@ -355,7 +355,7 @@ export const ThreatMapView: React.FC<ThreatMapViewProps> = ({ data, lang = 'th',
           <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
             <div className="px-4 py-2.5 rounded-[4px] bg-[var(--bg-surface)]/92 border border-[var(--border-strong)] text-center max-w-sm">
               <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-[var(--ink-primary)]">
-                <ShieldAlert className="w-4 h-4 text-[var(--accent-dispatch)]" />
+                <ShieldAlert className="w-4 h-4 text-[var(--ink-secondary)]" />
                 {t.threatMapNoOrigins}
               </div>
               <p className="text-[11px] text-[var(--ink-muted)] mt-1">

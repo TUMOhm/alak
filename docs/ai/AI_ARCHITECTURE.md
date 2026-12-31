@@ -7,7 +7,7 @@
 
 ## 1. Hybrid Cloud + On-Premises AI Hosting (`IMPLEMENTED` BYOM Adapter)
 
-TUM-OpenSIEM avoids external AI vendor lock-in via Bring-Your-Own-Model (BYOM) abstractions in `AiProviders`:
+ALAK avoids external AI vendor lock-in via Bring-Your-Own-Model (BYOM) abstractions in `AiProviders`:
 
 | Provider ID (`AiProviders`) | Hosting Mode | Default Endpoint | Use Case |
 | :--- | :--- | :--- | :--- |
@@ -15,6 +15,10 @@ TUM-OpenSIEM avoids external AI vendor lock-in via Bring-Your-Own-Model (BYOM) a
 | **`openai-compatible`** | Local (vLLM / LM Studio) or Cloud API | Configured `BaseUrl` | Standard OpenAI chat-completions endpoints. |
 | **`gemini`** | Cloud | `https://generativelanguage.googleapis.com` | Google Gemini threat triage integration. |
 | **`anthropic`** | Cloud | `https://api.anthropic.com` | Anthropic Claude security reasoning. |
+
+**Retired models:** a saved configuration keeps the model name it was saved with; an upgrade does not change it. OpenAI shuts down `gpt-4o` and `gpt-4o-mini` on 14 January 2027, so an administrator who uses one must enter another model, such as `gpt-6-luna`, on the AI page. Google already routes `gemini-2.5-flash` to `gemini-3.5-flash-lite`.
+
+**Reasoning models at `api.openai.com`** (every model except GPT-3.5 and GPT-4 names) think before they answer. The request then leaves out the configured temperature and allows 25,000 tokens for thinking on top of the configured maximum. Thinking is billed as output.
 
 ---
 

@@ -25,11 +25,13 @@ namespace Tum.Trust.Security.Infrastructure.Logging
             _options = options ?? new TumLogOptions();
         }
 
+        // ASCII look-arounds instead of a word boundary: to .NET a Thai letter is a word character too, so there is
+        // no boundary between it and a keyword, and Thai log text touching the keyword hid it.
         private static readonly (ThreatType Type, string Severity, Regex Pattern, string Description)[] ThreatRules =
         {
             // SQL Injection
             (ThreatType.SqlInjection, "Critical",
-             new Regex(@"(?i)\b(union\s+select|select\s+.+\s+from|insert\s+into|delete\s+from|drop\s+table|update\s+.+\s+set)\b", RegexOptions.Compiled, RegexTimeout),
+             new Regex(@"(?i)(?<![A-Za-z0-9_])(union\s+select|select\s+.+\s+from|insert\s+into|delete\s+from|drop\s+table|update\s+.+\s+set)(?![A-Za-z0-9_])", RegexOptions.Compiled, RegexTimeout),
              "Classic SQL DDL/DML injection keywords detected"),
 
             (ThreatType.SqlInjection, "High",
@@ -37,7 +39,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
              "SQL boolean condition bypass (' OR 1=1 / ' OR 'a'='a') detected"),
 
             (ThreatType.SqlInjection, "Critical",
-             new Regex(@"(?i)\bexec(?:\s+|\+)+(?:xp_cmdshell|sp_executesql)\b", RegexOptions.Compiled, RegexTimeout),
+             new Regex(@"(?i)(?<![A-Za-z0-9_])exec(?:\s+|\+)+(?:xp_cmdshell|sp_executesql)(?![A-Za-z0-9_])", RegexOptions.Compiled, RegexTimeout),
              "Database stored procedure execution injection detected"),
 
             // Cross-Site Scripting (XSS)
@@ -50,7 +52,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
              "JavaScript URI pseudo-protocol execution attempt"),
 
             (ThreatType.CrossSiteScripting, "Medium",
-             new Regex(@"(?i)\bon(?:error|load|click|mouseover|focus|blur)\s*=", RegexOptions.Compiled, RegexTimeout),
+             new Regex(@"(?i)(?<![A-Za-z0-9_])on(?:error|load|click|mouseover|focus|blur)\s*=", RegexOptions.Compiled, RegexTimeout),
              "Inline DOM event-handler injection detected"),
 
             // Path Traversal
@@ -64,7 +66,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
 
             // Command Injection
             (ThreatType.CommandInjection, "Critical",
-             new Regex(@"(?i)(?:;|\||`|\$\()\s*(?:cat|ls|rm|chmod|whoami|curl|wget|powershell|cmd\.exe|nc|netcat)\b", RegexOptions.Compiled, RegexTimeout),
+             new Regex(@"(?i)(?:;|\||`|\$\()\s*(?:cat|ls|rm|chmod|whoami|curl|wget|powershell|cmd\.exe|nc|netcat)(?![A-Za-z0-9_])", RegexOptions.Compiled, RegexTimeout),
              "Operating system shell command chaining injection detected")
         };
 
@@ -78,7 +80,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
             }
 
             string mitigation = _options.DefenseMode == ThreatDefenseMode.ActiveBlock
-                ? "Blocked403"
+                ? "BlockRequested"
                 : "SanitizedAndAudited";
 
             var candidates = BuildNormalizedCandidates(payload);
@@ -89,7 +91,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                 {
                     try
                     {
-                        var match = regex.Match(candidate);
+                        var match = regex.MatchRetrying(candidate);
                         if (match.Success)
                         {
                             alerts.Add(new SecurityThreatAlert

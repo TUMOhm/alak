@@ -108,8 +108,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                     sb.Append(Confusables.TryGetValue(c, out char latin) ? latin : c);
                 }
 
-                s = SqlComment.Replace(sb.ToString(), " ");
-                return Whitespace.Replace(s, " ");
+                s = RegexRetry.Once(sb.ToString(), static x => SqlComment.Replace(x, " "));
+                return RegexRetry.Once(s, static x => Whitespace.Replace(x, " "));
             }
             catch (Exception ex) when (ex is RegexMatchTimeoutException or ArgumentException)
             {

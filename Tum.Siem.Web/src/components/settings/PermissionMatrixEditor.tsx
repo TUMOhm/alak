@@ -112,7 +112,7 @@ export const PermissionMatrixEditor: React.FC<PermissionMatrixEditorProps> = ({
           <div className="min-w-0 leading-tight">
             <div className="text-[11px] font-medium truncate">{shortLabel}</div>
             {!compact && (
-              <code className="text-[10px] font-tabular text-[var(--accent-dispatch)] block mt-0.5">
+              <code className="text-[10px] font-tabular text-[var(--ink-primary)] block mt-0.5">
                 {code}
               </code>
             )}
@@ -154,7 +154,7 @@ export const PermissionMatrixEditor: React.FC<PermissionMatrixEditorProps> = ({
                 onClick={() => onChange([...presetPermissions])}
                 className="px-2 py-1 rounded-[2px] bg-[var(--bg-elevated)] hover:bg-[var(--border-hairline)] border border-[var(--border-strong)] text-[11px] font-tabular text-[var(--ink-primary)] inline-flex items-center gap-1 cursor-pointer"
               >
-                <RotateCcw className="w-3 h-3 text-[var(--accent-dispatch)]" />
+                <RotateCcw className="w-3 h-3 text-[var(--ink-secondary)]" />
                 <span>{fmt(tr(lang).permissionMatrixEditorResetTo, { role })}</span>
               </button>
             ) : (

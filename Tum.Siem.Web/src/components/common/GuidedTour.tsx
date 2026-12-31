@@ -66,9 +66,9 @@ const TOUR_STEPS: TourStep[] = [
     titleTh: 'สืบค้น Log พยานหลักฐาน (Event Query Explorer)',
     titleEn: 'Forensic Event Query Explorer',
     bodyTh:
-      'ค้นหาเหตุการณ์ย้อนหลังด้วยไวยากรณ์ query เช่น Severity=Critical, PayloadSanitized LIKE %UNION%, หรือ PiiRedactedCount > 0 พร้อมคลิกแถวเพื่อตรวจและคัดลอกค่า SHA-256 WORM Hash',
+      'ค้นหาเหตุการณ์ย้อนหลังด้วยไวยากรณ์ query เช่น severity:Critical, ip:203.0.113.9 หรือ UNION SELECT พร้อมคลิกแถวเพื่อตรวจและคัดลอกค่า SHA-256 WORM Hash',
     bodyEn:
-      'Query historical records using structured syntax such as Severity=Critical, PayloadSanitized LIKE %UNION%, or PiiRedactedCount > 0, and copy verified SHA-256 WORM hashes.',
+      'Query historical records using structured syntax such as severity:Critical, ip:203.0.113.9 or UNION SELECT, and copy verified SHA-256 WORM hashes.',
   },
   {
     id: 'graph',
@@ -281,7 +281,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
       {/* Dim backdrop (when no spotlight box, solid scrim; when spotlight exists, huge box-shadow scrim cuts out target) */}
       {highlightStyle ? (
         <div
-          className="fixed rounded-[4px] border-2 border-[var(--accent-dispatch)] pointer-events-none transition-all duration-200"
+          className="fixed rounded-[4px] border-2 border-[var(--accent-dispatch)] pointer-events-none transition-[opacity,transform] duration-200"
           style={{
             ...highlightStyle,
             boxShadow: '0 0 0 9999px var(--overlay-scrim)',
@@ -312,8 +312,8 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
         {/* Header */}
         <div className="px-4 py-3 bg-[var(--bg-rail)] border-b border-[var(--border-hairline)] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <Compass className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
-            <span className="font-tabular text-[11px] font-semibold text-[var(--accent-dispatch)] uppercase tracking-wider">
+            <Compass className="w-4 h-4 text-[var(--ink-secondary)] shrink-0" />
+            <span className="font-tabular text-[11px] font-semibold text-[var(--ink-primary)]">
               {tr(lang).guidedTourGuidedTour} · {safeIndex + 1}/{effectiveSteps.length}
             </span>
           </div>
@@ -349,7 +349,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({
                 type="button"
                 onClick={() => setStepIndex(idx)}
                 aria-label={`Step ${idx + 1}`}
-                className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                className={`h-1.5 rounded-full transition-colors cursor-pointer ${
                   idx === safeIndex
                     ? 'w-5 bg-[var(--accent-dispatch)]'
                     : idx < safeIndex
