@@ -31,6 +31,7 @@ jobs:
           gh run download 52867085634 -R $env:GITHUB_REPOSITORY -n tum-opensiem-release-assets -D "$env:RUNNER_TEMP/assets"
           gh run download 52867085634 -R $env:GITHUB_REPOSITORY -n tum-opensiem-windows-msi -D "$env:RUNNER_TEMP/msi"
           dotnet publish Tum.Siem.Server -c Release -o "$env:RUNNER_TEMP/server" -v q
+          Copy-Item rules "$env:RUNNER_TEMP/server/rules" -Recurse -Force
       - shell: pwsh
         run: |
           $env:ASSETS = "$env:RUNNER_TEMP\assets"; $env:MSI = "$env:RUNNER_TEMP\msi"; $env:SERVER = "$env:RUNNER_TEMP\server"
