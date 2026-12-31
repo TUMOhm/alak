@@ -87,7 +87,7 @@ ENV Siem__Syslog__TcpPort=5514
 ENV DOTNET_EnableDiagnostics=0
 ENV TZ=Asia/Bangkok
 
-HEALTHCHECK --interval=15s --timeout=4s --retries=3 --start-period=10s \
+HEALTHCHECK --interval=15s --timeout=4s --retries=3 --start-period=900s \
   CMD sh -c 'if [ -f /app/certs/root-ca.pem ]; then curl -fsS --cacert /app/certs/root-ca.pem https://localhost:5200/health >/dev/null; else curl -fsS http://localhost:5200/health >/dev/null; fi' || exit 1
 
 ENTRYPOINT ["dotnet", "Tum.Siem.Server.dll"]
