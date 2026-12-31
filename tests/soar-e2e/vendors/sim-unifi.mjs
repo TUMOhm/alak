@@ -1,0 +1,7 @@
+// Copyright (c) 2026 TUM Trust Security. All rights reserved.
+// Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+// Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+import { serve, json } from "./simlib.mjs";
+let l = { id: 'YOUR_LIST_ID', type: 'IPV4_ADDRESSES', name: 'tum-blocked', items: [{ type: 'IP_ADDRESS', value: '192.0.2.1' }] }; const S = { fault: '', log: [], faults: ['auth', 'right', 'nogroup', 'down'], replace: [['https://unifi.example.internal', 'http://127.0.0.1:5412']], credentials: { httpHeaderAuth: { name: 'X-API-Key', value: 'sim-key' } }, blocked: () => l.items.map(i => i.value),
+  start: () => serve(5412, ({ m, p, h, b }) => { const e = c => [c, { statusCode: c, statusName: 'X', code: 'api.x', message: 'x' }]; if (S.fault === 'down') return null; if (S.fault === 'auth' || h['x-api-key'] !== 'sim-key') return e(401); if (S.fault === 'right' && m !== 'GET') return e(403); if (S.fault === 'nogroup' || p !== '/proxy/network/integration/v1/sites/YOUR_SITE_ID/traffic-matching-lists/YOUR_LIST_ID') return e(404); if (m === 'GET') return [200, l]; const j = json(b); S.log.push(j); if (m !== 'PUT' || j.type !== 'IPV4_ADDRESSES' || !j.name || !j.items.length || !j.items.every(i => i.type === 'IP_ADDRESS')) return e(400); l = { ...l, ...j }; return [200, l]; }) };
+export default S;

@@ -1,0 +1,8 @@
+// Copyright (c) 2026 TUM Trust Security. All rights reserved.
+// Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+// Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+import { serve, json } from './simlib.mjs';
+let ips = ['192.0.2.1'], other = { id: 8, policySettingType: 'URL', settingsAction: 'BLOCK', data: { urls: ['/admin'] } }; const S = { fault: '', log: [], faults: ['auth', 'nogroup', 'down'], replace: [['https://api.imperva.com', 'http://127.0.0.1:5430']], credentials: { impervaWafApi: { apiID: 'id', apiKey: 'sim', allowedHttpRequestDomains: 'all' } }, blocked: () => ips,
+  start: () => serve(5430, ({ m, p, h, b }) => { const e = c => [c, { errors: [{ status: c }] }], out = () => [200, { value: { id: 5, name: 'tum', enabled: true, policyType: 'ACL', policySettings: [other, { id: 7, policySettingType: 'IP', settingsAction: 'BLOCK', data: { ips } }] }, isError: false }]; if (S.fault === 'down') return null; if (S.fault === 'auth' || h['x-api-id'] !== 'id' || h['x-api-key'] !== 'sim') return e(401); if (S.fault === 'nogroup' || p !== '/policies/v2/policies/YOUR_POLICY_ID') return e(404);
+    if (m === 'GET') return out(); const j = json(b), s = j?.policySettings?.find(s => s.policySettingType === 'IP'); S.log.push([m, b]); if (!s || s.id !== 7) return e(400); if (m === 'POST') ips = [...new Set([...ips, ...s.data.ips])]; else if (m === 'PUT') { if (j.name !== 'tum' || !j.policySettings.some(x => x.id === 8)) return e(400); ips = s.data.ips; } else return e(405); return out(); }) };
+export default S;

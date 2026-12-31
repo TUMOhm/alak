@@ -1,0 +1,7 @@
+# The machines in this folder are targets for the blocking tests: they start sshd and change nftables rules, so they
+# need root. They live for one CI run and are not shipped. Every other Trivy check still covers the folder.
+misconfigurations:
+  - id: DS-0002   # the image runs as root
+    paths: ["tests/soar-e2e/**"]
+  - id: DS-0026   # no HEALTHCHECK
+    paths: ["tests/soar-e2e/**"]
