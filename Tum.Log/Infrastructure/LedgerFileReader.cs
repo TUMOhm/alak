@@ -162,7 +162,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                 }
 
                 // Span work lives in a synchronous method: ref-struct locals are not allowed in async methods
-                // before C# 13, and the container image builds with the .NET 8 SDK (C# 12).
+                // before C# 13.
                 ScanChunk(buffer, read, state);
             }
 

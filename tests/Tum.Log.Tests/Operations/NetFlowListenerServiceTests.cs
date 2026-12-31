@@ -313,7 +313,9 @@ public class NetFlowListenerServiceTests
 
         Assert.Null(service.UdpEndpoint);
         await service.StopAsync(CancellationToken.None);
-        Assert.True(service.ExecuteTask!.IsCompletedSuccessfully);
+        // Since .NET 10 a stop right after the start can cancel the background task before it runs at all: also a clean stop.
+        Assert.True(service.ExecuteTask!.IsCompleted);
+        Assert.False(service.ExecuteTask.IsFaulted);
     }
 
     private sealed class StubPipeline : IEventIngestionPipeline

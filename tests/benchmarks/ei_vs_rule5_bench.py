@@ -295,7 +295,7 @@ def run_detection(args: argparse.Namespace) -> tuple[list[str], list[dict]]:
     benign = len(corpus) - attacks
     classes = ("GoldenCorpusReplayTests", "AdversarialEvasionHarnessTests")
     try:
-        proc = subprocess.run(["dotnet", "test", str(pathlib.Path(args.repo, "tests/Tum.Log.Tests")), "-p:LangVersion=12",
+        proc = subprocess.run(["dotnet", "test", str(pathlib.Path(args.repo, "tests/Tum.Log.Tests")),
                                "--filter", "|".join(f"FullyQualifiedName~{c}" for c in classes),
                                "--logger", "console;verbosity=detailed"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800)
         out = proc.stdout

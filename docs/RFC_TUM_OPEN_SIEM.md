@@ -17,7 +17,7 @@ Traditional enterprise SIEM platforms frequently price telemetry by daily ingest
 
 **TUM-OpenSIEM** was initiated as a self-hostable SIEM engineering effort focused on:
 1. **Self-Hosted Open Architecture (AGPLv3 Core + Apache 2.0 SDK):** Deployable on organization-owned compute without per-GB ingest licensing limits.
-2. **Low Memory & CPU Footprint:** Engineered in **.NET 8** with bounded `Channel<T>` / RingBuffer pipelines and streaming WORM JSONL serialization.
+2. **Low Memory & CPU Footprint:** Engineered in **.NET 10** with bounded `Channel<T>` / RingBuffer pipelines and streaming WORM JSONL serialization.
 3. **Open Standards & Extensibility:** Native compatibility with **Sigma YAML** detection rules, standard **Syslog (RFC 5424/3164/5426/6587)**, **ClickHouse**, **PostgreSQL**, and an extensible decoder pipeline.
 4. **Cryptographic Integrity First:** Append-only SHA-256 hash chaining with Merkle tree verification and boundary PII redaction.
 
@@ -28,7 +28,7 @@ Traditional enterprise SIEM platforms frequently price telemetry by daily ingest
 | Traditional Operational Pain Point | TUM-OpenSIEM Technical Approach |
 | :--- | :--- |
 | **Telemetry Volume Lock-In** | Self-hosted ingestion pipeline built to decouple storage capacity from artificial per-GB quotas. |
-| **Heavy JVM Footprint** | Native .NET 8 managed services (`Tum.Siem.Server`, `Tum.Log`, `Tum.Siem.Agent`) paired with columnar ClickHouse storage (`PARTIAL` live soak). |
+| **Heavy JVM Footprint** | Native .NET 10 managed services (`Tum.Siem.Server`, `Tum.Log`, `Tum.Siem.Agent`) paired with columnar ClickHouse storage (`PARTIAL` live soak). |
 | **Proprietary Query & Rule Silos** | Open Sigma YAML rule engine, parameterized log search, and portable `.jsonl` ledger export. |
 | **Post-Breach Log Tampering** | Append-only SHA-256 chain (`HashVersion` v1/v2) and binary Merkle proofs in `TamperProofLogChain`. |
 | **Complex Manual Provisioning** | Containerized `Dockerfile` + `docker-compose.yml` appliance and Helm v3 charts (`deploy/helm/tum-opensiem/`). |
@@ -45,7 +45,7 @@ flowchart TD
         S3["HTTP / Application SDK (Tum.Log)"]
     end
 
-    subgraph IngestionEngine["Core Pipeline (.NET 8 Clean Architecture)"]
+    subgraph IngestionEngine["Core Pipeline (.NET 10 Clean Architecture)"]
         I1["Bounded RingBuffer Ingestor"]
         I2["PII Redaction & Sanitizer"]
         I3["Dynamic Risk Scoring (0-100)"]

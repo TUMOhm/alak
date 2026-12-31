@@ -97,8 +97,8 @@ Write-Host "`n[STEP 4] Checking local WORM Disk Ledger files (if present)..." -F
 $repoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $candidateLogDirs = @(
     (Join-Path $repoRoot "Tum.Siem.Server\tum_logs"),
-    (Join-Path $repoRoot "Tum.Siem.Server\bin\Release\net8.0\tum_logs"),
-    (Join-Path $repoRoot "Tum.Siem.Server\bin\Debug\net8.0\tum_logs")
+    (Join-Path $repoRoot "Tum.Siem.Server\bin\Release\net10.0\tum_logs"),
+    (Join-Path $repoRoot "Tum.Siem.Server\bin\Debug\net10.0\tum_logs")
 )
 $inspectedDisk = $false
 foreach ($logDir in $candidateLogDirs) {

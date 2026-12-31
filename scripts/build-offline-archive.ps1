@@ -103,7 +103,7 @@ $manifestJson = @"
   "components": {
     "tum-siem-appliance": {
       "image": "ghcr.io/tumohm/tum-opensiem:2.2.0",
-      "runtime": "dotnet-8.0-aspnet-bookworm-slim",
+      "runtime": "dotnet-10.0-aspnet-noble",
       "ports": ["5200:5200", "514:5514/udp", "514:5514/tcp"],
       "binary": "server/Tum.Siem.Server"
     },

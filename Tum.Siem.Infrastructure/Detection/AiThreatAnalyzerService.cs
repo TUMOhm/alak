@@ -2123,7 +2123,7 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
 
     /// <summary>
     /// Keyed plain-HTTP exception: literal loopback addresses and <c>localhost</c> only. <c>*.localhost</c> names are
-    /// not accepted: .NET 8 resolves them through the system resolver like any other name, so one could resolve to a
+    /// not accepted: the system resolver may treat them like any other name, so one could resolve to a
     /// LAN address and receive the API key in cleartext.
     /// </summary>
     private static bool IsExplicitLoopbackEndpoint(Uri uri)

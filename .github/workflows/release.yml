@@ -177,7 +177,7 @@ jobs:
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: '8.0.x'
+          global-json-file: global.json
 
       - name: Publish Windows Agent & Build WiX MSI
         shell: pwsh
@@ -331,7 +331,7 @@ jobs:
           | :--- | :--- | :--- |
           | **Server (Recommended)** | \`docker compose up -d\` | No manual file download needed |
           | **Kubernetes** | \`tum-opensiem-${SEMVER}.tgz\` | Helm chart package |
-          | **Standalone Linux Server** | \`tum-opensiem-server-${SEMVER}-linux-x64.tar.gz\` | Linux x64 server archive (requires .NET 8 ASP.NET Runtime + \`libicu\` on bare metal) |
+          | **Standalone Linux Server** | \`tum-opensiem-server-${SEMVER}-linux-x64.tar.gz\` | Linux x64 server archive (requires .NET 10 ASP.NET Runtime + \`libicu\` on bare metal) |
           | **Windows Agent (Recommended)** | \`tum-siem-agent-${SEMVER}-win-x64.msi\` | Registers in Windows Installed Apps + 1-click Uninstall |
           | **Windows Agent (CLI Portable)** | \`tum-siem-agent-${SEMVER}-win-x64.exe\` | Single-file CLI executable (run \`--help\` or \`--status\`) |
           | **Linux Agent** | \`tum-siem-agent-${SEMVER}-linux-x64.tar.gz\` | Self-contained Linux x64 agent (\`InvariantGlobalization=true\`, no \`libicu\` required; includes quickstart \`README.txt\`) |

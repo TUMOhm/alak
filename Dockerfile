@@ -2,8 +2,8 @@
 # ALAK Open-Source SIEM Appliance Dockerfile (GNU AGPLv3)
 # Multi-stage Turnkey Container Build:
 #   Stage 1: Web HUD Build (Node.js 22 Alpine)
-#   Stage 2: .NET 8.0 SDK Publish (Tum.Siem.Server with Web HUD and Sigma Rules)
-#   Stage 3: Hardened Enterprise Runtime Image (.NET 8.0 ASP.NET Debian Bookworm Slim)
+#   Stage 2: .NET 10.0 SDK Publish (Tum.Siem.Server with Web HUD and Sigma Rules)
+#   Stage 3: Hardened Enterprise Runtime Image (.NET 10.0 ASP.NET Ubuntu 24.04)
 # ==============================================================================
 
 # STAGE 1: Web HUD Production Bundle
@@ -19,8 +19,8 @@ RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY Tum.Siem.Web/ ./
 RUN npm run build
 
-# STAGE 2: .NET 8.0 SDK Publish (Debian glibc for native DuckDB + Npgsql compatibility)
-FROM mcr.microsoft.com/dotnet/sdk:8.0-bookworm-slim AS dotnet-builder
+# STAGE 2: .NET 10.0 SDK Publish (Ubuntu glibc for native DuckDB + Npgsql compatibility)
+FROM mcr.microsoft.com/dotnet/sdk:10.0-noble AS dotnet-builder
 ARG SIEM_RELEASE_VERSION=2.2.0
 WORKDIR /src
 
@@ -55,11 +55,11 @@ RUN dotnet publish Tum.Siem.Server/Tum.Siem.Server.csproj \
     "/p:SiemReleaseVersion=${SIEM_RELEASE_VERSION}" \
     /p:UseAppHost=false
 
-# STAGE 3: Minimal Hardened Runtime (glibc Debian bookworm-slim for native DuckDB bindings)
-FROM mcr.microsoft.com/dotnet/aspnet:8.0-bookworm-slim AS final
+# STAGE 3: Minimal Hardened Runtime (glibc Ubuntu 24.04 for native DuckDB bindings)
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble AS final
 WORKDIR /app
 
-# upgrade: the base image can lag behind Debian security updates.
+# upgrade: the base image can lag behind Ubuntu security updates.
 RUN apt-get update && \
     apt-get upgrade -y && \
     apt-get install -y --no-install-recommends curl wget ca-certificates tzdata && \
@@ -68,7 +68,8 @@ RUN apt-get update && \
 # Create deterministic non-root user (UID/GID 1000 matches Helm securityContext).
 # Upgrading from an image that used an auto-allocated UID: existing ledger volumes are re-owned by the compose
 # ledger-permissions step (Helm: fsGroup 1000). Elsewhere: chown -R 1000:1000 the volume once before starting.
-RUN groupadd -r -g 1000 tumsiem && useradd -r -u 1000 -g 1000 -d /app -s /sbin/nologin tumsiem && \
+# The Ubuntu base ships a default user "ubuntu" that already holds UID/GID 1000.
+RUN userdel -r ubuntu 2>/dev/null; groupadd -r -g 1000 tumsiem && useradd -r -u 1000 -g 1000 -d /app -s /sbin/nologin tumsiem && \
     mkdir -p /app/tum_logs /app/rules /app/decoder-packs /app/certs && \
     chown -R tumsiem:tumsiem /app
 

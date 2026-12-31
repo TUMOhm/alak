@@ -6,7 +6,7 @@
 </h1>
 
 <p align="center">
-  <a href="https://dotnet.microsoft.com/"><img src="https://img.shields.io/badge/.NET-8.0%20LTS-512BD4?style=flat-square" alt=".NET 8.0 LTS" /></a>
+  <a href="https://dotnet.microsoft.com/"><img src="https://img.shields.io/badge/.NET-10.0%20LTS-512BD4?style=flat-square" alt=".NET 10.0 LTS" /></a>
   <a href="Tum.Siem.Web/package.json"><img src="https://img.shields.io/badge/Frontend-React%2019%20%2B%20TS-087EA4?style=flat-square" alt="React 19 + TypeScript" /></a>
   <a href="docs/architecture/SYSTEM_ARCHITECTURE.md"><img src="https://img.shields.io/badge/Architecture-Clean%204--Layer-0F766E?style=flat-square" alt="Clean Architecture" /></a>
   <a href="docs/development/TESTING.md"><img src="https://img.shields.io/badge/Tests-3202%20Passing-16A34A?style=flat-square" alt="3202 Passing Tests" /></a>
@@ -21,7 +21,7 @@
 <h2 align="center">Sovereign SIEM telemetry, cryptographic integrity, and detection in one architecture.</h2>
 
 <p align="center">
-  Open source under <strong>GNU AGPLv3</strong> (Core SIEM) and <strong>Apache 2.0</strong> (<code>Tum.Log</code> SDK). Built on <strong>.NET 8 Clean Architecture</strong>, <strong>ClickHouse</strong>, an append-only <strong>SHA-256 Merkle WORM ledger</strong>, and optional <strong>PostgreSQL</strong> control-plane persistence—engineered to give teams full ownership of security telemetry without per-GB ingest limits, while providing the modular headroom to grow from single-node Docker appliances into distributed SOC pipelines.
+  Open source under <strong>GNU AGPLv3</strong> (Core SIEM) and <strong>Apache 2.0</strong> (<code>Tum.Log</code> SDK). Built on <strong>.NET 10 Clean Architecture</strong>, <strong>ClickHouse</strong>, an append-only <strong>SHA-256 Merkle WORM ledger</strong>, and optional <strong>PostgreSQL</strong> control-plane persistence—engineered to give teams full ownership of security telemetry without per-GB ingest limits, while providing the modular headroom to grow from single-node Docker appliances into distributed SOC pipelines.
 </p>
 
 <h3 align="center">
@@ -163,9 +163,9 @@ docker compose up -d
     docker compose start tum-siem-appliance
   ```
 
-### Option 2 — Local Build & Verification (.NET 8 SDK)
+### Option 2 — Local Build & Verification (.NET 10 SDK)
 
-`global.json` pins `.NET SDK 8.0.428` (`rollForward: latestPatch`, runtime `8.0.34`), the final .NET 8 baseline following `.NET 8.0` EOL on `2026-11-10` while a future `.NET 10 LTS` migration is planned.
+`global.json` pins `.NET SDK 10.0.405` (`rollForward: latestPatch`). `.NET 10` is an LTS release, supported until `2028-11-14`.
 
 ```bash
 dotnet build Tum.Socs.sln

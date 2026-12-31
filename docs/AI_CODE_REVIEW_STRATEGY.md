@@ -13,7 +13,7 @@
 Establish a consistent multi-reviewer AI Code Review workflow for **ALAK** to raise software quality, security posture, and architectural integrity without vendor lock-in.
 
 Primary objectives:
-- Improve code quality and maintainability across `.NET 8` and `React/TypeScript` layers.
+- Improve code quality and maintainability across `.NET 10` and `React/TypeScript` layers.
 - Detect logic defects, concurrency hazards, and security vulnerabilities early in Pull Requests.
 - Enforce 4-layer Clean Architecture boundaries automatically before human review.
 - Preserve strict human accountability over approvals, merges, and security changes.
@@ -28,7 +28,7 @@ Primary objectives:
 | Default Branch | `main` |
 | Integration Branch | `develop` |
 | Architecture | .NET Solution (`Tum.Siem.*`, `Tum.Log`, `Tum.Siem.Agent`) + `Tum.Siem.Web` |
-| Framework | `.NET 8.0 LTS` |
+| Framework | `.NET 10.0 LTS` |
 | Main Solution | `Tum.Socs.sln` |
 | CI/CD | GitHub Actions (`.github/workflows/ci.yml`, `.github/workflows/security.yml`) |
 | Contributor Guide | `CONTRIBUTING.md` |
@@ -125,7 +125,7 @@ Two automated review tools inspect Pull Requests with clear separation of concer
 
 See the live repository configuration at [`.coderabbit.yaml`](../.coderabbit.yaml), which instructs CodeRabbit to enforce:
 - Clean Architecture layer boundaries (`Server -> Infrastructure -> Application -> Domain`, no `.cs` files under legacy `Tum.Siem.Server/{Services,Persistence,Models,Authorization,Configuration}`).
-- C# async/concurrency safety, resource lifecycle, `.NET 8` / `C# 12` & Native AOT compatibility.
+- C# async/concurrency safety, resource lifecycle, `.NET 10` / `C# 14` & Native AOT compatibility.
 - Sigma YAML detection rule checks (`**/rules/**/*.yml`), GitHub Actions security, Dockerfile non-root checks, and `SECURITY.md` consistency.
 
 ## 6. Sourcery Configuration

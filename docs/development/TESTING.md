@@ -8,7 +8,7 @@
 
 Every change must pass the applicable suite cleanly before opening or merging a Pull Request:
 
-### Backend & Clean Architecture (`.NET 8.0 LTS`)
+### Backend & Clean Architecture (`.NET 10.0 LTS`)
 
 ```powershell
 dotnet build Tum.Socs.sln -c Release

@@ -39,7 +39,7 @@ reviews:
         - Null handling and exception handling
         - Dependency injection and lifecycle management
         - API contract consistency
-        - .NET 8 compatibility
+        - .NET 10 compatibility
         - Native AOT compatibility where applicable
 
         Report actionable defects rather than speculative
