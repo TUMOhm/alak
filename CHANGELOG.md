@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
-## [2.1.2] - 2026-12-31
+## [2.2.0] - 2026-12-31
 
 ### Before you upgrade
 - Upgrade with `./scripts/upgrade.sh`, in the folder that you started the appliance from; see [`UPGRADE.md`](docs/UPGRADE.md). A new clone in a folder with another name starts empty.
@@ -29,7 +29,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Ledger & Ingestion:** a large ledger is verified in the background with progress (`#424`), and HTTP ingest latency is reported (`#420`).
 - **Windows Agent:** MSI installer, `--status`, `--uninstall`, and a start screen when someone opens it before it is set up (`#416`).
 - **Log Sources:** 41 more decoder packs, 74 in all: pfSense, OPNsense, Cisco IOS, ModSecurity, Coraza, BunkerWeb, Apache, HAProxy, Squid, BIND, dnsmasq, Pi-hole, ISC DHCP, Kea, OpenVPN, strongSwan, Postfix, Dovecot, MySQL and MariaDB, PostgreSQL, SQL Server, Dropbear and hostapd. 35 of the new packs were tried on lines that the real product wrote; pfSense and Cisco IOS only on hand-written samples (`#462`).
-- **Rules:** twelve more, 53 in all: a failed sign-in to a VPN, mail server, database or web server, a request refused by a WAF, and ten refusals from one address within five minutes. Failed sign-ins of these services also count for the brute-force and password-spraying rules (`#462`). Refused sign-ins of Cisco ASA, MikroTik, Palo Alto and Microsoft Entra ID count for them too. Six raise a critical alert: an attack that a security product itself rates high or critical (CrowdStrike, SentinelOne, Microsoft Defender, Suricata, FortiGate, Sangfor, Check Point, Huawei, Sophos and Palo Alto), PsExec or RemCom running on a computer, a Run key that starts a script host or a program from a public folder, a web request that points the server at the cloud metadata address, and twenty watched files that get an extra ending within a minute, as ransomware does. The renames need the folder in the agent's file monitoring. The sixth is a scan of the ALAK console itself.
+- **Rules:** fifteen more, 53 in all: a failed sign-in over SSH, to Windows, or to a VPN, mail server, database or web server, a new Windows account, a request refused by a WAF, and ten refusals from one address within five minutes. Failed sign-ins of these services also count for the brute-force and password-spraying rules (`#462`). Refused sign-ins of Cisco ASA, MikroTik, Palo Alto and Microsoft Entra ID count for them too. Six raise a critical alert: an attack that a security product itself rates high or critical (CrowdStrike, SentinelOne, Microsoft Defender, Suricata, FortiGate, Sangfor, Check Point, Huawei, Sophos and Palo Alto), PsExec or RemCom running on a computer, a Run key that starts a script host or a program from a public folder, a web request that points the server at the cloud metadata address, and twenty watched files that get an extra ending within a minute, as ransomware does. The renames need the folder in the agent's file monitoring. The sixth is a scan of the ALAK console itself.
 - **Release Proof:** `proof-manifest.json` lists the test results behind each claim and links the CI run (`#428`).
 - **Documentation:** technical guide as PDF in English and Thai (`#407`, `#422`).
 
