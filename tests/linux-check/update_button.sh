@@ -14,7 +14,7 @@ for v in 2.1.1 2.1.0; do
   docker push -q "$B:$v"
   sed -i -E "s#image: \S+(tum-opensiem|/alak):\S+#image: $B:$v#" docker-compose.yml
   git commit -qam "version $v"
-  git push -q "$W/remote.git" "HEAD:refs/tags/v$v"
+  [[ $v == 2.1.0 ]] || git push -q "$W/remote.git" "HEAD:refs/tags/v$v"
   [[ $v == 2.1.0 ]] || docker inspect -f '{{index .RepoDigests 0}}' "$B:$v" >"$W/downloads/v$v/IMAGE_DIGEST.txt"
 done
 docker image rm "$B:2.1.1" >/dev/null
