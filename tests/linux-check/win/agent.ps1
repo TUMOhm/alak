@@ -64,7 +64,7 @@ Check 'uninstall removes the task, the settings and the process' (-not (Get-Sche
 Remove-Item -Recurse -Force 'C:\Program Files\TumSiemAgent'; $N = Enroll
 $Wiz = Invoke-RestMethod "$B/api/agents/deploy-wizard?os=windows&serverUrl=https://siem.test" -Headers $H
 foreach ($s in $Wiz.steps | Where-Object stepNumber -ge 2) {
-  $t = $s.commandSnippet.Replace('<AGENT_ID>', $N.agent.agentId).Replace('<ENROLLMENT_TOKEN>', $N.agentToken); $f = "$W\step$($s.stepNumber).ps1"
+  $t = $s.commandSnippet.Replace('<AGENT_ID>', $N.agent.agentId).Replace('<ENROLLMENT_TOKEN>', $N.enrollmentToken); $f = "$W\step$($s.stepNumber).ps1"
   [IO.File]::WriteAllText($f, "`$ErrorActionPreference = 'Continue'`r`n$t"); powershell -NoProfile -ExecutionPolicy Bypass -File $f; Check "wizard step $($s.stepNumber): $($s.title)" ($LASTEXITCODE -eq 0)
 }
 Start-Sleep 6; $Task = Get-ScheduledTask TumSiemAgent -ErrorAction SilentlyContinue; Check 'the wizard leaves a running task and agent' ($Task.State -eq 'Running' -and [bool](Get-Process Tum.Siem.Agent -ErrorAction SilentlyContinue))
