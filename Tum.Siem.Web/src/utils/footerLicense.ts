@@ -21,7 +21,7 @@ export function getFooterLicenseDisplay(capabilities?: FooterLicenseCapabilities
   const org = capabilities?.licensedOrganization?.trim() || null;
   return {
     isCommercial: true,
-    label: `TUM-OpenSIEM ${edition.toUpperCase()}`,
+    label: `ALAK ${edition.toUpperCase()}`,
     organization: org,
   };
 }

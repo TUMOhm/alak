@@ -1,0 +1,794 @@
+{
+  "name": "TUM-OpenSIEM SOAR: block and unblock on Imperva SecureSphere",
+  "nodes": [
+    {
+      "name": "TUM-OpenSIEM Trigger",
+      "type": "n8n-nodes-tum-opensiem.tumOpenSiemTrigger",
+      "typeVersion": 1,
+      "parameters": {
+        "toleranceSeconds": 300
+      },
+      "webhookId": "tum-opensiem-imperva-securesphere",
+      "credentials": {
+        "tumOpenSiemApi": {
+          "name": "TUM-OpenSIEM SOAR"
+        }
+      },
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "block-ip",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "block-ip",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "one-ipv4",
+                    "leftValue": "={{ $json.target }}",
+                    "rightValue": "^(?!0\\.)(?:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)$",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": false
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "unblock-ip",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "unblock-ip",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "one-ipv4",
+                    "leftValue": "={{ $json.target }}",
+                    "rightValue": "^(?!0\\.)(?:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)$",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": false
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "position": [
+        200,
+        0
+      ]
+    },
+    {
+      "name": "Sign in",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "https://securesphere.example.internal:8083/SecureSphere/api/v1/auth/session",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpBasicAuth": {
+          "name": "SecureSphere"
+        }
+      },
+      "position": [
+        400,
+        -100
+      ]
+    },
+    {
+      "name": "Signed in",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ $json.statusCode === 200 && !!$json.body[\"session-id\"] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        600,
+        -100
+      ]
+    },
+    {
+      "name": "Block",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "PUT",
+        "url": "https://securesphere.example.internal:8083/SecureSphere/api/v1/conf/ipGroups/tum-blocked/data",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ entries: [{ type: \"single\", ipAddressFrom: $(\"TUM-OpenSIEM Trigger\").item.json.target, operation: \"add\" }] }) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Cookie",
+              "value": "={{ $json.body[\"session-id\"] }}"
+            }
+          ]
+        }
+      },
+      "position": [
+        800,
+        -100
+      ]
+    },
+    {
+      "name": "Was accepted",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ $json.statusCode === 200 && !($json.body?.errors?.length) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1000,
+        -100
+      ]
+    },
+    {
+      "name": "Read the group",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "GET",
+        "url": "https://securesphere.example.internal:8083/SecureSphere/api/v1/conf/ipGroups/tum-blocked",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Cookie",
+              "value": "={{ $(\"Sign in\").item.json.body[\"session-id\"] }}"
+            }
+          ]
+        }
+      },
+      "position": [
+        1200,
+        -100
+      ]
+    },
+    {
+      "name": "Is blocked",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ $json.statusCode === 200 && Array.isArray($json.body.entries) && $json.body.entries.some(e => e.ipAddressFrom === $(\"TUM-OpenSIEM Trigger\").item.json.target) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1400,
+        -100
+      ]
+    },
+    {
+      "name": "Sign in (unblock)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "https://securesphere.example.internal:8083/SecureSphere/api/v1/auth/session",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpBasicAuth": {
+          "name": "SecureSphere"
+        }
+      },
+      "position": [
+        400,
+        100
+      ]
+    },
+    {
+      "name": "Signed in (unblock)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ $json.statusCode === 200 && !!$json.body[\"session-id\"] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        600,
+        100
+      ]
+    },
+    {
+      "name": "Unblock",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "PUT",
+        "url": "https://securesphere.example.internal:8083/SecureSphere/api/v1/conf/ipGroups/tum-blocked/data",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ entries: [{ type: \"single\", ipAddressFrom: $(\"TUM-OpenSIEM Trigger\").item.json.target, operation: \"remove\" }] }) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Cookie",
+              "value": "={{ $json.body[\"session-id\"] }}"
+            }
+          ]
+        }
+      },
+      "position": [
+        800,
+        100
+      ]
+    },
+    {
+      "name": "Was accepted (unblock)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ $json.statusCode === 200 && !($json.body?.errors?.length) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1000,
+        100
+      ]
+    },
+    {
+      "name": "Read the group (unblock)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "GET",
+        "url": "https://securesphere.example.internal:8083/SecureSphere/api/v1/conf/ipGroups/tum-blocked",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Cookie",
+              "value": "={{ $(\"Sign in (unblock)\").item.json.body[\"session-id\"] }}"
+            }
+          ]
+        }
+      },
+      "position": [
+        1200,
+        100
+      ]
+    },
+    {
+      "name": "Is not blocked",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d",
+              "leftValue": "={{ $json.statusCode === 200 && Array.isArray($json.body.entries) && !$json.body.entries.some(e => e.ipAddressFrom === $(\"TUM-OpenSIEM Trigger\").item.json.target) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1400,
+        100
+      ]
+    },
+    {
+      "name": "Succeeded",
+      "type": "n8n-nodes-tum-opensiem.tumOpenSiem",
+      "typeVersion": 1,
+      "position": [
+        1600,
+        -100
+      ],
+      "credentials": {
+        "tumOpenSiemApi": {
+          "name": "TUM-OpenSIEM SOAR"
+        }
+      },
+      "parameters": {
+        "callbackPath": "={{ $(\"TUM-OpenSIEM Trigger\").item.json.callbackPath }}",
+        "deliveryId": "={{ $(\"TUM-OpenSIEM Trigger\").item.json.deliveryId }}",
+        "status": "succeeded",
+        "detail": "={{ $(\"TUM-OpenSIEM Trigger\").item.json.action }} on Imperva SecureSphere"
+      }
+    },
+    {
+      "name": "Failed",
+      "type": "n8n-nodes-tum-opensiem.tumOpenSiem",
+      "typeVersion": 1,
+      "position": [
+        1600,
+        100
+      ],
+      "credentials": {
+        "tumOpenSiemApi": {
+          "name": "TUM-OpenSIEM SOAR"
+        }
+      },
+      "parameters": {
+        "callbackPath": "={{ $(\"TUM-OpenSIEM Trigger\").item.json.callbackPath }}",
+        "deliveryId": "={{ $(\"TUM-OpenSIEM Trigger\").item.json.deliveryId }}",
+        "status": "failed",
+        "detail": "={{ $(\"TUM-OpenSIEM Trigger\").item.json.action }} on Imperva SecureSphere"
+      }
+    }
+  ],
+  "connections": {
+    "TUM-OpenSIEM Trigger": {
+      "main": [
+        [
+          {
+            "node": "Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Action": {
+      "main": [
+        [
+          {
+            "node": "Sign in",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sign in (unblock)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign in": {
+      "main": [
+        [
+          {
+            "node": "Signed in",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signed in": {
+      "main": [
+        [
+          {
+            "node": "Block",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Block": {
+      "main": [
+        [
+          {
+            "node": "Was accepted",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Was accepted": {
+      "main": [
+        [
+          {
+            "node": "Read the group",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the group": {
+      "main": [
+        [
+          {
+            "node": "Is blocked",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is blocked": {
+      "main": [
+        [
+          {
+            "node": "Succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign in (unblock)": {
+      "main": [
+        [
+          {
+            "node": "Signed in (unblock)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signed in (unblock)": {
+      "main": [
+        [
+          {
+            "node": "Unblock",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unblock": {
+      "main": [
+        [
+          {
+            "node": "Was accepted (unblock)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Was accepted (unblock)": {
+      "main": [
+        [
+          {
+            "node": "Read the group (unblock)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the group (unblock)": {
+      "main": [
+        [
+          {
+            "node": "Is not blocked",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is not blocked": {
+      "main": [
+        [
+          {
+            "node": "Succeeded",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

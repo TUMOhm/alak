@@ -1,4 +1,4 @@
-TUM-OpenSIEM Endpoint Agent (Linux x64)
+ALAK Endpoint Agent (Linux x64)
 ========================================
 
 Quickstart:
@@ -8,7 +8,7 @@ Quickstart:
   ./Tum.Siem.Agent --posture-once
 
 Recommended Enrollment (from Web Console):
-  Open TUM-OpenSIEM -> Endpoints -> Deploy Agent and run the generated
+  Open ALAK -> Endpoints -> Deploy Agent and run the generated
   Linux one-liner (`curl ... | sudo bash`) to install as systemd unit
   `tum-siem-agent` under /usr/local/bin/Tum.Siem.Agent and /etc/tum-siem-agent/.
 

@@ -29,6 +29,12 @@ namespace Tum.Log.Infrastructure.Decoders
 
         private const int MaxXmlNestingDepth = 16;
 
+        /// <summary>Fields the message summary already names.</summary>
+        private static readonly HashSet<string> SummaryFields = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "IpAddress", "LogonType", "NewProcessName", "CommandLine", "FailureReason", "Status", "PrivilegeList"
+        };
+
         private static readonly XmlReaderSettings SecureXmlSettings = new()
         {
             DtdProcessing = DtdProcessing.Prohibit,
@@ -107,6 +113,7 @@ namespace Tum.Log.Infrastructure.Decoders
                 DateTimeOffset? timeCreatedUtc = null;
 
                 var extracted = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                var otherData = new StringBuilder();
 
                 bool advance = true;
                 while ((!advance && !reader.EOF) || reader.Read())
@@ -246,6 +253,14 @@ namespace Tum.Log.Infrastructure.Decoders
                             {
                                 extracted[dataName.Trim()] = value;
                             }
+
+                            // The rest of the event, so text rules and searches see what the summary leaves out.
+                            // Classic sources write values without a name.
+                            string label = string.IsNullOrWhiteSpace(dataName) ? "Data" : dataName.Trim();
+                            if (!string.IsNullOrEmpty(value) && value != "-" && !SummaryFields.Contains(label))
+                            {
+                                otherData.Append(' ').Append(label).Append('=').Append(value);
+                            }
                         }
                         else if (inUserData && !reader.IsEmptyElement)
                         {
@@ -293,7 +308,8 @@ namespace Tum.Log.Infrastructure.Decoders
                     channel,
                     eventRecordId,
                     timeCreatedUtc,
-                    extracted);
+                    extracted,
+                    otherData.ToString());
 
                 return true;
             }
@@ -327,7 +343,8 @@ namespace Tum.Log.Infrastructure.Decoders
             string? channel,
             string? eventRecordId,
             DateTimeOffset? timeCreatedUtc,
-            Dictionary<string, string> extracted)
+            Dictionary<string, string> extracted,
+            string otherData)
         {
             string? targetUser = GetNonDashValue(extracted, "TargetUserName");
             string? subjectUser = GetNonDashValue(extracted, "SubjectUserName");
@@ -484,6 +501,7 @@ namespace Tum.Log.Infrastructure.Decoders
             {
                 msg.Append(" RecordID=").Append(eventRecordId);
             }
+            msg.Append(otherData);
 
             string? clientIp = GetNonDashValue(extracted, "IpAddress");
 

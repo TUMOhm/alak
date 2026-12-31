@@ -1,0 +1,5 @@
+# Captured from the real product on a test machine. Names, passwords and addresses are made up.
+<30>Dec 30 19:54:36 lab-host named[6067]: queries: info: client @0x7f2966068000 192.0.2.50#40710 (www.lab.example): query: www.lab.example IN A +E(0)K (192.0.2.1)
+<30>Dec 30 19:54:36 lab-host named[6067]: queries: info: client @0x7f2966068000 192.0.2.50#43969 (nope.lab.example): query: nope.lab.example IN AAAA +E(0)K (192.0.2.1)
+<30>Dec 30 19:54:36 lab-host named[6067]: queries: info: client @0x7f296383c000 192.0.2.50#45690 (lab.example): query: lab.example IN AXFR -E(0)TK (192.0.2.1)
+<30>Dec 30 19:54:36 lab-host named[6067]: queries: info: client @0x7f296383c000 192.0.2.50#45696 (lab.example): query: lab.example IN TXT +E(0)TK (192.0.2.1)

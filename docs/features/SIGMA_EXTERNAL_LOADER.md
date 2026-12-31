@@ -6,7 +6,7 @@
 
 ## 1. Overview
 
-TUM-OpenSIEM does **not** bundle upstream SigmaHQ rule packs inside the repository. Operators load external Sigma `.yml` / `.yaml` rules at runtime through two complementary paths:
+ALAK does **not** bundle upstream SigmaHQ rule packs inside the repository. Operators load external Sigma `.yml` / `.yaml` rules at runtime through two complementary paths:
 
 1. **Configured Folder Scan (Startup + Explicit Reload):** Point `Siem:ExternalRulesDirectory` at an operator-managed directory (such as a read-only mounted SigmaHQ volume). The loader scans `*.yml` / `*.yaml` recursively on startup and on every explicit `POST /api/sigma/external/reload`.
 2. **Multipart Upload / Import API:** Upload a single `.yml` / `.yaml` file or a `.zip` archive of `.yml` / `.yaml` files via `POST /api/sigma/external/import`. Each accepted rule is persisted as one normalized `.yml` file under `{StorageDirectory}/external_rules/` so it survives restarts and reloads while preserving its YAML metadata and DRL-1.1 attribution. The stored files are not byte-for-byte copies of the upload: they use LF line endings, omit any byte-order mark, and a multi-document upload is split into one file per rule ID (the `---` separators are dropped).

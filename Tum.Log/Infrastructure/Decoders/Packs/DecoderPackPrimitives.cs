@@ -574,10 +574,11 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
     /// </summary>
     internal sealed class RegexPackPrimitive : IDecoderPackPrimitive
     {
-        private readonly Regex _regex;
+        /// <summary>Compiled again at the first line that has one of the pack's literals: a pattern takes 1 to 5 MB, and most sites have few of the products.</summary>
+        private readonly Lazy<Regex> _regex;
         private readonly (string Name, int Number)[] _namedGroups;
 
-        private RegexPackPrimitive(Regex regex, (string Name, int Number)[] namedGroups)
+        private RegexPackPrimitive(Lazy<Regex> regex, (string Name, int Number)[] namedGroups)
         {
             _regex = regex;
             _namedGroups = namedGroups;
@@ -669,7 +670,7 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
                 return false;
             }
 
-            primitive = new RegexPackPrimitive(compiled, named.ToArray());
+            primitive = new RegexPackPrimitive(new Lazy<Regex>(() => new Regex(pattern, options, TimeSpan.FromMilliseconds(timeoutMs))), named.ToArray());
             return true;
         }
 
@@ -680,7 +681,7 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
             {
                 // Retried: the timeout is wall-clock time, and a first match is far slower than later ones. On a busy CPU an
                 // ordinary event passed it and was left undecoded.
-                Match match = _regex.MatchRetrying(trimmedRawLog);
+                Match match = _regex.Value.MatchRetrying(trimmedRawLog);
                 if (!match.Success)
                 {
                     return false;

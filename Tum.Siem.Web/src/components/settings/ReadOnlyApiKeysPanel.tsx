@@ -67,7 +67,7 @@ export const ReadOnlyApiKeysPanel: React.FC = () => {
     <section className="dispatch-surface p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <KeyRound className="w-4 h-4 text-[var(--accent-dispatch)]" />
+          <KeyRound className="w-4 h-4 text-[var(--ink-secondary)]" />
           <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
             Read-Only Telemetry API Keys (Grafana / External Apps)
           </h3>
@@ -146,7 +146,7 @@ export const ReadOnlyApiKeysPanel: React.FC = () => {
             Copy this read-only API key now (shown once). Pass via <code>X-Api-Key</code> or <code>Authorization: Bearer</code>.
           </div>
           <div className="flex items-center gap-2">
-            <code className="flex-1 px-2.5 py-1.5 rounded-[2px] bg-[var(--bg-surface)] border border-[var(--border-strong)] font-tabular text-xs text-[var(--accent-dispatch)] break-all">
+            <code className="flex-1 px-2.5 py-1.5 rounded-[2px] bg-[var(--bg-surface)] border border-[var(--border-strong)] font-tabular text-xs text-[var(--ink-primary)] break-all">
               {createdKey}
             </code>
             <button

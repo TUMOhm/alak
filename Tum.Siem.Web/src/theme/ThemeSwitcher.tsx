@@ -72,10 +72,10 @@ export const ThemeSwitcher: React.FC<{ lang: Language; compact?: boolean }> = ({
             <span className="text-[11px] font-medium text-[var(--ink-secondary)]">
               {tr(lang).themeSwitcherConsoleAccentColor}
             </span>
-            {accent.preset !== 'amber' && (
+            {accent.preset !== 'alak' && (
               <button
                 type="button"
-                onClick={() => setAccent('amber')}
+                onClick={() => setAccent('alak')}
                 className="text-[11px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] inline-flex items-center gap-1 cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
