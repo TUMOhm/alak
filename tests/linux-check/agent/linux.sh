@@ -47,8 +47,9 @@ sources)
   echo "== as installed, no setting touched"
   logger -t myapp "journal-default-1"; expect "the system journal" seen journal-default-1
   sudo apt-get install -y -qq sshpass yara >/dev/null 2>&1; printf 'PasswordAuthentication yes\nKbdInteractiveAuthentication no\n' | sudo tee /etc/ssh/sshd_config.d/00-test.conf >/dev/null; sudo systemctl restart ssh; IP="$(hostname -I | awk '{print $1}')"
-  for i in $(seq 12); do sshpass -p "wrong$i" ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password -o NumberOfPasswordPrompts=1 "nosuch@$IP" true 2>/dev/null || true; done
-  sudo journalctl -u ssh --no-pager | grep -c 'Failed password' || true
+  fails() { sudo journalctl -u ssh --no-pager | grep -c "Failed password" || true; }
+  for i in $(seq 40); do [[ "$(fails)" -ge 12 ]] && break; sshpass -p "wrong$i" ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password -o NumberOfPasswordPrompts=1 "nosuch@$IP" true 2>/dev/null || true; done
+  echo "     sshd logged $(fails) failed passwords after $i tries"; sudo journalctl -u ssh --no-pager | tail -4 | cut -c1-200
   expect "real failed SSH sign-ins, read as failed sign-ins" seen event:AUTH.FAILED; expect "the brute-force alert" alert 'Authentication Failure Burst'
   sudo -u nobody sudo -n true 2>/dev/null || true
   echo '<?php /* test */' | say /var/www/html/uploads/shell.php; expect "a PHP file in a web upload folder, watched by default" seen shell.php; expect "the web shell rule matches it (a high rule alone sends no alert, by design)" rulehit T1505.003 uploads/shell.php
