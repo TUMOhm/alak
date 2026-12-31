@@ -9,7 +9,7 @@ kubectl version; docker build -q -t ghcr.io/tumohm/tum-opensiem:2.1.2 .; kind lo
 if [[ $MODE == upgrade ]]; then
   curl -fsSLO https://github.com/TUMOhm/alak/releases/download/v2.1.1/tum-opensiem-2.1.1.tgz
   helm install "$R" tum-opensiem-2.1.1.tgz --wait --timeout 8m >/dev/null
-else helm install "$R" "$CHART" --wait --timeout 8m >/dev/null; fi
+else helm version --short; helm install "$R" "$CHART" $([[ $MODE == syslog ]] && echo --set syslog.plaintextEnabled=true) --wait --timeout 8m >/dev/null; fi
 ok "helm install with the default values ($MODE)"
 TUM_ADMIN_PASSWORD="$(kubectl get secret "$R-secrets" -o jsonpath='{.data.admin-password}' | base64 -d)"; echo "::add-mask::$TUM_ADMIN_PASSWORD"; export TUM_ADMIN_PASSWORD
 PF=0; forward() { [[ $PF == 0 ]] || kill "$PF" 2>/dev/null || true; kubectl rollout status "deploy/$R" --timeout=300s >/dev/null; kubectl port-forward "svc/$R" 5200:5200 >/dev/null 2>&1 & PF=$!; for _ in $(seq 30); do curl -fsS http://127.0.0.1:5200/health >/dev/null 2>&1 && return; sleep 1; done; bad "the console answers"; }
@@ -17,9 +17,24 @@ image() { kubectl get "deploy/$R" -o jsonpath='{.spec.template.spec.containers[0
 rows() { kubectl exec "deploy/$R-clickhouse" -- sh -c 'clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" -q "SELECT uniqExact(log_id) FROM tum_siem.tum_security_logs"'; }
 data() { python3 tests/upgrade/upgrade_data.py check "$LOGS" >/dev/null; }
 rows_kept() { local n; for _ in $(seq 20); do n="$(rows 2>/dev/null || echo 0)"; [[ "$n" -ge 40 ]] && { echo "     ClickHouse rows: $n"; return 0; }; sleep 3; done; echo "     ClickHouse rows: $n"; return 1; }
+pod() { kubectl run "$1" --image=busybox:1.36 --restart=Never --rm -i --quiet --labels="$2" --command -- "${@:3}"; }
+seen() { for _ in $(seq 15); do curl -fsS -G -H "Authorization: Bearer $T" --data-urlencode "query=$1" http://127.0.0.1:5200/api/logs/query >q.json; grep -q AUTH.FAILED q.json && return 0; sleep 2; done; head -c 700 q.json; echo; return 1; }
+syslog() {
+  echo "     service ports: $(kubectl get svc "$R" -o jsonpath='{range .spec.ports[*]}{.name}:{.port}/{.protocol}->{.targetPort} {end}')"
+  echo "     container ports: $(kubectl get "deploy/$R" -o jsonpath='{range .spec.template.spec.containers[0].ports[*]}{.name}:{.containerPort}/{.protocol} {end}')"
+  kubectl logs "deploy/$R" | grep -i "syslog.*bound" || echo "     no syslog listener in the log"
+  T="$(curl -fsS -H 'Content-Type: application/json' -d "{\"username\":\"admin\",\"password\":\"$TUM_ADMIN_PASSWORD\"}" http://127.0.0.1:5200/api/auth/login | jq -r .token)"
+  local ip; ip="$(kubectl get svc "$R" -o jsonpath='{.spec.clusterIP}')"
+  for proto in udp tcp; do
+    local line="<86>$(date -u '+%b %e %H:%M:%S') web01 sshd[99]: Failed password for invalid user k8s$proto from 8.8.41.7 port 4242 ssh2" flag=""; [[ $proto == udp ]] && flag=-u
+    pod "sender-$proto" app=other sh -c "echo '$line' | nc $flag -w 3 $ip 514; echo sender: \$?" || true
+    expect "syslog over $proto, $1" seen "k8s$proto"
+  done
+}
 forward; LOGS="$(python3 tests/upgrade/upgrade_data.py create)"; ok "sign in, logs, user, case, channel ($LOGS ledger entries)"
 expect "the logs are in ClickHouse" rows_kept
-if [[ $MODE == upgrade ]]; then
+if [[ $MODE == syslog ]]; then syslog 'on from the first install'
+elif [[ $MODE == upgrade ]]; then
   helm upgrade "$R" "$CHART" --wait --timeout 8m >/dev/null; forward
   expect "2.1.2 runs" test "$(image)" = ghcr.io/tumohm/tum-opensiem:2.1.2
   expect "data and passwords are kept" data; expect "ClickHouse keeps its rows" rows_kept
@@ -27,7 +42,6 @@ if [[ $MODE == upgrade ]]; then
   expect "rollback: 2.1.1 runs" test "$(image)" = ghcr.io/tumohm/tum-opensiem:2.1.1; expect "rollback: data is kept" data
   helm upgrade "$R" "$CHART" --wait --timeout 8m >/dev/null; forward; expect "2.1.2 again: data is kept" data
 else
-  pod() { kubectl run "$1" --image=busybox:1.36 --restart=Never --rm -i --quiet --labels="$2" --command -- "${@:3}"; }
   expect "ClickHouse answers a pod with the SIEM's labels" pod probe-siem "app.kubernetes.io/name=$R,app.kubernetes.io/instance=$R,app.kubernetes.io/component=siem" wget -T 5 -qO- "http://$R-clickhouse:8123/ping"
   if pod probe-other app=other wget -T 5 -qO- "http://$R-clickhouse:8123/ping" 2>/dev/null; then bad "ClickHouse is closed to other pods"; else ok "ClickHouse is closed to other pods"; fi
   expect "not root" test "$(kubectl exec "deploy/$R" -- id -u)" = 1000
@@ -41,11 +55,7 @@ else
   kubectl port-forward -n ingress-nginx svc/ingress-nginx-controller 8080:80 >/dev/null 2>&1 & sleep 12
   via() { curl -fsS -H 'Host: siem.tum-enterprise.internal' http://127.0.0.1:8080/ | grep -q '<div id="root">'; }; expect "the console through the ingress" via
   helm upgrade "$R" "$CHART" --set syslog.plaintextEnabled=true --wait --timeout 8m >/dev/null; forward; expect "a setting changed with helm upgrade: data is kept" data
-  IP="$(kubectl get svc "$R" -o jsonpath='{.spec.clusterIP}')"
-  pod sender app=other sh -c "echo '<86>Dec 31 10:00:00 web01 sshd[99]: Failed password for invalid user k8suser from 8.8.41.7 port 4242 ssh2' | nc -u -w 2 $IP 514" || true
-  T="$(curl -fsS -H 'Content-Type: application/json' -d "{\"username\":\"admin\",\"password\":\"$TUM_ADMIN_PASSWORD\"}" http://127.0.0.1:5200/api/auth/login | jq -r .token)"
-  seen() { for _ in $(seq 15); do curl -fsS -G -H "Authorization: Bearer $T" --data-urlencode 'query=k8suser' http://127.0.0.1:5200/api/logs/query | grep -q AUTH.FAILED && return 0; sleep 2; done; return 1; }
-  expect "syslog through the service, read as a failed sign-in" seen
+  syslog 'after helm upgrade'
 fi
 RS="$(kubectl get pods -l "app.kubernetes.io/instance=$R" -o jsonpath='{.items[*].status.containerStatuses[*].restartCount}')"; echo "container restarts: $RS"
 expect "no container crashed" test -z "$(tr -d '0 ' <<<"$RS")"

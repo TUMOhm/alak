@@ -20,10 +20,11 @@ $T = (Invoke-RestMethod "$B/api/auth/login" -Method Post -ContentType applicatio
 $H = @{ Authorization = "Bearer $T" }; Check 'the server runs on Windows and signs in' ([bool]$T)
 foreach ($i in 1..20) { if (Test-Path "$env:APPDATA\Caddy\pki\authorities\local\root.crt") { break }; try { Invoke-WebRequest https://siem.test/health -UseBasicParsing | Out-Null } catch { }; Start-Sleep 1 }
 Import-Certificate "$env:APPDATA\Caddy\pki\authorities\local\root.crt" -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+$https = $false; foreach ($i in 1..60) { curl.exe -fsS --ssl-no-revoke https://siem.test/health | Out-Null; if ($LASTEXITCODE -eq 0) { $https = $true; break }; Start-Sleep 1 }; Check 'the HTTPS front answers' $https
 auditpol /set /subcategory:'{0CCE9215-69AE-11D9-BED3-505054503030}' /failure:enable /success:enable | Out-Null
 $C = (Invoke-RestMethod "$B/api/agents/enroll" -Method Post -Headers $H -ContentType application/json -Body '{"hostname":"windows-test","osPlatform":"windows"}').windowsInstallCommand
 [IO.File]::WriteAllText("$W\install.ps1", $C)
-powershell -NoProfile -ExecutionPolicy Bypass -File "$W\install.ps1"; Check 'the one-line installer in Windows PowerShell' ($LASTEXITCODE -eq 0)
+powershell -NoProfile -ExecutionPolicy Bypass -File "$W\install.ps1"; Check 'the one-line installer in Windows PowerShell' ($LASTEXITCODE -eq 0 -and (Test-Path 'C:\Program Files\TumSiemAgent'))
 $Exe = (Get-ChildItem 'C:\Program Files\TumSiemAgent' -Filter *.exe).FullName; $Cfg = 'C:\ProgramData\TumSiemAgent\appsettings.json'
 $Task = Get-ScheduledTask | Where-Object { $_.Actions.Execute -like '*Tum.Siem.Agent*' }; Check "the task runs as SYSTEM ($($Task.TaskName))" ($Task.State -eq 'Running' -and $Task.Principal.UserId -eq 'SYSTEM')
 Check 'other users cannot read the settings' (-not ((icacls $Cfg) -match 'Users|Everyone'))
