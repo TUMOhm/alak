@@ -1,0 +1,51 @@
+name: Check the rest (throwaway)
+
+on:
+  push:
+    branches: [ 'test/linux-2.1.2' ]
+    paths: ['tests/linux-check/more/**', '.github/workflows/check-more.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  more:
+    name: Rest, ${{ matrix.mode }}
+    runs-on: ${{ matrix.mode == 'ubuntu2204' && 'ubuntu-22.04' || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    strategy: { fail-fast: false, matrix: { mode: [distros, tls, speed, library, ubuntu2204, firefox, webkit, phone] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: fe73073869a30e409fbf1cecdcfd24adaccf9641
+          path: product
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - if: contains(fromJSON('["distros","tls","speed","library"]'), matrix.mode)
+        working-directory: product
+        run: bash "$GITHUB_WORKSPACE/tests/linux-check/more/more.sh" ${{ matrix.mode }}
+      - if: matrix.mode == 'ubuntu2204'
+        run: |
+          gh run download 52867085634 -R "$GITHUB_REPOSITORY" -n tum-opensiem-release-assets -D "$RUNNER_TEMP/assets"
+          ASSETS="$RUNNER_TEMP/assets" bash tests/linux-check/packages.sh
+      - if: contains(fromJSON('["firefox","webkit","phone"]'), matrix.mode)
+        working-directory: product/Tum.Siem.Web
+        env:
+          BROWSER_NAME: ${{ matrix.mode == 'phone' && 'chromium' || matrix.mode }}
+        run: |
+          cp ../../tests/linux-check/more/more.config.ts .
+          npm ci --ignore-scripts >/dev/null
+          ./node_modules/.bin/playwright install --with-deps "$BROWSER_NAME" >/dev/null 2>&1
+          npm run build >/dev/null
+          if [ "${{ matrix.mode }}" = phone ]; then cp ../../tests/linux-check/more/phone.spec.ts e2e/; F=phone.spec.ts; else F=""; fi
+          npx playwright test -c more.config.ts $F
