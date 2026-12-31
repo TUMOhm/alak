@@ -43,7 +43,14 @@ public sealed class AgentLogLineDecodingTests
         }
     }
 
-    private static async Task<List<TumLogEntry>> Ingest(bool withDecoders, params string[] lines)
+    private static Task<List<TumLogEntry>> Ingest(bool withDecoders, params string[] lines)
+        => Send(withDecoders, lines.Select((l, i) => new AgentSubmittedEventDto { EventId = $"e{i}", EventName = "AGENT.LOG_LINE", Message = l, SourcePath = "/var/log/nginx/access.log" }).ToArray());
+
+    /// <summary>One event as an agent submits it, mapped to the entry the pipeline would get.</summary>
+    internal static Task<List<TumLogEntry>> IngestEvent(string eventName, string message, string? sourcePath)
+        => Send(true, new AgentSubmittedEventDto { EventId = "e0", EventName = eventName, Message = message, SourcePath = sourcePath });
+
+    private static async Task<List<TumLogEntry>> Send(bool withDecoders, params AgentSubmittedEventDto[] events)
     {
         var capture = new Capture();
         var http = new DefaultHttpContext();
@@ -54,7 +61,7 @@ public sealed class AgentLogLineDecodingTests
         };
         var request = new AgentEventBatchRequest
         {
-            Events = lines.Select((l, i) => new AgentSubmittedEventDto { EventId = $"e{i}", EventName = "AGENT.LOG_LINE", Message = l, SourcePath = "/var/log/nginx/access.log" }).ToArray()
+            Events = events
         };
         Assert.IsType<OkObjectResult>(await controller.IngestEvents("agt-" + Guid.NewGuid().ToString("N"), request, agentToken: "token"));
         return capture.Entries;

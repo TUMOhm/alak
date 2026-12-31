@@ -47,7 +47,7 @@ export const CyberNotificationModal: React.FC<CyberNotificationModalProps> = ({
               ) : isSuccess ? (
                 <CheckCircle2 className="w-4 h-4 text-[var(--state-verified)] shrink-0" />
               ) : (
-                <Info className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
+                <Info className="w-4 h-4 text-[var(--ink-secondary)] shrink-0" />
               )}
               <h4 className="text-sm font-semibold text-[var(--ink-primary)]">
                 {notification.title}

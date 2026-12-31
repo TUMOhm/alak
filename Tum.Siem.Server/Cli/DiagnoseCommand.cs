@@ -470,7 +470,7 @@ public static class DiagnoseCommand
     {
         string overallLabel = report.OverallStatus.ToUpperInvariant();
         await output.WriteLineAsync(
-            $"TUM-OpenSIEM Appliance Diagnostics [{overallLabel}]  " +
+            $"ALAK Appliance Diagnostics [{overallLabel}]  " +
             $"({report.Summary.PassedCount} pass, {report.Summary.WarnCount} warn, {report.Summary.FailCount} fail, {report.Summary.SkippedCount} skipped, " +
             $"{report.TotalDurationMs.ToString("F1", CultureInfo.InvariantCulture)} ms)").ConfigureAwait(false);
         await output.WriteLineAsync($"Generated: {report.GeneratedAtUtc:O}  Engine: {report.Engine} v{report.Version}").ConfigureAwait(false);

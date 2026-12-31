@@ -207,7 +207,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 >
                   <div className="min-w-0 flex items-center gap-2.5">
                     {item.id.startsWith('action:') ? (
-                      <RefreshCw className="w-3.5 h-3.5 text-[var(--accent-dispatch)] shrink-0" />
+                      <RefreshCw className="w-3.5 h-3.5 text-[var(--ink-secondary)] shrink-0" />
                     ) : (
                       <Command className="w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0" />
                     )}

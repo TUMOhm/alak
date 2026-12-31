@@ -509,8 +509,8 @@ public sealed class AlertChannelManagerService : IAlertChannelManagerService
                     channel.SmtpPassword,
                     channel.SmtpFromAddress!,
                     channel.SmtpToAddresses,
-                    $"[TUM-OpenSIEM] Test alert notification for '{channel.Name}'",
-                    $"Live SMTP connectivity test from TUM-OpenSIEM at {DateTimeOffset.UtcNow:O}.",
+                    $"[ALAK] Test alert notification for '{channel.Name}'",
+                    $"Live SMTP connectivity test from ALAK at {DateTimeOffset.UtcNow:O}.",
                     smtpTimeoutCts.Token).ConfigureAwait(false);
                 smtpSw.Stop();
 
@@ -762,21 +762,21 @@ public sealed class AlertChannelManagerService : IAlertChannelManagerService
         {
             AlertChannelTypes.Discord => new JsonObject
             {
-                ["content"] = $"[TUM-OpenSIEM] Test alert notification for channel '{channel.Name}' ({timestampUtc:O})."
+                ["content"] = $"[ALAK] Test alert notification for channel '{channel.Name}' ({timestampUtc:O})."
             }.ToJsonString(PayloadJsonOptions),
 
             AlertChannelTypes.Slack => new JsonObject
             {
-                ["text"] = $"[TUM-OpenSIEM] Test alert notification for channel '{channel.Name}' ({timestampUtc:O})."
+                ["text"] = $"[ALAK] Test alert notification for channel '{channel.Name}' ({timestampUtc:O})."
             }.ToJsonString(PayloadJsonOptions),
 
             AlertChannelTypes.Teams => new JsonObject
             {
                 ["@type"] = "MessageCard",
                 ["@context"] = "https://schema.org/extensions",
-                ["summary"] = "TUM-OpenSIEM Test Alert",
+                ["summary"] = "ALAK Test Alert",
                 ["themeColor"] = "0076D7",
-                ["title"] = $"[TUM-OpenSIEM] Test Alert ({channel.Name})",
+                ["title"] = $"[ALAK] Test Alert ({channel.Name})",
                 ["text"] = $"Test notification delivered at {timestampUtc:O}."
             }.ToJsonString(PayloadJsonOptions),
 

@@ -93,7 +93,7 @@ public sealed class StatusController : ControllerBase
         var time = _timeSync?.Current;
         var response = new SystemStatusResponse
         {
-            Engine = "TUM-OpenSIEM Sovereign Edition",
+            Engine = "ALAK Sovereign Edition",
             Version = typeof(StatusController).Assembly.GetName().Version?.ToString(3) ?? "2.0.0",
             Status = (intact && controlPlaneHealthy) ? "Operational" : "Degraded",
             ChainIntact = intact,

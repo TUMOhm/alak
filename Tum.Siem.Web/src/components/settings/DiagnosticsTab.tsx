@@ -189,7 +189,7 @@ export const DiagnosticsTab: React.FC<DiagnosticsTabProps> = ({ lang }) => {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <Activity className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
+              <Activity className="w-4 h-4 text-[var(--ink-secondary)] shrink-0" />
               <h2 className="text-sm font-semibold text-[var(--ink-primary)]">{t.diagnosticsTitle}</h2>
               {report && (
                 <span className={getStatusBadgeClass(report.overallStatus)}>
@@ -210,7 +210,7 @@ export const DiagnosticsTab: React.FC<DiagnosticsTabProps> = ({ lang }) => {
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[3px] bg-[var(--bg-well)] border border-[var(--border-hairline)] text-[11px] font-mono text-[var(--ink-secondary)]">
-              <Terminal className="w-3.5 h-3.5 text-[var(--accent-dispatch)] shrink-0" />
+              <Terminal className="w-3.5 h-3.5 text-[var(--ink-secondary)] shrink-0" />
               <span>{CLI_COMMAND}</span>
               <button
                 type="button"
@@ -244,25 +244,25 @@ export const DiagnosticsTab: React.FC<DiagnosticsTabProps> = ({ lang }) => {
         {report && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-[var(--border-hairline)] border border-[var(--border-hairline)] rounded-[3px] overflow-hidden">
             <div className="bg-[var(--bg-surface)] p-3">
-              <div className="text-[11px] text-[var(--ink-muted)] uppercase tracking-wider">{t.diagnosticsStatusPass}</div>
+              <div className="text-[11px] text-[var(--ink-muted)]">{t.diagnosticsStatusPass}</div>
               <div className="text-lg font-semibold font-tabular text-[var(--state-verified)]">
                 {report.summary.passedCount}
               </div>
             </div>
             <div className="bg-[var(--bg-surface)] p-3">
-              <div className="text-[11px] text-[var(--ink-muted)] uppercase tracking-wider">{t.diagnosticsStatusWarn}</div>
+              <div className="text-[11px] text-[var(--ink-muted)]">{t.diagnosticsStatusWarn}</div>
               <div className="text-lg font-semibold font-tabular text-[var(--state-warning)]">
                 {report.summary.warnCount}
               </div>
             </div>
             <div className="bg-[var(--bg-surface)] p-3">
-              <div className="text-[11px] text-[var(--ink-muted)] uppercase tracking-wider">{t.diagnosticsStatusFail}</div>
+              <div className="text-[11px] text-[var(--ink-muted)]">{t.diagnosticsStatusFail}</div>
               <div className="text-lg font-semibold font-tabular text-[var(--state-critical)]">
                 {report.summary.failCount}
               </div>
             </div>
             <div className="bg-[var(--bg-surface)] p-3">
-              <div className="text-[11px] text-[var(--ink-muted)] uppercase tracking-wider">{t.diagnosticsStatusSkipped}</div>
+              <div className="text-[11px] text-[var(--ink-muted)]">{t.diagnosticsStatusSkipped}</div>
               <div className="text-lg font-semibold font-tabular text-[var(--ink-secondary)]">
                 {report.summary.skippedCount}
               </div>
@@ -275,7 +275,7 @@ export const DiagnosticsTab: React.FC<DiagnosticsTabProps> = ({ lang }) => {
       <section className="dispatch-surface p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
+            <h3 className="text-xs font-semibold text-[var(--ink-primary)]">
               {t.diagnosticsDay0Title}
             </h3>
             <p className="text-xs text-[var(--ink-secondary)]">{t.diagnosticsDay0Subtitle}</p>
@@ -331,7 +331,7 @@ export const DiagnosticsTab: React.FC<DiagnosticsTabProps> = ({ lang }) => {
       {/* Diagnostic Checks List */}
       <section className="dispatch-surface overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex items-center justify-between">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
+          <h3 className="text-xs font-semibold text-[var(--ink-primary)]">
             {t.diagnosticsChecksHeading}
           </h3>
           {report && (

@@ -14,7 +14,6 @@ logsource:
 detection:
     selection:
         PayloadSanitized|contains:
-            - 'rm -rf'
             - 'rmdir /s /q'
             - 'del /f /s /q'
             - 'curl | bash'
@@ -22,6 +21,15 @@ detection:
             - 'Invoke-Expression (New-Object Net.WebClient)'
             - 'nc -e /bin/sh'
             - 'format c:'
-    condition: selection
+    selection_delete:
+        PayloadSanitized|contains: 'rm -rf'
+    filter_sudo:
+        # An administrator deleting a folder with sudo. Deleting the root, a system folder or something in one still matches,
+        # quoted, after other targets or before another command too. So does anything in /var/log: that hides evidence. Below
+        # /home, /opt, /srv, the rest of /var, /usr/local and /usr/src it does not.
+        EventName: 'SEC.PRIVILEGE_CHANGE'
+    selection_delete_system:
+        PayloadSanitized|re: '(?i)rm\s+-rf\s([^;&|]*\s)?[\\"'']*/+(\*|(etc|usr(?!/(local|src)/[^\s\\"'';&|*])|bin|sbin|lib|lib64|boot|root|var/log)(/[^\s\\"'';&|<>)`]*)?|(home|var|opt|srv)(/\*?)?)?([\s\\"'';&|<>)`]|$)'
+    condition: selection or (selection_delete and not filter_sudo) or selection_delete_system
 falsepositives:
     - DevOps automated cleanup jobs running with explicit elevated infrastructure tokens

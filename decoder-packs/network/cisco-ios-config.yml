@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+# No line from a real device was available; the layout is the one Cisco IOS and IOS XE document.
+id: cisco-ios-config
+version: "1.0.0"
+vendor: Cisco
+name: Cisco IOS Configuration Changed
+description: Decodes configuration changes on Cisco IOS and IOS XE switches and routers.
+priority: 32
+format: Cisco-IOS-Configuration-Changed
+event_name: CONFIG.CHANGED
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: ios
+  category: audit
+
+match:
+  literals:
+    - '%SYS-5-CONFIG_I'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:\d+: )?(?:[A-Za-z0-9_.-]+: )?(?:\d+: )?[*.]?[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+(?: [A-Za-z]+)?: )?%SYS-5-CONFIG_I: Configured from (?<from>[^\s]+)(?: by (?<user>[^\s]+))?(?: on (?<line>[^\s]+))?(?: \((?<src>[0-9a-fA-F:.]+)\))?'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    config_source: from
+    terminal: line

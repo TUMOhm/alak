@@ -19,11 +19,14 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Tum.Siem.Application.Contracts.Identity;
 using Tum.Siem.Application.Ports.Detection;
+using Tum.Siem.Domain.Authorization;
 using Tum.Siem.Domain.Entities.Detection;
+using Tum.Siem.Domain.Entities.Identity;
 using Tum.Siem.Infrastructure.Detection;
 using Tum.Siem.Server.Controllers;
 using Tum.Siem.Server.Extensions;
 using Tum.Trust.Security.Core.Interfaces.Logging;
+using Tum.Trust.Security.Infrastructure.Logging;
 using Xunit;
 
 namespace Tum.Trust.Security.Tests;
@@ -105,13 +108,72 @@ public sealed class ContainmentApprovalTests : IAsyncLifetime
         try { Directory.Delete(_dir, true); } catch { }
     }
 
-    private async Task<HttpClient> Login(string user, string password)
+    private async Task<HttpClient> Login(string user, string password, WebApplication? app = null)
     {
-        var client = new HttpClient { BaseAddress = new Uri(_app!.Urls.First()) };
+        var client = new HttpClient { BaseAddress = new Uri((app ?? _app)!.Urls.First()) };
         var login = await (await client.PostAsJsonAsync("/api/auth/login", new LoginRequest { Username = user, Password = password }))
             .Content.ReadFromJsonAsync<LoginResponse>();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login!.Token);
         return client;
+    }
+
+    [Fact]
+    public async Task Each_Tenant_Lists_And_Decides_Only_Its_Own_Proposals()
+    {
+        string adminPassword = "Admin!A1" + Guid.NewGuid().ToString("N");
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Siem:StorageDirectory"] = Path.Combine(_dir, "tenants-on"),
+            ["Siem:RulesDirectory"] = "nonexistent_rules_containment",
+            ["Siem:Tenancy:Enabled"] = "true",
+            ["Auth:SigningKey"] = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"),
+            ["Auth:AdminPassword"] = adminPassword
+        });
+        builder.Services.AddSiemInfrastructure(builder.Configuration);
+        builder.Services.AddSingleton<IAiThreatAnalyzerService>(_analyzer);
+        builder.Services.AddSingleton<IContainmentExecutor>(_executor);
+        builder.Services.AddMvcCore().AddApplicationPart(typeof(ContainmentController).Assembly);
+        await using var app = builder.Build();
+        app.UseSiemPipeline();
+        await app.StartAsync();
+
+        const string url = "/api/containment/proposals";
+        using var platform = await Login("admin", adminPassword, app);
+        async Task<HttpClient> LeadOf(string tenant)
+        {
+            string password = "User!A1" + Guid.NewGuid().ToString("N");
+            var created = await platform.PostAsJsonAsync("/api/users", new CreateUserRequest
+            {
+                Username = tenant + "-lead", Password = password, Role = AdminUserRoles.SocAnalyst, TenantId = tenant, IsActive = true,
+                Permissions = [SiemPermissions.AiAnalyze, SiemPermissions.IncidentsRead, SiemPermissions.IncidentsWrite]
+            });
+            Assert.True(created.IsSuccessStatusCode, await created.Content.ReadAsStringAsync());
+            return await Login(tenant + "-lead", password, app);
+        }
+
+        using var a = await LeadOf("tenant-a");
+        using var b = await LeadOf("tenant-b");
+        var analysis = await (await a.PostAsJsonAsync("/api/ai/analyze", new { logId = (string?)null })).Content.ReadFromJsonAsync<AiThreatAnalysisResponse>();
+        string id = analysis!.ContainmentProposals[0].Id;
+        var decision = new { justification = "Confirmed in the WAF and app logs" };
+
+        foreach (var other in new[] { b, platform })
+        {
+            Assert.Empty((await other.GetFromJsonAsync<List<ContainmentProposalDto>>(url))!);
+            Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync($"{url}/{id}/approve", decision)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync($"{url}/{id}/reject", decision)).StatusCode);
+        }
+
+        Assert.Empty(_executor.Executed);
+        Assert.Equal(analysis.ContainmentProposals.Count, (await a.GetFromJsonAsync<List<ContainmentProposalDto>>(url))!.Count);
+        Assert.Equal(HttpStatusCode.OK, (await a.PostAsJsonAsync($"{url}/{id}/approve", decision)).StatusCode);
+        Assert.Equal(id, Assert.Single(_executor.Executed).Id);
+
+        var ledgers = (ILedgerStorageTargetProvider)app.Services.GetRequiredService<ITamperProofLogStorage>();
+        Assert.Contains(await ledgers.ResolveStorageForTarget("tenant-a").GetRecentEntriesAsync(50), e => e.EventName == "CONTAINMENT.APPROVED");
+        await app.StopAsync();
     }
 
     [Fact]

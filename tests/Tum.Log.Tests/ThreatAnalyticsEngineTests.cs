@@ -58,6 +58,19 @@ namespace Tum.Trust.Security.Tests
             Assert.True(summary.TopAttackedEndpoints.ContainsKey("/admin/sql_query"));
             Assert.True(summary.MitreTechniquesSummary.ContainsKey("T1190"));
 
+            // A failed login is only a Warning itself: the console learns from here that a rule matched it.
+            analytics.RecordEvent(new TumLogEntry { LogId = "login-005", EventName = "AUTH.FAILED" },
+            [
+                new SigmaMatchResult { RuleTitle = "Odd hour", Level = SigmaRuleLevel.Low },
+                new SigmaMatchResult { RuleTitle = "Brute force", Level = SigmaRuleLevel.High }
+            ]);
+            analytics.RecordEvent(new TumLogEntry { LogId = "plain", Category = LogCategory.SecurityThreat });
+            Assert.Equal(
+                [("login-005", "Brute force", "High"), ("threat-001", "SQL Injection in Admin Portal", "Critical")],
+                analytics.GetDashboardSummary().RecentRuleAlerts.Select(a => (a.LogId, a.RuleTitle, a.Level)));
+            Assert.Equal((threatEntry.ClientIp, threatEntry.TimestampUtc),
+                analytics.GetDashboardSummary().RecentRuleAlerts.Select(a => (a.ClientIp, a.TimestampUtc)).Last());
+
             // Verify Attack Graph
             var graph = analytics.GetAttackGraph(50);
             Assert.NotEmpty(graph.Nodes);

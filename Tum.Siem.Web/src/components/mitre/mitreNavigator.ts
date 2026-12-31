@@ -17,7 +17,7 @@ export function toNavigatorLayer(matrix: MitreMatrixResponse, generatedAt: Date 
   const window = matrix.windowHours ? `last ${matrix.windowHours} h` : 'all scanned events';
 
   return {
-    name: 'TUM-OpenSIEM detection coverage',
+    name: 'ALAK detection coverage',
     versions: { attack: '20', navigator: '5.1.0', layer: '4.5' },
     domain: 'enterprise-attack',
     description: `${matrix.totalRulesMapped} mapped Sigma rules, ${matrix.distinctTechniquesCovered} techniques; scores are live hits (${window}). Generated ${generatedAt.toISOString()}.`,

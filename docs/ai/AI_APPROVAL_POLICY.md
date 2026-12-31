@@ -24,7 +24,7 @@
 
 ## 2. Hard Prohibitions for Autonomous Agents
 
-An AI coding agent operating in `TUMOhm/tum-socs` MUST NEVER:
+An AI coding agent operating in `TUMOhm/alak` MUST NEVER:
 1. Commit or push directly to `main` or `develop`.
 2. Modify, weaken, or delete `GEMINI.md` (`EI-VS`) to unblock a failing check.
 3. Skip failing tests, lower coverage/security thresholds, or mask errors with synthetic mock success.

@@ -1,0 +1,4 @@
+# Captured from the real product on a test machine. Names, passwords and addresses are made up.
+[Wed Dec 30 19:50:05.893820 2026] [auth_basic:error] [pid 3105:tid 3136] [client 192.0.2.50:48232] AH01617: user somchai: authentication failure for "/private/": Password Mismatch
+[Wed Dec 30 19:50:05.908183 2026] [auth_basic:error] [pid 3104:tid 3110] [client 192.0.2.50:48248] AH01618: user nobody1 not found: /private/
+<139>Dec 30 20:04:41 lab-host apache2[3123]: [auth_basic:error] [pid 3123:tid 3166] [client 192.0.2.50:41822] AH01617: user somchai: authentication failure for "/private/": Password Mismatch
