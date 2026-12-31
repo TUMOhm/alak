@@ -1,5 +1,5 @@
 # ==============================================================================
-# TUM-OpenSIEM Multi-Platform Sovereign Build & Packaging Pipeline
+# ALAK Multi-Platform Sovereign Build & Packaging Pipeline
 # Supports: Windows Desktop (.exe), Linux (ELF), macOS (Apple Silicon), Tablet & Mobile (PWA)
 # ==============================================================================
 
@@ -24,7 +24,7 @@ dotnet publish Tum.Siem.Server\Tum.Siem.Server.csproj -c Release -r osx-arm64 --
 Copy-Item -Path Tum.Siem.Server\wwwroot -Destination dist\osx-arm64\wwwroot -Recurse -Force
 
 Write-Host "`n==============================================================================" -ForegroundColor Green
-Write-Host " TUM-OpenSIEM MVP Build Complete for All Supported Platforms!" -ForegroundColor Green
+Write-Host " ALAK MVP Build Complete for All Supported Platforms!" -ForegroundColor Green
 Write-Host "==============================================================================" -ForegroundColor Green
 Write-Host " 1. Windows Desktop App:    dist\desktop\win-unpacked\TUM-OpenSIEM.exe" -ForegroundColor Yellow
 Write-Host " 2. Windows Server (.exe):  dist\win-x64\Tum.Siem.Server.exe" -ForegroundColor Yellow

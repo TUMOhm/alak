@@ -158,7 +158,25 @@ namespace Tum.Log.Infrastructure.Decoders
                 return decodedResult;
             }
 
-            // 3. Unmatched fallback
+            // 3. A line of a syslog file has the header without a priority. It counts only when a decoder or pack knows
+            //    the message; RFC 3164 section 4.3.3 gives such a line priority 13.
+            if (_syslogDecoder is not null && !syslogAttempted && StartsWithTime(trimmed) &&
+                _syslogDecoder.TryDecode("<13>" + trimmed, out var fileLine) && fileLine is not null &&
+                !LogLevels.Contains(fileLine.Hostname ?? string.Empty))
+            {
+                if (!char.IsAsciiDigit(trimmed[0]))
+                {
+                    // "Dec 30 20:15:00" is the local time of a host whose zone is unknown; the time of receipt is closer.
+                    fileLine.TimestampUtc = null;
+                }
+
+                if (TryCascadeFromSyslog(trimmed, fileLine, packSnapshot) is { } fromFile)
+                {
+                    return fromFile;
+                }
+            }
+
+            // 4. Unmatched fallback
             return new DecodedLogResult
             {
                 Success = false,
@@ -173,6 +191,18 @@ namespace Tum.Log.Infrastructure.Decoders
                 FailureReason = "No registered decoder matched the raw log format."
             };
         }
+
+        // "2026-12-30T20:15:00Z ERROR api: ..." is an application's own log, not syslog from a host called ERROR.
+        private static readonly HashSet<string> LogLevels = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "TRACE", "DEBUG", "INFO", "INFORMATION", "NOTICE", "WARN", "WARNING", "ERR", "ERROR", "CRIT", "CRITICAL", "FATAL"
+        };
+
+        /// <summary>"Dec 30 ..." or "2026-12-30T..."; keeps every other line from the attempt.</summary>
+        private static bool StartsWithTime(string line) =>
+            line.Length > 16 &&
+            ((char.IsAsciiLetterUpper(line[0]) && char.IsAsciiLetterLower(line[1]) && char.IsAsciiLetterLower(line[2]) && line[3] == ' ') ||
+             (char.IsAsciiDigit(line[0]) && line[4] == '-' && line[10] == 'T'));
 
         /// <inheritdoc />
         public TumLogEntry DecodeToEntry(string rawLog, string? sourceHint = null)

@@ -20,7 +20,7 @@
 ## 2. Clone & Backend Build
 
 ```bash
-git clone https://github.com/TUMOhm/tum-socs.git
+git clone https://github.com/TUMOhm/alak.git
 cd tum-socs
 dotnet restore Tum.Socs.sln
 dotnet build Tum.Socs.sln -c Release

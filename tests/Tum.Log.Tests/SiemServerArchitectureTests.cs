@@ -321,7 +321,7 @@ detection:
                 var status = Assert.IsType<SystemStatusResponse>(okResult.Value);
 
                 Assert.Equal("Operational", status.Status);
-                Assert.Equal("TUM-OpenSIEM Sovereign Edition", status.Engine);
+                Assert.Equal("ALAK Sovereign Edition", status.Engine);
                 Assert.True(status.ChainIntact);
                 Assert.Null(status.NtpSynchronizedWith);
             }

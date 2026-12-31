@@ -245,6 +245,36 @@ namespace Tum.Trust.Security.Tests
             Assert.Equal("prod-db-01", rDenied.Hostname);
         }
 
+        [Theory]
+        [InlineData("2026-12-30T14:13:30.494471+07:00 pc07 ", 494471)]
+        [InlineData("2026-12-30T07:13:30Z pc07 ", 0)]
+        [InlineData("<38>2026-12-30T07:13:30.494471+00:00 pc07 ", 494471)]
+        public void OpenSshAuthLogDecoder_Should_Read_Iso8601_Timestamps(string prefix, int microseconds)
+        {
+            var failed = _pipeline.Decode(prefix + "sshd[303]: Failed password for somchai from 203.0.113.27 port 53495 ssh2");
+
+            Assert.Equal(nameof(OpenSshAuthLogDecoder), failed.DecoderName);
+            Assert.Equal("AUTH.FAILED", failed.EventName);
+            Assert.Equal("somchai", failed.UserId);
+            Assert.Equal("203.0.113.27", failed.ClientIp);
+            Assert.Equal(53495, failed.SourcePort);
+            Assert.Equal("pc07", failed.Hostname);
+            Assert.Equal(new DateTimeOffset(2026, 12, 30, 7, 13, 30, TimeSpan.Zero).AddMicroseconds(microseconds), failed.TimestampUtc);
+
+            var sudo = _pipeline.Decode(prefix + "sudo: somchai : TTY=pts/0 ; PWD=/home/somchai ; USER=root ; COMMAND=/usr/bin/id");
+            Assert.Equal("SEC.PRIVILEGE_CHANGE", sudo.EventName);
+            Assert.Equal("somchai", sudo.UserId);
+        }
+
+        [Fact]
+        public void OpenSshAuthLogDecoder_Should_Keep_The_Event_When_The_Iso8601_Date_Does_Not_Exist()
+        {
+            var result = _pipeline.Decode("2026-13-45T07:13:30Z pc07 sshd[303]: Failed password for somchai from 203.0.113.27 port 53495 ssh2");
+
+            Assert.Equal("AUTH.FAILED", result.EventName);
+            Assert.Null(result.TimestampUtc);
+        }
+
         [Fact]
         public void WindowsEventXmlDecoder_Should_Parse_Security_EventIds_4624_4625_4672_4688_4720_1102()
         {

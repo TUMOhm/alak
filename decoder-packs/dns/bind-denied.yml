@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: bind-denied
+version: "1.0.0"
+vendor: ISC
+name: BIND Refused Request
+description: Decodes DNS queries, zone transfers and updates that BIND 9 refused.
+priority: 32
+format: BIND-Refused-Request
+event_name: DNS.DENIED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: bind
+  service: dns
+  category: dns
+
+match:
+  literals:
+    - '/IN'' denied'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '(?:^named(?:\[\d+\])?: |^\d\d-[A-Z][a-z]{2}-\d{4} [\d:.]+ )(?:[a-z0-9-]+: ){0,2}client (?:@0x[0-9a-f]+ )?(?<src>[0-9a-fA-F:.]+)#(?<spt>\d+)(?: \([^)]*\))?: (?:view [^:]+: )?(?<what>query(?: \(cache\))?|zone transfer|update|notify)[^'']*''(?<name>[^''/]+)/(?:(?<type>[A-Z0-9]+)/)?IN'' (?<act>denied)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  source_port: spt
+  action: act
+  attributes:
+    dns_query: name
+    dns_type: type
+    dns_request: what

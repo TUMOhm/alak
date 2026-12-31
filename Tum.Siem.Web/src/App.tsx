@@ -23,6 +23,7 @@ import { SelfMonitoringBanner } from './components/layout/SelfMonitoringBanner';
 import { hasSelfMonitoringWarning, isSharedSessionChange } from './utils/selfMonitoringFreshness';
 import { CommandPalette } from './components/layout/CommandPalette';
 import { MobileBottomNav } from './components/layout/MobileBottomNav';
+import { UrgentPanel } from './components/dashboard/UrgentPanel';
 import { MetricCards } from './components/dashboard/MetricCards';
 import { RealtimeChart } from './components/dashboard/RealtimeChart';
 import { LiveAttackFeed } from './components/dashboard/LiveAttackFeed';
@@ -386,11 +387,11 @@ export const App: React.FC = () => {
     const isAllowed = Boolean(activeExtension) || canAccessTab(user, activeTab);
     document.title = user
       ? activeExtension
-        ? `${activeExtension.navLabel} — TUM-OpenSIEM`
+        ? `${activeExtension.navLabel} — ALAK`
         : isAllowed
-          ? `${tabTitle(activeTab, lang)} — TUM-OpenSIEM`
-          : `403 Access Denied — TUM-OpenSIEM`
-      : 'TUM-OpenSIEM — Operations Console';
+          ? `${tabTitle(activeTab, lang)} — ALAK`
+          : `403 Access Denied — ALAK`
+      : 'ALAK — Operations Console';
   }, [activeTab, activeExtension, lang, user]);
 
   const [status, setStatus] = useState<SystemStatus | null>(null);
@@ -847,15 +848,23 @@ export const App: React.FC = () => {
           ) : activeExtension ? (
             <ExtensionSlotView extension={activeExtension} lang={lang} user={user} />
           ) : (
-            <>
+            <div key={activeTab} className="view-in">
               {activeTab === 'radar' && (
                 <div className="space-y-5">
+                  <UrgentPanel
+                    events={liveEvents}
+                    summary={summary}
+                    lang={lang}
+                    onCreateIncident={canWriteIncidents && canReadLogs ? handleCreateIncidentFromLog : undefined}
+                    onInspectEvent={canReadLogs ? setInspectedEvent : undefined}
+                  />
                   <MetricCards summary={summary} status={status} lang={lang} />
 
                   <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
                     <div className="xl:col-span-7 min-w-0">
                       <LiveAttackFeed
                         events={liveEvents}
+                        ruleAlerts={summary?.recentRuleAlerts}
                         lang={lang}
                         onAnalyzeEvent={canAnalyzeAi ? handleAnalyzeEventWithAi : undefined}
                         onCreateIncident={canWriteIncidents ? handleCreateIncidentFromLog : undefined}
@@ -977,7 +986,7 @@ export const App: React.FC = () => {
                   onShowOtSidebarChange={handleShowOtSidebarChange}
                 />
               )}
-            </>
+            </div>
           )}
         </main>
       </div>

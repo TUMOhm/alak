@@ -36,7 +36,29 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "sangfor",
             "sentinelone",
             "sophos",
-            "suricata"
+            "suricata",
+            "apache",
+            "bind",
+            "bunkerweb",
+            "coraza",
+            "dhcpd",
+            "dnsmasq",
+            "dovecot",
+            "dropbear",
+            "haproxy",
+            "hostapd",
+            "kea",
+            "modsecurity",
+            "mssql",
+            "mysql",
+            "openvpn",
+            "opnsense",
+            "pfsense",
+            "pihole",
+            "postfix",
+            "postgresql",
+            "squid",
+            "strongswan"
         };
 
         private static readonly HashSet<string> ServiceSet = new(StringComparer.OrdinalIgnoreCase)
@@ -85,7 +107,15 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "threats",
             "traffic",
             "usg",
-            "xg"
+            "xg",
+            "auth",
+            "dns",
+            "ios",
+            "mail",
+            "proxy",
+            "vpn",
+            "waf",
+            "wifi"
         };
 
         private static readonly HashSet<string> CategorySet = new(StringComparer.OrdinalIgnoreCase)
@@ -110,7 +140,11 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "edr",
             "http",
             "ids",
-            "tls"
+            "tls",
+            "mail",
+            "network",
+            "proxy",
+            "waf"
         };
 
         /// <summary>Sorted canonical list of <c>logsource.product</c> values emitted by built-in decoders.</summary>

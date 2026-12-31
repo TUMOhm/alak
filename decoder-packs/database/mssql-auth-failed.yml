@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: mssql-auth-failed
+version: "1.0.0"
+vendor: Microsoft
+name: SQL Server Sign-in Failed
+description: Decodes refused sign-ins in the SQL Server error log.
+priority: 32
+format: SQL-Server-Sign-in-Failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: mssql
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Login failed for user '''
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:\d{4}-\d\d-\d\d [\d:.]+ +Logon +)?Login failed for user ''(?<user>.*)''\. Reason: (?<why>.*) \[CLIENT: (?<src>[0-9a-fA-F:.]+)\]\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

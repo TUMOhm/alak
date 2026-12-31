@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# TUM-OpenSIEM Hallmark Console Web HUD Launcher (Linux / macOS)
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# ALAK Hallmark Console Web HUD Launcher (Linux / macOS)
+PAGE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../visualizers" && pwd)/index.html"
 echo "=========================================================="
-echo " TUM-OpenSIEM — Hallmark Cybersecurity Visualizer"
+echo " ALAK — Hallmark Cybersecurity Visualizer"
 echo "=========================================================="
 echo "Launching standalone zero-dependency Web HUD..."
 
 if command -v xdg-open >/dev/null 2>&1; then
-    xdg-open "$SCRIPT_DIR/index.html"
+    xdg-open "$PAGE"
 elif command -v open >/dev/null 2>&1; then
-    open "$SCRIPT_DIR/index.html"
+    open "$PAGE"
 else
-    echo "Please open $SCRIPT_DIR/index.html in your web browser."
+    echo "Please open $PAGE in your web browser."
 fi

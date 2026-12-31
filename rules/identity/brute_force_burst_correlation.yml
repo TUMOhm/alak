@@ -6,7 +6,8 @@ title: Authentication Failure Burst From One Source
 id: 02b4861b-318c-45f2-aafb-ed5e2796e45f
 status: experimental
 description: Ten or more authentication failures from the same client IP within five minutes (brute force / credential stuffing).
-level: high
+# Critical so that the tenth failure alerts; a high rule on its own stays below the alert threshold.
+level: critical
 tags:
     - attack.credential_access
     - attack.t1110.001
@@ -14,6 +15,9 @@ correlation:
     type: event_count
     rules:
         - f6a7b8c9-d0e1-2345-fabc-456789012345
+        - 0d353d18-9feb-400f-9405-3fdab5d9fdae # ssh_password_failure
+        - eeae2e14-c196-498f-954a-6cd7ca36085e # windows_logon_failure
+        - 7cdf5c19-015e-4f6b-bbf4-3ee9f4d1ac7a # service_auth_failure
     group-by:
         - ClientIp
     timespan: 5m

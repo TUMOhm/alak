@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
-// Builds the TUM-OpenSIEM Technical Guide PDFs (EN and TH) into artifacts/technical-guide/.
+// Builds the ALAK Technical Guide PDFs (EN and TH) into artifacts/technical-guide/.
 // Every number comes from the repository's own docs at build time. A fact that is no longer there stops the build,
 // so the guide cannot print a stale one.
 //
@@ -139,10 +139,14 @@ export function renderBody(lang, facts = readFacts(), sections = readFeatures())
   return body.replace('{{toc}}', `<ol class="toc">${toc}</ol>`);
 }
 
+/** Puts the pictures that the page names as asset:… into the page itself. */
+export function inlineImages(body) {
+  const images = { logo: ['alak-logo-light.svg', 'image/svg+xml'], console: ['screenshot-radar-hud.jpg', 'image/jpeg'] };
+  return body.replace(/src="asset:(\w+)"/g, (_, name) => `src="${dataUri(path.join(ROOT, 'docs', 'assets', images[name][0]), images[name][1])}"`);
+}
+
 export function renderPage(lang) {
-  const images = { logo: ['tum-opensiem-logo.png', 'image/png'], console: ['screenshot-threat-map.jpg', 'image/jpeg'] };
-  const body = renderBody(lang).replace(/src="asset:(\w+)"/g, (_, name) => `src="${dataUri(path.join(ROOT, 'docs', 'assets', images[name][0]), images[name][1])}"`);
-  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>TUM-OpenSIEM ${TEXT[lang].title}</title><style>${fontFaces()}\n${fs.readFileSync(path.join(GUIDE, 'guide.css'), 'utf8')}</style></head><body>${body}</body></html>`;
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>ALAK ${TEXT[lang].title}</title><style>${fontFaces()}\n${fs.readFileSync(path.join(GUIDE, 'guide.css'), 'utf8')}</style></head><body>${inlineImages(renderBody(lang))}</body></html>`;
 }
 
 async function main() {
@@ -164,7 +168,7 @@ async function main() {
         path: file, format: 'A4', printBackground: true, tagged: true, outline: true, displayHeaderFooter: true,
         margin: { top: '18mm', bottom: '18mm', left: '17mm', right: '17mm' },
         headerTemplate: '<span></span>',
-        footerTemplate: `<div style="width:100%;font:8px sans-serif;color:#667;padding:0 17mm;display:flex;justify-content:space-between"><span>TUM-OpenSIEM ${version}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
+        footerTemplate: `<div style="width:100%;font:8px sans-serif;color:#667;padding:0 17mm;display:flex;justify-content:space-between"><span>ALAK ${version}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
       });
       await page.close();
       console.log(path.relative(ROOT, file));

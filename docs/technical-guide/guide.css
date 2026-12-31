@@ -29,7 +29,7 @@ thead { display: table-header-group; }
 .stamp { font: 700 7.5pt Consolas, 'DejaVu Sans Mono', monospace; border: 1px solid; border-radius: 2px; padding: 0.3mm 1.2mm; white-space: nowrap; }
 .implemented { color: #14603f; } .partial, .in_progress { color: #8a5a00; } .planned, .deprecated { color: #59616d; }
 .cover { height: 255mm; display: flex; flex-direction: column; justify-content: space-between; }
-.cover img.logo { width: 20mm; }
+.cover img.logo { width: 50mm; }
 .cover img.console { width: 100%; border: 1px solid var(--rule); }
 .cover .lead { font-size: 14pt; color: var(--muted); margin-top: 3mm; }
 .cover dl { display: grid; grid-template-columns: max-content 1fr; gap: 1mm 6mm; margin: 0; font-size: 9.5pt; }
