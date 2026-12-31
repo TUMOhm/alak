@@ -4,10 +4,10 @@
 
 ---
 
-## 1. Built-In Rule Corpus (`51` Baseline Rules)
+## 1. Built-In Rule Corpus (`53` Baseline Rules)
 
-The repository ships **51 baseline YAML rules** under `rules/` (including 6 Sigma v2 temporal `event_count` and `value_count` correlation rules handled by `SigmaCorrelationEngine`):
-- `rules/web/` — SQL injection, path traversal, requests that a WAF refused, and requests whose parameter holds the cloud metadata address (critical; an address that is encoded twice is not seen)
+The repository ships **53 baseline YAML rules** under `rules/` (including 7 Sigma v2 temporal `event_count` and `value_count` correlation rules handled by `SigmaCorrelationEngine`):
+- `rules/web/` — SQL injection, path traversal, requests that a WAF refused, and requests whose parameter holds the cloud metadata address (critical; an address that is encoded twice is not seen). `console_scan` and `console_scan_burst_correlation` watch this server's own console: the server hands them requests without a session that look like an attack or a scan, at most 30 a minute from one address and 300 in all. Refused console sign-ins count for the brute-force rule within the same limit. Behind a reverse proxy, every request has the address of the proxy
 - `rules/execution/` — Suspicious PowerShell remote download cradles, reverse shells, Office spawning cmd
 - `rules/credential_access/` — LSASS dumping / Mimikatz, Kerberoasting
 - `rules/identity/` — Rejected passwords from TumLog applications, OpenSSH (`Failed password`, and connections that it refuses after failed sign-ins) and Windows (event 4625 with a remote address). Ten from one address in five minutes raise an alert; five different accounts from one address in ten minutes match the password-spraying rule
