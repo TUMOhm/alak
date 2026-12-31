@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+title: Many Different Attacks On The ALAK Console From One Source
+id: d3a96f18-0c5b-47e2-8f1d-6b7c4e2a9058
+status: experimental
+description: One address tried five or more different suspicious addresses of this server's console within five minutes, as a scanner does.
+level: critical
+tags:
+    - attack.reconnaissance
+    - attack.t1595.002
+correlation:
+    type: value_count
+    rules:
+        - 5b0f3c2e-91d7-4a86-b4ce-2d6e8f7a1c39 # console_scan
+    group-by:
+        - ClientIp
+    timespan: 5m
+    condition:
+        field: RequestPath
+        gte: 5
+    generate: true
+falsepositives:
+    - Your own vulnerability scanner
