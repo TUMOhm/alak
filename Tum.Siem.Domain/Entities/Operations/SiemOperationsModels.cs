@@ -70,6 +70,9 @@ public sealed record EnrollAgentRequest
 
 public sealed record AgentHeartbeatRequest
 {
+    /// <summary>When the agent took the readings; the same in every attempt to send them.</summary>
+    public DateTimeOffset? CollectedAtUtc { get; init; }
+
     public string? IpAddress { get; init; }
     public string? OsVersion { get; init; }
     public double? CpuUsagePercent { get; init; }
@@ -78,7 +81,6 @@ public sealed record AgentHeartbeatRequest
     public int? InstalledPackagesCount { get; init; }
     public string? AgentVersion { get; init; }
     public DateTimeOffset? SentAtUtc { get; init; }
-    public DateTimeOffset? CollectedAtUtc { get; init; }
     public int? EventsUnsentSeconds { get; init; }
 }
 
