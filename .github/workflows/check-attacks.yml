@@ -27,12 +27,13 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: quiet, path: quiet, retention-days: 2 }
   attacks:
-    name: Detects, ${{ matrix.part }}
+    name: Detects, ${{ matrix.part }}, ${{ matrix.rules }}
     needs: everyday
     strategy:
       fail-fast: false
       matrix:
         part: [windows, web, quiet]
+        rules: [sigmahq]
     runs-on: ubuntu-latest
     timeout-minutes: 40
     defaults:
@@ -56,4 +57,4 @@ jobs:
           cp -r product/rules server/
       - run: |
           gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n quiet -D quiet
-          PRODUCT="$PWD/product" SERVER="$PWD/server" bash tests/linux-check/attacks/attacks.sh ${{ matrix.part }}
+          RULES=${{ matrix.rules }} PRODUCT="$PWD/product" SERVER="$PWD/server" bash tests/linux-check/attacks/attacks.sh ${{ matrix.part }}

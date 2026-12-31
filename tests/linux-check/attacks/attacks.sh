@@ -3,9 +3,11 @@
 set -uo pipefail
 H="$GITHUB_WORKSPACE/tests/linux-check/attacks"; W="$RUNNER_TEMP/a"; mkdir -p "$W/upd"; cd "$W"
 export ASPNETCORE_ENVIRONMENT=Production ASPNETCORE_URLS=http://127.0.0.1:5200 Siem__PublicBaseUrl=http://localhost:5200 Siem__StorageDirectory="$W/data" Siem__UpdateDirectory="$W/upd" Siem__Storage__DuckDb__DatabasePath="$W/logs.duckdb" Status__RateLimitPerMinute=50000 Auth__RateLimitPerMinute=5000
+if [[ "${RULES:-}" == sigmahq ]]; then git clone -q --depth 1 https://github.com/SigmaHQ/sigma sigma; mkdir ext; cp -r sigma/rules/{windows,web,linux,network,application,cloud} ext/; export Siem__ExternalRulesDirectory="$W/ext" Siem__ExternalRulesMaxDirectoryFiles=10000; echo "SigmaHQ rule files: $(find ext -name '*.yml' | wc -l)"; fi
 (cd "$SERVER"; exec dotnet Tum.Siem.Server.dll >"$W/server.log" 2>&1) &
 for _ in $(seq 60); do curl -fsS http://127.0.0.1:5200/health >/dev/null 2>&1 && break; sleep 1; done
 python3 -c 'import requests' 2>/dev/null || pip install -q --break-system-packages requests; A() { python3 "$H/attacks.py" "$@"; }
+ps -o rss= -C dotnet | awk '{s+=$1} END {print "     server memory at the start: " s/1024 " MB"}'; A rules; SECONDS=0
 case "$1" in
 windows)
   git clone -q --depth 1 https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES samples
@@ -34,4 +36,4 @@ quiet)
   sudo cat /var/log/syslog >syslog.log 2>/dev/null && A quiet "syslog of a Linux machine" syslog.log; sudo cat /var/log/auth.log >auth.log 2>/dev/null && A quiet "auth.log of a Linux machine" auth.log
   for f in "$GITHUB_WORKSPACE"/quiet/*.xml; do A quiet "Windows Server, $(basename "$f" .xml)" "$f"; done ;;
 esac
-echo "--- alerts in all"; curl -s -H "Authorization: Bearer $(curl -s -H 'Content-Type: application/json' -d "{\"username\":\"admin\",\"password\":\"$TUM_ADMIN_PASSWORD\"}" http://127.0.0.1:5200/api/auth/login | jq -r .token)" 'http://127.0.0.1:5200/api/alerts/groups?limit=500' | jq -r '.groups[]|"\(.occurrenceCount)x \(.title) \(.riskScore)"' | sort | uniq -c | sort -rn | head -60
+echo "     took $SECONDS s"; echo "--- alerts in all"; curl -s -H "Authorization: Bearer $(curl -s -H 'Content-Type: application/json' -d "{\"username\":\"admin\",\"password\":\"$TUM_ADMIN_PASSWORD\"}" http://127.0.0.1:5200/api/auth/login | jq -r .token)" 'http://127.0.0.1:5200/api/alerts/groups?limit=500' | jq -r '.groups[]|"\(.occurrenceCount)x \(.title) \(.riskScore)"' | sort | uniq -c | sort -rn | head -60

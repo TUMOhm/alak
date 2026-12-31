@@ -13,6 +13,8 @@ def send(lines):
 def verdict(res): return "ALERT" if any(r[1] >= 70 for r in res) else "match" if any(r[2] for r in res) else "score" if any(r[1] for r in res) else "miss "
 def titles(): return collections.Counter(g["title"] for g in S.get(B + "/api/alerts/groups?limit=500").json()["groups"])
 mode = sys.argv[1]
+if mode == "rules":
+    j = S.get(B + "/api/sigma/rules").json(); print("     active rules", j["activeRuleCount"]); r = S.get(B + "/api/sigma/external/report").json(); print("     outside rules:", {k: v for k, v in r.items() if isinstance(v, int)}); sys.exit()
 if mode == "evtx":
     tally = collections.defaultdict(collections.Counter)
     for f in sorted(glob.glob(sys.argv[2] + "/**/*.xml", recursive=True)):
