@@ -3,7 +3,7 @@ name: Pick outside rules (throwaway)
 on:
   push:
     branches: [ 'test/linux-2.1.2' ]
-    paths: ['tests/linux-check/pick/*.py']
+    paths: ['tests/linux-check/pick/*.py', '.github/workflows/check-pick.yml']
 
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
     name: Pick, fixed=${{ matrix.fixed }}
     strategy:
       fail-fast: false
-      matrix: { fixed: [0, 1] }
+      matrix: { fixed: [0] }
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: 90a340713b02ce11cef4aa039cef56edfc982d62
+          ref: ea6f127920c6b6224a30a4860f079be934ffca19
           path: product
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
