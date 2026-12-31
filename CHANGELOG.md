@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Upgrade with `./scripts/upgrade.sh`, in the folder that you started the appliance from; see [`UPGRADE.md`](docs/UPGRADE.md). A new clone in a folder with another name starts empty.
 - **Alert mails:** the subject starts with `[ALAK]` instead of `[TUM-OpenSIEM]`. Change mail filters that look for the old text.
 - **More alerts:** rules now see real Windows, Sysmon and SSH events, and CEF and LEEF lines behind a plain syslog header, and the log sources added below. Rules can alert on these sources for the first time.
+- **Your own Sigma rules:** the server now reads them as the Sigma specification says, so more of them can alert. In a value, two backslashes mean one; to match two, write four (`'\\\\server'` finds `\\server`).
 - **Playbooks:** a playbook's message can arrive before the alert that started it.
 - **n8n:** import the firewall workflows again to get the corrected ones.
 
@@ -45,6 +46,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Detection:** attack signatures match next to Thai text (`#409`), and one hit of a critical rule raises an alert (`#418`).
 - **Rules:** the brute-force rules match rejected SSH passwords and Windows logons (`#436`), the Windows rules match events as Windows and Sysmon write them (`#438`), everyday web and sudo lines no longer raise critical alerts (`#437`), and rule explain agrees with the engine on `1 of selection*` (`#439`).
 - **Rules:** a program that AppArmor stops from reading `/etc/passwd`, an everyday line on Ubuntu, no longer raises a critical alert.
+- **Sigma Rules:** a list of field groups means "any of these groups", also in JSON rules, where the fields of all groups were mixed up before; lists of keywords are searched for, also after a restart; `CommandLine` is compared with the command line instead of the whole event; the usual names of web fields, of Windows log channels and of registry changes are known. A rule that cannot be read this way is refused instead of matching something else.
 - **Windows Agent:** the install command and the wizard's last step create the background task again; Windows PowerShell broke the old command at the space in `Program Files`. The task now also runs on battery power. Installing over a running agent tries again while Windows still holds the old file, and starts the old agent again when it cannot be replaced.
 - **Log Reading:** SSH and sudo lines with ISO 8601 time stamps, the Debian 12 default (`#452`), and CEF and LEEF behind a syslog header without a tag (`#455`) are decoded. Decoder packs also read lines of syslog files, such as `/var/log/mail.log`, with the old or the ISO 8601 time (`#464`).
 - **Response:** playbooks run while the alert goes out, so a slow alert channel no longer delays a block (`#453`), and a report that arrives before its step is stored is kept (`#456`). `block-ip` is sent only for exactly one IP address (`#454`).

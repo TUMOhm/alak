@@ -166,6 +166,12 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
         private static readonly MethodInfo GetProviderOrAttributeMethod = typeof(SigmaFieldMap).GetMethod(nameof(SigmaFieldMap.GetProviderOrAttribute))!;
 
+        private static readonly MethodInfo GetCommandLineMethod = typeof(SigmaFieldMap).GetMethod(nameof(SigmaFieldMap.GetCommandLine))!;
+
+        private static readonly MethodInfo GetUserMethod = typeof(SigmaFieldMap).GetMethod(nameof(SigmaFieldMap.GetUser))!;
+
+        private static readonly MethodInfo GetWebFieldMethod = typeof(SigmaFieldMap).GetMethod(nameof(SigmaFieldMap.GetWebField))!;
+
         private static readonly MethodInfo StringContainsMethod = typeof(string).GetMethod(
             nameof(string.Contains),
             new[] { typeof(string), typeof(StringComparison) })!;
@@ -1775,6 +1781,19 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                     return Expression.Call(GetProviderOrAttributeMethod, entryParam, Expression.Constant(fieldName.Trim()));
                 }
 
+                if (string.Equals(mappedName, SigmaFieldMap.CommandLineProperty, StringComparison.Ordinal))
+                {
+                    return Expression.Call(GetCommandLineMethod, entryParam);
+                }
+                if (string.Equals(mappedName, SigmaFieldMap.UserProperty, StringComparison.Ordinal))
+                {
+                    return Expression.Call(GetUserMethod, entryParam);
+                }
+                if (SigmaFieldMap.IsWebField(attrKey))
+                {
+                    return Expression.Call(GetWebFieldMethod, entryParam, Expression.Constant(attrKey));
+                }
+
                 // A structured attribute: compared as text, like any other string field (null when absent).
                 return Expression.Call(AttributeGetMethod, entryParam, Expression.Constant(attrKey));
             }
@@ -1798,7 +1817,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 if (modifiers.Match is SigmaMatch.Exact or SigmaMatch.Contains or SigmaMatch.StartsWith or SigmaMatch.EndsWith &&
                     SigmaModifiers.ContainsWildcardOrEscape(value))
                 {
-                    bool normalizeWildcard = normalized && modifiers.Match == SigmaMatch.Contains;
+                    bool normalizeWildcard = normalized && modifiers.Match == SigmaMatch.Contains && !SigmaEvasionNormalizer.IsLookAlike(value);
                     if (SigmaModifiers.TryCompileWildcard(value, modifiers.Match, normalizeWildcard, out var wildcardTokens, out var unescapedLiteral))
                     {
                         Expression targetExpr = normalizeWildcard
@@ -1822,9 +1841,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                     case SigmaMatch.Contains:
                         // The normalized rule form compares canonical text with the canonical value. A value that
                         // normalizes to nothing (e.g. only zero-width characters) keeps its raw comparison, so it
-                        // can't turn into "matches everything".
+                        // can't turn into "matches everything". So does one that looks for the look-alike characters themselves.
                         string canonicalValue = SigmaEvasionNormalizer.Normalize(value);
-                        matchExpr = normalized && (canonicalValue.Length > 0 || value.Length == 0)
+                        matchExpr = normalized && (canonicalValue.Length > 0 || value.Length == 0) && !SigmaEvasionNormalizer.IsLookAlike(value)
                             ? Expression.Call(
                                 Expression.Call(SigmaEvasionNormalizer.NormalizeMethod, propExpr),
                                 StringContainsMethod,

@@ -32,7 +32,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             TumLogAttributes.DestinationPort,
             TumLogAttributes.BytesReceived,
             TumLogAttributes.Hostname,
-            TumLogAttributes.ProcessId
+            TumLogAttributes.ProcessId,
+            "CommandLine"
         ];
 
         public static ulong GetFieldBitMask(string fieldName)
@@ -62,6 +63,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 SigmaFieldMap.AttributePrefix + TumLogAttributes.BytesReceived => 15,
                 SigmaFieldMap.AttributePrefix + TumLogAttributes.Hostname => 16,
                 SigmaFieldMap.AttributePrefix + TumLogAttributes.ProcessId => 17,
+                SigmaFieldMap.CommandLineProperty => 18,
                 _ => -1
             };
 
@@ -82,6 +84,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             if (entry.StandardAction != null) mask |= 1UL << 8;
             if (entry.ApplicationName != null) mask |= 1UL << 9;
             if (entry.Environment != null) mask |= 1UL << 10;
+            if (SigmaFieldMap.GetCommandLine(entry) != null) mask |= 1UL << 18;
 
             if (entry.Attributes is { Count: > 0 })
             {

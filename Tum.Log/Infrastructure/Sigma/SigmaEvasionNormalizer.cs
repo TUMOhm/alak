@@ -67,6 +67,13 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             return result;
         }
 
+        /// <summary>
+        /// True when a rule's value has special characters that normalization turns into plain ASCII. Such a rule looks for
+        /// those characters (a full-width letter, a zero-width space), so its value must not become the ordinary word.
+        /// </summary>
+        internal static bool IsLookAlike(string ruleValue)
+            => !Ascii.IsValid(ruleValue) && Ascii.IsValid(Normalize(ruleValue));
+
         private static bool NeedsWork(string s)
         {
             for (int i = 0; i < s.Length; i++)

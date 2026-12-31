@@ -335,6 +335,19 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             product = NormalizeTag(TumLogAttributes.Get(entry, TumLogAttributes.LogSourceProduct));
             service = NormalizeTag(TumLogAttributes.Get(entry, TumLogAttributes.LogSourceService));
             category = NormalizeTag(TumLogAttributes.Get(entry, TumLogAttributes.LogSourceCategory));
+            if (category == "registry_event")
+            {
+                // Sigma has a category for each kind of registry change; Sysmon names the kind in EventType.
+                category = TumLogAttributes.Get(entry, "EventType")?.Trim().ToLowerInvariant() switch
+                {
+                    "setvalue" => "registry_set",
+                    "createkey" => "registry_add",
+                    "deletekey" or "deletevalue" => "registry_delete",
+                    "renamekey" or "renamevalue" => "registry_rename",
+                    _ => category
+                };
+            }
+
             return product != null || service != null || category != null;
         }
 
@@ -404,6 +417,11 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 return true;
             }
 
+            if (SigmaWindowsChannels.Matches(ruleService, entryService))
+            {
+                return true;
+            }
+
             // NginxAccessLogDecoder emits product=tumlog, service=webserver, category=webserver;
             // allow product-less SigmaHQ nginx/apache service rules to match it.
             string? canonicalGlobalProduct = ResolveAlias(SigmaLogsourceRoutingConfig.BuiltInGlobalProduct, aliases);
@@ -430,6 +448,13 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             IReadOnlyDictionary<string, string> aliases)
         {
             if (string.Equals(ruleCategory, entryCategory, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            // A rule for registry_event means every kind of registry change.
+            if (entryCategory is "registry_set" or "registry_add" or "registry_delete" or "registry_rename" &&
+                string.Equals(ruleCategory, ResolveAlias("registry_event", aliases), StringComparison.Ordinal))
             {
                 return true;
             }
