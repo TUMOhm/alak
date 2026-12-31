@@ -5,6 +5,7 @@ H="$GITHUB_WORKSPACE/tests/linux-check/attacks"; W="$RUNNER_TEMP/a"; mkdir -p "$
 export ASPNETCORE_ENVIRONMENT=Production ASPNETCORE_URLS=http://127.0.0.1:5200 Siem__PublicBaseUrl=http://localhost:5200 Siem__StorageDirectory="$W/data" Siem__UpdateDirectory="$W/upd" Siem__Storage__DuckDb__DatabasePath="$W/logs.duckdb" Status__RateLimitPerMinute=50000 Auth__RateLimitPerMinute=5000
 if [[ "${RULES:-}" == sigmahq ]]; then git clone -q --depth 1 https://github.com/SigmaHQ/sigma sigma; mkdir ext; cp -r sigma/rules/{windows,web,linux,network,application,cloud} ext/; export Siem__ExternalRulesDirectory="$W/ext" Siem__ExternalRulesMaxDirectoryFiles=10000; echo "SigmaHQ rule files: $(find ext -name '*.yml' | wc -l)"; fi
 [ "${1:-}" = rl ] && unset Auth__RateLimitPerMinute
+[ "${1:-}" = journal ] && export Siem__PublicBaseUrl=https://localhost:5200
 (cd "$SERVER"; exec dotnet Tum.Siem.Server.dll >"$W/server.log" 2>&1) &
 for _ in $(seq 60); do curl -fsS http://127.0.0.1:5200/health >/dev/null 2>&1 && break; sleep 1; done
 python3 -c 'import requests' 2>/dev/null || pip install -q --break-system-packages requests; A() { python3 "$H/attacks.py" "$@"; }
