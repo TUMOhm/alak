@@ -606,6 +606,8 @@ public sealed class SelfMonitoringService : ISelfMonitoringService
             seenKeys.Add(key);
             double? observed = agent.RecentHealth.Count == 0 ? null : read(agent.RecentHealth[0]);
             bool over = observed >= limit;
+            // One good report ends an open case, also when a pass did not see it as the latest.
+            bool recovered = agent.RecentHealth.Any(r => read(r) < limit);
             if (observed is null || (over && agent.RecentHealth.Count(r => read(r) >= limit) < AgentHealthReport.Streak))
             {
                 // Not reported, or not yet lasting: opens and closes nothing, but an open case stays in view.
@@ -616,10 +618,10 @@ public sealed class SelfMonitoringService : ISelfMonitoringService
                     continue;
                 }
 
-                over = true;
+                over = !recovered;
             }
 
-            string reported = observed is { } value ? $"at {value.ToString("F1", CultureInfo.InvariantCulture)} {unit}" : "no value; the open case is kept";
+            string reported = !over && !(observed < limit) ? "a good value since the case opened" : observed is { } value ? $"at {value.ToString("F1", CultureInfo.InvariantCulture)} {unit}" : "no value; the open case is kept";
             var dto = await ReconcileConditionAsync(
                 key: key,
                 kind: SelfMonitoringTaxonomy.KindAgentHealth,

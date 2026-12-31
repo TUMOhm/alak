@@ -626,6 +626,11 @@ public sealed class SelfMonitoringTests
         Assert.Equal(0, await PassAsync(Cpu(97), Cpu(20), Cpu(97)));
         Assert.Equal(0, await PassAsync());   // after a restart only the last value is known, and it is not a report
         Assert.Equal(1, await PassAsync(Cpu(97), Cpu(97), Cpu(97)));
+
+        // The same for an open case: the good report ends it, and the bad one after it starts a new streak.
+        Assert.Equal(1, await PassAsync(Cpu(97), Cpu(20), Cpu(97)));
+        Assert.Equal("resolved", Assert.Single(incidents.ForTenant("acme")).Status);
+        Assert.DoesNotContain(monitor.GetSnapshot("acme").Conditions, c => c.Kind == SelfMonitoringTaxonomy.KindAgentHealth);
     }
 
     [Fact]

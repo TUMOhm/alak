@@ -327,10 +327,12 @@ public sealed class AgentFleetService : IAgentFleetService
                 record.AgentVersion = string.IsNullOrWhiteSpace(request.AgentVersion) ? null : request.AgentVersion.Trim();
                 record.ClockOffsetSeconds = request.SentAtUtc is { } sent ? Math.Round((sent - now).TotalSeconds, 1) : null;
                 record.EventsUnsentSeconds = request.EventsUnsentSeconds;
+                // A heartbeat that is sent again because its answer was lost replaces the first copy.
+                bool again = request.CollectedAtUtc is { } collected && record.RecentHealth.FirstOrDefault()?.CollectedAtUtc == collected;
                 record.RecentHealth =
                 [
-                    new AgentHealthReport(request.CpuUsagePercent, request.MemoryUsagePercent, request.DiskUsagePercent, record.ClockOffsetSeconds, record.EventsUnsentSeconds),
-                    .. record.RecentHealth.Take(AgentHealthReport.Streak - 1)
+                    new AgentHealthReport(request.CpuUsagePercent, request.MemoryUsagePercent, request.DiskUsagePercent, record.ClockOffsetSeconds, record.EventsUnsentSeconds, request.CollectedAtUtc),
+                    .. record.RecentHealth.Skip(again ? 1 : 0).Take(AgentHealthReport.Streak - 1)
                 ];
             }
 
