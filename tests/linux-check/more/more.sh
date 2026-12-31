@@ -9,7 +9,8 @@ assets() { gh run download 52867085634 -R "$GITHUB_REPOSITORY" -n tum-opensiem-r
 case "$MODE" in
 distros)
   assets; mkdir -p "$RUNNER_TEMP/s"; tar -xzf "$A"/tum-opensiem-server-*-linux-x64.tar.gz -C "$RUNNER_TEMP/s"; cp "$A/tum-siem-agent-2.1.2-linux-x64" "$RUNNER_TEMP/s/agent"; chmod -R a+rX "$RUNNER_TEMP/s"; chmod a+x "$RUNNER_TEMP/s/agent" "$RUNNER_TEMP/s/Tum.Siem.Server"
-  for b in debian:12 ubuntu:20.04 fedora:latest; do
+  docker run --rm fedora:latest sh -c 'cat /etc/fedora-release; dnf install -y -q openssl-libs >/dev/null 2>&1; rpm -qa | grep -i openssl; ls -l /usr/lib64/libssl*; dnf list --available "openssl*" 2>/dev/null | grep -iE "x86_64|noarch"; dnf install -y -q aspnetcore-runtime-8.0 2>&1 | tail -3; rpm -qa | grep -iE "aspnet|openssl"; ls -l /usr/lib64/libssl*' || true
+  for b in fedora:latest fedora:42; do
     # These bare images have no OpenSSL library, which the server needs (.NET packages of a distribution bring it along).
     i="with-openssl-${b//:/-}"; printf 'FROM %s\nRUN if command -v dnf; then dnf install -y -q openssl-libs; else apt-get update -q && apt-get install -y -q openssl ca-certificates; fi\n' "$b" | docker build -q -t "$i" - >/dev/null
     docker rm -f srv >/dev/null 2>&1 || true
