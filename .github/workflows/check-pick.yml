@@ -36,7 +36,7 @@ jobs:
       - run: |
           gh release download v0.18.0 -R omerbenamram/evtx -p 'evtx_dump-v0.18.0-x86_64-unknown-linux-gnu' -O evtx_dump; chmod +x evtx_dump
           git clone -q --depth 1 https://github.com/SigmaHQ/sigma sigma; git clone -q --depth 1 https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES samples; mkdir -p pick/quiet pick/recordings pick/regression out; git -C sigma log -1 --format='SigmaHQ %H %cs'
-          cp -r sigma/rules sigma/rules-emerging-threats out/
+          cp -r sigma/rules sigma/rules-emerging-threats out/; cp -r sigma/rules-threat-hunting out/
           find samples -name '*.evtx' | while IFS= read -r f; do o="pick/recordings/$(sed 's#^samples/##; s#[/ ]#_#g' <<<"$f").xml"; ./evtx_dump --no-indent "$f" >"$o" 2>/dev/null || true; done
           find sigma/regression_data -name '*.evtx' | while IFS= read -r f; do d="pick/regression/$(basename "$(dirname "$(dirname "$f")")")/x"; mkdir -p "$d"; ./evtx_dump --no-indent "$f" >"$d/$(basename "$f").xml" 2>/dev/null || true; done
           gh run download 52919043266 -R "$GITHUB_REPOSITORY" -n quiet -D pick/quiet
@@ -44,6 +44,7 @@ jobs:
           for f in product/tests/Tum.Log.Tests/Fixtures/DecoderPacks/*; do n=$(basename "$f"); case "$n" in *failed*|*denied*|*blocked*|*detected*|*alert*|*eve*|crowd*|sentinel*|*cef*|forti*|huawei*|sang*|sophos*|*threat*|m365*|bunker*|haproxy-http*|checkpoint*) ;; *) grep -v '^#' "$f" >"pick/quiet/$n.log";; esac; done
           mkdir -p pick/web; i=0; grep -v '^#' tests/linux-check/attacks/web_attacks.tsv | while IFS=$'\t' read -r n u a; do [ -n "$u" ] || continue; i=$((i+1)); printf '203.0.113.7 - - [31/Dec/2026:08:00:00 +0000] "GET %s HTTP/1.1" 200 512 "-" "%s"\n' "$u" "${a:-Mozilla/5.0 (Windows NT 10.0; Win64; x64) Firefox/140.0}" >"pick/web/$(printf %02d $i)_${n//[^A-Za-z0-9]/_}.log"; done; ls pick/web | wc -l
           cp tests/linux-check/rules/AllRulesTests.cs product/tests/Tum.Log.Tests/
+          pip install -q --break-system-packages pyyaml; [ "${{ matrix.fixed }}" = 0 ] || python3 tests/linux-check/pick/fixrules.py out
           export FIXED=${{ matrix.fixed }} PRODUCT="$PWD/product" CASES=/dev/null PICK="$PWD/pick" OUTSIDE="$PWD/out"; H="$PWD"; cd product
           dotnet test tests/Tum.Log.Tests/Tum.Log.Tests.csproj -c Release --filter FullyQualifiedName~Pick_outside_rules --logger 'console;verbosity=detailed' | grep -aE 'KIND|PARSE|PICKED|Exception|error|Passed|Failed' | cut -c1-220 | awk '!s[$0]++' | head -90
           python3 "$H/tests/linux-check/pick/pick.py" "$PICK"
