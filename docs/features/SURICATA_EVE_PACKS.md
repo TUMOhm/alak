@@ -7,7 +7,7 @@
 
 ## 1. Scope
 
-TUM-SOCS **ingests Suricata output; it does not inspect packets.** Suricata (or any EVE-compatible sensor) does the packet capture, protocol parsing and rule matching. The platform reads the `eve.json` records it writes. No deep packet inspection, TLS decryption or payload capture exists in this feature, and none is planned for it.
+ALAK **ingests Suricata output; it does not inspect packets.** Suricata (or any EVE-compatible sensor) does the packet capture, protocol parsing and rule matching. The platform reads the `eve.json` records it writes. No deep packet inspection, TLS decryption or payload capture exists in this feature, and none is planned for it.
 
 Eleven built-in [declarative decoder packs](DECLARATIVE_DECODER_PACKS.md) in `decoder-packs/ids/` decode the EVE `event_type` values `alert`, `dns`, `http`, `tls` and `flow`. Other event types (`stats`, `fileinfo`, `smb`, `ssh`, and so on) are not decoded by these packs.
 

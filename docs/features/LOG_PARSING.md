@@ -10,7 +10,7 @@ Raw logs arriving via HTTP batch endpoints (`DecodersController`) or Syslog (`Sy
 
 | Decoder | Format Coverage | Cascading Behavior | Status |
 | :--- | :--- | :--- | :--- |
-| `WindowsEventXmlDecoder` | Windows Event Log XML | Normalizes EventID, channel, provider, host; 4688 adds `Image`, `ParentImage`, `ProcessId`, `ParentProcessId` (4688's `ProcessId` is the creator, so it becomes `ParentProcessId`) | `IMPLEMENTED` |
+| `WindowsEventXmlDecoder` | Windows Event Log XML | Normalizes EventID, channel, provider, host; 4688 adds `Image`, `ParentImage`, `ProcessId`, `ParentProcessId` (4688's `ProcessId` is the creator, so it becomes `ParentProcessId`); every other `EventData` value is kept as a field and in the message | `IMPLEMENTED` |
 | `KubernetesAuditDecoder` | Kubernetes API Server audit events (`audit.k8s.io/v1`) | Normalizes `verb`, `resource`, `subresource`, `namespace`, `user`, `sourceIPs`, HTTP status; classifies `pods/exec`, `secrets`, and `clusterrolebindings` | `IMPLEMENTED` |
 | `OcsfAiTelemetryDecoder` | OCSF JSON from LLM gateways / AI agents (direct or in syslog) | Normalizes to `AI.TOOL_CALL` / `AI.EGRESS` / `AI.PROMPT` with a `key=value` summary (tool, `authorized`, `bytes_out`, `egress_volume`) that the ATT&CK v20 AI rules (T1698, T1700) match | `IMPLEMENTED` |
 | `NginxAccessLogDecoder` | Nginx / Apache combined access logs | Extracts IP, method, path, HTTP status, user-agent; `BytesReceived` when a custom `log_format` appends `request_length=$request_length` (the combined format has no request size) | `IMPLEMENTED` |
@@ -22,7 +22,7 @@ Raw logs arriving via HTTP batch endpoints (`DecodersController`) or Syslog (`Sy
 | `LeefLogDecoder` | IBM QRadar LEEF (`1.0` & `2.0` custom delimiters) | Extracts `src`/`dst`/`srcPort`/`dstPort`/`action`/`usrName`/`sev` | `IMPLEMENTED` |
 | `FirewallLogDecoder` | UFW, iptables, pf kernel drop/allow logs | Extracts src/dst IP, ports, protocol, action | `IMPLEMENTED` |
 | `GenericJsonDecoder` | Structured JSON object logs | Fallback after specialized JSON decoders; flattens up to 48 keys (`MaxDepth=3`) into `ExtractedFields` | `IMPLEMENTED` |
-| `SyslogRfcDecoder` | RFC 5424 & RFC 3164 headers | Parses facility/severity/host and cascades inner message to specialized decoders above | `IMPLEMENTED` |
+| `SyslogRfcDecoder` | RFC 5424 & RFC 3164 headers | Parses facility/severity/host and cascades inner message to specialized decoders above. CEF and LEEF are also read straight after a header without a program name, and when the header lacks the priority, the time or the host, or writes the time as ISO 8601 | `IMPLEMENTED` |
 
 ### Declarative YAML / JSON Decoder Packs
 

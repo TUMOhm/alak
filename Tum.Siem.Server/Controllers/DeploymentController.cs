@@ -65,7 +65,7 @@ public sealed class DeploymentController : ControllerBase
             {
                 Tier = ArchitectureTier.SingleNodeLab,
                 Name = "Single-Node Lab (< 5,000 EPS)",
-                Description = "Lightweight all-in-one container appliance with OpenSIEM and ClickHouse. Ideal for branch offices and staging.",
+                Description = "Lightweight all-in-one container appliance with ALAK and ClickHouse. Ideal for branch offices and staging.",
                 DefaultCores = 4,
                 DefaultRamGb = 8
             },

@@ -74,6 +74,14 @@ export interface SelfMonitoringSnapshot {
   thresholds: SelfMonitoringThresholds;
 }
 
+export interface RecentRuleAlert {
+  logId: string;
+  ruleTitle: string;
+  level: string;
+  clientIp?: string | null;
+  timestampUtc?: string;
+}
+
 export interface ThreatDashboardSummary {
   totalEventsIngested: number;
   currentEventsPerSecond: number;
@@ -88,6 +96,8 @@ export interface ThreatDashboardSummary {
   topAttackerIps: Record<string, number>;
   topAttackedEndpoints: Record<string, number>;
   mitreTechniquesSummary: Record<string, number>;
+  /** Latest events a detection rule matched, newest first. */
+  recentRuleAlerts?: RecentRuleAlert[];
   lastUpdatedUtc: string;
 }
 
@@ -139,10 +149,13 @@ export interface PiiDetectionResult {
 }
 
 export interface SecurityThreatAlert {
-  threatType: string;
-  description: string;
+  /** The server sends its enum number; see threatName(). */
+  threatType: number | string;
   severity: string;
-  confidenceScore: number;
+  matchedPattern: string;
+  suspiciousSnippet?: string;
+  mitigationAction?: string;
+  sourceIp?: string | null;
 }
 
 export interface TumLogEntry {

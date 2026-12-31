@@ -4,7 +4,7 @@
   "description": "n8n nodes for TUM-OpenSIEM SOAR: verify signed playbook webhooks and report outcomes with signed callbacks",
   "license": "AGPL-3.0-or-later",
   "keywords": ["n8n-community-node-package", "siem", "soar"],
-  "repository": { "type": "git", "url": "https://github.com/TUMOhm/tum-socs.git", "directory": "integrations/n8n-nodes-tum-opensiem" },
+  "repository": { "type": "git", "url": "https://github.com/TUMOhm/alak.git", "directory": "integrations/n8n-nodes-tum-opensiem" },
   "main": "index.js",
   "files": ["credentials", "nodes", "lib", "examples", "README.md"],
   "engines": { "node": ">=20" },

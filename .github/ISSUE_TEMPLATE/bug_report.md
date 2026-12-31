@@ -1,6 +1,6 @@
 ---
 name: Bug Report
-about: Create a report to help us improve TUM-OpenSIEM
+about: Create a report to help us improve ALAK
 title: '[BUG] <Short Description>'
 labels: ['bug', 'triage']
 assignees: ''

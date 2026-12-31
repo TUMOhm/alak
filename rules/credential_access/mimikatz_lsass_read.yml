@@ -7,7 +7,6 @@ tags:
     - attack.credential_access
     - attack.t1003.001
 logsource:
-    category: process_access
     product: windows
 detection:
     selection:
@@ -16,6 +15,29 @@ detection:
             - 'lsass.dmp'
             - 'procdump -ma lsass.exe'
             - 'comsvcs.dll, MiniDump'
-    condition: selection
+            - 'comsvcs.dll,MiniDump'
+    selection_access:
+        # Sysmon event 10: the access rights that reading the memory of lsass takes.
+        TargetImage|endswith: '\lsass.exe'
+        GrantedAccess:
+            - '0x1010'
+            - '0x1410'
+            - '0x1418'
+            - '0x1438'
+            - '0x143a'
+            - '0x1f0fff'
+            - '0x1f1fff'
+            - '0x1f3fff'
+            - '0x1fffff'
+    filter_access:
+        SourceImage:
+            - 'C:\Windows\System32\csrss.exe'
+            - 'C:\Windows\System32\wininit.exe'
+            - 'C:\Windows\System32\wbem\WmiPrvSE.exe'
+    filter_defender:
+        SourceImage|startswith:
+            - 'C:\Program Files\Windows Defender\'
+            - 'C:\ProgramData\Microsoft\Windows Defender\'
+    condition: selection or (selection_access and not filter_access and not filter_defender)
 falsepositives:
     - Kernel memory diagnostics executed by authorized administrators

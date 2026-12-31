@@ -1,9 +1,9 @@
-# TUM-OpenSIEM Appliance Startup Script
+# ALAK Appliance Startup Script
 # Architecture: All-in-One SIEM + ClickHouse Columnar Sink
 $ErrorActionPreference = "Stop"
 
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host " TUM-OpenSIEM Enterprise Appliance Launcher" -ForegroundColor Cyan
+Write-Host " ALAK Enterprise Appliance Launcher" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -25,7 +25,7 @@ if ($null -ne $dockerCmd) {
 
     if ($LASTEXITCODE -eq 0) {
         Write-Host "==========================================================" -ForegroundColor Green
-        Write-Host " [SUCCESS] TUM-OpenSIEM Appliance Stack is Running!" -ForegroundColor Green
+        Write-Host " [SUCCESS] ALAK Appliance Stack is Running!" -ForegroundColor Green
         Write-Host "==========================================================" -ForegroundColor Green
         Write-Host " - Web HUD / REST API   : http://localhost:5200 (login: admin)" -ForegroundColor Cyan
         Write-Host " - Syslog Ingestion     : udp://localhost:514 / tcp://localhost:514 (container :5514)" -ForegroundColor Cyan

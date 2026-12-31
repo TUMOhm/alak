@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: postfix-rejected
+version: "1.0.0"
+vendor: Postfix
+name: Postfix Rejected Mail
+description: Decodes mail that Postfix refused at the SMTP conversation.
+priority: 32
+format: Postfix-Rejected-Mail
+event_name: MAIL.REJECTED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: postfix
+  service: mail
+  category: mail
+
+match:
+  literals:
+    - 'NOQUEUE: reject: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[^\s]+: )?NOQUEUE: (?<act>reject): (?<stage>[A-Z]+) from (?<name>[^\s\[]+)\[(?<src>[0-9a-fA-F:.]+)\](?::\d+)?: (?<st>\d{3}) (?<why>.*?); from=<(?<from>[^>]*)>(?: to=<(?<to>[^>]*)>)?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  action: act
+  status_code: st
+  attributes:
+    reason: why
+    mail_from: from
+    mail_to: to
+    smtp_stage: stage

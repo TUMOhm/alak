@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+# One request can match several rules; with the OWASP rule set the refusal is a line of its own, see the pack for refused requests.
+id: modsecurity-detected
+version: "1.0.0"
+vendor: OWASP
+name: ModSecurity Rule Match
+description: Decodes ModSecurity rules that matched without refusing the request by themselves.
+priority: 11
+format: ModSecurity-Rule-Match
+event_name: WAF.DETECT
+category: SecurityThreat
+
+logsource:
+  product: modsecurity
+  service: waf
+  category: waf
+
+match:
+  literals:
+    - 'ModSecurity: Warning'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:\[[A-Z.]+\] )?(?:(?:\[[^\]]+\] )?\[[a-z0-9_]*:[a-z]+\] \[pid [^\]]+\] (?:\[remote [^\]]+\] )?|\d{4}/\d\d/\d\d [\d:]+ \[[a-z]+\] \d+#\d+: (?:\*\d+ )?)\[client \\?"?(?:(?<a>\d+\.\d+\.\d+\.\d+)(?::(?<spt>\d+))?|(?<b>[0-9a-fA-F:.]+))\\?"?\] ModSecurity: Warning.*?\[id \\?"(?<id>[^"\\]*)\\?"\].*?\[msg \\?"(?<msg>[^"\\]*)\\?"\](?:.*?\[severity \\?"(?<sev>[^"\\]*)\\?"\])?(?:.*?\[uri \\?"(?<uri>[^"\\]*)\\?"\])?(?:.*?\[unique_id \\?"(?<uid>[^"\\]*)\\?"\])?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: [a, b]
+  source_port: spt
+  request_path: uri
+  message: msg
+  attributes:
+    rule_id: id
+    rule_msg: msg
+    waf_severity: sev
+    transaction_id: uid

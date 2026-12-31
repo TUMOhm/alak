@@ -1,0 +1,2 @@
+# Written by hand after the documented layout; not captured from a product.
+<189>45: *Mar  1 18:48:50.483: %SYS-5-CONFIG_I: Configured from console by admin on vty0 (192.0.2.50)
