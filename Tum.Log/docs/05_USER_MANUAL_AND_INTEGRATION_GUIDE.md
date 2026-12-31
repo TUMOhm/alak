@@ -26,14 +26,13 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddTumLog(options =>
 {
-    options.ApplicationName = "EnterpriseApp";
     options.WormRetentionDays = 90;
     options.DefenseMode = ThreatDefenseMode.AuditOnly;
 });
 
 var app = builder.Build();
 
-// แพ็กเกจไม่มี middleware สำเร็จรูป ส่วนนี้บันทึกทุก request และใช้คำสั่งเดียวกันบันทึกเหตุการณ์ทางธุรกิจได้
+// แพ็กเกจไม่มี middleware สำเร็จรูป ส่วนนี้บันทึกทุก request ที่จบโดยไม่มี exception และใช้คำสั่งเดียวกันบันทึกเหตุการณ์ทางธุรกิจได้
 app.Use(async (context, next) =>
 {
     await next(context);
@@ -100,7 +99,6 @@ builder.Services.AddTumLog(options => builder.Configuration.GetSection("TumLog")
 ```json
 {
   "TumLog": {
-    "ApplicationName": "EnterpriseApp",
     "StorageDirectory": "./tum_logs",
     "WormRetentionDays": 90,
     "DefenseMode": "AuditOnly",

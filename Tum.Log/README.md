@@ -34,14 +34,13 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddTumLog(options =>
 {
-    options.ApplicationName = "EnterpriseApp";
     options.WormRetentionDays = 90;
     options.DefenseMode = ThreatDefenseMode.AuditOnly;
 });
 
 var app = builder.Build();
 
-// The package has no middleware of its own. This one records every request; log business events with the same call.
+// The package has no middleware of its own. This one records every request that ends without an exception; log business events with the same call.
 app.Use(async (context, next) =>
 {
     await next(context);
