@@ -23,7 +23,7 @@ The script:
 
 The appliance takes no logs from step 2 until the new version runs. How long depends on the amount of data. Syslog over UDP sent in that time is lost, so choose a quiet moment. You need free disk space for a compressed copy of all data.
 
-With many logs the new version takes a while to start, because it reads the log ledger of the day first: about a minute for some million logs, longer on a slow disk. The script waits up to 15 minutes for the start, and as long again for the check of the ledger. For a very large ledger set more seconds: `ALAK_START_TIMEOUT=3600 ./scripts/upgrade.sh`.
+With many logs the new version takes a while to start, because it reads the log ledger of the day first: about a minute for some million logs, longer on a slow disk. The script waits up to 15 minutes for the start, and as long again for the check of the ledger. For a very large ledger set more seconds: `ALAK_START_TIMEOUT=3600 ./scripts/upgrade.sh`. The update button in the web console always waits 15 minutes. A new version that crashes three times is given up sooner.
 
 **From 2.1.0 or older:** those versions gave the data volumes fixed names. The script writes these names to `.env` (`TUM_CH_DATA_VOLUME`, `TUM_WORM_VOLUME`), so that the new version uses the same data. Keep these lines.
 
@@ -86,4 +86,4 @@ This puts the copy back and prints the commands that start the version it belong
 
 ## Helm
 
-Back up the persistent volumes first, then run `helm upgrade` with the chart of the new version. The script does not cover Kubernetes.
+Back up the persistent volumes first, then run `helm upgrade` with the chart of the new version. The script does not cover Kubernetes. With `helm upgrade --wait`, add `--timeout 20m`: with many logs the server needs longer to start than the 5 minutes that Helm waits by default.

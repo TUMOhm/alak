@@ -4,7 +4,8 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 # Checks in seconds that scripts/upgrade.sh keeps the data volumes of the running version. "docker compose config" is the
-# real one, on the real Compose file; the rest of Docker is a stand-in that stops the upgrade before the download.
+# real one, on the real Compose file; the rest of Docker is a stand-in that stops the upgrade before the download. The last
+# case goes on, to a new version that crashes.
 # The job docker-upgrade-smoke in ci.yml does the whole upgrade with real containers.
 set -euo pipefail
 
@@ -22,9 +23,12 @@ case "$*" in
   "compose config"*) exec "$REAL_DOCKER" "$@" ;;
   "compose ps -aq"*) echo cid ;;
   *Config.Image*) echo img:1 ;;
+  *RestartCount*) cat "$STUB/health" ;;
   "inspect "*) cat "$STUB/mounts" ;;
   "volume inspect tum_siem_worm_storage") [ -f "$STUB/leftover" ] ;;
-  "compose pull"*) echo "went on to the download"; exit 9 ;;
+  "compose pull"*) echo "went on to the download"; [ -f "$STUB/health" ] || exit 9 ;;
+  "compose stop" | "compose up -d") ;;
+  "run "*) echo data | gzip ;;
   *) echo "unexpected: docker $*" >&2; exit 1 ;;
 esac
 X
@@ -53,8 +57,13 @@ echo OTHER=1 >.env; run; goes_on "from 2.1.1"
 
 touch "$STUB/leftover"; run; goes_on "with older data beside it"; has "with older data beside it" "[NOTE] The volume tum_siem_worm_storage"
 
-printf 'mine /app/tum_logs\n' >"$STUB/mounts"
+printf 'tum_siem_clickhouse_data /var/lib/clickhouse\nmine /app/tum_logs\n' >"$STUB/mounts"   # the first one alone would be written
 echo TUM_WORM_VOLUME=another >.env; run; has "a wrong setting" "TUM_WORM_VOLUME names another one"
 [ "$(cat .env)" = TUM_WORM_VOLUME=another ] || fail "a wrong setting: .env changed"
 ! grep -q "went on" "$STUB/out" || fail "a wrong setting: the upgrade went on"
+
+printf 'product_clickhouse_data /var/lib/clickhouse\nproduct_worm_storage /app/tum_logs\n' >"$STUB/mounts"
+echo OTHER=1 >.env; echo "starting 3" >"$STUB/health"; SECONDS=0; run
+has "a version that crashes" "crashes at the start"; has "a version that crashes" "To go back: scripts/upgrade.sh --restore"
+((SECONDS < 60)) || fail "a version that crashes: noticed too late"
 echo "All checks passed."

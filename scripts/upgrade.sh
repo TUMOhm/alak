@@ -29,7 +29,7 @@ uses_volume() { docker compose config | tr -d '"' | grep -E "^ +name: $1\$" >/de
 # Up to 2.1.0 the volumes had fixed names; since 2.1.1 they are named after the project. Without this, the new version
 # would start on new, empty volumes. The names go to .env, so that later "docker compose" commands use them too.
 keep_volumes() {   # <volumes>
-  local name path setting
+  local name path setting missing=""
   while read -r name path; do
     case "$path" in
       /var/lib/clickhouse) setting=TUM_CH_DATA_VOLUME ;;
@@ -41,17 +41,38 @@ keep_volumes() {   # <volumes>
     if [[ -n "${!setting:-}" ]] || grep -Eqs "^[[:space:]]*(export[[:space:]]+)?$setting=[^[:space:]]" .env; then
       die "The appliance keeps its data in the volume $name, but $setting names another one. Correct $setting (in .env or your shell) and try again. Nothing was changed."
     fi
+    missing+="$setting $name"$'\n'
+  done <<<"$1"
+
+  while read -r setting name; do   # only now, when no setting is in the way
+    [[ -n "$setting" ]] || continue
     [[ ! -s .env || -z "$(tail -c 1 .env)" ]] || echo >>.env   # the last line may have no line end
     echo "$setting=$name" >>.env
     uses_volume "$name" || die "The new version would not use your data in the volume $name. Set $setting=$name where your other settings are, and try again. The appliance still runs."
     echo "      Your data stays in the volume $name ($setting in .env)."
-  done <<<"$1"
+  done <<<"$missing"
 
   # Somebody who went from 2.1.0 to 2.1.1 without this step has the older data here.
   if ! grep -q '^tum_siem_worm_storage ' <<<"$1" && docker volume inspect tum_siem_worm_storage >/dev/null 2>&1; then
     echo "[NOTE] The volume tum_siem_worm_storage holds data of 2.1.0 or older that this appliance does not use."
     echo "       If data went missing in an earlier upgrade, see \"Data missing after 2.1.1\" in docs/UPGRADE.md."
   fi
+}
+
+# Not "up --wait": that would sit out the whole time while Docker restarts a version that crashes again and again.
+start() {
+  local id health restarts until=$((SECONDS + START_TIMEOUT))
+  docker compose up -d || return 1
+  id="$(docker compose ps -aq "$APP")"
+  while ((SECONDS < until)); do
+    read -r health restarts < <(docker inspect -f '{{.State.Health.Status}} {{.RestartCount}}' "$id") || return 1
+    [[ "$health" != healthy ]] || return 0
+    [[ "$health" != unhealthy ]] || { echo "[ERROR] The server does not answer." >&2; return 1; }
+    ((restarts < 3)) || { echo "[ERROR] The server crashes at the start: docker compose logs $APP" >&2; return 1; }
+    sleep 3
+  done
+  echo "[ERROR] The server did not answer within $START_TIMEOUT seconds." >&2
+  return 1
 }
 
 check() {
@@ -94,7 +115,7 @@ upgrade() {
   trap - ERR
 
   echo "[3/4] Starting the new version (this can take minutes with many logs)"
-  if docker compose up -d --wait --wait-timeout "$START_TIMEOUT" && echo "[4/4] Checking" && check; then
+  if start && echo "[4/4] Checking" && check; then
     echo "[DONE] Backup kept in $dir. It holds your logs and keys: move it somewhere safe or delete it."
   else
     die "The new version did not pass the check. To go back: scripts/upgrade.sh --restore $dir"
