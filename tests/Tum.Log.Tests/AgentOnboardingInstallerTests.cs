@@ -122,8 +122,8 @@ public sealed class AgentOnboardingInstallerTests : IDisposable
         Assert.Contains("appsettings.json", psScript);
         Assert.Contains("icacls $ConfigDir", psScript);
         Assert.Contains("icacls $ConfigPath", psScript);
-        Assert.Contains("schtasks /Create", psScript);
-        Assert.Contains("Set-ScheduledTask", psScript);
+        Assert.Contains("Register-ScheduledTask -Force -ErrorAction Stop", psScript);
+        Assert.Contains("-ExecutionTimeLimit (New-TimeSpan -Seconds 0)", psScript);
         Assert.Contains("LASTEXITCODE", psScript);
         Assert.Contains("--once", psScript);
         Assert.Contains(winEnroll.Agent.AgentId, psScript);

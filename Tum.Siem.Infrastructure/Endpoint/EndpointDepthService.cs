@@ -838,9 +838,7 @@ public sealed class EndpointDepthService : IEndpointDepthService
                     Title = "Register Persistent Scheduled Task",
                     Description = $"Register the SYSTEM scheduled task '{AgentInstallLayout.WindowsTaskName}', stop any previously running agent instance, and start the task so it loads the new configuration.",
                     CommandSnippet = $$"""
-                        & schtasks /Create /F /SC ONSTART /RU SYSTEM /TN '{{AgentInstallLayout.WindowsTaskName}}' /TR "`"{{AgentInstallLayout.WindowsBinaryPath}}`" --config `"{{AgentInstallLayout.WindowsConfigPath}}`""
-                        if ($LASTEXITCODE -ne 0) { throw "schtasks /Create failed with exit code $LASTEXITCODE" }
-                        if (Get-Command Set-ScheduledTask -ErrorAction SilentlyContinue) { Set-ScheduledTask -TaskName '{{AgentInstallLayout.WindowsTaskName}}' -Settings (New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Seconds 0)) | Out-Null }
+                        {{AgentInstallLayout.WindowsRegisterTaskCommand}}
                         try { & schtasks /End /TN '{{AgentInstallLayout.WindowsTaskName}}' *>&1 | Out-Null } catch { }
                         Get-Process -Name '{{AgentInstallLayout.WindowsProcessName}}' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq '{{AgentInstallLayout.WindowsBinaryPath}}' } | ForEach-Object { try { $_.Kill(); [void]$_.WaitForExit(10000) } catch { } }
                         & schtasks /Run /TN '{{AgentInstallLayout.WindowsTaskName}}'
