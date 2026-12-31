@@ -14,21 +14,11 @@ env:
   GH_TOKEN: ${{ github.token }}
 
 jobs:
-  everyday:
-    name: Everyday Windows logs
-    runs-on: windows-2025
-    timeout-minutes: 10
-    steps:
-      - shell: pwsh
-        run: |
-          mkdir quiet | Out-Null
-          foreach ($l in 'Security','System','Application','Microsoft-Windows-PowerShell/Operational') { $x = Get-WinEvent -LogName $l -MaxEvents 5000 -ErrorAction SilentlyContinue | ForEach-Object { $_.ToXml() }; if ($x) { $x | Set-Content -Encoding utf8 ("quiet/" + ($l -replace '[/ ]','-') + ".xml") } }
-          Get-ChildItem quiet
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: quiet, path: quiet, retention-days: 2 }
   pick:
-    name: Pick
-    needs: everyday
+    name: Pick, fixed=${{ matrix.fixed }}
+    strategy:
+      fail-fast: false
+      matrix: { fixed: [0, 1] }
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -49,13 +39,14 @@ jobs:
           cp -r sigma/rules sigma/rules-emerging-threats out/
           find samples -name '*.evtx' | while IFS= read -r f; do o="pick/recordings/$(sed 's#^samples/##; s#[/ ]#_#g' <<<"$f").xml"; ./evtx_dump --no-indent "$f" >"$o" 2>/dev/null || true; done
           find sigma/regression_data -name '*.evtx' | while IFS= read -r f; do d="pick/regression/$(basename "$(dirname "$(dirname "$f")")")/x"; mkdir -p "$d"; ./evtx_dump --no-indent "$f" >"$d/$(basename "$f").xml" 2>/dev/null || true; done
-          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n quiet -D pick/quiet
+          gh run download 52919043266 -R "$GITHUB_REPOSITORY" -n quiet -D pick/quiet
           sudo journalctl -o short --no-pager | grep -v '^--' | tail -6000 >pick/quiet/journal.log; sudo cat /var/log/auth.log >pick/quiet/auth.log || true
           for f in product/tests/Tum.Log.Tests/Fixtures/DecoderPacks/*; do n=$(basename "$f"); case "$n" in *failed*|*denied*|*blocked*|*detected*|*alert*|*eve*|crowd*|sentinel*|*cef*|forti*|huawei*|sang*|sophos*|*threat*|m365*|bunker*|haproxy-http*|checkpoint*) ;; *) grep -v '^#' "$f" >"pick/quiet/$n.log";; esac; done
+          mkdir -p pick/web; i=0; grep -v '^#' tests/linux-check/attacks/web_attacks.tsv | while IFS=$'\t' read -r n u a; do [ -n "$u" ] || continue; i=$((i+1)); printf '203.0.113.7 - - [31/Dec/2026:08:00:00 +0000] "GET %s HTTP/1.1" 200 512 "-" "%s"\n' "$u" "${a:-Mozilla/5.0 (Windows NT 10.0; Win64; x64) Firefox/140.0}" >"pick/web/$(printf %02d $i)_${n//[^A-Za-z0-9]/_}.log"; done; ls pick/web | wc -l
           cp tests/linux-check/rules/AllRulesTests.cs product/tests/Tum.Log.Tests/
-          export PRODUCT="$PWD/product" CASES=/dev/null PICK="$PWD/pick" OUTSIDE="$PWD/out"; H="$PWD"; cd product
-          dotnet test tests/Tum.Log.Tests/Tum.Log.Tests.csproj -c Release --filter FullyQualifiedName~Pick_outside_rules --logger 'console;verbosity=detailed' | grep -aE 'PARSE|PICKED|error|Passed|Failed' | cut -c1-220 | awk '!s[$0]++' | head -60
+          export FIXED=${{ matrix.fixed }} PRODUCT="$PWD/product" CASES=/dev/null PICK="$PWD/pick" OUTSIDE="$PWD/out"; H="$PWD"; cd product
+          dotnet test tests/Tum.Log.Tests/Tum.Log.Tests.csproj -c Release --filter FullyQualifiedName~Pick_outside_rules --logger 'console;verbosity=detailed' | grep -aE 'KIND|PARSE|PICKED|error|Passed|Failed' | cut -c1-220 | awk '!s[$0]++' | head -90
           python3 "$H/tests/linux-check/pick/pick.py" "$PICK"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: picked, path: 'pick/*.t*', retention-days: 5 }
+        with: { name: "picked-${{ matrix.fixed }}", path: 'pick/*.t*', retention-days: 5 }

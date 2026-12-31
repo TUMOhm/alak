@@ -207,17 +207,59 @@ public class AllRulesTests(ITestOutputHelper output)
     public void Pick_outside_rules()
     {
         if (Environment.GetEnvironmentVariable("PICK") is not { Length: > 0 } dir) return;
-        var engine = new SigmaRuleEngine(); var rules = new List<Tum.Trust.Security.Core.Models.Sigma.SigmaRule>(); var level = new Dictionary<string, string>();
+        var engine = new SigmaRuleEngine(); var rules = new List<Tum.Trust.Security.Core.Models.Sigma.SigmaRule>(); var level = new Dictionary<string, string>(); var src = new Dictionary<string, Tum.Trust.Security.Core.Models.Sigma.SigmaLogSource>(); var kinds = new Dictionary<string, int>();
         foreach (string f in Files.Concat(Directory.GetFiles(Environment.GetEnvironmentVariable("OUTSIDE")!, "*.yml", SearchOption.AllDirectories)))
-            try { foreach (var r in SigmaRuleParser.ParseYamlDocuments(File.ReadAllText(f))) { if (level.TryAdd(r.Id, $"{r.Level}|{r.Title}|{(Files.Contains(f) ? "built-in" : Path.GetRelativePath(Environment.GetEnvironmentVariable("OUTSIDE")!, f).Replace('\\', '/'))}")) rules.Add(r); } } catch (Exception e) { output.WriteLine($"PARSE {f} {e.Message[..Math.Min(80, e.Message.Length)]}"); }
+            try { foreach (var r in SigmaRuleParser.ParseYamlDocuments(Files.Contains(f) || !Fixed ? File.ReadAllText(f) : System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(f), @"(?m)^(\s+(?:- )?)(CommandLine|User)(?=[|:])", "$1X$2"))) { if (level.TryAdd(r.Id, $"{r.Level}|{r.Title}|{(Files.Contains(f) ? "built-in" : Path.GetRelativePath(Environment.GetEnvironmentVariable("OUTSIDE")!, f).Replace('\\', '/'))}")) { rules.Add(r); src[r.Id] = r.LogSource; } } } catch (Exception e) { output.WriteLine($"PARSE {f} {e.Message[..Math.Min(80, e.Message.Length)]}"); }
         engine.RegisterRules(rules); using var w = new StreamWriter(Path.Combine(dir, "hits.tsv")); int n = 0;
         foreach (string f in Directory.GetFiles(dir, "*.*", SearchOption.AllDirectories).Where(f => f.EndsWith(".xml") || f.EndsWith(".log")).Order())
         {
             string text = File.ReadAllText(f); var lines = f.EndsWith(".xml") ? System.Text.RegularExpressions.Regex.Matches(text, "<Event[ >].*?</Event>", System.Text.RegularExpressions.RegexOptions.Singleline).Select(m => m.Value) : text.Split('\n').Where(l => l.Trim().Length > 0);
             var hits = new Dictionary<string, int>();
-            foreach (string l in lines.Take(6000)) { n++; foreach (var m in engine.Evaluate(Raw(l)).Where(m => !m.IsCorrelation).DistinctBy(m => m.RuleId)) hits[m.RuleId] = hits.GetValueOrDefault(m.RuleId) + 1; }
+            foreach (string l in lines.Take(6000)) { n++; var e = Raw(l); var k = Label(e, l); if (f.Contains("quiet")) { string kk = $"{k.P}/{k.S}/{k.C}"; kinds[kk] = kinds.GetValueOrDefault(kk) + 1; } foreach (var m in engine.Evaluate(e).Where(m => !m.IsCorrelation && (!Fixed || level[m.RuleId].EndsWith("built-in") || Fits(src[m.RuleId], k))).DistinctBy(m => m.RuleId)) hits[m.RuleId] = hits.GetValueOrDefault(m.RuleId) + 1; }
             w.WriteLine($"F\t{Path.GetRelativePath(dir, f).Replace('\\', '/')}"); foreach (var (id, c) in hits) w.WriteLine($"H\t{id}\t{c}\t{level.GetValueOrDefault(id, "?")}");
         }
-        output.WriteLine($"PICKED {rules.Count} rules over {n} events");
+        foreach (var (k, c) in kinds.OrderByDescending(x => x.Value).Take(40)) output.WriteLine($"KIND {c} {k}"); output.WriteLine($"PICKED {rules.Count} rules over {n} events");
+    }
+
+    // What the product would do after three fixes: the command line read on its own (not the whole message), the log source named the
+    // way Sigma names it, and a rule for another kind of log never applied to an event of unknown or different kind.
+    private static readonly bool Fixed = Environment.GetEnvironmentVariable("FIXED") == "1";
+
+    private static bool Fits(Tum.Trust.Security.Core.Models.Sigma.SigmaLogSource r, (string? P, string? S, string? C) k)
+    {
+        static bool Same(string? rule, string? got) => string.IsNullOrEmpty(rule) || string.Equals(rule, got, StringComparison.OrdinalIgnoreCase);
+        return Same(r.Product, k.P) && Same(r.Service, k.S) && (Same(r.Category, k.C) || (r.Category == "registry_event" && k.C?.StartsWith("registry_") == true) || (r.Category == "file_event" && k.C == "file_event"));
+    }
+
+    private static (string? P, string? S, string? C) Label(TumLogEntry e, string raw)
+    {
+        string? A(string n) => e.Attributes.TryGetValue(n, out var v) ? v : e.Attributes.FirstOrDefault(x => x.Key.Equals(n, StringComparison.OrdinalIgnoreCase)).Value;
+        string? p = A(TumLogAttributes.LogSourceProduct), sv = A(TumLogAttributes.LogSourceService), c = A(TumLogAttributes.LogSourceCategory);
+        if (!Fixed) return (p, sv, c);
+        if (A("CommandLine") is { } cl) e.Attributes["XCommandLine"] = cl;
+        if ((A("User") ?? e.UserId) is { } u) e.Attributes["XUser"] = u;
+        if (c == "webserver")
+        {
+            string path = e.RequestPath ?? "", both = path + " " + Uri.UnescapeDataString(path.Replace('+', ' ')); int q = path.IndexOf('?');
+            foreach (string n in new[] { "cs-uri-query", "cs-uri", "c-uri", "cs-uri-stem" }) e.Attributes[n] = n == "cs-uri-stem" ? (q < 0 ? path : path[..q]) : both;
+            if (e.HttpMethod is { } m) e.Attributes["cs-method"] = m; if (e.StatusCode is { } st) e.Attributes["sc-status"] = st.ToString();
+            if (A("user_agent") is { } ua) { e.Attributes["c-useragent"] = ua; e.Attributes["cs-user-agent"] = ua; } if (A("referer") is { } rf) e.Attributes["cs-referer"] = rf;
+            return (null, null, c);
+        }
+        if (p != "windows") return (p, sv, c);
+        string ch = (A("channel") ?? "").ToLowerInvariant(); int id = int.TryParse(A("EventID"), out int x) ? x : 0;
+        if (sv == "sysmon") return (p, sv, id switch
+        {
+            1 => "process_creation", 2 => "file_change", 3 => "network_connection", 5 => "process_termination", 6 => "driver_load", 7 => "image_load", 8 => "create_remote_thread",
+            9 => "raw_access_thread", 10 => "process_access", 11 => "file_event", 12 => A("EventType") == "CreateKey" ? "registry_add" : "registry_delete", 13 => "registry_set", 14 => "registry_rename",
+            15 => "create_stream_hash", 17 or 18 => "pipe_created", 19 or 20 or 21 => "wmi_event", 22 => "dns_query", 23 or 26 => "file_delete", 25 => "process_tampering", 29 => "file_executable_detected", _ => "sysmon_other"
+        });
+        if (ch == "security") return (p, "security", id == 4688 ? "process_creation" : null);
+        if (ch == "windows powershell") return (p, "powershell-classic", id == 400 ? "ps_classic_start" : id == 600 ? "ps_classic_provider_start" : null);
+        if (ch == "microsoft-windows-powershell/operational") return (p, "powershell", id == 4104 ? "ps_script" : id == 4103 ? "ps_module" : null);
+        foreach (var (part, name) in new[] { ("windows defender", "windefend"), ("taskscheduler", "taskscheduler"), ("bits-client", "bits-client"), ("wmi-activity", "wmi"), ("localsessionmanager", "terminalservices-localsessionmanager"),
+            ("appxdeploymentserver", "appxdeployment-server"), ("firewall with advanced", "firewall-as"), ("codeintegrity", "codeintegrity-operational"), ("ntlm", "ntlm"), ("applocker", "applocker"), ("smbclient/security", "smbclient-security"), ("dns-server", "dns-server") })
+            if (ch.Contains(part)) return (p, name, null);
+        return (p, ch, null);
     }
 }

@@ -28,4 +28,6 @@ while True:
     if r is None or not cover[r] - seen: break
     seen |= cover[r]; i += 1; print(f"  {i:3} {len(seen):4} seen | {info[r][0]} | {info[r][1]} | {info[r][2]} | own sample {'yes' if r in good else 'no' if r in own else '-'}")
 print("STILL UNSEEN:"); [print("  ", f[len('recordings/'):]) for f in sorted(rec) if f not in seen]
+web = kind("web"); wb = {f for f, h in web.items() if any(info[r][2] == "built-in" for r in h)}; wo = {f for f, h in web.items() if any(r in strong or (r in out and r not in noisy and info[r][0] == "Medium") for r in h)}
+print(f"WEB: {len(web)} payloads; built-in rules see {len(wb)}, quiet outside rules {len(wo)}, together {len(wb | wo)}; unseen:", sorted(f[4:-4] for f in web if f not in wb | wo))
 json_out = open(D + "/strong.txt", "w", encoding="utf-8"); [json_out.write(f"{r}\t{len(cover[r])}\t{r in good}\t{'|'.join(info[r])}\n") for r in strong]
