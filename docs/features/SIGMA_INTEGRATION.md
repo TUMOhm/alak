@@ -4,13 +4,14 @@
 
 ---
 
-## 1. Built-In Rule Corpus (`46` Baseline Rules)
+## 1. Built-In Rule Corpus (`48` Baseline Rules)
 
-The repository ships **46 baseline YAML rules** under `rules/` (including 5 Sigma v2 temporal `event_count` and `value_count` correlation rules handled by `SigmaCorrelationEngine`):
+The repository ships **48 baseline YAML rules** under `rules/` (including 5 Sigma v2 temporal `event_count` and `value_count` correlation rules handled by `SigmaCorrelationEngine`):
 - `rules/web/` — Web exploitation, SQLi, XSS, SSRF, Path Traversal
 - `rules/execution/` — Suspicious PowerShell remote download cradles, reverse shells, Office spawning cmd
 - `rules/credential_access/` — LSASS dumping / Mimikatz, Kerberoasting
 - `rules/identity/` — Rejected passwords from TumLog applications, OpenSSH (`Failed password`) and Windows (event 4625 with a remote address). Ten from one address in five minutes raise an alert; five different accounts from one address in ten minutes match the password-spraying rule
+- `rules/security_products/` — Attacks that CrowdStrike, SentinelOne, Microsoft Defender, Suricata, FortiGate, Sangfor, Check Point, Huawei, Sophos or Palo Alto report and rate high or critical themselves (critical). Their medium, low and informational messages, and connections that a firewall policy refused, raise no alert
 - `rules/ransomware/` — Windows Security Event Log tampering/clearing (`wevtutil` / `vssadmin`)
 - `rules/exfiltration/` — DNS tunneling, AI prompt injection / credential exfiltration probes
 - `rules/web_post_exploit/` — shell spawned by a web server, PHP-FPM or Java process (high; needs `ParentImage`: Windows 4688 or a Linux process-lineage source, since auditd gives only the parent pid), shell run as a web service account without a known parent (medium lead; PHP `mail()`, CMS cron and plugins are documented false positives), JVM exploit primitives in Java logs (JNDI, Spring4Shell binding, SpEL/OGNL runtime calls, TemplatesImpl, ysoserial), Java exception bursts (≥ 10 per process — application, host and pid — within 2 minutes), PHP scripts written to upload/media/cache/temp directories (FIM, double extensions included)

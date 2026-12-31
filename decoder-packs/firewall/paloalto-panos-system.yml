@@ -22,35 +22,10 @@ match:
     - "CEF:0|"
 
 parse:
-  primitive: delimited
-  expect_column: log_type
-  expect_value: SYSTEM
-  delimiter: ","
-  min_columns: 15
-  headers:
-    - future_use_1
-    - receive_time
-    - serial_number
-    - log_type
-    - subtype
-    - future_use_2
-    - generated_time
-    - vsys
-    - event_id
-    - object_name
-    - future_use_3
-    - future_use_4
-    - module
-    - severity
-    - opaque
-    - seqno
-    - action_flags
-    - dg_hier_l1
-    - dg_hier_l2
-    - dg_hier_l3
-    - dg_hier_l4
-    - vsys_name
-    - device_name
+  primitive: regex
+  # A refused sign-in names the user and, last, the address. The address is read only at the end of the text, so a made-up user
+  # name cannot put another one in its place.
+  pattern: '^(?<future_use_1>[^,]*),(?<receive_time>[^,]*),(?<serial_number>[^,]*),(?<log_type>SYSTEM),(?<subtype>[^,]*),(?<future_use_2>[^,]*),(?<generated_time>[^,]*),(?<vsys>[^,]*),(?<event_id>[^,]*),(?<object_name>[^,]*),(?<future_use_3>[^,]*),(?<future_use_4>[^,]*),(?<module>[^,]*),(?<severity>[^,]*),(?:"?(?<signin>(?:failed authentication for user|User) ''(?<user>(?:[^"]|"")*)''(?:\.| failed)(?:[^"]|"")*From: (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\.?)"?|"(?<text>(?:[^"]|"")*)"|(?<opaque>[^,"]*))(?:,(?<seqno>[^,]*)(?:,(?<action_flags>[^,]*)(?:,(?<dg_hier_l1>[^,]*)(?:,(?<dg_hier_l2>[^,]*)(?:,(?<dg_hier_l3>[^,]*)(?:,(?<dg_hier_l4>[^,]*)(?:,(?<vsys_name>[^,]*)(?:,(?<device_name>[^,]*))?)?)?)?)?)?)?)?(?:,.*)?$'
 
 mappings:
   timestamp: [generated_time, receive_time]
@@ -58,10 +33,13 @@ mappings:
   application_name: [module, subtype]
   severity: severity
   event_name: [event_id, subtype]
-  message: opaque
+  user_id: user
+  client_ip: src
+  message: [signin, text, opaque]
   attributes:
     event_id: event_id
     subtype: subtype
     module: module
     object_name: object_name
     serial_number: serial_number
+    client_address: src
