@@ -49,10 +49,28 @@ $j = $q | ConvertTo-Json -Depth 8 -Compress; Write-Host $j.Substring(0, [Math]::
 Get-Content "$W\server.log" | Select-String -Context 0,1 'Sigma|rule' | Select-Object -First 8 | Out-Host
 Check 'the brute-force alert' ($g -match 'Authentication Failure Burst')
 $g = Invoke-RestMethod "$B/api/agents" -Headers $H | ConvertTo-Json -Depth 6 -Compress; Check 'the console shows the agent as online' ($g -match '"status":"?(Active|Online|Healthy)'); if ($g.Length) { Write-Host $g.Substring(0, [Math]::Min(700, $g.Length)) }
+# Again, over the running agent: new identity, own settings kept, one process.
+function Enroll { Invoke-RestMethod "$B/api/agents/enroll" -Method Post -Headers $H -ContentType application/json -Body '{"hostname":"windows-test","osPlatform":"windows"}' }
+$Old = (Get-Process Tum.Siem.Agent).Id; $N = Enroll; [IO.File]::WriteAllText("$W\install2.ps1", $N.windowsInstallCommand)
+powershell -NoProfile -ExecutionPolicy Bypass -File "$W\install2.ps1"; $x = $LASTEXITCODE; Start-Sleep 6; $c = Get-Content $Cfg -Raw | ConvertFrom-Json; $now = @(Get-Process Tum.Siem.Agent -ErrorAction SilentlyContinue)
+Check "a second install over the running agent (process $Old -> $($now.Id))" ($x -eq 0 -and $now.Count -eq 1 -and $now[0].Id -ne $Old)
+Check 'it has the new identity and keeps the watched folder' ($c.agentId -eq $N.agent.agentId -and $c.fimPaths -contains 'C:\watched')
+Set-Content C:\watched\second.txt changed; Check 'a change arrives after the second install' (Find 'second.txt' 'second\.txt')
 $P = Get-Process Tum.Siem.Agent; Write-Host "agent memory: $([int]($P.WorkingSet64 / 1MB)) MB, CPU: $([Math]::Round($P.CPU, 1)) s"
 & $Exe --uninstall; Start-Sleep 3
 Write-Host "program file left: $(Test-Path $Exe) (a running program cannot delete itself; the command says so)"
 Check 'uninstall removes the task, the settings and the process' (-not (Get-ScheduledTask $Task.TaskName -ErrorAction SilentlyContinue) -and -not (Test-Path $Cfg) -and -not (Get-Process Tum.Siem.Agent -ErrorAction SilentlyContinue))
+# The wizard's manual steps 2 to 5, each in its own Windows PowerShell, as pasted by hand.
+Remove-Item -Recurse -Force 'C:\Program Files\TumSiemAgent'; $N = Enroll
+$Wiz = Invoke-RestMethod "$B/api/agents/deploy-wizard?os=windows&serverUrl=https://siem.test" -Headers $H
+foreach ($s in $Wiz.steps | Where-Object stepNumber -ge 2) {
+  $t = $s.commandSnippet.Replace('<AGENT_ID>', $N.agent.agentId).Replace('<ENROLLMENT_TOKEN>', $N.agentToken); $f = "$W\step$($s.stepNumber).ps1"
+  [IO.File]::WriteAllText($f, "`$ErrorActionPreference = 'Continue'`r`n$t"); powershell -NoProfile -ExecutionPolicy Bypass -File $f; Check "wizard step $($s.stepNumber): $($s.title)" ($LASTEXITCODE -eq 0)
+}
+Start-Sleep 6; $Task = Get-ScheduledTask TumSiemAgent -ErrorAction SilentlyContinue; Check 'the wizard leaves a running task and agent' ($Task.State -eq 'Running' -and [bool](Get-Process Tum.Siem.Agent -ErrorAction SilentlyContinue))
+Write-Host "task: $($Task.Actions.Execute) $($Task.Actions.Arguments), on battery: $(-not $Task.Settings.DisallowStartIfOnBatteries), limit: $($Task.Settings.ExecutionTimeLimit)"
+$a = (Invoke-RestMethod "$B/api/agents" -Headers $H).agents | Where-Object agentId -eq $N.agent.agentId; Check 'the console shows the wizard agent as active' ($a.status -eq 'active')
+& 'C:\Program Files\TumSiemAgent\Tum.Siem.Agent.exe' --uninstall
 $Msi = (Get-ChildItem $env:MSI -Filter *.msi -Recurse).FullName
 $x = Start-Process msiexec -ArgumentList "/i `"$Msi`" /qn /l*v `"$W\msi.log`"" -Wait -PassThru; $M = 'C:\Program Files\TUM-OpenSIEM Agent\Tum.Siem.Agent.exe'
 Check "the MSI installs (code $($x.ExitCode))" ($x.ExitCode -eq 0 -and (Test-Path $M)); & $M --help | Select-Object -First 2
