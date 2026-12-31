@@ -75,7 +75,7 @@ sources)
   echo "     sshd logged $(fails) failed passwords after $i tries"; sudo journalctl -u ssh --no-pager | tail -4 | cut -c1-200
   expect "real failed SSH sign-ins, read as failed sign-ins" seen event:AUTH.FAILED; expect "the brute-force alert" alert 'Authentication Failure Burst'
   sudo -u nobody sudo -n true 2>/dev/null || true
-  echo '<?php /* test */' | say /var/www/html/uploads/shell.php; expect "a PHP file in a web upload folder, watched by default" seen shell.php; expect "the web shell rule matches it (a high rule alone sends no alert, by design)" rulehit T1505.003 uploads/shell.php
+  echo '<?php /* test */' | say /var/www/html/uploads/shell.php; expect "a PHP file in a web upload folder, watched by default" seen shell.php; expect "the web shell rule matches it (a high rule alone sends no alert, by design)" rulehit T1505.003 'PHP Script Written'
   echo "     lines that name a secret file, before Falco runs:"; sudo grep -rhE 'id_rsa|id_ed25519|credentials\.json|/etc/shadow|/etc/passwd|\.env|service-account\.json' "$W/data" --include='tumlog_*.jsonl' | jq -r '[.eventName//.EventName,.payloadSanitized//.PayloadSanitized]|@tsv' 2>/dev/null | cut -c1-500 | sort | uniq -c | head -12
   D="$(api $B/api/agents/$ID/detail)"; jq -c '[paths(scalars)|map(tostring)|join(".")]|map(gsub("[0-9]+";"N"))|unique' <<<"$D" | cut -c1-1800
   I="$(api $B/api/agents/$ID/inventory)"; echo "     packages $(jq '.packages|length' <<<"$I"), ports $(jq '.listeningPorts|length' <<<"$I")"; expect "installed packages and open ports" jq -e '(.packages|length)>50 and (.listeningPorts|length)>0' <<<"$I" >/dev/null
