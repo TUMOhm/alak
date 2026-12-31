@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Throwaway: the real server with ClickHouse and real counterparts (mail, sign-in service, AI), then every feature over its API.
+set -euo pipefail
+H="$GITHUB_WORKSPACE/tests/linux-check/features"; W="$RUNNER_TEMP/f"; mkdir -p "$W/upd"; cd "$W"; KEY=ci-only-webhook-signing-key-0123456789abcdef
+docker run -d --name ch --network host -e CLICKHOUSE_DB=tum_siem -e CLICKHOUSE_USER=tum_admin -e CLICKHOUSE_PASSWORD=ci-only -e CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1 -v "$PRODUCT/deploy/helm/tum-opensiem/files/clickhouse-initdb:/docker-entrypoint-initdb.d:ro" clickhouse/clickhouse-server:24.3-alpine >/dev/null
+docker run -d --name mail --network host axllent/mailpit >/dev/null
+docker run -d --name kc --network host -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=ci-only -v "$H/realm.json:/opt/keycloak/data/import/realm.json:ro" quay.io/keycloak/keycloak:26.0 start-dev --import-realm --http-port=8180 >/dev/null
+docker run -d --name ai --network host ollama/ollama >/dev/null; (for _ in $(seq 30); do docker exec ai ollama list >/dev/null 2>&1 && break; sleep 1; done; docker exec ai ollama pull qwen2.5:0.5b >/dev/null 2>&1) &
+pip install -q --break-system-packages requests >/dev/null 2>&1 || true; sudo apt-get install -y -qq snmp >/dev/null 2>&1 || true
+for _ in $(seq 60); do curl -fsS http://127.0.0.1:8123/ping >/dev/null 2>&1 && break; sleep 1; done
+python3 "$H/receiver.py" & for _ in $(seq 90); do curl -fsS http://localhost:8180/realms/alak >/dev/null 2>&1 && break; sleep 1; done; wait %2 2>/dev/null || true
+export ASPNETCORE_ENVIRONMENT=Production ASPNETCORE_URLS=http://127.0.0.1:5200 Siem__PublicBaseUrl=http://localhost:5200 Siem__StorageDirectory="$W/data" Siem__UpdateDirectory="$W/upd" \
+ Siem__Syslog__UdpPort=5514 Siem__Syslog__TcpPort=5514 Siem__NetFlow__UdpPort=2055 Siem__SnmpTrap__UdpPort=1162 Siem__SnmpTrap__AllowedCommunities__0=public \
+ Siem__Storage__ClickHouse__Endpoint=http://127.0.0.1:8123 Siem__Storage__ClickHouse__Database=tum_siem Siem__Storage__ClickHouse__Username=tum_admin Siem__Storage__ClickHouse__Password=ci-only Siem__Storage__ClickHouse__AllowInsecureTransport=true \
+ Siem__SoarWebhookSigningKey=$KEY Notification__AllowedHosts__0=127.0.0.1 Notification__AllowedHosts__1=localhost Siem__CloudConnectorAllowedHosts__0=127.0.0.1 Siem__CloudConnectorAllowedHosts__1=localhost TUM_AI_ALLOWED_PRIVATE_HOSTS=127.0.0.1,localhost \
+ Siem__WormArchive__Enabled=true Siem__WormArchive__ArchiveDirectory="$W/archive" Siem__WormArchive__DrDrillRootDirectory="$W/drill" TUM_RECEIPT_HMAC_KEY=ci-only-receipt-key-0123456789abcdef Status__RateLimitPerMinute=5000 Auth__RateLimitPerMinute=5000 Ai__RateLimitPerMinute=100 \
+ Siem__Ioc__Enabled=true Siem__Ioc__Feeds__0__Name=test Siem__Ioc__Feeds__0__Url=http://127.0.0.1:9099/misp.json Siem__Ioc__Feeds__0__Enabled=true Siem__Ioc__Feeds__0__Format=MispJson
+cd "$SERVER"; dotnet Tum.Siem.Server.dll >"$W/server.log" 2>&1 &
+for _ in $(seq 60); do curl -fsS http://127.0.0.1:5200/health >/dev/null 2>&1 && break; sleep 1; done
+R=0; SIGNING_KEY=$KEY DATA="$W/data" python3 "$H/features.py" || R=$?
+echo "--- server log: errors"; grep -E 'fail:|crit:|Unhandled|Exception' -A2 "$W/server.log" | head -60; exit $R
