@@ -43,6 +43,7 @@ namespace Tum.Trust.Security.Infrastructure.Analytics
         private readonly ConcurrentQueue<(TumLogEntry Entry, List<SigmaMatchResult> Matches)> _recentThreats = new();
         private readonly CachedLedgerIntegrityVerifier _integrityVerifier = new();
         private const int MaxRecentThreats = 500;
+        private const int MaxRecentRuleAlerts = 100;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ThreatAnalyticsEngine"/> class.
@@ -154,6 +155,20 @@ namespace Tum.Trust.Security.Infrastructure.Analytics
                 TopAttackerIps = topIpsSnapshot,
                 TopAttackedEndpoints = topEndpointsSnapshot,
                 MitreTechniquesSummary = mitreSnapshot,
+                RecentRuleAlerts = _recentThreats
+                    .Where(t => t.Matches.Count > 0)
+                    .Reverse()
+                    .Take(MaxRecentRuleAlerts)
+                    .Select(t => (t.Entry, Rule: t.Matches.MaxBy(m => m.Level)!))
+                    .Select(t => new RecentRuleAlert
+                    {
+                        LogId = t.Entry.LogId,
+                        RuleTitle = t.Rule.RuleTitle,
+                        Level = t.Rule.Level.ToString(),
+                        ClientIp = t.Entry.ClientIp,
+                        TimestampUtc = t.Entry.TimestampUtc
+                    })
+                    .ToList(),
                 LastUpdatedUtc = DateTimeOffset.UtcNow
             };
         }

@@ -1,5 +1,5 @@
 # ==============================================================================
-# TUM-OpenSIEM Enterprise SIEM Appliance Stack
+# ALAK Enterprise SIEM Appliance Stack
 #   - Core Ingestion Mesh (HTTP REST & Syslog UDP/TCP)
 #   - ClickHouse Analytical Telemetry Sink
 #   - In-Memory Sigma Rule Engine + WORM Merkle Ledger
@@ -63,7 +63,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: ghcr.io/tumohm/tum-opensiem:2.1.1
+    image: ghcr.io/tumohm/tum-opensiem:2.1.2
     hostname: tum-siem
     networks:
       - tum-mesh

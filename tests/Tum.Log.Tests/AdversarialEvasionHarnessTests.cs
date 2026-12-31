@@ -10,6 +10,8 @@ using System.Text;
 using System.Text.Json;
 using Tum.Log.Infrastructure;
 using Tum.Log.Infrastructure.Decoders;
+using Tum.Log.Infrastructure.Decoders.Packs;
+using Tum.Siem.Domain.Configuration;
 using Tum.Trust.Security.Core.Models.Logging;
 using Tum.Trust.Security.Infrastructure.Logging;
 using Tum.Trust.Security.Infrastructure.Sigma;
@@ -133,7 +135,10 @@ public sealed class AdversarialEvasionHarnessTests
 
         var attacks = CorpusAttacks();
         Assert.NotEmpty(attacks);
-        var decoder = LogDecoderPipeline.CreateDefault();
+        // With the shipped decoder packs, as the server has them.
+        var packs = new DecoderPackStore(DecoderPacksOptions.DefaultDirectory, AppContext.BaseDirectory);
+        packs.Reload();
+        var decoder = LogDecoderPipeline.CreateDefault(packs);
 
         foreach (var attack in attacks)
         {

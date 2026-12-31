@@ -14,7 +14,6 @@ detection:
         PayloadSanitized|contains:
             - '/etc/sudoers'
             - 'ALL=(ALL) NOPASSWD: ALL'
-            - 'visudo'
             - 'echo "%wheel ALL=(ALL) NOPASSWD'
             - 'chmod 777 /etc/sudoers'
     condition: selection

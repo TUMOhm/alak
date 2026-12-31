@@ -874,7 +874,7 @@ public sealed class AgentFleetService : IAgentFleetService
             if command -v systemctl >/dev/null 2>&1 && [[ -x "${BIN_PATH}" ]]; then
               cat <<EOF > "${SERVICE_PATH}"
             [Unit]
-            Description=TUM-OpenSIEM Endpoint Agent (${AGENT_GROUP})
+            Description=ALAK Endpoint Agent (${AGENT_GROUP})
             After=network-online.target
             Wants=network-online.target
 
@@ -938,7 +938,7 @@ public sealed class AgentFleetService : IAgentFleetService
 
             if [[ -x "${BIN_PATH}" ]]; then
               "${BIN_PATH}" --config "${CONFIG_PATH}" --once
-              echo "TUM-OpenSIEM agent '${AGENT_ID}' installed, registered, and verified."
+              echo "ALAK agent '${AGENT_ID}' installed, registered, and verified."
             else
               # Read-only reachability check: a real heartbeat here would mark a half-installed agent Active.
               if curl -fsS --proto '=https' --tlsv1.2 "${SERVER_URL}/health" >/dev/null; then
@@ -1102,7 +1102,7 @@ public sealed class AgentFleetService : IAgentFleetService
                 }
                 & schtasks /Run /TN $TaskName | Out-Null
                 if ($LASTEXITCODE -ne 0) { throw "schtasks /Run failed with exit code $LASTEXITCODE" }
-                Write-Output "TUM-OpenSIEM agent '$AgentId' (group: $AgentGroup) installed, scheduled, and verified."
+                Write-Output "ALAK agent '$AgentId' (group: $AgentGroup) installed, scheduled, and verified."
             } else {
                 # Read-only reachability check: a real heartbeat here would mark a half-installed agent Active.
                 try {

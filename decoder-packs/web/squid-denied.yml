@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+# A browser without a password yet is also answered with 407; those lines have no user.
+id: squid-denied
+version: "1.0.0"
+vendor: Squid
+name: Squid Denied Request
+description: Decodes requests that Squid refused, in the native access log.
+priority: 32
+format: Squid-Denied-Request
+event_name: PROXY.DENIED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: squid
+  service: proxy
+  category: proxy
+
+match:
+  literals:
+    - 'TCP_DENIED'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<ts>\d{9,11}\.\d{3}) +(?<ms>\d+) (?<src>[0-9a-fA-F:.]+) (?<res>TCP_DENIED[A-Z_]*)/(?<st>\d{3}) (?<bytes>\d+) (?<m>[A-Z]+) (?<uri>[^\s]+) (?:-|(?<user>[^\s]+)) (?<hier>[A-Z_]+)/(?:-|(?<dst>[^\s]+))(?: (?<mime>[^\s]+))?'
+
+mappings:
+  keep_unmapped: false
+  timestamp: ts
+  client_ip: src
+  status_code: st
+  http_method: m
+  request_path: uri
+  user_id: user
+  action: res
+  attributes:
+    cache_result: res
+    server: dst
+    content_type: mime
+    duration_ms: ms
+    BytesReceived: bytes

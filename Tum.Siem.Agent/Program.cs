@@ -882,7 +882,7 @@ public static class Program
 
     private static void PrintUsage()
     {
-        Console.WriteLine($"TUM-OpenSIEM Standalone Endpoint Agent v{AgentCliSupport.GetAgentVersion()} (.NET 8 Native AOT)");
+        Console.WriteLine($"ALAK Standalone Endpoint Agent v{AgentCliSupport.GetAgentVersion()} (.NET 8 Native AOT)");
         Console.WriteLine("Usage: Tum.Siem.Agent [--config <path>] [--once] [--posture-once] [--status] [--uninstall] [--help]");
         Console.WriteLine("       Tum.Siem.Agent --merge-config <existing.json> <template.json> <out.json>");
         Console.WriteLine();

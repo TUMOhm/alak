@@ -27,7 +27,9 @@ namespace Tum.Log.Infrastructure.Decoders
         private static readonly string[] Formats = ["OpenSSH-Auth", "Linux-Sudo"];
 
         [GeneratedRegex(
-            @"^(?<month>[A-Z][a-z]{2})\s+(?<day>\d{1,2})\s+(?<time>\d{2}:\d{2}:\d{2})\s+(?<host>\S+)\s+(?<proc>[A-Za-z0-9_.\-\/]+)(?:\[(?<pid>\d+)\])?:\s+(?<msg>.+)$",
+            // "Dec 30 07:04:48", or the ISO 8601 stamp that rsyslog and Debian 12 write by default. A forwarded line of that kind
+            // may still carry its syslog priority, because it fits neither RFC 3164 nor RFC 5424.
+            @"^(?:(?<month>[A-Z][a-z]{2})\s+(?<day>\d{1,2})\s+(?<time>\d{2}:\d{2}:\d{2})|(?:<\d{1,3}>)?(?<iso>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,7})?(?:Z|[+-]\d{2}:\d{2})))\s+(?<host>\S+)\s+(?<proc>[A-Za-z0-9_.\-\/]+)(?:\[(?<pid>\d+)\])?:\s+(?<msg>.+)$",
             RegexOptions.CultureInvariant,
             matchTimeoutMilliseconds: 100)]
         private static partial Regex AuthLogPrefixRegex();
@@ -89,9 +91,9 @@ namespace Tum.Log.Infrastructure.Decoders
             }
 
             ReadOnlySpan<char> span = rawLog.AsSpan().Trim();
-            if (span.IsEmpty || span[0] == '<')
+            if (span.IsEmpty || (span[0] == '<' && !HasPriorityBeforeIsoDate(span)))
             {
-                return false;
+                return false;   // SyslogRfcDecoder opens these and hands their message on
             }
 
             return span.IndexOf("Failed password for ", StringComparison.Ordinal) >= 0 ||
@@ -128,10 +130,12 @@ namespace Tum.Log.Infrastructure.Decoders
                     processName = prefixMatch.Groups["proc"].Value;
                     pid = prefixMatch.Groups["pid"].Success ? prefixMatch.Groups["pid"].Value : null;
                     body = prefixMatch.Groups["msg"].Value.Trim();
-                    timestampUtc = ParseBsdTimestamp(
-                        prefixMatch.Groups["month"].Value,
-                        prefixMatch.Groups["day"].Value,
-                        prefixMatch.Groups["time"].Value);
+                    timestampUtc = prefixMatch.Groups["iso"].Success
+                        ? ParseIsoTimestamp(prefixMatch.Groups["iso"].Value)
+                        : ParseBsdTimestamp(
+                            prefixMatch.Groups["month"].Value,
+                            prefixMatch.Groups["day"].Value,
+                            prefixMatch.Groups["time"].Value);
                 }
                 else
                 {
@@ -402,6 +406,16 @@ namespace Tum.Log.Infrastructure.Decoders
 
             return null;
         }
+
+        /// <summary>True for "&lt;38&gt;2026-...".</summary>
+        private static bool HasPriorityBeforeIsoDate(ReadOnlySpan<char> line)
+        {
+            int end = line.IndexOf('>');
+            return end is >= 2 and <= 4 && line.Length > end + 5 && line[end + 5] == '-';
+        }
+
+        private static DateTimeOffset? ParseIsoTimestamp(string value) =>
+            DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out var parsed) ? parsed : null;
 
         internal static DateTimeOffset? ParseBsdTimestamp(string month, string day, string time) =>
             ParseBsdTimestamp(month, day, time, TimeSpan.Zero);

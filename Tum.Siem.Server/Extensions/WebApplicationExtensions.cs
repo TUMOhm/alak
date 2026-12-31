@@ -20,9 +20,9 @@ public static class WebApplicationExtensions
         app.UseSwagger();
         app.UseSwaggerUI(c =>
         {
-            c.SwaggerEndpoint("/swagger/v1/swagger.json", "TUM-SOC Core v2.0 (SIEM Edition)");
+            c.SwaggerEndpoint("/swagger/v1/swagger.json", "ALAK Core v2.0 (SIEM Edition)");
             c.RoutePrefix = "swagger";
-            c.DocumentTitle = "TUM-SOC Platform API Explorer (SIEM Core)";
+            c.DocumentTitle = "ALAK Platform API Explorer (SIEM Core)";
         });
     }
 
@@ -116,7 +116,7 @@ public static class WebApplicationExtensions
             }
 
             context.Response.ContentType = "text/html; charset=utf-8";
-            await context.Response.WriteAsync("<h1>TUM-OpenSIEM Core Online</h1><p>Web console bundle not found. Please build frontend or place static assets in wwwroot.</p>");
+            await context.Response.WriteAsync("<h1>ALAK Core Online</h1><p>Web console bundle not found. Please build frontend or place static assets in wwwroot.</p>");
         });
 
         // 8. Restore persisted Sigma engine logsource routing config, then auto-load Sigma Detection Rules

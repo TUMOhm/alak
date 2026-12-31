@@ -15,7 +15,7 @@ Administrators (`ai:configure`) manage active model bindings through `AiControll
 
 ## 2. Engineering Agent Model Routing (`IMPLEMENTED` Policy / External Harness)
 
-For autonomous coding & review workflows inside `TUMOhm/tum-socs`:
+For autonomous coding & review workflows inside `TUMOhm/alak`:
 - **Primary PR Review:** **CodeRabbit** (automated PR diff, CWE security, Clean Architecture checks via [`.coderabbit.yaml`](../../.coderabbit.yaml)).
 - **Code Authoring Agents:** Operate semi-autonomously on `feature/*`, `bugfix/*`, or `docs/*` branches off `develop` under [`AGENTS.md`](../../AGENTS.md) and [`AI_APPROVAL_POLICY.md`](AI_APPROVAL_POLICY.md).
 

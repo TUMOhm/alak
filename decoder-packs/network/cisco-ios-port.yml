@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+# No line from a real device was available; the layout is the one Cisco IOS and IOS XE document.
+id: cisco-ios-port
+version: "1.0.0"
+vendor: Cisco
+name: Cisco IOS Port State
+description: Decodes ports going up and down on Cisco IOS and IOS XE switches and routers.
+priority: 32
+format: Cisco-IOS-Port-State
+event_name: NETWORK.PORT
+category: SystemDiagnostic
+
+logsource:
+  product: cisco
+  service: ios
+  category: network
+
+match:
+  literals:
+    - '%LINK-3-UPDOWN'
+    - '%LINK-5-CHANGED'
+    - '%LINEPROTO-5-UPDOWN'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:\d+: )?(?:[A-Za-z0-9_.-]+: )?(?:\d+: )?[*.]?[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+(?: [A-Za-z]+)?: )?%(?<id>LINK-3-UPDOWN|LINK-5-CHANGED|LINEPROTO-5-UPDOWN): (?:Line protocol on )?Interface (?<if>[^\s,]+), changed state to (?<state>administratively down|up|down)'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    interface: if
+    port_state: state
+    cisco_message_id: id

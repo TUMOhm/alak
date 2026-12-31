@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+# A client with a wrong password shows as authenticated, associated and then deauthenticated, without the key handshake line.
+id: hostapd-client
+version: "1.0.0"
+vendor: hostapd
+name: hostapd Wi-Fi Client
+description: Decodes Wi-Fi clients joining and leaving on hostapd, the access point program of OpenWrt and many access points.
+priority: 32
+format: hostapd-Wi-Fi-Client
+event_name: NETWORK.WIFI
+category: AuditTrail
+
+logsource:
+  product: hostapd
+  service: wifi
+  category: network
+
+match:
+  literals:
+    - ': STA '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:hostapd: )?(?<if>[^\s:]+): (?:STA )(?<mac>(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}) (?:IEEE 802\.11|IEEE 802\.1X|WPA): (?<state>.+)$'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    client_mac: mac
+    interface: if
+    wifi_state: state

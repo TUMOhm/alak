@@ -118,7 +118,7 @@ public sealed class AgentCliLifecycleTests : IDisposable
     {
         string banner = AgentCliSupport.FormatInteractiveBanner("2.1.1");
 
-        Assert.Contains("TUM-OpenSIEM Endpoint Agent v2.1.1", banner, StringComparison.Ordinal);
+        Assert.Contains("ALAK Endpoint Agent v2.1.1", banner, StringComparison.Ordinal);
         Assert.Contains("Nothing was installed or modified on your computer.", banner, StringComparison.Ordinal);
         Assert.Contains("--status", banner, StringComparison.Ordinal);
         Assert.Contains("--posture-once", banner, StringComparison.Ordinal);

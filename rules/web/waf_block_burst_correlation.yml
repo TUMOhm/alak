@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Refused Requests From One Source
+id: 99c768a7-d3e0-4146-8b59-2bb3c5cda081
+status: experimental
+description: Ten or more requests from the same client IP refused by a web application firewall within five minutes (scanning or repeated attack attempts).
+# High and not critical: the firewall already refused every one of these requests.
+level: high
+tags:
+    - attack.reconnaissance
+    - attack.t1595.002
+correlation:
+    type: event_count
+    rules:
+        - e746b563-466d-4931-8cfe-ed00ecc23b18 # waf_request_blocked
+    group-by:
+        - ClientIp
+    timespan: 5m
+    condition:
+        gte: 10
+    # Keep the per-event detection of the referenced rule as well.
+    generate: true
+falsepositives:
+    - An authorised vulnerability scan
+    - A firewall rule that is too strict for the application

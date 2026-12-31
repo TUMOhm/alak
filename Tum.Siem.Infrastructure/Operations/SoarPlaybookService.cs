@@ -75,6 +75,8 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
     private readonly HashSet<string> _escalationDelivered = new(StringComparer.Ordinal);   // survives run-state restores
     private readonly HashSet<string> _deciding = new(StringComparer.Ordinal);              // the ledger has not answered yet
     private readonly Dictionary<string, SoarRunDto> _runs = new(StringComparer.Ordinal);
+    // Webhooks whose step is not stored yet, each with the report that overtook it, if any.
+    private readonly Dictionary<(string Run, string Delivery), (string Status, string Detail)?> _sent = [];
     private readonly object _lock = new();
     private readonly string _storePath;
     private readonly ITamperProofLogStorage _ledger;
@@ -200,9 +202,11 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
         List<SoarPlaybookDto> matching;
         lock (_lock)
         {
-            matching = _playbooks.Values.Where(p => p.Enabled && Matches(p.Trigger, alert)).ToList();
+            // Automatic blocks first: nothing that another playbook waits for may hold them up.
+            matching = _playbooks.Values.Where(p => p.Enabled && Matches(p.Trigger, alert)).OrderBy(p => p.AutoBlock == null).ToList();
         }
 
+        var pending = new List<Task>();
         string originatingTenant = (_ledger as ILedgerStorageTargetProvider)?.CurrentTargetKey ?? TenantIds.Default;
         foreach (var playbook in matching)
         {
@@ -248,7 +252,7 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
 
             if (!admitted)
             {
-                // Bounded admission: the backlog of live runs is full. The alert itself was already delivered.
+                // Bounded admission: the backlog of live runs is full. The alert itself goes out all the same.
                 Audit("SOAR.RUN_DROPPED", null, $"playbook={playbook.Id} alert=\"{run.AlertTitle}\" reason=run backlog full ({MaxRuns} live runs)");
                 continue;
             }
@@ -256,7 +260,7 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
             Audit("SOAR.RUN_CREATED", null, $"run={run.Id} playbook={playbook.Id} definitionSha256={run.DefinitionSha256} alert=\"{run.AlertTitle}\" status={run.Status}");
             if (!playbook.RequiresApproval)
             {
-                await ExecuteAsync(run, playbook, cancellationToken).ConfigureAwait(false);
+                pending.Add(ExecuteAsync(run, playbook, cancellationToken));   // its notify step may take long; the next playbook does not wait
             }
             else if (playbook.AutoBlock != null)
             {
@@ -265,9 +269,11 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
                     CountDetection(playbook, originatingTenant, alert.ClientIp);
                 }
 
-                await TryAutoBlockAsync(run.Id, cancellationToken).ConfigureAwait(false);
+                pending.Add(await TryAutoBlockAsync(run.Id, cancellationToken).ConfigureAwait(false));
             }
         }
+
+        await Task.WhenAll(pending).ConfigureAwait(false);
     }
 
     public Task<SoarRunDto> ApproveAsync(string runId, string actor, string justification, CancellationToken cancellationToken = default)
@@ -362,7 +368,6 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
 
     private async Task<SoarRunDto> ExecuteAsync(SoarRunDto run, SoarPlaybookDto playbook, CancellationToken cancellationToken)
     {
-        var results = new List<SoarStepResultDto>();
         string tenantId = string.IsNullOrWhiteSpace(run.TenantId) ? TenantIds.Default : run.TenantId;
 
         for (int stepIndex = 0; stepIndex < playbook.Steps.Count; stepIndex++)
@@ -375,9 +380,11 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
             {
                 result = new SoarStepResultDto { Action = step.Action, Target = step.Target, Succeeded = false, Detail = $"The alert has no {step.Target} to act on." };
             }
-            else if (step.Action == SoarActionKinds.BlockIp && NormalizeIp(target) == null && IPAddress.TryParse(target.Trim(), out _))
+            else if (step.Action == SoarActionKinds.BlockIp && NormalizeIp(target) == null)
             {
-                result = new SoarStepResultDto { Action = step.Action, Target = target, Succeeded = false, Detail = "This address can be read in more than one way, so it was not sent. Block it by hand." };
+                result = new SoarStepResultDto { Action = step.Action, Target = target, Succeeded = false, Detail = IPAddress.TryParse(target.Trim(), out _)
+                    ? "This address can be read in more than one way, so it was not sent. Block it by hand."
+                    : "This is not a single IP address, so it was not sent." };
             }
             else if (step.Action == SoarActionKinds.Notify)
             {
@@ -408,7 +415,7 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
                         ? "OT safety verification cancelled; containment aborted."
                         : $"OT safety verification failed closed: {LogText.Sanitize(ex.Message)}";
                     result = new SoarStepResultDto { Action = step.Action, Target = target, Succeeded = false, Detail = detail };
-                    results.Add(result);
+                    StoreStep(run.Id, result);
                     AuditToLedger(targetLedger ?? _ledger, "SOAR.OT_SAFETY_FAILED", run.DecidedBy, $"run={run.Id} tenant={tenantId} action={step.Action} target={LogText.Sanitize(target)} detail=\"{detail}\"");
                     break;
                 }
@@ -416,7 +423,7 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
                 if (_otLock.Protects(target, recent, tenantId))
                 {
                     result = new SoarStepResultDto { Action = step.Action, Target = target, Succeeded = false, Detail = OtActuationLock.HandoffNotice };
-                    results.Add(result);
+                    StoreStep(run.Id, result);
                     AuditToLedger(targetLedger, "SOAR.OT_SAFETY_LOCKED", run.DecidedBy, $"run={run.Id} tenant={tenantId} action={step.Action} target={LogText.Sanitize(target)} detail=\"{OtActuationLock.HandoffNotice}\"");
                     break;
                 }
@@ -468,7 +475,7 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
                 }
             }
 
-            results.Add(result);
+            StoreStep(run.Id, result);
             Audit("SOAR.STEP", run.DecidedBy, $"run={run.Id} definitionSha256={run.DefinitionSha256} action={result.Action} target={LogText.Sanitize(result.Target)} ok={result.Succeeded} detail=\"{LogText.Sanitize(result.Detail)}\"");
             if (!result.Succeeded)
             {
@@ -478,11 +485,13 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
 
         lock (_lock)
         {
-            // Keep an escalation delivered while the steps ran (the stored record may be newer than this copy).
-            // So may its automatic decision: a trial that the ledger refused meanwhile.
-            var stored = _runs.GetValueOrDefault(run.Id, run);
-            bool escalated = run.Escalated || _escalationDelivered.Contains(run.Id) || stored.Escalated;
-            run = run with { AutoDecision = stored.AutoDecision, AutoReason = stored.AutoReason, Results = results, Status = results.All(r => r.Succeeded) ? SoarRunStatuses.Completed : SoarRunStatuses.Failed, Escalated = escalated };
+            // The stored record has what happened while the steps ran: their results, reports on them and an escalation.
+            var stored = _runs[run.Id];
+            run = stored with
+            {
+                Status = stored.Results.All(r => r.Succeeded) ? SoarRunStatuses.Completed : SoarRunStatuses.Failed,
+                Escalated = stored.Escalated || _escalationDelivered.Contains(run.Id)
+            };
             _runs[run.Id] = run;
         }
 
@@ -528,6 +537,27 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
             : _guardrails.RecordAsync(run.TenantId ?? TenantIds.Default, GuardrailStages.PreAction, verdict, run.DecidedBy,
                 $"run={run.Id} playbook={run.PlaybookId} action={step.Action} target={LogText.Sanitize(target)}");
 
+    /// <summary>
+    /// Stores a step as soon as it ends, so the automation can report on it while later steps run, and applies a report that
+    /// came before the webhook was answered.
+    /// </summary>
+    private void StoreStep(string runId, SoarStepResultDto result)
+    {
+        lock (_lock)
+        {
+            var run = _runs[runId];   // a running one is never dropped
+            _runs[runId] = run with { Results = [.. run.Results, result] };
+            if (TakeEarlyReport(runId, result.DeliveryId) is { } early)
+            {
+                ApplyReport(runId, result.DeliveryId!, early.Status, early.Detail, out _);
+            }
+        }
+    }
+
+    /// <summary>The webhook is answered: from now on a report finds the step itself. Caller holds <see cref="_lock"/>.</summary>
+    private (string Status, string Detail)? TakeEarlyReport(string runId, string? deliveryId)
+        => deliveryId != null && _sent.Remove((runId, deliveryId), out var early) ? early : null;
+
     /// <summary>"sha256=" + lowercase hex HMAC-SHA256 of "{timestamp}.{body}" under <paramref name="key"/>.</summary>
     public static string Sign(string key, long timestamp, string body)
         => "sha256=" + Convert.ToHexString(HMACSHA256.HashData(Encoding.UTF8.GetBytes(key), Encoding.UTF8.GetBytes($"{timestamp}.{body}"))).ToLowerInvariant();
@@ -565,6 +595,11 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
             limit.CancelAfter(t);
         }
 
+        lock (_lock)
+        {
+            _sent[(payload.RunId, deliveryId)] = null;
+        }
+
         try
         {
             string body = AotJson.Serialize(payload, WebhookJson);
@@ -596,6 +631,15 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
         {
             _logger.LogWarning(ex, "SOAR webhook for playbook {Playbook} failed.", LogText.Sanitize(payload.PlaybookId));
             return new SoarStepResultDto { Action = action, Target = target, DeliveryId = deliveryId, Refused = ex is HttpRequestException { HttpRequestError: HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError }, Detail = $"Automation unreachable: {LogText.Sanitize(ex.Message)}" };
+        }
+        catch
+        {
+            lock (_lock)
+            {
+                _sent.Remove((payload.RunId, deliveryId));
+            }
+
+            throw;
         }
     }
 
@@ -642,15 +686,9 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
 
         lock (_lock)
         {
-            var step = FindDelivery(runId, deliveryId, out var run);
-            if (step.CallbackStatus == status)
+            if (IsReported(runId, deliveryId, status, out var run))
             {
                 return run;   // a redelivered report: already recorded, nothing to do
-            }
-
-            if (step.CallbackStatus != null)
-            {
-                throw new InvalidOperationException($"Delivery '{deliveryId}' already reported {step.CallbackStatus}.");
             }
         }
 
@@ -659,16 +697,38 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
             $"run={LogText.Sanitize(runId)} delivery={LogText.Sanitize(deliveryId)} status={status} detail=\"{detail}\""), CancellationToken.None).ConfigureAwait(false);
 
         SoarRunDto updated;
-        (string Tenant, string Text, (string Run, string Ip)? Key)? stillBlocked = null;
-        string target;
+        StillBlocked? stillBlocked;
         lock (_lock)
         {
-            var step = FindDelivery(runId, deliveryId, out var current);
-            if (step.CallbackStatus != null)
+            if (IsReported(runId, deliveryId, status, out var current))
             {
-                return step.CallbackStatus == status ? current : throw new InvalidOperationException($"Delivery '{deliveryId}' already reported {step.CallbackStatus}.");
+                return current;
             }
 
+            if (_sent.ContainsKey((runId, deliveryId)))
+            {
+                _sent[(runId, deliveryId)] = (status, detail);   // applied when the step is stored
+                return current;
+            }
+
+            stillBlocked = ApplyReport(runId, deliveryId, status, detail, out updated);
+        }
+
+        await NotifyStillBlockedAsync(runId, stillBlocked).ConfigureAwait(false);
+        return updated;
+    }
+
+    private sealed record StillBlocked(string Tenant, string Ip, string Text, (string Run, string Ip)? Key);
+
+    /// <summary>
+    /// Records a report on a stored step. Returns what to tell the operators when it means that an address is still blocked.
+    /// </summary>
+    private StillBlocked? ApplyReport(string runId, string deliveryId, string status, string detail, out SoarRunDto updated)
+    {
+        lock (_lock)
+        {
+            var current = _runs[runId];
+            var step = current.Results.First(r => r.DeliveryId == deliveryId);
             var results = current.Results.Select(r => r.DeliveryId == deliveryId
                 ? r with { CallbackStatus = status, CallbackDetail = detail, Succeeded = status == "succeeded" }
                 : r).ToList();
@@ -694,22 +754,23 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
                 MarkUnconfirmed(runId, step.Target, status == "failed");
             }
 
-            target = step.Target;
-            if (step.Action == SoarActionKinds.UnblockIp && _settling.TryGetValue(target, out var unblock) && unblock.DeliveryId == deliveryId)
+            if (step.Action == SoarActionKinds.UnblockIp && _settling.TryGetValue(step.Target, out var unblock) && unblock.DeliveryId == deliveryId)
             {
-                _settling.Remove(target);
+                _settling.Remove(step.Target);
                 unblock.Done.TrySetResult();
             }
 
-            if (status == "failed" && step.Action == SoarActionKinds.UnblockIp)
-            {
-                stillBlocked = UnblockFailedLater(current, deliveryId, target);
-            }
+            return status == "failed" && step.Action == SoarActionKinds.UnblockIp && UnblockFailedLater(current, deliveryId, step.Target) is { } notice
+                ? new StillBlocked(notice.Tenant, step.Target, notice.Text, notice.Key)
+                : null;
         }
+    }
 
-        if (stillBlocked is { } notice)
+    private async Task NotifyStillBlockedAsync(string runId, StillBlocked? notice)
+    {
+        if (notice != null)
         {
-            bool taken = await NotifyAsync(notice.Tenant, "SOAR_RELEASE_FAILED:" + runId, RiskSeverityBand.Critical, target, $"{target} is still blocked",
+            bool taken = await NotifyAsync(notice.Tenant, "SOAR_RELEASE_FAILED:" + runId, RiskSeverityBand.Critical, notice.Ip, $"{notice.Ip} is still blocked",
                 $"The automation accepted the unblock for run {runId} but reported that it failed. {notice.Text}").ConfigureAwait(false);
             if (taken && notice.Key is { } key)
             {
@@ -719,20 +780,34 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
                 }
             }
         }
-
-        return updated;
     }
 
-    /// <summary>The run's step for a delivery id. Caller holds <see cref="_lock"/>.</summary>
-    private SoarStepResultDto FindDelivery(string runId, string deliveryId, out SoarRunDto run)
+    /// <summary>
+    /// Whether this outcome is recorded already. Throws for an unknown delivery and for one with another outcome. Caller holds
+    /// <see cref="_lock"/>.
+    /// </summary>
+    private bool IsReported(string runId, string deliveryId, string status, out SoarRunDto run)
     {
         if (!_runs.TryGetValue(runId, out run!))
         {
             throw new KeyNotFoundException($"SOAR run '{runId}' was not found.");
         }
 
-        return run.Results.FirstOrDefault(r => r.DeliveryId == deliveryId)
-            ?? throw new KeyNotFoundException($"SOAR run '{runId}' has no delivery '{deliveryId}'.");
+        string? known;
+        if (_sent.TryGetValue((runId, deliveryId), out var early))
+        {
+            known = early?.Status;
+        }
+        else
+        {
+            var step = run.Results.FirstOrDefault(r => r.DeliveryId == deliveryId)
+                ?? throw new KeyNotFoundException($"SOAR run '{runId}' has no delivery '{deliveryId}'.");
+            known = step.CallbackStatus;
+        }
+
+        return known == null || known == status
+            ? known != null
+            : throw new InvalidOperationException($"Delivery '{deliveryId}' already reported {known}.");
     }
 
     /// <summary>Escalates runs still awaiting approval past their SLA, once each; returns how many were escalated.</summary>
@@ -929,7 +1004,7 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
     }
 }
 
-/// <summary>Passes every alert on, then lets matching SOAR playbooks react to it.</summary>
+/// <summary>Passes every alert on and lets matching SOAR playbooks react to it at the same time.</summary>
 public sealed class SoarTriggerDispatcher : IAlertDispatcher
 {
     private readonly IAlertDispatcher _inner;
@@ -948,7 +1023,20 @@ public sealed class SoarTriggerDispatcher : IAlertDispatcher
 
     public async Task<int> DispatchAlertAsync(AlertNotification alert, CancellationToken cancellationToken = default)
     {
-        int delivered = await _inner.DispatchAlertAsync(alert, cancellationToken).ConfigureAwait(false);
+        // Not one after the other: a channel that never answers would hold up a block until its last attempt has timed out.
+        var playbooks = RunPlaybooksAsync(alert, cancellationToken);
+        try
+        {
+            return await _inner.DispatchAlertAsync(alert, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            await playbooks.ConfigureAwait(false);
+        }
+    }
+
+    private async Task RunPlaybooksAsync(AlertNotification alert, CancellationToken cancellationToken)
+    {
         try
         {
             await _soar.OnAlertAsync(alert, cancellationToken).ConfigureAwait(false);
@@ -957,8 +1045,6 @@ public sealed class SoarTriggerDispatcher : IAlertDispatcher
         {
             _logger.LogError(ex, "SOAR trigger evaluation failed for alert {AlertId}.", LogText.Sanitize(alert.AlertId));
         }
-
-        return delivered;
     }
 
     public void Dispose() => _inner.Dispose();

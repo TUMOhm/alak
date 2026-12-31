@@ -1,0 +1,5 @@
+# Captured from the real product on a test machine. Names, passwords and addresses are made up.
+<134>Dec 30 19:55:57 lab-host haproxy[9354]: 192.0.2.50:54936 [30/Dec/2026:19:55:57.772] web app/app1 0/0/0/0/0 200 410 - - ---- 1/1/0/0/0 0/0 "GET / HTTP/1.1"
+<134>Dec 30 19:55:57 lab-host haproxy[9354]: 192.0.2.50:54940 [30/Dec/2026:19:55:57.784] web app/app1 0/0/0/0/0 200 410 - - ---- 1/1/0/0/0 0/0 "GET /?id=1%27%20UNION%20SELECT%201-- HTTP/1.1"
+<134>Dec 30 19:55:57 lab-host haproxy[9354]: 192.0.2.50:54946 [30/Dec/2026:19:55:57.796] web web/<NOSRV> 0/-1/-1/-1/0 403 192 - - PR-- 1/1/0/0/0 0/0 "GET /admin HTTP/1.1"
+<134>Dec 30 19:55:57 lab-host haproxy[9354]: 192.0.2.50:54958 [30/Dec/2026:19:55:57.807] web web/<NOSRV> 0/-1/-1/-1/0 401 248 - - LR-- 1/1/0/0/0 0/0 "GET /private HTTP/1.1"

@@ -1,0 +1,2 @@
+# Written by hand after the documented layout; not captured from a product.
+<188>53: Dec 30 20:14:59.123: %SEC_LOGIN-4-LOGIN_FAILED: Login failed [user: admin] [Source: 192.0.2.50] [localport: 22] [Reason: Login Authentication Failed] at 20:14:59 ICT Wed Dec 30 2026

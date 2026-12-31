@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: bunkerweb-access
+version: "1.0.0"
+vendor: Bunkerity
+name: BunkerWeb Access Log
+description: Decodes the access log of BunkerWeb, which starts with the site name.
+priority: 18
+format: BunkerWeb-Access-Log
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: bunkerweb
+  service: webserver
+  category: webserver
+
+match:
+  literals:
+    - '" "'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:\[NGINX\.ACCESS\] )?(?<site>[A-Za-z0-9_.-]+) (?<src>[0-9a-fA-F:.]+) - (?<id>[0-9a-f]{32}) (?:-|(?<user>[^\s]+)) \[[^\]]+\] "(?<m>[A-Z]+) (?<uri>[^\s"]+)[^"]*" (?<st>\d{3}) (?<bytes>\d+)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  http_method: m
+  request_path: uri
+  status_code: st
+  attributes:
+    site: site
+    transaction_id: id
+    BytesReceived: bytes
