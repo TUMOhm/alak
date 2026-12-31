@@ -1,0 +1,50 @@
+name: Security products and sign-ins (throwaway)
+
+on:
+  push:
+    branches: [ 'test/linux-2.1.2' ]
+    paths: ['tests/linux-check/vendors/**', '.github/workflows/check-vendors.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  attacks:
+    name: Detects, ${{ matrix.part }}, ${{ matrix.product }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [vendors]
+        product: [ffc2b6f457b302162ae2db9a1cce5ad55201c406, 56939194ed93647f155ba3c7a1a66b2ccb85d780]
+        rules: [builtin]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ matrix.product }}
+          path: product
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - run: |
+          gh run download 52867085634 -R "$GITHUB_REPOSITORY" -n tum-opensiem-release-assets -D assets
+          dotnet publish product/Tum.Siem.Server -c Release -o server -v q
+          cp -r product/rules server/
+      - run: |
+          W="$RUNNER_TEMP/a"; mkdir -p "$W/upd"; export ASPNETCORE_ENVIRONMENT=Production ASPNETCORE_URLS=http://127.0.0.1:5200 Siem__PublicBaseUrl=http://localhost:5200 Siem__StorageDirectory="$W/data" Siem__UpdateDirectory="$W/upd" Siem__Storage__DuckDb__DatabasePath="$W/logs.duckdb" Status__RateLimitPerMinute=50000 Auth__RateLimitPerMinute=5000
+          (cd server; exec dotnet Tum.Siem.Server.dll >"$W/server.log" 2>&1) & for _ in $(seq 60); do curl -fsS http://127.0.0.1:5200/health >/dev/null 2>&1 && break; sleep 1; done
+          python3 -c 'import requests' 2>/dev/null || pip install -q --break-system-packages requests
+          python3 tests/linux-check/vendors/vendors.py product/tests/Tum.Log.Tests/Fixtures/DecoderPacks
