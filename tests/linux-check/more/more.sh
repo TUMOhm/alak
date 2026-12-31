@@ -13,7 +13,7 @@ distros)
     docker rm -f srv >/dev/null 2>&1 || true
     docker run -d --name srv -p 5200:5200 -v "$RUNNER_TEMP/s:/s:ro" -w /s -e ASPNETCORE_ENVIRONMENT=Production -e ASPNETCORE_URLS=http://+:5200 -e Siem__StorageDirectory=/data -e TUM_ADMIN_PASSWORD -v /usr/share/dotnet:/usr/share/dotnet:ro -e DOTNET_ROOT=/usr/share/dotnet -e DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 "$i" ./Tum.Siem.Server >/dev/null
     H=no; for _ in $(seq 40); do curl -fsS http://127.0.0.1:5200/health >/dev/null 2>&1 && { H=yes; break; }; [[ "$(docker inspect -f '{{.State.Running}}' srv)" == true ]] || break; sleep 1; done
-    expect "$i: the server archive runs" test $H = yes; [[ $H == yes ]] || { docker logs srv 2>&1 | head -4 | cut -c1-300; } || true
+    expect "$i: the server archive runs" test $H = yes; [[ $H == yes ]] || { docker inspect -f "{{json .State}}" srv | cut -c1-300; docker logs srv 2>&1 | tail -14 | cut -c1-300; } || true
     if docker run --rm -v "$RUNNER_TEMP/s:/s:ro" "$i" /s/agent --posture-once >a.txt 2>&1; then ok "$i: the agent runs"; else bad "$i: the agent runs"; head -4 a.txt | cut -c1-300; fi
   done ;;
 tls)
