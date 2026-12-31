@@ -263,6 +263,10 @@ public sealed class SystemdJournaldReader
         return args;
     }
 
+    /// <summary>Whether the agent also tails the file that syslog writes sign-ins to (Debian: auth.log, Red Hat: secure).</summary>
+    public static bool IsSignInLogTailed(IEnumerable<string> logFiles) =>
+        logFiles.Any(f => Path.GetFileName(f) is "auth.log" or "secure" && File.Exists(f));
+
     public static (AgentEventDto? Event, string? Cursor) ParseJournalJsonLine(string jsonLine, bool signInsAsLogLines = false)
     {
         if (string.IsNullOrWhiteSpace(jsonLine))

@@ -147,6 +147,25 @@ public sealed class AgentLogLineDecodingTests
     }
 
     [Fact]
+    public void A_Tailed_Sign_In_File_Is_Recognised_Only_When_It_Exists()
+    {
+        string dir = Directory.CreateTempSubdirectory("tum-authlog-").FullName;
+        try
+        {
+            string auth = Path.Combine(dir, "auth.log");
+            Assert.False(SystemdJournaldReader.IsSignInLogTailed([auth]));   // Debian 12 without rsyslog has no such file
+            File.WriteAllText(auth, string.Empty);
+            Assert.True(SystemdJournaldReader.IsSignInLogTailed([Path.Combine(dir, "app.log"), auth]));
+            File.WriteAllText(Path.Combine(dir, "app.log"), string.Empty);
+            Assert.False(SystemdJournaldReader.IsSignInLogTailed([Path.Combine(dir, "app.log")]));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task An_Unrecognised_Journal_Line_Keeps_Its_Journal_Name()
     {
         var entry = Assert.Single(await IngestEvent("AGENT.LOG_LINE", "Server listening on 0.0.0.0 port 22.", "journald://ssh.service"));
