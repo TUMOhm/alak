@@ -19,7 +19,7 @@ case "$MODE" in
 v*)
   [[ $MODE == *+fix ]] && FIX=1
   git checkout -q "${MODE%%+*}"; if [[ $MODE == v2.0.0* ]]; then docker compose build -q; else docker compose pull -q; fi; docker compose up -d --no-build --wait --wait-timeout 300 2>&1 | tail -3
-  LOGS="$(python3 "$RUNNER_TEMP/upgrade_data.py" create)"; python3 "$HERE/users/snap.py" seed || true
+  LOGS="$(python3 "$RUNNER_TEMP/upgrade_data.py" create)"; python3 "$HERE/users/snap.py" seed
   if [[ $MODE == *+big ]]; then load 8000 250; expect "all of it in ClickHouse before the upgrade" same; LOGS="$(ledger)"; fi
   python3 "$HERE/users/snap.py" save Tum.Siem.Server/Controllers before.json
   git checkout -q "$NEW"; if [[ -n "${FIX:-}" ]]; then python3 "$HERE/users/trial.py" scripts/upgrade.sh; cp scripts/upgrade.sh "$RUNNER_TEMP/"; git checkout -q scripts/upgrade.sh; cp "$RUNNER_TEMP/upgrade.sh" scripts/upgrade.sh; fi

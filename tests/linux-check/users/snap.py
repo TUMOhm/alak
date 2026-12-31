@@ -1,9 +1,9 @@
 """Throwaway. snap.py save <controllers folder> <file>: every GET endpoint without parameters, as admin.
 snap.py seed: settings a user would have. snap.py compare <before> <after>: nothing may fail or disappear."""
-import glob, json, os, re, sys, urllib.error, urllib.request
+import datetime, glob, json, os, re, sys, urllib.error, urllib.request
 B = "http://127.0.0.1:5200"
 def call(m, p, body=None, token=None):
-    r = urllib.request.Request(B + p, method=m, data=None if body is None else json.dumps(body).encode(), headers={"Content-Type": "application/json", **({"Authorization": "Bearer " + token} if token else {})})
+    r = urllib.request.Request(B + p, method=m, data=body.encode() if isinstance(body, str) else None if body is None else json.dumps(body).encode(), headers={"Content-Type": "text/plain" if isinstance(body, str) else "application/json", **({"Authorization": "Bearer " + token} if token else {})})
     try:
         with urllib.request.urlopen(r, timeout=60) as a: s, t = a.status, a.read()
     except urllib.error.HTTPError as e: s, t = e.code, e.read()
@@ -31,12 +31,13 @@ if sys.argv[1] == "seed":
     for m, p, b in [("POST", "/api/users/groups", {"groupId": "night-shift", "id": "night-shift", "name": "Night shift", "description": "x"}),
                     ("POST", "/api/agent-groups", {"groupId": "branch", "name": "branch", "description": "Branch offices"}),
                     ("POST", "/api/agents/enroll", {"hostname": "old-host", "osPlatform": "linux"}),
-                    ("POST", "/api/alerts/suppressions", {"name": "scanner", "reason": "Own scanner", "sourceIpCidr": "8.8.9.9/32", "expiresAtUtc": "2030-01-01T00:00:00Z"}),
+                    ("POST", "/api/alerts/suppressions", {"name": "scanner", "reason": "Own scanner", "sourceIpCidr": "8.8.9.9/32", "expiresAtUtc": (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=90)).isoformat()}),
                     ("POST", "/api/canaries", {"name": "backup key", "type": "Url", "description": "x"}),
                     ("POST", "/api/telemetry/keys", {"name": "firewall"}),
                     ("POST", "/api/reports/center/templates", {"name": "Weekly", "title": "Weekly", "description": "x", "sections": ["summary"]}),
-                    ("POST", "/api/sigma/rules", {"yaml": "title: My own rule\nid: 0a1b2c3d-1111-4222-8333-444455556666\nstatus: test\nlevel: high\nlogsource:\n  category: authentication\ndetection:\n  selection:\n    UserId: ghost\n  condition: selection\n"})]:
+                    ("POST", "/api/sigma/rules", "title: My own rule\nid: 0a1b2c3d-1111-4222-8333-444455556666\nstatus: test\nlevel: high\nlogsource:\n  category: authentication\ndetection:\n  selection:\n    UserId: ghost\n  condition: selection\n")]:
         s, r = call(m, p, b, t); print("seed", s, p, "" if s < 300 else json.dumps(r)[:260])
+        if s >= 300 and s not in (404, 405): sys.exit("the test could not add its own data: " + p)   # an old version may lack the page
     for p in ("/api/alerts/deduplication/policy", "/api/compliance/policy", "/api/settings/system", "/api/incidents/sla-config"):
         s, r = call("GET", p, token=t)
         if s == 200 and isinstance(r, dict):
@@ -57,7 +58,9 @@ else:
         if p == "/api/sigma/rules":
             # UserId=... in this answer is a condition inside a rule (the product's text), not the user's data. Compare ids and titles.
             lost = {x for x in lost if not x.startswith("UserId=")}
-            if "title=My own rule" in ids(r) | ids(r2) or "My own rule" in json.dumps(r): print("the user's own rule is", "there" if "My own rule" in json.dumps(r2) else "GONE"); bad += "My own rule" not in json.dumps(r2)
+own = "My own rule"
+            if own not in json.dumps(r): print("the user's own rule was not there before the upgrade"); bad += 1
+            else: print("the user's own rule is", "there" if own in json.dumps(r2) else "GONE"); bad += own not in json.dumps(r2)
         if lost: bad += 1; print("LOST", p, sorted(lost)[:12])
         if isinstance(r, dict) and isinstance(r2, dict):
             for k, v in r.items():
