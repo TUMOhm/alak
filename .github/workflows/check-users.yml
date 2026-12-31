@@ -27,7 +27,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: d5c12f7cb18b01398a93d726f1fc1b2658a7bd1c
+          ref: 284c9f167dee2c0c1eaa1360e28a7677ac52e2b9
           path: product
       - if: matrix.mode != 'agent'
         working-directory: product

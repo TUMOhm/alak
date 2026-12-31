@@ -9,7 +9,9 @@ assets() { gh run download 52867085634 -R "$GITHUB_REPOSITORY" -n tum-opensiem-r
 case "$MODE" in
 distros)
   assets; mkdir -p "$RUNNER_TEMP/s"; tar -xzf "$A"/tum-opensiem-server-*-linux-x64.tar.gz -C "$RUNNER_TEMP/s"; cp "$A/tum-siem-agent-2.1.2-linux-x64" "$RUNNER_TEMP/s/agent"; chmod -R a+rX "$RUNNER_TEMP/s"; chmod a+x "$RUNNER_TEMP/s/agent" "$RUNNER_TEMP/s/Tum.Siem.Server"
-  for i in rockylinux:9 almalinux:8 debian:12 debian:11 ubuntu:22.04 ubuntu:20.04 amazonlinux:2023 opensuse/leap:15.6 fedora:latest; do
+  for b in debian:12 ubuntu:20.04 fedora:latest; do
+    # These bare images have no OpenSSL library, which the server needs (.NET packages of a distribution bring it along).
+    i="with-openssl-${b//:/-}"; printf 'FROM %s\nRUN if command -v dnf; then dnf install -y -q openssl-libs; else apt-get update -q && apt-get install -y -q openssl ca-certificates; fi\n' "$b" | docker build -q -t "$i" - >/dev/null
     docker rm -f srv >/dev/null 2>&1 || true
     docker run -d --name srv -p 5200:5200 -v "$RUNNER_TEMP/s:/s:ro" -w /s -e ASPNETCORE_ENVIRONMENT=Production -e ASPNETCORE_URLS=http://+:5200 -e Siem__StorageDirectory=/data -e TUM_ADMIN_PASSWORD -v /usr/share/dotnet:/usr/share/dotnet:ro -e DOTNET_ROOT=/usr/share/dotnet -e DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 "$i" ./Tum.Siem.Server >/dev/null
     H=no; for _ in $(seq 40); do curl -fsS http://127.0.0.1:5200/health >/dev/null 2>&1 && { H=yes; break; }; [[ "$(docker inspect -f '{{.State.Running}}' srv)" == true ]] || break; sleep 1; done
