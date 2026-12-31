@@ -9,7 +9,7 @@ const PKG = path.resolve(import.meta.dirname, '../../../integrations/n8n-nodes-t
 const BIN = process.env.N8N_JS, HOME = DIR + '/n8n-home';
 const env = { ...process.env, N8N_USER_FOLDER: HOME, N8N_LISTEN_ADDRESS: '127.0.0.1', N8N_HOST: '127.0.0.1', N8N_PORT: '5688', N8N_RUNNERS_BROKER_PORT: '5689', N8N_DIAGNOSTICS_ENABLED: 'false', N8N_VERSION_NOTIFICATIONS_ENABLED: 'false', N8N_TEMPLATES_ENABLED: 'false', N8N_PERSONALIZATION_ENABLED: 'false', N8N_PUBLIC_API_DISABLED: 'true' };
 const sleep = ms => new Promise(r => setTimeout(r, ms)); let bad = 0, good = 0;
-const ok = (c, m, x = '') => { c ? good++ : bad++; console.log(c ? 'PASS' : 'FAIL', m, c ? '' : String(x).slice(0, 6000)); };
+const ok = (c, m, x = '') => { c ? good++ : bad++; console.log(c ? 'PASS' : 'FAIL', String(m).replace(/[\r\n]+/g, ' '), c ? '' : String(x).slice(0, 6000)); };
 const ids = process.argv.slice(2); const sims = Object.fromEntries(await Promise.all(ids.map(async i => [i, (await import(fs.existsSync(`${import.meta.dirname}/real-${i}.mjs`) && process.env.REAL ? `./real-${i}.mjs` : `./sim-${i}.mjs`)).default])));
 for (const s of Object.values(sims)) Object.assign(env, s.env);
 const cli = (...a) => { const r = spawnSync('node', [BIN, ...a], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); if (r.status) throw new Error(a.join(' ') + '\n' + (r.stdout + r.stderr).slice(-1500)); return r.stdout; };
