@@ -9,6 +9,7 @@
 set -euo pipefail
 
 APP=tum-siem-appliance
+START_TIMEOUT="${ALAK_START_TIMEOUT:-900}"   # seconds; the server reads the log ledger before it answers
 HELPER=busybox:1.36   # already used by docker-compose.yml
 
 die() { echo "[ERROR] $*" >&2; exit 1; }
@@ -23,13 +24,44 @@ data_volumes() {
     awk 'NF == 2 && $2 != "/var/log/clickhouse-server"' | sort -u
 }
 
+uses_volume() { docker compose config | tr -d '"' | grep -E "^ +name: $1\$" >/dev/null; }   # not -q: it would break the pipe
+
+# Up to 2.1.0 the volumes had fixed names; since 2.1.1 they are named after the project. Without this, the new version
+# would start on new, empty volumes. The names go to .env, so that later "docker compose" commands use them too.
+keep_volumes() {   # <volumes>
+  local name path setting
+  while read -r name path; do
+    case "$path" in
+      /var/lib/clickhouse) setting=TUM_CH_DATA_VOLUME ;;
+      /app/tum_logs) setting=TUM_WORM_VOLUME ;;
+      /app/.aspnet/DataProtection-Keys) setting=TUM_DP_KEYS_VOLUME ;;
+      *) continue ;;
+    esac
+    uses_volume "$name" && continue
+    if [[ -n "${!setting:-}" ]] || grep -Eqs "^[[:space:]]*(export[[:space:]]+)?$setting=[^[:space:]]" .env; then
+      die "The appliance keeps its data in the volume $name, but $setting names another one. Correct $setting (in .env or your shell) and try again. Nothing was changed."
+    fi
+    [[ ! -s .env || -z "$(tail -c 1 .env)" ]] || echo >>.env   # the last line may have no line end
+    echo "$setting=$name" >>.env
+    uses_volume "$name" || die "The new version would not use your data in the volume $name. Set $setting=$name where your other settings are, and try again. The appliance still runs."
+    echo "      Your data stays in the volume $name ($setting in .env)."
+  done <<<"$1"
+
+  # Somebody who went from 2.1.0 to 2.1.1 without this step has the older data here.
+  if ! grep -q '^tum_siem_worm_storage ' <<<"$1" && docker volume inspect tum_siem_worm_storage >/dev/null 2>&1; then
+    echo "[NOTE] The volume tum_siem_worm_storage holds data of 2.1.0 or older that this appliance does not use."
+    echo "       If data went missing in an earlier upgrade, see \"Data missing after 2.1.1\" in docs/UPGRADE.md."
+  fi
+}
+
 check() {
-  local status=""
-  for _ in $(seq 30); do
-    status="$(docker compose exec -T "$APP" wget -qO- http://localhost:5200/api/status 2>/dev/null)" && break
-    sleep 2
+  local status="" until=$((SECONDS + START_TIMEOUT))
+  # "false" can also mean that the first check of the ledger is still running, which takes longer with more logs.
+  until [[ "$status" == *'"chainIntact":true'* ]]; do
+    ((SECONDS < until)) || return 1
+    [[ -z "$status" ]] || sleep 5
+    status="$(docker compose exec -T "$APP" wget -qO- http://localhost:5200/api/status 2>/dev/null)" || status=none
   done
-  [[ "$status" == *'"chainIntact":true'* ]] || return 1
   echo "[OK] Running, version $(sed -E 's/.*"version":"([^"]*)".*/\1/' <<<"$status"), log ledger intact."
 }
 
@@ -38,6 +70,7 @@ upgrade() {
   docker compose config -q
   volumes="$(data_volumes)"
   [[ -n "$volumes" ]] || die "No data volumes found; nothing was changed."
+  keep_volumes "$volumes"
   old_image="$(docker inspect -f '{{.Config.Image}}' "$(docker compose ps -aq "$APP")")"
 
   echo "[1/4] Downloading the new version while the old one keeps running"
@@ -60,8 +93,8 @@ upgrade() {
   echo "$volumes" >"$dir/volumes"   # written last: a folder without it is an unfinished backup
   trap - ERR
 
-  echo "[3/4] Starting the new version"
-  if docker compose up -d --wait --wait-timeout 300 && echo "[4/4] Checking" && check; then
+  echo "[3/4] Starting the new version (this can take minutes with many logs)"
+  if docker compose up -d --wait --wait-timeout "$START_TIMEOUT" && echo "[4/4] Checking" && check; then
     echo "[DONE] Backup kept in $dir. It holds your logs and keys: move it somewhere safe or delete it."
   else
     die "The new version did not pass the check. To go back: scripts/upgrade.sh --restore $dir"

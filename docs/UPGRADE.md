@@ -23,6 +23,10 @@ The script:
 
 The appliance takes no logs from step 2 until the new version runs. How long depends on the amount of data. Syslog over UDP sent in that time is lost, so choose a quiet moment. You need free disk space for a compressed copy of all data.
 
+With many logs the new version takes a while to start, because it reads the log ledger of the day first: about a minute for some million logs, longer on a slow disk. The script waits up to 15 minutes for the start, and as long again for the check of the ledger. For a very large ledger set more seconds: `ALAK_START_TIMEOUT=3600 ./scripts/upgrade.sh`.
+
+**From 2.1.0 or older:** those versions gave the data volumes fixed names. The script writes these names to `.env` (`TUM_CH_DATA_VOLUME`, `TUM_WORM_VOLUME`), so that the new version uses the same data. Keep these lines.
+
 If the backup fails, the old version starts again and nothing has changed.
 
 **Keep the folder and its name.** Docker Compose names the data volumes after the folder, so a new clone in a folder with another name starts empty. Your data is not deleted: it stays in the volumes of the old name. If you must use another folder, set `COMPOSE_PROJECT_NAME` in its `.env` to the old project name, which `docker compose ls -a` shows, and copy your other `.env` settings too.
@@ -30,6 +34,23 @@ If the backup fails, the old version starts again and nothing has changed.
 **`git checkout` refuses because you changed a file?** Keep your own settings in `.env` and `docker-compose.override.yml`; Git leaves both alone. Move your change there, run `git checkout -- <file>`, and try again. Detection rules that you made in the web console are stored with the data and stay. Do not put your own rules in `rules/`; see [`SIGMA_EXTERNAL_LOADER.md`](features/SIGMA_EXTERNAL_LOADER.md) for a folder of your own.
 
 **Extra Compose files?** Name them all in `COMPOSE_FILE` (for example in `.env`), so that the script uses them too: `COMPOSE_FILE=docker-compose.yml:docker-compose.syslog-tls.yml` (on Windows, separate them with `;`).
+
+## Data missing after 2.1.1
+
+An upgrade from 2.1.0 or older to 2.1.1 started with new, empty volumes. The old data was not deleted. If this command shows `tum_siem_worm_storage`, it is still there:
+
+```bash
+docker volume ls --filter name=tum_siem_
+```
+
+To use it again, add these lines to `.env` and run `docker compose up -d`:
+
+```bash
+TUM_CH_DATA_VOLUME=tum_siem_clickhouse_data
+TUM_WORM_VOLUME=tum_siem_worm_storage
+```
+
+The appliance then shows the older data. What it recorded since that upgrade stays in the volumes that it used until now, but the two cannot be joined. To go back to the newer data, remove the lines and run the command again.
 
 ## Upgrade from the web console
 

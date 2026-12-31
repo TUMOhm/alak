@@ -141,6 +141,14 @@ spec:
                   key: {{ .Values.controlPlane.redisKey | default "redis-connection-string" | quote }}
                   optional: true
             {{- end }}
+          # The server reads the log ledger before it answers. Without this, Kubernetes would restart it for ever.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 180
           livenessProbe:
             httpGet:
               path: /health
