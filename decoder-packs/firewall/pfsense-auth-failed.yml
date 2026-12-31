@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: pfsense-auth-failed
+version: "1.0.0"
+vendor: Netgate
+name: pfSense Sign-in Failed
+description: Decodes refused sign-ins to the pfSense web interface.
+priority: 22
+format: pfSense-Sign-in-Failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: pfsense
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'webConfigurator authentication error for user'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[^\s]+: )?(?:/[^\s]*: )?webConfigurator (?<why>authentication error) for user ''(?<user>.*)'' from: (?<src>[0-9a-fA-F:.]+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

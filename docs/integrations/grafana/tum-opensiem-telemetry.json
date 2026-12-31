@@ -2,7 +2,7 @@
   "__inputs": [
     {
       "name": "DS_TUM_OPENSIEM_INFINITY",
-      "label": "TUM-OpenSIEM (Infinity)",
+      "label": "ALAK (Infinity)",
       "description": "Infinity data source configured with Base URL and X-Api-Key secure header",
       "type": "datasource",
       "pluginId": "yesoreyeram-infinity-datasource",
@@ -26,7 +26,7 @@
   "annotations": {
     "list": []
   },
-  "description": "Read-only TUM-OpenSIEM telemetry overview and recent events via /api/telemetry/summary and /api/telemetry/query",
+  "description": "Read-only ALAK telemetry overview and recent events via /api/telemetry/summary and /api/telemetry/query",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -535,7 +535,7 @@
   },
   "timepicker": {},
   "timezone": "utc",
-  "title": "TUM-OpenSIEM Telemetry",
+  "title": "ALAK Telemetry",
   "uid": "tum-opensiem-telemetry",
   "version": 1
 }

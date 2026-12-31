@@ -263,8 +263,8 @@ public sealed class SigmaGuidedSetupTests : IDisposable
     [Fact]
     public void Suggestions_AllowlistedButTargetNotKnownToDecoders_IsNotProposed()
     {
-        // httpd -> apache is a known synonym, but no built-in decoder emits 'apache', so aliasing would route nowhere.
-        var report = SigmaUnmappedLogsourceAnalyzer.Analyze(new[] { Rule("h", "httpd") }, Routing());
+        // openresty -> nginx is a known synonym, but no built-in decoder emits the product 'nginx', so aliasing would route nowhere.
+        var report = SigmaUnmappedLogsourceAnalyzer.Analyze(new[] { Rule("h", "openresty") }, Routing());
 
         Assert.Single(report.Items);
         Assert.Empty(report.Suggestions);

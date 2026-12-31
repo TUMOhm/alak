@@ -110,7 +110,7 @@ export const SigmaBacktestPanel: React.FC<SigmaBacktestPanelProps> = ({ lang }) 
                   <span className="text-[var(--ink-muted)]">{formatTimestamp(s.timestampUtc, { includeTimeZoneName: true })}</span>
                   <span>{s.eventName}</span>
                   <span className="text-[var(--ink-secondary)]">{s.clientIp}</span>
-                  <a href={`/explorer?${new URLSearchParams({ q: s.clientIp ? `event:${s.eventName} AND ip:${s.clientIp}` : `event:${s.eventName}`, at: s.timestampUtc, logid: s.logId })}`} className="text-[var(--accent-dispatch)]">
+                  <a href={`/explorer?${new URLSearchParams({ q: s.clientIp ? `event:${s.eventName} AND ip:${s.clientIp}` : `event:${s.eventName}`, at: s.timestampUtc, logid: s.logId })}`} className="text-[var(--ink-primary)]">
                     {s.logId}
                   </a>
                 </li>

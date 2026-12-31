@@ -10,7 +10,7 @@ Dual-Component Licensing Notice:
 
    In accordance with Section 13 of AGPLv3, users interacting with the software
    over a computer network are entitled to obtain the Corresponding Source from:
-   https://github.com/TUMOhm/tum-socs
+   https://github.com/TUMOhm/alak
 
 2. The `Tum.Log` SDK (`Tum.Log/`) is independently licensed under the
    Apache License, Version 2.0 (`Apache-2.0`).

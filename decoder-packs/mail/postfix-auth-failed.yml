@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+# Postfix writes sasl_username from version 3.8 on; older versions leave the user out.
+id: postfix-auth-failed
+version: "1.0.0"
+vendor: Postfix
+name: Postfix Sign-in Failed
+description: Decodes refused SMTP sign-ins on Postfix.
+priority: 32
+format: Postfix-Sign-in-Failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: postfix
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'authentication failed'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[^\s]+: )?warning: (?<name>[^\s\[]+)\[(?<src>[0-9a-fA-F:.]+)\]: SASL (?<method>[A-Za-z0-9-]+) authentication failed(?:: (?<why>.*?))?(?:, sasl_username=(?<user>[^\s]+))?$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    auth_method: method
+    client_hostname: name
+    client_address: src

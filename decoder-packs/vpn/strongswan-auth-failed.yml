@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+# strongSwan does not write the address on this line, so the sign-in rules, which count by address, do not see it.
+id: strongswan-auth-failed
+version: "1.0.0"
+vendor: strongSwan
+name: strongSwan Sign-in Failed
+description: Decodes a wrong shared key and a refused EAP user on strongSwan.
+priority: 32
+format: strongSwan-Sign-in-Failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: strongswan
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'but MAC mismatched'
+    - 'EAP method EAP_'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '(?:^(?:charon(?:-systemd|-nm)?|ipsec|strongswan)(?:\[\d+\])?: |^[A-Z][a-z]{2} +\d+ [\d:]+ )\d+\[[A-Z]{3}\] (?:<[^>]*> )?(?:tried \d+ shared keys? for ''[^'']*'' - ''(?<user>[^'']*)'', but (?<why>MAC mismatched)|(?<why2>EAP method [^\s]+ failed) for peer (?<user2>[^\s]+))'
+
+mappings:
+  keep_unmapped: false
+  user_id: [user, user2]
+  attributes:
+    reason: [why, why2]

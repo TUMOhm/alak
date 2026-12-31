@@ -25,7 +25,7 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ summary, status, lang 
     <section
       data-tour="metric-strip"
       aria-label={tr(lang).metricCardsSystemTelemetryStrip}
-      className="dispatch-strip grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
+      className="dispatch-strip grid grid-cols-2 lg:grid-cols-4"
     >
       {/* 1. Ingestion Traffic */}
       <div className="bg-[var(--bg-surface)] px-4 sm:px-5 py-4 flex flex-col justify-between gap-2 min-w-0">

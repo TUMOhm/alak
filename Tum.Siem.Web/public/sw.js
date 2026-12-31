@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
-const CACHE_NAME = 'tum-siem-cache-v3';
+const CACHE_NAME = 'tum-siem-cache-v4';
 const STATIC_ASSETS = [
   '/index.html',
   '/manifest.webmanifest',
@@ -46,7 +46,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(event.request).catch(() => {
         return new Response(
-          JSON.stringify({ error: 'Offline - Unable to connect to TUM-OpenSIEM Core' }),
+          JSON.stringify({ error: 'Offline - Unable to connect to ALAK Core' }),
           { headers: { 'Content-Type': 'application/json' }, status: 503 }
         );
       })

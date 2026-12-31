@@ -154,7 +154,7 @@ namespace Tum.Trust.Security.Infrastructure.Alerts
 
             var payload = new DiscordWebhookPayload
             {
-                Username = "TUM-OpenSIEM Sentinel",
+                Username = "ALAK Sentinel",
                 Embeds = new List<DiscordEmbed>
                 {
                     new DiscordEmbed

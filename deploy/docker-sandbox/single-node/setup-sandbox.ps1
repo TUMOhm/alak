@@ -3,7 +3,7 @@
 .SYNOPSIS
     Validates host prerequisites, generates CSPRNG secrets (.env), issues internal
     OpenSSL X.509 SSL/TLS certificates (Root CA + node certs), and starts the
-    TUM-OpenSIEM Single-Node Sandbox (Mandatory End-to-End TLS).
+    ALAK Single-Node Sandbox (Mandatory End-to-End TLS).
 .EXAMPLE
     .\setup-sandbox.ps1
     .\setup-sandbox.ps1 -Up
@@ -27,7 +27,7 @@ $envPath = Join-Path $scriptDir '.env'
 $certDir = Join-Path $scriptDir 'config\tum_ssl_certs'
 
 function Test-Prerequisites {
-    Write-Host "[PREFLIGHT] Checking TUM-OpenSIEM Docker host prerequisites..." -ForegroundColor Cyan
+    Write-Host "[PREFLIGHT] Checking ALAK Docker host prerequisites..." -ForegroundColor Cyan
 
     # 1. Docker CLI & Engine >= 20.10
     if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {

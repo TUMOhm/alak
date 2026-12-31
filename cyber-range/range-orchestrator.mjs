@@ -17,7 +17,7 @@ const SIEM_URL = process.env.SIEM_URL || 'http://localhost:5200';
 
 async function main() {
   console.log('\x1b[36m%s\x1b[0m', '==============================================================================');
-  console.log('\x1b[36m%s\x1b[0m', '  TUM-OpenSIEM Sovereign Multi-Layer Cyber Range Environment');
+  console.log('\x1b[36m%s\x1b[0m', '  ALAK Sovereign Multi-Layer Cyber Range Environment');
   console.log('\x1b[36m%s\x1b[0m', '==============================================================================\n');
 
   // 1. Initialize Telemetry Forwarder
@@ -25,9 +25,9 @@ async function main() {
   const forwarder = new TelemetryForwarder(SIEM_URL);
   const authed = await forwarder.authenticate();
   if (authed) {
-    console.log('\x1b[32m%s\x1b[0m', '  ✔ Connected to TUM-OpenSIEM Core. Authentication Token Acquired.');
+    console.log('\x1b[32m%s\x1b[0m', '  ✔ Connected to ALAK Core. Authentication Token Acquired.');
   } else {
-    console.log('\x1b[31m%s\x1b[0m', `  ✖ Warning: Unable to authenticate with TUM-OpenSIEM Core at ${SIEM_URL}. Will retry automatically.`);
+    console.log('\x1b[31m%s\x1b[0m', `  ✖ Warning: Unable to authenticate with ALAK Core at ${SIEM_URL}. Will retry automatically.`);
   }
 
   // 2. Start Layer 1: Gateway

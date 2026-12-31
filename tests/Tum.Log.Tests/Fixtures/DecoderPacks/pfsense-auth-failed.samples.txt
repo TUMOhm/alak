@@ -1,0 +1,3 @@
+# Written by hand after the documented layout; not captured from a product.
+<37>Dec 30 20:15:00 php-fpm[345]: /index.php: webConfigurator authentication error for user 'admin' from: 192.0.2.50
+<37>Dec 30 20:15:01 fw.example php-fpm[345]: /index.php: webConfigurator authentication error for user 'admin' from: 2001:db8::5

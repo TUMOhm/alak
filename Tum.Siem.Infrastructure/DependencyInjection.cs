@@ -427,6 +427,24 @@ public static class DependencyInjection
         services.AddSingleton<IPersonaReportService, PersonaReportService>();
         services.AddHostedService<KevSyncBackgroundService>();
 
+        // The update button. The folder is in the container's own /tmp: scripts/updater.sh on the host reads it there.
+        services.AddHttpClient(UpdateService.HttpClientName, client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(15);
+                client.MaxResponseContentBufferSize = 1024 * 1024;
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("alak-console");
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => OutboundHttpSecurity.CreateSsrfProtectedHandler());
+        services.AddSingleton(sp => new UpdateService(
+            sp.GetRequiredService<IHttpClientFactory>(),
+            sp.GetRequiredService<ITamperProofLogStorage>(),
+            sp.GetRequiredService<ILogger<UpdateService>>(),
+            configuration["Siem:UpdateDirectory"] ?? Path.Combine(Path.GetTempPath(), "alak-update"),
+            storageDirectory,
+            typeof(UpdateService).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"));
+        services.AddSingleton<IUpdateService>(sp => sp.GetRequiredService<UpdateService>());
+        services.AddHostedService(sp => sp.GetRequiredService<UpdateService>());
+
         // Threat-intel IOC feeds (MISP, abuse.ch): off unless Siem:Ioc:Enabled and the feed's own Enabled are set.
         services.Configure<IocOptions>(configuration.GetSection(IocOptions.SectionName));
         services.AddIocFeedHttpClient();
@@ -478,11 +496,22 @@ public static class DependencyInjection
         services.AddHostedService<ResidencyRuntimeMonitor>();
         services.AddSingleton<IAiEvalService>(sp => new AiEvalService(
             sp.GetRequiredService<IAiThreatAnalyzerService>(), sp.GetRequiredService<ITamperProofLogStorage>(), sp.GetRequiredService<IOptions<SiemServerOptions>>()));
-        services.AddSingleton<IContainmentApprovalService>(sp => new ContainmentApprovalService(
-            sp.GetRequiredService<ITamperProofLogStorage>(), sp.GetService<IContainmentExecutor>(), otLock: otActuationLock));
-        services.AddSingleton<IAutonomousHuntService>(sp => new AutonomousHuntService(
-            sp.GetRequiredService<ILogQueryStore>(), sp.GetRequiredService<IContainmentApprovalService>(),
-            Path.Combine(storageDirectory, "hunting", "hunt_runs.jsonl"), logger: sp.GetRequiredService<ILogger<AutonomousHuntService>>()));
+        // Proposals per tenant: listed, decided and limited within the tenant whose analysis proposed them.
+        services.AddSingleton<IContainmentApprovalService>(sp =>
+        {
+            ContainmentApprovalService Create() => new(
+                sp.GetRequiredService<ITamperProofLogStorage>(), sp.GetService<IContainmentExecutor>(), otLock: otActuationLock);
+            return Tenanted<IContainmentApprovalService>(sp, Create(), _ => Create());
+        });
+        // Run history per tenant: the platform keeps its file in StorageDirectory, others get tenants/{id}/.
+        services.AddSingleton<IAutonomousHuntService>(sp =>
+        {
+            AutonomousHuntService Create(string directory, string tenant) => new(
+                sp.GetRequiredService<ILogQueryStore>(), sp.GetRequiredService<IContainmentApprovalService>(),
+                Path.Combine(directory, "hunting", "hunt_runs.jsonl"), logger: sp.GetRequiredService<ILogger<AutonomousHuntService>>(),
+                tenantId: tenancyEnabled ? tenant : null);
+            return Tenanted<IAutonomousHuntService>(sp, Create(storageDirectory, Tum.Siem.Domain.Entities.Identity.TenantIds.Default), tenant => Create(TenantDir(tenant), tenant));
+        });
         if (configuration.GetValue("Siem:Hunting:Autonomous:Enabled", true))
         {
             var huntInterval = TimeSpan.FromMinutes(Math.Clamp(configuration.GetValue("Siem:Hunting:Autonomous:IntervalMinutes", 15), 1, 1440));
@@ -989,7 +1018,7 @@ public static class DependencyInjection
                         ?? ActivatorUtilities.CreateInstance(sp, dispatcher.ImplementationType!)),
                     sp.GetRequiredService<IExternalNotificationService>(),
                     sp.GetService<ITenantContext>())));
-            // SOAR playbooks react to every alert after it went out through the shield;
+            // SOAR playbooks react to every alert while it goes out through the shield;
             // ExternalNotificationDispatcher sits inside AlertStormShield so suppressed repeats stay suppressed
             // and storm summaries reach external channels; AlertDeduplicatingDispatcher sits in front.
             services.AddSingleton<IAlertDispatcher>(sp => new AlertDeduplicatingDispatcher(

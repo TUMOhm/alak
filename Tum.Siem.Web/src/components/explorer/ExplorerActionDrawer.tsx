@@ -217,7 +217,7 @@ export const ExplorerActionDrawer: React.FC<ExplorerActionDrawerProps> = ({
                 onClick={() => onModeChange('ai')}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] text-xs font-medium cursor-pointer transition-colors ${
                   mode === 'ai'
-                    ? 'bg-[var(--accent-dispatch)] text-[var(--accent-dispatch-ink)]'
+                    ? 'bg-[var(--bg-elevated)] text-[var(--ink-primary)]'
                     : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                 }`}
               >
@@ -233,7 +233,7 @@ export const ExplorerActionDrawer: React.FC<ExplorerActionDrawerProps> = ({
                 onClick={() => onModeChange('incident')}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] text-xs font-medium cursor-pointer transition-colors ${
                   mode === 'incident'
-                    ? 'bg-[var(--accent-dispatch)] text-[var(--accent-dispatch-ink)]'
+                    ? 'bg-[var(--bg-elevated)] text-[var(--ink-primary)]'
                     : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                 }`}
               >

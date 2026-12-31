@@ -73,7 +73,7 @@ public static class ServiceCollectionExtensions
         {
             c.SwaggerDoc("v1", new OpenApiInfo
             {
-                Title = "TUM-SOC Platform API (Phase 1: SIEM Core)",
+                Title = "ALAK Platform API (Phase 1: SIEM Core)",
                 Version = "v2.0",
                 Description = "Sovereign Enterprise SOC Platform - Phase 1: Real-time SIEM & Security Mesh with tamper-evident WORM ledger, PII redaction, and RBAC controls aligned with Thai CCA Sec 26, PDPA, and ISO/IEC 27001 technical workflows",
                 Contact = new OpenApiContact

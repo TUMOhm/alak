@@ -1284,4 +1284,40 @@ export const operationsApi = {
     });
     return handleResponse<DiagnosticsReport>(res);
   },
+
+  // --- Updates ---
+  async getUpdateStatus(): Promise<UpdateStatus> {
+    const res = await authorizedFetch(`${API_BASE}/settings/update`, { headers: { ...getAuthHeader() } });
+    return handleResponse<UpdateStatus>(res);
+  },
+
+  /** Contacts GitHub. Null when the running version is the newest. */
+  async checkForUpdate(): Promise<PublishedRelease | null> {
+    const res = await authorizedFetch(`${API_BASE}/settings/update/check`, { method: 'POST', headers: { ...getAuthHeader() } });
+    return (await handleResponse<{ release: PublishedRelease | null }>(res)).release;
+  },
+
+  async startUpdate(version: string, password: string): Promise<UpdateStatus> {
+    const res = await authorizedFetch(`${API_BASE}/settings/update/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify({ version, password }),
+    });
+    return handleResponse<UpdateStatus>(res);
+  },
 };
+
+export interface UpdateStatus {
+  currentVersion: string;
+  /** The helper on the host answered in the last two minutes. */
+  helperReady: boolean;
+  updatingTo: string | null;
+  lastResult: { version: string; code: string } | null;
+}
+
+export interface PublishedRelease {
+  version: string;
+  url: string;
+  notes: string;
+  publishedAtUtc: string | null;
+}

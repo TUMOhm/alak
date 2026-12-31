@@ -2932,7 +2932,7 @@ public sealed class ApplianceDiagnosticsTests : IDisposable
         OverallStatus = overall,
         GeneratedAtUtc = DateTimeOffset.UtcNow,
         TotalDurationMs = 12.3,
-        Engine = "TUM-OpenSIEM Sovereign Edition",
+        Engine = "ALAK Sovereign Edition",
         Version = "2.0.0",
         Summary = new DiagnosticsSummary
         {

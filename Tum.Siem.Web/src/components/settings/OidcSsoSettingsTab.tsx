@@ -485,7 +485,7 @@ export const OidcSsoSettingsTab: React.FC<OidcSsoSettingsTabProps> = ({
       <section className="dispatch-surface overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Globe className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
+            <Globe className="w-4 h-4 text-[var(--ink-secondary)] shrink-0" />
             <div>
               <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
                 Built-in OAuth 2.0 & OIDC Provider Endpoints
@@ -554,7 +554,7 @@ export const OidcSsoSettingsTab: React.FC<OidcSsoSettingsTabProps> = ({
       <section className="dispatch-surface overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <KeyRound className="w-4 h-4 text-[var(--accent-dispatch)] shrink-0" />
+            <KeyRound className="w-4 h-4 text-[var(--ink-secondary)] shrink-0" />
             <div>
               <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
                 {tr(lang).oidcSsoSettingsTabExternalEnterpriseOIDCIdpConfiguration}
@@ -871,7 +871,7 @@ export const OidcSsoSettingsTab: React.FC<OidcSsoSettingsTabProps> = ({
                   onClick={handleAddMappingRow}
                   className="px-2.5 py-1 rounded-[3px] bg-[var(--bg-elevated)] hover:bg-[var(--border-hairline)] border border-[var(--border-strong)] text-[11px] text-[var(--ink-primary)] inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <Plus className="w-3 h-3 text-[var(--accent-dispatch)]" />
+                  <Plus className="w-3 h-3 text-[var(--ink-secondary)]" />
                   <span>{tr(lang).oidcSsoSettingsTabAddMapping}</span>
                 </button>
               )}
