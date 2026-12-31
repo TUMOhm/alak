@@ -628,6 +628,34 @@ public sealed class SelfMonitoringTests
         Assert.Equal(1, await PassAsync(Cpu(97), Cpu(97), Cpu(97)));
     }
 
+    [Fact]
+    public async Task A_Report_Without_The_Value_Neither_Hides_An_Open_Case_Nor_Blocks_Its_Resolution()
+    {
+        var (monitor, clock, _, _, _, fleet, _, incidents, _) = CreateHarness(new SelfMonitoringOptions { AgentHealthChecks = true, CooldownSeconds = 0 });
+        static AgentHealthReport Disk(double? value) => new(null, null, value, null, null);
+        async Task<int> PassAsync(params AgentHealthReport[] recent)
+        {
+            clock.Advance(TimeSpan.FromMinutes(1));
+            fleet.Agents.Clear();
+            fleet.Agents.Add(new AgentSummaryDto { AgentId = "agt-1", Hostname = "WEB-1", TenantId = "acme", LastHeartbeatUtc = clock.Now, RecentHealth = recent });
+            await monitor.EvaluateAsync();
+            return monitor.GetSnapshot("acme").Conditions.Count(c => c.Kind == SelfMonitoringTaxonomy.KindAgentHealth);
+        }
+
+        Assert.Equal(1, await PassAsync(Disk(97), Disk(97), Disk(97)));
+        Assert.Equal(1, await PassAsync(Disk(null), Disk(97), Disk(97)));   // still open, so still shown
+        Assert.Equal(1, await PassAsync(Disk(97), Disk(null), Disk(97)));   // the three-report rule is for new cases only
+        Assert.Equal("open", Assert.Single(incidents.ForTenant("acme")).Status);
+
+        incidents.FailUpdate = true;
+        Assert.Equal(0, await PassAsync(Disk(40), Disk(97), Disk(null)));
+        Assert.Equal("open", Assert.Single(incidents.ForTenant("acme")).Status);
+
+        incidents.FailUpdate = false;
+        Assert.Equal(0, await PassAsync(Disk(null), Disk(40), Disk(97)));   // no value needed to finish closing the case
+        Assert.Equal("resolved", Assert.Single(incidents.ForTenant("acme")).Status);
+    }
+
     // =========================================================================
     // 5. Silent Expected & Observed Log Sources
     // =========================================================================
