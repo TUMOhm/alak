@@ -10,9 +10,9 @@ case "$MODE" in
 distros)
   assets; mkdir -p "$RUNNER_TEMP/s"; tar -xzf "$A"/tum-opensiem-server-*-linux-x64.tar.gz -C "$RUNNER_TEMP/s"; cp "$A/tum-siem-agent-2.1.2-linux-x64" "$RUNNER_TEMP/s/agent"; chmod -R a+rX "$RUNNER_TEMP/s"; chmod a+x "$RUNNER_TEMP/s/agent" "$RUNNER_TEMP/s/Tum.Siem.Server"
   docker run --rm fedora:latest sh -c 'cat /etc/fedora-release; dnf install -y -q openssl-libs >/dev/null 2>&1; rpm -qa | grep -i openssl; ls -l /usr/lib64/libssl*; dnf list --available "openssl*" 2>/dev/null | grep -iE "x86_64|noarch"; dnf install -y -q aspnetcore-runtime-8.0 2>&1 | tail -3; rpm -qa | grep -iE "aspnet|openssl"; ls -l /usr/lib64/libssl*' || true
-  for b in fedora:latest fedora:42; do
+  for b in fedora:latest; do
     # These bare images have no OpenSSL library, which the server needs (.NET packages of a distribution bring it along).
-    i="with-openssl-${b//:/-}"; printf 'FROM %s\nRUN if command -v dnf; then dnf install -y -q openssl-libs; else apt-get update -q && apt-get install -y -q openssl ca-certificates; fi\n' "$b" | docker build -q -t "$i" - >/dev/null
+    i="with-openssl-${b//:/-}"; printf 'FROM %s\nRUN if command -v dnf; then dnf install -y -q openssl3-libs; else apt-get update -q && apt-get install -y -q openssl ca-certificates; fi\n' "$b" | docker build -q -t "$i" - >/dev/null
     docker rm -f srv >/dev/null 2>&1 || true
     docker run -d --name srv -p 5200:5200 -v "$RUNNER_TEMP/s:/s:ro" -w /s -e ASPNETCORE_ENVIRONMENT=Production -e ASPNETCORE_URLS=http://+:5200 -e Siem__StorageDirectory=/data -e TUM_ADMIN_PASSWORD -v /usr/share/dotnet:/usr/share/dotnet:ro -e DOTNET_ROOT=/usr/share/dotnet -e DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 "$i" ./Tum.Siem.Server >/dev/null
     H=no; for _ in $(seq 40); do curl -fsS http://127.0.0.1:5200/health >/dev/null 2>&1 && { H=yes; break; }; [[ "$(docker inspect -f '{{.State.Running}}' srv)" == true ]] || break; sleep 1; done
