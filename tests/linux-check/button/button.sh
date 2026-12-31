@@ -37,7 +37,7 @@ sudo ./scripts/updater.sh install
 systemctl is-active alak-updater; systemctl is-enabled alak-updater; ps -o user=,args= -p "$(systemctl show -p MainPID --value alak-updater)"
 
 if [[ $MODE == *crash ]]; then WANT=rolled-back RUNS=2.1.0; else WANT=updated RUNS=2.1.1; fi
-exec 3>&2 2>/dev/null; (while :; do echo "$(date +%T) health $(curl -s -o /dev/null -m 3 -w '%{http_code}' http://127.0.0.1:5200/health)"; sleep 2; done) | awk '$3!=l {print; l=$3; fflush()}' >"$W/health.txt" 2>/dev/null </dev/null & S=$(date +%s); exec 2>&3; R=0
+exec 3>&2 2>/dev/null; (while :; do echo "$(date +%T) health $(curl -s -o /dev/null -m 3 -w '%{http_code}' http://127.0.0.1:5200/health)"; sleep 2; done) | awk '$3!=l {print; l=$3; fflush()}' >"$W/health.txt" 2>/dev/null & S=$(date +%s); exec 2>&3; R=0
 WANT=$WANT node "$W/click.mjs" update || R=1
 echo "the whole update took $(($(date +%s) - S)) s"; echo "--- when the server answered"; cat "$W/health.txt"; echo "--- helper"; sudo journalctl -u alak-updater --no-pager -o short-iso | cut -c1-240 | tail -60; cat upgrade-backups/last-update
 docker compose ps --format '{{.Image}}' "$APP" | grep -Fx "$B:$RUNS"
