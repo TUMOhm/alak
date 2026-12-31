@@ -44,7 +44,7 @@ has() { grep -qF -- "$2" "$STUB/out" || fail "$1: no '$2'"; }
 printf 'tum_siem_clickhouse_data /var/lib/clickhouse\ntum_siem_worm_storage /app/tum_logs\n' >"$STUB/mounts"
 printf 'OTHER=1' >.env   # no line end
 run; goes_on "from 2.1.0"
-[ "$(cat .env)" = "$(printf 'OTHER=1\nTUM_CH_DATA_VOLUME=tum_siem_clickhouse_data\nTUM_WORM_VOLUME=tum_siem_worm_storage')" ] || fail "from 2.1.0: wrong .env"
+[[ "$(cat .env)" = "$(printf 'OTHER=1\nTUM_CH_DATA_VOLUME=tum_siem_clickhouse_data\nTUM_WORM_VOLUME=tum_siem_worm_storage')" ]] || fail "from 2.1.0: wrong .env"
 for name in tum_siem_clickhouse_data tum_siem_worm_storage; do docker compose config | grep "name: $name" >/dev/null || fail "$name is not used"; done
 
 cp .env "$STUB/before"; run; goes_on "a second time"
@@ -52,14 +52,14 @@ cmp -s .env "$STUB/before" || fail "a second time: .env changed"
 
 printf 'product_clickhouse_data /var/lib/clickhouse\nproduct_worm_storage /app/tum_logs\nproduct_data_protection_keys /app/.aspnet/DataProtection-Keys\n' >"$STUB/mounts"
 echo OTHER=1 >.env; run; goes_on "from 2.1.1"
-[ "$(cat .env)" = OTHER=1 ] || fail "from 2.1.1: .env changed"
+[[ "$(cat .env)" = OTHER=1 ]] || fail "from 2.1.1: .env changed"
 ! grep -q NOTE "$STUB/out" || fail "from 2.1.1: a note without a reason"
 
 touch "$STUB/leftover"; run; goes_on "with older data beside it"; has "with older data beside it" "[NOTE] The volume tum_siem_worm_storage"
 
 printf 'tum_siem_clickhouse_data /var/lib/clickhouse\nmine /app/tum_logs\n' >"$STUB/mounts"   # the first one alone would be written
 echo TUM_WORM_VOLUME=another >.env; run; has "a wrong setting" "TUM_WORM_VOLUME names another one"
-[ "$(cat .env)" = TUM_WORM_VOLUME=another ] || fail "a wrong setting: .env changed"
+[[ "$(cat .env)" = TUM_WORM_VOLUME=another ]] || fail "a wrong setting: .env changed"
 ! grep -q "went on" "$STUB/out" || fail "a wrong setting: the upgrade went on"
 
 printf 'product_clickhouse_data /var/lib/clickhouse\nproduct_worm_storage /app/tum_logs\n' >"$STUB/mounts"
