@@ -13,13 +13,24 @@ c.send("/ip address add address=192.168.1.1/24 interface=ether1\r"); time.sleep(
 PY
 ros() { sshpass -p CiOnly-router-1 ssh -n -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR admin@192.168.1.1 "$1"; }
 for _ in $(seq 30); do ros ':put ok' 2>/dev/null && break; sleep 2; done
-ros '/ip address add address=8.8.45.1/24 interface=ether2'; ros '/ipv6 address add address=fd00:1::1/64 interface=ether1 advertise=no'; ros '/ipv6 address add address=2001:db8:45::1/64 interface=ether2 advertise=no'
-for f in fw.crt fw.key; do ros "/tool fetch url=http://192.168.1.254:8000/$f"; ros "/certificate import file-name=$f passphrase=\"\""; done
-ros '/ip service set www-ssl certificate=[/certificate find common-name=mikrotik.example.internal] disabled=no'
-ros '/user group add name=n8n policy=read,write,rest-api'; ros '/user add name=n8n group=n8n password=CiOnly-n8n-1'
-# What a router usually has, then the commands of the package README:
-ros '/ip firewall filter add chain=forward action=accept connection-state=established,related'; ros '/ip firewall filter add chain=forward action=accept'; ros '/ip firewall filter add chain=input action=accept'
-sed -n 's/^ *\(\/ip firewall filter add .*place-before.*\)$/\1/p' "$PKG/README.md" >rules; wc -l rules; while read -r r; do ros "$r"; done <rules
-ros '/ip firewall filter print'
+# One file, one sign-in: RouterOS refuses many sign-ins in a row.
+{ cat <<'C'
+/ip address add address=8.8.45.1/24 interface=ether2
+/ipv6 address add address=fd00:1::1/64 interface=ether1 advertise=no
+/ipv6 address add address=2001:db8:45::1/64 interface=ether2 advertise=no
+/tool fetch url=http://192.168.1.254:8000/fw.crt
+/certificate import file-name=fw.crt passphrase=""
+/tool fetch url=http://192.168.1.254:8000/fw.key
+/certificate import file-name=fw.key passphrase=""
+/ip service set www-ssl certificate=[/certificate find common-name=mikrotik.example.internal] disabled=no
+/user group add name=n8n policy=read,write,rest-api
+/user add name=n8n group=n8n password=CiOnly-n8n-1
+/ip firewall filter add chain=forward action=accept connection-state=established,related
+/ip firewall filter add chain=forward action=accept
+/ip firewall filter add chain=input action=accept
+C
+sed -n 's/^ *\(\/ip firewall filter add .*place-before.*\)$/\1/p' "$PKG/README.md"; } >setup.rsc   # the last two are the commands of the package README
+[ "$(grep -c place-before setup.rsc)" = 2 ]
+ros '/tool fetch url=http://192.168.1.254:8000/setup.rsc; /import setup.rsc; /ip firewall filter print; :put ("version=" . [/system resource get version])' | tee ros.out
 jq -n '[{type:"httpBasicAuth",data:{user:"n8n",password:"CiOnly-n8n-1"}}]' >cred.json
-VERSION="MikroTik RouterOS $(ros ':put [/system resource get version]' | tr -d '\r') (CHR)"
+VERSION="MikroTik RouterOS $(tr -d '\r' <ros.out | sed -n 's/^version=//p') (CHR)"

@@ -40,4 +40,4 @@ api firewall/alias/addItem -d '{"alias":{"enabled":"1","name":"tum_blocked","typ
 rule() { api firewall/filter/addRule -d "{\"rule\":{\"enabled\":\"1\",\"sequence\":\"$1\",\"action\":\"$2\",\"quick\":\"1\",\"interface\":\"wan\",\"direction\":\"in\",\"ipprotocol\":\"inet46\",\"protocol\":\"any\",\"source_net\":\"$3\",\"destination_net\":\"any\",\"description\":\"ci\"}}"; }
 rule 1 block tum_blocked; rule 10 pass any; api firewall/filter/apply -d '{}'
 jq -n --arg u $NK --arg p $NS '[{type:"httpBasicAuth",data:{user:$u,password:$p}}]' >cred.json
-VERSION="OPNsense $(jq -r .product_version info.json)"
+VERSION="OPNsense $(jq -r '.product_version // .product.product_version // .product_id' info.json)"; jq -c "del(.package,.plugin,.changelog)" info.json | cut -c1-600

@@ -34,6 +34,7 @@ def sqli(ip, mark): return {"eventName": "HTTP.REQUEST", "severity": "Informatio
 def log(**k): r = call("POST", "/api/logs/ingest", k); assert r.ok, r.text
 def runs(): return call("GET", "/api/soar/runs").json()
 def run(i): return next(r for r in runs() if r["id"] == i)
+def attack(ip, mark): time.sleep(12); call("POST", "/api/logs/ingest", {**sqli(ip, mark), "timestampUtc": dt.datetime.now(dt.timezone.utc).isoformat()}); return waiting(ip)
 def waiting(ip): return until(lambda: next((r for r in runs() if r["status"] == "awaiting-approval" and r.get("clientIp") == ip), None))
 def report(i, action, seconds=120):   # what the automation reported for a step
     r = until(lambda: next((x for x in reversed(run(i)["results"]) if x["action"] == action and x.get("callbackStatus")), None), seconds)
@@ -77,6 +78,8 @@ def _():
     stopped("c1", "the attacker cannot connect"); flows("c2", "the other client still can")
     release(i, "release"); ok("the workflow reports the release", report(i, "unblock-ip") == "succeeded", report(i, "unblock-ip", 1)); flows("c1", "the attacker can connect again"); ok("nothing is listed any more", not blocks(BAD), blocks(BAD))
 
+# ALAK folds repeats of an alert (five minutes by default). The same attacker comes back many times here, so the window is the shortest one.
+D = call("GET", "/api/alerts/deduplication/policy").json(); r = call("PUT", "/api/alerts/deduplication/policy", {**D, "windowSeconds": 10}); print("alert window:", r.status_code, r.text[:200])
 RUN = {}
 @section("a playbook run, approved by a person")
 def _():
@@ -88,8 +91,7 @@ def _():
 
 @section("a second order for an address that is blocked already")
 def _():
-    call("POST", "/api/logs/ingest", sqli(BAD, "two")); r = waiting(BAD)
-    if not r: call("POST", "/api/logs/ingest", {**sqli(BAD, "three"), "timestampUtc": dt.datetime.now(dt.timezone.utc).isoformat()}); r = waiting(BAD)
+    r = attack(BAD, "two")
     if not ok("a second run waits", r, [(x["status"], x.get("clientIp")) for x in runs()]): return
     j = approve(r, "approve it too"); ok("the workflow reports succeeded: the address is blocked", report(j, "block-ip") == "succeeded", report(j, "block-ip", 1)); stopped("c1", "the attacker still cannot connect"); RUN["j"] = j
 
@@ -105,7 +107,7 @@ def _():
     for what, h in (("without a signature", {"Content-Type": "application/json"}), ("with a wrong signature", {**sign(body, now), "X-Tum-Signature": "sha256=" + "0" * 64}), ("signed ten minutes ago", sign(body, now - 600)), ("signed for another address", sign(body.replace(GOOD.encode(), BAD.encode()), now))):
         r = requests.post(N8N, data=body, headers=h); ok(f"an order {what} gets 401", r.status_code == 401, f"{r.status_code} {r.text}")
     time.sleep(4); ok("and blocks nobody", web("c2") == "open")
-    call("POST", "/api/soar/playbooks/edge"); playbook("http://127.0.0.1:9099/"); call("POST", "/api/logs/ingest", {**sqli(BAD, "four"), "timestampUtc": dt.datetime.now(dt.timezone.utc).isoformat()}); r = waiting(BAD)
+    playbook("http://127.0.0.1:9099/"); r = attack(BAD, "four")
     if not ok("a run waits", r): return
     i = approve(r, "approve"); ok("blocked", report(i, "block-ip") == "succeeded", report(i, "block-ip", 1)); stopped("c1", "the attacker cannot connect"); b, h = SENT[0]
     r = requests.post(N8N, data=b, headers=h); ok("the same order again is taken", r.ok, f"{r.status_code} {r.text}")
@@ -130,6 +132,7 @@ def _():
 @section("the never-block list and automatic blocks")
 def _():
     playbook(trigger={"ruleIds": ["a1b2c3d4-e5f6-7890-abcd-ef1234567890"], "standardActions": [], "minSeverity": "Medium"}, autoBlock={"mode": "on", "minutes": 5, "minDetections": 3, "windowMinutes": 10, "maxPerHour": 5, "neverBlock": [GOOD]})
+    time.sleep(12)
     for ip in (GOOD, BAD):
         for n in range(5): call("POST", "/api/logs/ingest", sqli(ip, f"auto{n}")); time.sleep(.3)
     b = until(lambda: blocks(BAD)); ok("the attacker is blocked without a person", b, [(x["status"], x.get("clientIp"), x.get("autoReason")) for x in runs()])

@@ -7,7 +7,13 @@ source "$H/box.sh" -v "$W/acl.json:/var/lib/bunkerweb/api_acl_bootstrap.json:ro"
  bunkerity/bunkerweb-all-in-one:1.6.20@sha256:d4b00a9c6327f888cd16d88bec81751474f3ba86955efe6fcb0b4a41e496f393
 # The image listens on 8080; the examples' API address has no port, so 443 leads to the API (a reverse proxy does this in real life).
 in_fw nft -f - <<'C'
-table ip ci { chain p { type nat hook prerouting priority -100; iifname "fw-w" tcp dport 80 redirect to :8080; iifname "fw-l" tcp dport 443 redirect to :8888; } }
+table ip ci {
+  chain p {
+    type nat hook prerouting priority -100;
+    iifname "fw-w" tcp dport 80 redirect to :8080
+    iifname "fw-l" tcp dport 443 redirect to :8888
+  }
+}
 C
 for n in c1 c2; do sudo mkdir -p /etc/netns/$n; printf '127.0.0.1 localhost\n8.8.45.1 shop\n' | sudo tee /etc/netns/$n/hosts >/dev/null; done; URL=http://shop/
 for _ in $(seq 180); do [ "$(at c1 curl -s -m 3 $URL || true)" = "the shop is open" ] && break; sleep 2; done

@@ -54,9 +54,3 @@ jobs:
           for f in serial.log fw.log n8n.log; do [ -f $f ] && { echo "::group::$f"; sudo tail -c 15000 $f; echo; echo "::endgroup::"; }; done
           echo "::group::server log"; grep -E 'fail:|crit:|Unhandled' -A3 server.log | head -60; echo "::endgroup::"
 
-  probe:
-    name: Is a pfSense image reachable
-    runs-on: ubuntu-24.04
-    steps:
-      - run: |
-          for u in https://atxfiles.netgate.com/mirror/downloads/ https://nyifiles.netgate.com/mirror/downloads/ https://files.netgate.com/ https://repo.ixsystems.com/pfsense/ ; do echo "== $u"; curl -sSL -m 30 -o o -w '%{http_code}\n' "$u" || true; grep -o 'href="[^"]*"' o | grep -i 'pfsense\|installer\|iso\|img' | head -40 || true; rm -f o; done
