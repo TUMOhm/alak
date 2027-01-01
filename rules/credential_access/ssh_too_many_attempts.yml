@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SSH Ended A Connection After Too Many Wrong Passwords
+id: 53e29782-dc44-55c1-88f3-eebfeab630d8
+status: stable
+description: A server ended an SSH connection because somebody tried too many passwords or keys.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: '(?:maximum authentication attempts exceeded for |Disconnecting .{1,200}Too many authentication failures|Too many authentication failures for )'
+    condition: event
+
+falsepositives:
+    - A person with many keys

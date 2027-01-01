@@ -17,6 +17,9 @@ logsource:
 detection:
     event:
         PayloadSanitized|contains:
+            - 'HTTP_CLIENT_REQUEST_NOT_AUTHORIZED'
+            - 'remote control connection authentication failed'
+            - 'Remote not listed in allow-dnsupdate-from'
             - 'request has invalid signature: TSIG'
             - 'tsig verify failure (BADSIG)'
     condition: event

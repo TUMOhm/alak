@@ -2,10 +2,10 @@
 # Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
-title: Routing Neighbor Lost
+title: Routing Neighbor Or Tunnel Lost
 id: db2a8ae4-de43-5915-94ec-8920144a3f5d
 status: stable
-description: A router lost a neighbor of BGP or OSPF, or its stand-in took over. Mostly a line that failed; an attack on the routing does the same.
+description: A router lost a neighbor of BGP or OSPF, its stand-in took over, or a tunnel to another place broke. Mostly a line that failed; an attack on the routing does the same.
 level: low
 tags:
     - attack.impact
@@ -18,7 +18,7 @@ logsource:
 
 detection:
     event:
-        PayloadSanitized|re: 'OSPF-5-ADJCHG.{1,160} to DOWN|BGP-5-ADJCHANGE.{1,160}(?: Down\b|new state Idle)|HSRP-5-STATECHANGE.{1,120}-> Active|VRRP-\d-STATECHANGE.{1,120}-> (?:Active|Master)|RPD_BGP_NEIGHBOR_STATE_CHANGED.{1,200} from Established to|RPD_OSPF_NBRDOWN|OSPF_NBR_CHG.{1,160} to DOWN|BGP_STATE_CHANGED.{1,160}from ESTABLISHED to|DUAL-5-NBRCHANGE.{1,160} is down|OSPF/\d/NBR_(?:CHG_)?DOWN'
+        PayloadSanitized|re: 'OSPF-5-ADJCHG.{1,160} to DOWN|BGP-5-ADJCHANGE.{1,160}(?: Down\b|new state Idle)|HSRP-5-STATECHANGE.{1,120}-> Active|VRRP-\d-STATECHANGE.{1,120}-> (?:Active|Master)|RPD_BGP_NEIGHBOR_STATE_CHANGED.{1,200} from Established to|type=vpn_connectivity_change.{1,300}connectivity=''false''|(?i:(?:ospf|bgp) neighbor .{1,120} to (?:down|idle))|NBR_CHG_DOWN|RPD_OSPF_NBRDOWN|OSPF_NBR_CHG.{1,160} to DOWN|BGP_STATE_CHANGED.{1,160}from ESTABLISHED to|DUAL-5-NBRCHANGE.{1,160} is down|OSPF/\d/NBR_(?:CHG_)?DOWN'
     condition: event
 
 falsepositives:

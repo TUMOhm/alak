@@ -21,6 +21,7 @@ detection:
             - 'ARP_DUPLICATE_IPADDR_DETECT'
             - 'DUPLICATE_IPADDR'
             - 'KERN_ARP_DUPLICATE_ADDR'
+            - 'KERN_ARP_ADDR_CHANGE'
             - 'duplicate IP address'
             - 'DHCP4_DECLINE_LEASE '
             - 'DHCPDECLINE('

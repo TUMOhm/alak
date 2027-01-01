@@ -211,6 +211,12 @@ namespace Tum.Log.Infrastructure.Decoders
                 if (HasStar(rule, "verbs") && HasStar(rule, "resources")) fields["k8s_role_allows_all"] = "true";
             }
 
+            if (Get(Get(request, "metadata"), "labels") is { ValueKind: JsonValueKind.Object } labels &&
+                GetString(labels, "pod-security.kubernetes.io/enforce") is { Length: > 0 } podGuard)
+            {
+                fields["k8s_pod_guard"] = podGuard;
+            }
+
             if (Get(Get(request, "spec"), "type") is { ValueKind: JsonValueKind.String } serviceType)
             {
                 fields["k8s_service_type"] = serviceType.GetString()!;

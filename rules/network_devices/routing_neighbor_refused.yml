@@ -45,7 +45,7 @@ detection:
     bgp_bad:
         PayloadSanitized|contains: '%BGP-3-NOTIFICATION: sent to neighbor'
     bgp_reason:
-        PayloadSanitized|re: '2/[2-5] \('
+        PayloadSanitized|re: '2/[2-5] \(|maximum number of prefixes'
     condition: event and not (bgp_bad and not bgp_reason)
 
 falsepositives:

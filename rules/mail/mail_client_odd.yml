@@ -18,7 +18,7 @@ logsource:
 
 detection:
     event:
-        PayloadSanitized|re: 'warning: non-SMTP command from |Relay access denied|improper command pipelining after |too many errors after |SSL_accept error from .{1,80}: -1'
+        PayloadSanitized|re: 'warning: non-SMTP command from |Relay access denied|reject: MAIL from .{1,80}Insufficient system storage|improper command pipelining after |too many errors after |SSL_accept error from .{1,80}: -1'
     condition: event
 
 falsepositives:

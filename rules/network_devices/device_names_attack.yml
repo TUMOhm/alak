@@ -29,7 +29,7 @@ detection:
             - 'KEYCLOAK.EVENT'
             - 'OT.EVENT'
     text:
-        PayloadSanitized|re: '(?i)attack|intru(?:der|sion)|spoof|\brogue|unauthori[sz]ed|not authori[sz]ed|tamper|violat|malicious|malware|ransom|\bvirus|flood|brute.?force|lock(?:ed)?[_ -]?out|\bis locked|hijack|impersonat|exploit|threat|\bdenied\b|\brefused\b|blacklist|blocklist|denylist|auth\w*[_ -](?:fail|err|denied|reject)|(?:login|logon|sign-?in|access|permission)[_ -](?:was |has been |has )?(?:fail|denied|refused|reject)|(?:invalid|wrong|bad|illegal)[_ -](?:user|password|key|credential|signature|certificate|community|token|secret|source|mac|arp|digest)'
+        PayloadSanitized|re: '(?i)attack|intru(?:der|sion)|spoof|\brogue|unauthori[sz]ed|not authori[sz]ed|tamper|violat|malicious|malware|ransom|\bvirus|flood|brute.?force|lock(?:ed)?[_ -]?out|\bis locked|hijack|impersonat|exploit|threat|high risk|\bdenied\b|\brefused\b|blacklist|blocklist|denylist|auth\w*[_ -](?:fail|err|denied|reject)|(?:login|logon|sign-?in|access|permission)[_ -](?:was |has been |has )?(?:fail|denied|refused|reject)|(?:invalid|wrong|bad|illegal)[_ -](?:user|password|key|credential|signature|certificate|community|token|secret|source|mac|arp|digest)'
     clean:
         PayloadSanitized|re: '(?i)\bno (?:malware|virus|threat|attack)|Malware Remover\] (?:Scan (?:started|completed)|Started scanning)|\b0 (?:infected|threat)'
     condition: product and text and not clean

@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Database Takes No More Connections
+id: c993a07a-c920-5cb1-a50e-754eec65ef3e
+status: stable
+description: A database refused a connection because too many are open. Programs that guess passwords or flood a web page cause this, and mistakes in programs.
+level: low
+tags:
+    - attack.impact
+    - attack.t1499
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: 'sorry, too many clients already|remaining connection slots are reserved|\[Server\] Too many connections|ORA-00020|ORA-12516|connection refused because too many open connections|max number of clients reached'
+    condition: event
+
+falsepositives:
+    - A program that does not close its connections

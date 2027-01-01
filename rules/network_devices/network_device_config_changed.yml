@@ -62,6 +62,7 @@ detection:
         PayloadSanitized|re: '\b\d{4}-\d\d-\d\d [\d:.]+Z \[[^\]]*\]: (?:Modified (?:Grid|Member|MxRecord|NsRecord|AuthZone|ForwardZone|AdminMember|AdminGroup)|(?:Created|Deleted) (?:AuthZone|ForwardZone|DelegatedZone)|Deleted (?:AdminMember|AdminGroup|Member|MemberDhcp|Network))\b'
     cisco_ios_program:
         PayloadSanitized|contains:
+            - '%SYS-5-CONFIG_SESSION_COMMIT_SUCCESS:'
             - '%SYS-5-CONFIG_P:'
             - '%SYS-5-CONFIG_R:'
     asa_user:

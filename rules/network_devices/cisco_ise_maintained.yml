@@ -18,7 +18,9 @@ logsource:
 detection:
     event:
         logsource.service: 'ise'
-        message_text|contains: 'System-Management: '
+        message_text|contains:
+            - 'System-Management: '
+            - 'Process-Management: '
     condition: event
 
 falsepositives:

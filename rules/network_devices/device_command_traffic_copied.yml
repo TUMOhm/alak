@@ -22,9 +22,9 @@ detection:
     command:
         command|re:
             - '(?i)^set (?:forwarding-options (?:port-mirroring|analyzer|packet-capture)|ethernet-switching-options analyzer|services (?:radius-flow-tap|flow-tap))'
-            - '(?i)(?:^|; ?)(?:mirroring-group \d|observe-port|observing-port|port-mirroring|mirror session|mirror endpoint|monitor session \d+ type erspan|monitor capture \S+ (?:interface|control-plane|start|export)|packet-capture |ethanalyzer |capture-packet )'
+            - '(?i)(?:^|; ?)(?:mirroring-group \d|observe-port|observing-port|port-mirroring|mirror session|mirror endpoint|monitor[ -]session \d+ type erspan|monitor capture \S+ (?:interface|control-plane|start|export)|packet-capture |ethanalyzer |capture-packet )'
             - '(?i)^monitor traffic interface \S+ .*write-file'
-            - '(?i)(?:^|; ?)monitor[ -]session \S+ *(?:$|;|source|destination|type)'
+            - '(?i)(?:^|; ?)monitor[ -]session \S+ *(?:$|;|source|destination|type|ethernet)'
             - '(?i)^(?:ip flow-export destination|lawful-intercept|li-view)\b'
     negated:
         command|startswith:

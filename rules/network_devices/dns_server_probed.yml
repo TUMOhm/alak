@@ -20,6 +20,7 @@ detection:
     version:
         PayloadSanitized|contains:
             - 'query: version.bind CH'
+            - ''': not authoritative'
             - 'query: hostname.bind CH'
             - 'query: id.server CH'
             - 'query: version.server CH'

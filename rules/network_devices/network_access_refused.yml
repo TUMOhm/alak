@@ -45,6 +45,7 @@ detection:
             - 'Denylist add: '
             - 'authentication failed on port '
             - 'AP-STA-POSSIBLE-PSK-MISMATCH'
+            - 'IEEE 802.1X: authentication failed'
             - 'CTRL-EVENT-SAE-UNKNOWN-PASSWORD-IDENTIFIER'
             - 'Reason Denied; Blacklisted'
             - 'Reason Denied; Denylisted'

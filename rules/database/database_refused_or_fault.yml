@@ -26,7 +26,11 @@ detection:
             - '1031'
             - '1017'
             - '28000'
-    condition: event or oracle
+    mongodb:
+        PayloadSanitized|contains: '"atype":"authCheck"'
+    mongodb_ok:
+        PayloadSanitized|re: '"result":0\b'
+    condition: event or oracle or (mongodb and not mongodb_ok)
 
 falsepositives:
     - A program after an update

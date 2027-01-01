@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in Server Of A Network Device Does Not Answer
+id: 5bbdede9-c702-54f7-a3f0-e3425b81ca72
+status: stable
+description: A switch or router cannot reach its server for sign-ins. Until it can, it takes the accounts that are kept on the device.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.impact
+    - attack.t1556
+    - attack.t1499
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: 'RADIUS_DEAD|RADIUS_ALLDEADSERVER|TACACS-3-SERVER_UNREACHABLE|(?i:(?:tacacs|radius|aaa) ?\S* servers?\b.{0,80}(?:unreachable|not responding|is down|failed to respond|no response))|/RADIUS_(?:AUTH|ACCT)_SERVER_DOWN|RDAUTHDOWN'
+    condition: event
+
+falsepositives:
+    - A planned restart of the server

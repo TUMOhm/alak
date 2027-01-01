@@ -19,7 +19,9 @@ detection:
         PayloadSanitized|contains: 'adding an RR at '
     name:
         PayloadSanitized|re: '(?i)adding an RR at ''(?:wpad|isatap|\*)[.'']'
-    condition: event and name
+    windows:
+        PayloadSanitized|re: '(?i)A resource record of type (?:1|5|28), name (?:wpad|isatap)[\w.]*,.{1,200} was created'
+    condition: (event and name) or windows
 
 falsepositives:
     - An administrator who sets up the proxy by this name
