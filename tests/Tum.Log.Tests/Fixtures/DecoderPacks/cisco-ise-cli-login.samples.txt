@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<181>Jan 23 18:19:20 ise-7 CISE_Administrative_and_Operational_Audit 0000000072 1 0 2027-01-23 18:19:20.123 +07:00 0000000722 60080 NOTICE Administrator-Login: A SSH CLI user has successfully logged in, ConfigVersionId=72, UserName=admin, AdminIPAddress=198.51.100.23

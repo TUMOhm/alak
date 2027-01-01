@@ -101,6 +101,7 @@ detection:
         command|re: '(?i)^(?:show ns (?:running|saved)config|show running-config|show startup-config|show full-configuration)'
     export_words:
         PayloadSanitized|re:
+            - '(?i)\bcop(?:y|ied|ying) .{0,20}config\S* .{0,40}\bto (?:tftp|ftp|sftp|scp|https?)\b'
             - '(?i)\b(?:config\w*|settings|backup|user database|snapshot) \S* ?(?:was |were |has been |have been |and \w+ )?(?:exported|downloaded|backed up|saved to ftp|sent to)\b'
             - '(?i)\b(?:export|download|back)(?:ed|ing)(?: up)? (?:the |a )?(?:\S+ )?(?:config\w*|settings|users?|user database|snapshot)\b'
             - '(?i)downloaded file \S*(?:cfg|conf|config|backup)|debug log enabled|tech ?support file (?:was )?(?:downloaded|exported|generated)|snapshot (?:was )?(?:saved|created|taken)'

@@ -15,6 +15,59 @@ logsource:
     category: firewall
     product: tumlog
 detection:
+    cef_system:
+        cef_vendor:
+            - 'Imperva Inc.'
+            - 'Imperva'
+        cat: 'SystemEvent'
+        cef_severity:
+            - 'High'
+            - 'Critical'
+            - 'Very-High'
+    table_full:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+        PayloadSanitized|re: '(?i)(?:session|connection|state|xlate|nat) table (?:is |was )?(?:full|exhausted)'
+    unifi_offline:
+        logsource.product: 'ubiquiti'
+        cef_name|contains:
+            - 'Offline'
+            - 'Disconnected From Internet'
+    unifi_client:
+        cef_name|contains: 'Client'
     haproxy:
         app_name: 'haproxy'
         syslog_message|contains:
@@ -87,7 +140,7 @@ detection:
     asa_number:
         logsource.product: 'cisco'
         PayloadSanitized|re: '%(?:ASA|FTD|PIX|FWSM)-\d-(?:10601[23678]|10602[0-2]|106101|10700[12]|10800[34]|10900[568]|10901[017]|10902[4578]|11100[1347]|11300[56]|11301[3-7]|113021|11900[1256]|19900[1-6]|20100[2-9]|20201[0-2]|20101[0-3]|208005|20900[3-5]|21200[3-9]|21201[01]|214001|30400[3-9]|30800[12]|31500[4]|31501[1-3]|32100[1-4]|32200[1-4]|32300[1-7]|32400[0-7]|33[18]\d{3}|400\d{3}|40100[1-5]|40211[4-9]|40212[0-9]|40500[12]|40600[12]|407\d{3}|41000[1-4]|4150(?:0[1-9]|1\d|20)|41600[1-4]|41800[1-3]|41900[1-4]|42000[1-8]|42100[1-7]|431\d{3}|444\d{3}|50000[1-5]|50210[1-9]|50211[12]|60500[45]|60600[1-4]|60700[1-4]|60800[1-5]|61110[1-4]|702307|71000[36]|7130(?:48|56|72|98)|713119|713167|713194|71320[16]|71325[1-6]|71390[2-5]|71600[2367]|7160(?:39|23|5[6-9])|7170(?:0[1-9]|1\d|2[0-9]|3[0-9]|4\d|5\d)|72203[34]|7220(?:51|55)|73310[0-5]|73400[1-4]|735\d{3}|737\d{3}|74600[1-9]|750\d{3}|751\d{3})\b'
-    condition: (haproxy or fortigate or paloalto or ios or huawei or sophos or sonicwall or mikrotik or aruba or infoblox or syslog_level or asa_number) and not link
+    condition: (cef_system or table_full or (unifi_offline and not unifi_client) or haproxy or fortigate or paloalto or ios or huawei or sophos or sonicwall or mikrotik or aruba or infoblox or syslog_level or asa_number) and not link
 falsepositives:
     - Faults of lines, neighbours and time servers
     - Programs that use the network in a way the device does not expect

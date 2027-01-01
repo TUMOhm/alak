@@ -16,6 +16,12 @@ logsource:
     category: firewall
     product: tumlog
 detection:
+    duo:
+        logsource.product: 'duo'
+        reason:
+            - 'locked_out'
+            - 'user_locked_out'
+            - 'lockout'
     device:
         logsource.product:
             - 'fortigate'
@@ -81,6 +87,6 @@ detection:
         reason|contains:
             - 'LOCKOUT'
             - 'locked out'
-    condition: (device and locked and not changed) or juniper or openvpn
+    condition: (device and locked and not changed) or juniper or openvpn or duo
 falsepositives:
     - A person who forgot the password

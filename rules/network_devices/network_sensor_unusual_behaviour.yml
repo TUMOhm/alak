@@ -19,6 +19,7 @@ logsource:
 detection:
     darktrace:
         logsource.product: 'darktrace'
+        logsource.service: 'breach'
     netskope:
         logsource.product: 'netskope'
         alert_type:
@@ -31,6 +32,9 @@ detection:
             - 'malsite'
             - 'Remediation'
             - 'quarantine'
+            - 'watchlist'
+            - 'Watchlist'
+            - 'Security Assessment'
     condition: darktrace or netskope
 falsepositives:
     - New equipment or new work of a person

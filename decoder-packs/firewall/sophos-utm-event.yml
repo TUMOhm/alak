@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: sophos-utm-event
-version: "1.1.0"
+version: "1.2.0"
 vendor: Sophos
 name: Sophos UTM Event
 description: Decodes the packet filter, web and system lines of Sophos UTM.
@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?\d{4}:\d\d:\d\d-[\d:]+ (?<host>\S+) (?<app>[\w-]+)(?:\[\d+\])?: (?:[A-Z] \S+ => )?id="(?<id>\d+)" severity="(?<sev>\w+)" sys="(?<sys>\w+)" sub="(?<sub>\w+)" name="(?<name>[^"]*)"(?: action="(?<act>[^"]*)")?(?: fwrule="(?<rule>[^"]*)")?(?: method="(?<m>[^"]*)")?(?:.*? srcip="(?<src>[0-9a-fA-F:.]+)")?(?: dstip="(?<dst>[0-9a-fA-F:.]+)")?(?: user="(?<user>[^"]*)")?(?: proto="(?<proto>\d*)")?(?:.*? srcport="(?<spt>\d+)" dstport="(?<dpt>\d+)")?(?:.*? url="(?<url>[^"]*)")?'
+  pattern: '^(?:<\d+>)?\d{4}:\d\d:\d\d-[\d:]+ (?<host>\S+) (?<app>[\w-]+)(?:\[\d+\])?: (?:[A-Z][^"]*)?id="(?<id>\d+)" severity="(?<sev>\w+)" sys="(?<sys>\w+)" sub="(?<sub>\w+)" name="(?<name>[^"]*)"(?: action="(?<act>[^"]*)")?(?: fwrule="(?<rule>[^"]*)")?(?: method="(?<m>[^"]*)")?(?:.*? srcip="(?<src>[0-9a-fA-F:.]+)")?(?: dstip="(?<dst>[0-9a-fA-F:.]+)")?(?: user="(?<user>[^"]*)")?(?: proto="(?<proto>\d*)")?(?:.*? srcport="(?<spt>\d+)" dstport="(?<dpt>\d+)")?(?:.*? url="(?<url>[^"]*)")?'
 
 # No message on purpose: the rules read the whole line.
 mappings:

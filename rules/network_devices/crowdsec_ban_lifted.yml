@@ -2,10 +2,10 @@
 # Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
-title: Ban Of CrowdSec Lifted
+title: CrowdSec Loosened Or Stopped
 id: 1fdf8bdc-6eb6-5fd1-99b5-56f785d2b572
 status: experimental
-description: Somebody deleted the bans of CrowdSec. Ordinary after a colleague locked themselves out; an attacker who got in does it to keep the way open.
+description: Somebody deleted bans or detections of CrowdSec or put an address on its list of friends, or CrowdSec could not start. Ordinary after a colleague locked themselves out; an attacker who got in does it to keep the way open.
 author: TUM Trust Security
 date: 2027/01/01
 level: low
@@ -24,6 +24,8 @@ detection:
             - 'cscli machines delete'
             - 'cscli allowlists add'
             - 'values to allowlist'
-    condition: line
+    engine:
+        PayloadSanitized|re: 'level=fatal msg="|msg="Removed symlink \[[\w-]+/[\w-]+\]'
+    condition: line or engine
 falsepositives:
     - An administrator who lets a colleague in again

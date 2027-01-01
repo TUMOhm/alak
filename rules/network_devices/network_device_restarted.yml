@@ -53,7 +53,7 @@ detection:
             - 'infoblox'
             - 'fortimanager'
     restart:
-        PayloadSanitized|re: '(?i)-199001: |reload (?:command )?(?:executed|requested)|%SYS-5-RELOAD|rebooted|reboot(?:ed)? by|request system (?:reboot|power-off|halt)|(?:command |cmd_data=|Command=)\W{0,3}(?:reboot|shutdown|reload)\b|restart(?:ed)? by (?:user|admin)|executed the .reload|UI_REBOOT_EVENT|UI_HALT_EVENT|System (?:restart|shutdown|reboot) (?:was )?(?:requested|initiated)'
+        PayloadSanitized|re: '(?i)-199001: |reload (?:command )?(?:executed|requested)|%SYS-5-RELOAD|rebooted|reboot(?:ed)? by|request system (?:reboot|power-off|halt)|(?:command |cmd_data=|Command=)\W{0,3}(?:reboot|shutdown|reload)\b|restart(?:ed)? by (?:user|admin)|executed the .reload|UI_REBOOT_EVENT|UI_HALT_EVENT|going down for reboot|System (?:restart|shutdown|reboot) (?:was )?(?:requested|initiated)'
     condition: device and restart
 falsepositives:
     - A planned restart

@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-ise-cli-login
+version: "1.0.0"
+vendor: Cisco
+name: Cisco ISE Command Line Sign-in
+description: Decodes accepted sign-ins at the command line of Cisco ISE.
+priority: 30
+format: cisco-ise-cli-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: ise
+  category: authentication
+
+match:
+  literals:
+    - 'SSH CLI user has successfully logged in'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: 'CISE_.*?,(?:.*?,)? ?(?:User-?Name|AdminName)=(?<user>[^,]+)(?:.*?(?:AdminIPAddress|Remote-Address)=(?<src>[\d.]+))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    client_address: src
