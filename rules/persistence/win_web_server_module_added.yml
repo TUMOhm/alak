@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Module Added To The Web Server IIS By A Command
+id: 93538e1c-1ab2-543c-885b-19835fd1a872
+status: stable
+description: A module sees every request that the web server gets. Intruders add their own to stay and to collect passwords.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1505.004
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'module'
+            - 'WebGlobalModule'
+        CommandLine|re:
+            - '(?i)\bappcmd(?:\.exe)?"?\s{1,3}(?:install|add)\s{1,3}module\b'
+            - '(?i)\bNew-Web(?:GlobalModule|ManagedModule)\b'
+            - '(?i)\bEnable-WebGlobalModule\b'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'module'
+            - 'WebGlobalModule'
+        ScriptBlockText|re:
+            - '(?i)\bappcmd(?:\.exe)?"?\s{1,3}(?:install|add)\s{1,3}module\b'
+            - '(?i)\bNew-Web(?:GlobalModule|ManagedModule)\b'
+            - '(?i)\bEnable-WebGlobalModule\b'
+    condition: (start and command) or script
+falsepositives:
+    - Installing an extension of IIS

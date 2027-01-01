@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Old BitLocker Script Of Windows Started
+id: 46943140-e75d-52dc-9993-4fdb061afe03
+status: stable
+description: The script manage-bde.wsf starts whatever program stands in a variable. Administrators use manage-bde.exe.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1216
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'manage-bde.wsf'
+        CommandLine|re:
+            - '(?i)\b[cw]script(?:\.exe)?"?\s.{0,120}manage-bde\.wsf'
+    condition: (start and command)
+falsepositives:
+    - Very old scripts

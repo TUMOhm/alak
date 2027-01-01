@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Written Behind Another File
+id: dc5bb822-de2c-5aa8-a768-aa37353177e8
+status: stable
+description: A program was written into a hidden stream of another file. The folder shows only the harmless file.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1564.004
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - '>'
+            - ':'
+        CommandLine|re:
+            - '(?i)>\s*"?(?:[a-z]:|%\w+%)\\[^"|&<>:*?]{1,200}:[^"|&<>:\\/\s]{1,60}\.(?:exe|dll|ps1|vbs|js|bat|cmd|hta|scr)\b'
+    condition: (start and command)
+falsepositives:
+    - None known
