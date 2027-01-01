@@ -23,7 +23,13 @@ for _ in $(seq 30); do ros ':put ok' 2>/dev/null && break; sleep 2; done
 /tool fetch url=http://192.168.1.254:8000/fw.key
 /certificate import file-name=fw.key passphrase=""
 /ip service set www-ssl certificate=[/certificate find common-name=mikrotik.example.internal] disabled=no
-/user group add name=n8n policy=read,write,rest-api
+/user group add name=n8n policy=read,write,api,rest-api
+/user group add name=g1 policy=read,write,rest-api
+/user group add name=g2 policy=write,rest-api,api
+/user group add name=g3 policy=read,rest-api,api
+/user add name=g1 group=g1 password=CiOnly-n8n-1
+/user add name=g2 group=g2 password=CiOnly-n8n-1
+/user add name=g3 group=g3 password=CiOnly-n8n-1
 /user add name=n8n group=n8n password=CiOnly-n8n-1
 /ip firewall filter add chain=forward action=accept connection-state=established,related
 /ip firewall filter add chain=forward action=accept
@@ -32,5 +38,6 @@ C
 sed -n 's/^ *\(\/ip firewall filter add .*place-before.*\)$/\1/p' "$PKG/README.md"; } >setup.rsc   # the last two are the commands of the package README
 [ "$(grep -c place-before setup.rsc)" = 2 ]
 ros '/tool fetch url=http://192.168.1.254:8000/setup.rsc; /import setup.rsc; /ip firewall filter print; :put ("version=" . [/system resource get version])' | tee ros.out
+for u in n8n g1 g2 g3; do echo "rights of $u: read $(curl -sk -u $u:CiOnly-n8n-1 https://192.168.1.1/rest/ip/firewall/address-list | cut -c1-90) | write $(curl -sk -u $u:CiOnly-n8n-1 -X PUT -H 'Content-Type: application/json' -d "{\"list\":\"probe-$u\",\"address\":\"192.0.2.9\"}" https://192.168.1.1/rest/ip/firewall/address-list | cut -c1-90)"; done
 jq -n '[{type:"httpBasicAuth",data:{user:"n8n",password:"CiOnly-n8n-1"}}]' >cred.json
 VERSION="MikroTik RouterOS $(tr -d '\r' <ros.out | sed -n 's/^version=//p') (CHR)"

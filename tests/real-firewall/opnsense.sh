@@ -7,6 +7,7 @@ import pexpect, pexpect.fdpexpect, socket, sys, time
 s = socket.socket(socket.AF_UNIX); s.connect("serial.sock"); c = pexpect.fdpexpect.fdspawn(s.fileno(), timeout=600, encoding="utf8", codec_errors="ignore")
 if sys.argv[1] == "first":
     c.expect("login:"); time.sleep(3); c.send("root\r"); c.expect("assword:"); c.send("opnsense\r"); c.expect("Enter an option:"); c.send("8\r"); c.expect("# $")
+    c.send("opnsense-version > /tmp/v; curl -s -T /tmp/v http://192.168.1.254:8000/version\r"); c.expect("# $")
     c.send("curl -s -T /conf/config.xml http://192.168.1.254:8000/config.xml; echo do''ne\r"); c.expect("done", timeout=60); c.expect("# $")
 else:
     c.send("curl -s -o /conf/config.xml http://192.168.1.254:8000/new.xml; rm -f /tmp/config.cache; echo do''ne; reboot\r"); c.expect("done", timeout=60); c.expect("login:"); time.sleep(5)
@@ -40,4 +41,4 @@ api firewall/alias/addItem -d '{"alias":{"enabled":"1","name":"tum_blocked","typ
 rule() { api firewall/filter/addRule -d "{\"rule\":{\"enabled\":\"1\",\"sequence\":\"$1\",\"action\":\"$2\",\"quick\":\"1\",\"interface\":\"wan\",\"direction\":\"in\",\"ipprotocol\":\"inet46\",\"protocol\":\"any\",\"source_net\":\"$3\",\"destination_net\":\"any\",\"description\":\"ci\"}}"; }
 rule 1 block tum_blocked; rule 10 pass any; api firewall/filter/apply -d '{}'
 jq -n --arg u $NK --arg p $NS '[{type:"httpBasicAuth",data:{user:$u,password:$p}}]' >cred.json
-VERSION="OPNsense $(jq -r '.product_version // .product.product_version // .product_id' info.json)"; jq -c "del(.package,.plugin,.changelog)" info.json | cut -c1-600
+VERSION="OPNsense $(cat put-version)"

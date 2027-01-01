@@ -47,4 +47,4 @@ source "$H/box.sh" -u 0 -v "$W/hap:/usr/local/etc/haproxy" haproxytech/haproxy-d
 sleep 2; docker exec fw dataplaneapi -f /usr/local/etc/haproxy/dataplaneapi.yml >fw.log 2>&1 &
 sleep 5; cat fw.log; docker logs fw 2>&1 | tail -5
 jq -n '[{type:"httpBasicAuth",data:{user:"n8n",password:"CiOnly-dpapi-1"}}]' >cred.json
-VERSION="$(docker exec fw haproxy -v | sed -n 1p), $(docker exec fw dataplaneapi --version 2>&1 | sed -n 1p)"
+VERSION="$(docker exec fw haproxy -v | sed -n 1p), Data Plane API 3.2.24"
