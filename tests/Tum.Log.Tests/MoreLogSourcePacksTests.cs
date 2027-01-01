@@ -545,7 +545,7 @@ public sealed class MoreLogSourcePacksTests
     /// <summary>One digit for each sample line: 1 for a refused sign-in.</summary>
     [Theory]
     [InlineData("cisco-asa-auth.samples.txt", "01010")]
-    [InlineData("mikrotik-routeros-auth.samples.txt", "0101")]
+    [InlineData("mikrotik-routeros-auth.samples.txt", "01010000")]
     [InlineData("paloalto-panos-system.samples.txt", "1")]
     [InlineData("m365-entra-signinlogs.jsonl", "10")]
     public void A_Refused_Sign_In_Of_A_Network_Device_Is_Counted_By_The_Burst_And_Spraying_Rules(string file, string expected)
