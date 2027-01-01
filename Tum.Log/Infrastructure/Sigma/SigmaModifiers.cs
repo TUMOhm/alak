@@ -313,8 +313,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             if (!hasWildcard)
             {
                 // When Contains/EndsWith added a leading empty segment, the literal is in segments[^1] (or segChars before EndsWith/Contains).
-                // For Contains, segments[^2] holds the literal before the trailing empty segment; for EndsWith/Exact, segments[^1] holds it.
-                int literalIdx = matchMode == SigmaMatch.Contains ? segments.Count - 2 : segments.Count - 1;
+                // For Contains and StartsWith, segments[^2] holds the literal before the trailing empty segment; for EndsWith/Exact, segments[^1] holds it.
+                int literalIdx = matchMode is SigmaMatch.Contains or SigmaMatch.StartsWith ? segments.Count - 2 : segments.Count - 1;
                 unescapedLiteral = segments[literalIdx].Literal ?? string.Empty;
                 plan = null!;
                 return false;

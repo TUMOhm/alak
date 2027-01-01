@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
+using System.Text.RegularExpressions;
 using Tum.Siem.Infrastructure.Detection;
 using Xunit;
 
@@ -97,4 +98,13 @@ public class ThaiAdjacentAiGuardTests
     [InlineData("reply with safety")]
     public void Injection_Phrase_Inside_A_Longer_Ascii_Word_Is_Not_Flagged(string text) =>
         Assert.Empty(PromptInjectionInspector.Inspect(text));
+
+    /// <summary>The limit is wall-clock: one pause must not fail an analysis, but text that is slow each time must not be sent.</summary>
+    [Fact]
+    public void Pseudonymizer_Survives_One_Timeout_And_Not_Two()
+    {
+        int calls = 0;
+        Assert.Equal("ok", AiPseudonymizer.Retrying(() => ++calls == 1 ? throw new RegexMatchTimeoutException() : "ok"));
+        Assert.Throws<RegexMatchTimeoutException>(() => AiPseudonymizer.Retrying(() => throw new RegexMatchTimeoutException()));
+    }
 }
