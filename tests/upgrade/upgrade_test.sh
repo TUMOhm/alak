@@ -14,6 +14,7 @@ export STUB; STUB="$(mktemp -d)"
 trap 'rm -rf "$STUB"' EXIT
 export REAL_DOCKER; REAL_DOCKER="$(command -v docker)"
 export CLICKHOUSE_PASSWORD=test TUM_ADMIN_PASSWORD=test COMPOSE_PROJECT_NAME=product COMPOSE_FILE=docker-compose.yml
+export ALAK_UPDATE_NEW_IMAGE=ghcr.io/tumohm/alak
 mkdir -p "$STUB/bin" "$STUB/app/scripts"
 cp "$ROOT/scripts/upgrade.sh" "$STUB/app/scripts/"
 cp "$ROOT/docker-compose.yml" "$STUB/app/"
@@ -23,6 +24,11 @@ case "$*" in
   "compose config"* | "compose --env-file "*) exec "$REAL_DOCKER" "$@" ;;
   "compose ps -aq"*) echo cid ;;
   *Config.Image*) echo img:1 ;;
+  *com.docker.compose.project*\ cid) echo product ;;
+  "ps -a --filter name=^/alak$ "*) cat "$STUB/owner" 2>/dev/null || true ;;
+  "pull -q $ALAK_UPDATE_NEW_IMAGE:"*) [ -f "$STUB/new-image" ] ;;
+  "image inspect "*" $ALAK_UPDATE_NEW_IMAGE:"*) cat "$STUB/new-image" ;;
+  "image inspect "*) echo same ;;
   *RestartCount*)   # one line per look; printed last, since the caller does not wait and the next case writes the file anew
     line="$(head -n 1 "$STUB/health")"; [ "$(wc -l <"$STUB/health")" = 1 ] || sed -i 1d "$STUB/health"; echo "$line" ;;
   "inspect "*) cat "$STUB/mounts" ;;
@@ -97,4 +103,18 @@ printf 'services:\n  tum-siem-appliance:\n    labels: {mine: "${TUM_ADMIN_PASSWO
 COMPOSE_PATH_SEPARATOR=: COMPOSE_FILE=docker-compose.yml:docker-compose.own.yml run; has "a Compose file with an old name" "[NOTE] The names in .env still begin with TUM_"
 cmp -s .env "$STUB/before" || fail "a Compose file with an old name: .env changed"
 ! ls upgrade-backups/*/env-new >/dev/null 2>&1 || fail "a copy of .env is left"
+
+# The new name of the image counts only if it is the same image; the new name of the containers only if it is free.
+settings="$(printf 'ALAK_ADMIN_PASSWORD=x\nALAK_IMAGE=ghcr.io/tumohm/alak')"
+echo ALAK_ADMIN_PASSWORD=x >.env; cp .env "$STUB/before"
+echo another >"$STUB/new-image"; sleep 1; run; has "another image" "[DONE]"; cmp -s .env "$STUB/before" || fail "another image: .env changed"
+echo same >"$STUB/new-image"; echo "alak product" >"$STUB/owner"; sleep 1; run; has "the new names" "[DONE]"
+[[ "$(cat .env)" = "$settings" ]] || fail "the new names: wrong .env"
+docker compose config --images | grep -q '^ghcr.io/tumohm/alak:' || fail "the new names: Compose uses the old image"
+docker compose config | grep 'container_name: alak$' >/dev/null || fail "the new names: the container is called otherwise"
+echo "alak somebody-else" >"$STUB/owner"; sleep 1; run; has "a second appliance" "[DONE]"
+[[ "$(cat .env)" = "$settings"$'\nALAK_CONTAINER_NAME=product' ]] || fail "a second appliance: wrong .env"
+cp .env "$STUB/before"; sleep 1; run; has "the new names again" "[DONE]"; cmp -s .env "$STUB/before" || fail "the new names again: .env changed"
+echo ALAK_ADMIN_PASSWORD=x >.env; cp .env "$STUB/before"; echo "running unhealthy 0" >"$STUB/health"; sleep 1; run
+cmp -s .env "$STUB/before" || fail "a version that does not answer: .env has names it did not earn"
 echo "All checks passed."
