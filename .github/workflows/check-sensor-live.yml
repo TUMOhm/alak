@@ -1,0 +1,48 @@
+name: Kernel sensor live (throwaway)
+on:
+  push:
+    branches: [test/sensor-2204]
+    paths: ['tests/sensor-check/live.txt', '.github/workflows/check-sensor-live.yml']
+permissions:
+  contents: read
+env:
+  TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
+jobs:
+  live:
+    name: ${{ matrix.os }}${{ matrix.stock }}
+    strategy: { fail-fast: false, matrix: { include: [ { os: ubuntu-22.04 }, { os: ubuntu-22.04, stock: ' without headers' }, { os: ubuntu-24.04 }, { os: ubuntu-22.04-arm } ] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { global-json-file: global.json }
+      - if: matrix.stock
+        run: sudo mv /lib/modules/$(uname -r)/build /lib/modules/$(uname -r)/build.x; sudo mv /usr/src /usr/src.x   # an ordinary installation has no kernel headers
+      - run: PRODUCT="$PWD" bash tests/sensor-check/run.sh build 2>&1 | tail -5
+      - run: sudo env "PATH=$PATH" "DOTNET_ROOT=${DOTNET_ROOT:-}" "PRODUCT=$PWD" bash tests/sensor-check/run.sh test args webshell chain shortlived load ordinary secrets killed
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "sensor-${{ matrix.os }}${{ matrix.stock }}", path: artifacts/agent-live/results, retention-days: 7 }
+  vm:
+    name: ubuntu 22.04 with its own kernel 5.15 (virtual machine)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { global-json-file: global.json }
+      - run: PRODUCT="$PWD" bash tests/sensor-check/run.sh build 2>&1 | tail -5
+      - run: bash tests/sensor-check/vm.sh args webshell chain shortlived load secrets killed
+  unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { global-json-file: global.json }
+      - run: dotnet test tests/Tum.Log.Tests/Tum.Log.Tests.csproj -c Release --filter "FullyQualifiedName~Kernel|FullyQualifiedName~Ebpf|FullyQualifiedName~AgentCollector" 2>&1 | grep -v "^\s*Restored" | tail -60
+      - run: python3 scripts/validate-docs.py 2>&1 | tail -15
