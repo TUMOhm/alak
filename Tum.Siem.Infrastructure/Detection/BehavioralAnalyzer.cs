@@ -98,9 +98,12 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
         // What an enrolled agent saw programs do on its computer. They always start at a machine's pace, and name long paths,
         // as Windows' own events and the journal of systemd and containerd do.
         bool isAgent = !string.IsNullOrEmpty(entry.AuthenticatedAgentId);
-        bool programs = isAgent && entry.RequestPath?.StartsWith("kernel://", StringComparison.Ordinal) == true;
-        bool windows = isAgent && entry.RequestPath?.StartsWith("winevt://", StringComparison.Ordinal) == true;
-        bool paths = programs || windows || (isAgent && entry.RequestPath?.StartsWith("journald://", StringComparison.Ordinal) == true);
+        // Of a decoded event the server notes the source in source_path; the request path is then what the line says, such as a
+        // URL that a stranger asked for.
+        string? from = entry.Attributes?.GetValueOrDefault("source_path") ?? entry.RequestPath;
+        bool programs = isAgent && from?.StartsWith("kernel://", StringComparison.Ordinal) == true;
+        bool windows = isAgent && from?.StartsWith("winevt://", StringComparison.Ordinal) == true;
+        bool paths = programs || windows || (isAgent && from?.StartsWith("journald://", StringComparison.Ordinal) == true);
         string? payload = windows && entry.PayloadSanitized is { } xml ? WindowsBinary.Replace(xml, string.Empty) : entry.PayloadSanitized;
         if (HighEntropyToken(payload, entry.RequestPath, paths) is { } blob)
         {

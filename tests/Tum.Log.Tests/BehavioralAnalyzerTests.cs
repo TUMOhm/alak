@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Tum.Siem.Domain.Entities.Detection;
 using Tum.Siem.Infrastructure.Detection;
 using Tum.Trust.Security.Core.Models.Logging;
@@ -89,6 +90,33 @@ public sealed class BehavioralAnalyzerTests
         {
             Assert.Contains(new BehavioralAnalyzer(Later).Observe(Event(data, "kernel://exec")), f => f.Kind == BehavioralFindingKinds.HighEntropyPayload);
         }
+    }
+
+    /// <summary>As the server makes them from what an agent sends, with the decoder in between: it puts the channel into
+    /// source_path and leaves the request path empty. The paths are from Windows Server 2022.</summary>
+    [Theory]
+    [InlineData(@"C:\Users\RUNNER~1\AppData\Local\Temp\provjobd.exe368075903", "wsl -u root -e ls", false)]
+    [InlineData(@"C:\Windows\WinSxS\amd64_microsoft-windows-servicingstack_31bf3856ad364e35_10.0.20348.6004_none_b1f433a8f96b077a\TiWorker.exe", "x", false)]
+    [InlineData(@"C:\Windows\explorer.exe", @"reg.exe query HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Audit", false)]
+    [InlineData(@"C:\Windows\explorer.exe", "powershell.exe -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQAIABOAGUAdAAuAFcAZQBiAEMAbABpAGUAbgB0ACkA", true)]
+    public async Task Decoded_Windows_Events_Are_Not_Judged_By_Their_Paths(string parent, string command, bool found)
+    {
+        string xml = "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing'/><EventID>4688</EventID>" +
+            "<Level>0</Level><TimeCreated SystemTime='2026-11-29T08:00:00.0000000Z'/><EventRecordID>7</EventRecordID><Channel>Security</Channel><Computer>pc</Computer></System>" +
+            $"<EventData><Data Name='NewProcessName'>C:\\Windows\\System32\\a.exe</Data><Data Name='CommandLine'>{command}</Data><Data Name='ParentProcessName'>{parent}</Data></EventData></Event>";
+        var entry = Assert.Single(await AgentLogLineDecodingTests.IngestEvent("AGENT.LOG_LINE", xml, "winevt://Security"));
+        Assert.Equal("PROCESS.CREATE", entry.EventName);   // it was decoded
+        Assert.Equal(found, new BehavioralAnalyzer(Later).Observe(entry).Any(f => f.Kind == BehavioralFindingKinds.HighEntropyPayload));
+    }
+
+    /// <summary>The address that a stranger asks a web server for does not say where the line comes from.</summary>
+    [Fact]
+    public async Task A_Request_For_An_Event_Log_Address_Is_Still_Measured()
+    {
+        const string line = "203.0.113.9 - - [02/Dec/2026:10:00:00 +0700] \"GET winevt://Security/Zx9Qk2Lm7/Vb4Tr8Wn1Yc/6Hs3Jp0Ud5Ae/2Ig7Ko9Rf4Xt1Bq HTTP/1.1\" 404 512 \"-\" \"curl/8.5\"";
+        var entry = Assert.Single(await AgentLogLineDecodingTests.IngestEvent("AGENT.LOG_LINE", line, "/var/log/nginx/access.log"));
+        Assert.StartsWith("winevt://", entry.RequestPath, StringComparison.Ordinal);
+        Assert.Contains(new BehavioralAnalyzer(Later).Observe(entry), f => f.Kind == BehavioralFindingKinds.HighEntropyPayload);
     }
 
     /// <summary>What systemd and containerd write about each container is ordinary; an encoded command in the journal still counts.</summary>
