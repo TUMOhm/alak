@@ -37,12 +37,19 @@ def send(lines):
 # the steps of a counting rule keep their own matches to themselves; the counting rule proves them
 refs = " ".join(re.split(r"\ncorrelation:", open(f, encoding="utf-8").read())[-1].split("group-by")[0] for f in glob.glob(R + "/**/*.yml", recursive=True) if "\ncorrelation:" in open(f, encoding="utf-8").read())
 steps = {n for n, r in rule.items() if r[0] in refs}
+def when(l, at):
+    """the same line, written at this time: a source would not send its steps in the wrong order"""
+    f = lambda s, a: time.strftime(s, time.gmtime(a))
+    l = re.sub(r"20\d\d-\d\d-\d\d([T ])\d\d:\d\d:\d\d(?=[.\dZ\" ']|\+00|$)", lambda m: f("%Y-%m-%d" + m[1] + "%H:%M:%S", at), l)
+    return re.sub(r"\b(?:Dec 3[01]|Jan  [1-9]) \d\d:\d\d:\d\d\b", lambda m: f("%b ", at) + f"{time.gmtime(at).tm_mday:2d}" + f(" %H:%M:%S", at), l)
 cases = collections.defaultdict(list)
 for r in table("counting-samples", 6):
     if r[1] == "fires": cases[(r[0], r[2])].append(r)
 fired = collections.defaultdict(list)
 for (name, case), rs in cases.items():
-    lines = [r[5].replace("{n}", str(n)) for r in rs for n in range(1, int(r[3]) + 1)]
+    lines, at = [], time.time() - sum(float(r[4]) * int(r[3]) for r in rs) - 60
+    for r in rs:
+        for n in range(1, int(r[3]) + 1): lines.append(when(r[5].replace("{n}", str(n)), at)); at += float(r[4])
     if any(float(r[4]) * int(r[3]) > 86400 for r in rs): print("SKIP", name, case, "needs days"); continue
     res = []
     for c in range(0, len(lines), 100): res += send(lines[c:c + 100])
