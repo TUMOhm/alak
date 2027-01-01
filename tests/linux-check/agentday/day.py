@@ -93,7 +93,7 @@ def part_day():
         s.say("PERL OPEN " + e.text[:200] + " || " + "; ".join(x.text[:260] for x in ev if x.name == "PROCESS.START" and x.f.get("pid") == e.f.get("pid"))[:600])
     odd = {}
     for e in ev:
-        for t in re.findall(r"[^\s\"'=,;()]{32,}", e.text):
+        for t in re.findall(r"[^\s\"'=,;()]{24,}", e.text):
             if entropy(t) >= 4.4: odd.setdefault((e.name, re.sub(r"[0-9a-f]{6,}", "#", t)[:60]), e.text[:420])
     for (n, t), text in list(odd.items())[:40]: s.say(f"ENTROPY {n} {text}")
     s.check("the agent is still running", s.agent.alive() and s.agent.bpftrace(), "after all of it")
