@@ -70,8 +70,13 @@ detection:
             - 'system,info socks config changed by'
             - 'system,info: socks config changed by'
             - 'system,info new script scheduled by'
+            - 'system,info ssh-key added by'
+            - 'system,info: ssh-key added by'
             - 'system,info: new script scheduled by'
             - 'system,info sniffer'
+            - 'ssh,critical SSH host keys exported'
+            - 'ssh,critical: SSH host keys exported'
+            - 'configuration flagged, check all router configuration'
     protection_off:
         logsource.product:
             - 'fortigate'

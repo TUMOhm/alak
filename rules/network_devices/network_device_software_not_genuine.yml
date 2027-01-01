@@ -29,7 +29,11 @@ detection:
             - 'veriexec: fingerprint mismatch'
             - 'veriexec: no fingerprint'
             - '%IMGSIGN-3-'
+            - '|Firmware image is invalid'
+            - ' image signature not valid'
+            - ' image failed signature verification'
             - '/IMAGE_SIGNATURE_FAIL'
+            - '/RTM_TCL_MODIFY'
     junos:
         PayloadSanitized|re: 'veriexec(?:\[\d+\])?: (?:fingerprint mismatch|no fingerprint)|^fingerprint (?:mismatch )?for /|fingerprint mismatch for /'
     condition: event or junos

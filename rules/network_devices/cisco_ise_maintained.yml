@@ -21,6 +21,7 @@ detection:
         message_text|contains:
             - 'System-Management: '
             - 'Process-Management: '
+            - 'Distributed-Management: '
     condition: event
 
 falsepositives:

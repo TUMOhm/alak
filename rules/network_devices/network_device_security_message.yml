@@ -89,7 +89,7 @@ detection:
             - 'juniper'
             - 'arista'
         EventName: 'DEVICE.MESSAGE'
-        PayloadSanitized|re: '(?i)(?:SIGNATURE|CERT|MACSEC|MKA|ICV|KEY)\w*[_ -](?:\w+[_ -]){0,4}(?:FAIL|ERR|INVALID|REJECT)|VERIF\w+[_ -](?:FAIL|ERR)|BAD_ACTOR|MISMATCH|SNPBINDTBL|MFLP|MAC move detected|MAC_(?:MOVE|FLAP)|Loop (?:detected|exists) on|LOOPDETECT|untrusted (?:port|interface)|penalty-policed'
+        PayloadSanitized|re: '(?i)(?:SIGNATURE|CERT|MACSEC|MKA|ICV|KEY)\w*[_ -](?:\w+[_ -]){0,4}(?:FAIL|ERR|INVALID|REJECT)|VERIF\w+[_ -](?:FAIL|ERR)|BAD_ACTOR|MISMATCH|SNPBINDTBL|MFLP|MAC move detected|MAC_(?:MOVE|FLAP)|Loop (?:detected|exists) on|LOOPDETECT|DRVPLAT/4/SOFTCAR|untrusted (?:port|interface)|penalty-policed'
     juniper_dhcp:
         PayloadSanitized|contains: 'DH_SVC_RECVMSG_UNTRUSTED'
     condition: ((cisco or huawei_h3c) and warning) or aruba or named or juniper_dhcp

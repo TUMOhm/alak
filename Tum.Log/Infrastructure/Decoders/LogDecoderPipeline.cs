@@ -154,6 +154,34 @@ namespace Tum.Log.Infrastructure.Decoders
                 return podLine;
             }
 
+            // Some switches write a space between the priority and the time: "<189> Oct 21 09:10:54 sw1 ...".
+            int afterPriority = trimmed.IndexOf('>') + 1;
+            if (afterPriority is >= 3 and <= 5 && afterPriority < trimmed.Length && trimmed[0] == '<' && trimmed[afterPriority] == ' ' &&
+                !trimmed.AsSpan(1, afterPriority - 2).ContainsAnyExceptInRange('0', '9'))
+            {
+                DecodedLogResult closed = Decode(trimmed[..afterPriority] + trimmed[afterPriority..].TrimStart());
+                closed.RawLog = trimmed;
+                return closed;
+            }
+
+            // A Nexus 7000 puts its virtual device before the message: "2026 Dec 31 10:01:02 core1 %$ VDC-1 %$ %VPC-2-...".
+            Match virtualDevice = VirtualDevice().Match(trimmed);
+            if (virtualDevice.Success)
+            {
+                DecodedLogResult cisco = Decode(trimmed.Remove(virtualDevice.Index, virtualDevice.Length));
+                cisco.RawLog = trimmed;
+                return cisco;
+            }
+
+            // The debug log of the Windows DNS server writes a name as "(3)www(7)example(3)com(0)".
+            if (trimmed.EndsWith("(0)", StringComparison.Ordinal) && trimmed.Contains(" PACKET ", StringComparison.Ordinal))
+            {
+                int name = trimmed.LastIndexOf(' ') + 1;
+                DecodedLogResult dns = Decode(trimmed[..name] + LabelLength().Replace(trimmed[name..], ".").Trim('.'));
+                dns.RawLog = trimmed;
+                return dns;
+            }
+
             // Capture one atomic pack snapshot for this entire decode call so concurrent reloads never split state.
             DecoderPackSnapshot? packSnapshot = _packProvider?.CurrentSnapshot;
 
@@ -330,6 +358,12 @@ namespace Tum.Log.Infrastructure.Decoders
             header.RawLog = line;
             return header;
         }
+
+        [GeneratedRegex(@"%\$ VDC-\d+ %\$ (?=%)", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+        private static partial Regex VirtualDevice();
+
+        [GeneratedRegex(@"\(\d{1,2}\)", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+        private static partial Regex LabelLength();
 
         [GeneratedRegex(@"^(\d{4}-\d\d-\d\dT[\d:.]{8,18}(?:Z|[+-]\d\d:\d\d)) (?:stdout|stderr) F ", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
         private static partial Regex PodLinePrefix();

@@ -39,7 +39,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?<app>[\w-]+): (?<mn>(?:RPD|SSHD|UI|SNMPD|CHASSISD|LOGIN|DDOS|ESWD|L2ALD|KERN|JSRPD|AUTHD|DCD|LACPD|PFED|J?WEB)_[A-Z0-9_]+): (?<text>.*)$'
+  pattern: '^(?<app>/?[\w-]+): (?<mn>(?:RPD|SSHD|UI|SNMPD|CHASSISD|LOGIN|DDOS|ESWD|L2ALD|KERN|JSRPD|AUTHD|DCD|LACPD|PFED|J?WEB)_[A-Z0-9_]+): (?<text>.*)$'
 
 mappings:
   keep_unmapped: false

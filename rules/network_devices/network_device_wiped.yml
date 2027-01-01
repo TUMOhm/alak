@@ -103,6 +103,8 @@ detection:
             - 'certificate'
             - 'dashboard'
             - 'column'
+            # Aruba CX says whether the button on the front works.
+            - 'Front-panel factory-reset is '
     condition: device and erased and not read_only and not other_use
 falsepositives:
     - A device that is taken out of service or returned; the change should be announced

@@ -4,19 +4,26 @@ anthropic-audit	{"id": "activity_01admin_ap", "created_at": "2026-05-26T09:00:00
 anthropic-auth-failed	{"id": "activity_01sso_logi", "created_at": "2026-05-26T09:00:00Z", "organization_id": "org_01a", "organization_uuid": "91011112-1314-4151-6171-8191a1b1c1d1", "type": "sso_login_failed", "actor": {"type": "user_actor", "email_address": "admin@example.org", "user_id": "user_01admin01", "ip_address": "198.51.100.42", "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"}
 apache-error-process	[Sun Dec 20 09:00:00.695646 2026] [core:notice] [pid 524181] AH00051:
 apc-ups-message	<27>Dec 31 21:45:28 ups1 UPS: On battery power in response to rapid change of input. 0x010
-arista-command	<37>Dec 31 11:04:02 eos1 Aaa: %ACCOUNTING-6-CMD: somchai vty3 192.0.2.6 stop task_id=12 service=shell priv-lvl=15 cmd=show version <cr
-arista-login	<37>Dec 31 11:04:01 eos1 Aaa: %AAA-5-LOGIN: user somchai logged in [from: 192.0.2.6] [service: sshd
-arista-login-failed	<37>Dec 31 11:04:00 eos1 Aaa: %AAA-4-LOGIN_FAILED: user somchai failed to login [from: 192.0.2.5] [service: sshd] [reason: Authentication failed - Bad secrets
+arista-acl	<134>2026-12-31T10:09:03.123Z edge1 Acl: %ACL-6-IPACCESS: list acl-internet Ethernet1 denied tcp 203.0.113.7(63751) ->
+arista-command	<37>Dec 31 11:04:02 eos1 Aaa: %ACCOUNTING-6-CMD: somchai vty3 192.0.2.6 stop task_id=12 service=shell priv-lvl=15 cmd
+arista-event	<149>Dec 31 10:09:03 edge1 Rib: %BGP-3-NOTIFICATION:
+arista-login	<37>Dec 31 11:04:01 eos1 Aaa: %AAA-5-LOGIN: user somchai logged in [from: 192.0.2.6
+arista-login-failed	<37>Dec 31 11:04:00 eos1 Aaa: %AAA-4-LOGIN_FAILED: user somchai failed to login [from: 192.0.2.5
 artifactory-access	2026-12-31T22:48:09.057Z [23805d42fe9d707e] [ACCEPTED DOWNLOAD] maven-remote-cache:org/iostreams/iostreams/0.2/iostreams-0.2.jar for client : anonymous /
 artifactory-audit	2026-12-31T09:57:05.282Z|4b1b8a0b04e31b80|203.0.113.77|admin|jfrt@a64971e1-3c3c-4069-a769-dfb473dc8a67|backup2|C|USR
 artifactory-auth-failed	2026-12-31T06:27:59.235Z [6119edf583eb8984] [DENIED LOGIN] for client : somchai /
+aruba-clearpass-event	<134>Dec 31 10:09:03 cppm1 CPPM_Alert 11315736 1 0 session_id
+aruba-controller-acl	<188>Aug 25 11:19:50 2026 wlc1 authmgr[3647]: <124006> <3647> <WARN> <wlc1 192.0.2.11>  {10069} TCP srcip=192.0.2.39 srcport=65178 dstip=198.51.100.3 dstport=443, action=permit, role=guest, policy
 aruba-controller-command	<188>Dec 31 11:07:00 2026 aruba7010 cli[3400]: USER:somchai@192.0.2.6 COMMAND:<show version > --
-aruba-controller-event	<188>Dec 31 10:05:05 2026 aruba7010 stm[3500]: <501093> <NOTI>
+aruba-controller-event	<188>Dec 31 10:05:05 2026 aruba7010 stm[3500]: <501093>
 aruba-controller-login	<188>Dec 31 10:05:04 2026 aruba7010 webui[3456]: USER: somchai has logged in from
 aruba-controller-login-failed	<188>Dec 31 10:05:03 2026 aruba7010 authmgr[3456]: <125022> <WARN> |aaa|  Authentication failed for User somchai, Logged in from 192.0.2.5 port
 aruba-cx-event	<190>Dec 30 20:15:00 sw-1 log-proxyd[762]: Event|5209|LOG_INFO|CDTR|1|User somchai logged out of SSH session from 192.0.2.1
 aruba-cx-login	<190>1 2026-12-31T10:05:01.000000+07:00 cx1 hpe-mgmdd 1234 - - Event|4602|LOG_INFO|AMM|-|User somchai logged in from 192.0.2.6 through SSH session
 aruba-cx-login-failed	<187>Dec 30 20:15:00 sw-1 hpe-restd[1956]: Event|4656|LOG_ERR|AMM|-|User somchai login from 192.0.2.10 for REST session has faile
+aruba-switch-event	<46> Dec 31 10:09:03 192.0.2.9 00179 mgr:
+aruba-switch-login	<46> Dec 31 10:09:03 192.0.2.9 03362 auth:  ST1-CMDR: User 'somchai' logged in from 192.0.2.22 to SSH sessio
+aruba-switch-login-failed	<44> Dec 31 10:09:03 192.0.2.9 00419 auth:  ST1-CMDR: Invalid user name/password on SSH session User 'somchai' is trying to login from
 asana-audit	{"gid": "12345", "created_at": "2026-04-12T10:00:00.000Z", "event_type": "service_account_created", "event_category": "apps", "actor": {"actor_type": "user", "gid": "1", "email": "dana@example.com", "name": "Dana Example"}, "resource": {"resource_type": "workspace", "gid": "2", "name": "Example Workspace"}, "details": {}, "context": {"context_type": "web", "client_ip_address": "203.0.113.10", "use
 atlassian-audit	{"affectedObjects":[{"name":"jira-administrators","type":"GROUP"},{"name":"backup2","type":"USER"}],"auditType":{"action":"User added to group","actionI18nKey":"jira.auditing.user.added.to.group","area":"USER_MANAGEMENT","category":"group management","categoryI18nKey":"x.category","level":"BASE"},"author":{"id":"JIRAUSER10000","name":"somchai","type":"user"},"changedValues":[],"extraAttributes":[]
 atlassian-cloud-audit	{"id":23236,"summary":"User created","authorKey":"somchai","authorAccountId":"557058:67066c90-4164-4732-aab3-e1bc8f2bfaa1","created":"2026-12-31T12:40:01.903+0000","category":"user management","eventSource":"","remoteAddress":"203.0.113.77","objectItem":{"id":"qm:4a9a9db9:ee579680","name":"backup2","typeName":"USER","parentId":"10000","parentName":"Directory"},"changedValues":[{"fieldName":"Active
@@ -56,7 +63,9 @@ barracuda-waf-signin	<134>2027-01-01 10:00:00.959 +0700  waf-1 AUDIT admin GUI 2
 barracuda-waf-signin-failed	<134>2027-01-01 10:00:00.959 +0700  waf-1 AUDIT admin GUI 203.0.113.8 0 LOGIN UNSUCCESSFUL_LOGI
 beyondinsight-audit	{"AuditID":1,"ActionType":"Add","Section":"SecretsSafeFolder","UserID":-1,"UserName":"somchai@example.com","IPAddress":"198.51.100.15","CreateDate":"2026-12-31T17:59:40.36Z"
 bifrost-access	{"level":"warn","http.method":"GET","http.target":"/v1/models","http.status_code":401,"http.request_duration_ms":1,"http.remote_addr":"172.16.1.228:51258
+bind-answer	<30>Dec 31 10:09:03 ns1 named[7092]: client 192.0.2.75#60720 (host1.example.net.): answer: host1.example.net. IN A (192.0.2.1) -> NXDOMAIN
 bind-client-event	<30>Dec 31 10:00:00 ns1 named[812]: client @0x7f1c 192.0.2.5#40112 (example.com): transfer of 'example.com/IN': AXFR ended: 2 messages, 40 records, 2100 bytes, 0.001 sec
+bind-event	<30>Dec 31 10:09:03 ns1 named[812]: FORMERR resolving 'www.example.com/AAAA/IN': 198.51.100.6#5
 bind-rpz	<30>Feb  4 14:31:32 nios-9 named[999]: client @0x7f 10.0.0.59#5000 (b.example.net): rpz QNAME PASSTHRU rewrite b.example.net/A/IN via b.example.net.rpz.exampl
 bitwarden-event	{"bw_serviceName": "Generic HEC", "source": "bitwarden", "service": "event-logs", "event": {"object": "event", "type": "1616", "typeName": "Organization_CollectionManagement_AllowAdminAccessToAllCollectionItemsEnabled", "organizationId": "org-00000001", "actingUserId": "00000000-0000-0000-0000-000000000006", "date": "2026-10-29T14:13:45.5555555Z", "deviceName": "Chrome", "device": "9", "ipAddress"
 bluecoat-proxysg-kv	2026-04-02T08:15:31Z proxy01.example.com bluecoat - access_log - c-ip=192.0.2.50 cs-bytes=734 cs-categories="Malicious Sources/Malnets" cs-host=dl.example.net cs-method=GET cs-uri-port=80 cs-uri-scheme=http cs-user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36
@@ -83,6 +92,9 @@ chatgpt-auth-failed	{"event_id": "5c1b", "type": "AUTH_LOG", "principal": {"id":
 checkpoint-gaia-command	<85>Jan  1 10:00:00 cp-gw clish[1234]: cmd by admin: Processing : add user support2 uid 0 homedir /home/support2 (cmd md5: aa
 checkpoint-gaia-signin	<85>Feb  2 12:29:30 cp-22 httpd2: HTTP login from 198.51.100.181 as admi
 checkpoint-signin-failed	<134>1 2027-01-17T05:13:14Z cp-ea CheckPoint 13115 - [action:"Reject"; loguid:"{0x1,0xa1}"; origin:"192.0.2.1"; product:"SmartConsole"; administrator:"user1"; client_ip:"198.51.100.188"; operation:"Log In"; additional_info:"Administrator failed to log in: Wrong Password"; subject:"Administrator Login"
+cisco-aci-fault	<11>Dec 31 10:09:03 apic1 %LOG_LOCAL0-2-SYSTEM_MSG [F0110][soaking][node-failed][critical][topology/pod-1/node-102/fault-F0110
+cisco-aci-login	<14>Dec 31 11:28:32 apic2 %LOG_LOCAL0-6-SYSTEM_MSG [login,session][info][subj-[uni/userext/user-somchai]/sess-8590507914] From-192.0.2.20-client-type-ssh-Succes
+cisco-aci-login-failed	<12>Dec 31 11:28:32 apic2 %LOG_LOCAL0-4-SYSTEM_MSG [login,session][warning][subj-[uni/userext/user-somchai]/sess-8590507914] From-192.0.2.20-client-type-ssh-
 cisco-acl-more	<190>Dec 30 20:15:00 rtr-1 1663312: Dec 30 20:15:00.020: %FMANFP-6-IPACCESSLOGP: R0/0: fman_fp_image: list internet_in denied tcp 203.0.113.9(59144) ->
 cisco-any-message	<189>59: rt1: Dec 31 10:01:12.000: %WEBUI-6-INSTALL_OPERATION_INFO:
 cisco-asa-command	<165>Dec 31 08:00:00 fw-02 %ASA-5-111010: User 'somchai', running 'CLI' from IP 192.0.2.50, executed
@@ -101,24 +113,31 @@ cisco-ftd-connection	<118>2026-12-30T13:48:05Z: %FTD-6-430002: EventPriority: Lo
 cisco-ftd-file	<113>2026-12-30T13:15:00Z ftd-1  %FTD-1-430004: SrcIP: 192.0.2.10, DstIP: 198.51.100.30, SrcPort: 41522, DstPort: 8000, Protocol:
 cisco-ftd-intrusion	<112>2026-12-30T13:15:00Z ftd-1  %FTD-0-430001: SrcIP: 203.0.113.9, DstIP: 192.0.2.30, SrcPort: 55644, DstPort: 80, Protocol:
 cisco-ios-command	<189>54: Dec 31 08:00:00.123: %PARSER-5-CFGLOG_LOGGEDCMD: User:somchai  logged command
+cisco-ios-command-account	<190>4712: Dec 31 10:09:03.123: %AAAA-6-ACCTLOCAL: Username: somchai Privilege level: 15 Command:
 cisco-ios-other	<189>54: Dec 31 08:00:00.123: %SYS-6-LOGOUT:
 cisco-ios-web-login	<189>47: Jan  2 09:10:11.123: %SEC_LOGIN-5-WEBLOGIN_SUCCESS: Login Success [user: cisco_tac_admin] [Source: 203.0.113.9
+cisco-iosxe-zone-drop	<190>4711: Dec 31 10:09:03.123: %IOSXE-6-PLATFORM: R0/0: cpp_cp: QFP:0.0 Thread:001 TS:00013807835737559120 %FW-6-DROP_PKT: Dropping tcp pkt from GigabitEthernet1/0/2.6 192.0.2.44:53836 => 203.0.113.12:
 cisco-iosxr-command	<190>127: RP/0/RSP0/CPU0:Dec 31 10:03:04.123 : locald_DLRSC[300]: %SECURITY-LOCALD-6-LOCAL_CMD_ACCT : RP/0/RSP0/CPU0:Dec 31 10:03:04.123 UTC: User 'somchai' executed command 'show bgp summary' from '192.0.2.6
 cisco-iosxr-login	<190>124: RP/0/RSP0/CPU0:Dec 31 10:03:01.123 : exec[65743]: %SECURITY-LOGIN-6-AUTHEN_SUCCESS : Successfully authenticated user 'somchai' from '192.0.2.6
+cisco-iosxr-process	<190>RP/0/RP0/CPU0:Dec 31 10:09:03.593 UTC: emsd[1114]:
 cisco-ise-access-failed	<181>Jan 22 17:18:19 ise-7 CISE_Failed_Attempts 0000000072 1 0 2027-01-22 17:18:19.123 +07:00 0000000722 5400 NOTICE Failed-Attempt: Authentication failed, ConfigVersionId=72, Device IP Address=192.0.2.60, UserName=user1, Calling-Station-ID=203.0.113.
 cisco-ise-admin-failed	<181>Dec 30 20:15:00 ise-1 CISE_Administrative_and_Operational_Audit 0000027385 1 0 2026-12-30 20:15:00.408 +07:00 0000188271 51000 NOTICE Administrator-Login: Administrator authentication failed, ConfigVersionId=2732, AdminInterface=GUI, AdminIPAddress=
 cisco-ise-admin-login	<181>Dec 30 20:15:00 ise-1 CISE_Administrative_and_Operational_Audit 0000027386 1 0 2026-12-30 20:15:00.408 +07:00 0000188272 51001 NOTICE Administrator-Login: Administrator authentication succeeded, ConfigVersionId=2732, AdminInterface=GUI, AdminIPAddress=
 cisco-ise-alarm	<181>Jan  5 09:10:11 ise-4 CISE_Alar
 cisco-ise-cli-login	<181>Jan 23 18:19:20 ise-7 CISE_Administrative_and_Operational_Audit 0000000072 1 0 2027-01-23 18:19:20.123 +07:00 0000000722 60080 NOTICE Administrator-Login: A SSH CLI user has successfully logged in, ConfigVersionId=72, UserName=
 cisco-ise-event	<181>Dec 30 20:15:00 ise-1 CISE_Failed_Attempts 0000075134 1 0 2026-12-30 20:15:00.790 +07:00 0000075201 5400 NOTICE Failed-Attempt: Authentication failed
+cisco-ise-part	<181>Dec 31 10:09:03 ise1 CISE_Passed_Authentications 0001939187 4 1
+cisco-message-plain	<189>Dec 31 10:09:03 192.0.2.9 %ILPOWER-5-IEEE_DISCONNECT:
 cisco-netconf-login	<189>2000: rt1: Dec 31 03:04:05.678: %DMI-5-AUTH_PASSED: R0/0: dmiauthd: User 'somchai' authenticated successfully from 192.0.2.6:
 cisco-netconf-login-failed	<187>2001: rt1: Dec 31 03:04:05.678: %DMI-3-AUTHENTICATION_FAILED: R0/0: dmiauthd: Authentication failure from 192.0.2.5:
 cisco-network-visibility	{"fv":"nvzFlow_v11","fss":1798704000,"fes":1798704001,"sa":"192.0.2.15","da":"198.51.100.20","sp":50123,"dp":443,"pr":6,"udid":"0000000000000000000000000000000000000000","vsn":"pc-sales-07","pa":"EXAMPLE\\somchai","liuid":"EXAMPLE\\somchai","pid":4321,"ppid":4000,"pn":"firefox.exe","ppath":"C:\\Program Files\\Mozilla Firefox\\firefox.exe","parg":"","ppn":"explorer.exe","pppath":"C:\\Windows\\explo
+cisco-nexus-acl	<14>Dec 31 15:23:32 leaf1 %LOG_LOCAL0-6-SYSTEM_MSG [E4204936][transition][info][sys] %ACLLOG-5-ACLLOG_PKTLOG_DENY: CName: LAB:lab_vrf(VXLAN: 2097152), VlanType: BD_EXT_VLAN, Vlan-Id: 29, SMac:0x021122334455, DMac:0x021122334466, SIP: 192.0.2.107, DIP: 198.51.100.101, SPort: 51162, DPort: 22, Src Intf: port-channel1, Proto:
 cisco-nxos-aaa-failed	<187>: 2026 Dec 31 10:02:00 UTC: %AUTHPRIV-3-SYSTEM_MSG: pam_aaa:Authentication failed from
 cisco-nxos-auth-failed	<189>: 2026 Dec 30 20:15:00 UTC: %AUTHPRIV-5-SYSTEM_MSG: pam_unix(aaa:auth): authentication failure; logname= uid=0 euid=0 tty= ruser= rhost
 cisco-nxos-command	<189>: 2026 Dec 31 10:02:03 UTC: %AAA-6-AAA_ACCOUNTING_MESSAGE: update:192.0.2.6@pts/0:somchai
 cisco-nxos-config	<189>: 2026 Dec 31 10:02:01 UTC: %VSHD-5-VSHD_SYSLOG_CONFIG_I: Configured from vty by
 cisco-nxos-login	<190>: 2026 Dec 31 10:02:00 UTC: %DAEMON-6-SYSTEM_MSG: Accepted keyboard-interactive/pam for somchai from 192.0.2.6 port
+cisco-sdwan-event	<189>Dec 31 10:09:03 SYSMGR[919]: %Viptela-vmanage1-sysmgrd-6-INFO-1400002: Notification: 12/31/2026 10:09:03 system-login-change severity-level:minor host-name:"
 cisco-secure-application	{"SourceType":"secure_app_attacks","attackId":"1000","attackSource":"EXTERNAL","attackOutcome":"ATTEMPTED","attackTypes":"{SQL}","application":"Shop","tier":"Orders","attackStatus":"OPEN","attackLastDetected":"2026-12-31 01:00:00 +0000 UTC","attackEvents":[{"attackOutcome":"ATTEMPTED","timestamp":"2026-12-31T01:00:00Z","blocked":true,"matchedCveName":"","clientAddress":"203.0.113.9"}]
 cisco-secure-endpoint	{"id":1798704000,"timestamp":1798704000,"date":"2026-12-31T08:00:00+00:00","event_type":"Threat Detection","event_type_id":1107296344,"detection":"Example Low Finding","connector_guid":"11111111-2222-3333-4444-555555555555","severity":"Low","computer":{"hostname":"pc-sales-07","external_ip":"198.51.100.7","network_addresses":[{"ip":"192.0.2.15","mac":"02:00:00:00:00:01"}]},"tactics":["TA0002"],"te
 cisco-secure-firewall-connection	{"EventType":"ConnectionEvent","EventSecond":1798704000,"EventMicrosecond":1,"DeviceUUID":"11111111-2222-3333-4444-555555555555","InitiatorIP":"192.0.2.10","ResponderIP":"198.51.100.20","InitiatorPort":50123,"ResponderPort":443,"Protocol":"tcp","FirewallRule":"Allow-Web","AC_RuleAction":"Allow","FirstPacketSecond":1798704000,"LastPacketSecond":1798704002,"Application":"HTTPS","URL":"https://www.ex
@@ -126,6 +145,7 @@ cisco-secure-firewall-file	{"EventType":"FileEvent","EventSecond":1798704000,"Ev
 cisco-secure-firewall-intrusion	{"EventType":"IntrusionEvent","EventSecond":1798704000,"EventMicrosecond":1,"DeviceUUID":"11111111-2222-3333-4444-555555555555","InitiatorIP":"192.0.2.10","ResponderIP":"198.51.100.20","InitiatorPort":50123,"ResponderPort":443,"Protocol":"tcp","FirewallRule":"Allow-Web","PriorityID":3,"GeneratorID":1,"SignatureID":59999,"Impact":2,"IntrusionRuleMessage":"POLICY-OTHER example","Classification":"Pot
 cisco-secure-firewall-intrusion-text	{"EventType":"IntrusionEvent","EventSecond":1798704000,"EventMicrosecond":1,"DeviceUUID":"11111111-2222-3333-4444-555555555555","InitiatorIP":"192.0.2.10","ResponderIP":"198.51.100.20","InitiatorPort":50123,"ResponderPort":443,"Protocol":"tcp","FirewallRule":"Allow-Web","PriorityID":1,"GeneratorID":1,"SignatureID":59999,"Impact":2,"IntrusionRuleMessage":"SERVER-WEBAPP example remote code execution
 cisco-secure-firewall-malware	{"EventType":"FileMalwareEvent","EventSecond":1798704000,"EventMicrosecond":1,"DeviceUUID":"11111111-2222-3333-4444-555555555555","InitiatorIP":"192.0.2.10","ResponderIP":"198.51.100.20","InitiatorPort":50123,"ResponderPort":443,"Protocol":"tcp","FirewallRule":"Allow-Web","FileAction":"Malware Block","FileName":"invoice.exe","FileType":"MSEXE","FileSHA256":"0000000000000000000000000000000000000000
+cisco-ssh-login-failed	<189>31175681: Dec 31 10:09:03: %SSH-5-SSH2_USERAUTH: User 'somchai' authentication for SSH2 Session from 192.0.2.10 (tty = 0) using crypto cipher 'aes128-ctr', hmac 'hmac-sha1' Faile
 cisco-umbrella-audit	"","2027-01-01 10:00:00","admin@example.com","Admin","logexportconfigurations","delete","203.0.113.8","version: 4","
 cisco-umbrella-dns	"2027-01-01 10:00:00","pc22","pc22,office","10.0.0.22","203.0.113.2","Blocked","1 (A)","NOERROR","bad.example.net.","Command and Control
 cisco-umbrella-firewall	"2027-01-22 10:18:19","[HQ]","HQ","Network Tunnels","OUTBOUND","6","60","10.0.0.46","5000","203.0.113.77","6667","hq1","5","BLOCK
@@ -154,6 +174,7 @@ commvault-login	<14>Dec 31 16:49:37 cs01 AuditTrail: Opid = {43}  Audittime = {3
 commvault-login-failed	<14>Dec 31 16:49:37 cs01 AuditTrail: Opid = {43}  Audittime = {31 Dec 2026 16:49:37}  Severitylevel = {Medium}  Commcellname = {cs01}  Userid = {2}  Username = {somchai}  Operation = {Login Failed}  Details = { Login failure: username: [somchai], host/device: [192.0.2.5], login attempted from: [AdminConsole], reason: [Password mismatch]}  Companyid = {0
 copilot-activity	{"AIModelName":"GPT-4","ActorName":"somchai@example.com","ActorUserId":"11111111-2222-4333-8444-555555555505","ActorUserType":"Regular","AppHost":"Microsoft365Copilot","AppIdentity":"Copilot.Custom.Plugin","CloudId":"Public","EventOriginalType":"CopilotInteraction","LLMEventData":{"Messages":[{"DetectionSignal":"JailbreakDetected","Id":"msg-1","JailbreakDetected":"true","PromptRatio":0.94,"isPromp
 coraza-syslog	<131>Jan  2 09:10:11 waf-2 coraza: [client "203.0.113.9"] Coraza: Access denied (phase 2). Inbound Anomaly Score Exceeded (Total Score: 15) [file "/etc/coraza/crs/rules/REQUEST-949-BLOCKING-EVALUATION.conf"] [line "0"] [id "949110"] [rev ""] [msg "Inbound Anomaly Score Exceeded (Total Score: 15)"] [data ""] [severity "emergency"] [ver "OWASP_CRS/4.0.0"] [maturity "0"] [accuracy "0"] [hostname "192
+coredns-query	[INFO] 192.0.2.10:41393 - 54384 "A IN www.example.com. udp 50 false 1232" NXDOMAIN
 couchdb-access	[notice] 2024-01-20T13:54:06.579985Z nonode@nohost <0.17607.12> e1fed412f8 db.example.com 203.0.113.4 undefined GET /z22ctc 404 ok
 crowdsec-alert	{"capacity":5,"decisions":[{"duration":"4h","origin":"crowdsec","scenario":"crowdsecurity/ssh-bf","scope":"Ip","type":"ban","value":"203.0.113.8"}],"events_count":6,"machine_id":"abc","message":"Ip 203.0.113.8 performed 'crowdsecurity/ssh-bf' (6 events over 3.2s)","scenario":"crowdsecurity/ssh-bf","source":{"ip":"203.0.113.8","scope":"Ip","value":"203.0.113.8","cn":"TH"},"start_at":"2027-01-01T03:
 crowdsec-log	time="2027-01-01T10:00:00+07:00" level=info msg="Ip 203.0.113.8 performed 'crowdsecurity/ssh-bf' (6 event
@@ -188,6 +209,10 @@ dell-powerscale-file	<14>Jan  2 11:29:57 isi1-1 audit_protocol[7449]: S-1-5-21-1
 dell-powerstore-event	<110>Dec 31 19:43:24 ps01-B [358]: 2026-12-31T19:43:17 ps01-B PS01 358@HM3 Config [PowerStore_audit_event@1139 id="2341" user="somchai" resource_type="volume" action="create" client_ip="192.0.2.6" appliance="ps01" status="success"]
 dell-powerstore-login	<110>Dec 31 19:43:24 ps01-B [358]: 2026-12-31T19:43:17 ps01-B PS01 358@HM3 Authentication [PowerStore_audit_event@1139 id="2341" user="somchai" resource_type="login_session" action="None" client_ip="192.0.2.6" appliance="ps01" status="success"
 dell-powerstore-login-failed	<110>Dec 31 19:43:24 ps01-B [358]: 2026-12-31T19:43:17 ps01-B PS01 358@HM3 Authentication [PowerStore_audit_event@1139 id="2341" user="somchai" resource_type="login_session" action="None" client_ip="192.0.2.6" appliance="ps01" status="failed"
+dell-switch-command	<189> Dec 31 10:09:03 sw1 CMDLOGGER[emWeb]: cmd_logger_api.c(83) 29333 %% NOTE CLI:192.0.2.11:somchai:vlan databas
+dell-switch-event	<189> Dec 31 10:09:03 sw1 TRAPMGR[trapTask]: traputil.c(721) 29331 %% NOTE 'startup-config' has changed
+dell-switch-login	<189> Dec 31 10:09:03 sw1 CMDLOGGER[emWeb]: cmd_logger_api.c(83) 29333 %% NOTE CLI:192.0.2.11:somchai:User  logged i
+dnsmasq-answer	<30>Dec 31 10:07:02 dns1 dnsmasq[30461]: reply www.example.com is
 doas-command	Dec 30 09:14:03 box1 authpriv.info : bob ran command /bin/sh as root from
 docker-daemon	<30>Dec 31 10:11:00 d1 dockerd[900]: time="2026-12-31T10:11:00.123456789+07:00" level=info msg="API listen on /run/docker.sock
 dovecot-disconnected	Oct 13 09:22:47 mail1 dovecot: pop3-login: Info: Disconnected: Disconnected: Too many bad commands (no auth attempts in 22 secs): user=<>, rip=10.0.0.1, lip=10.0.0.2, TLS, session=<HfdbgTjOEOisEQAB
@@ -216,6 +241,9 @@ exchange-message-tracking	2024-01-25T15:16:09.949Z,10.11.12.14,ex01.example.com,
 exchange-smtp-failed	2026-12-30T13:15:00.270Z,EX-1\Default Frontend EX-1,08DA4F7C11473A60,9,192.0.2.241:25,203.0.113.9:53722,>,535 5.7.3 Authentication unsuccessfu
 exim-auth-failed	2022-06-29 16:04:19 dovecot_login authenticator failed for ([198.51.100.5]) [203.0.113.4]:55379: 535
 exim-rejected	2022-06-29 15:33:46 H=mx.example.net [203.0.113.4]:53343 F=<info@example.net> rejected RCPT <somchai@example.com>:
+extreme-exos-event	07/02/2026 14:19:26.01 <Info:nl.ClientAuthFailure
+extreme-exos-login	<134>Dec 31 10:07:02 sw1 AAA: Login passed for user somchai through
+extreme-exos-login-failed	<132>Dec 31 10:07:02 sw1 AAA: Login failed for user somchai through
 f5-afm-network	<134>1 2026-12-30T20:15:00+07:00 bigip-1 tmm 8705 23003137 [F5@12276 acl_policy_name="/Common/web" acl_policy_type="Enforced" acl_rule_name="drop_rest" action="Drop" hostname="bigip-1.example.com" bigip_mgmt_ip="192.0.2.142" context_name="/Common/www" context_type="Virtual Server" date_time="Dec 30 2026 20:15:00" dest_ip="192.0.2.30" dest_port="22" device_product="Network Firewall" ip_protocol="TC
 f5-apm-event	<85>Jan  1 10:00:00 bigip-1 notice apmd[1234]: 01490010:5: /Common/vpn:Common:abcd1234:
 f5-asm-event	<134>Jan  1 10:00:00 bigip-1 ASM:unit_hostname="bigip-1",management_ip_address="192.0.2.1",http_class_name="/Common/web",policy_name="/Common/web",violations="Attack signature detected",support_id="1",request_status="blocked",response_code="0",ip_client="203.0.113.8",method="GET",protocol="HTTPS",uri="/login",attack_type="SQL-Injection",severity="Critical",sig_names="SQL-INJ
@@ -228,6 +256,9 @@ f5-sshd-failed	<37>Jan 20 15:16:17 bigip-17 notice sshd[1616]: Failed password f
 f5-sshd-login	<38>Jan 20 15:16:17 bigip-17 info sshd[1616]: Accepted password for root from 203.0.113.201 port
 falco-json	{"hostname":"n1","output":"12:10:02.123456789: Informational Program started (user=root container_id=a1b2)","priority":"Informational","rule":"Own rule","source":"syscall","tags":["container"],"time":"2026-12-31T03:10:02.123456789Z","output_fields":{"container.id":"a1b2","proc.cmdline":"ls","user.name":"root"}
 falco-text	08:05:00.123456789: Notice
+fastiron-event	<134>Dec 31 10:09:03 icx1 STP: VLAN 125 Port 1/1/24 STP State -> FORWARDING (DOT1wTransition
+fastiron-login	<134>Dec 31 10:09:03 icx1 Security: SSH login by somchai from src IP 192.0.2.22 from src MAC 0211.2233.4455 to USER EXEC mode using RSA as Server Host Key
+fastiron-login-failed	<133>Dec 31 10:09:03 icx1 Security: SSH access by somchai from src IP 192.0.2.77 from src MAC 0211.2233.4455 rejected, 1 attempt(s
 forcepoint-ngfw-cef	<6>CEF:0|FORCEPOINT|Firewall|6.10.5|70018|Connection_Discarded|0|deviceExternalId=NGFW node 1 dvchost=192.0.2.7 dvc=192.0.2.7 src=203.0.113.187 dst=10.0.0.5 spt=4000 dpt=445 proto=6 act=Discard msg=Situation: SMB exploit attempt deviceFacility=Inspection rt=Jan 06 2027 20:21:2
 forgerock-am-auth-failed	{"payload":{"_id":"45463f84-ff1b-499f-aa84-8d4bd93150de-256208","component":"Authentication","entries":[{"info":{"authIndex":"module_instance","authIndexValue":"DataStore","authLevel":"0","ipAddress":"203.0.113.77"},"moduleId":"DataStore"}],"eventName":"AM-LOGIN-COMPLETED","level":"INFO","principal":["somchai"],"realm":"/","result":"FAILED","source":"audit","timestamp":"2026-12-31T18:21:48.253Z","
 forgerock-am-login	{"payload":{"_id":"45463f84-ff1b-499f-aa84-8d4bd93150de-256208","component":"Authentication","entries":[{"info":{"authIndex":"module_instance","authIndexValue":"DataStore","authLevel":"0","ipAddress":"10.0.0.4"},"moduleId":"DataStore"}],"eventName":"AM-LOGIN-COMPLETED","level":"INFO","principal":["somchai"],"realm":"/","result":"SUCCESSFUL","source":"audit","timestamp":"2026-12-31T18:21:48.253Z","
@@ -246,6 +277,8 @@ fortiweb-attack	<185>date=2027-01-06 time=20:21:22 log_id=20000008 msg_id=000000
 fortiweb-signin	<189>date=2027-01-15 time=10:11:12 log_id=20000008 msg_id=000000000060 device_id=FVVM00UNLICENSED vd="root" timezone="(GMT+7:00)Bangkok" type=event subtype="admin" pri=information user=admin ui=GUI action=login status=success msg="User admin login successfully from GUI(198.51.100.77)
 fortiweb-signin-failed	<188>date=2027-01-13 time=07:08:09 log_id=11000000 msg_id=000000000050 device_id=FVVM00UNLICENSED vd="root" timezone="(GMT+7:00)Bangkok" type=event subtype="admin" pri=warning trigger_policy="" user=user1 ui=GUI action=login status=failure msg="User user1 login failed from GUI(198.51.100.239)
 fortiweb-traffic	<188>date=2027-01-22 time=17:18:19 log_id=11000000 msg_id=000000000070 device_id=FVVM00UNLICENSED vd="root" timezone="(GMT+7:00)Bangkok" type=traffic pri=notice proto=tcp service=https status=success policy="web" src=203.0.113.77 src_port=4001 dst=10.0.0.5 dst_port=443 http_method=post http_url="/api/v2.0/cmdb/system/admin%3f/../../../../../cgi-bin/fwbcgi
+freeradius-event	<134>Dec 31 10:09:03 rad1 radiusd[812]: Ignoring request to auth address * port 1812 bound to server default from unknown client 192.0.2.77 port 9459 proto ud
+freeradius-login	<134>Dec 31 10:09:03 rad1 radiusd[812]: (549077) Login OK: [host/pc1.example.com] (from client wlan1 port 9815 cli 02:11:22:33:44:55
 freeswitch-auth-failed	2026-12-31 15:13:23.504993 96.80% [WARNING] sofia_reg.c:3223 Can't find user [2501@192.0.2.10] from
 gcp-audit-part	{"data":{"protoPayload":{"authenticationInfo":{"principalEmail":"dana@example.com"},"requestMetadata":{"callerIp":"192.0.2.80"},"serviceName":"cloudfunctions.googleapis.com","methodName":"google.cloud.functions.v1.CloudFunctionsService.CreateFunction","authorizationInfo":[{"permission":"cloudfunctions.functions.create","granted":true}]},"timestamp":"2026-12-31T03:00:00Z"},"publish_time":1798686000
 gin-access	[GIN] 2026/12/31 - 10:49:33 | 401 |     505.317µs |       203.0.113.77 | POST     "/client
@@ -266,11 +299,15 @@ grafana-auth-failed	logger=context userId=0 orgId=0 uname= t=2023-03-14T06:11:26
 grafana-json-auth-failed	{"error":"invalid username or password","level":"error","logger":"context","msg":"Invalid username or password","orgId":0,"remote_addr":"203.0.113.2","t":"2024-02-07T09:33:35.0353436+02:00","traceID":"","uname":"","userId":0
 grafana-log	logger=sqlstore t=2026-12-31T06:11:09.073590975+02:00 level=info msg=
 grafana-login	logger=http.server t=2023-03-14T06:11:09.073590975+02:00 level=info msg="Successful Login" User=
+h3c-acl	<190>Dec 31 10:34:47 2026 msr1 %%10FILTER/6/FLT_EXECUTION_LOG: GigabitEthernet1/0 inbound ACL 3010 deny tcp (198.51.100.76 26330) to (203.0.113.99 22) 2 packe
 h3c-command	<190>Dec 31 10:07:03 2026 h3c1 %%10SHELL/6/SHELL_CMD: -Line=vty0-IPAddr=192.0.2.6-User=somchai; Command is
 h3c-config	<190>Dec 31 10:07:06 2026 h3c1 %%10CFGMAN/5/CFGMAN_CFGCHANGED: -EventIndex=6-CommandSource=
 h3c-event	<190>Dec 31 10:07:08 2026 h3c1 %%10IFNET/5/LINK_UPDOWN
 h3c-login	<189>Dec 31 10:07:02 2026 h3c1 %%10SHELL/5/SHELL_LOGIN: somchai logged in from
 h3c-login-failed	<189>Dec 31 10:07:00 2026 h3c1 %%10SSHS/5/SSHS_AUTH_FAIL: SSH user somchai from 192.0.2.5 port 52001 faile
+h3c-login-failed-more	<189>Dec 31 10:07:02 2026 h3c1 %%10SHELL/5/SHELL_LOGINFAIL(l): TELNET user failed to log in from
+h3c-login-failed-no-name	<189>Dec 31 10:07:02 2026 h3c1 %%10SHELL/5/SHELL_LOGINFAIL:  TELNET user failed to log in from
+h3c-ssh-login-failed	<190>Dec 31 10:07:02 2026 h3c1 %%10SSHS/6/SSHS_LOG: Authentication failed for user somchai from 192.0.2.19 port
 haproxy-error	Dec 31 18:27:14 lb01 haproxy[6103]: 203.0.113.77:56059 [31/Dec/2026:17:35:10.380] frt/f1: Connection error during SSL handshak
 harbor-auth-failed	May 16 12:11:39 172.25.0.1 core[1160]: 2023-05-16T12:11:39Z [ERROR] [/server/middleware/security/basic_auth.go:72][client IP="203.0.113.1, 10.0.32.1" requestID="dfdfecc8-f49b-48b1-b32f-85b640ffe85f" user agent="docker/23.0.6 go/go1.19.9 os/linux arch/amd64"]: failed to authenticate user:somchai, error:Failed to authenticate user, due to error 'Invalid credentials
 hashicorp-log	{"@level":"info","@message":"enabled audit backend","@module":"core","@timestamp":"2021-07-22T17:33:20.691959Z","path":"file/","type":"file"
@@ -297,13 +334,18 @@ huawei-vpn-connected	<189>Jan  1 2027 10:00:00 USG6600 %%01SSLVPN/4/LOGIN(l)[1]:
 huawei-vrp-command	<189>Dec 31 2026 10:08:02 hw1 %%01SHELL/5/CMDRECORD(s)[14]:Recorded command information. (Task=VT0, Ip=192.0.2.6, VpnName=, User=somchai, AuthenticationMethod="Password", Command="display version
 huawei-vrp-login	<189>Dec 31 2026 10:08:01 hw1 %%01SHELL/5/LOGIN(s)[13]:VTY login from
 huawei-vrp-login-failed	<188>Dec 31 2026 10:08:00 hw1 %%01SSH/4/SSH_FAIL(s)[12]:Failed to login through SSH. (IP=
+huawei-vrp-trap	<188>Dec 31 2026 10:09:03 sw1 192.0.2.5 IFNET/4/IF_STATE:OID 1.3.6.1.6.3.1.1.5.3
 ibmmq-error-log	12/31/26 06:10:59 - Process(597.4) User(mqm) Program(amqrmppa) Host(mq1) Installation(Installation1) VRMF(9.2.4.0) QMgr(QM1) Time(2026-12-31T06:10:59.254Z) RemoteHost(203.0.113.77) ArithInsert2(TCP/IP) CommentInsert1(203.0.113.77) CommentInsert3(????) AMQ9207E:
 iis-access-full	2026-12-31 01:00:00 W3SVC1 WEB-01 192.0.2.20 GET /default.aspx - 443 - 198.51.100.9 HTTP/1.1 Mozilla/5.0 - - www.example.com 200 0
 iis-httperr	2026-12-31 05:05:55 203.0.113.77 12345 192.0.2.101 443 HTTP/1.1 GET ..\..\..\..\..\..\winnt\win.ini 400 - URL
 infoblox-audit	<29>Jan  2 09:10:11 nios-1 httpd: 2027-01-02 02:10:11.123Z [admin]: Modified ARecord www.example.com DnsView=default: Changed address:"192.0.2.5"->"203.0.113.9
-infoblox-login	<29>Dec 30 20:15:00 ddi-1 httpd: 2026-12-30 13:15:00.087Z [somchai]: Login_Allowed - - to=AdminConnector ip=
-infoblox-login-failed	<29>Dec 30 20:15:00 ddi-1 httpd: 2026-12-30 13:15:00.850Z [somchai]: Login_Denied - - to=AdminConnector ip=
+infoblox-bloxone-dns	CEF:0|Infoblox|Data Connector|2.1.3|DNS Response|DNS Response IN A NOERROR|1|app=DNS destinationDnsDomain=
+infoblox-dns-answer	<30>Dec 31 10:09:03 ns1 192.0.2.5 named[11042]: 31-Dec-2026 10:09:03.043 client 192.0.2.10#57398 UDP: query: www.example.com IN A response: NOERROR +ED www.example.com 28800 IN A 198.51.100.1
+infoblox-login	<29>Dec 30 20:15:00 ddi-1 httpd: 2026-12-30 13:15:00.087Z [somchai]: Login_Allowed - - to=
+infoblox-login-failed	<29>Dec 30 20:15:00 ddi-1 httpd: 2026-12-30 13:15:00.850Z [somchai]: Login_Denied - - to=AdminConnector ip
+infoblox-message	<29>Dec 31 10:09:03 ns1 httpd[]: 2026-12-31 03:09:03.705Z [somchai]: Logout - - ip=192.0.2.22 group=admin-group trigger_event=Session\040Expiratio
 intune-log	{"time": "2026-04-01T18:42:09.5769000Z", "tenantId": "11111111-2222-3333-4444-555555555555", "category": "OperationalLogs", "operationName": "Compliance", "resultType": "None", "resultDescription": "None", "correlationId": "c1", "properties": {"AlertType": "Managed Device Compliant", "DeviceHostName": "PC-08", "OperationalLogCategory": "DeviceCompliance"}
+isc-dhcpd-event	<30>Dec 31 10:09:03 ns1 dhcpd[812]: uid lease 192.0.2.125 for client 02:11:22:33:44:55 is duplicate on 192.0.2.0/2
 ivanti-admin-signin	<134>Jan  1 10:00:00 vpn-1 PulseSecure: - - - 2027-01-01 10:00:00 - vpn-1 - [203.0.113.8] admin(Admin Users)[.Administrators] - Login succeeded for admin/Admin Users (session:sid1) from 203.0.113.8 with Mozilla/5.0
 ivanti-primary-failed	<134>Jan 19 14:15:16 vpn-16 PulseSecure: - - - 2027-01-19 14:15:16 - vpn-16 - [198.51.100.19] user1(Users)[] - Primary authentication failed for user1/AD from 198.51.100.1
 ivanti-vpn-connected	<134>Dec 30 20:15:00 vpn-1 PulseSecure: - - - 2026-12-30 20:15:00 - vpn-1 - [203.0.113.9] somchai(Users)[Staff] - Agent login succeeded for somchai/Users (session:sid0000) from 203.0.113.9 with Pulse-Secure/9.1.13.11723 (Windows 10) Pulse/9.1.13.11723
@@ -316,7 +358,9 @@ jumpcloud-directory-insights	{"initiated_by": {"type": "user", "username": "test
 juniper-command	<190>Dec 31 10:06:04 mx1 mgd[4455]: UI_CMDLINE_READ_LINE: User 'somchai', command 'show interfaces terse
 juniper-config	<189>Jan  1 10:00:00 srx-1 mgd[1234]: UI_CFG_AUDIT_SET: User 'admin' set: [system login user support2 class] <unconfigured> -> "super-user
 juniper-console-login-failed	<37>Dec 31 10:06:07 mx1 login[3300]: LOGIN_FAILED: Login failed for user somchai from host 192.0.2.
+juniper-daemon-event	<4>Dec 31 10:09:03 edge1 /kernel: tcp_auth_ok: Packet from 192.0.2.254:61664 wrong MD5 diges
 juniper-event	<28>Dec 31 10:06:09 mx1 rpd[1900]: RPD_OSPF_NBRUP: OSPF neighbor 192.0.2.9 (realm ospf-v2 ge-0/0/1.0 area 0.0.0.0) state changed from Loading to Ful
+juniper-filter-deny	<134>Dec 31 10:09:03 edge1 fpc1 FW: et-1/1/1.2505 D 09c9:0800 02:11:22:33:44:55 -> 02:11:22:33:44:66  tcp 203.0.113.7 192.0.2.10 46736  3405 (1 packets
 juniper-login	<189>Dec 31 10:06:01 mx1 mgd[4455]: UI_LOGIN_EVENT: User 'somchai' login, class 'j-super-user' [4455], ssh-connection '192.0.2.6 51022 192.0.2.1 22', client-mode 'cli
 juniper-message	<189>Jan 26 21:22:23 srx-20 fwauthd[1616]: FWAUTH_WEBAUTH_FAIL: WebAuth user 'x' at 203.0.113.111 is rejected/timed ou
 juniper-signin-threshold	<189>Jan  4 14:15:16 srx-3 sshd[3333]: SSHD_LOGIN_ATTEMPTS_THRESHOLD: Threshold for unsuccessful authentication attempts (3) reached by user 'root
@@ -373,7 +417,9 @@ meraki-vpn-accepted	<134>1 1801456109.9 mx_22 events type=anyconnect_vpn_auth_su
 meraki-vpn-connected	<134>1 1798772400.429996761 MX84 events client_vpn_connect user id 'somchai@example.com' local ip 10.9.0.5 connected from
 mikrotik-routeros-event	<134>Jan  1 10:00:00 mt-edge01 system,info
 mikrotik-routeros-fault	<134>Jan 10 22:23:24 mt-ay dhcp,critical,error
+mikrotik-routeros-login-failed	<30>Dec 31 10:07:02 rt1 system,error,critical rt1: login failure for user
 mikrotik-routeros-message	<134>Jan 19 14:15:16 mt-kk fetch,info
+mikrotik-routeros-notice	<30>Dec 31 10:07:02 rt1 interface,info
 miniflux-auth-failed	time=2026-12-31T22:54:56.307Z level=WARN msg="Incorrect username or password" authentication_failed=true client_ip=203.0.113.77 user_agent="Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) Chrome/130.0.0.0 Safari/537.36" username=
 minio-audit	{"version": "1", "deploymentid": "0000-01", "time": "2027-01-02T10:34:37.187817748Z", "api": {"name": "PutObject", "bucket": "data", "object": "hosts", "status": "OK", "statusCode": 200}, "remotehost": "192.0.2.9", "requestID": "15BA", "userAgent": "mc", "accessKey": "somchai"
 mongodb-atlas-event	{"id": "6480b7139bd8a01234500000", "created": "2026-04-12T10:00:00Z", "eventTypeName": "ORG_TWO_FACTOR_AUTH_OPTIONAL", "isGlobalAdmin": false, "links": [{"href": "https://cloud.mongodb.com/api/atlas/v1.0/orgs/1/events/2", "rel": "self"}], "orgId": "1", "remoteAddress": "203.0.113.10", "userId": "u1", "username": "dana@example.com"
@@ -431,6 +477,9 @@ nxlog-sysmon-registry-event	{"EventTime":"2026-12-31 08:00:00","Hostname":"pc-sa
 nxlog-windows-other	{"EventTime":"2026-12-31 08:00:00","Hostname":"pc-sales-07.example.com","Keywords":-9223372036854775808,"EventType":"INFO","SeverityValue":2,"Severity":"INFO","EventID":7036,"SourceName":"Service Control Manager","Channel":"System","Domain":"NT AUTHORITY","AccountName":"SYSTEM","UserID":"S-1-5-18","Message":"Example event","param1":"Print Spooler","param2":"running","SourceModuleName":"eventlog","
 odoo-auth-failed	2022-04-05 14:40:34,644 1 INFO odoo odoo.addons.base.models.res_users: Login failed for db:odoo login:malee@example.com from
 odoo-login	2026-12-31 14:41:02,101 1 INFO odoo odoo.addons.base.models.res_users: Login successful for db:odoo login:malee@example.com from
+omada-event	<134>1 2026-12-31 10:07:02 Omada Controller_Site1 - - -
+omada-login	<134>1 2026-12-31 10:07:02 Omada Controller - - - somchai logged in to the controlle
+omada-login-failed	<134>1 2026-12-31 10:07:02 Omada Controller - - - somchai failed to log in to the controlle
 onelogin-event	{"event_type_id": "3", "actor_user_id": 200002, "actor_user_name": "Jordan Lee", "user_id": 300003, "user_name": "Sam Patel", "ipaddr": "203.0.113.31"
 onepassword-audit	{"uuid": "aaaaaaaa-0000-4000-8000-000000000001", "timestamp": "2026-03-15T16:33:50-03:00", "actor_uuid": "aaaaaaaa-0000-4000-8000-000000000002", "actor_details": {"uuid": "aaaaaaaa-0000-4000-8000-000000000002", "name": "Alex Example", "email": "alex@example.com"}, "action": "join", "object_type": "gm", "object_uuid": "3333333333333333", "aux_id": 1234567, "aux_uuid": "bbbbbbbb-0000-4000-8000-00000
 onepassword-item-usage	{"uuid": "aaaaaaaa-0000-4000-8000-000000000005", "timestamp": "2026-03-15T16:33:50-03:00", "used_version": 0, "vault_uuid": "dddddddd-0000-4000-8000-000000000006", "item_uuid": "eeeeeeee-0000-4000-8000-000000000007", "user": {"uuid": "aaaaaaaa-0000-4000-8000-000000000008", "name": "Jordan Placeholder", "email": "jordan@example.com"}, "client": {"app_name": "1Password Browser", "app_version": "2024
@@ -496,6 +545,7 @@ rspamd-task	<22>Jan  5 09:10:11 mx-4 rspamd[444]: <ab12>; task; rspamd_task_writ
 ruckus-event	<132>Dec 31 10:09:03 zd1 syslog: eventd_to_syslog():User[02:11:22:33:44:55] joins WLAN[CORP] from AP[ap1
 ruckus-login	<132>Dec 31 11:11:01 zd1 syslog: eventd_to_syslog():Admin[somchai] logs in from [192.0.2.6
 ruckus-login-failed	<132>Dec 31 10:09:01 zd1 syslog: eventd_to_syslog():Admin[somchai] login failed from 192.0.2.
+ruckus-smartzone-event	<134>Dec 31 10:09:03 sz1 Core: @@306,apChannelChanged,"apMac"="02:11:22:33:44:55","radio"="11g/n","fromChannel"="1","toChannel"="6","apName"="ap1.example.com","model"="R610
 sailpoint-event	{"org":"example-org","pod":"se01-useast1","created":"2026-12-31T10:58:27.962Z","id":"a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4","action":"MACHINE_IDENTITY_CREATED","type":"MACHINE_IDENTITY_CREATED","actor":{"name":"somchai"},"target":{"name":"AppTest"},"ipAddress":"","attributes":{"businessApplication":"NativeApp","manuallyCreated":"true"},"operation":"CREATE","status":"PASSED","technicalName":"MACHINE_IDE
 salesforce-event-log	{"EVENT_TYPE": "Login", "TIMESTAMP": "20260115103051.141", "REQUEST_ID": "SLB:00000000000000000000000000000002", "ORGANIZATION_ID": "00D000000000001", "USER_ID": "005000000000005", "RUN_TIME": "98", "CPU_TIME": "23", "TIMESTAMP_DERIVED": "2026-01-15T10:30:51.141Z", "USER_ID_DERIVED": "005000000000005AAA", "CLIENT_IP": "203.0.113.40", "URI": "/index.jsp", "LOGIN_TYPE": "A", "BROWSER_TYPE": "Mozilla
 sangfor-ngaf-fwlog	<134>Dec 30 20:15:00 ngaf-1 fwlog: Log type: WAF, policy name:web, rule ID:0, src IP: 203.0.113.9, src port:49560, dst IP: 192.0.2.30, dst port: 80, attack type:HTTP error page filter, threat level:Medium, action:Denied, URL:/index.htm
@@ -581,7 +631,11 @@ truenas-audit	<14>1 2026-12-31T10:04:01+07:00 truenas1 TNAUDIT_MIDDLEWARE 1234 -
 truenas-file	<14>1 2026-12-31T10:04:01+07:00 truenas1 TNAUDIT_SMB 1234 - - @cee:{"TNAUDIT": {"aid": "7f0c", "vers": {"major": 0, "minor": 1}, "addr": "192.0.2.8", "user": "anong", "sess": "s1", "time": "2026-12-31 03:04:01.123456", "svc": "SMB", "svc_data": "{}", "event": "RENAME", "event_data": "{\"src_file\": {\"path\": \"a.docx\"}, \"dst_file\": {\"path\": \"b.docx\"}}", "success": true}
 truenas-login	<14>1 2026-12-31T10:04:01+07:00 truenas1 TNAUDIT_MIDDLEWARE 1234 - - @cee:{"TNAUDIT": {"aid": "7f0c", "vers": {"major": 0, "minor": 1}, "addr": "192.0.2.6", "user": "somchai", "sess": "s1", "time": "2026-12-31 03:04:01.123456", "svc": "MIDDLEWARE", "svc_data": "{}", "event": "AUTHENTICATION", "event_data": "{\"error\": null}", "success": true}
 truenas-login-failed	<14>1 2026-12-31T10:04:01+07:00 truenas1 TNAUDIT_MIDDLEWARE 1234 - - @cee:{"TNAUDIT": {"aid": "7f0c", "vers": {"major": 0, "minor": 1}, "addr": "192.0.2.5", "user": "", "sess": "s1", "time": "2026-12-31 03:04:01.123456", "svc": "MIDDLEWARE", "svc_data": "{}", "event": "AUTHENTICATION", "event_data": "{\"credentials\": {\"credentials\": \"LOGIN_PASSWORD\", \"credentials_data\": {\"username\": \"som
+unbound-event	<30>Dec 31 10:09:03 ns1 unbound[17265]: [17265:0] info: generate keytag query _ta-4f66. NULL I
+unbound-query	<30>Dec 31 10:09:03 fw1 unbound[26931]: [26931:0] info: 192.0.2.10 www.example.com. A I
+unifi-ap-event	<14>Dec 31 06:53:21 ap1 stahtd[5131]: [STA-TRACKER].stahtd_dump_event(): {"message_type":"STA_ASSOC_TRACKER","event_type":"auth_flood","mac":"02:00:00:00:01:7f","vap":"wifi0ap0","assoc_status":"0","auth_rate": "9","exceed_cnt": "2134","period_ms": "30000"
 unifi-network-cef	<134>Jan  3 11:12:13 UDM-SE CEF:0|Ubiquiti|UniFi Network|9.4.19|201|Threat Detected|7|proto=TCP src=198.51.100.44 spt=4000 dst=10.0.0.5 dpt=443 UNIFIcategory=Security UNIFIsubCategory=Intrusion Prevention UNIFIhost=UDM-SE UNIFIrisk=high UNIFIpolicyType=IPS act=detected UNIFIipsSignature=ET EXPLOIT Apache log4j RCE Attempt msg=A network intrusion attempt has been detecte
+unifi-switch-event	<27>Dec 31 10:09:03 US8P60,021122334455,v4.0.66.10832 switch: DOT1S: dot1sBpduReceive(): Discarding the BPDU on port 0/7, since it is an invalid BPDU typ
 uvicorn-access	INFO: 203.0.113.1:52782 - "POST /login HTTP/1.1" 40
 vault-audit	{"time":"2020-12-01T20:29:04.356625452Z","type":"request","auth":{"client_token":"hmac-sha256:9cc3","accessor":"hmac-sha256:eb60","display_name":"oidc-1234","policies":["default","group-admin"],"token_policies":["default","group-admin"],"metadata":{"email":"somchai@example.com","role":"dev"},"entity_id":"e4f5c67a-6f7e-789d-ae56-a1fe3ae23046","token_type":"service","token_ttl":3600},"request":{"id"
 vault-auth-failed	{"time":"2026-12-31T10:00:00.1Z","type":"response","auth":{"token_type":"default"},"request":{"id":"cd09708b","operation":"update","mount_type":"userpass","namespace":{"id":"root"},"path":"auth/userpass/login/somchai","data":{"password":"hmac-sha256:9cc3"},"remote_address":"192.0.2.34"},"response":{"mount_type":"userpass","data":{"error":"hmac-sha256:409e
@@ -617,6 +671,9 @@ wincc-oa-login	WCCOActrl (1), 2027.01.02 10:30:39.498, PARAM,INFO, 202/OaLogin, 
 wincc-oa-login-failed	WCCOActrl (1), 2027.01.02 10:30:39.498, PARAM,SEVERE, 201/OaLogin, Failed Login, User: root, Source:
 wincc-oa-message	WCCOActrl (1), 2027.01.02 10:30:39.498, PARAM,INFO, 17/OaLogin,
 windchill-method-server	2026-12-20 09:00:00,121 ERROR [ajp-nio-127.0.0.1-10660-exec-7] wt.servlet.ServletRequestMonitor.request  - 2026-12-20 09:00:00.113 +0000, ab12cd;ef34;62288;2anc4x;4163, -, 192.0.2.50, /Windchill/servlet/WindchillGW/wt.example/show, id=7, GET, 200
+windows-dhcp	10,12/31/26,10:09:03,Assign,192.0.2.10,pc1.example.com
+windows-dns-answer	7/7/2026 4:58:59 PM 0DA0 PACKET  0000000002F84B90 UDP Snd 192.0.2.139     3522 R Q [8385 A DR NXDOMAIN] A
+windows-dns-debug	7/7/2026 4:58:59 PM 0DA0 PACKET  0000000002F84B90 UDP Rcv 192.0.2.139     3522   Q [0001   D   NOERROR] A
 windows-firewall-file-drop	2026-04-11 08:06:26 DROP TCP 203.0.113.9 192.0.2.10 51000 445
 wireguard-refused	<7>Jan  1 10:00:00 vpn-1 kernel: [1.0] wireguard: wg0: Invalid handshake initiation from 203.0.113.8:5000
 xenserver-audit	<142>Jan  2 11:00:01 xcp1 xapi: [ info||5 INET 0.0.0.0:80|VM.start D:1a2b|audit] ('trackid=0c6d' 'LOCAL_SUPERUSER' 'somchai' 'ALLOWED' 'OK' 'API' 'VM.start' (('vm' 'web1' '0000-01' 'OpaqueRef:0001'))

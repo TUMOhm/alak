@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: unbound-event
+version: "1.0.0"
+vendor: NLnet Labs
+name: Unbound Message
+description: Decodes the other messages of an Unbound name server.
+priority: 41
+format: unbound-event
+event_name: DNS.EVENT
+category: AuditTrail
+
+logsource:
+  product: unbound
+  service: unbound
+  category: dns
+
+match:
+  literals:
+    - 'unbound: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^unbound: (?:\[\d+:\w+\] )?(?<lvl>\w+): (?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    message_level: lvl
+    message_text: text

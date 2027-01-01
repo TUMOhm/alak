@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]+ |\d\d:|\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?%%10(?<mod>\w+)/(?<lvl>\d)/(?<mn>\w+)(?:\(\w\))?: ?(?<text>.*)$'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]+ |\d\d:|\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+)(?: [\w.()-]+)? )?%%10(?<mod>\w+)/(?<lvl>\d)/(?<mn>\w+(?: DROP)?)(?:\(\w\))?: ?(?<text>.*)$'
 
 mappings:
   keep_unmapped: false

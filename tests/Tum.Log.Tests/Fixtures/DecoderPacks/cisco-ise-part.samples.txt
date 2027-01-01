@@ -1,0 +1,2 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<181>Dec 31 10:09:03 ise1 CISE_Passed_Authentications 0001939187 4 1  AcsSessionID=ise1/341048949/1407358, AuthenticationIdentityStore=Internal Endpoints, AuthenticationMethod=Lookup, SelectedAccessService=Default Network Access

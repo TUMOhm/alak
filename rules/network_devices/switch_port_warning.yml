@@ -17,6 +17,9 @@ detection:
         PayloadSanitized|contains:
             - '%SPANTREE-2-BLOCK_BPDUGUARD'
             - '%SPANTREE-2-ROOTGUARD_BLOCK'
+            - '%SPANTREE-SP-2-BLOCK_BPDUGUARD'
+            - '%SPANTREE-SP-2-ROOTGUARD_BLOCK'
+            - '%PM-SP-4-ERR_DISABLE'
             - '%PM-4-ERR_DISABLE'
             - '%DOT1X-5-FAIL'
             - '%MAB-5-FAIL'

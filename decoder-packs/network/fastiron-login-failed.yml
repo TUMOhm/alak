@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: fastiron-login-failed
+version: "1.0.0"
+vendor: Ruckus
+name: FastIron Sign-in Refused
+description: Decodes refused sign-ins on FastIron, NetIron and ICX switches.
+priority: 31
+format: fastiron-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: ruckus
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ' rejected, '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^Security: (?<how>\w+)(?: access| login)?(?: by (?<user>\S+))? from src IP (?<src>[0-9a-fA-F:.]+)(?:,? (?:from )?src MAC \S+?)?,? (?<why>rejected), (?<cnt>\d+) attempt'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    method: how
+    reason: why
+    client_address: src

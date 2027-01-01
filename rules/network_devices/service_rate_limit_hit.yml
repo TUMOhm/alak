@@ -2,10 +2,10 @@
 # Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
-title: Too Many Sign-ins At Once Cut Off On A Juniper Device
+title: Too Many Connections At Once Cut Off On A Network Device
 id: 1bbf6e91-3c7b-5b4e-a45c-0caeb9b125c2
 status: stable
-description: The service for SSH or telnet of a Juniper device closed itself for a time, because one address asked too often.
+description: A network device refused connections to its SSH, telnet or web service, or through itself, because there were too many at once.
 level: medium
 tags:
     - attack.credential_access
@@ -18,8 +18,10 @@ logsource:
 
 detection:
     event:
-        PayloadSanitized|re: 'exited, connection limit of \d+ per minute|connection(?:s)?[ /]+(?:per|rate) .{0,40}limit.{0,20}exceeded|exceeded (?:connections/|connection rate )'
-    condition: event
+        PayloadSanitized|re: 'exited, connection limit of \d+ per minute|connection(?:s)?[ /]+(?:per|rate) .{0,40}limit.{0,20}exceeded|exceeded (?:connections/|connection rate )|is rejected because maximum number of \w+ sessions|/(?:SSHS|TELNETD|FTPD|HTTPD)_REACH_(?:USER|SESSION|CONNECT)_LIMIT|/CONNLMT_(?:REACH_UPPERLIMIT|IPV[46]_OVERLOAD)'
+    unifi_flood:
+        PayloadSanitized|re: 'event_type\W{1,6}auth_flood'
+    condition: event or unifi_flood
 
 falsepositives:
     - A program for backup with many sessions

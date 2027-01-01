@@ -31,6 +31,15 @@ detection:
             - 'AP Spoofing'
             - 'Valid SSID Violation'
             - 'Evil Twin'
+            - 'Honeypot AP detected'
+            - 'Wireless bridge detected'
+            - 'WIPS/5/WIPS_MALF'
+            - 'WIPS/5/WIPS_WEAKIV'
+            - 'WIPS/5/WIPS_FLOOD'
+            - 'WIPS/5/WIPS_DOS'
+            - 'WIPS/5/MAN_IN_MIDDLE'
+            - 'WIPS/5/APFLOOD'
+            - 'WIPS/5/ASSOCIATEOVERFLOW'
             - 'associated to a rogue access point'
             - 'Station Associated to Rogue'
             - 'Attack: An AP detected'
@@ -51,7 +60,12 @@ detection:
             - 'MAC-spoof'
             - 'Spoofing'
             - 'flooding'
-    condition: meraki or text or ruckus
+    smartzone:
+        logsource.product: 'ruckus'
+        event_type|re: '(?i)rogue|spoofing'
+    gone:
+        event_type|endswith: 'Timeout'
+    condition: meraki or text or ruckus or (smartzone and not gone)
 
 falsepositives:
     - An access point of a neighbor, a telephone that shares its connection

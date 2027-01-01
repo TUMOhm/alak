@@ -18,7 +18,7 @@ logsource:
 
 detection:
     event:
-        PayloadSanitized|re: '(?:\(PID \d+\) (?:terminated by signal number \d+|exited with status=\d+).*[Cc]ore dumped|\b\w+\.c:\d+: (?:REQUIRE|INSIST|ENSURE|RUNTIME_CHECK)\(.*failed|exiting \(due to assertion failure\)|%SYSMGR-2-SERVICE_CRASHED|%OS-SYSMGR-3-ERROR : .*terminated|%PROCMGR-3-PROCESS_CRASH|%SYS-2-(?:CRASHED|BADSHARE|MALLOCFAIL|CHUNKBADMAGIC|WATCHDOG)|%SYS-3-(?:OVERRUN|BADFREEMAGIC|BADMAGIC)|%PROCMGR-3-PROCESS_DELRESTART|%SYS-5-RESTART.*\bcrash|esx\.problem\.\w+\.core\.dumped|dnsmasq\[\d+\]: segfault|%PROCMGR-\d-PROCESS_(?:RESTART|TERMINATED).*signal|%ASA-1-199021:|%FTD-1-199021:|entering maintenance mode|[Mm]issed too many heartbeats|Re-starting (?:tmm|wocplugin)|The dataplane is restarting|UNIX-EXT-SIGNAL: |\(NSPPE-\d+\).{0,20}exited on signal|\btmm\d?\[\d+\]: segfault)'
+        PayloadSanitized|re: '(?:\(PID \d+\) (?:terminated by signal number \d+|exited with status=\d+).*[Cc]ore dumped|\b\w+\.c:\d+: (?:REQUIRE|INSIST|ENSURE|RUNTIME_CHECK)\(.*failed|exiting \(due to assertion failure\)|/PROCESS_ABNORMAL|/SCM_ABNORMAL_REBOOT|%SYSMGR-2-SERVICE_CRASHED|%OS-SYSMGR-3-ERROR : .*terminated|%PROCMGR-3-PROCESS_CRASH|%SYS-2-(?:CRASHED|BADSHARE|MALLOCFAIL|CHUNKBADMAGIC|WATCHDOG)|%SYS-3-(?:OVERRUN|BADFREEMAGIC|BADMAGIC)|%PROCMGR-3-PROCESS_DELRESTART|%SYS-5-RESTART.*\bcrash|esx\.problem\.\w+\.core\.dumped|dnsmasq\[\d+\]: segfault|%PROCMGR-\d-PROCESS_(?:RESTART|TERMINATED).*signal|%ASA-1-199021:|%FTD-1-199021:|entering maintenance mode|[Mm]issed too many heartbeats|Re-starting (?:tmm|wocplugin)|The dataplane is restarting|UNIX-EXT-SIGNAL: |\(NSPPE-\d+\).{0,20}exited on signal|\btmm\d?\[\d+\]: segfault)'
     condition: event
 
 falsepositives:

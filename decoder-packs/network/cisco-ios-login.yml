@@ -25,10 +25,12 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?:\d+: )?(?:[A-Za-z0-9_.-]+: )?(?:\d+: )?(?:[*.]?[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+(?: [A-Za-z]+)?|\d+[ywd]\d+[wdh]): )?%SEC_LOGIN-5-LOGIN_SUCCESS: Login Success \[user: (?<user>.*)\] \[Source: (?<src>[0-9a-fA-F:.]+)\](?: \[localport: (?<dpt>\d+)\])?(?: at [\d:.]+[^\[\]]*)?$'
+  pattern: '^(?:<\d+>)?[^%"=]*%SEC_LOGIN-5-LOGIN_SUCCESS: Login Success \[user: (?<user>.*)\] \[Source: (?<src>[0-9a-fA-F:.]+)\](?: \[localport: (?<dpt>\d+)\])?(?: at [\d:.]+[^\[\]]*)?$'
 
 mappings:
   keep_unmapped: false
   user_id: user
   client_ip: src
   destination_port: dpt
+  attributes:
+    client_address: src

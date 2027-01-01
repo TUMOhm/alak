@@ -1,3 +1,4 @@
 # Written by hand after the message reference of the product; not captured from a product.
 <188>Dec 31 10:05:05 2026 aruba7010 stm[3500]: <501093> <NOTI> |stm|  Auth success: 02:11:22:33:44:55: AP 192.0.2.30-a8:bd:27:00:11:22-ap-lobby
+Dec 31 18:49:28 :501093: <NOTI> |AP ap-lobby@192.0.2.30 stm| Auth success: 02:11:22:33:44:55: AP 192.0.2.30-a8:bd:27:00:11:22-ap-lobby
 <141>Jan  2 09:10:11 2027 mc-1 stm[3222]: <501100> <NOTI> |stm| Assoc success @ 09:10:11.1: 00:00:5e:00:53:31: AP 192.0.2.77-00:00:5e:00:53:99-ap1

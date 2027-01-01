@@ -1,0 +1,2 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<134>2026-12-31T10:09:03.123Z edge1 Acl: %ACL-6-IPACCESS: list acl-internet Ethernet1 denied tcp 203.0.113.7(63751) -> 192.0.2.10(445)

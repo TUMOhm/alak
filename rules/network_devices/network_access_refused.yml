@@ -24,8 +24,26 @@ detection:
             - '5411'
             - '5434'
             - '5440'
+    mikrotik_vpn:
+        PayloadSanitized|re: '\b(?:pptp|l2tp|sstp|ovpn|pppoe),(?:ppp,)?error:? <\d+>: user \S+ authentication failed'
     unknown_device:
-        PayloadSanitized|contains: 'Failed to locate Network Device or AAA Client'
+        PayloadSanitized|contains:
+            - 'Failed to locate Network Device or AAA Client'
+            - 'packet from unknown Network Device or AAA Client'
+    ise_portal:
+        logsource.service: 'ise'
+        message_code:
+            - '24347'
+            - '24348'
+            - '24370'
+            - '51106'
+            - '5415'
+            - '60076'
+            - '60077'
+            - '61013'
+    clearpass:
+        cef_product: 'ClearPass'
+        cef_name: 'Failed Authentications'
     radius:
         PayloadSanitized|re: '(?:Auth: (?:\(\d+\) )?|\(\d+\) +)(?:Login incorrect|Invalid user)'
     meraki:
@@ -34,18 +52,41 @@ detection:
             - '8021x_auth_failure'
             - 'anyconnect_vpn_auth_failure'
             - 'vpn_auth_failure'
+    h3c:
+        logsource.product: 'h3c'
+        message_name:
+            - 'RDS_FAILURE'
+            - 'SC_AAA_FAILURE'
+            - 'LS_AUTHEN_FAILURE'
+            - 'AAA_FAILURE'
+            - 'LS_REAUTHEN_FAILURE'
+            - 'DOT1X_LOGIN_FAILURE'
+            - 'MACA_LOGIN_FAILURE'
+            - 'RADIUS_AUTH_FAILURE'
+            - 'TACACS_AUTH_FAILURE'
+            - 'PPP_USER_LOGON_FAILED'
+            - 'STAMGR_DOT1X_LOGIN_FAILURE'
+            - 'STAMGR_MACA_LOGIN_FAILURE'
+            - 'STAMGR_TRIGGER_IP'
+            - 'PORTSEC_DOT1X_LOGIN_FAILURE'
+            - 'PORTSEC_MACAUTH_LOGIN_FAILURE'
+            - 'DOT1X_AUTH_FAILURE'
     ruckus:
         logsource.product: 'ruckus'
         message_text|contains: 'fails authentication'
     wlc:
         PayloadSanitized|contains:
             - 'ADD_TO_BLACKLIST_REASON'
+            - 'ADD_TO_EXCLUSIONLIST_REASON'
             - 'is not authorized to join'
             - 'Blacklist add: '
             - 'Denylist add: '
             - 'authentication failed on port '
+            - 'Authentication failed for Network Login '
             - 'AP-STA-POSSIBLE-PSK-MISMATCH'
             - 'Station not allowed to authenticate'
+            - 'RADIUS Authentication Request dropped :'
+            - ' not present in ['
             - 'invalid MIC in msg 2/4'
             - 'IEEE 802.1X: authentication failed'
             - 'CTRL-EVENT-SAE-UNKNOWN-PASSWORD-IDENTIFIER'
@@ -56,7 +97,7 @@ detection:
         logsource.product:
             - 'mosquitto'
             - 'nut'
-    condition: message_broker or ise or radius or meraki or ruckus or wlc or unknown_device
+    condition: message_broker or ise or radius or meraki or ruckus or wlc or unknown_device or ise_portal or clearpass or h3c or mikrotik_vpn
 
 falsepositives:
     - A telephone with an old password

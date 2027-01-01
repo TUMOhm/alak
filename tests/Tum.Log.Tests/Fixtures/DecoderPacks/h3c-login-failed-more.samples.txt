@@ -1,0 +1,4 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<189>Dec 31 10:07:02 2026 h3c1 %%10SHELL/5/SHELL_LOGINFAIL(l): TELNET user failed to log in from 192.0.2.19(0000-5e00-5319) on VTY0.
+<189>Dec 31 10:07:02 2026 h3c1 %%10FTPD/5/FTPD_LOGIN_FAILED(l): User somchai (192.0.2.19) failed to log in.
+<189>Dec 31 10:07:02 2026 h3c1 %%10LOGIN/5/LOGIN_INVALID_USERNAME_PWD: -MDC=1; Invalid username or password from 192.0.2.19.

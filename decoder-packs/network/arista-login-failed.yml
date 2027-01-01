@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:[\w-]+(?:\[\d+\])?: |(?:<\d+>)?(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?%AAA-4-LOGIN_FAILED: user (?<user>\S*) ?failed to login \[from: (?<src>[0-9a-fA-F:.]+)\](?: \[service: (?<how>[^\]]*)\])?(?: \[reason: (?<why>[^\]]*)\])?'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?(?:[\w-]+(?:\[\d+\])?: )?%AAA-4-LOGIN_FAILED: user (?<user>\S*) ?failed to login \[from: (?<src>[0-9a-fA-F:.]+)\](?: \[service: (?<how>[^\]]*)\])?(?: \[reason: (?<why>[^\]]*)\])?'
 
 mappings:
   keep_unmapped: false

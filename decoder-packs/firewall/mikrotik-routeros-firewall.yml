@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:(?:<\d+>)?(?<ts>[A-Z][a-z]{2} [\d ]+:[\d:]+|\d{4}-\S+) +(?<host>\S+) +)?firewall,(?<sev>[a-z]+):?\s+(?:(?<rule>[A-Za-z0-9._-]+)\s+)?(?<chain>input|forward|output|prerouting|postrouting):\s+in:(?<in_if>[^\s,]+)\s+out:(?<out_if>[^,]+),(?:[^,]*,)*\s*(?:connection-state:\S+\s+)?proto\s+(?<proto>[A-Za-z0-9-]+)(?:\s+\([^)]+\))?,\s*\[?(?<src>[0-9.]+|[0-9a-fA-F]*:[0-9a-fA-F:.]+)\]?(?::(?<spt>\d{1,5}))?->\[?(?<dst>[0-9.]+|[0-9a-fA-F]*:[0-9a-fA-F:.]+)\]?(?::(?<dpt>\d{1,5}))?(?:,\s*NAT\s+[^,]+)?,\s*len\s+(?<len>\d+)'
+  pattern: '^(?:<\d+>)?(?:(?<ts>[A-Z]\w\w +\d+ [\d:]+|2\S+) (?<host>\S+) )?firewall,(?<sev>[a-z]+):? (?:(?<rule>(?:[^\s:]*?(?<act>(?i:drop|deny|reject|block|accept|allow)))?[^:]+?):? )?(?<chain>input|forward|output|p[a-z]+routing): in:(?<in_if>[^\s,]+) out:(?<out_if>[^,]+),.*?\bproto (?<proto>[A-Za-z0-9-]+)(?: \([^)]+\))?,\s*\[?(?<src>[0-9.]+|[0-9a-fA-F]*:[0-9a-fA-F:.]+)\]?(?::(?<spt>\d+))?->\[?(?<dst>[0-9.]+|[0-9a-fA-F]*:[0-9a-fA-F:.]+)\]?(?::(?<dpt>\d+))?(?:,\s*NAT [^,]+)?,\s*len (?<len>\d+)'
   timeout_ms: 100
 
 mappings:
@@ -36,6 +36,7 @@ mappings:
   destination_port: dpt
   protocol: proto
   severity: sev
+  action: act
   attributes:
     rule_name: rule
     chain: chain

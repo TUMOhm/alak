@@ -23,23 +23,25 @@ match:
     - "pptp,ppp,"
     - "ovpn,ppp,"
     - "sstp,ppp,"
+    - "ovpn,info,account"
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:(?:<\d+>)?(?<ts>[A-Z][a-z]{2} [\d ]+:[\d:]+|\d{4}-\S+) +(?<host>\S+) +)?(?<topic>(?:system|(?<vpn_proto>\w+),ppp),(?<sev>[a-z]+)(?:,[a-z]+)*):?\s+(?:user\s+(?<user_ok>[^\s]+)\s+(?<act_ok>logged \w+)\s+from\s+(?<src_ok>[0-9a-fA-F:.]+)\s+via\s+(?<proto_ok>[\w-]+)|(?<act_fail>login failure)\s+for\s+user\s+(?<user_fail>.+)\s+from\s+(?<src_fail>[0-9a-fA-F:.]+)\s+via\s+(?<proto_fail>[\w-]+)|(?<user_vpn>[^\s]+)\s+(?<act_vpn>logged \w+),\s*(?<dst_vpn>[0-9a-fA-F:.]+)\s+from\s+(?<src_vpn>[0-9a-fA-F:.]+)|<(?<src_vpnfail>[0-9a-fA-F:.]+)>:\s+user\s+(?<user_vpnfail>[^\s]+)\s+(?<act_vpnfail>authentication \w+))'
+  pattern: '^(?:<\d+>)?(?:(?<ts>[A-Z]\w\w +\d+ [\d:]+|2\S+) (?<host>\S+) )?(?<topic>(?:system|(?<vpn_proto>l2tp|pptp|ovpn|sstp)(?:,ppp)?),(?<sev>[a-z]+)(?:,[a-z]+)*):? (?:(?:user (?<user_ok>\S+) (?<act_ok>logged (?:in|out))|(?<act_fail>login failure) for user (?<user_fail>\S+)) from (?:(?<mac>[0-9A-F]+:[0-9A-F]+:[0-9A-F:]+)|(?<src_ok>[0-9a-fA-F:.]+)) via (?<proto_ok>[A-Za-z0-9_-]+)|\x22?(?<user_vpn>[^\s\x22]+)\x22? (?<act_vpn>logged (?:in|out)),\s*(?:(?<dst_vpn>[0-9a-fA-F]*[.:][0-9a-fA-F:.]+)|[\d ]*\d)(?: from (?<src_vpn>[0-9a-fA-F:.]+))?|<(?:(?<src_vpnfail>[0-9a-fA-F]*[.:][0-9a-fA-F:.]+)|\d+)>: user (?<user_vpnfail>\S+) (?<act_vpnfail>authentication failed))'
   timeout_ms: 100
 
 mappings:
   timestamp: ts
   hostname: host
   user_id: [user_ok, user_fail, user_vpn, user_vpnfail]
-  client_ip: [src_ok, src_fail, src_vpn, src_vpnfail]
+  client_ip: [src_ok, src_vpn, src_vpnfail]
   destination_ip: dst_vpn
-  protocol: [proto_ok, proto_fail, vpn_proto]
+  protocol: [proto_ok, vpn_proto]
   action: [act_ok, act_fail, act_vpn, act_vpnfail]
   severity: sev
   event_name: [act_ok, act_fail, act_vpn, act_vpnfail]
   attributes:
     topic: topic
-    client_address: [src_ok, src_fail, src_vpn, src_vpnfail]
+    client_mac: mac
+    client_address: [src_ok, src_vpn, src_vpnfail]

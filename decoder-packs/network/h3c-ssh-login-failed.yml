@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: h3c-ssh-login-failed
+version: "1.0.0"
+vendor: H3C
+name: H3C Comware 7 SSH Sign-in Failed
+description: Decodes a wrong password or too many tries at the SSH server of Comware 7.
+priority: 30
+format: h3c-ssh-login-failed
+event_name: AUTH.FAILED
+category: AuditTrail
+
+logsource:
+  product: h3c
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '/SSHS_AUTH_EXCEED_RETRY_TIMES'
+    - '/SSHS_LOG'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^[^%"=]*%%10SSHS/\d/(?<mn>[A-Z_]+)(?:\(l\))?: (?:-MDC=\d+; ?)?(?:SSH user (?<user>\S+) \(IP: ?(?<src>[0-9a-fA-F:.]+)\) failed to log in|Authentication failed for user (?<user>\S+) from (?<src>[0-9a-fA-F:.]+) port (?<spt>\d+))'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  source_port: spt
+  attributes:
+    reason: mn
+    client_address: src

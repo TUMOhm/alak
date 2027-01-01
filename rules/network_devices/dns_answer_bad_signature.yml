@@ -20,6 +20,7 @@ detection:
             - 'no valid signature found'
             - 'got insecure response; parent indicates it should be secure'
             - 'validation BOGUS'
+            - 'info: validation failure <'
             - 'unwanted reply total reached threshold'
             - 'is BOGUS'
     condition: event

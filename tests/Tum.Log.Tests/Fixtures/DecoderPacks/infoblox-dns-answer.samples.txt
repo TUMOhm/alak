@@ -1,0 +1,2 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<30>Dec 31 10:09:03 ns1 192.0.2.5 named[11042]: 31-Dec-2026 10:09:03.043 client 192.0.2.10#57398 UDP: query: www.example.com IN A response: NOERROR +ED www.example.com 28800 IN A 198.51.100.10

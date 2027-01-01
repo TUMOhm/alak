@@ -22,6 +22,8 @@ detection:
             - 'LOGIN_BLOCKED'
             - '/SSH_IPLOCK'
             - '/USERLOCK'
+            - '/LS_PWD_ADDBLACKLIST'
+            - 'PWDCTL/6/ADDBLACKLIST'
             - 'AAA/4/LOCALUSER_LOCKED'
             - 'LOCAL_ACCOUNT_LOCKOUT'
             - 'LOGIN/4/LOGIN_LOCK'

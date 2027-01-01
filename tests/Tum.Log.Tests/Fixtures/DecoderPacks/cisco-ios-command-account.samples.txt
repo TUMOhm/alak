@@ -1,0 +1,2 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<190>4712: Dec 31 10:09:03.123: %AAAA-6-ACCTLOCAL: Username: somchai Privilege level: 15 Command: show clock detail <cr>

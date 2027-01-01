@@ -5,7 +5,7 @@
 title: Switch Saw A Forged Address Or An Unknown Device
 id: 47354c6a-4ea4-55c9-9cd3-2056d6ff8aed
 status: stable
-description: A switch of H3C, Huawei, Juniper, Aruba, Arista or Meraki saw forged ARP answers, a DHCP server where none belongs, or an unknown device on a protected port.
+description: A switch of H3C, Huawei, Juniper, Aruba, Arista or Meraki, or a wireless controller, saw forged ARP answers, a DHCP server where none belongs, or an unknown device on a protected port.
 level: high
 tags:
     - attack.credential_access
@@ -25,6 +25,7 @@ detection:
             - '%SISF-4-MAC_THEFT'
             - '%SISF-4-IP_THEFT'
             - '%SISF-4-MAC_AND_IP_THEFT'
+            - 'ADD_TO_EXCLUSIONLIST_MAC_THEFT'
             - 'ARP_SRC_MAC_FOUND_ATTACK'
             - 'ARP/5/ARP_INSPECTION'
             - '/PORTSEC_VIOLATION'

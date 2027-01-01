@@ -1,0 +1,3 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<28>Dec 31 10:09:03 edge1 alarmd[2449]: Alarm set: Pwr supply color=YELLOW, class=CHASSIS, reason=PEM 1 Fan Failed
+<4>Dec 31 10:09:03 edge1 /kernel: tcp_auth_ok: Packet from 192.0.2.254:61664 wrong MD5 digest

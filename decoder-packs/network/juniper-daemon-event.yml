@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: juniper-daemon-event
+version: "1.0.0"
+vendor: Juniper
+name: Junos Message Without A Name
+description: Decodes messages of the services of Junos that carry no message name: routing, alarms, interfaces and the kernel.
+priority: 601
+format: juniper-daemon-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: juniper
+  service: junos
+  category: network
+
+match:
+  literals:
+    - 'rpd: '
+    - 'mib2d: '
+    - 'alarmd: '
+    - 'craftd: '
+    - 'chassisd: '
+    - 'lacpd: '
+    - 'kernel: tcp_auth_ok'
+    - 'jlaunchd: '
+    - 'eswd: '
+    - 'l2ald: '
+    - 'dcd: '
+    - 'RT_SYSTEM: '
+    - 'mgd: '
+    - 'l2cpd: '
+    - 'jddosd: '
+    - 'dfwd: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<app>rpd|mib2d|alarmd|craftd|chassisd|lacpd|/?kernel|jlaunchd|eswd|l2ald|dcd|RT_SYSTEM|mgd|l2cpd|jddosd|dfwd): +(?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  application_name: app
+  attributes:
+    message_text: text

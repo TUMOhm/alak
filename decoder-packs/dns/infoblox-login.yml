@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?<hts>[A-Z]\w\w +\d+ [\d:]+|2\S+) (?<host>\S+) )? ?(?:[\w.-]+ )?httpd(?:\[\d*\])?: [\d-]+ [\d:.]+Z \[(?<user>[^\]]*)\]: Login_Allowed - - to=\S+ ip=(?<src>[0-9a-fA-F:.]+)(?: auth=(?<how>\S+))?(?: group=(?<role>\S+))?'
+  pattern: '^(?:<\d+>)?(?:(?<hts>[A-Z]\w\w +\d+ [\d:]+|2\S+) (?<host>\S+) )? ?(?:[\w.-]+ )?-?(?:httpd|serial_console|sshd)(?:\[\d*\])?: [\d-]+ [\d:.]+Z \[(?<user>[^\]]*)\]: Login_Allowed - - to=\S+(?: apparently_via=\S+)?(?: ip=(?:(?<src>[0-9a-fA-F:.]+)|\S+))?(?: auth=(?<how>\S+))?(?: group=(?<role>\S+))?'
 
 # No message on purpose: the rules read the whole line.
 mappings:

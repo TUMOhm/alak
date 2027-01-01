@@ -21,12 +21,14 @@ logsource:
 match:
   literals:
     - 'Authentication failed for User '
+    - ' Failed Authentication'
+    - 'Mgmt User Authentication failed'
     - 'Authentication failed for user '
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?[\w-]+(?:\[\d+\])?: +<\d+> +(?:<\d+> +)?<\w+> +(?:\|[^|]*\| +)?(?<why>Authentication failed) for [Uu]ser (?<user>.*), Logged in from (?<src>[0-9a-fA-F:.]+) port (?<spt>\d+)'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z]|\d{4}-)[\w :.+-]* (?<host>[\w.-]+) )?[\w-]+(?:\[\d+\])?: +<\d+> +(?:<\d+> +)?(?:<\w+> +)?(?:<[^<>]*> +)?(?:\|[^|]*\| +)?(?:(?<why>Authentication failed) for User (?<user>.*?), Logged in from (?<src>[0-9a-fA-F:.]+) port (?<spt>\d+)|(?<why>Mgmt User Authentication failed)\. +username=(?<user>\S*) +userip=(?<src>[0-9a-fA-F:.]+)|User (?<user>\S+) (?<why>Failed Authentication))'
 
 mappings:
   keep_unmapped: false

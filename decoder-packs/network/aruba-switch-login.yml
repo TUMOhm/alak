@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: aruba-switch-login
+version: "1.0.0"
+vendor: Aruba
+name: ArubaOS-Switch Sign-in
+description: Decodes accepted sign-ins on ArubaOS-Switch and ProCurve switches.
+priority: 31
+format: aruba-switch-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: aruba
+  service: arubaos
+  category: authentication
+
+match:
+  literals:
+    - ''' logged in from '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\d\d-\d\dT\S+) +)?(?:(?<host>[\w.-]+) +)?\d{5} auth: +(?:ST\d+-\w+: +)?User ''(?<user>[^'']*)'' logged in from (?<src>[0-9a-fA-F:.]+) to (?<how>\S+) session'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  user_id: user
+  client_ip: src
+  attributes:
+    method: how
+    client_address: src

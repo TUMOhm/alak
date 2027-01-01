@@ -3,3 +3,4 @@
 <30>Dec 30 19:54:43 lab-host dnsmasq[7160]: query[A] blocked.example from 192.0.2.50
 <30>Dec 30 19:54:43 lab-host dnsmasq[7160]: query[A] nope.example from 192.0.2.50
 Dec 30 19:55:20 dnsmasq[210]: query[A] pi.hole from 127.0.0.1
+<30>Dec 31 06:53:21 dns1 dnsmasq[1524]: UDP 296674 192.0.2.1/63805 query[PTR] 5.2.0.192.in-addr.arpa from 192.0.2.1

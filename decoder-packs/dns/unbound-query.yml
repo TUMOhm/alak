@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: unbound-query
+version: "1.0.0"
+vendor: NLnet Labs
+name: Unbound Question
+description: Decodes the questions and answers in the log of an Unbound name server, also on pfSense and OPNsense.
+priority: 31
+format: unbound-query
+event_name: DNS.QUERY
+category: AuditTrail
+
+logsource:
+  product: unbound
+  service: unbound
+  category: dns
+
+match:
+  literals:
+    - 'unbound: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^unbound: \[\d+:\w+\] (?:info|query|reply): (?<src>[\d.]+|[0-9a-fA-F]*:[0-9a-fA-F:.]+) (?<name>\S+?)\.? (?<type>[A-Z0-9]+) (?<cls>IN|CH|HS|ANY)(?: (?<rc>[A-Z]+) [\d.]+ \d+ \d+)?\s*$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    dns_query: name
+    dns_type: type
+    dns_rcode: rc

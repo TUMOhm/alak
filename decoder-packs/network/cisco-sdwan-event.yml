@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-sdwan-event
+version: "1.0.0"
+vendor: Cisco
+name: Cisco SD-WAN Notification
+description: Decodes notifications of Cisco Catalyst SD-WAN (Viptela) managers and routers.
+priority: 31
+format: cisco-sdwan-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: ios
+  category: network
+
+match:
+  literals:
+    - '%Viptela-'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?[^%"=]*%Viptela-(?<dev>[\w.-]+)-(?<fac>\w+)-(?<lvl>\d)-\w+-(?<code>\d+): Notification: \S+ \S+ (?<mn>[\w-]+) (?<text>.*?host-name:"?(?<host>[^\s"]+)"?(?: system-ip:\S+)?(?: user-name:"(?<user>[^"]*)")?.*)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  user_id: user
+  attributes:
+    facility: fac
+    message_level: lvl
+    message_code: code
+    message_name: mn
+    message_text: text

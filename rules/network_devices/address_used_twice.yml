@@ -18,15 +18,37 @@ detection:
     event:
         PayloadSanitized|contains:
             - 'type=ip_conflict'
+            - 'type=vrrp_collision'
+            - 'Detected conflict by ARP response for '
             - 'ARP_DUPLICATE_IPADDR_DETECT'
+            - '/ARP_DUPIFIP'
+            - '/DHCPC_REQIPFAILED_NETCONFLICT'
+            - '/ND_DUPADDR'
+            - '/DUPIFIP'
+            - '/DUPIP'
+            - '/DUPVRRPIP'
+            - '/ND_HOST_IP_CONFLICT'
+            - '/ARP_HOST_IP_CONFLICT'
+            - '/DHCPS_CONFLICT_IP'
+            - '/DHCPS6_CONFLICT_ADDRESS'
+            - '/OSPF_DUP_RTRID_NBR'
+            - '/OSPF_IP_CONFLICT_INTRA'
             - 'DUPLICATE_IPADDR'
             - 'KERN_ARP_DUPLICATE_ADDR'
             - 'KERN_ARP_ADDR_CHANGE'
             - 'duplicate IP address'
             - 'DUP_SRC_IP'
+            - 'DUP_VADDR_SRC_IP'
+            - '%STANDBY-3-DUPADDR'
             - 'DHCP4_DECLINE_LEASE '
             - 'DHCPDECLINE('
-    condition: event
+            - ': duplicate address detected'
+            - 'Duplicate IPv4 address '
+            - 'Duplicate IPv6 address '
+            - 'EVPN duplicate IP dampening action'
+    declined:
+        PayloadSanitized|contains: 'DHCPDECLINE of '
+    condition: event or declined
 
 falsepositives:
     - A device with a fixed address inside the range of the DHCP server

@@ -32,6 +32,7 @@ mappings:
   source_port: spt
   attributes:
     query_name: name
+    dns_query: name
     device_action: act
     policy_type: kind
     rule_name: rule

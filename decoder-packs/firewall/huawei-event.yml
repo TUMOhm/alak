@@ -20,12 +20,11 @@ logsource:
 match:
   literals:
     - '%%01'
-    - '%%10'
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]+ |\d\d:|\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?%%\d\d(?<mod>\w+)/(?<lvl>\d)/(?<ev>\w+)\(\w+\)(?:\[\d+\])?: ?(?<text>.*)$'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]+ |\d\d:|\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?%%01(?<mod>\w+)/(?<lvl>\d)/(?<ev>\w+)\(\w+\)(?:\[\d+\])?: ?(?<text>.*)$'
 
 mappings:
   keep_unmapped: false

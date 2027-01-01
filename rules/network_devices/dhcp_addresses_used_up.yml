@@ -25,7 +25,14 @@ detection:
             - '%DHCPD-4-PING_CONFLICT'
             - '%DHCPD-4-DECLINE_CONFLICT'
             - '/DHCPS_EXHAUST'
-    condition: event
+            - '/IPPOOL_ADDRESS_EXHAUSTED'
+    windows:
+        logsource.product: 'windows'
+        logsource.service: 'dhcp'
+        message_code:
+            - '14'
+            - '22'
+    condition: event or windows
 
 falsepositives:
     - A network that is too small for its guests

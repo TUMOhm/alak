@@ -1,0 +1,2 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<134>Dec 31 10:09:03 rad1 radiusd[812]: Ignoring request to auth address * port 1812 bound to server default from unknown client 192.0.2.77 port 9459 proto udp

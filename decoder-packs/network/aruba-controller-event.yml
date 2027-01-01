@@ -19,6 +19,12 @@ logsource:
 
 match:
   literals:
+    - '|ids| '
+    - '|aaa| '
+    - '|authmgr| '
+    - '|wms| '
+    - '|stm| '
+    - '> |'
     - '<EMRG> '
     - '<ALRT> '
     - '<CRIT> '
@@ -27,11 +33,12 @@ match:
     - '<NOTI> '
     - '<INFO> '
     - '<DBUG> '
+    - ' Failed Authentication'
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?(?<app>[\w-]+)(?:\[\d+\])?: +<(?<code>\d{6})> +(?:<\d+> +)?<(?<lvl>[A-Z]+)> +(?:AP \S+ +)?(?:\|(?<mod>[^|]*)\| *)?(?<text>.*)$'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?:(?<host>[\w.-]+) )?)?(?:(?<app>[\w-]+)(?:\[\d+\])?: +<(?<code>\d{6})>|:(?<code>\d{6}):) +(?:<\d+> +)?(?:<(?<lvl>[A-Z]+)> +)?(?:AP:\S+ +)?(?:<[^<>]*> +)?(?:AP \S+ +)?(?:\|(?<mod>[^|]*)\| +)?(?<text>.*)$'
 
 mappings:
   keep_unmapped: false

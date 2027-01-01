@@ -5,7 +5,7 @@
 title: Wi-Fi Sign-in Refused
 id: 383c9d55-5169-4dc4-9050-9707bdaef93d
 status: stable
-description: One Wi-Fi client with a wrong password or account on hostapd. Counted by another rule and not reported on its own.
+description: One Wi-Fi client with a wrong password or account, or one that the access point does not let in. Counted by another rule and not reported on its own.
 level: low
 tags:
     - attack.credential_access
@@ -22,7 +22,13 @@ detection:
     wrong_answer:
         PayloadSanitized|contains:
             - 'WPA: invalid MIC in msg 2/4 of 4-Way Handshake'
+            - 'Response to EAP Challenge Fail'
+            - 'MIC failed in WPA2 Key Message 2'
+            - 'MIC failed in WPA Key Message 2'
+            - '] auth: disallowed by ACL'
             - 'WPA: received EAPOL-Key with invalid MIC'
-    condition: wrong_key or wrong_account or wrong_answer
+    unifi_tracker:
+        PayloadSanitized|re: 'STA_ASSOC_TRACKER.{0,200}wpa_auth_failures\W{1,6}[1-9]'
+    condition: wrong_key or wrong_account or wrong_answer or unifi_tracker
 falsepositives:
     - A device with an old password

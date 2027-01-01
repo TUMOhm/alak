@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: isc-dhcpd-event
+version: "1.0.0"
+vendor: ISC
+name: ISC DHCP Server Message
+description: Decodes the other messages of an ISC DHCP server: pools, failover, name updates and DHCPv6.
+priority: 41
+format: isc-dhcpd-event
+event_name: DHCP.EVENT
+category: AuditTrail
+
+logsource:
+  product: dhcpd
+  service: dhcp
+  category: dhcp
+
+match:
+  literals:
+    - 'dhcpd: '
+    - 'dhcpdv6: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^dhcpd(?:v6)?: (?<text>(?:(?<act>RELEASE|DHCPEXPIRE|DHCPLEASEQUERY|DHCPINFORM) (?:on|of|from) (?<ip>\d+\.\d+\.\d+\.\d+))?.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: ip
+  action: act
+  attributes:
+    message_text: text

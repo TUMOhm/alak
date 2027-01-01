@@ -33,6 +33,10 @@ detection:
             - 'Command="manager-user '
     command_remove:
         PayloadSanitized|contains: 'no username '
+    cisco_nexus:
+        PayloadSanitized|contains: '%AAA-6-USERNAME_CONFIGURATION: user with username: '
+    h3c:
+        PayloadSanitized|re: '/LS_USER_ROLE_CHANGE.{0,60} add(?:ed)? user role (?:network-admin|level-15|mdc-admin|context-admin) for user '
     asa_user:
         PayloadSanitized|contains: '-502101: New user added'
     fortigate:
@@ -165,6 +169,6 @@ detection:
             - 'CISE_Administrative_and_Operational_Audit'
             - 'ObjectType=NSFAdminUser'
             - 'Admin User created'
-    condition: (1 of cli_* and command and not command_remove) or asa_user or fortigate or sophos or (paloalto_set and not paloalto_delete) or checkpoint or mikrotik or pfsense or opnsense or (device and added and not added_remove) or tacacs or aruba_command or paloalto_audit or (device and added_words and not added_remove) or fortinet_others or netscaler or ise
+    condition: (1 of cli_* and command and not command_remove) or asa_user or fortigate or sophos or (paloalto_set and not paloalto_delete) or checkpoint or mikrotik or pfsense or opnsense or (device and added and not added_remove) or tacacs or aruba_command or paloalto_audit or (device and added_words and not added_remove) or fortinet_others or netscaler or ise or cisco_nexus or h3c
 falsepositives:
     - An administrator who adds a colleague

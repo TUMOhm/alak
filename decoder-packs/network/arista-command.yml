@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:[\w-]+(?:\[\d+\])?: |(?:<\d+>)?(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?%ACCOUNTING-6-CMD: (?<user>\S+) (?<line>\S+) (?<src>[0-9a-fA-F:.]+|unknown|localhost) stop .*?cmd=(?<cmd>.*?)(?: <cr>)?\s*$'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?(?:[\w-]+(?:\[\d+\])?: )?%ACCOUNTING-6-CMD: (?<user>\S+) (?<line>\S+) (?<src>[0-9a-fA-F:.]+|unknown|localhost) stop .*?cmd=(?<cmd>.*?)(?: <cr>)?\s*$'
 
 mappings:
   keep_unmapped: false

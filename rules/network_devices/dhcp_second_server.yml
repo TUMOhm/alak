@@ -22,6 +22,10 @@ detection:
     blocked:
         PayloadSanitized|contains:
             - 'Blocked DHCP server response from'
+            - ': discovered unknown dhcp server'
+            - 'events Blocked RA Packet from'
+            - '|DHCP|-|Drop offer from '
+            - 'events Blocked DHCP Packet from'
             - 'not authorized to start'
             - '%DHCP_SNOOPING-5-DHCP_SNOOPING_UNTRUSTED_PORT'
     unknown_lease:

@@ -24,8 +24,21 @@ detection:
             - '%SW_VLAN-4-VTP_USER_NOTIFICATION'
             - '%SW_VLAN-6-VTP_MODE_CHANGE'
             - '/ROOT_CHANGED'
+            - '/MSTP_NOT_ROOT'
+            - '/MSTP_DISABLE'
+            - '/STP_NOT_ROOT'
+            - '/STP_DISABLE'
             - '/ROOTPORT_LOST'
-    condition: event
+            - 'received packet with own address as source address'
+            - 'probably a loop'
+            - '] LOOP DETECTED : '
+            - '%SWPORT-4-MAC_CONFLICT'
+            - '%UDLD-4-UDLD_PORT_DISABLED'
+            - 'EVPN duplicate MAC dampening action'
+            - 'EVPN static MAC conflict action'
+    aruba_cx:
+        PayloadSanitized|re: '\|\w*(?:STP|PVST|AMM)\|[^|]*\|[A-Z]\w+ +- Root changed from '
+    condition: event or aruba_cx
 
 falsepositives:
     - Maintenance of a switch; a switch that failed
