@@ -7,7 +7,7 @@ permissions:
   contents: read
 env:
   TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
-  HEAD483: 1596594b3decdab1dcc3d3cf8b425e19170def8b
+  HEAD483: c440b0c804ff931bfd34e66440cf47d4657d201b
 jobs:
   win:
     name: ${{ matrix.os }}
