@@ -138,12 +138,17 @@ detection:
         rule_priority:
             - '1'
             - '2'
+    stormshield_passed:
+        logsource.product: 'stormshield'
+        log_type: 'alarm'
+        alarm_level: '1'
+        device_action: 'pass'
     zyxel_ips:
         logsource.product: 'zyxel'
         event_category:
             - 'IPS'
             - 'IDP'
             - 'ADP'
-    condition: suricata or (generic and generic_attack) or (vendor and 1 of vendor_attack_*) or snort or zyxel_ips
+    condition: suricata or (generic and generic_attack) or (vendor and 1 of vendor_attack_*) or snort or stormshield_passed or zyxel_ips
 falsepositives:
     - Vulnerability scanners

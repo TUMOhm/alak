@@ -18,7 +18,9 @@ logsource:
 detection:
     dnswatch:
         logsource.product: 'watchguard'
-        PayloadSanitized|contains: 'DNSWatch blackholed domain'
+        PayloadSanitized|contains:
+            - 'DNSWatch blackholed domain'
+            - 'ProxyDeny: DNS blackholed'
     umbrella:
         logsource.product: 'umbrella'
         url_category|contains:

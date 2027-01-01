@@ -28,6 +28,43 @@ detection:
             - 'fortiproxy'
     app_kind:
         appcat: 'Proxy'
+    named_app:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+        PayloadSanitized|re: '(?i)\b(?:nested-)?(?:application|app_?name|app|appi_name)[=:] ?"?(?:tor|tor2web|tor proxy|ultrasurf|psiphon|freegate|hola\w*|i2p)\b|\btor traffic\b'
     checkpoint_app:
         logsource.product: 'checkpoint'
         app_category|contains:
@@ -44,6 +81,6 @@ detection:
             - 'Anonymizing'
     name:
         PayloadSanitized|re: '(?i)[\s/."](?:[\w-]+\.)?(?:onion(?:\.\w{2,4})?|ngrok(?:-free)?\.(?:io|app|dev)|trycloudflare\.com|loca\.lt|localhost\.run|serveo\.net|portmap\.io|oast\.\w+|oastify\.com|interact\.sh|burpcollaborator\.net|dnslog\.cn|torproject\.org|bore\.pub|pagekite\.me|devtunnels\.ms)\.?(?:[:/\s"]|$)'
-    condition: (proxy and name) or (app and app_kind) or category or sophos_app or checkpoint_app
+    condition: (proxy and name) or (app and app_kind) or category or sophos_app or checkpoint_app or named_app
 falsepositives:
     - Developers who show their work to a customer

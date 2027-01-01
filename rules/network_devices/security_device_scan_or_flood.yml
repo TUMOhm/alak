@@ -71,7 +71,7 @@ detection:
         logsource.product: 'zeek'
         rule_name|startswith: 'Scan::'
     words:
-        PayloadSanitized|re: '(?i)\b(?:(?:tcp|udp|syn|fin|icmp|port|xmas|null|address|host|ip|vertical|horizontal)[ _-]?(?:port[ _-]?)?(?:scan|probe|sweep|flood)(?:ning|ing|s)?\b|portscan|portsweep|scanning\] drop rate|attack rate exceeded|flood (?:attack|detected)|smurf|syn.?cookie counter \d+ exceeded|IDP_APPDDOS|ddos attack|dos attack)'
+        PayloadSanitized|re: '(?i)\b(?:(?:tcp|udp|syn|fin|icmp|port|xmas|null|address|host|ip|vertical|horizontal)[ _-]?(?:port[ _-]?)?(?:scan|probe|sweep|flood)(?:ning|ing|s)?\b|portscan|portsweep|scanning\] drop rate|attack rate exceeded|flood (?:attack|detected)|smurf|syn.?cookie counter \d+ exceeded|IDP_APPDDOS|ddos attack|ddos against|dos attack)'
     asa:
         PayloadSanitized|contains:
             - '-733100: '

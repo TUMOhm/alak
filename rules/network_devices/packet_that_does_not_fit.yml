@@ -71,6 +71,9 @@ detection:
             - 'land attack'
             - 'Teardrop'
             - 'teardrop'
+            - 'Invalid TCP flags'
+            - 'Xmas Tree'
+            - 'Source routed IP packet'
             - 'Ping of Death'
             - 'ping of death'
     setting:
