@@ -24,6 +24,7 @@ match:
 parse:
   primitive: json
 
+# No message on purpose: the payload stays the whole record, which holds the changed values that rules read.
 mappings:
   timestamp: [time, activityDateTime, properties.activityDateTime]
   client_ip: [properties.initiatedBy.user.ipAddress, callerIpAddress, initiatedBy.user.ipAddress]
@@ -32,7 +33,6 @@ mappings:
   action: [properties.result, resultType, result]
   severity: level
   event_name: [properties.activityDisplayName, operationName, activityDisplayName]
-  message: [properties.resultReason, resultDescription, properties.activityDisplayName, operationName]
   attributes:
     tenant_id: tenantId
     target_user: [properties.targetResources.0.userPrincipalName, targetResources.0.userPrincipalName]

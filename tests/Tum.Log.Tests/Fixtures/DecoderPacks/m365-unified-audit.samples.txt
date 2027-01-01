@@ -1,0 +1,2 @@
+# Written by hand after the documented layout; not captured from a product.
+{"CreationTime":"2026-12-30T08:05:05","Id":"x","Operation":"New-InboxRule","RecordType":1,"ResultStatus":"True","Workload":"Exchange","ClientIP":"192.0.2.50:443","ObjectId":"rule1","UserId":"somchai@example.com","Parameters":[{"Name":"DeleteMessage","Value":"True"}]}

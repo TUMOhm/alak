@@ -58,3 +58,5 @@ mappings:
     rule_name: [detectorId, detectionSource]
     threat_category: category
     tenant_id: tenantId
+    detection_status: [evidence.0.detectionStatus, evidence.1.detectionStatus]
+    remediation_status: [evidence.0.remediationStatus, evidence.1.remediationStatus]

@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: azure-activity
+version: "1.0.0"
+vendor: Microsoft
+name: Azure Activity Log (JSON)
+description: Decodes Azure activity log records from Event Hub or Log Analytics.
+priority: 32
+format: Azure-Activity-JSON
+category: AuditTrail
+
+logsource:
+  product: azure
+  service: activitylogs
+  category: audit
+
+match:
+  literals:
+    - "\"category\":\"Administrative\""
+    - "\"category\": \"Administrative\""
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  timestamp: [time, eventTimestamp]
+  client_ip: [callerIpAddress, httpRequest.clientIpAddress]
+  user_id: [identity.claims.name, caller, identity.authorization.evidence.principalId]
+  event_name: [operationName, operationName.value]
+  attributes:
+    resultType: [resultType, status.value]
+    resource_id: [resourceId]

@@ -69,7 +69,8 @@ namespace Tum.Trust.Security.Infrastructure.Logging
             ArgumentNullException.ThrowIfNull(entry);
 
             entry.FailedSinks.Clear();
-            return CompleteDispatchAsync(entry, _storage.AppendEntryAsync(entry, cancellationToken), cancellationToken);
+            // As a batch of one: a ledger may treat AppendEntryAsync as an event that did not come through the pipeline.
+            return CompleteDispatchAsync(entry, _storage.AppendEntries([entry], cancellationToken)[0], cancellationToken);
         }
 
         /// <inheritdoc />

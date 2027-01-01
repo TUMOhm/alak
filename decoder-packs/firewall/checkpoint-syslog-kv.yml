@@ -43,6 +43,7 @@ mappings:
   event_name: [attack, protection_name]
   message: [msg, protection_name, attack]
   attributes:
+    device_action: action
     rule_name: [rule_name, rule]
     rule_uid: rule_uid
     product: product

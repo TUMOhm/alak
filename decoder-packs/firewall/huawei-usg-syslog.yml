@@ -28,6 +28,7 @@ match:
   condition: any
   exclude_literals:
     - "logid="
+    - "(SyslogId="   # huawei-usg-native
 
 parse:
   primitive: kv
@@ -47,6 +48,7 @@ mappings:
   event_name: [attack-name, threat-name, signature]
   message: [msg, attack-name, reason]
   attributes:
+    device_action: [action, Action]
     rule_name: [policy, policy-name, PolicyName]
     vsys: vsys
     src_zone: [source-zone, src-zone, SrcZone]

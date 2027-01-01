@@ -39,6 +39,7 @@ mappings:
   event_name: [attack, logdesc]
   message: [msg, attack, logdesc]
   attributes:
+    device_action: action
     rule_name: [policyname, policyid]
     policy_id: policyid
     log_id: logid

@@ -20,6 +20,8 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_auditd:
+        logsource.service: 'auditd'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -27,7 +29,9 @@ detection:
     src_syslog:
         logsource.service: 'syslog'
     src_file:
-        EventName: 'RAW.LOG'
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
     # A web server that logs a request with such text was only asked to run it; the web rules judge that.
     web_text:
         CommandLine|contains: ' HTTP/1.'
@@ -61,7 +65,7 @@ detection:
             - 'rm '
         CommandLine|re:
             - '\brm\s+-\w*[rf]\w*\s+[^\n;|&]*(?:/usr/local/(?:aegis|qcloud|cloudmonitor)|/var/ossec|/opt/CrowdStrike|/opt/microsoft/mdatp|/opt/sentinelone|/opt/alak\S*|/etc/audit(?:/|\s|$))'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (systemctl or kill or audit or audit_log or audit_boot or files)
+    condition: (src_process or src_auditd or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (systemctl or kill or audit or audit_log or audit_boot or files)
 falsepositives:
     - Removing one protection product to install another
     - A computer that is taken out of service

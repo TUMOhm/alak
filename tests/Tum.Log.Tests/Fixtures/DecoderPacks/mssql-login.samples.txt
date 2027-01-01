@@ -1,0 +1,2 @@
+# Written by hand after the documented layout; not captured from a product.
+2026-12-30 20:13:49.77 Logon       Login succeeded for user 'sa'. Connection made using SQL Server authentication. [CLIENT: 192.0.2.50]

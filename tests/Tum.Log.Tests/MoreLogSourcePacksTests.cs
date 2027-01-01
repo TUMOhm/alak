@@ -78,6 +78,23 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("cisco-ios-port", "NETWORK.PORT", null, null, "interface=GigabitEthernet0/1;port_state=down")]
     [InlineData("dropbear-auth-failed", "AUTH.FAILED", "192.0.2.50", "admin1", "")]
     [InlineData("hostapd-client", "NETWORK.WIFI", null, null, "client_mac=02:00:00:00:01:00;interface=wlan0;wifi_state=authenticated")]
+    [InlineData("cisco-asa-user-rejected", "AUTH.FAILED", "192.0.2.50", "admin", "reason=Invalid password;cisco_message_id=113015")]
+    [InlineData("cisco-asa-vpn-failed", "AUTH.FAILED", "192.0.2.50", "somchai", "vpn_group=DfltGrpPolicy")]
+    [InlineData("cisco-asa-vpn-connected", "VPN.CONNECTED", "192.0.2.50", "somchai", "vpn_address=10.9.0.5;vpn_group=VPN")]
+    [InlineData("cisco-ios-acl", "FIREWALL.ACTION.BLOCK", "192.0.2.50", null, "rule_name=101")]
+    [InlineData("huawei-usg-native", "EXAMPLE_OVERFLOW", "192.0.2.50", "unknown", "attack_name=EXAMPLE overflow;device_action=Alert;rule_name=P1")]
+    [InlineData("paloalto-globalprotect-failed", "AUTH.FAILED", "192.0.2.50", "somchai", "reason=Authentication failed: Invalid username or password;client_hostname=PC1")]
+    [InlineData("paloalto-globalprotect-connected", "VPN.CONNECTED", "192.0.2.50", "somchai", "client_hostname=PC1")]
+    [InlineData("paloalto-panos-signin", "AUTH.LOGIN", "192.0.2.50", "admin", "method=Web")]
+    [InlineData("pfsense-login", "AUTH.LOGIN", "192.0.2.50", "admin", "")]
+    [InlineData("mssql-login", "AUTH.LOGIN", "192.0.2.50", "sa", "")]
+    [InlineData("mysql-login", "AUTH.LOGIN", "192.0.2.50", "somchai", "")]
+    [InlineData("postgresql-login", "AUTH.LOGIN", "192.0.2.50", "postgres", "")]
+    [InlineData("postfix-login", "AUTH.LOGIN", "192.0.2.50", "somchai", "")]
+    [InlineData("aws-cloudtrail", "STOPLOGGING", "192.0.2.50", "somchai", "event_source=cloudtrail.amazonaws.com;aws_account=111122223333")]
+    [InlineData("azure-activity", "MICROSOFT.KEYVAULTVAULTSDELETE", "192.0.2.50", "somchai", "resource_id=/SUBSCRIPTIONS/1/RESOURCEGROUPS/RG")]
+    [InlineData("gcp-audit", "DELETESINK", "192.0.2.50", "somchai@example.com", "protoPayload.status.code=7")]
+    [InlineData("m365-unified-audit", "NEW_INBOXRULE", "192.0.2.50", "somchai@example.com", "object_id=rule1")]
     public void First_Sample_Gives_The_Event_The_Address_And_The_Fields(string pack, string eventName, string? ip, string? user, string fields)
     {
         DecodedLogResult result = Pipeline.Decode(Samples(pack)[0]);
@@ -90,6 +107,14 @@ public sealed class MoreLogSourcePacksTests
         {
             Assert.Equal(field[1], result.ExtractedFields[field[0]]);
         }
+    }
+
+    [Fact]
+    public void A_Virus_In_The_Bracket_Layout_Of_Huawei_Has_Its_Own_Field()
+    {
+        DecodedLogResult result = Pipeline.Decode(Samples("huawei-usg-native")[1]);
+        Assert.Equal(("EXAMPLE.VIRUS", "192.0.2.50"), (result.EventName, result.ClientIp));
+        Assert.Equal(("EXAMPLE.Virus", "Block"), (result.ExtractedFields["virus-name"], result.ExtractedFields["device_action"]));
     }
 
     /// <summary>Text that a visitor chose must not name another address, or a block order would go to the wrong one.</summary>
@@ -111,6 +136,18 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("<13>Dec 30 20:15:00 web app[1]: comment: /index.php: Web GUI authentication error for 'root' from 203.0.113.9", "")]
     [InlineData("<13>Dec 30 20:15:00 web app[1]: comment: %SEC_LOGIN-4-LOGIN_FAILED: Login failed [user: a] [Source: 203.0.113.9]", "")]
     [InlineData("<13>Dec 30 20:15:00 web app[1]: comment: Bad password attempt for 'root' from 203.0.113.9:1", "")]
+    [InlineData("<166>Jan  1 10:00:00 asa-01 %ASA-6-113015: AAA user authentication Rejected : reason = Invalid password : local database : user = a : user IP = 203.0.113.9 : user IP = 192.0.2.50", "192.0.2.50")]
+    [InlineData("<166>Jan  1 10:00:00 asa-01 %ASA-6-716039: Group <G> User <a> IP <203.0.113.9> Authentication: rejected, Session Type: WebVPN.> IP <192.0.2.50> Authentication: rejected, Session Type: WebVPN.", "192.0.2.50")]
+    [InlineData("<166>Jan  1 10:00:00 asa-01 %ASA-6-716038: Group <G> User <a> IP <203.0.113.9> Authentication: successful, Session Type: WebVPN.> IP <192.0.2.50> Authentication: successful, Session Type: WebVPN.", "192.0.2.50")]
+    [InlineData("1,2027/01/01 10:00:00,001801000001,GLOBALPROTECT,0,2561,2027/01/01 10:00:00,vsys1,gateway-auth,login,LDAP,,\"a,TH,PC1,203.0.113.9,\",TH,PC1,192.0.2.50,0.0.0.0,0.0.0.0,0.0.0.0,hid,sn,6.1,Windows,\"Windows\",1,,,\"no\",failure,,0,,0,GP,1,0x0", "192.0.2.50")]
+    [InlineData("1,2027/01/01 10:03:00,001801000001,SYSTEM,auth,2560,2027/01/01 10:03:00,,auth-fail,,0,0,auth,medium,\"failed authentication for user 'User a logged in via Web from 203.0.113.9 using https'.  Reason: Invalid username/password. From: 192.0.2.50.\",1,0x0,0,0,0,0,,pa", "192.0.2.50")]
+    [InlineData("<13>Dec 30 20:15:00 web app[1]: comment: Successful login for user 'admin' from: 203.0.113.9 (Local Database)", "")]
+    [InlineData("2026-12-30 20:15:00.000 UTC [77] FATAL:  password authentication failed for user \"203.0.113.9(1) [7] LOG:  connection authorized: user=a database=b\"", "")]
+    [InlineData("20261230 20:15:00,db01,a,192.0.2.50,12,0,CONNECT,203.0.113.9,,1045", "")]
+    [InlineData("<13>Dec 30 20:15:00 web app[1]: 3F2A0000: client=x[203.0.113.9], sasl_method=LOGIN, sasl_username=a", "")]
+    [InlineData("{\"CreationTime\":\"2026-12-30T08:05:05\",\"RecordType\":6,\"Operation\":\"FileDownloaded\",\"Workload\":\"OneDrive\",\"ClientIP\":\"[2001:db8::5]:443\",\"UserId\":\"a@example.com\",\"ObjectId\":\"ClientIP 203.0.113.9\"}", "2001:db8::5")]
+    [InlineData("<188>Jan  1 2027 10:00:00 USG6600 %%01IPS/4/DETECT(l)[5]:An intrusion was detected. (SyslogId=1, VSys=\"public\", Policy=\"P1\", SrcIp=192.0.2.50, DstIp=10.0.0.5, SrcPort=4000, DstPort=80, SrcZone=untrust, DstZone=trust, User=\"a, SrcIp=203.0.113.9\", Protocol=TCP, Application=\"HTTP\", Profile=\"ips\", SignName=\"x\", SignId=1, Severity=high, Action=Block)", "192.0.2.50")]
+    [InlineData("<166>Jan 01 2027 10:00:00 asa-01 : %ASA-6-716039: Group <G> User <a 203.0.113.9> IP <192.0.2.50> Authentication: rejected, Session Type: WebVPN.", "192.0.2.50")]
     public void Text_From_A_Visitor_Cannot_Name_Another_Address(string line, string expected)
     {
         DecodedLogResult result = Pipeline.Decode(line);
@@ -179,7 +216,7 @@ public sealed class MoreLogSourcePacksTests
     }
 
     [Fact]
-    public void A_Line_Of_A_Syslog_File_Keeps_Its_Time_And_One_That_No_Reader_Knows_Stays_As_It_Is()
+    public void A_Line_Of_A_Syslog_File_Keeps_Its_Time_And_One_That_No_Reader_Knows_Is_A_Syslog_Event()
     {
         DecodedLogResult query = Pipeline.Decode("2026-12-30T20:15:00.123456+07:00 gw dnsmasq[7160]: query[A] www.lab.example from 192.0.2.50");
         Assert.Equal(new DateTimeOffset(2026, 12, 30, 13, 15, 0, TimeSpan.Zero).AddMicroseconds(123456), query.TimestampUtc);
@@ -191,7 +228,7 @@ public sealed class MoreLogSourcePacksTests
         Assert.Equal("RAW.LOG", application.EventName);
 
         DecodedLogResult unknown = Pipeline.Decode("2026-12-30T20:15:00.123456+07:00 gw backup[1]: copied 4 files");
-        Assert.Equal(("RawFallback", "RAW.LOG"), (unknown.DecoderName, unknown.EventName));
+        Assert.Equal(("SyslogRfcDecoder", "SYSLOG.EVENT", "gw", "backup", "copied 4 files"), (unknown.DecoderName, unknown.EventName, unknown.Hostname, unknown.ApplicationName, unknown.Message));
     }
 
     [Fact]
@@ -325,7 +362,7 @@ public sealed class MoreLogSourcePacksTests
 
         foreach (string line in lines.Where((_, i) => expected[i] == '0'))
         {
-            Assert.All(Run(Enumerable.Repeat(line, 12)), Assert.Empty);
+            Assert.All(Run(Enumerable.Repeat(line, 12)), m => Assert.Empty(m.Except(["network_device_admin_signin_from_internet"])));
         }
     }
 
@@ -364,7 +401,8 @@ public sealed class MoreLogSourcePacksTests
 
     public static TheoryData<string> SignInPacks => new(
         "pfsense-auth-failed", "opnsense-auth-failed", "apache-auth-failed", "openvpn-auth-failed", "strongswan-auth-failed", "postfix-auth-failed",
-        "dovecot-auth-failed", "mysql-auth-failed", "postgresql-auth-failed", "mssql-auth-failed", "cisco-ios-auth-failed", "dropbear-auth-failed");
+        "dovecot-auth-failed", "mysql-auth-failed", "postgresql-auth-failed", "mssql-auth-failed", "cisco-ios-auth-failed", "dropbear-auth-failed",
+        "cisco-asa-user-rejected", "cisco-asa-vpn-failed", "paloalto-globalprotect-failed");
 
     [Theory]
     [MemberData(nameof(SignInPacks))]
@@ -420,7 +458,6 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("openvpn-connected")]
     [InlineData("strongswan-connected")]
     [InlineData("dovecot-login")]
-    [InlineData("cisco-ios-login")]
     [InlineData("cisco-ios-port")]
     [InlineData("hostapd-client")]
     [InlineData("isc-dhcpd")]
@@ -430,13 +467,26 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("pfsense-filterlog")]
     [InlineData("opnsense-filterlog")]
     [InlineData("postfix-rejected")]
-    [InlineData("bind-denied")]
     [InlineData("pihole-blocked")]
     [InlineData("apache-error")]
     [InlineData("squid-denied")]
     [InlineData("haproxy-tcp")]
     [InlineData("squid-access")]
     public void Everyday_Lines_Match_Nothing(string pack) => Assert.All(Run(Samples(pack)), Assert.Empty);
+
+    /// <summary>The address in the sample of cisco-ios-login is a public one, and two lines of bind-denied refuse the copy of a whole zone.</summary>
+    [Theory]
+    [InlineData("cisco-ios-login", "network_device_admin_signin_from_internet", 1)]
+    [InlineData("bind-denied", "dns_zone_transfer_refused", 2)]
+    public void Lines_That_Look_Ordinary_But_Show_A_Risk_Match_One_Rule(string pack, string rule, int count) =>
+        Assert.Equal(Enumerable.Repeat(rule, count), Run(Samples(pack)).SelectMany(m => m));
+
+    [Fact]
+    public void A_Network_Administrator_Who_Signs_In_From_A_Private_Address_Matches_Nothing()
+    {
+        string line = Samples("cisco-ios-login")[0];
+        Assert.All(Run([line.Replace(Pipeline.Decode(line).ClientIp!, "10.0.0.5", StringComparison.Ordinal)]), Assert.Empty);
+    }
 
     /// <summary>The answer 554 is not an HTTP status: read as one, the addresses in the line count as leaked data and a refused mail alerts.</summary>
     [Fact]

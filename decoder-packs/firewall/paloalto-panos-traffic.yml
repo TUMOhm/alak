@@ -94,6 +94,7 @@ mappings:
   application_name: application
   action: action
   attributes:
+    device_action: action
     rule_name: rule_name
     serial_number: serial_number
     subtype: subtype

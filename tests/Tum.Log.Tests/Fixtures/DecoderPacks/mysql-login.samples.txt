@@ -1,0 +1,2 @@
+# Written by hand after the documented layout; not captured from a product.
+20261230 20:15:00,db01,somchai,192.0.2.50,12,0,CONNECT,shop,,0

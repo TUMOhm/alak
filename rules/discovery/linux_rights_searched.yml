@@ -28,7 +28,9 @@ detection:
     src_syslog:
         logsource.service: 'syslog'
     src_file:
-        EventName: 'RAW.LOG'
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
     # A web server that logs a request with such text was only asked to run it; the web rules judge that.
     web_text:
         CommandLine|contains: ' HTTP/1.'

@@ -69,7 +69,7 @@ public sealed class SigmaRegexLiteralsTests
         { "TargetObject|endswith: '\\Run'", "x", true },
         { "TargetObject|endswith: '\\RunOnce'", "x", false },
         { "targetobject|re: 'software'", "x", true },
-        { "TargetObject: 'hklm\\SOFTWARE\\*\\Run'", "x", true },
+        { "TargetObject: 'hklm\\SOFTWARE\\\\*\\Run'", "x", true },
         { "Missing: null", "x", true },
         { "Missing|contains: 'a'", "x", false },
     };

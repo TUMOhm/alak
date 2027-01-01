@@ -1,0 +1,2 @@
+# Written by hand after the documented layout; not captured from a product.
+2026-12-30 20:19:29.858 UTC 192.0.2.50(5123) [77] postgres@shop LOG:  connection authorized: user=postgres database=shop

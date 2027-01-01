@@ -40,7 +40,7 @@ namespace Tum.Log.Tests;
 /// </summary>
 public sealed class SeaDecoderPacksTests
 {
-    public const int ExpectedBuiltInPackCount = 74;
+    public const int ExpectedBuiltInPackCount = 91;
 
     private static readonly (string PackId, string FixtureFile, string Product, string Service, string Category)[] PackExpectations =
     [
@@ -112,6 +112,25 @@ public sealed class SeaDecoderPacksTests
         ("haproxy-tcp", "haproxy-tcp.samples.txt", "haproxy", "proxy", "network_connection"),
         ("squid-access", "squid-access.samples.txt", "squid", "proxy", "proxy"),
         ("squid-denied", "squid-denied.samples.txt", "squid", "proxy", "proxy"),
+
+        // Cloud audit logs, VPN and accepted sign-ins (see MoreLogSourcePacksTests)
+        ("cisco-asa-user-rejected", "cisco-asa-user-rejected.samples.txt", "cisco", "auth", "authentication"),
+        ("cisco-asa-vpn-failed", "cisco-asa-vpn-failed.samples.txt", "cisco", "auth", "authentication"),
+        ("cisco-asa-vpn-connected", "cisco-asa-vpn-connected.samples.txt", "cisco", "vpn", "authentication"),
+        ("cisco-ios-acl", "cisco-ios-acl.samples.txt", "cisco", "ios", "firewall"),
+        ("huawei-usg-native", "huawei-usg-native.samples.txt", "huawei", "usg", "firewall"),
+        ("paloalto-globalprotect-failed", "paloalto-globalprotect-failed.samples.txt", "paloalto", "auth", "authentication"),
+        ("paloalto-globalprotect-connected", "paloalto-globalprotect-connected.samples.txt", "paloalto", "vpn", "authentication"),
+        ("paloalto-panos-signin", "paloalto-panos-signin.samples.txt", "paloalto", "system", "authentication"),
+        ("pfsense-login", "pfsense-login.samples.txt", "pfsense", "auth", "authentication"),
+        ("mssql-login", "mssql-login.samples.txt", "mssql", "audit", "authentication"),
+        ("mysql-login", "mysql-login.samples.txt", "mysql", "audit", "authentication"),
+        ("postgresql-login", "postgresql-login.samples.txt", "postgresql", "audit", "authentication"),
+        ("postfix-login", "postfix-login.samples.txt", "postfix", "mail", "authentication"),
+        ("aws-cloudtrail", "aws-cloudtrail.samples.txt", "aws", "cloudtrail", "audit"),
+        ("azure-activity", "azure-activity.samples.txt", "azure", "activitylogs", "audit"),
+        ("gcp-audit", "gcp-audit.samples.txt", "gcp", "gcp.audit", "audit"),
+        ("m365-unified-audit", "m365-unified-audit.samples.txt", "m365", "audit", "audit"),
     ];
 
     private static DecoderPackStore CreateBuiltInStore()
@@ -803,6 +822,23 @@ public sealed class SeaDecoderPacksTests
             ["haproxy-tcp"] = "<134>Dec 30 19:55:57 lab-host haproxy[9354]: 192.0.2.50:57732 [30/Dec/2026:19:55:57.818] raw rawapp/raw1 1/0/0 411 -- 1/1/0/0/0 ",
             ["squid-access"] = "1798660598.765     25 192.0.2.50 TCP_MISS/200 11022 GET http://192.0.2.1:8081/ somchai HIER_DIRECT/",
             ["squid-denied"] = "1798660598.776      0 192.0.2.50 TCP_DENIED/407 3477 GET http://192.0.2.1:8081/ somchai HIER_NONE/",
+            ["cisco-asa-user-rejected"] = "%ASA-6-113015: AAA user authentication Rejected : reason = Invalid password : local database : user = admin : user IP = ",
+            ["cisco-asa-vpn-failed"] = "%ASA-6-716039: Group <DfltGrpPolicy> User <somchai> IP <192.0.2.50> Authentication: rejec",
+            ["cisco-asa-vpn-connected"] = "%ASA-4-722051: Group <VPN> User <somchai> IP <192.0.2.50> IPv4 Address <10.9.0.5",
+            ["cisco-ios-acl"] = "<190>55: Jan  1 10:00:00.123: %SEC-6-IPACCESSLOGP: list 101 denied tcp 192.0.2.50(50000) -> ",
+            ["huawei-usg-native"] = "%%01IPS/4/DETECT(l)[5]:An intrusion was detected. (SyslogId=1, VSys=\"unterminated",
+            ["paloalto-globalprotect-failed"] = "1,2027/01/01 10:00:00,001801000001,GLOBALPROTECT,0,2561,2027/01/01 10:00:00,vsys1,gateway-auth,login,LDAP,,somchai,TH,PC1,192.0.2.50,0.0.0.0",
+            ["paloalto-globalprotect-connected"] = "1,2027/01/01 10:00:00,001801000001,GLOBALPROTECT,0,2561,2027/01/01 10:00:00,vsys1,gateway-connected,connected,,SSLVPN,somchai,TH,PC1,192.0.2.5",
+            ["paloalto-panos-signin"] = "1,2027/01/01 10:03:00,001801000001,SYSTEM,general,2560,2027/01/01 10:03:00,,general,,0,0,general,informational,\"User admin logged in via Web from 192.0.2.5",
+            ["pfsense-login"] = "/index.php: Successful login for user 'admin' from: ",
+            ["mssql-login"] = "2026-12-30 20:13:49.77 Logon       Login succeeded for user 'sa'. Connection made using SQL Server authentication. [CLIENT: 192.0.2.50",
+            ["mysql-login"] = "20261230 20:15:00,db01,somchai,192.0.2.50,12,0,CONNECT,shop,,",
+            ["postgresql-login"] = "2026-12-30 20:19:29.858 UTC 192.0.2.50(5123) [77] postgres@shop LOG:  connection authorized: user=",
+            ["postfix-login"] = "postfix/smtpd[9]: 3F2A0000: client=unknown[192.0.2.50], sasl_method=LOGIN, sasl_username=",
+            ["aws-cloudtrail"] = "{\"eventSource\":\"iam.amazonaws.com\",\"awsRegion\":\"ap-southeast-1\",\"userIdentity\":{",
+            ["azure-activity"] = "{\"category\":\"Administrative\",\"operationName\":\"MICROSOFT.KEYVAULT/VAULTS/DELETE\",\"identity\":{",
+            ["gcp-audit"] = "{\"protoPayload\":{\"@type\":\"type.googleapis.com/google.cloud.audit.AuditLog\",\"methodName\":",
+            ["m365-unified-audit"] = "{\"CreationTime\":\"2026-12-30T08:05:05\",\"Operation\":\"New-InboxRule\",\"Workload\":\"Exchange\",\"Parameters\":[",
         };
 
         Assert.Equal(ExpectedBuiltInPackCount, malformedByPack.Count);
@@ -879,8 +915,8 @@ public sealed class SeaDecoderPacksTests
             .Where(p => p.PrimitiveKind == DecoderPackPrimitive.Regex)
             .ToArray();
 
-        // 3 MikroTik + 3 Cisco ASA/FTD + Palo Alto system + the 41 of MoreLogSourcePacksTests = 48 regex packs
-        Assert.Equal(48, regexPacks.Length);
+        // 3 MikroTik + 3 Cisco ASA/FTD + Palo Alto system + the 54 of MoreLogSourcePacksTests = 61 regex packs
+        Assert.Equal(61, regexPacks.Length);
 
         foreach (CompiledDecoderPack pack in regexPacks)
         {

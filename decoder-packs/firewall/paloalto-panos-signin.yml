@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: paloalto-panos-signin
+version: "1.0.0"
+vendor: Palo Alto Networks
+name: PAN-OS Administrator Sign-in
+description: Decodes accepted administrator sign-ins in the system log of PAN-OS.
+priority: 31
+format: paloalto-panos-signin
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: paloalto
+  service: system
+  category: authentication
+
+match:
+  literals:
+    - ',SYSTEM,'
+    - ' logged in via '
+  condition: all
+
+parse:
+  primitive: regex
+  # A refused sign-in puts the name in single quotes; such a line is never an accepted one.
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]+|\d+-[^ ,]+) [^ ,]+ )?\d*,[\d/]+ [\d:]+,[^,]*,SYSTEM,(?<log_sub>[^,]*),(?:[^,]*,){9}"?User (?<user>[^,"'']+) logged in via (?<how>[A-Za-z]+) from (?<src>[0-9a-fA-F:.]+) using '
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    subtype: log_sub
+    method: how
+    client_address: src

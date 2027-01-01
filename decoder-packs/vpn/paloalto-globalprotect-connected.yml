@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: paloalto-globalprotect-connected
+version: "1.0.0"
+vendor: Palo Alto Networks
+name: GlobalProtect Connected
+description: Decodes accepted VPN sign-ins in the GlobalProtect log of PAN-OS 9.1 and later.
+priority: 31
+format: paloalto-globalprotect-connected
+event_name: VPN.CONNECTED
+category: AuditTrail
+
+logsource:
+  product: paloalto
+  service: vpn
+  category: authentication
+
+match:
+  literals:
+    - ',GLOBALPROTECT,'
+    - ',gateway-connected,'
+    - ',success,'
+  condition: all
+
+parse:
+  primitive: regex
+  # A name with a comma stands in quotes, so it cannot move the address to another column.
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]+|\d+-[^ ,]+) [^ ,]+ )?\d*,[\d/]+ [\d:]+,[^,]*,GLOBALPROTECT,(?:[^,]*,){4}(?<ev>gateway-connected),(?:(?:"(?:[^"]|"")*"|[^",]*),){3}(?:"(?<user>(?:[^"]|"")*)"|(?<user2>[^",]*)),(?:"(?:[^"]|"")*"|[^",]*),(?<pc>"(?:[^"]|"")*"|[^",]*),(?<src>[0-9a-fA-F:.]+),'
+
+mappings:
+  keep_unmapped: false
+  user_id: [user, user2]
+  client_ip: src
+  attributes:
+    event_id: ev
+    client_hostname: pc

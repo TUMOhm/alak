@@ -19,6 +19,6 @@ correlation:
     timespan: 10m
     condition:
         gte: 10
-    generate: true
+    generate: false
 falsepositives:
     - A device of your own with a wrong mail server

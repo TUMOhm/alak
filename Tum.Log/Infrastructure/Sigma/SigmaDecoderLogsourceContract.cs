@@ -58,7 +58,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "postfix",
             "postgresql",
             "squid",
-            "strongswan"
+            "strongswan",
+            "aws",
+            "gcp"
         };
 
         private static readonly HashSet<string> ServiceSet = new(StringComparer.OrdinalIgnoreCase)
@@ -115,7 +117,10 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "proxy",
             "vpn",
             "waf",
-            "wifi"
+            "wifi",
+            "cloudtrail",
+            "activitylogs",
+            "gcp.audit"
         };
 
         private static readonly HashSet<string> CategorySet = new(StringComparer.OrdinalIgnoreCase)
