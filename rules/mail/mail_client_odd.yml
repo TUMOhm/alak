@@ -5,7 +5,7 @@
 title: Client Talks To The Mail Server In A Wrong Way
 id: 9c38238f-b6c8-501f-8711-add393f5ecb4
 status: stable
-description: A client sent the mail server something else than mail, or wanted it to send mail on for others.
+description: A client sent the mail server something else than mail.
 level: low
 tags:
     - attack.reconnaissance
@@ -18,7 +18,7 @@ logsource:
 
 detection:
     event:
-        PayloadSanitized|re: 'warning: non-SMTP command from |Relay access denied|reject: MAIL from .{1,80}Insufficient system storage|improper command pipelining after |too many errors after |SSL_accept error from .{1,80}: -1'
+        PayloadSanitized|re: 'warning: non-SMTP command from |reject: MAIL from .{1,80}Insufficient system storage|improper command pipelining after |too many errors after |SSL_accept error from .{1,80}: -1'
     condition: event
 
 falsepositives:

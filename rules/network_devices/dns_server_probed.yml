@@ -37,7 +37,6 @@ detection:
         EventName: 'DNS.DENIED'
         dns_request:
             - 'update'
-            - 'query (cache)'
     busy:
         PayloadSanitized|contains:
             - 'Maximum number of concurrent DNS queries reached'
