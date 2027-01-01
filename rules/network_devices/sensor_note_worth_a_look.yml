@@ -61,6 +61,62 @@ detection:
             - '/usr/sbin/cron'
             - 'charon'
         syslog_message|re: '^(?:\([\w-]+\) CMD \( *)?/(?:tmp|var/tmp|dev/shm)/'
+    zeek_scripted_ssh:
+        logsource.product: 'zeek'
+        logsource.service: 'ssh'
+        client_version|re: '(?i)paramiko|libssh|asyncssh|Go\b|golang|nmap|hydra|ncrack'
+    zeek_account_list:
+        logsource.product: 'zeek'
+        EventName: 'RPC.CALL'
+        operation:
+            - 'SamrEnumerateUsersInDomain'
+            - 'SamrQueryDisplayInformation'
+            - 'SamrEnumerateAliasesInDomain'
+            - 'SamrEnumerateGroupsInDomain'
+            - 'LsarEnumerateTrustedDomains'
+            - 'NetrSessionEnum'
+            - 'NetrShareEnum'
+            - 'NetrShareEnumAll'
+            - 'NetrWkstaUserEnum'
+            - 'DsrEnumerateDomainTrusts'
+    zeek_rdp_out:
+        logsource.product: 'zeek'
+        PayloadSanitized|contains: '"_path":"rdp"'
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+        DestinationIp|re: '^(?:[2-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|17[013-9]|19[013-9]|2[01]\d|22[0-3])\.\d{1,3}\.\d{1,3}\.\d{1,3}$'
+    rpz:
+        logsource.product: 'bind'
+        device_action|contains:
+            - 'PASSTHRU'
+            - 'NXDOMAIN'
+            - 'NODATA'
+            - 'DROP'
+            - 'Local-Data'
+            - 'TCP-ONLY'
+            - 'CNAME'
+    fortimail_history:
+        logsource.service: 'fortimail'
+        classifier|re: '(?i)impersonat|phish|virus|malware|sandbox|outbreak|business email|cousin|spoof|dmarc|dkim'
+    to_private:
+        DestinationIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
     zeek_renamed:
         logsource.product: 'zeek'
         PayloadSanitized|contains: 'SMB::FILE_RENAME'
@@ -101,6 +157,6 @@ detection:
         log_subtype: 'content'
     name:
         rule_name|re: '(?i)dns over https|\bDoH\b|tunnel|\btor\b|\bvpn\b|proxy|file.?shar|paste|user.?agent|powershell|curl|wget|python|dynamic.?dns|\bdyn|telegram|discord|executable|\bexe\b|\.(?:zip|top|xyz|ru|onion)\b|self.?signed|lets? ?encrypt|plaintext|cleartext|password'
-    condition: (suricata and name) or fortimail or zeek_file or zeek_tls or fortinet_utm or paloalto_file or squid_refused or fortinet_note or paloalto_site or broken_certificate or sophos_tls or zeek_renamed or script_in_temp or juniper_content or chat_service or rspamd_phish
+    condition: (suricata and name) or fortimail or zeek_file or zeek_tls or fortinet_utm or paloalto_file or squid_refused or fortinet_note or paloalto_site or broken_certificate or sophos_tls or zeek_renamed or zeek_scripted_ssh or zeek_account_list or (zeek_rdp_out and not to_private) or rpz or fortimail_history or script_in_temp or juniper_content or chat_service or rspamd_phish
 falsepositives:
     - Ordinary programs and browsers

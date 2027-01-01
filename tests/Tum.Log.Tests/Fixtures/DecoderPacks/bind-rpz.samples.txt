@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<30>Feb  4 14:31:32 nios-9 named[999]: client @0x7f 10.0.0.59#5000 (b.example.net): rpz QNAME PASSTHRU rewrite b.example.net/A/IN via b.example.net.rpz.example

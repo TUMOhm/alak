@@ -17,6 +17,9 @@ logsource:
     category: firewall
     product: tumlog
 detection:
+    unifi:
+        logsource.product: 'ubiquiti'
+        log_type: 'Honeypot'
     device:
         cef_name|contains:
             - 'Honeypot Triggered'
@@ -62,6 +65,6 @@ detection:
             - 'triggered the honeypot'
             - 'honeypot_triggered'
             - 'Honeypot Triggered'
-    condition: device or (device_text and text)
+    condition: unifi or device or (device_text and text)
 falsepositives:
     - A vulnerability scanner or an inventory tool; leave it out on the gateway

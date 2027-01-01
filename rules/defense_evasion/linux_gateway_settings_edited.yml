@@ -18,9 +18,11 @@ logsource:
     category: firewall
     product: tumlog
 detection:
+    sensor:
+        CommandLine|re: '\bsuricata-update\s+(?:disable-source|remove-source)\b|\b(?:pulledpork|cscli\s+(?:collections|scenarios|parsers))\b.{0,80}\b(?:disable|remove)\b'
     command:
         CommandLine|re: '\b(?:vi|vim|nano|emacs|sed\s+-i\S*|tee|cp|mv|install|chattr)\s[^\n;|&]{0,200}/etc/(?:wireguard|openvpn|strongswan|ipsec\.|swanctl|nftables|iptables|ufw|firewalld|suricata|snort|crowdsec|squid|haproxy|modsecurity|fail2ban)'
-    condition: command
+    condition: command or sensor
 falsepositives:
     - The administrator of the gateway
     - Ansible and similar programs

@@ -158,12 +158,19 @@ detection:
     scan_class_snort:
         logsource.product: 'snort'
         PayloadSanitized|contains: '[Classification: Detection of a Network Scan]'
+    meraki_ids:
+        logsource.product: 'meraki'
+        event_type:
+            - 'ids_alerted'
+            - 'ids-alerts'
+    meraki_stopped:
+        device_action: 'blocked'
     zyxel_ips:
         logsource.product: 'zyxel'
         event_category:
             - 'IPS'
             - 'IDP'
             - 'ADP'
-    condition: suricata or (generic and generic_attack) or (vendor and 1 of vendor_attack_*) or snort or stormshield_passed or scan_class or scan_class_snort or zyxel_ips
+    condition: suricata or (generic and generic_attack) or (vendor and 1 of vendor_attack_*) or snort or stormshield_passed or scan_class or scan_class_snort or (meraki_ids and not meraki_stopped) or zyxel_ips
 falsepositives:
     - Vulnerability scanners

@@ -76,7 +76,7 @@ detection:
             - 'Forcepoint'
             - 'FORCEPOINT'
     word:
-        PayloadSanitized|re: '(?i)\b(?:added|stopped|started by|applied by|changed by|changed from|switched to|created|deleted|removed|modified|enabled|disabled|imported|exported|uploaded|downloaded|installed|uninstalled|activated|deactivated|renamed|replaced|reset|revoked|unlocked|restored|overwritten)\b'
+        PayloadSanitized|re: '(?i)\b(?:added|inserted|stopped|started by|applied by|changed by|changed from|switched to|created|deleted|removed|modified|enabled|disabled|imported|exported|uploaded|downloaded|installed|uninstalled|activated|deactivated|renamed|replaced|reset|revoked|unlocked|restored|overwritten)\b'
     actor:
         PayloadSanitized|re: '(?i)\b(?:admin\w*|root|suser=|user\w*|operator|nsroot|superuser)\b'
     traffic:
