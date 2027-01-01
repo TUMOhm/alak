@@ -33,11 +33,11 @@ jobs:
       fail-fast: false
       matrix:
         part: [windows, web, chains, live, pentest, journal, samples, quiet, rl]
-        product: [b6220c206e30a86cd4d0a97177126eb21b78fbd9]
+        product: [1596594b3decdab1dcc3d3cf8b425e19170def8b]
         rules: [builtin]
         include:
-          - { part: windows, product: b6220c206e30a86cd4d0a97177126eb21b78fbd9, rules: sigmahq }
-          - { part: quiet, product: b6220c206e30a86cd4d0a97177126eb21b78fbd9, rules: sigmahq }
+          - { part: windows, product: 1596594b3decdab1dcc3d3cf8b425e19170def8b, rules: sigmahq }
+          - { part: quiet, product: 1596594b3decdab1dcc3d3cf8b425e19170def8b, rules: sigmahq }
     runs-on: ubuntu-latest
     timeout-minutes: 40
     defaults:
