@@ -378,6 +378,13 @@ public sealed class KernelSensor : IDisposable
                     SetScript(pid, exe, Encoding.UTF8.GetString(running));   // started before the agent
                 }
 
+                if (running.AsSpan().StartsWith("/usr/bin/mandb\0"u8) && ReadStat(pid) is { } stat && IsManDbScript(stat.Ppid))
+                {
+                    // That perl has become mandb before this could look. mandb itself never opens such a file.
+                    exe = "/usr/bin/perl";
+                    _scripts[pid] = ManDbScript;
+                }
+
                 string blind = exe.Length == 0 && !_probe.IsAttached ? NoProbes : string.Empty;
                 bool reported = Report(decoy ? DecoyOpen : FileOpen, "open", at, pid, $"pid={pid} exe=\"{exe}\"{blind} path=\"{Clean(path)}\"", decoy ? Share.Decoy : Share.Secret);
                 AnnounceWithParents(pid, at, Share.Secret);
@@ -503,7 +510,9 @@ public sealed class KernelSensor : IDisposable
     /// What Debian 11, Ubuntu 20.04 and 22.04 run after every package installation: perl looks up the account "man", which opens
     /// /etc/shadow, and becomes mandb under that account. Only this exact text, so code of somebody else is never taken for it.
     /// </summary>
+#pragma warning disable S2068 // "$pwd" is a variable of that script, not a password
     private const string ManDbCode = "@pwd = getpwnam(\"man\"); $) = $( = $pwd[3]; $> = $< = $pwd[2];\n\t     exec \"/usr/bin/mandb\", @ARGV";
+#pragma warning restore S2068
 
     private const string ManDbScript = "/var/lib/dpkg/info/man-db.postinst";
 
@@ -525,6 +534,10 @@ public sealed class KernelSensor : IDisposable
             _scripts[pid] = script;
         }
     }
+
+    private bool IsManDbScript(int pid) =>
+        ReadImage(pid) is { } image && Shells.Contains(image[(image.LastIndexOf('/') + 1)..]) &&
+        Encoding.UTF8.GetString(ReadCommandLine(pid) ?? []).Split('\0') is [_, ManDbScript, ..] or [_, "-e", ManDbScript, ..];
 
     private void SetImage(int pid, string image)
     {

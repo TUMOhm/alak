@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 - **Settings are named `ALAK_...`:** environment variables and `.env` entries that began with `TUM_` now begin with `ALAK_`, for example `ALAK_ADMIN_PASSWORD`. The old names keep working; if both are set, the new one counts. `scripts/upgrade.sh` renames them in `.env` after the new version runs, and puts the old file back if you go back. Containers, volumes, images, folders and stored logs keep their names.
+- **Image and containers are called ALAK:** `docker ps` shows `alak`, `alak-clickhouse` and the image `ghcr.io/tumohm/alak`. An upgrade with `scripts/upgrade.sh` or the update button changes them by itself, and `--restore` changes them back. Each release is still published as `ghcr.io/tumohm/tum-opensiem` too.
 - **Alert titles:** an event that matches several rules is now named after the gravest one. Before, a critical alert could carry the title of a lead.
 - **Rules for secret files and deletions:** what the Linux agent sees programs do in ordinary work no longer matches "AI Agent Unauthorized Credential and Secret Exfiltration Probe", "Autonomous AI Agent Unauthorized Tool and Command Abuse" or "Web Directory and Path Traversal Probe": a sign-in or `sudo` that opens `/etc/shadow`, `ssh` that uses its key, a package tool that deletes its temporary folder. Printing or sending such a file, and deleting a system folder, still match.
 - **Web servers that start a shell:** ordinary mail that a PHP program sends through `/usr/sbin/sendmail` no longer raises this alert or the lead "Shell Run As A Web Service Account". Any other option or command in it still does.
@@ -25,7 +26,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 - **Cron jobs that use an SSH key:** a job such as `ssh -i <key> ...` or `rsync -e "ssh -i <key>"` raised the critical alert about secret files every time it ran. It no longer does; a job that reads or sends the key itself still does.
+- **Package installations on Debian 11, Ubuntu 20.04 and 22.04:** each one raised the critical alert about secret files, because `man-db` looks up an account with Perl. This exact command no longer does.
 - **Your own Sigma rules:** a `startswith` value with an escaped character, such as `'\\\\server'` or `'\*'`, matched every event that has the field. It now matches only text that starts with it. No rule that ships with ALAK has such a value.
+- **Ordinary Windows events:** the raw bytes that drivers add to their events, and the long names of app packages and of parts of Windows, raised "high-entropy-payload" alerts again and again. They no longer do; an encoded command in an event still does.
 - **AI on a busy server:** an analysis could fail with "Pseudonymization timed out" when the server was short of CPU. The step is now tried a second time, as the other checks before sending already were.
 
 ---

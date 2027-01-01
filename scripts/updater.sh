@@ -19,6 +19,7 @@ BOX=/tmp/alak-update   # inside the container, so a request never outlives it
 LAST=upgrade-backups/last-update
 # Overridden only by the tests.
 IMAGE="${ALAK_UPDATE_IMAGE:-ghcr.io/tumohm/tum-opensiem}"
+NEW_IMAGE="${ALAK_UPDATE_NEW_IMAGE:-ghcr.io/tumohm/alak}"   # the same image by its name since 3.0
 REPO="${ALAK_UPDATE_REPO:-https://github.com/TUMOhm/alak.git}"
 DOWNLOADS="${ALAK_UPDATE_DOWNLOADS:-https://github.com/TUMOhm/alak/releases/download}"
 
@@ -32,22 +33,23 @@ report() {   # <id> <version> <code>; the console explains each code
 newer() { [[ "$1" != "$2" && "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1)" == "$1" ]]; }
 
 update() {   # <id> <version>
-  local id="$1" version="$2" running digest previous before backup
+  local id="$1" version="$2" running image digest previous before backup
   running="$(docker inspect -f '{{.Config.Image}}' "$(docker compose ps -aq "$APP")")"
-  [[ "$running" == "$IMAGE:"* ]] || { report "$id" "$version" other-image; return; }
+  image="${running%:*}"
+  [[ "$image" == "$IMAGE" || "$image" == "$NEW_IMAGE" ]] || { report "$id" "$version" other-image; return; }
   newer "$version" "${running##*:}" || { report "$id" "$version" not-newer; return; }
 
-  # Only a published release has this file. It names the exact image that the release built.
+  # Only a published release has this file. It names the exact image that the release built, by its old name.
   digest="$(curl -fsSL --max-time 60 "$DOWNLOADS/v$version/IMAGE_DIGEST.txt")" || { report "$id" "$version" not-published; return; }
   [[ "$digest" =~ ^"$IMAGE"@sha256:[0-9a-f]{64}$ ]] || { report "$id" "$version" not-published; return; }
-  docker pull -q "$IMAGE:$version" || { report "$id" "$version" download-failed; return; }
-  docker inspect -f '{{join .RepoDigests "\n"}}' "$IMAGE:$version" | grep -Fxq "$digest" || { report "$id" "$version" wrong-digest; return; }
+  docker pull -q "$image:$version" || { report "$id" "$version" download-failed; return; }
+  docker inspect -f '{{join .RepoDigests "\n"}}' "$image:$version" | grep -Fxq "$image@${digest#*@}" || { report "$id" "$version" wrong-digest; return; }
 
   previous="$(git symbolic-ref -q --short HEAD || git rev-parse HEAD)"
   # Git refuses a tag that differs from the one already here, and a checkout that would overwrite local changes.
   git fetch -q --no-tags "$REPO" "refs/tags/v$version:refs/tags/v$version" || { report "$id" "$version" download-failed; return; }
   git checkout -q "v$version" || { report "$id" "$version" local-changes; return; }
-  if ! docker compose config --images | grep -Fxq "$IMAGE:$version"; then
+  if ! docker compose config --images | grep -Fxq "$image:$version"; then
     git checkout -q "$previous"
     report "$id" "$version" other-image
     return

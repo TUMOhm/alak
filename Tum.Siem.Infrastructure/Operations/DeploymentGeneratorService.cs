@@ -124,7 +124,7 @@ networks:
 services:
   clickhouse:
     image: clickhouse/clickhouse-server:24.3-alpine
-    container_name: tum-clickhouse-sink
+    container_name: alak-clickhouse-sink
     hostname: clickhouse
     networks:
       - tum-mesh
@@ -160,8 +160,8 @@ services:
     restart: ""no""
 
   tum-siem-appliance:
-    image: ghcr.io/tumohm/tum-opensiem:2.2.0
-    container_name: tum-siem-appliance
+    image: ghcr.io/tumohm/alak:3.0.0
+    container_name: alak
     hostname: {c.DomainName.Split('.')[0]}
     networks:
       - tum-mesh
@@ -361,7 +361,7 @@ services:
   # 1. Redpanda Streaming Queue Buffer (Kafka-compatible, C++ lock-free, zero JVM overhead)
   redpanda:
     image: docker.redpanda.com/redpandadata/redpanda:v24.1.2
-    container_name: tum-redpanda-buffer
+    container_name: alak-redpanda-buffer
     hostname: redpanda
     networks:
       - tum-cluster-mesh
@@ -390,7 +390,7 @@ services:
   # 2. ClickHouse High-Performance Analytical Telemetry Sink
   clickhouse:
     image: clickhouse/clickhouse-server:24.3-alpine
-    container_name: tum-clickhouse-sink
+    container_name: alak-clickhouse-sink
     hostname: clickhouse
     networks:
       - tum-cluster-mesh
@@ -420,7 +420,7 @@ services:
   # 3. Redis In-Memory State & Rate Limiting Cache
   redis:
     image: redis:7.2-alpine
-    container_name: tum-siem-cache
+    container_name: alak-cache
     hostname: redis
     networks:
       - tum-cluster-mesh
@@ -439,8 +439,8 @@ services:
     restart: ""no""
 
   tum-siem-gateway:
-    image: ghcr.io/tumohm/tum-opensiem:2.2.0
-    container_name: tum-siem-gateway
+    image: ghcr.io/tumohm/alak:3.0.0
+    container_name: alak-gateway
     hostname: {c.DomainName.Split('.')[0]}
     networks:
       - tum-cluster-mesh
@@ -480,8 +480,8 @@ services:
 
   # 5. Dedicated Ingestion Worker 1 (Scalable Sigma Evaluation Engine)
   tum-siem-worker-1:
-    image: ghcr.io/tumohm/tum-opensiem:2.2.0
-    container_name: tum-siem-worker-1
+    image: ghcr.io/tumohm/alak:3.0.0
+    container_name: alak-worker-1
     networks:
       - tum-cluster-mesh
     environment:
@@ -502,8 +502,8 @@ services:
 
   # 6. Dedicated Ingestion Worker 2 (Scalable Sigma Evaluation Engine)
   tum-siem-worker-2:
-    image: ghcr.io/tumohm/tum-opensiem:2.2.0
-    container_name: tum-siem-worker-2
+    image: ghcr.io/tumohm/alak:3.0.0
+    container_name: alak-worker-2
     networks:
       - tum-cluster-mesh
     environment:
@@ -632,8 +632,8 @@ echo ""[+] Clustered Fleet successfully initiated!""
 replicaCount: {Math.Max(4, c.ReplicaCount)}
 
 image:
-  repository: ghcr.io/tumohm/tum-opensiem
-  tag: ""2.2.0""
+  repository: ghcr.io/tumohm/alak
+  tag: ""3.0.0""
   pullPolicy: IfNotPresent
 
 service:

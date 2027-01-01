@@ -97,12 +97,12 @@ $releaseTimestamp = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ"
 $manifestJson = @"
 {
   "name": "tum-opensiem-appliance-offline",
-  "version": "2.2.0",
+  "version": "3.0.0",
   "releaseDate": "$releaseTimestamp",
   "description": "ALAK Enterprise Appliance Offline Bundle",
   "components": {
     "tum-siem-appliance": {
-      "image": "ghcr.io/tumohm/tum-opensiem:2.2.0",
+      "image": "ghcr.io/tumohm/alak:3.0.0",
       "runtime": "dotnet-10.0-aspnet-noble",
       "ports": ["5200:5200", "514:5514/udp", "514:5514/tcp"],
       "binary": "server/Tum.Siem.Server"

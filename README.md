@@ -141,7 +141,7 @@ Full capability matrix: **[`docs/FEATURES.md`](docs/FEATURES.md)**
 
 ```bash
 git clone https://github.com/TUMOhm/alak.git
-cd tum-socs
+cd alak
 cp .env.example .env
 # Edit .env (or export CLICKHOUSE_PASSWORD and ALAK_ADMIN_PASSWORD) with strong passwords
 export CLICKHOUSE_PASSWORD="your-strong-clickhouse-password"

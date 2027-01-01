@@ -330,6 +330,26 @@ public sealed class KernelSensorTests : IDisposable
         Assert.Equal(alert ? 1 : 0, engine.Evaluate(Assert.Single(await OnServer([open]))).Count);
     }
 
+    /// <summary>Without bpftrace the command is read after the file was opened. By then this perl has become mandb; its parent still runs.</summary>
+    [Theory]
+    [InlineData("/usr/bin/perl", "/usr/bin/dash", "/bin/sh\0-e\0/var/lib/dpkg/info/man-db.postinst\0triggered\0/usr/share/man\0", "/usr/bin/mandb\0-pq\0", true)]
+    [InlineData("/usr/bin/mandb", "/usr/bin/dash", "sh\0/var/lib/dpkg/info/man-db.postinst\0", "/usr/bin/mandb\0-pq\0", true)]
+    [InlineData("/usr/bin/perl", "/usr/bin/dash", "sh\0-c\0perl x\0/var/lib/dpkg/info/man-db.postinst\0", "/usr/bin/mandb\0-pq\0", false)]
+    [InlineData("/usr/bin/perl", "/tmp/evil", "sh\0/var/lib/dpkg/info/man-db.postinst\0", "/usr/bin/mandb\0-pq\0", false)]
+    [InlineData("/usr/bin/perl", "/usr/bin/dash", "sh\0/var/lib/dpkg/info/man-db.postinst\0", "perl\0-e\0getspnam('root')\0", false)]
+    public void A_Perl_That_Became_Mandb_Is_Known_By_Its_Parent(string exe, string parentExe, string parent, string now, bool known)
+    {
+        using KernelSensor sensor = Sensor();
+        Running(50, 1, "sh", parentExe);
+        Running(60, 50, "perl", exe);
+        File.WriteAllText(Path.Combine(_proc, "50", "cmdline"), parent);
+        File.WriteAllText(Path.Combine(_proc, "60", "cmdline"), now);
+
+        sensor.HandleFileOpen(60, "/etc/shadow");
+        AgentEventDto open = Assert.Single(All(sensor), e => e.EventName == KernelSensor.FileOpen);
+        Assert.Equal(known, open.Message.Contains("exe=\"/usr/bin/perl\" script=\"/var/lib/dpkg/info/man-db.postinst\"", StringComparison.Ordinal));
+    }
+
     /// <summary>Any account can start programs as fast as it likes, from several parents.</summary>
     [Fact]
     public void A_Flood_Of_Starts_By_Other_Programs_Hides_No_Secret_And_No_Decoy()
