@@ -19,6 +19,10 @@ detection:
         EventID:
             - '4765'
             - '4766'
-    condition: event
+    written:
+        EventID: '5136'
+        AttributeLDAPDisplayName: 'sIDHistory'
+        OperationType: '%%14674'
+    condition: event or written
 falsepositives:
     - A planned domain migration

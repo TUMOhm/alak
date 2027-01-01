@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail Folder Opened To Everyone
+id: fe7d80bc-a8a6-595f-b40a-11bb3eb84704
+status: stable
+description: Every user of the company, or even everyone without signing in, may now read a folder of this mailbox. An attacker keeps reading that way after the password was changed.
+level: high
+tags:
+    - attack.persistence
+    - attack.collection
+    - attack.t1098.002
+    - attack.t1114.002
+logsource:
+    product: m365
+    service: audit
+detection:
+    selection:
+        Operation:
+            - 'ModifyFolderPermissions'
+            - 'AddFolderPermissions'
+    everyone:
+        PayloadSanitized|re: '"MemberUpn"\s*:\s*"(Everyone|Default|Anonymous)"'
+    read:
+        PayloadSanitized|re: '"MemberRights"\s*:\s*"[^"]*(ReadAny|EditAny|DeleteAny|Owner)'
+    filter_calendar:
+        PayloadSanitized|re: '"Path"\s*:\s*"[\\/]*(Calendar|Kalender|Calendrier|Calendario)'
+    filter_failed:
+        ResultStatus|startswith: 'Fail'
+    condition: selection and everyone and read and not filter_calendar and not filter_failed
+falsepositives:
+    - A shared folder that somebody opened on purpose

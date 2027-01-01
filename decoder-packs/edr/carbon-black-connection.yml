@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: carbon-black-connection
+version: "1.0.0"
+vendor: VMware Carbon Black
+name: Carbon Black Cloud, connections
+description: Decodes endpoint events of the Carbon Black Cloud data forwarder.
+priority: 33
+format: carbon-black-connection
+event_name: NET.CONNECT
+category: AuditTrail
+
+logsource:
+  product: windows
+  service: carbon-black
+  category: network_connection
+
+match:
+  literals:
+    - '"endpoint.event.netconn'
+    - '"device_os":"WINDOWS"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: [device_timestamp, backend_timestamp]
+  hostname: device_name
+  user_id: process_username
+  client_ip: local_ip
+  destination_ip: remote_ip
+  source_port: local_port
+  destination_port: remote_port
+  protocol: netconn_protocol
+  attributes:
+    Image: process_path
+    process_command: process_cmdline
+    User: process_username
+    ProcessId: process_pid
+    DestinationHostname: netconn_domain
+    sensor_action: sensor_action

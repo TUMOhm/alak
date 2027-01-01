@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Data Sent Out In DNS Questions By A Command
+id: cd7ec891-cce0-5136-8bcd-eaad098727ba
+status: stable
+description: A command asked the name service for a name that is encoded text, or for a name with a very long first part. This is how data leaves a network in which only DNS gets out.
+level: critical
+tags:
+    - attack.exfiltration
+    - attack.t1048.003
+    - attack.command_and_control
+    - attack.t1071.004
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+    # Base64 ends in =, which no host name does.
+    encoded:
+        CommandLine|re: '(?i)\b(nslookup|resolve-dnsname)\b.{0,200}?\s["'']?[a-z0-9+/]{12,500}={1,2}[."''\s]'
+    long_label:
+        CommandLine|re: '(?i)\b(nslookup|resolve-dnsname)\b.{0,200}?\s["'']?[a-z0-9+/_-]{50,63}\.[a-z0-9-]'
+    condition: process and (encoded or long_label)
+falsepositives:
+    - A test of a DNS server with a made-up long name

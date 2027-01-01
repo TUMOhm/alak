@@ -246,7 +246,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         private static readonly HashSet<string> WindowsEventFields = new(StringComparer.OrdinalIgnoreCase)
         {
             "TargetUserName", "SubjectUserName", "SubjectLogonId", "TargetServerName", "WorkstationName", "IpAddress", "SourceAddress", "DestAddress", "DestPort",
-            "ShareName", "RelativeTargetName", "PipeName", "ServiceName", "TargetFilename", "TargetObject", "param1", "param2"
+            "ShareName", "RelativeTargetName", "PipeName", "ServiceName", "TargetFilename", "TargetObject", "ObjectDN", "OperationType", "EventID", "param1", "param2"
         };
 
         private static bool IsKnownField(string field) =>

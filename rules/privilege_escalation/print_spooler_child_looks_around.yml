@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Print Spooler Started A Command That Looks Around
+id: dc8f7ad3-5fbb-535a-9349-dde0f45090de
+status: stable
+description: The print spooler started a command that shows the account, the network or the domain. Printing never needs this; somebody runs commands through a hole in the spooler.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+    - attack.discovery
+    - attack.t1033
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        ParentImage|endswith: '\System32\spoolsv.exe'
+        Image|endswith:
+            - '\whoami.exe'
+            - '\ipconfig.exe'
+            - '\net.exe'
+            - '\net1.exe'
+            - '\nltest.exe'
+            - '\systeminfo.exe'
+            - '\tasklist.exe'
+            - '\quser.exe'
+            - '\qwinsta.exe'
+            - '\hostname.exe'
+            - '\netstat.exe'
+            - '\reg.exe'
+            - '\sc.exe'
+            - '\schtasks.exe'
+            - '\bitsadmin.exe'
+    condition: process
+falsepositives:
+    - An ordered security test

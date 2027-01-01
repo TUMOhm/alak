@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Account Created By A Command On A Mac
+id: ca1c3139-fc6c-5e27-b763-aff513e0c702
+status: stable
+description: A command created an account with administrator rights on a Mac or gave an account these rights.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1136.001
+    - attack.privilege_escalation
+    - attack.t1098
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    create:
+        CommandLine|re:
+            - '(?i)\bsysadminctl\b.{0,200}-addUser\b.{0,200}\s-admin\b'
+            - '(?i)\bdseditgroup\b.{0,120}\s-a\s.{0,120}\badmin\s*["'']?\s*$'
+            - '(?i)\bdscl\b.{0,80}-append\s{1,3}/Groups/admin\s{1,3}GroupMembership\b'
+    condition: mac and create
+falsepositives:
+    - Setting up a new Mac

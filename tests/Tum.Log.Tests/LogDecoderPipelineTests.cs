@@ -49,21 +49,22 @@ namespace Tum.Trust.Security.Tests
         public void CreateDefault_Should_Register_All_Ten_Decoders_In_Priority_Order()
         {
             var decoders = _pipeline.RegisteredDecoders;
-            Assert.Equal(14, decoders.Count);
+            Assert.Equal(15, decoders.Count);
             Assert.Equal(nameof(WindowsEventXmlDecoder), decoders[0].Name);
-            Assert.Equal(nameof(OtProtocolLogDecoder), decoders[1].Name);
-            Assert.Equal(nameof(KubernetesAuditDecoder), decoders[2].Name);
-            Assert.Equal(nameof(OcsfAiTelemetryDecoder), decoders[3].Name);
-            Assert.Equal(nameof(NginxAccessLogDecoder), decoders[4].Name);
-            Assert.Equal(nameof(JavaSpringLogDecoder), decoders[5].Name);
-            Assert.Equal(nameof(PhpFpmErrorLogDecoder), decoders[6].Name);
-            Assert.Equal(nameof(AuditdExecDecoder), decoders[7].Name);
-            Assert.Equal(nameof(OpenSshAuthLogDecoder), decoders[8].Name);
-            Assert.Equal(nameof(CefLogDecoder), decoders[9].Name);
-            Assert.Equal(nameof(LeefLogDecoder), decoders[10].Name);
-            Assert.Equal(nameof(FirewallLogDecoder), decoders[11].Name);
-            Assert.Equal(nameof(SyslogRfcDecoder), decoders[12].Name);
-            Assert.Equal(nameof(GenericJsonDecoder), decoders[13].Name);
+            Assert.Equal(nameof(WindowsEventTextDecoder), decoders[1].Name);
+            Assert.Equal(nameof(OtProtocolLogDecoder), decoders[2].Name);
+            Assert.Equal(nameof(KubernetesAuditDecoder), decoders[3].Name);
+            Assert.Equal(nameof(OcsfAiTelemetryDecoder), decoders[4].Name);
+            Assert.Equal(nameof(NginxAccessLogDecoder), decoders[5].Name);
+            Assert.Equal(nameof(JavaSpringLogDecoder), decoders[6].Name);
+            Assert.Equal(nameof(PhpFpmErrorLogDecoder), decoders[7].Name);
+            Assert.Equal(nameof(AuditdExecDecoder), decoders[8].Name);
+            Assert.Equal(nameof(OpenSshAuthLogDecoder), decoders[9].Name);
+            Assert.Equal(nameof(CefLogDecoder), decoders[10].Name);
+            Assert.Equal(nameof(LeefLogDecoder), decoders[11].Name);
+            Assert.Equal(nameof(FirewallLogDecoder), decoders[12].Name);
+            Assert.Equal(nameof(SyslogRfcDecoder), decoders[13].Name);
+            Assert.Equal(nameof(GenericJsonDecoder), decoders[14].Name);
 
             for (int i = 1; i < decoders.Count; i++)
             {

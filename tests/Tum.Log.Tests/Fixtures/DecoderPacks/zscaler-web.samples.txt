@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a product.
+{"datetime":"2026-12-31 08:00:00","reason":"Allowed","product":"NSS","vendor":"Zscaler","action":"Allowed","url":"www.example.com/file.zip","urlcategory":"Web Search","urlclass":"Business Use","threatname":"None","threatclass":"None","threatcategory":"None","requestmethod":"GET","status":"200","useragent":"Mozilla/5.0","ClientIP":"192.0.2.15","serverip":"198.51.100.20","user":"somchai@example.com","hostname":"www.example.com","pagerisk":"0"}

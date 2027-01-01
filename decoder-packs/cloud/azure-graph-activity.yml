@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: azure-graph-activity
+version: "1.0.0"
+vendor: Microsoft
+name: Microsoft Graph Activity Log (JSON)
+description: Decodes the requests that programs and users send to Microsoft Graph, from the diagnostic setting MicrosoftGraphActivityLogs.
+priority: 32
+format: Microsoft-Graph-Activity-JSON
+category: AuditTrail
+
+logsource:
+  product: azure
+  service: graphactivitylogs
+  category: audit
+
+match:
+  literals:
+    - "\"category\":\"MicrosoftGraphActivityLogs\""
+    - "\"category\": \"MicrosoftGraphActivityLogs\""
+  condition: any
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: [time, properties.timeGenerated]
+  client_ip: [properties.ipAddress, callerIpAddress]
+  user_id: [properties.userId, properties.UserPrincipalObjectID, properties.servicePrincipalId]
+  event_name: operationName
+  request_path: properties.requestUri
+  status_code: properties.responseStatusCode
+  attributes:
+    properties.userAgent: properties.userAgent
+    app_id: properties.appId
+    http_method: properties.requestMethod
+    client_address: [properties.ipAddress, callerIpAddress]

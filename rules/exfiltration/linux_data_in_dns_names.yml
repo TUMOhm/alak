@@ -21,6 +21,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -43,6 +46,6 @@ detection:
         CommandLine|re:
             - '\b(?:dig|nslookup|host|ping)\s[^\n;|&]*(?:\$\((?!\s*hostname\b)[^)\n]{1,200}\)|`(?!\s*hostname\b)[^`\n]{1,200}`)[\w.-]*\.[a-zA-Z]{2,}'
             - '\b(?:xxd|base64|base32|hexdump|od)\b[^\n]*\b(?:dig|nslookup|host|ping)\s[^\n;|&]*\$\{?\w+\}?[\w-]*\.[\w.-]*[a-zA-Z]{2,}'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
 falsepositives:
     - Scripts that build a name from the output of a command

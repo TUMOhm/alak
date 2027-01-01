@@ -1,0 +1,21 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: New Phone For The Second Sign-In Step
+id: 7d16ad55-6ce5-5e76-864d-a8bf32d6b235
+status: stable
+description: A new phone was paired with an account in PingID. After a theft of a password this is how an intruder stays.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1098.005
+logsource:
+    product: tumlog
+detection:
+    pingid:
+        logsource.product: 'pingid'
+        PayloadSanitized|contains: 'Device Paired'
+    condition: pingid
+falsepositives:
+    - A new employee or a new phone

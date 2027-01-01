@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: crowdstrike-identity
+version: "1.0.0"
+vendor: CrowdStrike
+name: CrowdStrike identity protection and newer detections
+description: Decodes identity protection incidents and the newer detection events of the Falcon event stream.
+priority: 32
+format: crowdstrike-identity
+event_name: IDENTITY.ALERT
+category: SecurityThreat
+
+logsource:
+  product: crowdstrike
+  service: falcon
+  category: edr
+
+match:
+  literals:
+    - '"IdentityProtectionEvent"'
+    - '"IdpDetectionSummaryEvent"'
+    - '"MobileDetectionSummaryEvent"'
+    - '"XdrDetectionSummaryEvent"'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  timestamp: [metadata.eventCreationTime, event.StartTime]
+  hostname: [event.EndpointName, event.SourceEndpointHostName, event.ComputerName]
+  client_ip: [event.EndpointIp, event.SourceEndpointIpAddress]
+  user_id: [event.UserName, event.SourceAccountName]
+  severity: [event.SeverityName, event.Severity]
+  action: event.State
+  message: [event.IncidentDescription, event.DetectDescription, event.Description, event.DetectName]
+  attributes:
+    rule_name: [event.IncidentType, event.DetectName, event.Name]
+    mitre_tactic: event.Tactic
+    mitre_technique: event.Technique
+    event_type: metadata.eventType
+    severity_value: event.Severity

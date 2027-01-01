@@ -1,0 +1,50 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-secure-firewall-file
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Secure Firewall file events
+description: Decodes the file events of Cisco Secure Firewall (Firepower) in JSON.
+priority: 33
+format: cisco-secure-firewall-file
+event_name: FW.FILE
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: secure_firewall
+  category: firewall
+
+match:
+  literals:
+    - '"FileEvent"'
+    - '"DeviceUUID"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: InitiatorIP
+  destination_ip: ResponderIP
+  source_port: InitiatorPort
+  destination_port: ResponderPort
+  protocol: Protocol
+  user_id: User
+  hostname: [DeviceName, DeviceUUID]
+  timestamp: [EventSecond, FirstPacketSecond]
+  application_name: Application
+  action: FileAction
+  attributes:
+    device_action: FileAction
+    disposition: SHA_Disposition
+    threat_name: ThreatName
+    file_name: FileName
+    file_type: FileType
+    file_direction: FileDirection
+    sha256: FileSHA256
+    url: URI
+    threat_score: ThreatScore

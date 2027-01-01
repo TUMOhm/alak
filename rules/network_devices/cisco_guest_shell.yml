@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Linux Shell Opened On A Cisco Device
+id: d04a2fd3-2bc1-5b3b-9d99-7e4fa9a26724
+status: stable
+description: Somebody switched on the guest shell of a Cisco device or used a flaw to reach the shell underneath. Programs there are not seen by the command log; the Salt Typhoon group hid in it.
+level: high
+tags:
+    - attack.execution
+    - attack.t1059.004
+    - attack.defense_evasion
+    - attack.t1610
+logsource:
+    product: tumlog
+detection:
+    shell:
+        PayloadSanitized|contains:
+            - '%VMAN-2-GUESTSHELL_ENABLED'
+            - '%IOXCLIENT-5-GUESTSHELL'
+            - 'logged command:guestshell enable'
+    flaw:
+        PayloadSanitized|contains|all:
+            - 'request platform software '
+            - 'filename=/(bash)'
+    condition: shell or flaw
+falsepositives:
+    - An administrator who runs scripts on the device

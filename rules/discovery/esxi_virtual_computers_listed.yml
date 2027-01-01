@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Virtual Computers Listed In The Shell Of ESXi
+id: cdfe6074-44c7-5337-bbe2-60fd1f88a139
+status: stable
+description: Somebody lists the virtual computers in the shell of a VMware ESXi computer. Administrators do this as well; an encryptor needs the list to stop them all.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1673
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    command:
+        CommandLine|contains:
+            - 'esxcli'
+            - 'vim-cmd'
+        CommandLine|re:
+            - '\besxcli\s[^\n;|&]*\bvm\s+process\s+list'
+            - '\bvim-cmd\s+vmsvc/getallvms'
+    condition: command
+falsepositives:
+    - Administrators and backup products

@@ -21,6 +21,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -62,6 +65,6 @@ detection:
     apt_hook:
         CommandLine|contains:
             - 'APT::Update::Pre-Invoke'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (write or alias or (udev and udev_writes) or apt_hook)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (write or alias or (udev and udev_writes) or apt_hook)
 falsepositives:
     - Setup scripts that fill rc.local or the message of the day

@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a product.
+2026-12-31	01:00:00	BKK50-C1	5120	192.0.2.10	GET	d111111abcdef8.cloudfront.net	/index.html	200	-	Mozilla/5.0%20(X11)	-	-	Hit	ExampleRequestId==	www.example.com	https	300	0.001	-	TLSv1.3	TLS_AES_128_GCM_SHA256	Hit	HTTP/2.0	-	-	50123	0.001	Hit	text/html	5120	-	-

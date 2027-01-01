@@ -21,6 +21,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -75,11 +78,30 @@ detection:
             - '!sh'
             - '!bash'
             - '--interactive'
+            - 'lua:'
+            - '1e exec'
+            - 'sh 0<&2'
         CommandLine|re:
             - '\b(?:gdb|cgdb)\s[^\n]*-ex\s*[''\"]?!\s*(?:\S*/)?(?:ba|)sh'
             - '\bnmap\s+--interactive'
             - '\b(?:git)\s[^\n]*(?:-p|PAGER=)[^\n]*!\s*(?:/\S*/)?sh'
             - '\bzip\s[^\n]*-TT\s*[''\"]?(?:/\S*/)?(?:ba|da|z|k|a|)sh'
+            - '-wrapper\s+(?:/\S*/)?(?:ba|da|z|k|a|)sh,-'
+            - '\b(?:apt|apt-get|aptitude)\s[^\n]*-Invoke\S*?=\s*[''"]?(?:/\S*/)?(?:ba|da|z|k|a|)sh[''"]?\s*(?:$|[;&|])'
+            - '\bcpulimit\s+(?:-\S+\s+(?:\d+\s+)?)*(?:--\s+)?(?:/\S*/)?(?:ba|da|z|k|a|)sh(?:\s+-p)?\s*$'
+            - '\bcsvtool\s+call\s+[''"]?(?:/\S*/)?(?:ba|da|z|k|a|)sh\b'
+            - '\b(?:mysql|mariadb|psql)\s[^\n]*(?:-e|-c)\s*[''"]?\\+!\s*(?:/\S*/)?(?:ba|da|z|k|a|)sh(?=[\\''"`]*\s*(?:$|[;&|)}]))'
+            - '\bsqlite3\s[^\n]*[''"]?\.(?:shell|system)\s+(?:/\S*/)?(?:ba|da|z|k|a|)sh(?=[\\''"`]*\s*(?:$|[;&|)}]))'
+            - '\bopenvpn\s[^\n]*--(?:up|down|route-up|tls-verify|ipchange)\s+[''"]?(?:/\S*/)?(?:ba|da|z|k|a|)sh(?:\s+-c\s+[''"]?(?:/\S*/)?(?:ba|da|z|k|a|)sh)?(?=[\\''"`]*\s*(?:$|[;&|)}]))'
+            - '\bpuppet\s+apply\s[^\n]*\bexec\s*\{\s*[''"](?:/\S*/)?(?:ba|da|z|k|a|)sh\s+-c\s+\\?["'']?(?:exec\s+)?(?:/\S*/)?(?:ba|da|z|k|a|)sh(?:\s+(?:-[ip]+|<|>|2>|0<&)|(?=[\\''"`]*\s*(?:$|[;&|)}])))'
+            - '\brpm\w*\s[^\n]*\blua:[^\n]*(?:os\.execute|posix\.exec)\s*\(\s*\\?[''"](?:/\S*/)?(?:ba|da|z|k|a|)sh\b'
+            - '\bemacs\S*\s[^\n]*\(term\s+\\?[''"](?:/\S*/)?(?:ba|da|z|k|a|)sh'
+            - '\b(?:octave\S*|ghc|jjs|jrunscript|irb|Rscript|R|julia|tclsh|gimp|facter|scala)\s[^\n]*(?:system|exec\w*|callCommand|run|spawn)\W{1,3}(?:/\S*/)?(?:ba|da|z|k|a|)sh\\?[''"`]'
+            - '\bsed\s+(?:-\w+\s+)*[''"]?1e\s+exec\s+(?:ba|)sh'
+            - '\bsplit\s[^\n]*--filter[= ][''"]?(?:/\S*/)?(?:ba|da|z|k|a|)sh(?:\s+-c\s+\S*sh\s+0<&2)?(?=[\\''"`]*\s*(?:$|[;&|)}]))'
+            - '(?:\brsync\s[^\n]*-e|ProxyCommand=)\s*[''"]?;?\s*(?:sh\s+-c\s+[''"]?)?sh\s+0<&2'
+            - '\bmsgfilter\s[^\n]*-P\s+(?:/\S*/)?(?:ba|da|z|k|a|)sh\s'
+            - '\bsudo\s+(?:-\S+\s+)*(?:logsave\s+\S+|rlwrap|softlimit|pexec|torify|sshpass|setlock\s+\S+|ltrace\s[^\n]*|valgrind|start-stop-daemon\s[^\n]*-x|capsh\s+--|dosbox|npm\s+exec|yarn\s+exec)\s+(?:/\S*/)?(?:ba|da|z|k|a|)sh(?:\s+-[ip]+)?\s*$'
             - '\b(?:expect)\s+-c\s*[''\"]?spawn\s+(?:/\S*/)?(?:ba|da|z|k|a|)sh'
             - '\bsudo\s+(?:-\S+\s+)*(?:env|nice|ionice|time|timeout\s+\S+|stdbuf\s+\S+|setarch\s+\S+|flock\s+\S+\s+\S+|strace\s[^\n]*|taskset\s+\S+|unshare|xargs[^\n]*|watch\s[^\n]*)\s+(?:/\S*/)?(?:ba|da|z|k|a|)sh\s*$'
             - 'COMMAND=(?:/\S*/)?(?:env|nice|ionice|time|timeout\s+\S+|stdbuf\s+\S+|setarch\s+\S+|taskset\s+\S+|unshare)\s+(?:/\S*/)?(?:ba|da|z|k|a|)sh\s*$'
@@ -98,6 +120,6 @@ detection:
             - 'sh -p'
             - 'dash -p'
             - '-bash -p'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (find or tar or awk or editor or interpreter or others or suid_shell or suid_shell_bare or suid_shell_copy)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (find or tar or awk or editor or interpreter or others or suid_shell or suid_shell_bare or suid_shell_copy)
 falsepositives:
     - A course or exercise on a test computer

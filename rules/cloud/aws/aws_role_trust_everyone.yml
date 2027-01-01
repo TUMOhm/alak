@@ -24,9 +24,9 @@ detection:
             - '"UpdateAssumeRolePolicy"'
             - '"CreateRole"'
     anyone:
-        PayloadSanitized|re: '(?i)\\*"(AWS|Principal)\\*"\s*:\s*\[?\s*\\*"\*\\*"'
+        PayloadSanitized|re: '(?i)(\\*"|\\u0022)(AWS|Principal)(\\*"|\\u0022)\s*:\s*\[?\s*(\\*"|\\u0022)\*(\\*"|\\u0022)'
     limited:
-        PayloadSanitized|re: '(?i)\\*"Condition\\*"\s*:'
+        PayloadSanitized|re: '(?i)(\\*"|\\u0022)Condition(\\*"|\\u0022)\s*:'
     failed:
         errorCode|re: '\S'
     failed_bus:

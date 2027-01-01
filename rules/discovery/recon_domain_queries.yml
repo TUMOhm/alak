@@ -31,6 +31,8 @@ detection:
     sel_dsquery:
         Image|endswith: '\dsquery.exe'
         CommandLine|re: '(?i)(-limit\s+0|trustedDomain|\*\s+-filter)'
+    sel_service_names:
+        CommandLine|re: '(?i)\bsetspn(\.exe)?"?\s.{0,60}-q\s+"?\*/'
     sel_dump:
         Image|endswith:
             - '\csvde.exe'
@@ -38,6 +40,6 @@ detection:
         CommandLine|contains: ' -f '
     filter_import:
         CommandLine|contains: ' -i '
-    condition: process_event and (sel_nltest or sel_adfind or sel_dsquery or (sel_dump and not filter_import))
+    condition: process_event and (sel_nltest or sel_adfind or sel_dsquery or sel_service_names or (sel_dump and not filter_import))
 falsepositives:
     - Administrators who check a domain trust or export the directory

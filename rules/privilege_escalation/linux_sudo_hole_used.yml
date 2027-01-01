@@ -19,6 +19,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -84,6 +87,6 @@ detection:
             - 'baron-samedit'
             - 'linux-exploit-suggester'
             - 'overlayfs_exploit'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (minus_one or minus_one_log or loader or pkexec_empty or sudoedit or (pkexec and pkexec_name) or chroot or dirty)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (minus_one or minus_one_log or loader or pkexec_empty or sudoedit or (pkexec and pkexec_name) or chroot or dirty)
 falsepositives:
     - A vulnerability scanner that an administrator started

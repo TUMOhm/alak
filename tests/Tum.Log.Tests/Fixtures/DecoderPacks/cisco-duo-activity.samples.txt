@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a product.
+{"access_device":{"ip":{"address":"192.0.2.50"},"location":{"country":"Thailand"}},"action":{"details":"{\"factor\": \"webauthn\"}","name":"admin_login"},"activity_id":"11111111-2222-3333-4444-555555555555","actor":{"key":"DEEXAMPLE","name":"Somchai Example","type":"admin"},"akey":"DAEXAMPLE","outcome":{"result":"SUCCESS"},"target":{"name":null,"type":"admin_login"},"ts":"2026-12-31T01:00:00.000000+00:00"}

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Server Entry Added To Or Removed From The Domain Sites
+id: 1da23280-a5c6-55cc-9cc8-67afb93f2eff
+status: stable
+description: The entry of a domain controller in the site configuration was created or deleted. This happens when a domain controller is set up or taken down. Counted by the rule for a false domain controller.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1207
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '5137'
+            - '5141'
+        ObjectClass: 'server'
+        ObjectDN|contains: ',CN=Sites,CN=Configuration,'
+    condition: event
+falsepositives:
+    - A domain controller that is set up or taken down

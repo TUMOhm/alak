@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Password Spraying From Many Addresses
+id: 4dcaf62e-5ea9-5f19-a300-e5174b869c4d
+status: stable
+description: The passwords of 25 different accounts were refused for the same application within one minute, whatever the address. Attackers send each guess through another address to stay below the limits.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1110.003
+correlation:
+    type: value_count
+    rules:
+        - 728d312f-c92a-53f8-8cec-4e28d231ff24 # entra_signin_refused
+        - a7a10e1c-3441-51f4-9b92-b6dcc5687ff6 # m365_signin_refused
+    group-by:
+        - ApplicationName
+    field: UserId
+    timespan: 1m
+    condition:
+        gte: 25
+    generate: false
+falsepositives:
+    - The start of work in a company with tens of thousands of users

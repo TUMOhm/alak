@@ -21,11 +21,14 @@ detection:
     sessions:
         TargetObject|endswith: '\Terminal Server\Licensing Core\EnableConcurrentSessions'
         Details: 'DWORD (0x00000001)'
+    policy_locked:
+        TargetObject|endswith: '\Policies\Microsoft\Windows NT\Terminal Services\DisableSecuritySettings'
+        Details: 'DWORD (0x00000001)'
     port:
         EventID: '13'
         TargetObject|endswith: '\WinStations\RDP-Tcp\PortNumber'
     port_default:
         Details: 'DWORD (0x00000d3d)'
-    condition: shadow or sessions or (port and not port_default)
+    condition: shadow or sessions or policy_locked or (port and not port_default)
 falsepositives:
     - Help desk settings for watching sessions, and an administrator who moves Remote Desktop to another port

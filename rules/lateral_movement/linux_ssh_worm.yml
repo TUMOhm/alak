@@ -20,6 +20,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -49,6 +52,6 @@ detection:
             - 'wget '
         CommandLine|re:
             - '\bssh\s[^\n]*StrictHostKeyChecking=no[^\n]*\b(?:curl|wget)\s[^\n]*\|\s*(?:\S*/)?(?:ba|da|)sh\b'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (collect or (quiet_ssh and remote_run))
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (collect or (quiet_ssh and remote_run))
 falsepositives:
     - An administrator's loop over known_hosts

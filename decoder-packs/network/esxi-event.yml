@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: esxi-event
+version: "1.0.0"
+vendor: VMware
+name: VMware ESXi Event
+description: Decodes the events of VMware ESXi that its observer vobd writes.
+priority: 32
+format: VMware-ESXi-Event
+event_name: ESXI.EVENT
+category: AuditTrail
+
+logsource:
+  product: vmware
+  service: esxi-events
+
+match:
+  literals:
+    - '[UserLevelCorrelator] '
+    - '[GenericCorrelator] '
+    - '[esx.audit.'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^vobd(?:\[\d+\])?: +\[\w+\] \d+us: +\[(?<type>[\w.-]+)\] (?<text>.+)$'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    event_type: type
+    event_text: text

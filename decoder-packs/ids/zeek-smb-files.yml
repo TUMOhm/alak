@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: zeek-smb-files
+version: "1.0.0"
+vendor: Zeek
+name: Zeek smb-files log (JSON)
+description: Decodes the smb_files log of Zeek (Bro) in JSON: files opened, renamed and deleted on a share.
+priority: 33
+format: Zeek-JSON
+event_name: SMB.FILE
+category: AuditTrail
+
+logsource:
+  product: zeek
+  service: smb_files
+  category: network
+
+match:
+  literals:
+    - '"id.orig_h"'
+    - '"SMB::'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: ts
+  client_ip: id.orig_h
+  destination_ip: id.resp_h
+  source_port: id.orig_p
+  destination_port: id.resp_p
+  action: action
+  attributes:
+    uid: uid
+    action: action
+    file_name: name
+    share_path: path
+    previous_name: prev_name
+    file_size: size

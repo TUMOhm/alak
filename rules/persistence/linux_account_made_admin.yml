@@ -20,6 +20,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -51,7 +54,7 @@ detection:
         CommandLine|re:
             - '\badd ''[^'']+'' to group ''(?:sudo|wheel|root|admin|shadow|disk)'''
             - 'user \S+ added by \S+ to group (?:sudo|wheel|root|admin|shadow|disk)\b'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command or log)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command or log)
 falsepositives:
     - A new administrator
     - The first start of a cloud server, which makes its first account

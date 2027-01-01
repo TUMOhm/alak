@@ -1,0 +1,21 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Google Workspace Sign-in Refused
+id: 28ab30e9-cbb9-57c2-967b-afa3a56a04db
+status: stable
+description: One wrong password. Counted by the rules for guessed passwords.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+logsource:
+    product: google_workspace
+    service: audit
+detection:
+    selection:
+        EventName: 'LOGIN_FAILURE'
+    condition: selection
+falsepositives:
+    - Mistyped passwords

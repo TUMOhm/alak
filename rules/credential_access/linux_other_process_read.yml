@@ -20,6 +20,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -41,7 +44,9 @@ detection:
         CommandLine|re:
             - '^(?:/\S*/)?gcore\s+(?:-\S+\s+)*(?:\S+\s+)?\d+\s*$'
             - '\bprocdump\s+[^\n;|&]*-p\s*\d+'
+            # Without a choice of calls strace shows everything that is read and written.
+            - '\bstrace\s(?=[^\n;|&]*-\w*p\s*\d)(?![^\n;|&]*(?:(?<=\s)-[ec]|trace=))'
             - '\bstrace\s(?=[^\n;|&]*-\w*p\s*\d)(?=[^\n;|&]*(?:trace=|-e\s*)[\w,]*(?:read|write))'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
 falsepositives:
     - A developer who looks for a fault in a program

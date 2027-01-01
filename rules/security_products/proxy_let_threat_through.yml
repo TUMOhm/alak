@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Proxy Named Malware And Let It Through
+id: 7a492721-cc6e-5be0-9e02-0dd5ee8e13c6
+status: stable
+description: The Zscaler web proxy names a virus or other malware in what a user opened and the action is allowed.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1566.002
+    - attack.command_and_control
+    - attack.t1105
+logsource:
+    product: tumlog
+detection:
+    proxy:
+        logsource.product: 'zscaler'
+        device_action:
+            - 'allowed'
+            - 'Allowed'
+            - 'Allow'
+    threat:
+        threat_class|contains:
+            - 'Virus'
+            - 'Spyware'
+            - 'Trojan'
+            - 'Botnet'
+            - 'Ransom'
+    threat_named:
+        threat_name|re: '\S'
+    filter_none:
+        threat_name:
+            - 'None'
+            - 'none'
+            - 'N/A'
+            - '-'
+    condition: proxy and threat and threat_named and not filter_none
+falsepositives:
+    - A site that the proxy rates wrongly

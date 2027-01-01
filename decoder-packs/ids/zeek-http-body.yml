@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: zeek-http-body
+version: "1.0.0"
+vendor: Zeek
+name: Zeek http-body log (JSON)
+description: Decodes the records that Zeek packages write for the body of a request.
+priority: 34
+format: Zeek-JSON
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: zeek
+  service: http_body
+  category: webserver
+
+match:
+  literals:
+    - '"id.orig_h"'
+    - '"method"'
+    - '"uri"'
+    - '"body"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the rules read the whole record, with the request in it.
+mappings:
+  keep_unmapped: false
+  timestamp: ts
+  client_ip: id.orig_h
+  destination_ip: id.resp_h
+  source_port: id.orig_p
+  destination_port: id.resp_p
+  http_method: method
+  request_path: uri
+  attributes:
+    uid: uid
+    http_host: host
+    post_body: body
+    request_length: body_bytes

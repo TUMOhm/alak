@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Old Task Command Of Windows Switched On Again
+id: 38203417-3231-5865-8db4-ae93e522f87d
+status: stable
+description: The switch EnableAt was set, which brings back the old "at" command. Windows has it off; attackers turn it on because its tasks run with the rights of the system and appear in few lists.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1053.002
+    - attack.defense_evasion
+    - attack.t1112
+logsource:
+    product: windows
+    category: registry_event
+detection:
+    registry:
+        EventType: 'SetValue'
+        TargetObject|endswith: '\Schedule\Configuration\EnableAt'
+        Details: 'DWORD (0x00000001)'
+    condition: registry
+falsepositives:
+    - A very old script that still needs the at command

@@ -19,6 +19,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -71,7 +74,7 @@ detection:
             - 'pixeldrain.com'
             - '.ngrok'
             - 'trycloudflare.com'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (upload and site)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (upload and site)
 falsepositives:
     - Administrators who share a log file with a vendor this way
     - Backup scripts that send the file to a Telegram chat

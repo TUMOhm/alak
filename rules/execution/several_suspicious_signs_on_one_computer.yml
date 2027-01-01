@@ -53,6 +53,11 @@ correlation:
         - 461be5c6-f5e2-4a0d-b3f1-07cb81dc1cc9 # win_startup_folder_program
         - 8096a20e-737a-4745-be40-9d17901098b2 # installer_always_elevated
         - 33879eeb-0971-4839-9d66-507ceb036c18 # loopback_trap_for_system_service
+        - 9acab644-d7de-5247-9d47-6cdf3ff34c9a # browser_folder_read_by_temp_program
+        - d61ec2fa-db3e-5057-8d5e-be6b32da6e1b # script_uses_old_wmi_job
+        - bcd06ac4-b1e4-537d-8a16-7ee1f16127e2 # win_remote_desktop_file_from_mail
+        - d6fb7dc4-aa72-5bd4-a46b-90f9befdd0a9 # script_looks_for_weak_domain_accounts
+        - c69df7f2-f210-5e5c-ac08-4988e64ff4d9 # script_reads_places_with_secrets
     group-by:
         - Hostname
     timespan: 30m

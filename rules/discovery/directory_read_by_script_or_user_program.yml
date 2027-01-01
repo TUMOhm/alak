@@ -46,8 +46,11 @@ detection:
             - ':\Windows\Temp\'
             - ':\Temp\'
             - ':\PerfLogs\'
+    script:
+        EventID: 4104
+        ScriptBlockText|re: '(?i)\[adsisearcher\]'
     filter_defender:
         Image|startswith: 'C:\ProgramData\Microsoft\Windows Defender\'
-    condition: sysmon and (sysmon_program or sysmon_folder) and not filter_defender
+    condition: (sysmon and (sysmon_program or sysmon_folder) and not filter_defender) or script
 falsepositives:
     - Scripts of administrators that read users or groups, and sign-in scripts

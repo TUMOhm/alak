@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Library Loaded Into Another Program With Mavinject
+id: 2099e220-dcbd-59fc-b759-cc5ac9bc9846
+status: stable
+description: The Windows program mavinject was told to load a library into a running program. Only the Microsoft App-V client does this; attackers use it because Microsoft signed it.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1218.013
+    - attack.privilege_escalation
+    - attack.t1055.001
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        CommandLine|re: '(?i)\bmavinject(32|64)?(\.exe)?["'']?\s.{0,200}/(injectrunning|hmodule)\b'
+    filter_app_v:
+        ParentImage|endswith: '\AppVClient.exe'
+    condition: process and not filter_app_v
+falsepositives:
+    - An ordered security test

@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-asa-command
+version: "1.0.0"
+vendor: Cisco
+name: Cisco ASA commands
+description: Decodes the commands that administrators type on Cisco ASA and Secure Firewall (messages 111008, 111009 and 111010).
+priority: 33
+format: cisco-asa-command
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: asa
+  category: audit
+
+match:
+  literals:
+    - '-111008: User '
+    - '-111009: User '
+    - '-111010: User '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?[ :]*(?:(?:[*.]?[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+(?: [A-Z]+)?|\d{4}-\d+-[^ ]+|\d+:)[ :]+)*(?:(?<host>[\w.-]+) *:? *(?:(?:[*.]?[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+(?: [A-Z]+)?|\d{4}-\d+-[^ ]+|\d+:)[ :]+)*(?:[\w.-]+ +: )?)?%(?:ASA|FTD)-(?:[a-z]+-)?\d-(?<id>1110(?:08|09|10)): User ''(?<user>[^'']*)''(?:, running ''(?<run>[^'']*)'' from IP (?<src>[0-9a-fA-F:.]+),)? executed (?:the |cmd: )?''?(?<cmd>.+?)''?(?: command\.?)?\s*$'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  hostname: host
+  user_id: user
+  client_ip: src
+  attributes:
+    message_id: id
+    command: cmd
+    running: run

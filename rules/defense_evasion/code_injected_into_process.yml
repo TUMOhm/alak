@@ -41,6 +41,8 @@ detection:
             - '\wmic.exe'
             - '\notepad.exe'
             - '\calc.exe'
+            - '\wermgr.exe'
+            - '\msra.exe'
     source_user_folder:
         SourceImage|contains:
             - '\Users\'
@@ -55,7 +57,7 @@ detection:
         TargetImage|startswith: 'C:\Windows\'
     thread_in_file:
         # Filled when the thread starts in a loaded library; debuggers and overlays do that.
-        StartModule|re: '\S'
+        StartModule|re: '[^\s-]'
     condition: thread and not thread_in_file and (source_script_host or ((source_user_folder or source_share) and target_windows))
 falsepositives:
     - Debuggers and developer tools that run from a user folder

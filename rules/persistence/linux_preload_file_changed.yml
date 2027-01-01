@@ -25,8 +25,11 @@ detection:
     audit_created:
         EventName: 'FILE.PATH'
         nametype: 'CREATE'
+    sysmon_created:
+        # Sysmon for Linux
+        EventName: 'FILE.CREATE'
     audit_file:
         TargetFilename: '/etc/ld.so.preload'
-    condition: (changed and file) or (audit_created and audit_file)
+    condition: (changed and file) or ((audit_created or sysmon_created) and audit_file)
 falsepositives:
     - A monitoring product that installs itself this way, once at its installation

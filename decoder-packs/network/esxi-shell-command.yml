@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: esxi-shell-command
+version: "1.0.0"
+vendor: VMware
+name: VMware ESXi Shell Command
+description: Decodes the commands that VMware ESXi logs from its shell and SSH sessions.
+priority: 32
+format: VMware-ESXi-Shell-Command
+event_name: PROCESS.CREATE
+category: AuditTrail
+
+logsource:
+  product: linux
+  service: esxi-shell
+  category: process_creation
+
+match:
+  literals:
+    - 'shell: ['
+    - 'ESXShell: ['
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:shell|ESXShell|sh|ash)(?:\[\d+\])?: \[(?<user>[^\]]{1,64})\]: (?<cmd>.+)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    CommandLine: cmd

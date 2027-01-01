@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a product.
+{"ts":1798704000.5,"uid":"CAbc1ExAmPle2","id.orig_h":"192.0.2.10","id.orig_p":50123,"id.resp_h":"198.51.100.20","id.resp_p":80,"proto":"tcp","service":"http","duration":0.5,"orig_bytes":300,"resp_bytes":5120,"conn_state":"SF","local_orig":true,"history":"ShADadFf"}

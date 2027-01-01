@@ -1,0 +1,50 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: osquery-macos-process
+version: "1.0.0"
+vendor: osquery
+name: osquery process events on macOS
+description: Decodes es_process_events of osquery: programs that start on macOS, seen through Endpoint Security.
+priority: 33
+format: osquery-macos-process
+event_name: PROCESS.START
+category: AuditTrail
+
+logsource:
+  product: macos
+  service: osquery
+  category: process_creation
+
+match:
+  literals:
+    - '"hostIdentifier"'
+    - '"cdhash"'
+    - '"cmdline"'
+  condition: all
+  exclude_literals:
+    - '"event_type":"exit"'
+    - '"event_type": "exit"'
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: [unixTime, columns.time]
+  hostname: hostIdentifier
+  user_id: [columns.username, decorations.username, columns.uid]
+  message: columns.cmdline
+  attributes:
+    Image: columns.path
+    CommandLine: columns.cmdline
+    ProcessId: columns.pid
+    ParentProcessId: columns.parent
+    User: [columns.username, columns.uid]
+    CurrentDirectory: columns.cwd
+    signing_id: columns.signing_id
+    team_id: columns.team_id
+    platform_binary: columns.platform_binary
+    event_type: columns.event_type
+    query_name: name

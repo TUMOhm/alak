@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Request With An Unknown Method
+id: b233fa6c-6044-50d5-b0b3-441f38d2d4f0
+status: stable
+description: The method of the request is a word that no standard knows. Scanners send one to see how a server reacts.
+level: medium
+tags:
+    - attack.reconnaissance
+    - attack.t1595.002
+logsource:
+    category: webserver
+detection:
+    sel_request:
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
+    sel_method:
+        HttpMethod|re: '^[A-Za-z]{3,20}$'
+    filter_known:
+        HttpMethod|re: '(?i)^(?:GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS|TRACE|CONNECT|PROPFIND|PROPPATCH|MKCOL|COPY|MOVE|LOCK|UNLOCK|SEARCH|REPORT|CHECKOUT|CHECKIN|UNCHECKOUT|MERGE|MKACTIVITY|MKCALENDAR|MKWORKSPACE|VERSIONCONTROL|UPDATE|LABEL|ACL|BIND|UNBIND|REBIND|PURGE|BAN|SUBSCRIBE|UNSUBSCRIBE|NOTIFY|POLL|BPROPFIND|BPROPPATCH|BCOPY|BMOVE|BDELETE|LINK|UNLINK|SOURCE|QUERY|PRI|DEBUG|MSEARCH|TRACK|ORDERPATCH|VIEW)$'
+    condition: sel_request and sel_method and not filter_known
+falsepositives:
+    - A program with its own method

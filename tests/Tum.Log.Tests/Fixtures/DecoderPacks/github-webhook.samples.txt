@@ -1,0 +1,2 @@
+# Written by hand after records of the real service; names and addresses are made up.
+{"action":"create","alert":{"id":1,"affected_package_name":"example-lib","external_identifier":"CVE-2026-0001","ghsa_id":"GHSA-aaaa-bbbb-cccc","severity":"high"},"repository":{"id":2,"name":"app","full_name":"example/app","private":true,"url":"https://api.github.com/repos/example/app"},"sender":{"login":"somchai","id":3}}

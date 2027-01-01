@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a product.
+{"EventTime":"2026-12-31 08:00:00","Hostname":"pc-sales-07.example.com","Keywords":-9223372036854775808,"EventType":"INFO","SeverityValue":2,"Severity":"INFO","EventID":7036,"SourceName":"Service Control Manager","Channel":"System","Domain":"NT AUTHORITY","AccountName":"SYSTEM","UserID":"S-1-5-18","Message":"Example event","param1":"Print Spooler","param2":"running","SourceModuleName":"eventlog","SourceModuleType":"im_msvistalog"}

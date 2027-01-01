@@ -34,6 +34,7 @@ detection:
             - '"GRANT_DELEGATED_ADMIN_PRIVILEGES"'
             - '"AUTHORIZE_API_CLIENT_ACCESS"'
             - '"TURN_OFF_2_STEP_VERIFICATION"'
+            - '"UNENROLL_USER_FROM_STRONG_AUTH"'
             - '"ADD_TRUSTED_DOMAINS"'
             - '"CREATE_EMAIL_MONITOR"'
             - '"2sv_disable"'

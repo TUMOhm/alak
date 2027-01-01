@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Duo Policies Deleted Or Account Set To Skip The Second Step
+id: 4404c2ff-1aee-5ce8-9903-48a16f83ad71
+status: stable
+description: An administrator deleted several Duo policies at once, set an account to bypass or created a bypass code.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1556.006
+logsource:
+    product: tumlog
+detection:
+    bulk:
+        logsource.product: 'duo'
+        duo_action:
+            - 'policy_bulk_delete'
+            - 'bypass_create'
+            - 'bypass_view'
+    user:
+        logsource.product: 'duo'
+        duo_action:
+            - 'user_update'
+            - 'user_create'
+            - 'user_bulk_activate'
+        changes|re: '(?i)"status"\s*:\s*"bypass"'
+    condition: bulk or user
+falsepositives:
+    - The help desk gives a code to somebody who lost the phone

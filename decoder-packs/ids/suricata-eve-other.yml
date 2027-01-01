@@ -1,0 +1,51 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: suricata-eve-other
+version: "1.0.0"
+vendor: OISF
+name: Suricata EVE, other records
+description: Decodes the other records of Suricata EVE JSON, such as fileinfo, ssh, smb, krb5, rdp and anomaly.
+priority: 34
+format: Suricata-EVE-JSON
+event_name: IDS.RECORD
+category: AuditTrail
+
+logsource:
+  product: suricata
+  service: eve
+  category: network
+
+match:
+  literals:
+    - '"event_type"'
+    - '"flow_id"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  timestamp: timestamp
+  hostname: host
+  client_ip: src_ip
+  destination_ip: dest_ip
+  source_port: src_port
+  destination_port: dest_port
+  protocol: proto
+  application_name: app_proto
+  http_method: http.http_method
+  request_path: http.url
+  status_code: http.status
+  attributes:
+    eve_type: event_type
+    http_host: http.hostname
+    user_agent: http.http_user_agent
+    file_name: fileinfo.filename
+    file_size: fileinfo.size
+    file_magic: fileinfo.magic
+    file_sha256: fileinfo.sha256
+    file_state: fileinfo.state
+    community_id: community_id
+    flow_id: flow_id

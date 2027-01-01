@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Socat Connects A Mac To Another Computer
+id: 9115c181-c06d-56b2-b10c-1467d96ef7c4
+status: stable
+description: Socat waits for a connection and hands it to a program, or ties the keyboard of a Mac to another computer without showing what is typed.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.t1095
+    - attack.execution
+    - attack.t1059
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    socat:
+        CommandLine|re: '(?i)\bsocat\d?\s'
+    use:
+        CommandLine|re:
+            - '(?i)(?:tcp\d?|udp\d?|openssl|ssl)-(?:listen|l):.{0,200}\b(?:exec|system):'
+            - '(?i)(?:echo=0|raw).{0,120}\b(?:tcp\d?|openssl|ssl)(?:-connect)?:'
+    condition: mac and socat and use
+falsepositives:
+    - A developer who tests a network program

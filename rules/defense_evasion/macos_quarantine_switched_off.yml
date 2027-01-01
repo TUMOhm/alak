@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Download Check Switched Off For A Mac Program
+id: 98780f05-77f6-5feb-a90d-ab5569349820
+status: stable
+description: A command wrote into the settings of a program or a user that downloads are no longer checked.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1553.001
+    - attack.t1647
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    tool:
+        CommandLine|contains:
+            - 'PlistBuddy'
+            - 'defaults write'
+            - 'plutil'
+    quarantine:
+        CommandLine|re: '(?i)LSFileQuarantineEnabled|com\.apple\.LaunchServices\s{1,3}LSQuarantine\b'
+    off:
+        CommandLine|re: '(?i)\b(?:false|no|0)\b'
+    condition: mac and tool and quarantine and off
+falsepositives:
+    - A developer who builds a program without the check

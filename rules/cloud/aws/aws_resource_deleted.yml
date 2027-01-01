@@ -30,6 +30,7 @@ detection:
             - '"DeleteFunction"'
             - '"DeleteFunction20150331"'
             - '"DeleteCluster"'
+            - '"DeleteKnowledgeBase"'
     failed:
         errorCode|re: '\S'
     condition: selection and not failed

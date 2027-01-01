@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Entra ID Sign-in Refused
+id: 728d312f-c92a-53f8-8cec-4e28d231ff24
+status: stable
+description: One wrong password or unknown account at Entra ID. Counted by the rule for password spraying from many addresses.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110.003
+logsource:
+    product: azure
+    service: signinlogs
+detection:
+    selection:
+        error_code:
+            - '50126'
+            - '50053'
+            - '50034'
+    condition: selection
+falsepositives:
+    - Mistyped passwords

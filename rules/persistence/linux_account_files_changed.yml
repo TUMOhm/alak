@@ -33,12 +33,15 @@ detection:
         # useradd and passwd write a new file and give it the name of the old one, which auditd records as CREATE.
         EventName: 'FILE.PATH'
         nametype: 'CREATE'
+    sysmon_created:
+        # Sysmon for Linux
+        EventName: 'FILE.CREATE'
     audit_file:
         TargetFilename:
             - '/etc/passwd'
             - '/etc/shadow'
             - '/etc/group'
             - '/etc/gshadow'
-    condition: (changed and file) or (audit_created and audit_file)
+    condition: (changed and file) or ((audit_created or sysmon_created) and audit_file)
 falsepositives:
     - New accounts, new passwords, and packages with an account of their own

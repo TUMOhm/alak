@@ -22,6 +22,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -44,6 +47,6 @@ detection:
             - '(?i)\bconfig\s+set\s+dir\s+[''\"]?(?:\S*/\.ssh|/var/spool/cron|/etc(?:/|\s|$)|/root|/var/www|/usr/)'
             - '(?i)\bconfig\s+set\s+dbfilename\s+[''\"]?(?:authorized_keys|root|crontab|\S+\.(?:php\d?|jsp|so))\b'
             - '(?i)\bredis-cli\s[^\n]*\bmodule\s+load\s+(?:/var)?/(?:tmp|dev/shm)/'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
 falsepositives:
     - None known among ordinary software

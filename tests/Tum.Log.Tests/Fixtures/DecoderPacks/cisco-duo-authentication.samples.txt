@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a product.
+{"access_device":{"ip":"192.0.2.15","location":{"country":"Thailand"}},"application":{"key":"DIEXAMPLE","name":"VPN"},"auth_device":{"name":"Example Phone"},"event_type":"authentication","factor":"duo_push","isotimestamp":"2026-12-31T01:00:00+00:00","reason":"user_approved","result":"success","timestamp":1798704000,"txid":"11111111-2222","user":{"key":"DUEXAMPLE","name":"somchai"}}

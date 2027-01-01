@@ -39,4 +39,5 @@ mappings:
     target_resource: [properties.targetResources.0.displayName, targetResources.0.displayName]
     target_type: [properties.targetResources.0.type, targetResources.0.type]
     audit_category: [properties.category, category]
+    properties.result: [properties.result, result]
     correlation_id: [correlationId, properties.correlationId]

@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Creates A Task Through The Old WMI Job Class
+id: d61ec2fa-db3e-5057-8d5e-be6b32da6e1b
+status: stable
+description: A PowerShell command created a task with the old WMI class Win32_ScheduledJob, also on other computers. Ordinary scripts use the task scheduler commands; this way is known from attacks because few tools show such tasks.
+level: high
+tags:
+    - attack.execution
+    - attack.t1053.002
+    - attack.t1047
+logsource:
+    product: windows
+detection:
+    script:
+        EventID: '4104'
+        provider: 'Microsoft-Windows-PowerShell'
+        ScriptBlockText|contains: 'Win32_ScheduledJob'
+    create:
+        ScriptBlockText|contains:
+            - 'CreateInstance'
+            - '.Put()'
+            - 'Invoke-WmiMethod'
+            - 'Invoke-CimMethod'
+    condition: script and create
+falsepositives:
+    - A very old administration script

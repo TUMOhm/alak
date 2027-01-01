@@ -27,6 +27,12 @@ detection:
     defender:
         logsource.product: 'm365'
         logsource.service: 'threat_detection'
+    cisco_endpoint:
+        logsource.product: 'cisco'
+        logsource.service: 'secure_endpoint'
+    carbon_black:
+        logsource.product: 'carbonblack'
+        logsource.service: 'alert'
     suricata:
         logsource.product: 'suricata'
         EventName: 'IDS.ALERT'
@@ -85,6 +91,20 @@ detection:
         log_subtype:
             - 'Alert'
             - 'Drop'
+    # Cisco Secure Firewall: priority 1 is its high. Policy violations, such as the download of any program, get it too.
+    cisco_ips:
+        logsource.product: 'cisco'
+        logsource.service: 'secure_firewall'
+        EventName: 'IDS.ALERT'
+        rule_priority: '1'
+    cisco_ips_policy:
+        alert_category|contains: 'Policy Violation'
+    cisco_ips_stopped:
+        device_action:
+            - 'Blocked'
+            - 'Dropped'
+            - 'Block'
+            - 'Rejected'
     paloalto:
         logsource.product: 'paloalto'
         log_type: 'THREAT'
@@ -93,7 +113,7 @@ detection:
             - 'spyware'
             - 'virus'
             - 'wildfire-virus'
-    condition: (rated_high and (endpoint or defender or suricata or fortigate or sangfor or checkpoint_cef or checkpoint_syslog or huawei or sophos or paloalto)) or fortigate_virus or sophos_ips or sophos_atp
+    condition: (rated_high and (endpoint or defender or cisco_endpoint or carbon_black or suricata or fortigate or sangfor or checkpoint_cef or checkpoint_syslog or huawei or sophos or paloalto)) or fortigate_virus or sophos_ips or sophos_atp or (cisco_ips and not cisco_ips_policy and not cisco_ips_stopped)
 falsepositives:
     - Vulnerability scanners and penetration tests
     - Signatures that the product rates too high for this network

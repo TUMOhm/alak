@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cloudfront-access
+version: "1.0.0"
+vendor: Amazon
+name: CloudFront access log
+description: Decodes the standard access log of Amazon CloudFront.
+priority: 32
+format: cloudfront-access
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: aws
+  service: cloudfront
+  category: webserver
+
+match:
+  literals:
+    - '	HTTP/'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<ts>\d{4}-\d\d-\d\d\t\d\d:\d\d:\d\d)\t(?<edge>[A-Z0-9-]+)\t\d+\t(?<src>[0-9a-fA-F:.]+)\t(?<method>[A-Z]+)\t[^\t]+\t(?<path>/[^\t]*)\t(?<status>\d{3})\t(?<referer>[^\t]*)\t(?<agent>[^\t]*)\t(?<query>[^\t]*)\t[^\t]*\t(?<result>[^\t]*)\t[^\t]*\t(?<host>[^\t]*)\t'
+
+# No message on purpose: the rules read the whole record, with the request in it.
+mappings:
+  keep_unmapped: false
+  timestamp: ts
+  client_ip: src
+  http_method: method
+  request_path: path
+  status_code: status
+  attributes:
+    http_host: host
+    query: query
+    user_agent: agent
+    referer: referer
+    edge: edge
+    edge_result: result

@@ -19,6 +19,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -50,6 +53,6 @@ detection:
             - '\bvim-cmd\s+vmsvc/(?:power\.off|snapshot\.removeall)[^\n]*(?:\$|`|xargs)'
             - '(?:\bfor\s|\bxargs\b|\bwhile\s|\bawk\s)[^\n]*(?:vim-cmd\s+vmsvc/(?:power\.off|snapshot\.removeall)|esxcli\s[^\n]*vm\s+process\s+kill)'
             - '\besxcli\s[^\n]*vm\s+process\s+kill\s[^\n]*(?:\$|`)'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (loop or esxi)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (loop or esxi)
 falsepositives:
     - A script that encrypts exports and deletes the plain copies

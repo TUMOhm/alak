@@ -79,6 +79,9 @@ detection:
         # The same places in the records of auditd.
         EventName: 'FILE.PATH'
         nametype: 'CREATE'
+    sysmon_created:
+        # Sysmon for Linux
+        EventName: 'FILE.CREATE'
     audit_place:
         TargetFilename|startswith:
             - '/etc/cron'
@@ -131,7 +134,7 @@ detection:
         TargetFilename|contains: '/.config/systemd/user/'
     audit_python_start:
         TargetFilename|re: '/(?:site|dist)-packages/(?:[^/]+\.pth|sitecustomize\.py|usercustomize\.py)$'
-    condition: (changed and (place or name or pam_module or user_service or python_start)) or (audit_created and (audit_place or audit_name or audit_pam_module or audit_user_service or audit_python_start))
+    condition: (changed and (place or name or pam_module or user_service or python_start)) or ((audit_created or sysmon_created) and (audit_place or audit_name or audit_pam_module or audit_user_service or audit_python_start))
 falsepositives:
     - Package installations and upgrades
     - Administrators and configuration management

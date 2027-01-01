@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Host Stores A Large Encoded Text In The Registry
+id: 2a5d5f01-6169-5e3d-b6b0-8857172d2e43
+status: stable
+description: A script wrote a long encoded text into the registry. Malware keeps its real program there, so that no file with it lies on the disk.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1112
+    - attack.t1027.011
+logsource:
+    product: windows
+    category: registry_event
+detection:
+    registry:
+        EventType: 'SetValue'
+        Image|endswith:
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+            - '\regsvr32.exe'
+            - '\rundll32.exe'
+        Details|re: '^[A-Za-z0-9+/=]{200}'
+    condition: registry
+falsepositives:
+    - None known

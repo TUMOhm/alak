@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Detailed Audit Of A Microsoft 365 User Switched Off
+id: 7979d608-d00d-5181-848f-0896e6d76dcd
+status: stable
+description: The service that records which mails of a user were opened was taken out of the licence of the user. Attackers do this before they read a mailbox.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.008
+logsource:
+    product: m365
+    service: audit
+detection:
+    selection:
+        Operation|startswith: 'Change user license'
+    audit_off:
+        PayloadSanitized|re: 'NewValue[\\":\[\s]+SkuName=[^\]]*DisabledPlans=\[[^\]]*M365_ADVANCED_AUDITING'
+    condition: selection and audit_off
+falsepositives:
+    - A cheaper licence without this service

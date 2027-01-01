@@ -1,0 +1,61 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Calculator Started By A Program That Never Opens It
+id: d2c328a2-d1c8-51b3-8b07-13b303dab3cc
+status: stable
+description: The Windows calculator was started by a server program, a script host, an Office program or a system tool. People who try out a hole open the calculator first, to see that they can run programs on the computer.
+level: high
+tags:
+    - attack.execution
+    - attack.t1203
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        Image|endswith:
+            - '\calc.exe'
+            - '\win32calc.exe'
+    parent:
+        ParentImage|endswith:
+            - '\node.exe'
+            - '\java.exe'
+            - '\javaw.exe'
+            - '\php.exe'
+            - '\php-cgi.exe'
+            - '\w3wp.exe'
+            - '\httpd.exe'
+            - '\nginx.exe'
+            - '\sqlservr.exe'
+            - '\services.exe'
+            - '\spoolsv.exe'
+            - '\winword.exe'
+            - '\excel.exe'
+            - '\powerpnt.exe'
+            - '\outlook.exe'
+            - '\msaccess.exe'
+            - '\mshta.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\regsvr32.exe'
+            - '\rundll32.exe'
+            - '\forfiles.exe'
+            - '\pcalua.exe'
+            - '\diskshadow.exe'
+            - '\installutil.exe'
+            - '\regasm.exe'
+            - '\regsvcs.exe'
+            - '\msbuild.exe'
+            - '\wmiprvse.exe'
+            - '\hh.exe'
+            - '\odbcconf.exe'
+            - '\SpeechRuntime.exe'
+    condition: process and parent
+falsepositives:
+    - An ordered security test
+    - An accounting program or a macro with a button for the calculator

@@ -43,6 +43,14 @@ detection:
             - '\ProgramData\'
             - '\Temp\'
             - '\\\\'
+    selection_boot:
+        TargetObject|endswith: '\Control\Session Manager\BootExecute'
+        Image|endswith:
+            - '\reg.exe'
+            - '\regedit.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\cmd.exe'
     selection_netsh:
         TargetObject|contains: '\Microsoft\NetSh\'
         Details|contains: ':\'
@@ -60,7 +68,7 @@ detection:
             - '\COR_PROFILER_PATH'
             - '\CORECLR_PROFILER_PATH'
             - '\COR_PROFILER'
-    condition: selection_set and (selection_image_options or selection_global_flag or (selection_library and not filter_empty) or selection_screen_saver or selection_netsh or selection_shim or selection_profiler)
+    condition: selection_set and (selection_image_options or selection_global_flag or (selection_library and not filter_empty) or selection_screen_saver or selection_netsh or selection_shim or selection_profiler or selection_boot)
 falsepositives:
     - Process Explorer replacing Task Manager
     - Performance monitoring agents that use a .NET profiler

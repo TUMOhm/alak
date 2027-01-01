@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Write Rights Of Several Shares Tested By A Tool
+id: 5172c0f3-bfa0-5069-a368-e3e3aa20757f
+status: stable
+description: One computer tried to create a file with a random name at the top of two or more shares within five minutes. Tools for attacks on Windows networks test their rights like this.
+level: high
+tags:
+    - attack.discovery
+    - attack.t1135
+    - attack.lateral_movement
+    - attack.t1021.002
+correlation:
+    type: value_count
+    rules:
+        - 21d5a3ad-0bc5-52d3-a5ae-bdca78735ab2
+    group-by:
+        - IpAddress
+    field: ShareName
+    timespan: 5m
+    condition:
+        gte: 2
+    generate: true
+falsepositives:
+    - Folders with joined names, such as MyPhotoApp, that somebody copies to several shares

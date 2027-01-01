@@ -26,8 +26,13 @@ detection:
             - '0x0000045a'
             - '0xc1'
             - '0x000000c1'
+    # The same event as text, as some forwarders send it
+    as_text:
+        channel: 'Microsoft-Windows-PrintService/Admin'
+        EventID: 808
+        PayloadSanitized|re: '(?i)failed to load a plug-in module \S{0,80}\\spool\\drivers\\(?!.{0,80}\\PrintConfig\.dll).{1,120}error code 0x0*(45a|c1)\b'
     filter_windows_driver:
         PluginDllName|endswith: '\PrintConfig.dll'
-    condition: selection and not filter_windows_driver
+    condition: (selection and not filter_windows_driver) or as_text
 falsepositives:
     - A damaged printer driver, or one for another Windows version

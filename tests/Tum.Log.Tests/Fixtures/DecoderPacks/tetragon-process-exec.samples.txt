@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a product.
+{"process_exec":{"process":{"exec_id":"ZXhhbXBsZTox","pid":4321,"uid":1000,"cwd":"/home/app","binary":"/usr/bin/ls","arguments":"-la /srv","start_time":"2026-12-31T08:00:00Z","pod":{"namespace":"shop","name":"web-0","container":{"name":"web","image":{"name":"registry.example.com/web:1"}}}},"parent":{"exec_id":"ZXhhbXBsZTow","pid":4000,"binary":"/usr/bin/bash","arguments":""}},"node_name":"node-1","time":"2026-12-31T08:00:00Z"}

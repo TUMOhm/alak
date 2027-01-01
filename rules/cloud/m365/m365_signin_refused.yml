@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Microsoft 365 Sign-in Refused (Unified Audit Log)
+id: a7a10e1c-3441-51f4-9b92-b6dcc5687ff6
+status: stable
+description: One wrong password or unknown account. Counted by the rules for password spraying.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110.003
+logsource:
+    product: m365
+    service: audit
+detection:
+    # "UserLoginFailed" is also written when the second factor is still to come, so only the number tells.
+    selection:
+        Operation: 'UserLoginFailed'
+        ErrorNumber:
+            - '50126'
+            - '50053'
+            - '50034'
+    condition: selection
+falsepositives:
+    - Mistyped passwords

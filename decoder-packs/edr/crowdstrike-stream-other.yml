@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: crowdstrike-stream-other
+version: "1.0.0"
+vendor: CrowdStrike
+name: CrowdStrike event stream, other records
+description: Decodes the audit records of the Falcon event stream: sign-ins to the console, changes, remote sessions.
+priority: 40
+format: crowdstrike-stream-other
+event_name: EDR.AUDIT
+category: AuditTrail
+
+logsource:
+  product: crowdstrike
+  service: falcon
+  category: audit
+
+match:
+  literals:
+    - '"customerIDString"'
+    - '"eventType"'
+    - '"event"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  timestamp: metadata.eventCreationTime
+  hostname: [event.HostnameField, event.ComputerName]
+  client_ip: event.UserIp
+  user_id: [event.UserId, event.UserName]
+  action: event.OperationName
+  attributes:
+    event_type: metadata.eventType
+    operation: event.OperationName
+    success: event.Success
