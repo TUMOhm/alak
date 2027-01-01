@@ -108,7 +108,7 @@ An attacker who wants to work unseen stops the sensor first. The server raises a
 - **The whole agent is silent** (`SENSOR_SILENT`): no heartbeat for `Siem:SelfDefense:SensorSilenceMinutes` (default 10).
 - **One collector stopped** (`SENSOR_COLLECTOR_STOPPED`): the agent still reports, but a collector that ran is `stopped` or `unavailable` in two heartbeats in a row and for about a minute. The alert goes to the channels of the agent's tenant.
 
-Each heartbeat can carry `collectors`, a list of `name`, `state`, `reason` and `lostEvents` (events lost since the agent started). `GET /api/agents` returns the last list for each agent, with `sinceUtc`. An agent that does not send the list is handled as before. The first heartbeat after an agent starts leaves it out, because no collector has been tried yet.
+Each heartbeat can carry `collectors`, a list of `name`, `state`, `reason` and `lostEvents` (events lost since the agent started). `GET /api/agents` returns the last list for each agent, with `sinceUtc`. The console shows it under **Endpoint Agents**, **Explore**, **What it sees**, and marks an agent in the list when something that is switched on does not work. An agent that does not send the list is handled as before. The first heartbeat after an agent starts leaves it out, because no collector has been tried yet.
 
 | State | Meaning | Alert |
 |---|---|---|
