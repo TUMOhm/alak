@@ -32,35 +32,57 @@ internal sealed record BuiltInConnectorPack(
             RequestUrl = (endpoint, _) => endpoint.EndsWith("/containers/json", StringComparison.OrdinalIgnoreCase)
                 ? endpoint
                 : $"{endpoint}/containers/json?all=true",
-            Summary = SummarizeContainer
+            Summary = SummarizeContainer,
+            Key = SummarizeContainer   // the rest of the item changes on every read ("Up 5 minutes")
         },
         new BuiltInConnectorPack(CloudConnectorIds.GitHubAudit, "GitHub Enterprise / Org Audit Log", "DevSecOps",
             "Pulls organization audit events or repository activity feed via GitHub REST API.",
             "https://api.github.com", "your-org")
         {
             RequestUrl = GitHubUrl,
-            ConfigSchema = ConnectorConfigSchema.Standard(GitHubScopePattern)
+            ConfigSchema = ConnectorConfigSchema.Standard(GitHubScopePattern),
+            LogSource = ("github", "audit")
         },
         new BuiltInConnectorPack(CloudConnectorIds.MicrosoftGraph, "Microsoft Graph Security & M365", "Cloud Identity",
             "Queries Microsoft Graph /security/alerts_v2 and Defender incidents.",
-            "https://graph.microsoft.com/v1.0/security/alerts_v2", "alerts_v2"),
+            "https://graph.microsoft.com/v1.0/security/alerts_v2", "alerts_v2")
+        {
+            LogSource = ("m365", "threat_detection")
+        },
         new BuiltInConnectorPack(CloudConnectorIds.AwsCloudTrail, "AWS CloudTrail Log Relay", "Public Cloud",
             "Collects AWS CloudTrail JSON batches from your own HTTPS relay or gateway.",
-            string.Empty, "us-east-1"),
+            string.Empty, "us-east-1")
+        {
+            ItemsProperty = "Records",
+            Key = item => Text(item, "eventID"),
+            LogSource = ("aws", "cloudtrail")
+        },
         new BuiltInConnectorPack(CloudConnectorIds.GcpLogging, "Google Cloud Logging / SCC", "Public Cloud",
-            "Ingests GCP Cloud Audit logs from https://logging.googleapis.com/v2/entries.",
+            "Collects Google Cloud Audit log entries as JSON from your own HTTPS relay. Google's own API needs POST, which connectors do not send.",
             string.Empty, "projects/your-project")
+        {
+            ItemsProperty = "entries",
+            LogSource = ("gcp", "gcp.audit")
+        }
     ];
 
     public ConnectorConfigSchema ConfigSchema { get; private init; } = ConnectorConfigSchema.Standard();
+
+    public string ItemsProperty { get; private init; } = "value";
+
+    public (string Product, string Service)? LogSource { get; private init; }
 
     private Func<string, string, string>? RequestUrl { get; init; }
 
     private Func<JsonElement, string?>? Summary { get; init; }
 
+    private Func<JsonElement, string?>? Key { get; init; }
+
     public string BuildRequestUrl(string endpointUrl, string targetScope) => RequestUrl?.Invoke(endpointUrl, targetScope) ?? endpointUrl;
 
     public string? Summarize(JsonElement item) => Summary?.Invoke(item);
+
+    public string? ItemKey(JsonElement item) => Key?.Invoke(item);
 
     private static string GitHubUrl(string endpoint, string targetScope)
     {
@@ -103,5 +125,5 @@ internal sealed record BuiltInConnectorPack(
     }
 
     private static string? Text(JsonElement item, string name)
-        => item.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+        => item.ValueKind == JsonValueKind.Object && item.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 }

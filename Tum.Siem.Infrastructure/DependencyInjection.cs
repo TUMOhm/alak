@@ -780,7 +780,8 @@ public static class DependencyInjection
                 sp.GetService<ITumPiiSanitizer>(),
                 sp.GetService<TimeProvider>(),
                 Tum.Siem.Infrastructure.Security.SecretProtector.Create(configuration, storageDirectory),
-                sp.GetServices<IConnectorPack>()),
+                sp.GetServices<IConnectorPack>(),
+                sp.GetRequiredService<IServiceScopeFactory>()),
             tenant => new CloudConnectorsService(
                 sp.GetRequiredService<IHttpClientFactory>(),
                 sp.GetRequiredService<ITamperProofLogStorage>(),
@@ -789,7 +790,8 @@ public static class DependencyInjection
                 sp.GetService<ITumPiiSanitizer>(),
                 sp.GetService<TimeProvider>(),
                 Tum.Siem.Infrastructure.Security.SecretProtector.Create(configuration, storageDirectory),
-                sp.GetServices<IConnectorPack>())));
+                sp.GetServices<IConnectorPack>(),
+                sp.GetRequiredService<IServiceScopeFactory>())));
         services.AddSingleton<IReadOnlyApiKeyService>(sp => new ReadOnlyApiKeyService(
             sp.GetRequiredService<IOptions<SiemServerOptions>>(),
             sp.GetRequiredService<ILogger<ReadOnlyApiKeyService>>(),
