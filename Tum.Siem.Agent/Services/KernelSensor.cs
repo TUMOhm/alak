@@ -386,6 +386,13 @@ public sealed class KernelSensor : IDisposable
                     _scripts[pid] = ManDbScript;
                 }
 
+                // These scripts of Debian replace their own command line by their bare name ($0). With bpftrace the start was seen;
+                // without it every program could claim any script this way, so this takes nothing away.
+                if (!_probe.IsAttached && exe == "/usr/bin/perl" && Encoding.UTF8.GetString(running).TrimEnd('\0') is "adduser" or "addgroup" or "deluser" or "delgroup")
+                {
+                    _scripts[pid] = "/usr/sbin/" + Encoding.UTF8.GetString(running).TrimEnd('\0');
+                }
+
                 string blind = exe.Length == 0 && !_probe.IsAttached ? NoProbes : string.Empty;
                 bool reported = Report(decoy ? DecoyOpen : FileOpen, "open", at, pid, $"pid={pid} exe=\"{exe}\"{blind} path=\"{Clean(path)}\"", decoy ? Share.Decoy : Share.Secret);
                 AnnounceWithParents(pid, at, Share.Secret);
