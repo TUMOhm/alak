@@ -29,6 +29,7 @@ public sealed class KernelSensor : IDisposable
     public const string NetConnect = "NET.CONNECT";
     public const string FileOpen = "FILE.OPEN";
     public const string DecoyOpen = "FILE.DECOY.OPEN";
+    public const string DecoyCollector = "Decoy files";
     public const string EventsLost = "AGENT.KERNEL_EVENTS_LOST";
     public const int MaxQueuedEvents = 10_000;
     public static readonly TimeSpan OrderingDelay = TimeSpan.FromMilliseconds(400);
@@ -76,7 +77,11 @@ public sealed class KernelSensor : IDisposable
         public long ArgumentBytes { get; set; }
     }
 
+    /// <summary>Each has the whole limit for itself, so a flood of one kind does not push out another.</summary>
+    private enum Share { Other, ShellStart, Secret, Decoy }
+
     private static readonly HashSet<string> Shells = new(StringComparer.Ordinal) { "sh", "bash", "dash", "ash", "zsh", "ksh", "busybox" };
+    private const string NoProbes = " probes=off";   // why a program that has ended has no name: nothing reported its start
     private static readonly string[] ProgramDirectories = ["/usr/bin", "/bin", "/usr/local/bin", "/usr/sbin", "/sbin"];
 
     private readonly string _proc;
@@ -93,14 +98,13 @@ public sealed class KernelSensor : IDisposable
     private readonly Dictionary<(int Pid, long Identity), DateTimeOffset> _announced = new();
     private readonly Dictionary<int, (int Ppid, long Nanoseconds, DateTimeOffset At)> _forks = new();
     private readonly Queue<(int Pid, long Nanoseconds)> _forkOrder = new();
-    private readonly Dictionary<int, int> _perMaker = new();
+    private readonly Dictionary<(Share Share, int Maker), int> _perMaker = new();
     private readonly KernelProbeHost _probe;
     private Dictionary<int, string> _users = new();
     private DateTimeOffset _usersReadAt;
     private long _sequence;
     private long _secondWindow;
-    private int _shellStarts;
-    private int _others;
+    private readonly int[] _admitted = new int[4];   // this second, for each Share
     private SecretFileWatcher? _files;
     private volatile string? _fileProblem;
     private long _dropped;
@@ -132,7 +136,13 @@ public sealed class KernelSensor : IDisposable
     public AgentCollectorStatus GetStatus()
         => !_probe.IsAttached ? AgentCollectorStatus.Unavailable("Kernel sensor", $"Program starts and connections are not watched: {_probe.Status}", LostEvents)
             : _fileProblem is { } problem ? AgentCollectorStatus.Unavailable("Kernel sensor", problem, LostEvents)
-            : AgentCollectorStatus.Running("Kernel sensor", LostEvents, OperatingSystem.IsLinux() ? _files?.DecoyProblem : null);
+            : AgentCollectorStatus.Running("Kernel sensor", LostEvents);
+
+    /// <summary>A state of its own: a decoy that is no longer watched is worth an alert although the sensor goes on.</summary>
+    public AgentCollectorStatus GetDecoyStatus()
+        => _decoys.Count == 0 ? AgentCollectorStatus.Off(DecoyCollector)
+            : (_fileProblem ?? (OperatingSystem.IsLinux() ? _files?.DecoyProblem : null)) is { } problem ? AgentCollectorStatus.Unavailable(DecoyCollector, problem)
+            : AgentCollectorStatus.Running(DecoyCollector);
 
     /// <summary>Events that were not reported: dropped by the kernel, by the rate limit or by a full queue.</summary>
     public long LostEvents => Interlocked.Read(ref _dropped) + _probe.Lost + (OperatingSystem.IsLinux() ? _files?.Lost ?? 0 : 0);
@@ -357,8 +367,12 @@ public sealed class KernelSensor : IDisposable
         {
             if (!IsRepeat(pid, path, at))
             {
-                AnnounceWithParents(pid, at);
-                if (Report(decoy ? DecoyOpen : FileOpen, "open", at, pid, $"pid={pid} exe=\"{Clean(ReadImage(pid) ?? string.Empty)}\" path=\"{Clean(path)}\""))
+                // A decoy first: what is left of the limits is for the processes above it.
+                string exe = Clean(ReadImage(pid) ?? string.Empty);
+                string blind = exe.Length == 0 && !_probe.IsAttached ? NoProbes : string.Empty;
+                bool reported = Report(decoy ? DecoyOpen : FileOpen, "open", at, pid, $"pid={pid} exe=\"{exe}\"{blind} path=\"{Clean(path)}\"", decoy ? Share.Decoy : Share.Secret);
+                AnnounceWithParents(pid, at, Share.Secret);
+                if (reported)
                 {
                     Remember(pid, path, at);
                 }
@@ -369,10 +383,10 @@ public sealed class KernelSensor : IDisposable
     /// <summary>A short program ("cat file") is gone before its open is handled; bpftrace names it a moment later.</summary>
     private AgentEventDto WithProgram(AgentEventDto e)
     {
-        const string unnamed = " exe=\"\" ";
+        const string unnamed = " exe=\"\"";
         return e.EventName is FileOpen or DecoyOpen && e.Message.IndexOf(unnamed, StringComparison.Ordinal) is > 4 and var at &&
             TryInt(e.Message[4..at], out int pid) && _images.TryGetValue(pid, out string? image)
-                ? Event(e.EventName, "open", e.TimestampUtc, $"pid={pid} exe=\"{Clean(image)}\" " + e.Message[(at + unnamed.Length)..], e.Severity)
+                ? Event(e.EventName, "open", e.TimestampUtc, $"pid={pid} exe=\"{Clean(image)}\"" + e.Message[(at + unnamed.Length)..].Replace(NoProbes, string.Empty, StringComparison.Ordinal), e.Severity)
                 : e;
     }
 
@@ -418,8 +432,8 @@ public sealed class KernelSensor : IDisposable
         string parentName = CString(f[5]);
 
         // Over the limit, count it and do no more work. Starts by a shell have their own limit: an endless loop in a
-        // script must not hide that a service starts a program, opens a secret or connects out.
-        if (!Admit(Shells.Contains(parentName), ppid))
+        // script must not hide that a service starts a program or connects out.
+        if (!Admit(Shells.Contains(parentName) ? Share.ShellStart : Share.Other, ppid))
         {
             return;
         }
@@ -553,7 +567,7 @@ public sealed class KernelSensor : IDisposable
     /// Tells the server about processes it never saw start: those from before the agent, and forked workers. Only the ones
     /// an event refers to are sent, so an idle computer sends none.
     /// </summary>
-    private void AnnounceWithParents(int pid, DateTimeOffset at)
+    private void AnnounceWithParents(int pid, DateTimeOffset at, Share share = Share.Other)
     {
         var chain = new List<(int Pid, int Ppid, string Name, long Identity, DateTimeOffset Started)>();
         for (int depth = 0; pid > 1 && depth < 12 && OriginOf(pid) is { } origin; depth++)
@@ -572,7 +586,7 @@ public sealed class KernelSensor : IDisposable
         {
             var p = chain[i];
             if (!Report(ProcessRunning, "running", at.AddTicks(-(i + 1)), p.Pid,
-                $"pid={p.Pid} ppid={p.Ppid} exe=\"{Clean(ImageOf(p.Pid) is { Length: > 0 } image ? image : p.Name)}\" comm=\"{Clean(p.Name)}\" started={Iso(p.Started)}"))
+                $"pid={p.Pid} ppid={p.Ppid} exe=\"{Clean(ImageOf(p.Pid) is { Length: > 0 } image ? image : p.Name)}\" comm=\"{Clean(p.Name)}\" started={Iso(p.Started)}", share))
             {
                 return;   // not sent, so not remembered: the next event tries again
             }
@@ -597,9 +611,9 @@ public sealed class KernelSensor : IDisposable
             : stat;
     }
 
-    private bool Report(string name, string source, DateTimeOffset at, int pid, string message)
+    private bool Report(string name, string source, DateTimeOffset at, int pid, string message, Share share = Share.Other)
     {
-        if (!Admit(byShell: false, pid))
+        if (!Admit(share, pid))
         {
             return false;
         }
@@ -608,28 +622,26 @@ public sealed class KernelSensor : IDisposable
         return true;
     }
 
-    /// <summary>Counts an event against the limits of this second. One process may use at most half of the limit.</summary>
-    private bool Admit(bool byShell, int maker)
+    /// <summary>Counts an event against the limits of this second. One process may use at most half of one.</summary>
+    private bool Admit(Share share, int maker)
     {
         long second = _clock().ToUnixTimeSeconds();
         if (second != _secondWindow)
         {
             _secondWindow = second;
-            _shellStarts = _others = 0;
+            Array.Clear(_admitted);
             _perMaker.Clear();
         }
 
-        bool admitted = _queue.Count < MaxQueuedEvents;
-        if (byShell)
+        // When the server cannot be reached the queue fills up; the last places are for what matters most.
+        bool admitted = _queue.Count < MaxQueuedEvents + (share is Share.Secret or Share.Decoy ? _maxPerSecond * 10 : 0);
+        if (admitted && share is Share.Other or Share.Secret)
         {
-            admitted &= ++_shellStarts <= _maxPerSecond;
-        }
-        else if (admitted)
-        {
-            int mine = _perMaker[maker] = _perMaker.GetValueOrDefault(maker) + 1;
-            admitted = mine <= Math.Max(1, _maxPerSecond / 2) && ++_others <= _maxPerSecond;
+            int mine = _perMaker[(share, maker)] = _perMaker.GetValueOrDefault((share, maker)) + 1;
+            admitted = admitted && mine <= Math.Max(1, _maxPerSecond / 2);
         }
 
+        admitted = admitted && ++_admitted[(int)share] <= _maxPerSecond;
         if (!admitted)
         {
             Interlocked.Increment(ref _dropped);

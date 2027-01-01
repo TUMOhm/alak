@@ -131,5 +131,6 @@ Each heartbeat can carry `collectors`, a list of `name`, `state`, `reason` and `
 | Falco | Its alert file cannot be read. If Falco stops and leaves the file, this does not show it. |
 | Network connections | The connection tables could not be read two times in a row. |
 | Kernel sensor | `bpftrace` is missing or ended, or credential files cannot be watched. |
+| Decoy files | A decoy cannot be written, or something that is not an ordinary file took its place. |
 
 Someone with full control of a computer can make its agent report anything, or turn a collector off in the agent's configuration. The server then raises no alert; the agent's list shows `off`, and the server log has a line about it.

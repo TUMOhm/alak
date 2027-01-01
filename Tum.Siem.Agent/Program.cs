@@ -375,6 +375,7 @@ public static class Program
             falcoReader?.GetStatus() ?? (options.FalcoEnabled ? AgentCollectorStatus.Unavailable("Falco", "Needs Linux and an alert file path.") : AgentCollectorStatus.Off("Falco")),
             socketCollector?.GetStatus() ?? AgentCollectorStatus.Off("Network connections"),
             kernelSensor?.GetStatus() ?? AgentCollectorStatus.Off("Kernel sensor", kernelSensorProblem),
+            kernelSensor?.GetDecoyStatus() ?? AgentCollectorStatus.Off(KernelSensor.DecoyCollector, options.DecoyFiles.Count > 0 ? "Needs the kernel sensor on Linux." : null),
         ];
         bool collectorsPolled = false;   // before the first poll nobody knows whether a collector works
 
