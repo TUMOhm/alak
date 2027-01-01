@@ -25,6 +25,9 @@ detection:
             - '/domain_trusts'
             - '/trusted_domains'
             - '/all_trusts'
+            - '-domain_trusts'
+            - '-trusted_domains'
+            - '-all_trusts'
     sel_adfind:
         # AdFind, also under another name
         CommandLine|re: '(?i)\s-(sc\s+"?(trustdmp|dcmodes|adinfo|dclist|computers_|domainlist|u:|getacls)|f\s+"?\(?&?\(?objectcategory=|gcb\s+-sc|subnets\s+-f)'

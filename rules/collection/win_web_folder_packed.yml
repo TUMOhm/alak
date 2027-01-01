@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Or Backup Folder Packed With A Tool Of Windows
+id: 2af0f780-abed-5fd0-89d6-b8f0d9ba92da
+status: stable
+description: makecab or tar packed a folder of a web application or of backups. Intruders pack data like this because no other program is needed.
+level: medium
+tags:
+    - attack.collection
+    - attack.t1560.001
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)\b(?:makecab|tar|compact)(?:\.exe)?"?\s.{0,120}(?:webapps|inetpub|wwwroot|\\backup\\|ntds|\\dump)'
+    condition: start and command
+falsepositives:
+    - A move of a web application to another server

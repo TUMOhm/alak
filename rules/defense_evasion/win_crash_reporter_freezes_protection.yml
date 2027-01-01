@@ -20,6 +20,11 @@ detection:
             - '1'
             - '4688'
         CommandLine|re: '(?i)\bWerFaultSecure(?:\.exe)?"?\s(?:.{0,120}/encfile\b|\d{1,6}\s*$)'
+    tool:
+        EventID:
+            - '1'
+            - '4688'
+        CommandLine|re: '(?i)(?:\bEDR-?Freeze[\w-]*\.exe"?\s+\d|\bWSASS\.exe"?\s)'
     filter_windows:
         ParentImage|startswith:
             - 'C:\Windows\System32\'
@@ -39,6 +44,6 @@ detection:
             - '\ekrn.exe'
             - '\elastic-endpoint.exe'
         GrantedAccess: '0x1fffff'
-    condition: (start and parent_known and not filter_windows) or access
+    condition: (start and parent_known and not filter_windows) or tool or access
 falsepositives:
     - A real crash of the antivirus, which Windows itself reports

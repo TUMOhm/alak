@@ -1,0 +1,49 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Shell Trap Starts A Hidden Program
+id: d8e48653-ac5b-5306-aaee-a6fc3db202ed
+status: stable
+description: A shell was told to start a program from a temporary folder, or a download, as soon as it ends or gets a signal. The start then does not show as a start entry.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1546.005
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product:
+            - 'linux'
+            - 'macos'
+        logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    command:
+        CommandLine|contains:
+            - 'trap '
+        CommandLine|re:
+            - '\btrap\s+(?:--\s+)?[''"]?[^\n]{0,80}(?:nohup\s|curl\s|wget\s|/dev/tcp/|/tmp/|/dev/shm/|/var/tmp/|base64\s)[^\n]{0,200}\s(?:EXIT|DEBUG|ERR|SIGINT|INT|SIGHUP|HUP)\b'
+    filter_usual:
+        CommandLine|re: '\btrap\s+(?:--\s+)?[''"]?\s*(?:rm|rmdir|cleanup|kill)\b'
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and command and not filter_usual
+falsepositives:
+    - Installers that start a helper

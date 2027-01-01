@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Threat Put Away By SentinelOne On A Windows Computer
+id: 102b430d-1c41-5c02-bdf8-3cb770a72447
+status: stable
+description: The SentinelOne program on a Windows computer stopped or locked away a threat. Look where the file came from.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1204.002
+logsource:
+    product: windows
+detection:
+    event:
+        channel: 'SentinelOne/Operational'
+        EventID: '32'
+        PayloadSanitized|re: '\bAction=(?:Quarantine|Kill|Remediate|Rollback)\b'
+    condition: event
+falsepositives:
+    - A harmless program that was taken for a threat

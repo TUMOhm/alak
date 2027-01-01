@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Service Started From A Temporary Folder
+id: 3daae852-82db-53d5-92e8-6cd150ab0d8e
+status: stable
+description: systemd started a service whose program lies in a temporary folder. Everybody may write there, and no package puts a service there. Coin miners do.
+level: critical
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1543.002
+logsource:
+    product: tumlog
+detection:
+    event:
+        app_name: 'systemd'
+        syslog_message|re: '^(?:Started|Starting)\s.{0,120}(?:^|\s)/(?:tmp|var/tmp|dev/shm)/(?!systemd-private|\.X|snap)\S+'
+    condition: event
+falsepositives:
+    - A test by a developer

@@ -21,9 +21,9 @@ detection:
             - '2097'
         ModifyingApplication|endswith: '\wbem\WmiPrvSE.exe'
         Direction: '1'
-        Action: '3'
+        PayloadSanitized|contains: ' Action=3 '
     any_address:
-        RemoteAddresses: '*'
+        RemoteAddresses|re: '^\*$'
     condition: event and any_address
 falsepositives:
     - Setup scripts of an administrator

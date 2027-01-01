@@ -39,6 +39,9 @@ detection:
             - '/dclist'
             - '/dsgetdc'
             - '/user'
+            - '-dclist'
+            - '-dsgetdc'
+            - '-user'
     sel_sessions:
         Image|endswith:
             - '\quser.exe'
