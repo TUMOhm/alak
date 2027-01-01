@@ -4,13 +4,14 @@ set -euo pipefail
 H="$GITHUB_WORKSPACE/tests/linux-check/features"; W="$RUNNER_TEMP/f"; mkdir -p "$W/upd"; cd "$W"; KEY=ci-only-webhook-signing-key-0123456789abcdef
 STORE=${STORE:-clickhouse}
 [[ $STORE == duckdb ]] || docker run -d --name ch --network host -e CLICKHOUSE_DB=tum_siem -e CLICKHOUSE_USER=tum_admin -e CLICKHOUSE_PASSWORD=ci-only -e CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1 -v "$PRODUCT/deploy/helm/tum-opensiem/files/clickhouse-initdb:/docker-entrypoint-initdb.d:ro" clickhouse/clickhouse-server:24.3-alpine >/dev/null
-docker run -d --name mail --network host axllent/mailpit >/dev/null
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout mail.key -out mail.crt 2>/dev/null; chmod 644 mail.key; sudo cp mail.crt /usr/local/share/ca-certificates/ci-mail.crt; sudo update-ca-certificates >/dev/null 2>&1
+docker run -d --name mail --network host -v "$W/mail.crt:/c.crt:ro" -v "$W/mail.key:/c.key:ro" -e MP_SMTP_TLS_CERT=/c.crt -e MP_SMTP_TLS_KEY=/c.key axllent/mailpit >/dev/null
 docker run -d --name kc --network host -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=ci-only -v "$H/realm.json:/opt/keycloak/data/import/realm.json:ro" quay.io/keycloak/keycloak:26.0 start-dev --import-realm --http-port=8180 >/dev/null
 docker run -d --name ai --network host ollama/ollama >/dev/null; (for _ in $(seq 30); do docker exec ai ollama list >/dev/null 2>&1 && break; sleep 1; done; docker exec ai ollama pull qwen2.5:0.5b >/dev/null 2>&1) & PULL=$!
 pip install -q --break-system-packages requests >/dev/null 2>&1 || true; sudo apt-get install -y -qq snmp >/dev/null 2>&1 || true
 [[ $STORE == duckdb ]] || for _ in $(seq 60); do curl -fsS http://127.0.0.1:8123/ping >/dev/null 2>&1 && break; sleep 1; done
 python3 "$H/receiver.py" & for _ in $(seq 90); do curl -fsS http://localhost:8180/realms/alak >/dev/null 2>&1 && break; sleep 1; done; wait $PULL 2>/dev/null || true
-export ASPNETCORE_ENVIRONMENT=Production ASPNETCORE_URLS=http://127.0.0.1:5200 Siem__PublicBaseUrl=http://localhost:5200 Siem__StorageDirectory="$W/data" Siem__UpdateDirectory="$W/upd" \
+export ASPNETCORE_ENVIRONMENT=Production ASPNETCORE_URLS=http://127.0.0.1:5200 Siem__PublicBaseUrl=https://localhost:5200 Siem__CorsOrigins__0=http://localhost:5200 Siem__Residency__RollupSalt=ci-only-rollup-salt-0123456789 Siem__StorageDirectory="$W/data" Siem__UpdateDirectory="$W/upd" \
  Siem__Syslog__UdpPort=5514 Siem__Syslog__TcpPort=5514 Siem__NetFlow__UdpPort=2055 Siem__SnmpTrap__UdpPort=1162 Siem__SnmpTrap__AllowedCommunities__0=public \
  Siem__Storage__ClickHouse__Endpoint=http://127.0.0.1:8123 Siem__Storage__ClickHouse__Database=tum_siem Siem__Storage__ClickHouse__Username=tum_admin Siem__Storage__ClickHouse__Password=ci-only Siem__Storage__ClickHouse__AllowInsecureTransport=true \
  Siem__SoarWebhookSigningKey=$KEY Notification__AllowedHosts__0=127.0.0.1 Notification__AllowedHosts__1=localhost Siem__CloudConnectorAllowedHosts__0=127.0.0.1 Siem__CloudConnectorAllowedHosts__1=localhost TUM_AI_ALLOWED_PRIVATE_HOSTS=127.0.0.1,localhost \
