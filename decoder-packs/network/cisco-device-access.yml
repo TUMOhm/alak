@@ -1,0 +1,51 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-device-access
+version: "1.0.0"
+vendor: Cisco
+name: Cisco IOS Access Message
+description: Decodes messages of Cisco IOS and IOS XE about sign-in servers, keys, certificates and port access that no other pack reads.
+priority: 60
+format: cisco-device-access
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: ios
+  category: network
+
+match:
+  literals:
+    - '%RADIUS-'
+    - '%TACACS'
+    - '%AAA'
+    - '%DOT1X-'
+    - '%CRYPTO-'
+    - '%IKEV2-'
+    - '%PKI-'
+    - '%SSH-'
+    - '%SEC-'
+    - '%MAB-'
+    - '%AUTHMGR-'
+    - '%EPM-'
+    - '%PM-'
+    - '%EIGRP-'
+    - '%HSRP-'
+    - '%SNMP-'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?<host>[\w.-]*[A-Za-z][\w.-]*)?: +)?[^%"=]*%(?<fac>[A-Z][A-Z0-9_]+)-(?<lvl>[0-7])-(?<mn>[A-Z0-9_]+) ?: (?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    facility: fac
+    message_level: lvl
+    mnemonic: mn
+    message_text: text

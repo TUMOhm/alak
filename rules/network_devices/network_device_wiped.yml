@@ -81,6 +81,7 @@ detection:
             - 'load sys config default'
             - 'cmd_data=delete sys ucs'
             - 'SYSTEM DEFAULTCONFIG'
+            - ' Erase configuration'
             - 'load factory-default'
             - 'restore default settings'
             - 'reset to default settings'

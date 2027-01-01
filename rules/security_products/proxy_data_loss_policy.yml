@@ -18,6 +18,16 @@ logsource:
 detection:
     fortinet:
         fortigate_subtype: 'dlp'
+    netskope:
+        logsource.product: 'netskope'
+        alert_type: 'DLP'
+    paloalto:
+        logsource.product: 'paloalto'
+        log_type: 'THREAT'
+        subtype:
+            - 'data'
+            - 'dlp'
+            - 'dlp-non-file'
     proxy:
         logsource.product: 'zscaler'
         PayloadSanitized|contains:
@@ -26,6 +36,6 @@ detection:
             - '"dlpeng"'
     empty:
         PayloadSanitized|re: '(?i)"dlp(?:engine|eng)"\s*:\s*"(?:None|)"'
-    condition: (proxy and not empty) or fortinet
+    condition: (proxy and not empty) or fortinet or paloalto or netskope
 falsepositives:
     - Numbers that only look like card numbers

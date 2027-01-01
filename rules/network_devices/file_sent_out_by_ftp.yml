@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Sent To The Internet By FTP
+id: 314ec8b4-0fb4-5292-9fb6-393ae7cd8aff
+status: experimental
+description: Zeek saw a computer store a file on an FTP server on the internet. Old programs for orders and web pages do this; so do attackers who take files out.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.exfiltration
+    - attack.t1048.003
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    zeek:
+        logsource.product: 'zeek'
+        PayloadSanitized|re: '"command":"(?:STOR|APPE|STOU)"'
+    to_inside:
+        DestinationIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    condition: zeek and not to_inside
+falsepositives:
+    - An old program that delivers files by FTP

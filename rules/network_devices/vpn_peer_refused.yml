@@ -60,6 +60,7 @@ detection:
         PayloadSanitized|contains:
             - 'pre-shared secret mismatch'
             - 'pre-shared key mismatch'
+            - 'preshared key mismatch'
             - 'proposal does not match'
             - 'proposal mismatch'
             - 'no proposal chosen'

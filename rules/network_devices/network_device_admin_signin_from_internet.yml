@@ -120,6 +120,8 @@ detection:
             - 'from: fe80:'
     login_named:
         logsource.product:
+            - 'zyxel'
+            - 'dropbear'
             - 'openvpn'
             - 'aruba'
             - 'infoblox'

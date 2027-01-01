@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<163>Jan  6 20:21:22 usgflex src="203.0.113.187:0" dst="0.0.0.0:0" msg="Failed login attempt to Device from https (incorrect password or inexistent username)" note="Account: user1" user="unknown" devID="0000000005" cat="User"

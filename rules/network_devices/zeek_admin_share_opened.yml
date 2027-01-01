@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administration Share Of Another Computer Opened
+id: d5a5a3a6-bdfc-5756-9571-5c68967682b8
+status: experimental
+description: Zeek saw a computer open the hidden share C$ or ADMIN$ of another one. Administrators and backup do it; it is also the way to put programs on the next computer.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.lateral_movement
+    - attack.t1021.002
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    zeek:
+        logsource.product: 'zeek'
+        PayloadSanitized|re: '(?i)"path":"[^"]{1,80}\\(?:ADMIN|[A-Z])\$"'
+    condition: zeek
+falsepositives:
+    - Administrators, backup and software distribution

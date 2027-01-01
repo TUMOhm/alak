@@ -25,8 +25,10 @@ detection:
             - 'command='
     redirect:
         PayloadSanitized|re: '(?:iptables|nft|ip6tables|firewall-cmd)\b.{0,200}?(?:-j (?:DNAT|REDIRECT|TEE)|dnat to|dup to|--add-forward-port)'
+    peer:
+        PayloadSanitized|re: '\bwg set \S+ peer \S+ .{0,80}allowed-ips'
     tunnel:
         PayloadSanitized|re: '(?:wg-quick up|wg setconf \S+|openvpn (?:--config )?) ?/(?:tmp|var/tmp|dev/shm)/'
-    condition: command and (redirect or tunnel)
+    condition: command and (redirect or tunnel or peer)
 falsepositives:
     - An administrator of a gateway or a container host

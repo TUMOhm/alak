@@ -31,6 +31,12 @@ detection:
             - 'Cryptomining'
             - 'Suspicious Destinations'
             - 'Adware'
-    condition: proxy
+    paloalto:
+        logsource.product: 'paloalto'
+        subtype: 'url'
+        url_category|contains:
+            - 'phishing'
+            - 'command-and-control'
+    condition: proxy or paloalto
 falsepositives:
     - A site that the proxy rates wrongly

@@ -73,7 +73,9 @@ detection:
             - 'cfgpath'
             - 'threshold'
     juniper:
-        event_type|endswith: 'LOGIN_ATTEMPTS_THRESHOLD'
+        event_type|endswith:
+            - 'LOGIN_ATTEMPTS_THRESHOLD'
+            - 'ACCOUNT_LOCKED'
     condition: (device and locked and not changed) or juniper
 falsepositives:
     - A person who forgot the password

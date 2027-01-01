@@ -71,6 +71,8 @@ detection:
             - 'NSPPE-'
             - 'pitboss'
             - 'has crashed'
+            - 'server crashed'
+            - 'dumping core'
             - 'dumped core'
             - 'process crashed'
             - 'failure count exceeded'

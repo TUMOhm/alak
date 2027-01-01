@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<181>Jan  5 09:10:11 ise-4 CISE_Alarm WARN: Anomalous Behaviour Detected : EndpointMacAddress=00:00:5E:00:53:55, OldEndpointPolicy=Printer, NewEndpointPolicy=Linux

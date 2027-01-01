@@ -35,6 +35,11 @@ detection:
     zeek_rdp:
         logsource.product: 'zeek'
         security_protocol|re: '\S'
+    zeek_ssh:
+        EventName: 'SSH.SESSION'
+        auth_success:
+            - 'true'
+            - 'True'
     port:
         DestinationPort:
             - '23'
@@ -81,6 +86,6 @@ detection:
         ClientIp:
             - '0.0.0.0'
             - ''
-    condition: (((allowed or zeek_conn) and port) or zeek_rdp) and to_inside and not from_inside and not no_address
+    condition: (((allowed or zeek_conn) and port) or zeek_rdp or zeek_ssh) and to_inside and not from_inside and not no_address
 falsepositives:
     - A service provider whose address the firewall allows; allow only that address

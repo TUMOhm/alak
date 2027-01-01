@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'AUDIT - user \S+ - RAW: \w+\((?:mod_auth_pam|pam_audit)\): user=(?<user>[^ (]+)\([^)]*\) .*?host=(?<src>[0-9a-fA-F:.]+) attempts=(?<n>\d+) .*?(?<why>auth(?:entication|orization)? fail\w*)'
+  pattern: 'AUDIT - user \S+ - RAW: \w+\((?:mod_auth_pam|pam_audit)\): [Uu]ser=(?<user>[^ (]+)(?:\([^)]*\))? .*?host=(?<src>[0-9a-fA-F:.]+) (?:attempts=(?<n>\d+) .*?(?<why>auth(?:entication|orization)? fail\w*)|(?<why>failed to login) after (?<n>\d+) )'
 
 mappings:
   keep_unmapped: false

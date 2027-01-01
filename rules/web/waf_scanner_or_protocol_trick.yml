@@ -19,6 +19,9 @@ detection:
     waf:
         EventName: 'WAF.DETECT'
         rule_id|re: '^9(?:13|21)\d{3}$'
-    condition: waf
+    haproxy:
+        logsource.product: 'haproxy'
+        PayloadSanitized|contains: '"<BADREQ>"'
+    condition: waf or haproxy
 falsepositives:
     - Your own vulnerability scanner

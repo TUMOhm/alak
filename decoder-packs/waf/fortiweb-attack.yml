@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: fortiweb-attack
+version: "1.0.0"
+vendor: Fortinet
+name: Fortinet FortiWeb Attack
+description: Decodes the attack log of the web application firewall Fortinet FortiWeb.
+priority: 31
+format: fortiweb-attack
+event_name: WAF.ATTACK
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: fortinet
+  service: fortiweb
+  category: waf
+
+match:
+  literals:
+    - 'type=attack'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: 'device_id=F[VA]\w+ .*?type=attack .*?main_type="(?<type>[^"]*)" sub_type="(?<name>[^"]*)".*?(?: severity_level=(?<sev>\w+))?.*? action=(?<act>\w+).*? policy="?(?<pol>[^" ]*)"? src=(?<src>[0-9a-fA-F:.]+) src_port=(?<spt>\d+) dst=(?<dst>[0-9a-fA-F:.]+) dst_port=(?<dpt>\d+) http_method=(?<m>\w+) http_url="(?<url>[^"]*)"'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  source_port: spt
+  destination_ip: dst
+  destination_port: dpt
+  http_method: m
+  request_path: url
+  action: act
+  severity: sev
+  attributes:
+    device_action: act
+    attack_name: name
+    attack_type: type
+    rule_name: pol

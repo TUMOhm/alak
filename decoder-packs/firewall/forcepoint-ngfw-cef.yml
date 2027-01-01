@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: forcepoint-ngfw-cef
+version: "1.0.0"
+vendor: Forcepoint
+name: Forcepoint NGFW
+description: Decodes the log of Forcepoint Next Generation Firewall in CEF.
+priority: 32
+format: forcepoint-ngfw-cef
+category: AuditTrail
+
+logsource:
+  product: forcepoint
+  service: ngfw
+  category: firewall
+
+match:
+  literals:
+    - 'CEF:0|FORCEPOINT|'
+  condition: any
+
+parse:
+  primitive: cef_leef
+  variant: cef
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  hostname: dvchost
+  action: act
+  event_name: cef_name
+  attributes:
+    cef_vendor: cef_vendor
+    cef_name: cef_name
+    device_action: act
+    message_text: msg
+    log_type: deviceFacility

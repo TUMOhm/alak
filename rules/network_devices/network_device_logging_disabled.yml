@@ -139,6 +139,7 @@ detection:
             - 'fortimanager'
     other_log_off:
         PayloadSanitized|re:
+            - '(?i)formatted (?:the )?log disk'
             - 'delete: \[system syslog'
             - 'command \''(?:clear log|delete system syslog|deactivate system syslog|set system syslog \S+ \S+ any none)'
             - 'Command "(?:rm|unset|unbind) audit (?:syslog|nslog)'

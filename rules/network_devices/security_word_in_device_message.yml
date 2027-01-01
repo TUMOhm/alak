@@ -1,0 +1,73 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Security Event Named By A Network Device
+id: 3bd9cd69-7738-538e-ba75-42ad5beb1731
+status: experimental
+description: A firewall, switch, gateway or sensor wrote a message with a word such as attack, malicious, unauthorised, tampering or failed sign-in, in a form that no other rule knows. Low, for the record: search here when something else points to the device.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.credential_access
+    - attack.t1110
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    device:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+            - 'duo'
+            - 'openvpn'
+            - 'strongswan'
+            - 'snort'
+    words:
+        PayloadSanitized|re: '(?i)\b(?:attacks?|attacker|intrusions?|exploit\w*|malicious|malware|ransomware|spyware|trojan|virus|botnet|backdoor|webshell|phish\w*|spoof\w*|hijack\w*|tamper\w*|brute.?force|unauthori[sz]ed|rogue|suspicious|anomal\w+|compromised?|quarantined?|(?:invalid|wrong|incorrect|bad) (?:password|credentials?|certificate|secret|user(?:name)?)|(?:login|logon|log-?in|sign-?in|authentication|authorization) (?:attempt )?(?:has )?(?:failed|failure|rejected|denied|refused)|failed (?:to )?(?:login|logon|log in|sign-?in|authenticat\w+)|(?:certificate|license|signature) (?:verification|validation|check) (?:has )?failed|permission denied|access denied|(?:certificate|country|region|host|user|address)(?: was| is| from \S+)? blocked|limit (?:was )?exceeded|(?:wrong|invalid|unknown) (?:community|md5|authentication|key|token|peer|client)|not accessible|(?:check|scan) failed|access_?denied|resourceaccess_denied|shellcode|impersonat\w+|failed (?:to|in) (?:log ?in|authentication)|is not responding|no valid (?:authentication|key|certificate))\b'
+    traffic:
+        logsource.category:
+            - 'webserver'
+            - 'dns'
+            - 'network_connection'
+    about_signatures:
+        PayloadSanitized|re: '(?i)\b(?:signatures?|definitions?|database|engine|pattern|feed|updates?|license)\b.{0,60}\b(?:updated?|up to date|downloaded|loaded|synchroni[sz]ed|succe\w+|current)\b|(?:attacks?|threats?|virus(?:es)?|malware)[ =:"]{1,4}(?:0|none|no|null|clean)\b|\bno (?:virus|threat|malware|attack)'
+    condition: device and words and not traffic and not about_signatures
+falsepositives:
+    - A person who mistypes a password
+    - Messages about the protection itself
