@@ -384,7 +384,11 @@ def part_ordinary():
             run(*command, user=USER, cwd=where)
         return build
 
-    steps = {"apt-get update": lambda: run("apt-get", "update", "-qq"), "a cron job": cron, "git clone": clone, "ssh to localhost": ssh, "sudo": sudo,
+    def install():
+        run("apt-get", "install", "-y", "-qq", "--reinstall", "figlet")
+        run("perl", "/usr/sbin/adduser", "--system", "--group", "--no-create-home", "zzdemo")
+
+    steps = {"apt-get update": lambda: run("apt-get", "update", "-qq"), "apt-get install": install, "a cron job": cron, "git clone": clone, "ssh to localhost": ssh, "sudo": sudo,
              "php mail() from a web page": mail, "npm run": project("npm", "npm", "run", "build"), "composer run": project("composer", "composer", "run-script", "build")}
     raised, problems, skipped = {name: [] for name in steps}, {}, {}
     started, rounds = time.monotonic(), 0
@@ -550,7 +554,11 @@ def part_decoy():
     before = alerts.counts()
     subprocess.run([*scp, "-i", key, "/etc/hostname", target], check=True)
     time.sleep(12)
-    check("scp with a key raises no alert", not alerts.since(before), describe(alerts.since(before)))
+    ssh = f"ssh -i {key} -p 2222 -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null {USER}@127.0.0.1 id >/dev/null 2>&1"
+    subprocess.run(["runuser", "-u", USER, "--", "sh", "-c", ssh + "; true"], check=True)
+    subprocess.run(["runuser", "-u", USER, "--", "ssh-keygen", "-lf", key], stdout=subprocess.DEVNULL, check=True)
+    time.sleep(12)
+    check("scp, ssh from a shell and ssh-keygen with a key raise no alert", not alerts.since(before), describe(alerts.since(before)))
     before = alerts.counts()
     subprocess.run([*scp, "-o", f"IdentityFile={WORK / 'keys/user'}", "-r", str(folder), target + "-keys"], check=True)
     new = wait_for(lambda: [(g, n) for g, n in alerts.since(before) if "Credential and Secret Exfiltration" in g["title"]], 30, 0.1)

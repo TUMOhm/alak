@@ -283,6 +283,25 @@ public sealed class KernelSensorTests : IDisposable
         Assert.Contains(All(sensor), e => e.Message.Contains("pid=211 ", StringComparison.Ordinal));
     }
 
+    /// <summary>Perl opens /etc/shadow for every account lookup of root, so the event names the script.</summary>
+    [Theory]
+    [InlineData(" script=\"/usr/sbin/adduser\"", "-wT", "/usr/sbin/adduser", "x")]
+    [InlineData(" script=\"/usr/sbin/needrestart\"", "/usr/sbin/needrestart")]
+    [InlineData("", "-e", "getpwnam('root')", "/usr/sbin/adduser")]
+    [InlineData("", "-I/tmp", "/usr/sbin/adduser")]
+    [InlineData("", "adduser")]
+    public void A_File_Opened_By_Perl_Names_The_Script(string script, params string[] args)
+    {
+        using KernelSensor sensor = Sensor();
+        Exec(sensor, 20, 41, 12, "sh", "/usr/bin/perl", ["perl", .. args]);
+        sensor.HandleFileOpen(41, "/etc/shadow");
+        Exec(sensor, 10, 42, 12, "sh", "/usr/bin/cat", "cat", "/usr/sbin/adduser");
+        sensor.HandleFileOpen(42, "/etc/shadow");
+        List<string> opens = All(sensor).Where(e => e.EventName == KernelSensor.FileOpen).Select(e => e.Message).ToList();
+        Assert.Contains($"pid=41 exe=\"/usr/bin/perl\"{script} path=\"/etc/shadow\"", opens);
+        Assert.Contains("pid=42 exe=\"/usr/bin/cat\" path=\"/etc/shadow\"", opens);
+    }
+
     /// <summary>Any account can start programs as fast as it likes, from several parents.</summary>
     [Fact]
     public void A_Flood_Of_Starts_By_Other_Programs_Hides_No_Secret_And_No_Decoy()
