@@ -38,6 +38,7 @@ mappings:
   event_name: [OperationNameValue, operationName, operationName.value]
   attributes:
     resultType: [resultType, status.value, ActivityStatusValue]
+    status.value: status.value
     resource_id: [resourceId, ResourceId, _ResourceId]
     # The same, under a name that counting rules can count.
     TargetObject: [resourceId, ResourceId, _ResourceId]

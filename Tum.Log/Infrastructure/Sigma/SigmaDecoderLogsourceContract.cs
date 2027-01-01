@@ -124,6 +124,10 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "cloudtrail",
             "activitylogs",
             "gcp.audit",
+            "graphactivitylogs",
+            "bedrock",
+            "webhook",
+            "falco",
             "okta"
         };
 

@@ -36,3 +36,7 @@ mappings:
   attributes:
     Operation: [Operation, auditData.Operation]
     object_id: [ObjectId, auditData.ObjectId]
+    ResultStatus: [ResultStatus, auditData.ResultStatus]
+    UserId: [UserId, auditData.UserId]
+    ErrorNumber: [ErrorNumber, auditData.ErrorNumber]
+    client_address: [ClientIP, ClientIPAddress, ActorIpAddress, auditData.ClientIP, auditData.ClientIPAddress, auditData.ActorIpAddress]

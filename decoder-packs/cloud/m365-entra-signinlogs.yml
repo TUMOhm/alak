@@ -25,6 +25,8 @@ match:
     - "\"category\": \"NonInteractiveUserSignInLogs\""
     - "\"category\":\"ServicePrincipalSignInLogs\""
     - "\"category\": \"ServicePrincipalSignInLogs\""
+    # Microsoft Graph gives the same record without the category and without "properties".
+    - "\"riskLevelDuringSignIn\""
   condition: any
 
 parse:
@@ -33,19 +35,29 @@ parse:
 mappings:
   timestamp: [time, createdDateTime, properties.createdDateTime]
   client_ip: [properties.ipAddress, callerIpAddress, ipAddress]
-  user_id: [properties.userPrincipalName, userPrincipalName, identity]
+  user_id: [properties.userPrincipalName, userPrincipalName, identity, properties.servicePrincipalName]
   hostname: [properties.deviceDetail.displayName, deviceDetail.displayName]
   application_name: [properties.appDisplayName, appDisplayName, properties.resourceDisplayName]
-  action: [resultType, properties.status.errorCode]
-  severity: [properties.riskLevelDuringSignIn, properties.riskLevelAggregated, level]
+  action: [resultType, properties.status.errorCode, status.errorCode]
+  severity: [properties.riskLevelDuringSignIn, properties.riskLevelAggregated, level, riskLevelDuringSignIn]
   event_name: [operationName, category]
-  message: [properties.status.failureReason, resultDescription, operationName]
+  message: [properties.status.failureReason, resultDescription, status.failureReason, operationName]
   attributes:
     tenant_id: [tenantId, properties.homeTenantId]
-    error_code: [properties.status.errorCode, resultType]
+    error_code: [properties.status.errorCode, resultType, status.errorCode]
     client_app: [properties.clientAppUsed, clientAppUsed]
     risk_level: [properties.riskLevelDuringSignIn, riskLevelDuringSignIn]
     conditional_access: [properties.conditionalAccessStatus, conditionalAccessStatus]
     rule_name: [properties.appliedConditionalAccessPolicies.0.displayName, appliedConditionalAccessPolicies.0.displayName]
     correlation_id: [correlationId, properties.correlationId]
     client_address: [properties.ipAddress, callerIpAddress, ipAddress]
+    # A real record has more fields than a reader keeps. Those that rules use are named here, or they are lost.
+    category: category
+    properties.userAgent: [properties.userAgent, userAgent]
+    properties.appDisplayName: [properties.appDisplayName, appDisplayName]
+    properties.authenticationProtocol: [properties.authenticationProtocol, authenticationProtocol]
+    properties.originalTransferMethod: [properties.originalTransferMethod, originalTransferMethod]
+    properties.authenticationRequirement: [properties.authenticationRequirement, authenticationRequirement]
+    properties.status.additionalDetails: [properties.status.additionalDetails, status.additionalDetails]
+    properties.riskState: [properties.riskState, riskState]
+    properties.riskLevelAggregated: [properties.riskLevelAggregated, riskLevelAggregated]

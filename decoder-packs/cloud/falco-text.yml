@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: falco-text
+version: "1.0.0"
+vendor: Falco
+name: Falco Alert (Text)
+description: Decodes the line that Falco writes to its output, its log or syslog when json_output is off.
+priority: 32
+format: Falco-Text
+event_name: FALCO.ALERT
+category: AuditTrail
+
+logsource:
+  product: linux
+  service: falco
+  category: security_product
+
+match:
+  literals:
+    - ": Emergency "
+    - ": Alert "
+    - ": Critical "
+    - ": Error "
+    - ": Warning "
+    - ": Notice "
+    - ": Informational "
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^\d{2}:\d{2}:\d{2}\.\d{9}: (?<priority>Emergency|Alert|Critical|Error|Warning|Notice|Informational) (?<text>.+)$'
+
+mappings:
+  severity: priority
+  attributes:
+    falco_priority: priority
