@@ -4,6 +4,7 @@
 
 using System.Net;
 using Microsoft.Extensions.Logging;
+using Tum.Siem.Domain.Entities.Detection;
 using Tum.Siem.Domain.Entities.Identity;
 using Tum.Siem.Domain.Entities.Operations;
 using Tum.Siem.Infrastructure.Detection;
@@ -417,6 +418,8 @@ public sealed partial class SoarPlaybookService
     private async Task<Task> TryAutoBlockAsync(string runId, CancellationToken cancellationToken)
     {
         SoarRunDto run;
+        SoarStepDto step;
+        GuardrailVerdict verdict;
         bool block;
         lock (_lock)
         {
@@ -434,7 +437,9 @@ public sealed partial class SoarPlaybookService
             }
 
             bool trial = auto.Mode == SoarAutoBlockModes.Trial;
-            string? hold = HoldReason(waiting, auto, ip, tenant, trial);
+            step = waiting.Definition.Steps.First(s => s.Action == SoarActionKinds.BlockIp);   // an automatic block has exactly one
+            verdict = EvaluateGuardrails(waiting, step, TargetOf(waiting, step));
+            string? hold = HoldReason(waiting, auto, ip, tenant, trial) ?? (verdict.NeedsAnalyst ? verdict.Reason : null);
             if (hold == null)
             {
                 DateTimeOffset now = _time.GetUtcNow();
@@ -469,6 +474,24 @@ public sealed partial class SoarPlaybookService
             _runs[runId] = run;
         }
 
+        if (!block)
+        {
+            verdict = await RecordGuardrailAsync(run, step, TargetOf(run, step), verdict).ConfigureAwait(false);   // a block records it when it runs
+            if (run.AutoDecision == SoarAutoDecisions.WouldBlock && verdict.NeedsAnalyst)
+            {
+                run = run with { AutoDecision = SoarAutoDecisions.Held, AutoReason = verdict.Reason };   // the ledger refused the verdict
+                lock (_lock)
+                {
+                    // An analyst may have decided the run meanwhile: a block they approved stays, only the trial goes.
+                    KeepBlocks(_blocks.Where(b => b.Block.RunId != runId || !b.Block.Trial).ToList());
+                    if (_runs.TryGetValue(runId, out var current))
+                    {
+                        _runs[runId] = current with { AutoDecision = run.AutoDecision, AutoReason = run.AutoReason };
+                    }
+                }
+            }
+        }
+
         SoarRunDto? sent;
         try
         {
@@ -487,10 +510,10 @@ public sealed partial class SoarPlaybookService
             return Task.CompletedTask;
         }
 
-        var step = sent.Results.FirstOrDefault(r => r.Action == SoarActionKinds.BlockIp);
+        var outcome = sent.Results.FirstOrDefault(r => r.Action == SoarActionKinds.BlockIp);
         return NotifyAsync(sent.TenantId, "SOAR_AUTO_BLOCK:" + runId, RiskSeverityBand.High, sent.ClientIp,
-            step?.Succeeded == true ? $"{sent.ClientIp} was blocked automatically for {sent.Definition.AutoBlock!.Minutes} min" : $"Automatic block of {sent.ClientIp} failed",
-            $"Playbook {sent.PlaybookId}, run {runId}: {sent.AlertTitle}. {step?.Detail} Cancel with POST /api/soar/blocks/{runId}/release.");
+            outcome?.Succeeded == true ? $"{sent.ClientIp} was blocked automatically for {sent.Definition.AutoBlock!.Minutes} min" : $"Automatic block of {sent.ClientIp} failed",
+            $"Playbook {sent.PlaybookId}, run {runId}: {sent.AlertTitle}. {outcome?.Detail} Cancel with POST /api/soar/blocks/{runId}/release.");
     }
 
     /// <summary>Records the decision, then blocks if that is what was decided. Returns the executed run, or null.</summary>
@@ -526,10 +549,13 @@ public sealed partial class SoarPlaybookService
 
         run = await ExecuteAsync(run, run.Definition, cancellationToken).ConfigureAwait(false);
         var step = run.Results.FirstOrDefault(r => r.Action == SoarActionKinds.BlockIp);
-        if (step?.Detail == PlaybookChanged)
+        string? hold = step is not { DeliveryId: null } ? null
+            : step.Detail == PlaybookChanged ? PlaybookChanged
+            : step.Detail.StartsWith(NotSent, StringComparison.Ordinal) ? step.Detail[NotSent.Length..] : null;   // a rule saved after the first check
+        if (hold != null)
         {
-            HoldAfterAll(run with { Results = [] }, PlaybookChanged);
-            AuditToLedger(LedgerOf(run.TenantId ?? TenantIds.Default), "SOAR.AUTO_HELD", AutoActor, $"run={runId} playbook={run.PlaybookId} ip={LogText.Sanitize(run.ClientIp)} reason=\"{PlaybookChanged}; no block was sent\"");
+            HoldAfterAll(run with { Results = [] }, hold);
+            AuditToLedger(LedgerOf(run.TenantId ?? TenantIds.Default), "SOAR.AUTO_HELD", AutoActor, $"run={runId} playbook={run.PlaybookId} ip={LogText.Sanitize(run.ClientIp)} reason=\"{hold}; no block was sent\"");
             return null;
         }
 
@@ -546,6 +572,7 @@ public sealed partial class SoarPlaybookService
     }
 
     private const string PlaybookChanged = "the playbook changed after the alert";
+    private const string NotSent = "Not sent: ";   // starts the detail of a step that a guardrail rule held back
 
     /// <summary>Takes back an automatic block of which nothing was sent; the run waits for an analyst.</summary>
     private void HoldAfterAll(SoarRunDto run, string reason)
@@ -698,9 +725,11 @@ public sealed partial class SoarPlaybookService
             {
                 lock (_lock)
                 {
+                    // A trial that was dropped meanwhile, because the ledger refused its verdict, does not come back.
+                    bool dropped = before is { Block.Trial: true } && _runs.TryGetValue(run.Id, out var now) && now.AutoDecision == SoarAutoDecisions.Held;
                     KeepBlocks([.. _blocks.Where(b => b.Key != pending.Key).Select(b => b is { InForce: true, Cancelled: false } && cancelled.Find(c => c.Key == b.Key) is { } was
                         ? b with { Cancelled = true, Block = b.Block with { ExpiresAtUtc = was.Block.ExpiresAtUtc } }
-                        : b), .. before == null ? Array.Empty<StoredBlock>() : [before]]);
+                        : b), .. before == null || dropped ? Array.Empty<StoredBlock>() : [before]]);
                 }
             }, null);
         }

@@ -325,7 +325,7 @@ public sealed partial class PostgresControlPlaneTests
     private sealed class InMemoryLogStorageStub : ITamperProofLogStorage
     {
         public Task<TamperProofReceipt> AppendEntryAsync(TumLogEntry entry, CancellationToken cancellationToken = default)
-            => throw new NotImplementedException();
+            => Task.FromResult(new TamperProofReceipt { LogId = entry.LogId });
         public Task<bool> VerifyChainIntegrityAsync(CancellationToken cancellationToken = default)
             => Task.FromResult(true);
         public Task<IReadOnlyList<TumLogEntry>> GetRecentEntriesAsync(int count = 100, CancellationToken cancellationToken = default)
