@@ -1,6 +1,6 @@
 # Throwaway: hours of ordinary administrator and developer work on one machine with the kernel sensor on. Every new alert is
 # printed with the step that ran and the events behind it. DAY_SECONDS sets the length.
-import os, random, re, subprocess, time, pwd, pathlib, shutil, collections
+import math, os, random, re, subprocess, time, pwd, pathlib, shutil, collections
 import scenario as s
 SECS = int(os.environ.get("DAY_SECONDS", "600")); U = s.USER; W = s.WORK; random.seed(os.environ.get("DAY_SEED", "1"))
 HOME = f"/home/{U}"; KEY = f"{HOME}/.ssh/id_ed25519"
@@ -49,6 +49,9 @@ STEPS = {
  # Named in the rule as known false alarms: shown apart.
  "KNOWN backup of /etc": ("tar czf /var/tmp/e.tgz /etc; rm -f /var/tmp/e.tgz", None, 40), "KNOWN backup with rsync of /etc": ("rsync -a /etc/ /var/tmp/etc/; rm -rf /var/tmp/etc", None, 40),
 }
+if os.environ.get("DAY_ONLY"): STEPS = {k: v for k, v in STEPS.items() if re.search(os.environ["DAY_ONLY"], k)}
+def entropy(t):
+    n = collections.Counter(t); return -sum(v / len(t) * math.log2(v / len(t)) for v in n.values())
 def prepare():
     sh("apt-get install -yqq --no-install-recommends rsync lynis wget python3-venv sysstat; command -v npm || apt-get install -yqq npm; docker pull -q alpine")
     shutil.copy(W / "keys/user", KEY); shutil.chown(KEY, U); os.chmod(KEY, 0o600)
@@ -84,7 +87,15 @@ def part_day():
     s.measured("known false alarms (backup of /etc, lynis)", "; ".join(f"{k} ({ran[k]} runs): {s.describe(v)}" for k, v in known.items()) or "no alert")
     ev = s.ledger.update()[mark0:]; c = collections.Counter(e.name for e in ev); s.measured("events", dict(c.most_common(14))); s.measured("lost events", s.ledger.lost(mark0))
     opens = collections.Counter((e.f.get("exe", ""), e.f.get("path", "")) for e in ev if e.name == "FILE.OPEN"); s.measured("who opened credential files", {f"{a} {b}": v for (a, b), v in opens.most_common(40)})
-    rms = collections.Counter(re.sub(r"\d+", "N", e.f.get("cmd", ""))[:90] for e in ev if e.name == "PROCESS.START" and re.search(r"rm -(rf|fr) (/home|/var|/srv|/opt|/mnt)", e.f.get("cmd", ""))); s.measured("rm -rf under /home /var /srv /opt /mnt", dict(rms.most_common(15)))
+    rms = collections.Counter(re.sub(r"\d+", "N", e.f.get("cmd", ""))[:90] for e in ev if e.name == "PROCESS.START" and re.search(r"rm -(rf|fr) (-- )?(/home|/var|/srv|/opt|/mnt)", e.f.get("cmd", ""))); s.measured("rm -rf under /home /var /srv /opt /mnt", dict(rms.most_common(15)))
+    perl = collections.Counter(re.sub(r"\d{3,}", "N", e.f.get("cmd", ""))[:160] for e in ev if e.name == "PROCESS.START" and "perl" in e.f.get("exe", "")); s.measured("perl programs", dict(perl.most_common(40)))
+    for e in [e for e in ev if e.name == "FILE.OPEN" and "perl" in e.f.get("exe", "")][:30]:
+        s.say("PERL OPEN " + e.text[:200] + " || " + "; ".join(x.text[:260] for x in ev if x.name == "PROCESS.START" and x.f.get("pid") == e.f.get("pid"))[:600])
+    odd = {}
+    for e in ev:
+        for t in re.findall(r"[^\s\"'=,;()]{32,}", e.text):
+            if entropy(t) >= 4.4: odd.setdefault((e.name, re.sub(r"[0-9a-f]{6,}", "#", t)[:60]), e.text[:420])
+    for (n, t), text in list(odd.items())[:40]: s.say(f"ENTROPY {n} {text}")
     s.check("the agent is still running", s.agent.alive() and s.agent.bpftrace(), "after all of it")
     s.measured("CPU and memory at the end, idle 120 s", s.agent.usage(120)); s.part_decoy(); s.part_shortlived()
     t, out, _ = s.web_command("id"); s.check("a web shell still raises its alert", t is not None and t < 10, t)
