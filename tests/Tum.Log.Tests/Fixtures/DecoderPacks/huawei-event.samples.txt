@@ -1,4 +1,4 @@
 # Written by hand after the public documentation of the product; names and addresses are made up.
 <189>Jan  1 2027 10:00:00 USG6600 %%01SHELL/5/CMDRECORD(s)[1]:Recorded command information. (Task=vt0, Ip=203.0.113.8, VpnName=, User=admin, AuthenticationMethod="Local-user", Command="manager-user support2")
 <189>Jan  1 2027 10:00:00 USG6600 %%01NTP/4/PEER_SELE(l)[1]:The peer selected by the system is 192.0.2.123.
-<189>Jan  5 2027 09:10:11 USG6500 %%01IFNET/4/LINK_STATE(l)[7]:The line protocol IP on the interface GigabitEthernet1/0/2 has entered the UP state.
+<189>Jan  1 2027 10:00:00 USG6600 %%01IFNET/4/LINK_STATE(l)[1]:The line protocol IP on the interface GigabitEthernet1/0/2 has entered the UP state.

@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: hillstone-signin
+version: "1.0.0"
+vendor: Hillstone
+name: Hillstone Sign-in
+description: Decodes accepted sign-ins of administrators on Hillstone firewalls.
+priority: 31
+format: hillstone-signin
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: hillstone
+  service: stoneos
+  category: authentication
+
+match:
+  literals:
+    - ' logged in '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: ' Event@\w+: .*?[Uu]ser "?(?<user>[^" ]+)"? logged in (?:through|via|by) (?<how>\w+) from (?<src>[\d.]+)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    client_address: src
+    method: how

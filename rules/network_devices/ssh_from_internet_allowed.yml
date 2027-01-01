@@ -1,0 +1,80 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SSH From The Internet Let Through
+id: cbc9cbe7-d369-5691-b869-8aaf5b61b52f
+status: experimental
+description: The firewall let an address on the internet reach SSH on a computer inside. Often on purpose, for a jump host; otherwise close it.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1133
+    - attack.t1021.004
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    allowed:
+        EventName:
+            - 'FIREWALL.ACTION.ALLOW'
+            - 'FIREWALL.ALLOW'
+            - 'CEF.ACTION.ALLOW'
+            - 'LEEF.ACTION.ALLOW'
+            - 'CONNECTION_ALLOWED'
+            - 'FW.SESSION'
+    traffic_log:
+        fortigate_type: 'traffic'
+        device_action:
+            - 'accept'
+            - 'close'
+            - 'client-rst'
+            - 'server-rst'
+            - 'timeout'
+    asa_built:
+        cisco_message_id: '302013'
+        direction: 'inbound'
+    zeek_conn:
+        logsource.product: 'zeek'
+        conn_state:
+            - 'SF'
+            - 'S1'
+            - 'S2'
+            - 'S3'
+            - 'RSTO'
+            - 'RSTR'
+    port:
+        DestinationPort:
+            - '22'
+            - '2222'
+    to_inside:
+        DestinationIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    from_inside:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    no_address:
+        ClientIp:
+            - '0.0.0.0'
+            - ''
+    condition: (allowed or traffic_log or asa_built or zeek_conn) and port and to_inside and not from_inside and not no_address
+falsepositives:
+    - A jump host, an SFTP server for partners

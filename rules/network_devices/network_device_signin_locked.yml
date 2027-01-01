@@ -76,6 +76,11 @@ detection:
         event_type|endswith:
             - 'LOGIN_ATTEMPTS_THRESHOLD'
             - 'ACCOUNT_LOCKED'
-    condition: (device and locked and not changed) or juniper
+    openvpn:
+        logsource.product: 'openvpn'
+        reason|contains:
+            - 'LOCKOUT'
+            - 'locked out'
+    condition: (device and locked and not changed) or juniper or openvpn
 falsepositives:
     - A person who forgot the password

@@ -5,7 +5,7 @@
 title: Service Or Task Made On Another Computer Over The Network
 id: 72badf46-4dc3-5820-9335-f59b5688abd2
 status: experimental
-description: Zeek saw a remote call that makes a service or a scheduled task on another computer. Software distribution and administrators do it, and it is the usual way for an attacker to run programs on the next computer.
+description: Zeek or Suricata saw a remote call that makes a service or a scheduled task on another computer. Software distribution and administrators do it, and it is the usual way for an attacker to run programs on the next computer.
 author: TUM Trust Security
 date: 2027/01/01
 level: medium
@@ -19,6 +19,10 @@ logsource:
     category: firewall
     product: tumlog
 detection:
+    suricata:
+        logsource.product: 'suricata'
+        eve_type: 'smb'
+        PayloadSanitized|re: '"filename":"\\{0,4}(?:svcctl|atsvc|PSEXESVC)'
     zeek:
         logsource.product: 'zeek'
         EventName: 'RPC.CALL'
@@ -37,6 +41,6 @@ detection:
             - 'RpcAddPrinterDriverEx'
             - 'EfsRpcOpenFileRaw'
             - 'EfsRpcEncryptFileSrv'
-    condition: zeek and call
+    condition: (zeek and call) or suricata
 falsepositives:
     - Software distribution, backup and monitoring tools

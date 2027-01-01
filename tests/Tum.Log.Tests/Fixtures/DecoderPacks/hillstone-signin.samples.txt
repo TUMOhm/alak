@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<133>Jan 14 09:10:11 2501234567890006(root) 46083625 Event@MGMT: Admin user "hillstone" logged in through https from 203.0.113.241

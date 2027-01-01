@@ -169,6 +169,11 @@ detection:
         PayloadSanitized|contains:
             - 'Delete Object'
             - 'delete '
-    condition: (1 of cli_* and command) or cisco_host_stopped or (fortigate_log_path and fortigate_log_off) or fortigate_log_cleared or (sophos_admin and sophos_deleted) or (paloalto_delete and paloalto_log) or paloalto_cleared or mikrotik or opnsense or checkpoint_object or (other_device and other_log_off and not other_read and not other_checkpoint) or (other_checkpoint and other_checkpoint_gone)
+    cli_tacacs:
+        PayloadSanitized|contains: 'CmdAV='
+    aruba_command:
+        logsource.product: 'aruba'
+        PayloadSanitized|re: '(?i)\bno logging (?:\d|host|[a-z][\w-]*\.)'
+    condition: (1 of cli_* and command) or cisco_host_stopped or (fortigate_log_path and fortigate_log_off) or fortigate_log_cleared or (sophos_admin and sophos_deleted) or (paloalto_delete and paloalto_log) or paloalto_cleared or mikrotik or opnsense or checkpoint_object or (other_device and other_log_off and not other_read and not other_checkpoint) or (other_checkpoint and other_checkpoint_gone) or (cli_tacacs and command) or aruba_command
 falsepositives:
     - An administrator who moves the logs to another server; the change should be announced

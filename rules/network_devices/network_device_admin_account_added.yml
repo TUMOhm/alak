@@ -130,15 +130,19 @@ detection:
             - 'create admin_user|ADD admin'
             - '(?i)added to group .{0,40}admin'
             - 'Add admin user '
-            - '(?i)created a new admin|Admin Created'
+            - '(?i)created (?:a )?new admin|Admin Created'
             - 'ObjectType=Administrator'
             - 'bind system user \S+ superuser'
+            - 'username \S+ password \S+ user-type admin'
+            - 'System > Users > Users, Add '
             - '(?i)create admin[_ -]?user|new administrator'
     added_remove:
         PayloadSanitized|contains:
             - 'no username '
             - 'delete: ['
             - 'show '
-    condition: (1 of cli_* and command and not command_remove) or asa_user or fortigate or sophos or (paloalto_set and not paloalto_delete) or checkpoint or mikrotik or pfsense or opnsense or (device and added and not added_remove)
+    tacacs:
+        PayloadSanitized|re: 'CmdAV=username \S'
+    condition: (1 of cli_* and command and not command_remove) or asa_user or fortigate or sophos or (paloalto_set and not paloalto_delete) or checkpoint or mikrotik or pfsense or opnsense or (device and added and not added_remove) or tacacs
 falsepositives:
     - An administrator who adds a colleague

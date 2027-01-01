@@ -18,10 +18,13 @@ logsource:
     category: firewall
     product: tumlog
 detection:
+    infoblox:
+        cef_vendor: 'Infoblox'
+        cef_name|contains: 'Tunnel'
     name:
         dns_query|re: '^[^ ]{100,}$|(?i)(?:^|\.)[0-9a-z]{50,63}\.'
     known:
         dns_query|re: '(?i)(?:in-addr\.arpa|ip6\.arpa|sophosxl\.net|mcafee\.com|e5\.sk|spamhaus\.org|surbl\.org|akamai\w*\.net|amazonaws\.com|cloudfront\.net|windows\.net|office\.com|_domainkey\..*)\.?$'
-    condition: name and not known
+    condition: (name and not known) or infoblox
 falsepositives:
     - Antivirus, mail filters and content networks that put a checksum into the name

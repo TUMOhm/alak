@@ -2,10 +2,10 @@
 # Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
-title: File Sent To The Internet By FTP Or PUT
+title: Data Sent To The Internet By FTP Or To An Address Without A Name
 id: 314ec8b4-0fb4-5292-9fb6-393ae7cd8aff
 status: experimental
-description: A computer stored a file on an FTP server on the internet, or put one on a web server that has no name, only a number. Old programs for orders and web pages do this; so do attackers who take files out.
+description: A computer stored a file on an FTP server on the internet, sent one out by TFTP, or sent data to a web server that has no name, only a number. Old programs for orders and web pages do this; so do attackers who take files out.
 author: TUM Trust Security
 date: 2027/01/01
 level: low
@@ -18,9 +18,22 @@ logsource:
 detection:
     proxy:
         logsource.category: 'proxy'
-        http_method: 'PUT'
+        http_method:
+            - 'PUT'
+            - 'POST'
     bare:
-        PayloadSanitized|re: '(?i)\bPUT https?://(?:[2-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|17[013-9]|19[013-9]|2[01]\d|22[0-3])\.\d{1,3}\.\d{1,3}\.\d{1,3}[:/]'
+        PayloadSanitized|re: '(?i)\b(?:PUT|POST) https?://(?:[2-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|17[013-9]|19[013-9]|2[01]\d|22[0-3])\.\d{1,3}\.\d{1,3}\.\d{1,3}[:/]'
+    zeek_post:
+        logsource.product: 'zeek'
+        http_method:
+            - 'PUT'
+            - 'POST'
+        http_host|re: '^(?:[2-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|17[013-9]|19[013-9]|2[01]\d|22[0-3])\.\d{1,3}\.\d{1,3}\.\d{1,3}(?::\d+)?$'
+    eve_tftp:
+        logsource.product: 'suricata'
+        PayloadSanitized|contains|all:
+            - '"tftp"'
+            - '"packet":"write"'
     zeek:
         logsource.product: 'zeek'
         PayloadSanitized|re: '"command":"(?:STOR|APPE|STOU)"'
@@ -35,6 +48,6 @@ detection:
             - 'fc00::/7'
             - 'fe80::/10'
             - '::1/128'
-    condition: (zeek and not to_inside) or (proxy and bare)
+    condition: ((zeek or zeek_post or eve_tftp) and not to_inside) or (proxy and bare)
 falsepositives:
     - An old program that delivers files by FTP

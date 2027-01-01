@@ -93,6 +93,8 @@ detection:
             - 'downloaded a backup'
             - 'export configuration file'
             - 'backup file was downloaded'
+            - 'Backup has completed successfully'
+            - 'GridData: Args type="BACKUP"'
     read_all:
         command|re: '(?i)^(?:show ns (?:running|saved)config|show running-config|show startup-config|show full-configuration)'
     outside:

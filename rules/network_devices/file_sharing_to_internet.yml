@@ -24,6 +24,7 @@ detection:
             - 'FIREWALL.ALLOW'
             - 'CEF.ACTION.ALLOW'
             - 'LEEF.ACTION.ALLOW'
+            - 'CONNECTION_ALLOWED'
             - 'FW.SESSION'
     traffic_log:
         fortigate_type: 'traffic'

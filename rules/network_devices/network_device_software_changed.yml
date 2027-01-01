@@ -17,6 +17,9 @@ logsource:
     category: firewall
     product: tumlog
 detection:
+    freebsd_pkg:
+        app_name|startswith: 'pkg'
+        PayloadSanitized|re: ' (?:installed|deinstalled|upgraded: )'
     device:
         logsource.product:
             - 'fortigate'
@@ -67,6 +70,8 @@ detection:
             - 'Firmware updated'
             - 'Installed panos software'
             - 'Installed plugin'
+            - 'core.firmware.install'
+            - 'Configuration file /conf/'
             - 'request system software add'
             - 'request system software install'
             - 'request system software rollback'
@@ -125,6 +130,6 @@ detection:
             - 'definition'
             - 'AV database'
             - 'IPS database'
-    condition: ((device and (software or reboot_text or ios)) or bsd) and not read_only and not about_signatures
+    condition: ((device and (software or reboot_text or ios)) or bsd) and not read_only and not about_signatures or freebsd_pkg
 falsepositives:
     - A planned update

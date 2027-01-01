@@ -20,7 +20,7 @@ detection:
         logsource.product: 'crowdsec'
         attack_name|re: '\S'
     sshguard:
-        PayloadSanitized|re: 'Blocking "[0-9a-fA-F:.]+/\d+" for \d+ secs'
+        PayloadSanitized|re: 'Blocking "[0-9a-fA-F:.]+/\d+" for \d+ secs|Attack from "[0-9a-fA-F:.]+" on service'
     condition: crowdsec or sshguard
 falsepositives:
     - A strict scenario that matches a monitoring tool

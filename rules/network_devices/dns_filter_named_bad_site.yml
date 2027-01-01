@@ -5,7 +5,7 @@
 title: DNS Filter Named A Harmful Site
 id: 05261c57-d69b-589e-a5cb-76d697bb534f
 status: experimental
-description: The DNS filter of Cisco Umbrella saw a computer ask for a name that it lists as malware, command and control, phishing or mining. When it was blocked the harm is smaller, but something on the computer asked for it.
+description: The DNS filter of Cisco Umbrella or Infoblox saw a computer ask for a name that it lists as malware, command and control, phishing or mining. When it was blocked the harm is smaller, but something on the computer asked for it.
 author: TUM Trust Security
 date: 2027/01/01
 level: high
@@ -25,7 +25,10 @@ detection:
             - 'Cryptomining'
             - 'DNS Tunneling'
             - 'Botnet'
-    condition: umbrella
+    infoblox:
+        cef_vendor: 'Infoblox'
+        cef_signature_id|startswith: 'RPZ'
+    condition: umbrella or infoblox
 falsepositives:
     - A mail or web filter that looks up names from messages it checks
     - A site that is listed by mistake

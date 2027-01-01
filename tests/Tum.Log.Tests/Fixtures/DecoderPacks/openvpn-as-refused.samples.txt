@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<30>Jan 13 07:08:09 vpn-12 openvpnas[1212]: [-] OVPN 1 OUT: "2027-01-13 07:08:09 198.51.100.239:50000 SENT CONTROL [UNDEF]: 'AUTH_FAILED,LOCKOUT: user temporarily locked out' (status=1)"

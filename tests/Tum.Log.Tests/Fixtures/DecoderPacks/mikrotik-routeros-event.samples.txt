@@ -1,5 +1,5 @@
 # Written by hand after the public documentation of the product; names and addresses are made up.
 <134>Jan  1 10:00:00 mt-edge01 system,info configuration reset by admin
 <134>Jan  1 10:00:00 mt-edge01 system,info item added by ssh:admin@203.0.113.8 (*1 = /system scheduler add interval=30s name=U6 on-event="/tool fetch url=http://203.0.113.8/a mode=http")
-<134>Jan  2 09:10:11 mt-hq system,info dns changed by winbox-3.41/tcp-msg(winbox):admin@203.0.113.9/terminal (/ip dns set servers=203.0.113.9)
-<134>Jan  7 03:04:05 mt-cm system,info,critical ntp change time Jan/07/2027 03:04:05 => Jan/07/2027 03:04:06
+<134>Jan  1 10:00:00 mt-edge01 system,info dns changed by admin
+<134>Jan  1 10:00:00 mt-edge01 system,info,critical time adjusted by NTP
