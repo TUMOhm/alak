@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<189>Dec 31 10:07:02 2026 h3c1 %%10SHELL/5/SHELL_LOGIN: somchai logged in from 192.0.2.6.

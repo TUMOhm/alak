@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Access Point Or UniFi Device Lost
+id: 99c09822-6d92-50a7-a0c7-54e20c502927
+status: stable
+description: The server of the wireless network lost an access point, a switch or a gateway, or somebody gave one to another site.
+level: low
+tags:
+    - attack.impact
+    - attack.t1489
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        cef_vendor: 'Ubiquiti'
+        cef_name|re: '(?i)^(?:AP|Access Point|Switch|Gateway|Device|WAN|Internet)\b.{0,40}(?:Disconnected|Offline|Lost|Unadopted|Forgotten|Failover|Isolated)'
+    ruckus:
+        PayloadSanitized|contains: 'Lost contact with AP['
+    cisco:
+        PayloadSanitized|re: '%CAPWAPAC_SMGR_TRACE_MESSAGE-\d-AP_JOIN_DISJOIN.{1,200}Disjoined'
+    condition: event or ruckus or cisco
+
+falsepositives:
+    - A cable, an update

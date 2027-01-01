@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Database Refused A Statement Or Sign-in
+id: c74d20b9-33f9-50b1-b725-4b811ab355b2
+status: stable
+description: A database refused a statement because the right was missing or the text was wrong, or it refused a sign-in of Windows. A program does this after an update; somebody who tries a fault of a web page causes many.
+level: low
+tags:
+    - attack.initial_access
+    - attack.discovery
+    - attack.t1190
+    - attack.t1078
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: 'ERROR: +(?:permission denied for|must be (?:owner|superuser|member)|syntax error at or near|unterminated quoted string|column "[^"]{1,80}" does not exist)|SSPI handshake failed with error|Checking authorization failed|invalid length of startup packet|Length specified in network packet payload did not match|Got an error reading communication packets|unsupported frontend protocol|(?:SELECT|INSERT|UPDATE|DELETE|DROP|CREATE|ALTER) command denied to user|You have an error in your SQL syntax'
+    oracle:
+        EventName: 'DATABASE.STATEMENT'
+        outcome:
+            - '942'
+            - '1031'
+            - '1017'
+            - '28000'
+    mongodb:
+        PayloadSanitized|contains: '"atype":"authCheck"'
+    mongodb_ok:
+        PayloadSanitized|re: '"result":0\b'
+    condition: event or oracle or (mongodb and not mongodb_ok)
+
+falsepositives:
+    - A program after an update

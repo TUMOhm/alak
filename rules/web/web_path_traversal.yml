@@ -25,12 +25,13 @@ detection:
         # Only the kernel's own line, as the journal, syslog files and auditd write it, and only for reading.
         PayloadSanitized|re: '^(([A-Z][a-z]{2} [ 0-9]\d [0-9:]{8}|\d{4}-\d\d-\d\dT[0-9:.+Z-]+) \S+ )?(kernel: )?(\[ *[0-9.]+\] )?(audit: type=1400 |type=AVC msg=)audit\([0-9.:]+\): apparmor="(DENIED|ALLOWED)" operation="[a-z_]+" [^\r\n]*name="/etc/passwd" [^\r\n]*requested_mask="r" '
     filter_audit_record:
-        # auditd and Sysmon for Linux write down what every program of the computer does: ssh with the user's key, the daily
+        # auditd, Tetragon and Sysmon for Linux write down what every program of the computer does: ssh with the user's key, the daily
         # copy of the account files, a container with its settings file. The rules for Linux commands judge these.
         logsource.product: 'linux'
         logsource.service:
             - 'auditd'
             - 'sysmon'
+            - 'tetragon'
     filter_file_changed:
         # What a file integrity event says is that the file changed, not that somebody read or asked for it.
         EventName|startswith: 'FIM.FILE_'

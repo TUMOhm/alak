@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: h3c-event
+version: "1.0.0"
+vendor: H3C
+name: H3C Comware Event
+description: Decodes the other messages of H3C and HPE Comware devices: module, level, name and text.
+priority: 45
+format: h3c-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: h3c
+  service: comware
+  category: network
+
+match:
+  literals:
+    - '%%10'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?[^%"=]*%%10(?<mod>\w+)/(?<lvl>\d)/(?<mn>\w+)(?:\(\w\))?: ?(?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    module: mod
+    message_level: lvl
+    message_name: mn
+    message_text: text

@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: synology-dsm-login
+version: "1.0.0"
+vendor: Synology
+name: Synology DSM Log Center Sign-in
+description: Decodes accepted sign-ins that Synology Log Center sends.
+priority: 31
+format: synology-dsm-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: synology
+  service: dsm
+  category: authentication
+
+match:
+  literals:
+    - 'logged in successfully via ['
+    - 'signed in to ['
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<log>Connection|System|Security): ?(?:[^:\[\]]*:\s*)?User \[(?<user>[^\]]*)\] from \[(?<src>[0-9a-fA-F:.]+)(?:\([^)]*\))?\] (?:logged in successfully via|signed in to) \[(?<how>[^\]]*)\]'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    method: how
+    client_address: src

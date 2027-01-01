@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Rights Given On VMware
+id: bc6e3366-161a-573d-982d-2d00925c73f5
+status: stable
+description: An account or group got the role Administrator on VMware vCenter or ESXi, or became a member of the group Administrators of its single sign-on.
+level: high
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1098
+    - attack.t1136.001
+
+logsource:
+    product: tumlog
+
+detection:
+    vmware:
+        logsource.product: 'vmware'
+    role:
+        event_text|re: '(?i)^Permission (?:created|changed|added) for .* role is (?:now )?(?:Admin|Administrator)\b'
+    group:
+        event_text|re: '(?i)^Adding .* to (?:local )?group ''?(?:Administrators|SystemConfiguration\.(?:Bash|Admin)\w*|CAAdmins)'
+    account:
+        event_text|re: '^Account \S+ was created on host'
+    condition: vmware and (role or group or account)
+
+falsepositives:
+    - The setup of a server; a new colleague

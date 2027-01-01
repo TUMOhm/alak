@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account, Right Or Program Of A Database Changed
+id: 9294fa30-50ba-50e5-84e2-a75dcd3b5973
+status: stable
+description: A statement changed an account, a right, a program or a setting of a database. This is the trace of who changed what; rules of their own judge the dangerous statements.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1098
+    - attack.t1505.001
+
+logsource:
+    product: tumlog
+
+detection:
+    log:
+        PayloadSanitized|contains:
+            - 'LOG:  statement:'
+            - 'LOG:  execute '
+            - 'AUDIT: SESSION,'
+            - 'AUDIT: OBJECT,'
+            - " Query\t"
+            - ' Query '
+            - " Execute\t"
+            - ',QUERY,'
+            - 'Oracle Audit['
+            - 'Oracle Unified Audit['
+    mssql:
+        EventID: 33205
+    text:
+        PayloadSanitized|re: '(?i)(?:[\s\x27:,]|^)(?:grant\s+\S.{0,300}\sto\s|revoke\s+\S.{0,300}\sfrom\s|(?:create|alter|drop)\s+(?:or\s+replace\s+|global\s+|any\s+)*(?:user|login|role|server|system|profile|credential|certificate|endpoint|assembly|function|procedure|package|library|directory|extension|language|event|trigger|policy|audit|database|tablespace|subscription|publication|plugin|resource|availability)\b|set\s+(?:global|persist)\s|(?:install|uninstall)\s+(?:plugin|component)\s|rename\s+user\s|exec(?:ute)?\s+(?:\w+\.\.?\w*\.?)?(?:sp_configure|sp_(?:delete|attach|detach|set|update|change|start|stop)\w+|sp_add\w+|sp_drop\w+|sp_grant\w+|sp_password|sp_oa\w+|xp_\w+)\b)'
+    condition: (log or mssql) and text
+
+falsepositives:
+    - An update of a program

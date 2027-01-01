@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PostgreSQL Told To Run A Program Or Load A Library
+id: f7c0c7a7-867a-531e-a72a-995c3bbe6f9a
+status: stable
+description: A query sets a program that PostgreSQL runs by itself, for its archive, its standby or its key, or a library that it loads. Backup products set the archive program once.
+level: high
+tags:
+    - attack.execution
+    - attack.persistence
+    - attack.t1059.004
+    - attack.t1505
+
+logsource:
+    product: tumlog
+
+detection:
+    log:
+        PayloadSanitized|contains:
+            - 'LOG:  statement:'
+            - 'LOG:  execute '
+            - 'AUDIT: SESSION,'
+    setting:
+        PayloadSanitized|re: '(?i)alter\s+system\s+set\s+(?:archive_command|restore_command|archive_cleanup_command|recovery_end_command|ssl_passphrase_command|(?:shared|session|local)_preload_libraries|dynamic_library_path)\b'
+    condition: log and setting
+
+falsepositives:
+    - Setup of a backup product

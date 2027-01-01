@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Protection Taken Away By A Command On A Network Device
+id: 2c332bfc-443c-5798-abee-a549fd7ff1cf
+status: stable
+description: A command removes an access list, the limit for the administration, or a protection of the ports of a switch or router.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.004
+    - attack.t1562
+
+logsource:
+    product: tumlog
+
+detection:
+    typed:
+        EventName: 'DEVICE.COMMAND'
+    command:
+        command|re:
+            - '(?i)(?:^|; ?)(?:no|undo|default) (?:access-class|ip access-(?:list|group|class)|access-list|acl|traffic-filter|aaa authentication|login block-for|ip dhcp snooping|dhcp snooping|ip arp inspection|spanning-tree bpduguard|spanning-tree portfast bpduguard|stp bpdu-protection|switchport port-security|port-security|dot1x|service password-encryption|snmp-server enable traps|ntp server|control-plane|copp)\b'
+            - '(?i)^(?:delete|deactivate) (?:firewall|security (?:policies|screen|idp)|system (?:login|ntp|accounting)|protocols bgp|snmp trap-group|interfaces \S+ unit \d+ family \w+ filter)\b'
+    condition: typed and command
+
+falsepositives:
+    - Planned changes

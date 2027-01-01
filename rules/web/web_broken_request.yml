@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Broken Request To A Proxy
+id: 511f184d-0375-57fe-92ed-18038f228665
+status: stable
+description: A client sent HAProxy something that is no proper request. Scanners do this; web_broken_requests_correlation counts it for one address.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1595.002
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains: '<BADREQ>'
+    condition: event
+
+falsepositives:
+    - A telephone that lost its connection

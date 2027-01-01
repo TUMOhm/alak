@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Virtual Machine Deleted
+id: 60541980-e850-55b6-906b-680d5fb937cf
+status: stable
+description: Somebody deleted a virtual machine on VMware, Hyper-V or Proxmox. virtual_machines_deleted_correlation counts them.
+level: low
+tags:
+    - attack.impact
+    - attack.t1485
+    - attack.t1578.003
+
+logsource:
+    product: tumlog
+
+detection:
+    vmware:
+        event_type: 'vim.event.VmRemovedEvent'
+    vmware_text:
+        logsource.service: 'hostd'
+        event_text|contains: 'Removed '
+        event_text|re: '^Removed .* on .* from '
+    proxmox:
+        event_type:
+            - 'qmdestroy'
+            - 'vzdestroy'
+    hyperv:
+        logsource.service: 'microsoft-windows-hyper-v-vmms-admin'
+        EventID: 13003
+    condition: vmware or vmware_text or proxmox or hyperv
+
+falsepositives:
+    - An administrator who tidies up

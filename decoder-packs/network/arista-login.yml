@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: arista-login
+version: "1.0.0"
+vendor: Arista
+name: Arista EOS Sign-in
+description: Decodes accepted sign-ins on Arista EOS switches.
+priority: 31
+format: arista-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: arista
+  service: eos
+  category: authentication
+
+match:
+  literals:
+    - '%AAA-5-LOGIN: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?[^%"=]*%AAA-5-LOGIN: user (?<user>\S+) logged in \[from: (?<src>[0-9a-fA-F:.]+)\](?: \[service: (?<how>[^\]]*)\])?'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    method: how
+    client_address: src

@@ -15,7 +15,7 @@ logsource:
 detection:
     selection:
         HttpMethod: 'POST'
-        RequestPath|re: '(?i)^(?:https?://[^/]{1,120})?/(?:[^?\s]{0,120}[/_.-])?(?:log-?in|sign-?in|logon|log-?on|signon|authenticate|authentication|wp-login\.php|xmlrpc\.php|user_session|j_security_check|j_spring_security_check|do_?login|dologin|checklogin|account/login|password)(?:\.(?:php|aspx?|jsp|do|action|html?|cgi))?/?(?:\?.*)?$'
+        RequestPath|re: '(?i)^(?:https?://[^/]{1,120})?/(?:[^?\s]{0,120}[/_.-])?(?:log-?in|sign-?in|logon|log-?on|signon|authenticate|authentication|wp-login\.php|xmlrpc\.php|auth\.owa|user_session|j_security_check|j_spring_security_check|do_?login|dologin|checklogin|account/login|password)(?:\.(?:php|aspx?|jsp|do|action|html?|cgi))?/?(?:\?.*)?$'
         StatusCode:
             - 200
             - 302

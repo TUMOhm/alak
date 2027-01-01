@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<189>Dec 31 10:06:07 mx1 mgd[4455]: UI_COMMIT: User 'somchai' requested 'commit' operation (comment: none)

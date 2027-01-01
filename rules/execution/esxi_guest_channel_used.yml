@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Tool That Talks With The Guests Used On ESXi
+id: 70702cea-d6f4-5e3d-84f2-9af291036535
+status: stable
+description: Somebody used the tool that talks with the guests of an ESXi server from its shell. The group UNC3886 gave orders to guests this way, without any trace in the network.
+level: medium
+tags:
+    - attack.execution
+    - attack.lateral_movement
+    - attack.t1675
+    - attack.t1059.012
+
+logsource:
+    product: tumlog
+
+detection:
+    source:
+        logsource.service: 'esxi-shell'
+    command:
+        CommandLine|re: '(?i)(?:vmware-rpctool|vmtoolsd|\brpctool|vmci|vsock|\bVIX|vim-cmd\s+(?:-\S+\s+)*guestops)'
+    condition: source and command
+
+falsepositives:
+    - A support engineer of VMware

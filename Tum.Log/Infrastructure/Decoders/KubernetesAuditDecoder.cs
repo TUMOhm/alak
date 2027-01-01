@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text.Json;
 using Tum.Log.Core.Interfaces;
 using Tum.Log.Core.Models;
@@ -205,6 +206,24 @@ namespace Tum.Log.Infrastructure.Decoders
                 fields["k8s_role_ref"] = roleName;
             }
 
+            foreach (JsonElement rule in Items(Get(request, "rules")))
+            {
+                if (HasStar(rule, "verbs") && HasStar(rule, "resources")) fields["k8s_role_allows_all"] = "true";
+            }
+
+            // Text of these annotations goes into the settings of the ingress server as it stands.
+            if (Get(Get(request, "metadata"), "annotations") is { ValueKind: JsonValueKind.Object } annotations &&
+                annotations.EnumerateObject().Any(a => a.Name.Contains("ingress", StringComparison.OrdinalIgnoreCase) && a.Name.EndsWith("-snippet", StringComparison.Ordinal)))
+            {
+                fields["k8s_ingress_snippet"] = "true";
+            }
+
+            if (Get(Get(request, "metadata"), "labels") is { ValueKind: JsonValueKind.Object } labels &&
+                GetString(labels, "pod-security.kubernetes.io/enforce") is { Length: > 0 } podGuard)
+            {
+                fields["k8s_pod_guard"] = podGuard;
+            }
+
             if (Get(Get(request, "spec"), "type") is { ValueKind: JsonValueKind.String } serviceType)
             {
                 fields["k8s_service_type"] = serviceType.GetString()!;
@@ -255,6 +274,9 @@ namespace Tum.Log.Infrastructure.Decoders
             if (hostPaths.Count > 0) fields["k8s_host_path"] = string.Join(',', hostPaths);
             if (capabilities.Count > 0) fields["k8s_added_capabilities"] = string.Join(',', capabilities);
         }
+
+        private static bool HasStar(JsonElement rule, string list) =>
+            Items(Get(rule, list)).Any(item => item.ValueKind == JsonValueKind.String && item.ValueEquals("*"));
 
         /// <summary>The images of a pod or workload; for a message of a node, the image that it fetches.</summary>
         private static void AddImages(JsonElement request, Dictionary<string, string> fields)

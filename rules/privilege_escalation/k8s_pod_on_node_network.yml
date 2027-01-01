@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Pod Started On The Network Or In The Processes Of Its Node
+id: 84bacb07-264c-5758-8142-29cc6d2e499a
+status: stable
+description: A person started a pod that shares the network or the processes of its node. It can hear the traffic of others and reach services that only the node may use.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.t1611
+    - attack.t1610
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        k8s_verb: 'create'
+        k8s_image|re: '\S'
+    shared:
+        k8s_host_network: 'true'
+    shared_pid:
+        k8s_host_pid: 'true'
+    system:
+        user|startswith:
+            - 'system:serviceaccount:kube-system:'
+            - 'system:node:'
+            - 'system:apiserver'
+            - 'kubernetes-admin'
+    condition: event and (shared or shared_pid) and not system
+
+falsepositives:
+    - Installation of a network or monitoring product

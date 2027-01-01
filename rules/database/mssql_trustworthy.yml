@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Database Of SQL Server Marked As Trustworthy
+id: f2868a41-30b0-520d-a9f1-500e2d31bda8
+status: stable
+description: The option TRUSTWORTHY is on for a database. Who owns that database can then become administrator of the whole server.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+    - attack.t1505.001
+
+logsource:
+    product: tumlog
+
+detection:
+    text:
+        PayloadSanitized|contains: 'Setting database option TRUSTWORTHY to ON'
+    condition: text
+
+falsepositives:
+    - Setup of some products, for example Service Broker or a report server

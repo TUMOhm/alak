@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Command Hidden In A Check Command Of Cisco NX-OS
+id: 0e943f74-a103-5f4b-b1dc-d457450791f8
+status: stable
+description: A check command of a Nexus switch carried signs that the shell below reads as a second command (CVE-2024-20399). The group Velvet Ant got the operating system of switches this way.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.execution
+    - attack.t1068
+    - attack.t1059.008
+
+logsource:
+    product: tumlog
+
+detection:
+    typed:
+        EventName: 'DEVICE.COMMAND'
+        command|re: '(?i)^show consistency-checker\b.*(?:[;`&"\x27]|\$\()'
+    condition: typed
+
+falsepositives:
+    - None known

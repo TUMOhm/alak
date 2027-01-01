@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Last Server Behind A Proxy Gone
+id: 6523d70d-0744-57dd-bad4-06e8a14a84ba
+status: stable
+description: HAProxy or Nginx has no server left for a web site.
+level: low
+tags:
+    - attack.impact
+    - attack.t1499
+    - attack.t1489
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: '\bbackend \S{1,80} has no server available|is DOWN,.{1,300}\b0 active and 0 backup servers left|no live upstreams while connecting to upstream'
+    condition: event
+
+falsepositives:
+    - A planned restart

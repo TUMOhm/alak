@@ -1,0 +1,57 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Foreign Access Point Or Attack On The Wi-Fi Seen
+id: 75a3375e-232d-5a44-8c63-733d7b05973b
+status: stable
+description: The wireless network sees an access point that is not its own, one that uses its name, or packets that throw clients out. The next shop has access points too, so look whether the name is yours.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.initial_access
+    - attack.t1557.004
+    - attack.t1200
+
+logsource:
+    product: tumlog
+
+detection:
+    meraki:
+        event_type:
+            - 'rogue_ssid_detected'
+            - 'ssid_spoofing_detected'
+            - 'device_packet_flood'
+            - 'rogue_client'
+    text:
+        PayloadSanitized|contains:
+            - 'Rogue AP Detected'
+            - 'Disconnect Station Attack'
+            - 'Deauth Broadcast'
+            - 'AP Spoofing'
+            - 'Valid SSID Violation'
+            - 'Evil Twin'
+            - 'associated to a rogue access point'
+            - 'Station Associated to Rogue'
+            - 'Attack: An AP detected'
+            - 'Michael MIC failure'
+            - 'TKIP countermeasures'
+            - '%WIPS-'
+            - 'ROGUE_AP_DETECTED'
+            - '-IMPERSONATION: '
+            - 'Deauth Rate Anomaly'
+            - 'AWIPS_SIGNATURE'
+            - '%IDS_SIGNATURE'
+    ruckus:
+        logsource.product: 'ruckus'
+        message_text|contains:
+            - 'ogue['
+            - 'ogue AP'
+            - 'SSID-Spoof'
+            - 'MAC-spoof'
+            - 'Spoofing'
+            - 'flooding'
+    condition: meraki or text or ruckus
+
+falsepositives:
+    - An access point of a neighbor, a telephone that shares its connection

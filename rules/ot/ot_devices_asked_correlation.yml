@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: One Computer Asked Many Controllers Who They Are
+id: 43ebe05e-46b8-5b3f-b959-7d01bed20d93
+status: stable
+description: One computer asked ten controllers for their name or kind within ten minutes. The tool PIPEDREAM begins this way, and so does a search for devices.
+level: high
+tags:
+    - attack.discovery
+    - attack.t0846
+    - attack.t0888
+
+correlation:
+    type: value_count
+    rules:
+        - b8878003-2e09-5ae8-8176-32fb55592464 # ot_device_asked
+    group-by:
+        - ClientIp
+    field: DestinationIp
+    timespan: 10m
+    condition:
+        gte: 10
+    generate: false
+
+falsepositives:
+    - A planned inventory of the plant

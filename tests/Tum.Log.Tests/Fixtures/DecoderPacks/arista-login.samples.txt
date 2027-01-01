@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<37>Dec 31 11:04:01 eos1 Aaa: %AAA-5-LOGIN: user somchai logged in [from: 192.0.2.6] [service: sshd]

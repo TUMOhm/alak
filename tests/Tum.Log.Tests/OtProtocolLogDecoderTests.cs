@@ -57,6 +57,16 @@ public sealed class OtProtocolLogDecoderTests
     [InlineData("bacnet", "writeProperty", "analog-value,3", "fan_speed", OtEventNames.CommandWrite)]
     [InlineData("mqtt", "PUBLISH", "site/a/ahu1/temp", "temp_c", OtEventNames.TelemetrySample)]
     [InlineData("mqtt", "PUBLISH", "site/a/ahu1/setpoint", "temp_c", OtEventNames.SetpointChange)]
+    [InlineData("s7comm", "readVar", "DB1.DBD0", "temp_c", OtEventNames.TelemetrySample)]
+    [InlineData("s7comm", "plcStop", "P_PROGRAM", "", OtEventNames.CommandWrite)]
+    [InlineData("dnp3", "1", "30,1", "level", OtEventNames.TelemetrySample)]
+    [InlineData("dnp3", "13", "", "", OtEventNames.CommandWrite)]
+    [InlineData("opcua", "Read", "ns=2;s=Pump.Speed", "speed", OtEventNames.TelemetrySample)]
+    [InlineData("opcua", "Write", "ns=2;s=Pump.Speed", "speed", OtEventNames.CommandWrite)]
+    [InlineData("iec104", "13", "1001", "level", OtEventNames.TelemetrySample)]
+    [InlineData("iec104", "45", "1001", "breaker", OtEventNames.CommandWrite)]
+    [InlineData("enip", "ReadTag", "Speed", "speed", OtEventNames.TelemetrySample)]
+    [InlineData("enip", "Reset", "", "", OtEventNames.CommandWrite)]
     public void Functions_Map_To_Ot_Events(string protocol, string function, string target, string metric, string expected)
     {
         var entry = Decode(Record(protocol, function, target, metric, "4.2"));

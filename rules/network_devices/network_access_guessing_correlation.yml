@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Refused Sign-ins To The Network
+id: 40938073-071f-54c9-9e46-f78a650fd0e6
+status: stable
+description: One server refused fifty devices or people within five minutes. Either somebody guesses passwords or the server has a fault.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1110
+
+correlation:
+    type: event_count
+    rules:
+        - 42779374-6de0-50a7-a6ee-b320750034ae # network_access_refused
+    group-by:
+        - Hostname
+    timespan: 5m
+    condition:
+        gte: 50
+    generate: true
+
+falsepositives:
+    - A certificate that ran out

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail Account Sends More Than Allowed
+id: 1618ca8d-4306-555c-913c-a209982df00b
+status: stable
+description: The mail server refuses more mail because a sender reached a limit. A stolen account that sends spam does this.
+level: medium
+tags:
+    - attack.resource_development
+    - attack.t1586.002
+    - attack.t1534
+
+logsource:
+    product: postfix
+
+detection:
+    event:
+        EventName: 'MAIL.REJECTED'
+        reason|re: '(?i)rate limit exceeded|too many (?:messages|recipients|mails)|sending (?:limit|quota)|quota exceeded for sender'
+    condition: event
+
+falsepositives:
+    - A newsletter

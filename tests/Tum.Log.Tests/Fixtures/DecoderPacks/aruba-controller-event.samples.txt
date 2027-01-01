@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<188>Dec 31 10:05:05 2026 aruba7010 stm[3500]: <501093> <NOTI> |stm|  Auth success: 02:11:22:33:44:55: AP 192.0.2.30-a8:bd:27:00:11:22-ap-lobby

@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: State Page Or Old Settings File Of A Web Server Read From Outside
+id: 53b8adce-62a1-5f7f-9e6f-af3b102c8418
+status: stable
+description: Somebody on the internet got the state page of Apache, Nginx, PHP or a Java server, or a saved copy of the settings. They show addresses, paths and sometimes passwords.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1592.002
+    - attack.t1083
+
+logsource:
+    category: webserver
+
+detection:
+    state:
+        RequestPath|re: '(?i)^/(?:server-status|server-info|nginx_status|status\?full|php-?info\.php|info\.php|actuator/(?:env|heapdump|configprops|mappings)|jolokia|metrics|debug/pprof|web\.config\S*|api/(?:rawdata|overview|http/routers)|config_dump|server_info|applicationhost\.config|elmah\.axd|trace\.axd)'
+        StatusCode: 200
+    inside:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    condition: state and not inside
+
+falsepositives:
+    - A monitoring service on the internet

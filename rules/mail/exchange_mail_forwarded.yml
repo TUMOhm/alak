@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail Of Exchange Forwarded Or Opened To Others
+id: 352114a1-1ffc-5ae0-b7ce-60d064d7ba5f
+status: stable
+description: Somebody set up a forwarding of a mailbox, a rule that sends mail out, or full access to a mailbox on an Exchange server.
+level: high
+tags:
+    - attack.collection
+    - attack.t1114.003
+    - attack.t1098.002
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.service: 'msexchange management'
+    forward:
+        PayloadSanitized|re: '(?i)(?:Set-Mailbox\b.*-Forwarding(?:Smtp)?Address|(?:New|Set)-InboxRule\b.*-(?:ForwardTo|RedirectTo|ForwardAsAttachmentTo)|(?:New|Set)-TransportRule\b.*-(?:BlindCopyTo|RedirectMessageTo|CopyTo)|New-JournalRule\b|New-ManagementRoleAssignment\b.*(?:ApplicationImpersonation|Mailbox Import Export))'
+    off:
+        PayloadSanitized|re: '(?i)-Forwarding(?:Smtp)?Address "?\$(?:null|false)'
+    condition: event and forward and not off
+
+falsepositives:
+    - An employee who leaves and whose mail goes to a colleague

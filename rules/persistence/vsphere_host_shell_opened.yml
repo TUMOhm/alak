@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Shell Or SSH Of An ESXi Computer Switched On From vCenter
+id: 6f08a96e-c06c-54d9-973f-d49825fab812
+status: stable
+description: Somebody switched on SSH or the ESXi Shell of a server. Ransomware groups need it to encrypt virtual machines.
+level: medium
+tags:
+    - attack.persistence
+    - attack.lateral_movement
+    - attack.t1021.004
+    - attack.t1059.004
+
+logsource:
+    product: vmware
+
+detection:
+    text:
+        event_text|re: '(?i)(?:SSH access|ESXi Shell|SSH for the host|command line shell).*(?:has been|was|is) (?:enabled|started)'
+    vcenter:
+        logsource.service:
+            - 'vcenter'
+            - 'hostd'
+    condition: text and vcenter
+
+falsepositives:
+    - Support work

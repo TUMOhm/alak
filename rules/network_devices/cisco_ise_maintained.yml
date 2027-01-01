@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Cisco ISE Maintained By An Administrator
+id: 17d0dc9b-4e98-5b2f-83f7-ce53b67cc1e1
+status: stable
+description: An administrator updated, stopped, restarted or changed a part of Cisco ISE.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1562
+    - attack.t1601
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.service: 'ise'
+        message_text|contains:
+            - 'System-Management: '
+            - 'Process-Management: '
+    condition: event
+
+falsepositives:
+    - Every planned update

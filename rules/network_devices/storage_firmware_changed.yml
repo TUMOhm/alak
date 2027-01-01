@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Firmware Of A Storage Device Changed
+id: 8417dca0-752a-5825-94a9-0f637393dc7f
+status: stable
+description: A Synology or QNAP storage device got another version of its system. Check that it is newer and not older.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1601.002
+
+logsource:
+    product: tumlog
+
+detection:
+    product:
+        logsource.product:
+            - 'synology'
+            - 'qnap'
+    text:
+        PayloadSanitized|re: '(?i)updated system from version|(?:system|DSM) (?:was|has been) (?:successfully )?(?:updated|upgraded) (?:to|from)'
+    condition: product and text
+
+falsepositives:
+    - Every planned update

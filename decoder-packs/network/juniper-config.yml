@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: juniper-config
+version: "1.0.0"
+vendor: Juniper
+name: Juniper Junos Configuration Changed
+description: Decodes commits and changed settings on Juniper Junos devices.
+priority: 31
+format: juniper-config
+event_name: CONFIG.CHANGED
+category: AuditTrail
+
+logsource:
+  product: juniper
+  service: junos
+  category: audit
+
+match:
+  literals:
+    - 'UI_COMMIT: '
+    - 'UI_CFG_AUDIT_'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^mgd: (?<mn>UI_COMMIT|UI_CFG_AUDIT_\w+): User ''(?<user>[^'']*)'' (?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    message_name: mn
+    change: text

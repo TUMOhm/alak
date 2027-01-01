@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Cisco Meraki Saw An Attack And Did Not Block It
+id: 175d936e-5d60-5a93-9609-b681690a131b
+status: stable
+description: The attack detection of a Cisco Meraki device saw an attack of the two highest classes. The line does not say that it was blocked.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.product: 'meraki'
+        rule_priority:
+            - '1'
+            - '2'
+    blocked:
+        device_action|contains:
+            - 'block'
+            - 'deny'
+            - 'drop'
+    condition: event and not blocked
+
+falsepositives:
+    - A scan that finds nothing

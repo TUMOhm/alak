@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Setting Changed By A Command On A Network Device
+id: 69a219d8-32dc-575a-93da-8f9f0b9dc327
+status: stable
+description: Somebody typed a command on a switch, router or wireless controller that does more than show something. This is the trace of who changed what; rules of their own judge the dangerous commands.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1601
+    - attack.t1562.004
+
+logsource:
+    product: tumlog
+
+detection:
+    typed:
+        EventName: 'DEVICE.COMMAND'
+        command|re: '\S'
+    old_rule:
+        PayloadSanitized|contains:
+            - '%PARSER-5-CFGLOG_LOGGEDCMD:'
+            - '/CMDRECORD'
+    read_only:
+        command|re: '(?i)^\s*(?:(?:do |run )?(?:show|display|sh|dir|ls|pwd|ping|traceroute|tracert|test|more|who|help|where|history|verify)\b|(?:terminal|screen-length|screen-width|enable|disable|exit|quit|return|end|logout|top|up|edit|commit|save|sync|system-view|cli|monitor|clear counters|write(?: memory)?|wr|copy running-config startup-config|copy run start|paging|no paging|encrypt|configure(?: terminal| exclusive| private)?|conf t)\b[\w -]*$)'
+    condition: typed and not old_rule and not read_only
+
+falsepositives:
+    - Every planned change

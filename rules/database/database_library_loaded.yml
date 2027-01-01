@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Library Of The System Made A Function Of A Database
+id: 15a8773e-63b9-5149-bf55-a66bab605e68
+status: stable
+description: A statement gave SQL Server a library as a new procedure. Such a procedure runs with the rights of the server; the door Maggie came this way.
+level: high
+tags:
+    - attack.execution
+    - attack.persistence
+    - attack.t1505.001
+    - attack.t1129
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventID: 33205
+        PayloadSanitized|re: '(?i)sp_addextendedproc\b'
+    condition: event
+
+falsepositives:
+    - Setup of an old backup product

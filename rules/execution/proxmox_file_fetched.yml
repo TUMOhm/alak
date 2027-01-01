@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Proxmox Fetched, Brought Back Or Moved Something
+id: e5ddcf2d-212a-5ae4-b7b6-4023d5ddb0ed
+status: stable
+description: Somebody told a Proxmox server to fetch a file from an address, to bring a machine back from a backup, to move one or to join a cluster.
+level: low
+tags:
+    - attack.command_and_control
+    - attack.t1105
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'PROXMOX.TASK'
+        event_type:
+            - 'download'
+            - 'qmrestore'
+            - 'vzrestore'
+            - 'qmigrate'
+            - 'vzmigrate'
+            - 'qmrollback'
+            - 'qmdelsnapshot'
+            - 'clusterjoin'
+            - 'clustercreate'
+            - 'aptupdate'
+            - 'imgdel'
+    condition: event
+
+falsepositives:
+    - A new version of an operating system

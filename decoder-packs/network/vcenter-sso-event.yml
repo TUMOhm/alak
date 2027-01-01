@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: vcenter-sso-event
+version: "1.0.0"
+vendor: VMware
+name: VMware vCenter Single Sign-On Event
+description: Decodes changes of accounts, groups and sign-in sources of VMware vCenter.
+priority: 34
+format: vcenter-sso-event
+event_name: VCENTER.EVENT
+category: AuditTrail
+
+logsource:
+  product: vmware
+  service: vcenter
+
+match:
+  literals:
+    - '"type":"com.vmware.sso.'
+    - '"com.vmware.sso.'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: client
+  message: description
+  attributes:
+    event_type: type
+    event_text: description

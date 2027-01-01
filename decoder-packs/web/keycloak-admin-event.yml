@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: keycloak-admin-event
+version: "1.0.0"
+vendor: Keycloak
+name: Keycloak Administrator Event
+description: Decodes the changes that administrators make on Keycloak.
+priority: 33
+format: keycloak-admin-event
+event_name: KEYCLOAK.ADMIN
+category: AuditTrail
+
+logsource:
+  product: keycloak
+  service: keycloak
+  category: audit
+
+match:
+  literals:
+    - '[org.keycloak.events]'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<ts>\d{4}-\d\d-\d\d [\d:,.]+) +\w+ +\[org\.keycloak\.events\] \([^)]*\) operationType="?(?<type>\w+)"?, .*userId="?(?<user>[^",]*)"?, .*ipAddress="?(?<src>[0-9a-fA-F:.]+)"?, .*resourceType="?(?<obj>\w+)"?, resourcePath="?(?<path>[^",]*)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    event_type: type
+    resource_type: obj
+    resource_path: path

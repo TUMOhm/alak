@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Name Of An Inside Computer Now Points To The Internet
+id: db5a802b-8c63-59f7-b9e4-0dfa9abeaeba
+status: stable
+description: Somebody changed a name on Infoblox from an inside address to an address on the internet. Whoever takes over names can read sign-ins and mail.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1557
+    - attack.t1584.002
+
+logsource:
+    product: tumlog
+
+detection:
+    record:
+        PayloadSanitized|re: '\]: Modified (?:A|AAAA|Host|Bulk)\w* .*[Cc]hanged .*address:"?(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)[\d.]+"?->"?\d'
+    inside:
+        PayloadSanitized|re: '->"?(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|127\.)'
+    condition: record and not inside
+
+falsepositives:
+    - A service that moves to a cloud provider

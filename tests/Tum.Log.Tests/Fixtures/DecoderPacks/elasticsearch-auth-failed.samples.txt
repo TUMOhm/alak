@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+{"type":"audit","timestamp":"2026-12-31T11:28:03,123+0700","node.id":"x","event.type":"rest","event.action":"authentication_failed","user.name":"somchai","origin.type":"rest","origin.address":"192.0.2.5:40000","url.path":"/_search"}

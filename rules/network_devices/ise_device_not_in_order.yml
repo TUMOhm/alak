@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Computer On The Network Does Not Follow The Rules
+id: 4a263a47-0a15-5267-a8da-6509736f6e45
+status: stable
+description: Cisco ISE checked a computer, and its antivirus, its firewall or its updates are not as they should be.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: 'PostureStatus=NonCompliant|posture-status=NonCompliant'
+    condition: event
+
+falsepositives:
+    - A computer that waits for its updates

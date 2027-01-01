@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Device Reports A Grave Fault
+id: 3b8fb646-85b0-5c56-8964-455131602332
+status: stable
+description: A switch or router wrote a message of the two gravest levels. Mostly hardware; sometimes an attack that uses a fault.
+level: low
+tags:
+    - attack.impact
+    - attack.t1499
+    - attack.t1495
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'DEVICE.MESSAGE'
+        message_level:
+            - '0'
+            - '1'
+            - '2'
+            - 'EMERG'
+            - 'ALERT'
+            - 'CRIT'
+    condition: event
+
+falsepositives:
+    - A power supply or a fan that fails

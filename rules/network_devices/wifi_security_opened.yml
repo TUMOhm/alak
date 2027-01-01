@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Protection Of A Wireless Network Switched Off
+id: 187e5ba6-96fb-5509-83bf-aaeff8faa5b0
+status: stable
+description: A command makes a wireless network open or sets an old protection that anybody breaks in minutes.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.credential_access
+    - attack.t1562
+    - attack.t1557
+
+logsource:
+    product: tumlog
+
+detection:
+    typed:
+        EventName: 'DEVICE.COMMAND'
+    command:
+        command|re: '(?i)\bopmode (?:opensystem|static-wep|dynamic-wep|wpa-tkip|wpa-psk-tkip)|\bno security wpa\b|\bsecurity (?:open|wep)\b|\bauthentication-method open|\bencryption (?:none|mode wep)'
+    condition: typed and command
+
+falsepositives:
+    - A network for guests

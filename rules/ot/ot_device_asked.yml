@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Controller Asked Who It Is
+id: b8878003-2e09-5ae8-8176-32fb55592464
+status: stable
+description: A computer asked a controller for its name, its kind or the list of its values. Only counted, by ot_devices_asked_correlation.
+level: low
+tags:
+    - attack.discovery
+    - attack.t0846
+    - attack.t0888
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName|startswith: 'OT.'
+        function_code:
+            - 'ListIdentity'
+            - 'ListServices'
+            - 'Browse'
+            - 'GetEndpoints'
+            - 'FindServers'
+            - 'whoIs'
+            - 'readSZL'
+            - 'ReadDeviceIdentification'
+            - '43'
+            - '17'
+    condition: event
+
+falsepositives:
+    - The program that shows the plant

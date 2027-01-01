@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Registered Itself At Keycloak
+id: 6f762b3e-810d-5792-be04-81b5ed077736
+status: stable
+description: A program registered itself at Keycloak, without an administrator who made it.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1098.001
+    - attack.t1136.003
+
+logsource:
+    product: keycloak
+
+detection:
+    event:
+        event_type:
+            - 'CLIENT_REGISTER'
+            - 'CLIENT_INITIATED_ACCOUNT_LINKING'
+    condition: event
+
+falsepositives:
+    - Programs for AI agents that register themselves, if you allow it

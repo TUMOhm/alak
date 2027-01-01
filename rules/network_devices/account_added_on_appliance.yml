@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Added On A Storage, Name Or Network Appliance
+id: 2f10efac-5f4c-5d99-b94e-c7190b198be1
+status: stable
+description: Somebody created an administrator, or put an account into the group of the administrators, on a Synology, QNAP, Infoblox, Aruba or similar device.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1136.001
+    - attack.t1098
+
+logsource:
+    product: tumlog
+
+detection:
+    synology:
+        logsource.product: 'synology'
+        PayloadSanitized|re: '(?i)added to (?:the )?(?:local )?group \[administrators\]'
+    qnap:
+        logsource.product: 'qnap'
+        PayloadSanitized|re: '(?i)(?:to|group) "administrators"|created administrator'
+    infoblox:
+        PayloadSanitized|contains:
+            - ']: Created AdminMember '
+            - ']: Created AdminGroup '
+    aruba:
+        PayloadSanitized|re: 'User \S+ added to group administrators'
+    condition: 1 of them
+
+falsepositives:
+    - An administrator who adds a colleague

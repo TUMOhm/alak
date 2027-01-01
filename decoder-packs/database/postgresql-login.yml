@@ -26,11 +26,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:(?<src0>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:]+) )?\d{4}-\d\d-\d\d [\d:.]+ [^\s:]+[ :](?:(?:(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:]+)|[\w.-]+)(?:\(\d+\))?[ :])?(?:\[local\][ :])?(?:[^\s:@]*@[^\s:@]*:)?\[\d+\][^:]*:?LOG: +connection authorized: user=(?<user>[^\s]+).*$'
+  pattern: '^(?:(?<src0>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:]+) )?\d{4}-\d\d-\d\d [\d:.]+ [^\s:]+[ :](?:(?:(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:]+)|[\w.-]+)(?:\(\d+\))?[ :])?(?:\[local\][ :])?(?:[^\s:@]*@[^\s:@]*:)?\[\d+\]:?(?: (?<src3>\d+\.\d+\.\d+\.\d+)(?:\(\d+\))?)?[^:]*:?LOG: +connection authorized: user=(?<user>[^\s]+).*$'
 
 mappings:
   keep_unmapped: false
   user_id: user
-  client_ip: [src, src0]
+  client_ip: [src, src0, src3]
   attributes:
-    client_address: [src, src0]
+    client_address: [src, src0, src3]

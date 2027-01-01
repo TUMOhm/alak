@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: DNS Zone Changed By An Address On The Internet
+id: 06ab4270-23f2-579b-a342-6bd83412727e
+status: stable
+description: BIND changed a zone because an address on the internet asked for it.
+level: medium
+tags:
+    - attack.persistence
+    - attack.credential_access
+    - attack.t1584.002
+    - attack.t1557
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: 'updating zone ''[^'']{1,200}'': (?:adding|deleting|update)'
+    inside:
+        PayloadSanitized|re: 'client (?:@\w+ )?(?:10\.|127\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|f[cd][0-9a-f]{2}:|fe80:|::1#)'
+    condition: event and not inside
+
+falsepositives:
+    - A router with a dynamic name that you allowed

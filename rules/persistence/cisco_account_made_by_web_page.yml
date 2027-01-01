@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Made On The Web Page Of Cisco IOS XE
+id: 393062d4-2018-554d-bbbf-4db7757b4caa
+status: stable
+description: Somebody made an account on the web page of a Cisco IOS XE device. Attackers who used the fault CVE-2023-20198 did it this way.
+level: medium
+tags:
+    - attack.persistence
+    - attack.initial_access
+    - attack.t1136.001
+    - attack.t1190
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains: '%WEBUI-6-CREATE_LOCAL_USER'
+    condition: event
+
+falsepositives:
+    - An administrator who works with the web page

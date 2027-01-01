@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Server Answers The Method TRACE
+id: 014539d9-9ac5-53da-827e-f1d534e5793f
+status: stable
+description: A web server answered the method TRACE or TRACK, which shows a visitor its own headers, cookies too. Switch the method off.
+level: low
+tags:
+    - attack.reconnaissance
+    - attack.t1595.002
+
+logsource:
+    category: webserver
+
+detection:
+    event:
+        PayloadSanitized|re: '"(?:TRACE|TRACK|DEBUG) /\S* HTTP/[\d.]+"'
+        StatusCode: 200
+    condition: event
+
+falsepositives:
+    - Your own search for weak points

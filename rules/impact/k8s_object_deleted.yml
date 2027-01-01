@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Object Of A Kubernetes Cluster Deleted By A Person
+id: a26e32b1-2614-5d44-8c0d-9a33ce1da3d4
+status: stable
+description: A person deleted something in a Kubernetes cluster. This is the trace of who did it.
+level: low
+tags:
+    - attack.impact
+    - attack.t1485
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        k8s_verb:
+            - 'delete'
+            - 'deletecollection'
+        http_status:
+            - '200'
+            - '202'
+    system:
+        user|startswith: 'system:'
+    small:
+        k8s_resource:
+            - 'leases'
+            - 'endpoints'
+            - 'endpointslices'
+    condition: event and not system and not small
+
+falsepositives:
+    - Developers at work

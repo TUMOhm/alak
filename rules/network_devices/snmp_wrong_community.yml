@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SNMP Request With A Wrong Password Refused
+id: 178f7826-8a2c-51ee-8651-d3f6025ad175
+status: stable
+description: A switch or router refused an SNMP request because the community or the account was wrong. A monitoring server with old settings does this too; snmp_guessing_correlation counts them.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+    - attack.t1602.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - '%SNMP-3-AUTHFAIL'
+            - '%SNMPD-3-ERROR: SNMP log error : Invalid community'
+            - 'SNMPD_AUTH_FAILURE'
+            - 'SNMPD_AUTH_RESTRICTED_ADDRESS'
+            - 'SNMP_AUTHENTICATION_FAILURE'
+            - 'SNMP/4/SNMP_FAIL'
+            - '/SNMP_IPLOCK'
+    condition: event
+
+falsepositives:
+    - A monitoring server with old settings

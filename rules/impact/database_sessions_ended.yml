@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sessions Of A Database Ended By A Person
+id: deebc452-52ad-5c4c-a1fa-d6dbc815d53d
+status: stable
+description: A statement ended the sessions of other people or programs in a database. This comes before a database is deleted or put aside.
+level: low
+tags:
+    - attack.impact
+    - attack.t1489
+    - attack.t1531
+
+logsource:
+    product: tumlog
+
+detection:
+    log:
+        PayloadSanitized|contains:
+            - 'LOG:  statement:'
+            - 'LOG:  execute '
+            - " Query\t"
+            - ' Query '
+            - ',QUERY,'
+            - 'Oracle Audit['
+    text:
+        PayloadSanitized|re: '(?i)\bpg_(?:terminate|cancel)_backend\s*\(|(?:Query[\t ]+|,\x27)kill\s+(?:connection\s+|query\s+)?\d+|alter\s+system\s+(?:kill|disconnect)\s+session'
+    condition: log and text
+
+falsepositives:
+    - An administrator who ends a hanging statement

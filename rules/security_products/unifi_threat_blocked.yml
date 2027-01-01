@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: UniFi Gateway Blocked An Attack
+id: 39398102-8e8d-55a4-9d09-41c82b563b58
+status: stable
+description: The attack detection of a UniFi gateway saw an attack and blocked it.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.t1595
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        cef_vendor: 'Ubiquiti'
+        cef_name|contains:
+            - 'Threat Detected'
+            - 'Blocked by Firewall'
+    blocked:
+        PayloadSanitized|re: '(?i)\b(?:act=block|blocked|dropped)'
+    condition: event and blocked
+
+falsepositives:
+    - Scans from the internet

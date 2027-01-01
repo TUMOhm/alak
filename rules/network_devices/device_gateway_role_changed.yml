@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Gateway Role Of A Router Changed Hands
+id: a5f2c05e-88e0-5c8f-a49e-ef0dd0bd68e7
+status: stable
+description: The shared address of two routers moved to the other one. Mostly a fault or an update; somebody who wants the traffic can take the role with a forged message.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1557
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: '%(?:VRRP|HSRP|GLBP)-\d-(?:STATECHANGE|STATE)\w*: .{0,80}(?:Master|Active|Backup|Standby|Speak)'
+    condition: event
+
+falsepositives:
+    - An update or a cable

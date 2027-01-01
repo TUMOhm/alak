@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Of A Known Break-in On ESXi
+id: a9f83940-6631-50ba-a99f-99cec826c5cb
+status: stable
+description: A command used a file that known break-ins left on ESXi servers, such as the door in the folder /store/packages.
+level: high
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1505
+    - attack.t1070.004
+
+logsource:
+    product: tumlog
+
+detection:
+    source:
+        logsource.service: 'esxi-shell'
+    command:
+        CommandLine|re: '(?i)/store/packages/vmtools\.py|/bin/hostd-probe\.sh|/tmp/(?:encrypt(?:\.sh)?|args\.py|motd|index\.html|public\.pem)\b'
+    condition: source and command
+
+falsepositives:
+    - None known

@@ -1,0 +1,57 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Access Of A Device Refused
+id: 42779374-6de0-50a7-a6ee-b320750034ae
+status: stable
+description: The sign-in of a device or person to the network was refused by Cisco ISE, FreeRADIUS or an access point. Old passwords do this each day; network_access_guessing_correlation counts it for one device.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1078
+    - attack.t1200
+
+logsource:
+    product: tumlog
+
+detection:
+    ise:
+        logsource.service: 'ise'
+        message_code:
+            - '5400'
+            - '5405'
+            - '5411'
+            - '5434'
+            - '5440'
+    unknown_device:
+        PayloadSanitized|contains: 'Failed to locate Network Device or AAA Client'
+    radius:
+        PayloadSanitized|re: '(?:Auth: (?:\(\d+\) )?|\(\d+\) +)(?:Login incorrect|Invalid user)'
+    meraki:
+        event_type:
+            - '8021x_eap_failure'
+            - '8021x_auth_failure'
+            - 'anyconnect_vpn_auth_failure'
+            - 'vpn_auth_failure'
+    ruckus:
+        logsource.product: 'ruckus'
+        message_text|contains: 'fails authentication'
+    wlc:
+        PayloadSanitized|contains:
+            - 'ADD_TO_BLACKLIST_REASON'
+            - 'is not authorized to join'
+            - 'Blacklist add: '
+            - 'Denylist add: '
+            - 'authentication failed on port '
+            - 'AP-STA-POSSIBLE-PSK-MISMATCH'
+            - 'Station not allowed to authenticate'
+            - 'invalid MIC in msg 2/4'
+            - 'IEEE 802.1X: authentication failed'
+            - 'CTRL-EVENT-SAE-UNKNOWN-PASSWORD-IDENTIFIER'
+            - 'Reason Denied; Blacklisted'
+            - 'Reason Denied; Denylisted'
+    condition: ise or radius or meraki or ruckus or wlc or unknown_device
+
+falsepositives:
+    - A telephone with an old password

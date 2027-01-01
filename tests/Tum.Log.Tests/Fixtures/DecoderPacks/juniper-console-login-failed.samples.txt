@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<37>Dec 31 10:06:07 mx1 login[3300]: LOGIN_FAILED: Login failed for user somchai from host 192.0.2.5

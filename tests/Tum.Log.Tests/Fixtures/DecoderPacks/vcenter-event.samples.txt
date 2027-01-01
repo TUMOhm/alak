@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<14>1 2026-12-31T03:04:02.123456+00:00 vc1 vpxd 4411 - -  Event [110213] [1-1] [2026-12-31T03:04:02.100000Z] [vim.event.VmPoweredOnEvent] [info] [EXAMPLE\somchai] [DC1] [110213] [web1 on  esx1.example.com in DC1 is powered on]

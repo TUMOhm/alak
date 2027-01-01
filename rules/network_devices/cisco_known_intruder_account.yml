@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Of A Known Break-in Used On A Cisco Device
+id: 914abac5-5823-5083-af4c-ec04ea90394e
+status: stable
+description: An account name that only the attackers of CVE-2023-20198 created works on a Cisco IOS XE device.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.persistence
+    - attack.t1190
+    - attack.t1136.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - 'cisco_tac_admin'
+            - 'cisco_sys_manager'
+            - 'user: cisco_support'
+            - 'User: cisco_support'
+            - 'by cisco_support on '
+    cisco:
+        logsource.product: 'cisco'
+    condition: event and cisco
+
+falsepositives:
+    - None known

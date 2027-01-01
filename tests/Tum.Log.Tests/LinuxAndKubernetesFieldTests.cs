@@ -196,6 +196,13 @@ public sealed class LinuxAndKubernetesFieldTests
             (Field(result, "k8s_privileged"), Field(result, "k8s_host_pid"), Field(result, "k8s_host_network"), Field(result, "k8s_host_path"), Field(result, "k8s_added_capabilities")));
     }
 
+    [Theory]
+    [InlineData("[{\"apiGroups\":[\"*\"],\"resources\":[\"*\"],\"verbs\":[\"*\"]}]", "true")]
+    [InlineData("[{\"resources\":[\"pods\"],\"verbs\":[\"*\"]},{\"resources\":[\"*\"],\"verbs\":[\"get\"]}]", null)]
+    [InlineData("[1,{\"resources\":\"*\",\"verbs\":\"*\"}]", null)]
+    public void A_Role_That_May_Do_Everything_Is_Marked(string rules, string? expected) =>
+        Assert.Equal(expected, Field(Kubernetes("{\"rules\":" + rules + "}"), "k8s_role_allows_all"));
+
     [Fact]
     public void The_Role_Of_A_Binding_And_The_User_Acted_As_Are_Fields()
     {
@@ -216,6 +223,8 @@ public sealed class LinuxAndKubernetesFieldTests
 
     [Theory]
     [InlineData("{\"spec\":{\"type\":\"NodePort\"}}", "k8s_service_type", "NodePort")]
+    [InlineData("{\"metadata\":{\"labels\":{\"pod-security.kubernetes.io/enforce\":\"privileged\"}}}", "k8s_pod_guard", "privileged")]
+    [InlineData("{\"metadata\":{\"annotations\":{\"nginx.ingress.kubernetes.io/server-snippet\":\"x\"}}}", "k8s_ingress_snippet", "true")]
     [InlineData("{\"spec\":{\"containers\":[{\"image\":\"b:1\"}],\"initContainers\":[{\"image\":\"a:1\"}]}}", "k8s_image", "a:1,b:1")]
     [InlineData("{\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"image\":\"a:1\"},{\"image\":5}]}}}}", "k8s_image", "a:1")]
     [InlineData("{\"reason\":\"Pulling\",\"message\":\"Pulling image \\\"a:1\\\"\"}", "k8s_image", "a:1")]

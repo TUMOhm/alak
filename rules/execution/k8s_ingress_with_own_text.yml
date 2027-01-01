@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Kubernetes Ingress With Settings Of Its Own
+id: ad1d3ed6-789a-50cc-8ee4-65f4b9153593
+status: stable
+description: Somebody made or changed an ingress whose annotation puts text straight into the settings of the ingress server. With it one can read every secret that the server knows, or run a program in it (CVE-2021-25742, CVE-2025-1974).
+level: high
+tags:
+    - attack.execution
+    - attack.privilege_escalation
+    - attack.t1610
+    - attack.t1068
+    - attack.t1552
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        k8s_resource: 'ingresses'
+        k8s_ingress_snippet: 'true'
+        k8s_verb:
+            - 'create'
+            - 'update'
+            - 'patch'
+    condition: event
+
+falsepositives:
+    - A team that needs a special header; switch snippets off where nobody needs them

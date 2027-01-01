@@ -1,0 +1,98 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Security Part Of A Network Device Sent A Warning
+id: 1d0e5019-291a-5281-a840-418ac78cff23
+status: stable
+description: The part of a switch, router or wireless controller that guards sign-ins, ports, addresses or tunnels wrote a message that its maker rates as a warning or worse. Rules of their own judge the known ones.
+level: low
+tags:
+    - attack.discovery
+    - attack.credential_access
+    - attack.t1046
+    - attack.t1110
+
+logsource:
+    product: tumlog
+
+detection:
+    cisco:
+        logsource.product: 'cisco'
+        EventName: 'DEVICE.MESSAGE'
+        facility:
+            - 'AAA'
+            - 'AUTHMGR'
+            - 'CRYPTO'
+            - 'DHCP_SNOOPING'
+            - 'DHCP_SNOOP'
+            - 'DMI'
+            - 'DOT1X'
+            - 'EPM'
+            - 'FW'
+            - 'IDS'
+            - 'IPSEC'
+            - 'LOGIN'
+            - 'MAB'
+            - 'PKI'
+            - 'PORT_SECURITY'
+            - 'SEC'
+            - 'SEC_LOGIN'
+            - 'SIGNATURE'
+            - 'SISF'
+            - 'SSH'
+            - 'SW_DAI'
+            - 'SW_MATM'
+            - 'WIPS'
+    huawei_h3c:
+        logsource.product:
+            - 'huawei'
+            - 'h3c'
+        EventName: 'DEVICE.MESSAGE'
+        module:
+            - 'AAA'
+            - 'ACL'
+            - 'ARP'
+            - 'ATK'
+            - 'CPDEFEND'
+            - 'DEFD'
+            - 'DHCPSP4'
+            - 'DOT1X'
+            - 'IPSG'
+            - 'IPSEC'
+            - 'IKE'
+            - 'LOGIN'
+            - 'LS'
+            - 'PORTSEC'
+            - 'SECE'
+            - 'SHELL'
+            - 'SSH'
+            - 'SSHS'
+            - 'STP'
+            - 'WIPS'
+    warning:
+        message_level:
+            - '0'
+            - '1'
+            - '2'
+            - '3'
+            - '4'
+    aruba:
+        logsource.product: 'aruba'
+        message_text|contains: '|ids| '
+    named:
+        logsource.product:
+            - 'cisco'
+            - 'huawei'
+            - 'h3c'
+            - 'aruba'
+            - 'juniper'
+            - 'arista'
+        EventName: 'DEVICE.MESSAGE'
+        PayloadSanitized|re: '(?i)(?:SIGNATURE|CERT|MACSEC|MKA|ICV|KEY)\w*[_ -](?:\w+[_ -]){0,4}(?:FAIL|ERR|INVALID|REJECT)|VERIF\w+[_ -](?:FAIL|ERR)|BAD_ACTOR|MISMATCH|SNPBINDTBL|MFLP|MAC move detected|MAC_(?:MOVE|FLAP)|Loop (?:detected|exists) on|LOOPDETECT|untrusted (?:port|interface)|penalty-policed'
+    juniper_dhcp:
+        PayloadSanitized|contains: 'DH_SVC_RECVMSG_UNTRUSTED'
+    condition: ((cisco or huawei_h3c) and warning) or aruba or named or juniper_dhcp
+
+falsepositives:
+    - A cable, a certificate that ran out, a device with an old password

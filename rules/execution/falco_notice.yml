@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Falco Wrote A Notice
+id: e1d26c61-a9a4-5bc1-a741-f8db7b89e142
+status: stable
+description: Falco saw something that its rules rate as worth a look, such as a question to the address for settings of the cloud.
+level: low
+tags:
+    - attack.execution
+    - attack.t1059.004
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'FALCO.ALERT'
+    rated:
+        falco_priority:
+            - 'Notice'
+            - 'NOTICE'
+    text:
+        PayloadSanitized|re: '^(?:\[falco\] .{1,300}? \(Notice\)|\d\d:\d\d:\d\d\.\d{9}: Notice )'
+    condition: event and (rated or text)
+
+falsepositives:
+    - Falco rules that do not fit the computer

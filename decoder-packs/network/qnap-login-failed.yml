@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^qulogd: conn log: Users: (?<user>[^,]*), Source IP: (?<src>[0-9a-fA-F:.]+), Computer name: [^,]*, Connection type: (?<how>[^,]+), Accessed resources: (?:---)?, Action: (?<why>Login Fail)\w*$'
+  pattern: '^qulogd: conn log: Users: (?<user>[^,]*), Source IP: (?<src>[0-9a-fA-F:.]+), Computer name: [^,]*, Connection type: (?<how>[^,]+), Accessed resources: [^,]*, Action: (?<why>Login Fail)\w*$'
 
 # No message on purpose: the rules read the whole line.
 mappings:

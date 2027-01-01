@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Dangerous Right Given To An Account On Windows
+id: 8bd473bb-4652-5c9a-b31b-cdd149fbbea7
+status: stable
+description: An account got a right with which it can read the memory of every program, act as the system or load drivers. Programs for databases and backup get some of these at their setup.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.t1098
+    - attack.t1134
+
+logsource:
+    product: windows
+
+detection:
+    event:
+        EventID: 4704
+        PrivilegeList|contains:
+            - 'SeDebugPrivilege'
+            - 'SeTcbPrivilege'
+            - 'SeCreateTokenPrivilege'
+            - 'SeLoadDriverPrivilege'
+            - 'SeTakeOwnershipPrivilege'
+            - 'SeEnableDelegationPrivilege'
+    condition: event
+
+falsepositives:
+    - Setup of SQL Server or a program for backup

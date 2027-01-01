@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Exchange Writes A Web Page As An Export
+id: 28aa1ad0-554f-56db-b0da-3b28d7735a60
+status: stable
+description: An export of a mailbox or a certificate request of an Exchange server goes to a file that the web server runs. ProxyShell and ProxyNotShell attacks do this.
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1505.003
+    - attack.t1190
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.service: 'msexchange management'
+        PayloadSanitized|contains:
+            - 'New-MailboxExportRequest'
+            - 'New-ExchangeCertificate'
+            - 'Set-OabVirtualDirectory'
+            - 'Reset-ECPVirtualDirectory'
+            - 'Reset-OabVirtualDirectory'
+    page:
+        PayloadSanitized|re: '(?i)\.(?:aspx|ashx|asmx|asp)\b|<script'
+    condition: event and page
+
+falsepositives:
+    - None known

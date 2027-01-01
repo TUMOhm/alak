@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-iosxr-command
+version: "1.0.0"
+vendor: Cisco
+name: Cisco IOS XR commands
+description: Decodes the commands that Cisco IOS XR writes to syslog.
+priority: 31
+format: cisco-iosxr-command
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: iosxr
+  category: audit
+
+match:
+  literals:
+    - '-LOCAL_CMD_ACCT'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\d+: )?(?:(?<host>[A-Za-z][\w.-]*): )?[^%"=]*%SECURITY-LOCALD-\d-LOCAL_CMD_ACCT ?: .*?User ''(?<user>[^'']*)'' executed command ''(?<cmd>.*)'' from ''(?<line>[^'']*)''\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  hostname: host
+  attributes:
+    command: cmd
+    terminal: line

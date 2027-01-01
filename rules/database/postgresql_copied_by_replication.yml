@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Whole PostgreSQL Server Copied From The Internet
+id: 8f856d87-5207-595d-a534-b11ab60c5be3
+status: stable
+description: A computer on the internet asked PostgreSQL for a copy of everything, as a standby server does.
+level: high
+tags:
+    - attack.exfiltration
+    - attack.t1005
+    - attack.t1048
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains: 'received replication command: '
+    command:
+        PayloadSanitized|re: 'replication command: (?:BASE_BACKUP|START_REPLICATION)'
+    address:
+        PayloadSanitized|re: '(?:^|[\s\[=(])(?:(?:[1-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|2[0-4]\d|25[0-5])\.\d+|172\.(?:\d|1[0-5]|3[2-9]|[4-9]\d|[12]\d\d)|192\.(?:\d|[1-9]\d|1[0-57-9]\d|16[0-79]|2\d\d))\.\d+\.\d+(?:[\s\])(:,]|$)'
+    condition: event and command and address
+
+falsepositives:
+    - A standby server at another provider

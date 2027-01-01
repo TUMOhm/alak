@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Device Cannot Send Its Log
+id: 21208196-a9e8-5598-ad6f-edd7858998ca
+status: stable
+description: A switch or router cannot reach the server that collects its log. What happens there now leaves no trace here.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.008
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - '%SYS-3-LOGGINGHOST_FAIL'
+            - '/INFO_LOGHOST_DOWN'
+            - '%SYSLOG-3-LOGHOST_UNREACHABLE'
+    condition: event
+
+falsepositives:
+    - Maintenance of the log server

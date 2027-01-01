@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail With A Forged Sender Refused
+id: 118a7e48-65ca-5a28-b7e6-cb56c793e690
+status: stable
+description: The mail server refused a mail because its sender may not send for that name (SPF, DKIM or DMARC).
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1566
+    - attack.t1672
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'MAIL.REJECTED'
+        reason|re: '(?i)\b(?:SPF|DKIM|DMARC)\b|sender address rejected: (?:not owned|not logged in)'
+    condition: event
+
+falsepositives:
+    - A customer with a mistake in the settings of their domain

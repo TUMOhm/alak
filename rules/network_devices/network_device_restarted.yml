@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Device Restarted
+id: 8b849431-36a9-5af4-bc96-8b47a0440795
+status: stable
+description: A switch, router or firewall started again, or somebody set a time for it.
+level: low
+tags:
+    - attack.impact
+    - attack.t1529
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - '%SYS-5-RELOAD: '
+            - '%SYS-5-RESTART: '
+            - 'SNMP_TRAP_COLD_START'
+            - 'SNMPD_TRAP_COLD_START'
+            - '%SYS-5-SCHEDULED_RELOAD'
+            - '%PLATFORM-2-PFM_SYSTEM_RESET'
+            - '/SYS_REBOOT'
+            - '/SYS_RESTART'
+            - '/SYSTEM_REBOOT'
+            - '/REBOOT('
+    typed:
+        EventName: 'DEVICE.COMMAND'
+    command:
+        command|re: '(?i)^(?:reload|reboot|request system (?:reboot|halt|power-off)|schedule reboot)\b'
+    condition: event or (typed and command)
+
+falsepositives:
+    - Every planned update

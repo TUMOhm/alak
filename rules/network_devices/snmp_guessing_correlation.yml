@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SNMP Password Guessed
+id: 94869e8c-94a6-5c46-862e-11186d7c5788
+status: stable
+description: A switch or router refused thirty SNMP requests within five minutes.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+
+correlation:
+    type: event_count
+    rules:
+        - 178f7826-8a2c-51ee-8651-d3f6025ad175 # snmp_wrong_community
+    group-by:
+        - Hostname
+    timespan: 5m
+    condition:
+        gte: 30
+    generate: true
+
+falsepositives:
+    - A monitoring server with old settings

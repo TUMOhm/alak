@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<188>Dec 31 2026 10:08:00 hw1 %%01SSH/4/SSH_FAIL(s)[12]:Failed to login through SSH. (IP=192.0.2.5, VpnInstanceName= , UserName=somchai, Times=1, FailedReason=User password authentication failed)

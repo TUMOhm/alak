@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Connections Of ESXi Listed
+id: 42cca2cb-21e6-5de9-a5b4-1246340e7ed8
+status: stable
+description: Somebody listed the connections, neighbors or interfaces of an ESXi server in its shell.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1049
+    - attack.t1016
+
+logsource:
+    product: tumlog
+
+detection:
+    source:
+        logsource.service: 'esxi-shell'
+    command:
+        CommandLine|re: '\b(?:esxcli|localcli)\s[^\n;|&]*network\s+(?:ip\s+(?:connection|neighbor|interface|route)|nic|vm|vswitch)\s[^\n;|&]*(?:list|get)\b'
+    condition: source and command
+
+falsepositives:
+    - An administrator who looks for a fault

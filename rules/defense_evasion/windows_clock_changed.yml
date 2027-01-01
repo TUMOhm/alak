@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Clock Of A Windows Computer Changed By A Program
+id: 0e957f83-c194-5ce6-a6ef-5ca66d6a9c2f
+status: stable
+description: A program other than the time service set the clock. Records with a wrong time are hard to put in order.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1070.006
+
+logsource:
+    product: windows
+    service: security
+
+detection:
+    event:
+        EventID: 4616
+    service:
+        ProcessName|re: '(?i)\\(?:svchost|vmtoolsd|vmms|vmicsvc|VBoxService|qemu-ga|w32tm|SystemSettingsAdminFlows|ntpd|chronyd|xenagent|prl_tools\w*)\.exe$'
+    empty:
+        ProcessName:
+            - ''
+            - '-'
+    condition: event and not service and not empty
+
+falsepositives:
+    - Somebody who corrects the clock by hand

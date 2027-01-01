@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^[Hh]ostd: \[Originator@\d+ [^\]]*\] Event \d+ ?: User (?<user>\S+)@(?<src>[0-9a-fA-F:.]+) logged in as (?<agent>.+)$'
+  pattern: '^[Hh]ostd: (?:\w+ hostd\[\d+\] )?\[Originator@\d+ [^\]]*\] Event \d+ ?: User (?<user>\S+)@(?<src>[0-9a-fA-F:.]+) logged in as (?<agent>.+)$'
 
 mappings:
   keep_unmapped: false

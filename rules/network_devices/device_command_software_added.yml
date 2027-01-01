@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Software Or Start Configuration Changed On A Network Device
+id: 5ba4e412-5ed2-5042-8691-8ed9ce82dd64
+status: stable
+description: A command puts other software, a package or another start configuration on a switch or router.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1601.001
+    - attack.t1542.001
+    - attack.t1505
+
+logsource:
+    product: tumlog
+
+detection:
+    typed:
+        EventName: 'DEVICE.COMMAND'
+    command:
+        command|re:
+            - '(?i)(?:^|; ?)(?:install (?:add|activate|all|remote)|request system software (?:add|in-service|rollback)|archive download-sw|boot (?:system|nxos|kickstart|flash)|startup (?:saved-configuration|system-software|patch)|boot-loader file|patch (?:load|active|install)|software (?:install|update)|extension \S+|upgrade)\b'
+            - '(?i)(?:^|; ?)(?:delete|erase|del) (?:/\S+ )*\S*\.(?:bin|swi|tgz|ipe|cc|cfg|zip|pkg|rpm)\b'
+    event:
+        PayloadSanitized|contains: '%IM-6-INSTALL_MSG'
+    condition: (typed and command) or event
+
+falsepositives:
+    - Every planned update

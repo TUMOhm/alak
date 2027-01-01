@@ -1,0 +1,51 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account, Right Or Setting Changed In MongoDB
+id: 6f2946d9-7f6d-5ed6-a050-d806f5af4105
+status: stable
+description: The audit log of MongoDB says that somebody changed an account, a right, a setting or deleted data.
+level: low
+tags:
+    - attack.persistence
+    - attack.impact
+    - attack.t1098
+    - attack.t1485
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        atype:
+            - 'addShard'
+            - 'createRole'
+            - 'createUser'
+            - 'dropAllRolesFromDatabase'
+            - 'dropAllUsersFromDatabase'
+            - 'dropCollection'
+            - 'dropDatabase'
+            - 'dropRole'
+            - 'dropUser'
+            - 'enableSharding'
+            - 'grantPrivilegesToRole'
+            - 'grantRolesToRole'
+            - 'grantRolesToUser'
+            - 'removeShard'
+            - 'replSetReconfig'
+            - 'revokePrivilegesFromRole'
+            - 'revokeRolesFromUser'
+            - 'rotateLog'
+            - 'setParameter'
+            - 'shutdown'
+            - 'updateRole'
+            - 'updateUser'
+    stop:
+        msg:
+            - 'Terminating via shutdown command'
+            - 'New replica set config in use'
+    condition: event or stop
+
+falsepositives:
+    - Every planned change

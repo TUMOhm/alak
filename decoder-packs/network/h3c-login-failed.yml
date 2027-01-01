@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: h3c-login-failed
+version: "1.0.0"
+vendor: H3C
+name: H3C Comware Sign-in Failed
+description: Decodes refused sign-ins on H3C and HPE Comware devices.
+priority: 31
+format: h3c-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: h3c
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '/SSHS_AUTH_FAIL'
+    - '/LOGIN_FAILED'
+    - '/SHELL_LOGINFAIL'
+    - '/WEB_AUTHOPT'
+    - '/LOGIN_INVALID'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?[^%"=]*%%10(?:SSHS|LOGIN|SHELL|WEB)/\d/(?<mn>\w+)(?:\(\w\))?: (?:SSH user )?(?<user>\S+) (?:from (?<src>[0-9a-fA-F:.]+)(?: port (?<spt>\d+))? failed|failed to log ?in from (?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:]+))'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  source_port: spt
+  attributes:
+    reason: mn
+    client_address: src

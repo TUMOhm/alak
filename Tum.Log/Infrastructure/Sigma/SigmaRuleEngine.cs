@@ -1833,7 +1833,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             SigmaMatch.StartsWith or SigmaMatch.EndsWith => 2,
             SigmaMatch.Cidr => 3,
             SigmaMatch.Contains => normalized ? 5 : 4,
-            SigmaMatch.Regex => 5,
+            // Microseconds, where a comparison takes nanoseconds: also a long list of event names is looked at first.
+            SigmaMatch.Regex => 200,
             _ => 4
         };
 

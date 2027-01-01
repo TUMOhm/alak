@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<190>127: RP/0/RSP0/CPU0:Dec 31 10:03:04.123 : locald_DLRSC[300]: %SECURITY-LOCALD-6-LOCAL_CMD_ACCT : RP/0/RSP0/CPU0:Dec 31 10:03:04.123 UTC: User 'somchai' executed command 'show bgp summary' from '192.0.2.6'

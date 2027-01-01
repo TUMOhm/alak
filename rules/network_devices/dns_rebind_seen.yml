@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: DNS Answer Points A Foreign Name Into The Own Network
+id: 9e12b391-ce81-52cc-bb96-cb5f5ddd55c0
+status: stable
+description: A name on the internet was answered with an address of the inside. A web page can reach devices inside this way.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1557
+    - attack.t1189
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - 'possible DNS-rebind attack detected'
+            - 'sanitize: removing private address from response'
+    condition: event
+
+falsepositives:
+    - A provider that uses private addresses in its answers

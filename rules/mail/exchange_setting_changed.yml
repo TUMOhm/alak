@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Setting Of An Exchange Server Changed
+id: e08ade19-ff42-57cd-ad7b-dbe2699525d0
+status: stable
+description: Somebody ran a command that changes an Exchange server. This is the trace of who changed what; rules of their own judge the dangerous commands.
+level: low
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1098
+    - attack.t1562
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.service: 'msexchange management'
+    text:
+        PayloadSanitized|re: '\b(?:New|Set|Add|Remove|Enable|Disable|Install|Uninstall|Import|Export|Start|Stop|Update|Move|Mount|Dismount)-[A-Z]\w+ '
+    condition: event and text
+
+falsepositives:
+    - Every planned change

@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Very Many Files Deleted On A Storage Device
+id: b2997481-3f42-51d7-9166-27c4d7807118
+status: stable
+description: One address deleted three hundred files within five minutes on a storage device.
+level: high
+tags:
+    - attack.impact
+    - attack.t1485
+
+correlation:
+    type: event_count
+    rules:
+        - 924bc45c-e52a-5bb2-8316-4083f9e349d9 # storage_file_deleted
+    group-by:
+        - ClientIp
+        - Hostname
+    timespan: 5m
+    condition:
+        gte: 300
+    generate: false
+
+falsepositives:
+    - Somebody who tidies up an old project

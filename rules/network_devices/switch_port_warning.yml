@@ -11,7 +11,7 @@ tags:
     - attack.initial_access
     - attack.t1200
 logsource:
-    product: cisco
+    product: tumlog
 detection:
     selection:
         PayloadSanitized|contains:
@@ -23,7 +23,12 @@ detection:
             - '%AUTHMGR-5-FAIL'
             - '%SW_MATM-4-MACFLAP_NOTIF'
             - '-106021: Deny '
-    condition: selection
+            - '%STORM_CONTROL-3-'
+            - '%IP-4-DUPADDR'
+    # Arista: its lines name no maker.
+    arista:
+        PayloadSanitized|contains: '%ETH-4-HOST_FLAPPING'
+    condition: selection or arista
 falsepositives:
     - A small switch that somebody plugged in
     - A cable fault or a loop

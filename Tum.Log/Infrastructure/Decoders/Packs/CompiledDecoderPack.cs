@@ -310,7 +310,7 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
             // 1. Explicitly mapped attributes take highest priority
             foreach (var (attrKey, sourceKeys) in _attributeMappings)
             {
-                string? val = GetFirstValue(rawFields, resolved, sourceKeys);
+                string? val = JoinFields(rawFields, resolved, sourceKeys[0]) ?? GetFirstValue(rawFields, resolved, sourceKeys);
                 if (!string.IsNullOrWhiteSpace(val))
                 {
                     outputFields[attrKey] = val;
@@ -688,6 +688,11 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
                     string[] group = cleanSources.ToArray();
                     attributeMap[trimmedAttr] = group;
                     priorityJsonPathGroups.Add(group);
+                    if (group[0].Split('+') is { Length: 2 } parts)
+                    {
+                        timestampComponentGroups.Add(new[] { parts[0].Trim() });
+                        timestampComponentGroups.Add(new[] { parts[1].Trim() });
+                    }
                 }
             }
 
@@ -1133,6 +1138,13 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
 
             return true;
         }
+
+        /// <summary>An attribute whose first source is written <c>a+b</c> gets both values with a space between, when both are there.</summary>
+        private static string? JoinFields(Dictionary<string, string> rawFields, Dictionary<string, string>? resolved, string source) =>
+            source.Split('+') is { Length: 2 } parts &&
+            GetFirstValue(rawFields, resolved, new[] { parts[0].Trim() }) is { } first &&
+            GetFirstValue(rawFields, resolved, new[] { parts[1].Trim() }) is { } second
+                ? CapFallback(first + " " + second) : null;
 
         private static string? GetFirstValue(Dictionary<string, string> rawFields, Dictionary<string, string>? resolved, string[] sourceKeys)
         {
