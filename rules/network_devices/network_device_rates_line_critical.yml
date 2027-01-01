@@ -52,7 +52,7 @@ detection:
             - 'infoblox'
             - 'fortimanager'
     level:
-        PayloadSanitized|re: '^(?:<\d+>)?date=.*?level="(?:critical|alert|emergency)"|%(?:ASA|FTD)-[012]-|%[A-Z][\w-]{1,30}-[012]-[A-Z]|,SYSTEM,(?:[^,]*,){10,13}(?:high|critical),|id=firewall sn=.*? pri=[01] |%%\d\d\w+/[012]/|<(?:CRIT|ALRT|EMRG)> '
+        PayloadSanitized|re: '^(?:<\d+>)?date=.*?level="(?:critical|alert|emergency)"|%(?:ASA|FTD)-[012]-|%[A-Z][\w-]{1,30}-[012]-[A-Z]|,SYSTEM,(?:[^,]*,){10,13}(?:high|critical),|id=firewall sn=.*? pri=[01] |%%\d\d\w+/[012]/|<(?:CRIT|ALRT|EMRG)> |\b(?:alert|crit|emerg) [\w-]+\[\d+\]: \w{8}:[012]:'
     fortigate:
         logsource.product: 'fortigate'
         fortigate_type: 'event'

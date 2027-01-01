@@ -28,6 +28,9 @@ detection:
             - 'fortiproxy'
     app_kind:
         appcat: 'Proxy'
+    sophos_app:
+        logsource.product: 'sophos'
+        app_category|re: '(?i)proxy|tunnel'
     category:
         url_category|contains:
             - 'Anonymizer'
@@ -36,6 +39,6 @@ detection:
             - 'Anonymizing'
     name:
         PayloadSanitized|re: '(?i)[\s/."](?:[\w-]+\.)?(?:onion(?:\.\w{2,4})?|ngrok(?:-free)?\.(?:io|app|dev)|trycloudflare\.com|loca\.lt|localhost\.run|serveo\.net|portmap\.io|oast\.\w+|oastify\.com|interact\.sh|burpcollaborator\.net|dnslog\.cn|torproject\.org|bore\.pub|pagekite\.me|devtunnels\.ms)\.?(?:[:/\s"]|$)'
-    condition: (proxy and name) or (app and app_kind) or category
+    condition: (proxy and name) or (app and app_kind) or category or sophos_app
 falsepositives:
     - Developers who show their work to a customer

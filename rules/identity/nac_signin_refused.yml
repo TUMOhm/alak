@@ -5,7 +5,7 @@
 title: Network Access Refused To An Account
 id: eeb52eb0-1cbd-56f2-860e-44a37d1339ff
 status: experimental
-description: Cisco ISE or the access point of Cisco Meraki refused a computer or person who wanted to join the network. Mostly an old password.
+description: Cisco ISE, Ivanti or the access point of Cisco Meraki refused a computer or person who wanted to join the network, or found the computer not in order. Mostly an old password or an old antivirus.
 author: TUM Trust Security
 date: 2027/01/01
 level: low
@@ -24,6 +24,15 @@ detection:
     ise_unhealthy:
         logsource.service: 'ise'
         PayloadSanitized|re: '(?i)PostureStatus=NonCompliant|posture status is non-?compliant'
+    hip:
+        logsource.product: 'paloalto'
+        PayloadSanitized|re: ',gateway-hip-check,.{0,300}(?i:fail)'
+    citrix_epa:
+        logsource.product: 'citrix'
+        PayloadSanitized|re: 'Client security expression .{1,200} failed'
+    host_checker:
+        logsource.product: 'ivanti'
+        PayloadSanitized|re: 'Host Checker policy .{1,80} failed on host'
     meraki:
         logsource.product: 'meraki'
         event_type|contains:
@@ -31,6 +40,6 @@ detection:
             - '8021x_auth_fail'
             - 'wpa_deauth'
             - '8021x_deauth_failure'
-    condition: ise or ise_unhealthy or meraki
+    condition: ise or ise_unhealthy or host_checker or hip or citrix_epa or meraki
 falsepositives:
     - An old password in a telephone

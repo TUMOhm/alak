@@ -20,8 +20,10 @@ logsource:
 detection:
     program:
         PayloadSanitized|re: '"(?:mime_type|magic)":"(?:application/(?:x-dosexec|vnd\.microsoft\.portable-executable)|PE32)'
+    double:
+        PayloadSanitized|re: '(?i)"filename":"[^"]*\.(?:pdf|docx?|xlsx?|pptx?|jpe?g|png|txt|csv)\s*\.(?:exe|scr|js|jse|vbs|hta|lnk|ps1|bat|cmd|com|pif)"'
     name:
         PayloadSanitized|re: '(?i)"filename":"[^"]*\.(?:jpe?g|png|gif|bmp|ico|txt|log|dat|pdf|docx?|xlsx?|css|js|html?|php|mp[34]|zip)"'
-    condition: program and name
+    condition: (program and name) or double
 falsepositives:
     - A program that stores its updates under such names
