@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Service Or Task Made On Another Computer Over The Network
+id: 72badf46-4dc3-5820-9335-f59b5688abd2
+status: experimental
+description: Zeek saw a remote call that makes a service or a scheduled task on another computer. Software distribution and administrators do it, and it is the usual way for an attacker to run programs on the next computer.
+author: TUM Trust Security
+date: 2027/01/01
+level: medium
+tags:
+    - attack.lateral_movement
+    - attack.t1021.002
+    - attack.execution
+    - attack.t1569.002
+    - attack.t1053.005
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    zeek:
+        logsource.product: 'zeek'
+        EventName: 'RPC.CALL'
+    call:
+        operation:
+            - 'CreateServiceW'
+            - 'CreateServiceA'
+            - 'CreateServiceWOW64W'
+            - 'CreateServiceWOW64A'
+            - 'SchRpcRegisterTask'
+            - 'SchRpcRun'
+            - 'NetrJobAdd'
+            - 'RCreateServiceW'
+            - 'ExecMethod'
+            - 'RpcRemoteFindFirstPrinterChangeNotificationEx'
+            - 'RpcAddPrinterDriverEx'
+            - 'EfsRpcOpenFileRaw'
+            - 'EfsRpcEncryptFileSrv'
+    condition: zeek and call
+falsepositives:
+    - Software distribution, backup and monitoring tools

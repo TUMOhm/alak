@@ -76,6 +76,60 @@ detection:
         PayloadSanitized|contains|all:
             - ' changed configuration to '
             - '/api/auth/user/add'
-    condition: (1 of cli_* and command and not command_remove) or asa_user or fortigate or sophos or (paloalto_set and not paloalto_delete) or checkpoint or mikrotik or pfsense or opnsense
+    device:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+    added:
+        PayloadSanitized|re:
+            - '(?i)\badd (?:system )?user \S'
+            - 'cmd_data=create (?:/?auth )user '
+            - '\bset: \[system login user '
+            - 'command \''set system login user '
+            - 'User added: '
+            - '(?i)CONFIG AUTH ADMIN ADD|CONFIG LDAP USER ADD|USER CREATE '
+            - 'added new entry \''[^\'']*\'' in system admin'
+            - 'User Accounts modified\. Added '
+            - 'Create organization admin'
+            - 'Create User, Save User'
+            - 'description:add administrator '
+            - 'modified User "|added User "'
+            - 'Admin Created|administrator .{1,40} was created'
+            - 'create admin_user|ADD admin'
+    added_remove:
+        PayloadSanitized|contains:
+            - 'no username '
+            - 'delete: ['
+            - 'show '
+    condition: (1 of cli_* and command and not command_remove) or asa_user or fortigate or sophos or (paloalto_set and not paloalto_delete) or checkpoint or mikrotik or pfsense or opnsense or (device and added and not added_remove)
 falsepositives:
     - An administrator who adds a colleague

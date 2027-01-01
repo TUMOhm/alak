@@ -1,0 +1,5 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<189>Jan  1 10:00:00 srx-1 mgd[1234]: UI_CFG_AUDIT_SET: User 'admin' set: [system login user support2 class] <unconfigured> -> "super-user"
+<189>Jan  1 10:00:00 srx-1 mgd[1234]: UI_CFG_AUDIT_OTHER: User 'admin' delete: [system syslog host 192.0.2.9]
+<190>Jan  1 10:00:00 srx-1 mgd[1234]: UI_CMDLINE_READ_LINE: User 'admin', command 'clear log messages '
+<190>Jan  1 10:00:00 srx-1 mgd[1234]: UI_CMDLINE_READ_LINE: User 'admin', command 'show interfaces terse '

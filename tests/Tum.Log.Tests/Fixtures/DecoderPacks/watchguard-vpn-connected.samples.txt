@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<142>Jan  1 10:00:00 FBX-1 80FC0000 (2027-01-01T03:00:00) admd[2000]: msg_id="1100-0004" Authentication of SSLVPN user [somchai@Firebox-DB] from 203.0.113.8 was accepted

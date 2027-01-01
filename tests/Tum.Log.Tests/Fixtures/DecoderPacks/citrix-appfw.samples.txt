@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<134> 01/01/2027:10:00:00 GMT adc-1 0-PPE-0 : default APPFW APPFW_SQL 600000 0 : 203.0.113.8 1-PPE0 - web https://www.example.com/login SQL Keyword check failed for field user="union select(;)" <not blocked>

@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: huawei-signin
+version: "1.0.0"
+vendor: Huawei
+name: Huawei Administrator Sign-in
+description: Decodes accepted sign-ins of administrators on Huawei firewalls, routers and switches.
+priority: 30
+format: huawei-signin
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: huawei
+  service: usg
+  category: authentication
+
+match:
+  literals:
+    - 'LOGINSUCC'
+    - 'LOGIN_SUCC'
+    - 'SSH_USER_LOGIN'
+    - 'SHELL/5/LOGIN'
+    - 'SHELL/4/LOGIN'
+    - 'SHELL/6/LOGIN'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '%%\d\d(?<mod>WEB|SSH|SHELL|TELNET|HTTPD|LINE|CM)/\d/(?<ev>\w*(?:SUCC|LOGIN)\w*)\(\w\)(?:\[\d+\])?: ?.*?(?:[Uu]ser ?(?<user>[^ (,]+) ?\((?:IP|Ip):(?<src>[0-9a-fA-F:.]+)|Ip=(?<src>[0-9a-fA-F:.]+), .*?User(?:Name)?=(?<user>[^,)]*)|UserName=(?<user>[^,)]*), .*?(?:Ip|IPAddress|UserIp)=(?<src>[0-9a-fA-F:.]+))'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    client_address: src
+    module: mod
+    event_type: ev

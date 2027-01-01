@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: juniper-sshd-failed
-version: "1.0.0"
+version: "1.1.0"
 vendor: Juniper
 name: Juniper Junos Sign-in Failed
 description: Decodes refused sign-ins on Juniper Junos devices.
@@ -22,11 +22,12 @@ match:
   literals:
     - 'SSHD_LOGIN_FAILED'
     - 'LOGIN_FAILED'
+    - 'Login failed for user '
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:sshd|login): (?<why>SSHD_LOGIN_FAILED|LOGIN_FAILED)(?: \[junos@\S+ username="(?<user>[^"]*)" source-address="(?<src>[0-9a-fA-F:.]+)"|: Login failed for user ''(?<user>.*)'' from host ''(?<src>[0-9a-fA-F:.]+)''$)'
+  pattern: '^(?:sshd|login): (?:(?<why>SSHD_LOGIN_FAILED|LOGIN_FAILED)(?: \[junos@\S+ username=\"(?<user>[^\"]*)\" source-address=\"(?<src>[0-9a-fA-F:.]+)\"|: Login failed for user ''(?<user>.*)'' from host ''(?<src>[0-9a-fA-F:.]+)''$)|(?<why>Login failed) for user ''(?<user>.*)'' from host ''(?<src>[0-9a-fA-F:.]+)''$)'
 
 # No message on purpose: the rules read the whole line.
 mappings:

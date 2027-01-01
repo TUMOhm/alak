@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: juniper-srx-threat
-version: "1.0.0"
+version: "1.1.0"
 vendor: Juniper
 name: Juniper SRX Threat
 description: Decodes intrusion, screen, web filter and malware lines of Juniper SRX firewalls.
@@ -34,7 +34,7 @@ parse:
 # No message on purpose: the rules read the whole line.
 mappings:
   keep_unmapped: false
-  client_ip: source-address
+  client_ip: [source-address, client-ip]
   destination_ip: destination-address
   source_port: source-port
   destination_port: destination-port
@@ -51,3 +51,4 @@ mappings:
     alert_category: category
     url: url
     feed_name: feed-name
+    malware_name: malware-info

@@ -57,6 +57,22 @@ detection:
             - 'huawei'
             - 'sangfor'
             - 'sophos'
+            - 'cisco'
+            - 'stormshield'
+            - 'sonicwall'
+            - 'juniper'
+            - 'watchguard'
+            - 'sophos_utm'
+            - 'barracuda'
+            - 'f5'
+            - 'citrix'
+            - 'fortinet'
+            - 'meraki'
+            - 'snort'
+            - 'ubiquiti'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
         Severity:
             - 'Warning'
             - 'Error'
@@ -70,6 +86,16 @@ detection:
             - 'passthrough'
             - 'monitor'
             - 'log'
+            - 'permit'
+            - 'none'
+            - 'alerted'
+            - 'allowed'
+            - 'detection'
+            - 'not blocked'
+            - 'logged'
+            - 'notify'
+            - 'transformed'
+            - 'would have dropped'
     vendor_attack_fortigate:
         fortigate_subtype: 'ips'
     vendor_attack_paloalto:
@@ -84,6 +110,14 @@ detection:
         attack_type|re: '\S'
     vendor_attack_sophos:
         log_type: 'IDP'
-    condition: suricata or (generic and generic_attack) or (vendor and 1 of vendor_attack_*)
+    vendor_attack_stormshield:
+        logsource.product: 'stormshield'
+        log_type: 'alarm'
+    snort:
+        logsource.product: 'snort'
+        rule_priority:
+            - '1'
+            - '2'
+    condition: suricata or (generic and generic_attack) or (vendor and 1 of vendor_attack_*) or snort
 falsepositives:
     - Vulnerability scanners

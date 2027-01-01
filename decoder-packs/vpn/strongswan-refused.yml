@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: strongswan-refused
+version: "1.0.0"
+vendor: strongSwan
+name: strongSwan Peer Refused
+description: Decodes peers that strongSwan refused: no matching settings, a revoked certificate or the unsafe aggressive mode.
+priority: 32
+format: strongswan-refused
+event_name: VPN.REFUSED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: strongswan
+  service: vpn
+  category: vpn
+
+match:
+  literals:
+    - 'no IKE config found for'
+    - 'certificate was revoked on'
+    - 'Aggressive Mode PSK disabled'
+    - 'no trusted'
+    - 'no matching peer config found'
+    - 'received AUTHENTICATION_FAILED'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '\d+\[[A-Z]{3}\] (?:<[^>]*> )?(?<why>no IKE config found for [0-9a-fA-F:.]+\.\.\.(?<src>[0-9a-fA-F:.]+).*|certificate was revoked on.*|Aggressive Mode PSK disabled.*|no trusted.*|no matching peer config found.*|received AUTHENTICATION_FAILED.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    client_address: src
+    reason: why

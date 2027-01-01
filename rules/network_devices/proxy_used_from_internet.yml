@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Proxy Served An Address On The Internet
+id: e3118549-0b1e-594f-81e5-a6ceafacde58
+status: experimental
+description: The web proxy carried out a request of an address outside the private networks. Attackers look for open proxies to hide behind them and to send spam.
+author: TUM Trust Security
+date: 2027/01/01
+level: high
+tags:
+    - attack.command_and_control
+    - attack.t1090.002
+    - attack.initial_access
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    proxy:
+        logsource.product: 'squid'
+        cache_result|re: '^(?:TCP_(?:TUNNEL|MISS|HIT|MEM_HIT|REFRESH\w*)|NONE)'
+    private:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    no_address:
+        ClientIp:
+            - '0.0.0.0'
+            - ''
+    ok:
+        StatusCode:
+            - '200'
+            - '201'
+            - '204'
+            - '206'
+    condition: proxy and ok and not private and not no_address
+falsepositives:
+    - A proxy for people who travel, with a sign-in
+    - A network with public addresses inside

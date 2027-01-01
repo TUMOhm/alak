@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: juniper-event
+version: "1.0.0"
+vendor: Juniper
+name: Juniper Junos Command and Configuration
+description: Decodes the commands and configuration changes of Juniper Junos devices.
+priority: 33
+format: juniper-event
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: juniper
+  service: junos
+  category: audit
+
+match:
+  literals:
+    - 'UI_CMDLINE_READ_LINE'
+    - 'UI_CFG_AUDIT'
+    - 'UI_COMMIT'
+    - 'UI_LOAD_EVENT'
+    - 'UI_REBOOT_EVENT'
+    - 'UI_HALT_EVENT'
+    - 'UI_FACTORY_OPERATION'
+    - ''', command '''
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '(?:(?<ev>UI_\w+)(?: \[[^\]]*\])?:? ?)?User ''(?<user>[^'']*)''(?:,? command ''(?<cmd>.*?) *''|,? (?<cmd>(?:set|delete|replace|activate|deactivate|rename|insert|protect|unprotect)(?: \w+)?: \[.*)|.*)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    command: cmd
+    event_type: ev

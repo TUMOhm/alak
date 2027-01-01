@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Zeek Reports An Attack
+id: c1f52cb7-89c9-5182-8e06-70f47c425f65
+status: experimental
+description: A detection script of Zeek reports guessing of passwords, an attack on a web application, a known bad address or a flaw that somebody tried.
+author: TUM Trust Security
+date: 2027/01/01
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.credential_access
+    - attack.t1110
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    zeek:
+        logsource.product: 'zeek'
+    notice:
+        rule_name|contains:
+            - 'Password_Guessing'
+            - 'Bruteforcing'
+            - 'SQL_Injection'
+            - 'Intel::Notice'
+            - 'CVE_'
+            - 'CVE-'
+            - 'Heartbleed'
+            - 'Interesting_Hostname_Login'
+            - 'Watched_Country_Login'
+            - 'Shellshock'
+            - 'Exploit'
+            - 'ATTACK::'
+            - 'Log4j'
+            - 'Webshell'
+    intel:
+        EventName: 'IDS.INTEL'
+    condition: zeek and (notice or intel)
+falsepositives:
+    - A vulnerability scanner
+    - An entry in the list of bad addresses that is out of date

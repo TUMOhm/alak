@@ -49,6 +49,22 @@ detection:
             - 'huawei'
             - 'sangfor'
             - 'sophos'
+            - 'cisco'
+            - 'stormshield'
+            - 'sonicwall'
+            - 'juniper'
+            - 'watchguard'
+            - 'sophos_utm'
+            - 'barracuda'
+            - 'f5'
+            - 'citrix'
+            - 'fortinet'
+            - 'meraki'
+            - 'snort'
+            - 'ubiquiti'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
         Severity:
             - 'Warning'
             - 'Error'
@@ -97,6 +113,33 @@ detection:
         PayloadSanitized|contains|all:
             - '-430005: '
             - 'FileAction: Malware Block'
-    condition: suricata or 1 of ftd_* or (generic and generic_attack) or (vendor_report and 1 of vendor_attack_*)
+    vendor_attack_stormshield:
+        logsource.product: 'stormshield'
+        log_type: 'alarm'
+    waf_event:
+        cef_vendor:
+            - 'Citrix'
+            - 'F5'
+            - 'Imperva Inc.'
+            - 'Imperva'
+            - 'Radware'
+            - 'Fortinet'
+        EventName:
+            - 'CEF.ACTION.BLOCK'
+            - 'CEF.EVENT'
+    waf_name:
+        cef_name|re: '(?i)APPFW_|SQL|XSS|injection|script|traversal|attack|violation'
+    sophos_waf:
+        logsource.product: 'sophos'
+        log_type: 'WAF'
+        reason|re: '(?i)\w'
+    sophos_waf_empty:
+        reason:
+            - '-'
+            - 'None'
+            - 'Other'
+    not_stopped:
+        device_action: 'not blocked'
+    condition: suricata or 1 of ftd_* or (generic and generic_attack) or (vendor_report and not not_stopped and 1 of vendor_attack_*) or (waf_event and waf_name) or (sophos_waf and not sophos_waf_empty)
 falsepositives:
     - Signatures that are too strict for the application

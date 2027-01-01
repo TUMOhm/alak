@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Session Of A VPN Gateway Seen
+id: c8409569-be47-573c-8eba-15de7a67bc04
+status: experimental
+description: One line about a session of a Citrix NetScaler Gateway, with its number and the address of the client. Counted by the rule for stolen sessions and not reported on its own.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1133
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    session:
+        logsource.product: 'citrix'
+        session_id|re: '^\d{3,}$'
+    no_address:
+        ClientIp:
+            - '0.0.0.0'
+            - ''
+    condition: session and not no_address
+falsepositives:
+    - Every user

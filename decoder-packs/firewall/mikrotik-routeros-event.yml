@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: mikrotik-routeros-event
+version: "1.0.0"
+vendor: MikroTik
+name: MikroTik RouterOS Event
+description: Decodes the other lines of MikroTik RouterOS: changes by administrators and messages of the system.
+priority: 39
+format: mikrotik-routeros-event
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: mikrotik
+  service: system
+  category: audit
+
+match:
+  literals:
+    - ' system,'
+    - ' script,'
+    - ' backup,'
+    - ' ipsec,'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[A-Z]\w\w +\d+ [\d:]+|2\S+) (?<host>\S+) (?<topic>(?:system|script|backup|ipsec),[\w,]+):? (?<text>(?:.*? by (?:(?:[\w.-]+(?:/[\w-]+(?:\(\w+\))?)?:)?(?<user>[\w.-]+)@(?<src>[0-9a-fA-F:.]+)|(?<user>[\w.-]+)))?.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  hostname: host
+  attributes:
+    topic: topic
+    command: text

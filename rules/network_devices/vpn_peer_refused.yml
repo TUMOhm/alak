@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: VPN Gateway Refused A Peer
+id: a692e47e-1ee0-5a3a-a29d-c35f5d2b0396
+status: experimental
+description: A VPN gateway turned a connection away before or during the sign-in: a wrong key, a revoked or unknown certificate, no matching settings or a wrong password without an address. One is a scan or a wrong setting; many in a short time are guessing.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110
+    - attack.initial_access
+    - attack.t1133
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    refused:
+        EventName: 'VPN.REFUSED'
+    without_address:
+        logsource.product: 'strongswan'
+        EventName: 'AUTH.FAILED'
+    address:
+        client_address|re: '\S'
+    apm:
+        logsource.product: 'f5'
+        logsource.service: 'apm'
+        PayloadSanitized|contains:
+            - 'failed:'
+            - 'Access policy result: Logon_Deny'
+            - 'Invalid user credentials'
+    condition: refused or (without_address and not address) or apm
+falsepositives:
+    - Scans from the internet
+    - A client with old settings or an old certificate

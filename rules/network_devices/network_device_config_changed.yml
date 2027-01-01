@@ -88,6 +88,54 @@ detection:
         PayloadSanitized|contains: ': Configuration Change: '
     opnsense:
         PayloadSanitized|contains: ' changed configuration to /conf/backup/config-'
-    condition: (1 of cli_* and not read_only) or 1 of cisco_* or asa_user or fortigate or sophos or paloalto or checkpoint or (mikrotik and mikrotik_change) or pfsense or opnsense
+    command:
+        EventName:
+            - 'DEVICE.COMMAND'
+            - 'CONFIG.CHANGED'
+        command|re: '\S'
+    command_read:
+        command|re: '(?i)^(?:show|sh|display|perfmon|enable|write mem|write$|copy running-config startup|clear counters|no debug|debug|undebug|list|get|exit|quit|end|ping|traceroute|telnet|ssh|monitor|terminal|help|cd|pwd|ls|dir|top|up|run show|configure|edit|commit check|login|logout|save ns config|save /?sys config|CONFIG START|CONFIG END|HA |SYSTEM (?:DATE|PROPERTY|SESSION)|MONITOR|modify cli|create cli|delete cli|update)\b'
+    command_system:
+        command|re: '(?i)(?:ntp|clock|time (?:was )?(?:changed|set)|login|logged|link (?:up|down)|update|router was rebooted|started)'
+    umbrella:
+        logsource.product: 'umbrella'
+        EventName: 'CONFIG.CHANGED'
+    fmc:
+        logsource.service: 'fmc'
+        page|re: '(?i)Deploy|Save|Create|Delete|Edit|Modify'
+    fmc_saved:
+        logsource.service: 'fmc'
+        message_text|re: '(?i)\b(?:save|create|delete|modify|deploy\w*)\b'
+    unifi:
+        cef_name|contains:
+            - 'Config Changes'
+            - 'Config Modified'
+            - 'Settings Changed'
+            - 'Admin Made'
+    sophos_utm:
+        logsource.product: 'sophos_utm'
+        message_text|re: '^object (?:changed|created|deleted)'
+    watchguard:
+        logsource.product: 'watchguard'
+        PayloadSanitized|re: 'Management user \S+ from \S+ (?:added|modified|deleted)'
+    asa_terminal:
+        PayloadSanitized|contains: '-111007: Begin configuration'
+    manager:
+        logsource.product: 'fortinet'
+        PayloadSanitized|contains:
+            - 'Edited '
+            - 'Run script'
+            - 'Install '
+            - 'Add device'
+            - 'Delete device'
+    ivanti_change:
+        logsource.product: 'ivanti'
+        PayloadSanitized|contains:
+            - ' modified.'
+            - ' is disabled by '
+            - ' deleted from '
+            - 'Removed '
+            - 'Added '
+    condition: (1 of cli_* and not read_only) or 1 of cisco_* or asa_user or fortigate or sophos or paloalto or checkpoint or (mikrotik and mikrotik_change) or pfsense or opnsense or (command and not command_read and not command_system) or umbrella or fmc or fmc_saved or unifi or sophos_utm or watchguard or asa_terminal or manager or ivanti_change
 falsepositives:
     - Every planned change

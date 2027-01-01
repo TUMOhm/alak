@@ -1,0 +1,113 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Software Of A Network Device Installed Or Changed
+id: d3fdb97d-7285-5529-9ca6-3a0393204942
+status: experimental
+description: New firmware, a package, a plug-in or an older image was put on a firewall, router, switch or gateway, or its configuration was replaced by a file. Compare it with the planned changes: attackers install changed images and packages to stay.
+author: TUM Trust Security
+date: 2027/01/01
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1601.001
+    - attack.t1601.002
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    device:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+    software:
+        PayloadSanitized|contains:
+            - 'firmware upgrade'
+            - 'Firmware upgrade'
+            - 'firmware was upgraded'
+            - 'Firmware upgraded'
+            - 'Image restored'
+            - 'upgrade the image'
+            - 'upgraded the image'
+            - 'Firmware image'
+            - 'Firmware '''
+            - 'Firmware updated'
+            - 'Installed panos software'
+            - 'request system software add'
+            - 'request system software install'
+            - 'request system software rollback'
+            - 'package add'
+            - 'boot system '
+            - 'installed routeros'
+            - 'system,info installed '
+            - 'system,info: installed '
+            - 'upgrade patch'
+            - 'Upgraded to version'
+            - 'Package installed'
+            - 'downgraded'
+            - 'Downgraded'
+            - 'install package'
+            - 'cmd_data=install sys software'
+            - 'create sys software'
+            - 'Configuration is restored'
+            - 'Configuration restored'
+            - 'Imported system configuration'
+            - 'Imported configuration'
+            - 'restored from backup'
+            - ': Loaded configuration'
+    bsd:
+        PayloadSanitized|re: '(?:^|[ :\]])(?:pfSense-pkg|os)-[\w-]+-\d[\w.,]* (?:installed|deinstalled)$'
+    reboot_text:
+        PayloadSanitized|contains: 'The reason is ''upgrade firmware'
+    read_only:
+        PayloadSanitized|contains:
+            - 'command ''show '
+            - 'cmd_data=show '
+            - 'cmd_data=list '
+            - 'Command "show '
+            - 'Command "sh '
+            - 'Command="display '
+            - 'the ''show '
+            - 'executed ''show '
+            - '-command=show '
+            - 'help '
+    about_signatures:
+        PayloadSanitized|contains:
+            - 'signature'
+            - 'Signature'
+            - 'definition'
+            - 'AV database'
+            - 'IPS database'
+    condition: ((device and (software or reboot_text)) or bsd) and not read_only and not about_signatures
+falsepositives:
+    - A planned update

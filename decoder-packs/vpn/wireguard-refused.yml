@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: wireguard-refused
+version: "1.0.0"
+vendor: WireGuard
+name: WireGuard Peer Refused
+description: Decodes handshakes and packets that the WireGuard kernel module refused. It writes them only with dynamic debug.
+priority: 32
+format: wireguard-refused
+event_name: VPN.REFUSED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: wireguard
+  service: vpn
+  category: vpn
+
+match:
+  literals:
+    - 'wireguard: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: 'wireguard: (?<if>\S+): (?<why>Invalid handshake \w+|Invalid MAC of handshake|Packet has unallowed src IP|Packet has incorrect nonce|Handshake for unknown peer)[^()]*(?:\([^()]*\) )?(?:from (?:peer \d+ \()?(?<src>[0-9a-fA-F:.]+?):(?<spt>\d+))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  source_port: spt
+  attributes:
+    client_address: src
+    reason: why
+    interface: if

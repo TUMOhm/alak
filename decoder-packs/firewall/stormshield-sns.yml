@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: stormshield-sns
-version: "1.0.0"
+version: "1.1.0"
 vendor: Stormshield
 name: Stormshield Network Security
 description: Decodes the log lines of Stormshield Network Security firewalls.
@@ -44,5 +44,7 @@ mappings:
     in_interface: srcif
     out_interface: dstif
     alarm_id: alarmid
+    alarm_level: pri
+    malware_name: virus
     method: op
     url: arg

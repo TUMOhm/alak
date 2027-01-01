@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+{"sourcetype":"zscalernss-audit","event":{"time":"2027-01-01 10:00:00","recordid":"1","action":"Delete","category":"Nss","subcategory":"Nss Feed","resource":"siem","interface":"UI","adminid":"admin@example.com","clientip":"203.0.113.8","result":"Success","errorcode":"None","auditlogtype":"ZIA"}}

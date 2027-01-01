@@ -118,6 +118,49 @@ detection:
             - 'from Console'
             - 'from: ::1'
             - 'from: fe80:'
-    condition: ((fortigate or sophos or 1 of cisco_* or paloalto or mikrotik or checkpoint) and not private_address and not no_address) or ((text_paloalto_system or text_pfsense) and text_address and not text_private and not text_console)
+    login_named:
+        logsource.product:
+            - 'sonicwall'
+            - 'f5'
+            - 'watchguard'
+            - 'huawei'
+            - 'juniper'
+            - 'barracuda'
+            - 'fortinet'
+            - 'fortimail'
+            - 'stormshield'
+            - 'ivanti'
+            - 'citrix'
+            - 'meraki'
+            - 'ubiquiti'
+        EventName: 'AUTH.LOGIN'
+    login_vpn:
+        PayloadSanitized|contains:
+            - 'SSL VPN zone'
+            - 'VPN zone remote user'
+            - 'remote user login'
+    stormshield:
+        logsource.product: 'stormshield'
+        command: 'CONFIG START'
+    cisco_asdm:
+        PayloadSanitized|contains:
+            - '-606001: ASDM session'
+            - '-606003: ASDM logging session'
+    asdm_address:
+        PayloadSanitized|re: '-60600[13]: ASDM .*? from (?:[2-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|17[013-9]|19[013-9]|2[01]\d|22[0-3])\.\d{1,3}\.\d{1,3}\.\d{1,3}'
+    unifi:
+        cef_name:
+            - 'Admin Accessed UniFi Network'
+            - 'Admin Accessed UniFi OS'
+    watchguard_text:
+        logsource.product: 'watchguard'
+        EventName: 'AUTH.LOGIN'
+    fortimanager:
+        logsource.product: 'fortinet'
+        logsource.service: 'fortimanager'
+        message_text|contains:
+            - 'login accepted from'
+            - 'login successful'
+    condition: (((login_named and not login_vpn) or stormshield or unifi or fortimanager or fortigate or sophos or cisco_ios or cisco_asa or paloalto or mikrotik or checkpoint) and not private_address and not no_address) or ((text_paloalto_system or text_pfsense) and text_address and not text_private and not text_console) or (cisco_asdm and asdm_address)
 falsepositives:
     - A service provider who manages the device over the internet; allow only its address on the device

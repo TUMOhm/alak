@@ -1,0 +1,75 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Configuration Of A Network Device Sent To An Address On The Internet
+id: bc9aac07-f6bc-5bd6-a351-67d25efb253c
+status: experimental
+description: A command on a firewall, router or switch copied its configuration by TFTP, FTP, SCP or HTTP to an address outside the private networks. Attackers who got into a device do this, among them groups that collect the configurations of routers all over the world.
+author: TUM Trust Security
+date: 2027/01/01
+level: critical
+tags:
+    - attack.exfiltration
+    - attack.t1048
+    - attack.collection
+    - attack.t1602.002
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    device:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+    sent:
+        PayloadSanitized|re:
+            - '(?i)(?:copy|put|export|save|backup|archive|upload)\b[^|]{0,120}?\b(?:tftp|ftp|scp|sftp|https?)://?(?:[^@\s/]{1,80}@)?/?(?:[2-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|17[013-9]|19[013-9]|2[01]\d|22[0-3])\.\d{1,3}\.\d{1,3}\.\d{1,3}'
+            - '(?i)\b(?:tftp|ftp|scp|sftp)\b[^|]{0,30}? (?:[2-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|17[013-9]|19[013-9]|2[01]\d|22[0-3])\.\d{1,3}\.\d{1,3}\.\d{1,3} put '
+            - '(?i)execute backup [^|]{0,60}?(?:tftp|ftp|scp|sftp) [^|]{0,80}? (?:[2-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|17[013-9]|19[013-9]|2[01]\d|22[0-3])\.\d{1,3}\.\d{1,3}\.\d{1,3}'
+    config:
+        PayloadSanitized|contains:
+            - 'running-config'
+            - 'startup-config'
+            - 'juniper.conf'
+            - 'vrpcfg'
+            - 'config'
+            - 'system:/'
+            - 'nvram:'
+            - '.ucs'
+            - '.cfg'
+            - 'backup'
+    fetched:
+        PayloadSanitized|re: '(?i)copy\s+(?:/\S+\s+)?(?:tftp|ftp|scp|sftp|https?):'
+    condition: device and sent and config and not fetched
+falsepositives:
+    - A company that keeps the backups of its devices with a provider on the internet

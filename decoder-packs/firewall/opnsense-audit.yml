@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: opnsense-audit
+version: "1.0.0"
+vendor: Deciso
+name: OPNsense Audit
+description: Decodes the audit log of OPNsense: what an administrator changed, downloaded or started.
+priority: 31
+format: opnsense-audit
+event_name: DEVICE.CONFIG
+category: AuditTrail
+
+logsource:
+  product: opnsense
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - ' changed configuration to '
+    - ' downloaded configuration '
+    - ' executed by '
+    - 'action allowed '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '(?:user (?<user>\S+?)@(?<src>[0-9a-fA-F:.]+) (?<text>(?:changed|downloaded) .*)|action (?:allowed )?(?<text>[\w.]+) (?:executed )?(?:by|for user) (?<user>[^@\s]+)(?:@(?<src>[0-9a-fA-F:.]+))?.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    change: text

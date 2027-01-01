@@ -1,0 +1,76 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Service Of A Network Device Crashed
+id: 60db5b64-ae9b-5353-b3ed-0872fd55af68
+status: experimental
+description: A program of a firewall or gateway ended without reason. Mostly a fault of the software, but attacks on the web or VPN service of these devices leave the same trace; look for a sign-in or a new file soon after.
+author: TUM Trust Security
+date: 2027/01/01
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.impact
+    - attack.t1499.004
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    device:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+    crash:
+        PayloadSanitized|contains:
+            - 'recently failed'
+            - 'application crashed'
+            - 'Application crashed'
+            - 'core dumped'
+            - 'signal 11'
+            - 'Segmentation fault'
+            - 'segmentation fault'
+            - 'Traceback: '
+            - 'crashed unexpectedly'
+            - 'exited on signal'
+            - 'service crashed'
+            - 'SYSTEM_CRASH'
+            - 'NSPPE-'
+            - 'pitboss'
+            - 'has crashed'
+            - 'dumped core'
+            - 'process crashed'
+            - 'failure count exceeded'
+    condition: device and crash
+falsepositives:
+    - A fault of the software; a case for the support of the vendor

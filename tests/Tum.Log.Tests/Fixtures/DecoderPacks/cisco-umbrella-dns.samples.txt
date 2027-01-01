@@ -1,0 +1,3 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+"2027-01-01 10:00:00","pc22","pc22,office","10.0.0.22","203.0.113.2","Blocked","1 (A)","NOERROR","bad.example.net.","Command and Control","Roaming Computers","Roaming Computers,Sites","Command and Control"
+"2027-01-01 10:00:00","pc22","pc22,office","10.0.0.22","203.0.113.2","Allowed","1 (A)","NOERROR","www.example.com.","Software/Technology","Roaming Computers","Roaming Computers,Sites",""

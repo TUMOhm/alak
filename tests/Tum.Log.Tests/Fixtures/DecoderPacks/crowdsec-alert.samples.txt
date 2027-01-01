@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+{"capacity":5,"decisions":[{"duration":"4h","origin":"crowdsec","scenario":"crowdsecurity/ssh-bf","scope":"Ip","type":"ban","value":"203.0.113.8"}],"events_count":6,"machine_id":"abc","message":"Ip 203.0.113.8 performed 'crowdsecurity/ssh-bf' (6 events over 3.2s)","scenario":"crowdsecurity/ssh-bf","source":{"ip":"203.0.113.8","scope":"Ip","value":"203.0.113.8","cn":"TH"},"start_at":"2027-01-01T03:00:00Z"}

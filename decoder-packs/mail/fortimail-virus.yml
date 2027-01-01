@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: fortimail-virus
+version: "1.0.0"
+vendor: Fortinet
+name: FortiMail Virus
+description: Decodes the virus lines of FortiMail.
+priority: 31
+format: fortimail-virus
+event_name: MAIL.VIRUS
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: fortimail
+  service: virus
+  category: mail
+
+match:
+  literals:
+    - 'type=virus'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?date=(?<d>[\d-]+),time=(?<t>[\d:.]+),device_id=(?<dev>FE\w+),log_id=(?<id>\d+),type=\w+,subtype=\w+,pri=\w+,(?:.*?client_ip="(?<src>[^"]*)")?(?:.*?dst_ip="(?<dst>[^"]*)")?(?:.*?from="(?<from>[^"]*)")?(?:.*?to="(?<to>[^"]*)")?.*?msg="(?<msg>(?:.*?(?:infected with|[Vv]irus:?) (?<v>[^" ]+))?[^"]*)"'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  user_id: to
+  attributes:
+    malware_name: [v, msg]
+    sender: from
+    recipient: to
+    message_text: msg
+    log_id: id

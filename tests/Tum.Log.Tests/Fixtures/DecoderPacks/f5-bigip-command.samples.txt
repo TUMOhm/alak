@@ -1,0 +1,4 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<85>Jan  1 10:00:00 bigip-1 notice tmsh[1234]: 01420002:5: AUDIT - pid=1234 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=create auth user support2 password **** partition-access add { all-partitions { role admin } }
+<85>Jan  1 10:00:00 bigip-1 notice tmsh[1234]: 01420002:5: AUDIT - pid=1234 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=save sys ucs /var/local/ucs/a.ucs
+<85>Jan  1 10:00:00 bigip-1 notice tmsh[1234]: 01420002:5: AUDIT - pid=1234 user=root folder=/Common module=(tmos)# status=[Command OK] cmd_data=show sys performance

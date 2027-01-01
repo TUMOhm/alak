@@ -1,0 +1,87 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Configuration Of A Network Device Taken As A File
+id: 46997efd-aba8-5deb-b695-4b6aefe6deaa
+status: experimental
+description: Somebody downloaded or exported the configuration of a firewall, router, switch or gateway. The file holds the passwords and keys of the device in a form that can often be broken. Ordinary as a planned backup, and a usual step of an attacker who got in.
+author: TUM Trust Security
+date: 2027/01/01
+level: medium
+tags:
+    - attack.collection
+    - attack.t1602.002
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    device:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+    export:
+        PayloadSanitized|contains:
+            - 'backed up by'
+            - 'Backup was downloaded'
+            - 'config file has been backed up'
+            - 'System config file'
+            - 'configuration exported'
+            - 'Configuration exported'
+            - 'exported settings'
+            - 'Exported system configuration'
+            - 'Exported user configuration'
+            - 'Exported configuration'
+            - 'downloaded configuration backup'
+            - 'Backup all settings'
+            - 'CONFIG BACKUP'
+            - 'cmd_data=save sys ucs'
+            - 'create ns backup'
+            - 'create system backup'
+            - 'save backup'
+            - 'backup saved'
+            - '/diag_backup.php'
+            - 'Configuration backup'
+            - 'export configuration'
+            - 'exported config'
+            - 'request system configuration export'
+    pfsense_page:
+        EventName: 'HTTP.REQUEST'
+        PayloadSanitized|contains: '"POST /diag_backup.php'
+    refused:
+        PayloadSanitized|contains:
+            - 'failed'
+            - 'Failed'
+            - 'denied'
+    condition: (device and export and not refused) or pfsense_page
+falsepositives:
+    - A planned backup, by hand or by a backup tool

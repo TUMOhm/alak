@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<134>1 1798772400.429996761 MX84 events client_vpn_connect user id 'somchai@example.com' local ip 10.9.0.5 connected from 203.0.113.8

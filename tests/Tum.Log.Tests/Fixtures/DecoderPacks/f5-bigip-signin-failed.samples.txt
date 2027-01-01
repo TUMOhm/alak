@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<85>Jan  1 10:00:00 bigip-1 notice httpd[1234]: 01070417:5: AUDIT - user admin - RAW: httpd(mod_auth_pam): user=admin(admin) partition=[All] level=Guest tty=(unknown) host=203.0.113.8 attempts=3 start="Fri Jan  1 10:00:00 2027" end="Fri Jan  1 10:00:10 2027".: auth failure
