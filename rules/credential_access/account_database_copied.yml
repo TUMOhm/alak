@@ -55,6 +55,10 @@ detection:
         PayloadSanitized|contains|all:
             - 'ntds.dit'
             - '\$SNAP_'
-    condition: (source and (registry_save or ntdsutil or snapshot_copy or copy_tool or backup_tool)) or (file and ((domain_file and not filter_domain_folder and not filter_domain_service) or local_file)) or (database_created and not filter_new_controller) or database_snapshot
+    database_moved:
+        # The engine saw the same database in another place. Backups show a shadow copy here, not a folder.
+        EventID: '216'
+        PayloadSanitized|re: '(?i)Data=[A-Z]:\\[^=]{0,200}ntds\.dit Data=[A-Z]:\\(?!Windows\\NTDS\\)[^=]{0,200}ntds\.dit'
+    condition: database_moved or (source and (registry_save or ntdsutil or snapshot_copy or copy_tool or backup_tool)) or (file and ((domain_file and not filter_domain_folder and not filter_domain_service) or local_file)) or (database_created and not filter_new_controller) or database_snapshot
 falsepositives:
     - Backup of a domain controller with ntdsutil, and making a new domain controller from a media copy

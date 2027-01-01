@@ -24,6 +24,10 @@ detection:
             - '\cmd.exe'
     encoded:
         CommandLine|re: '(?i)\s[-/]e(n|nc|nco[a-z]*|c)?\s+["'']?[a-z0-9+/]{24}'
-    condition: process and encoded
+    engine_start:
+        # The old log "Windows PowerShell" names the whole command when the engine starts.
+        EventID: '400'
+        PayloadSanitized|re: '(?i)HostApplication=\S{0,200}(?:powershell|pwsh)\S{0,8}\s[^=]{0,200}\s?[-/]e(?:n|nc|nco[a-z]*|c)?\s+[a-z0-9+/]{24}'
+    condition: (process and encoded) or engine_start
 falsepositives:
     - Ansible, Intune, Configuration Manager and monitoring agents

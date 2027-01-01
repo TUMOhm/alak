@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Firewall Opened For A Program In A Download Or Temporary Folder
+id: 742a6e35-c4c7-5af0-8d6b-06e1a70fc5ad
+status: stable
+description: The firewall of Windows now lets connections in to a program that lies in a download or temporary folder, for example a remote control program that nobody installed.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.command_and_control
+    - attack.t1562.004
+    - attack.t1219
+logsource:
+    product: windows
+detection:
+    event:
+        provider: 'Microsoft-Windows-Windows Firewall With Advanced Security'
+        EventID:
+            - '2004'
+            - '2005'
+            - '2071'
+            - '2073'
+            - '2097'
+            - '2099'
+        ApplicationPath|contains:
+            - '\downloads\'
+            - '\users\public\'
+            - '\perflogs\'
+            - '\windows\temp\'
+            - '\appdata\local\temp\'
+    filter_out:
+        Direction: '2'
+    condition: event and not filter_out
+falsepositives:
+    - A game or portable program that a user started and allowed

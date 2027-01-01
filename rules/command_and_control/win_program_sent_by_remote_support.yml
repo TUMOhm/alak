@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Sent Over A Remote Support Session
+id: fc9d71a5-ad28-57da-9455-bbc45f691ca2
+status: stable
+description: A program or script was copied to this computer over ScreenConnect or Splashtop. Intruders bring their tools this way.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1219
+    - attack.t1105
+logsource:
+    product: windows
+detection:
+    screenconnect:
+        provider: 'ScreenConnect'
+        EventID:
+            - '201'
+    splashtop:
+        provider: 'Splashtop-Splashtop Streamer-Remote Session'
+        EventID:
+            - '1100'
+            - '1101'
+    program:
+        PayloadSanitized|re: '(?i)(?:File_Name=|with action [^:]{1,40}: )[^=]{0,200}\.(?:exe|dll|msi|ps1|bat|cmd|vbs|js|hta|scr)\b'
+    condition: (screenconnect or splashtop) and program
+falsepositives:
+    - The help desk of your own company

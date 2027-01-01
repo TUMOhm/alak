@@ -24,7 +24,7 @@ detection:
             - '4622'
         provider: 'Microsoft-Windows-Security-Auditing'
     known:
-        PayloadSanitized|re: '(?i)PackageName=(?:[^ =]{0,40}\\system32\\)?(?:msv1_0|kerberos|wdigest|tspkg|schannel|cloudap|pku2u|negoexts|lsasrv|livessp|credssp|scecli|rassfm|kdcsvc|msprivs|msapsspc|msnsspc|digest|ntlmssp|negotiate)\b'
+        PayloadSanitized|re: '(?i)PackageName=(?:[^ =]{0,40}\\system32\\)?(?:msv1_0|kerberos|wdigest|tspkg|schannel|cloudap|pku2u|negoexts|lsasrv|livessp|credssp|scecli|rassfm|kdcsvc|kdcpw|msprivs|msapsspc|msnsspc|digest|ntlmssp|negotiate)\b'
     condition: event and not known
 falsepositives:
     - Smart card, single sign-on and password policy products
