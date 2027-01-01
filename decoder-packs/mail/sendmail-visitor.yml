@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '\[(?<src>[0-9a-fA-F:.]+)\] did not issue '
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\w+: )?(?:[\w.-]+ )?\[(?<src>[0-9a-fA-F:.]+)\] did not issue '
 
 mappings:
   keep_unmapped: false

@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'Scan ID: (?<id>\d+),.*?Threats: (?<threats>\d+),Infected: (?<infected>\d+),.*?Computer: (?<host>[^,]*),IP Address: (?<ip>[^,]*)'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?Scan ID: (?<id>\d+),.*?Threats: (?<threats>\d+),Infected: (?<infected>\d+),.*?Computer: (?<host>[^,]*),IP Address: (?<ip>[^,]*)'
 
 mappings:
   client_ip: ip

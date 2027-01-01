@@ -20,7 +20,10 @@ match:
   literals:
     - '"author_id"'
     - '"entity_type"'
+    - '"ip_address"'
   condition: all
+  exclude_literals:
+    - '"meta.caller_id"'
 
 parse:
   primitive: json

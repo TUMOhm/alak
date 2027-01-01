@@ -26,7 +26,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?<ts>\d{4}-\d\d-\d\d [\d:,.]+) +(?<sev>[A-Z]+) +\[(?<cls>[\w.]+)\] \((?<thr>[^)]*)\) (?<msg>.*)$'
+  pattern: '^(?:<\d+>)?(?:(?:\d{4}-[\dT:.+Z-]+|[A-Z][a-z]{2} +\d+ [\d:]+) [\w.-]+ )?(?:[\w./-]+(?:\[[\w-]+\])?:? )?(?<ts>\d{4}-\d\d-\d\d [\d:,.]+) +(?<sev>[A-Z]+) +\[(?<cls>[\w.]+)\] \((?<thr>[^)]*)\) (?<msg>.*)$'
 
 mappings:
   keep_unmapped: false

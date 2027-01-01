@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'action_id:LGIF.*?client_ip:(?<src>[0-9a-fA-F:.]+|[a-z ]+)(?:\\r)?(?:\\n|\s).*?(?:\\r)?(?:\\n|\s)server_principal_name:(?<user>(?:[^\\\n]|\\\\)*)'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\{(?:[^"]|"(?:[^"\\]|\\.)*")*?"\w+": ?"|(?:[^"|{]*Message=)?)(?:Audit event: ?)?audit_schema_version:.*?action_id:LGIF.*?client_ip:(?<src>[0-9a-fA-F:.]+|[a-z ]+)(?:\\r)?(?:\\n|\s).*?(?:\\r)?(?:\\n|\s)server_principal_name:(?<user>(?:[^\\\n]|\\\\)*)'
 
 mappings:
   keep_unmapped: false

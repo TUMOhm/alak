@@ -26,7 +26,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'Successful (?<step>\w+) authentication attempt made by user \''(?<user>[^\'']*)\''.*? remote_ip="?(?<src>[0-9a-fA-F:.]+)'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:[\w.]+=(?:"(?:[^"\\]|\\.)*"|[^" ]*) )*?msg="Successful (?<step>\w+) authentication attempt made by user \''(?<user>[^\'']*)\''[^"]*" (?:[\w.]+=(?:"(?:[^"\\]|\\.)*"|[^" ]*) )*?remote_ip="?(?<src>[0-9a-fA-F:.]+)'
 
 mappings:
   keep_unmapped: false

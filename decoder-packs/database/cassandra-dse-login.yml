@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'source:/(?<src>[0-9a-fA-F:.]+)\|user:(?<user>[^|]*)\|'
+  pattern: '^(?:<\d+>)?(?:\w+ +\[[^\]]*\] )?(?:[\w:.,+-]+ +)*?(?:- )?host:[^|]*\|source:/(?<src>[0-9a-fA-F:.]+)\|user:(?<user>[^|]*)\|'
 
 mappings:
   keep_unmapped: false

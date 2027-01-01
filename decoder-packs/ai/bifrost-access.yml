@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '"http\.method":"(?<m>[A-Z]+)","http\.target":"(?<path>[^"]*)","http\.status_code":(?<st>\d{3}).*?"http\.remote_addr":"(?<src2>[0-9a-fA-F:.]+):\d+"(?:.*?"http\.forwarded_for":"(?<src>[0-9a-fA-F:.]+))?'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?\{(?:[^"]|"(?:[^"\\]|\\.)*")*?"http\.method":"(?<m>[A-Z]+)","http\.target":"(?<path>[^"]*)","http\.status_code":(?<st>\d{3})(?:[^"]|"(?:[^"\\]|\\.)*")*?"http\.remote_addr":"(?<src2>[0-9a-fA-F:.]+):\d+"(?:(?:[^"]|"(?:[^"\\]|\\.)*")*?"http\.forwarded_for":"(?<src>[0-9a-fA-F:.]+))?'
 
 mappings:
   keep_unmapped: false

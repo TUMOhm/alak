@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'Failed Login: username=(?<user>\S+) ip=(?<src>[0-9a-fA-F:.]+)'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\{(?:[^"]|"(?:[^"\\]|\\.)*")*?"message":"|(?:\w, \[[^\]]*\] +\w+ -- : ))Failed Login: username=(?<user>\S+) ip=(?<src>[0-9a-fA-F:.]+)'
 
 mappings:
   keep_unmapped: false

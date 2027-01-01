@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'msg="Successful Login" User=(?<user>\S+)'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:[\w.]+=(?:"(?:[^"\\]|\\.)*"|[^" ]*) )*?msg="Successful Login" User=(?<user>\S+)'
 
 mappings:
   keep_unmapped: false

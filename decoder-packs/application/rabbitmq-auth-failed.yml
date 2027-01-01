@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: ' on AMQP connection <[\d.]+> \(\[?(?<src>[0-9a-fA-F:.]+)\]?:\d+ -> \S+(?: - [^,]*)?, state: \w+\):(?:\\n|\s)*(?<method>[\w-]+) login refused: user \''(?<user>[^\'']*)\'' - (?<why>[^"]*)'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\{(?:[^"]|"(?:[^"\\]|\\.)*")*?"msg":"|[\d-]+ [\d:.]+(?:[+-][\d:]+)? \[\w+\] (?:<[\d.]+> )?)Error on AMQP connection <[\d.]+> \(\[?(?<src>[0-9a-fA-F:.]+)\]?:\d+ -> \S+(?: - [^,]*)?, state: \w+\):(?:\\n|\s)*(?<method>[\w-]+) login refused: user \''(?<user>[^\'']*)\'' - (?<why>[^"]*)'
 
 mappings:
   keep_unmapped: false

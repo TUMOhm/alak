@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'Failed authentication attempt for (?<user>.*?) from \[?(?<src>[0-9a-fA-F:.]+)\]?(?::\d+)?: (?<why>[^\[]*)'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?[\[\d][\w:.,/ +-]*(?:\][\w:.,/ +-]*)?[\w.()*:/-]* \[\w\] (?:\[[\w-]+\] )*Failed authentication attempt for (?<user>.*?) from \[?(?<src>[0-9a-fA-F:.]+)\]?(?::\d+)?: (?<why>[^\[]*)'
 
 mappings:
   keep_unmapped: false

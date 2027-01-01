@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?:EventID\W{1,4}(?<eid>33205).*?)?action_id:(?<act>\w+).*?client_ip:(?<src>[0-9a-fA-F:.]+|[a-z ]+)(?:\\r)?(?:\\n|\s).*?(?:\\r)?(?:\\n|\s)server_principal_name:(?<user>(?:[^\\\n]|\\\\)*).*?(?:\\r)?(?:\\n|\s)database_name:(?<db>[^\\\n]*)(?:\\r)?(?:\\n|\s).*?(?:\\r)?(?:\\n|\s)statement:(?<st>(?:[^\\]|\\.)*?)(?:\\r)?(?:\\n|\s)additional_information:'
+  pattern: '^[^"|{=]*(?:\{(?:(?:.*?[^\\])?"EventID": ?"?(?<eid>33205))?.*?[^\\]": ?"|EventID\W+(?<eid>33205)[^"|{]*?)?(?:Audit event: ?)?audit_schema_version:.*?action_id:(?<act>\w+).*?client_ip:(?<src>[0-9a-fA-F:.]+|[a-z ]+).*?(?:\\n|\s)server_principal_name:(?<user>(?:[^\\\n]|\\\\)*).*?(?:\\r)?(?:\\n|\s)database_name:(?<db>[^\\\n]*).*?(?:\\n|\s)statement:(?<st>(?:[^\\]|\\.)*?)(?:\\r)?(?:\\n|\s)additional_information:'
 
 mappings:
   keep_unmapped: false

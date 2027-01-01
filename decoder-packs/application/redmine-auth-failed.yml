@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'Failed login for ''(?<user>.*)'' from (?<src>[0-9a-fA-F:.]+) at '
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\w, \[[^\]]*\] +\w+ -- : )(?:\[[^\]]*\] )?Failed login for ''(?<user>.*)'' from (?<src>[0-9a-fA-F:.]+) at '
 
 mappings:
   keep_unmapped: false

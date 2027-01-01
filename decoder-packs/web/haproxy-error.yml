@@ -26,7 +26,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?<src>[0-9a-fA-F:.]+):\d+ \[[^\]]+\] (?<fe>\S+): (?<msg>(?:Connection|Timeout|SSL)[^\n]*)$'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?<src>[0-9a-fA-F:.]+):\d+ \[[^\]]+\] (?<fe>\S+): (?<msg>(?:Connection|Timeout|SSL)[^\n]*)$'
 
 mappings:
   keep_unmapped: false

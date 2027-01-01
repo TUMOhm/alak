@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'ACTIVITIES\.AUDIT - (?<msg>(?<act>\w+): .* by "(?<user>[^"]*)".*)$'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?[\[\d][\w:.,/ +-]*(?:\][\w:.,/ +-]*)?ACTIVITIES\.AUDIT - (?<msg>(?<act>\w+): .* by "(?<user>[^"]*)".*)$'
 
 mappings:
   keep_unmapped: false

@@ -23,7 +23,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '"level":"(?<sev>\w+)","msg":"(?<msg>(?:[\w ]*connection (?:<[\d.]+> \()?\[?(?<src>\d+\.\d+\.\d+\.\d+):\d+)?(?:[^"\\]|\\.)*)"'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?\{(?:[^"]|"(?:[^"\\]|\\.)*")*?"level":"(?<sev>\w+)","msg":"(?<msg>(?:[\w ]*connection (?:<[\d.]+> \()?\[?(?<src>\d+\.\d+\.\d+\.\d+):\d+)?(?:[^"\\]|\\.)*)"'
 
 mappings:
   keep_unmapped: false
