@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Defender Cannot Load Its Updates Because A Program Holds Them
+id: 71bf95c3-c075-510f-ad2a-940b97485323
+status: experimental
+description: Defender failed to update because another program keeps its files open, or the public tool UnDefend was started. The tool locks the signature files so that Defender grows old without a warning (CVE-2026-45498). A single failed update also happens on a busy computer.
+references:
+    - https://www.huntress.com/blog/nightmare-eclipse-intrusion
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+
+logsource:
+    product: windows
+
+detection:
+    update:
+        EventID:
+            - '2001'
+            - '2003'
+        provider: 'Microsoft-Windows-Windows Defender'
+        PayloadSanitized|contains:
+            - '0x80070020'
+            - '0x80070021'
+    tool:
+        EventID:
+            - '1'
+            - '4688'
+        Image|contains: '\Users\'
+        CommandLine|re: '(?i)\.exe"?\s+-ag?gressive\s*$'
+    condition: update or tool
+
+falsepositives:
+    - Another antivirus program that reads the files at the same moment

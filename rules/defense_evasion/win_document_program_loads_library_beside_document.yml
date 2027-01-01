@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Document Program Loads An Unsigned Library From A User's Folder
+id: 5b23d01e-033c-5959-b271-cba5e6e0d6b6
+status: experimental
+description: Office or a browser loaded a library without a signature from a download, desktop, document or profile folder. Old Office faults look for a library beside the opened document (CVE-2012-1854, CVE-2016-3235), and a planted library with the name of a Windows one gives code inside the browser (CVE-2025-2783).
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1574.001
+    - attack.execution
+    - attack.t1203
+
+logsource:
+    product: windows
+    category: image_load
+
+detection:
+    load:
+        EventID: '7'
+        provider: 'Microsoft-Windows-Sysmon'
+        Signed: 'false'
+        Image|endswith:
+            - '\WINWORD.EXE'
+            - '\EXCEL.EXE'
+            - '\POWERPNT.EXE'
+            - '\OUTLOOK.EXE'
+    folder:
+        ImageLoaded|re: '(?i)\\Users\\[^\\]{1,80}\\(?:Downloads|Desktop|Documents)\\'
+    browser:
+        EventID: '7'
+        provider: 'Microsoft-Windows-Sysmon'
+        Signed: 'false'
+        ImageLoaded|re: '(?i)\\AppData\\.{1,200}\\(?:twinapi|version|winhttp|wininet|userenv|dbghelp|cryptbase|uxtheme|dwmapi)\.dll$'
+        Image|endswith:
+            - '\chrome.exe'
+            - '\msedge.exe'
+            - '\firefox.exe'
+            - '\browser.exe'
+    condition: (load and folder) or browser
+
+falsepositives:
+    - An add-in of your own that is not signed and lies in a document folder

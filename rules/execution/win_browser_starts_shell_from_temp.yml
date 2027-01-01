@@ -1,0 +1,46 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Browser Starts A Hidden Shell Or A File From The Temporary Folder
+id: 0084bd2b-63f9-53ea-b015-0667383c1187
+status: experimental
+description: A browser started a shell whose command hides its window, is encoded or runs a file in the temporary folder, or had a library from there loaded. This happens after a fault in the browser or a plug-in was used. Helper programs of extensions also start through a shell, but from their own folder and without hiding.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1203
+    - attack.initial_access
+    - attack.t1189
+
+logsource:
+    product: windows
+    category: process_creation
+
+detection:
+    event:
+        EventID:
+            - '1'
+            - '4688'
+        ParentImage|endswith:
+            - '\iexplore.exe'
+            - '\chrome.exe'
+            - '\msedge.exe'
+            - '\firefox.exe'
+            - '\MicrosoftEdgeCP.exe'
+    shell:
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\wscript.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+    hidden:
+        CommandLine|re: '(?i)(?:\s-w(?:in\w*)?\s+h|\s-e(?:nc\w*)?\s+[A-Za-z0-9+/=]{4}|\\AppData\\Local\\Temp\\|\\AppData\\LocalLow\\|%temp%)'
+    filter_extension:
+        CommandLine|contains: 'chrome-extension://'
+    condition: event and shell and hidden and not filter_extension
+
+falsepositives:
+    - None known in ordinary work

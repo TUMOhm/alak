@@ -1,0 +1,58 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Defender Misused To Plant A System Program
+id: bcd4f971-16df-52df-ab8c-85e43c3ba7e8
+status: experimental
+description: The helper program for storage tiers was written by Defender or by a user's program, started a shell, or the pipe or working folder of the public tool RedSun turned up. The tool lets Defender itself write a user's file into the system folder and then runs it as SYSTEM (CVE-2026-41091; CVE-2026-33825 is its forerunner). Seen in real break-ins since April 2026.
+references:
+    - https://www.huntress.com/blog/nightmare-eclipse-intrusion
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+    - attack.defense_evasion
+    - attack.t1211
+
+logsource:
+    product: windows
+
+detection:
+    written:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+        TargetFilename|endswith: '\TieringEngineService.exe'
+    filter_windows_setup:
+        Image|endswith:
+            - '\TiWorker.exe'
+            - '\TrustedInstaller.exe'
+            - '\poqexec.exe'
+            - '\Dism.exe'
+            - '\DismHost.exe'
+            - '\svchost.exe'
+            - '\SetupHost.exe'
+    folder:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+        TargetFilename|re: '(?i)\\Temp\\RS-\{[0-9a-f-]{36}\}\\'
+    pipe:
+        EventID:
+            - '17'
+            - '18'
+        PipeName: '\REDSUN'
+    child:
+        EventID:
+            - '1'
+            - '4688'
+        ParentImage|endswith: '\TieringEngineService.exe'
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\conhost.exe'
+            - '\whoami.exe'
+    condition: (written and not filter_windows_setup) or folder or pipe or child
+
+falsepositives:
+    - None known in ordinary work

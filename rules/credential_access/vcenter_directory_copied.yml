@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Database Of The vCenter Directory Copied Or Read
+id: bc0e074d-9410-5709-99df-cb32632e1210
+status: experimental
+description: A command reads or copies the data file of the directory service of vCenter. It holds the key that signs every sign-in, with which one can sign in as any user. The group behind CVE-2026-123890 did this in September 2026.
+references:
+    - https://cloud.google.com/blog/topics/threat-intelligence/armory-castle-exploits-vsphere
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1003
+    - attack.t1606.002
+
+logsource:
+    product: linux
+    category: process_creation
+
+detection:
+    file:
+        CommandLine|contains: 'vmware-vmdir/data.mdb'
+    look:
+        CommandLine|re: '^(?:/\S*/)?(?:ls|stat|du|find|chown|chmod)\s'
+    condition: file and not look
+
+falsepositives:
+    - Support of the maker who takes the file away for an examination

@@ -1,0 +1,64 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Document Program Starts A Program From A User's Folder
+id: f7a9962f-fa2d-565e-b44f-37c02c378181
+status: experimental
+description: Word, Excel, PowerPoint, Publisher, Project, a PDF reader or the old equation editor started a program that lies in a temporary, roaming or public folder, or the equation editor started anything at all. That is the program which a prepared document brought along, for example with the equation editor faults (CVE-2017-11882, CVE-2018-0798, CVE-2018-0802), older Office faults (CVE-2012-0158, CVE-2015-1641, CVE-2017-0261) and the faults of Adobe Reader.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1203
+    - attack.t1204.002
+    - attack.initial_access
+    - attack.t1566.001
+
+logsource:
+    product: windows
+    category: process_creation
+
+detection:
+    event:
+        EventID:
+            - '1'
+            - '4688'
+    document:
+        ParentImage|endswith:
+            - '\WINWORD.EXE'
+            - '\EXCEL.EXE'
+            - '\POWERPNT.EXE'
+            - '\MSPUB.EXE'
+            - '\WINPROJ.EXE'
+            - '\VISIO.EXE'
+            - '\AcroRd32.exe'
+            - '\Acrobat.exe'
+            - '\FoxitPDFReader.exe'
+    dropped:
+        Image|re: '(?i)\\(?:AppData\\(?:Local\\Temp|LocalLow|Roaming)|Users\\Public|ProgramData|Windows\\Temp)\\(?:[^\\]{1,80}\\)?[^\\]{1,120}\.(?:exe|scr|com|pif|tmp)$'
+    project_shell:
+        ParentImage|endswith: '\WINPROJ.EXE'
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\wscript.exe'
+            - '\mshta.exe'
+    equation:
+        ParentImage|endswith: '\EQNEDT32.EXE'
+    filter_equation_crash:
+        Image|endswith:
+            - '\WerFault.exe'
+            - '\DWWIN.EXE'
+            - '\splwow64.exe'
+            # Shells below it are reported by win_program_should_not_start_shell.
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+    filter_known:
+        Image|re: '(?i)\\(?:Teams|OneDrive\w*|Zoom\w*|AdobeARM\w*|OfficeClickToRun|ai|splwow64|MicrosoftEdgeUpdate|SDXHelper)\.exe$'
+    condition: event and ((document and dropped and not filter_known) or project_shell or (equation and not filter_equation_crash))
+
+falsepositives:
+    - An add-in that keeps its helper program in a user's folder; put its name into an exception

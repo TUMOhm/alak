@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: WPS Office Loads A Library From A Document Or A Climbing Path
+id: f997f7e5-900b-58d8-be68-e566a5afb400
+status: experimental
+description: The add-in host of WPS Office was given a path that leads out of its folder, or loaded a library from its cache for documents. A link in a spreadsheet is enough for that (CVE-2024-7262). The group APT-C-60 put a back door on computers with it.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1203
+    - attack.t1204.002
+
+logsource:
+    product: windows
+
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+        Image|endswith: '\promecefpluginhost.exe'
+        # Li4v and Li4c are the beginnings of ../ and ..\ in Base64.
+        CommandLine|re: '(?i)JSCefServicePath=\S{0,200}(?:Li4v|Li4c|\.\.[/\\])'
+    load:
+        EventID: '7'
+        provider: 'Microsoft-Windows-Sysmon'
+        Image|endswith: '\promecefpluginhost.exe'
+        ImageLoaded|contains: '\Temp\wps\INetCache\'
+    condition: start or load
+
+falsepositives:
+    - None known in ordinary work

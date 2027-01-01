@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Folder Client Started For A Shortcut Or Program On The Internet
+id: 9a112ac9-0f5e-5320-a9ea-4481173c33a1
+status: experimental
+description: The web folder client was started for an address that names a shortcut, script or program on a server with a name. Documents for the Office fault CVE-2026-21509 and the shortcut faults of 2024 to 2026 fetch their next part this way.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1204.002
+    - attack.command_and_control
+    - attack.t1105
+
+logsource:
+    product: windows
+    category: process_creation
+
+detection:
+    client:
+        EventID:
+            - '1'
+            - '4688'
+        CommandLine|contains: 'DavSetCookie'
+    file:
+        CommandLine|re: '(?i)https?://\S{1,300}\.(?:lnk|url|cmd|bat|vbs|js|jse|hta|exe|dll|cpl|msi|ps1|library-ms|search-ms)(?:\?\S{0,120})?\s*$'
+    condition: client and file
+
+falsepositives:
+    - A company folder on the web from which programs are installed

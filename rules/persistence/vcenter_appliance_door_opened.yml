@@ -23,7 +23,9 @@ detection:
             - 'appliance.version1.access.'
     change:
         PayloadSanitized|re: '(?i)access\.(?:ssh|shell|consolecli|dcui)\.set\b.{0,80}(?:true|enabled)'
-    condition: event and change
+    request:
+        PayloadSanitized|re: '(?i)\sPUT /(?:rest|api)/appliance/access/(?:ssh|shell|consolecli|dcui)\b.{0,20}\s20[04]\b'
+    condition: (event and change) or request
 
 falsepositives:
     - A support engineer of VMware
