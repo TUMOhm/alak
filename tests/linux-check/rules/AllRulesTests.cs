@@ -105,7 +105,7 @@ public class AllRulesTests(ITestOutputHelper output)
 
     private static TumLogEntry Journal(string unit, string ident, string message)
     {
-        var (e, _) = SystemdJournaldReader.ParseJournalJsonLine(JsonSerializer.Serialize(new Dictionary<string, string> { ["__CURSOR"] = Guid.NewGuid().ToString(), ["_SYSTEMD_UNIT"] = unit, ["SYSLOG_IDENTIFIER"] = ident, ["PRIORITY"] = "6", ["MESSAGE"] = message }));
+        var (e, _) = SystemdJournaldReader.ParseJournalJsonLine(JsonSerializer.Serialize(new Dictionary<string, string> { ["__CURSOR"] = Guid.NewGuid().ToString(), ["_SYSTEMD_UNIT"] = unit, ["SYSLOG_IDENTIFIER"] = ident, ["PRIORITY"] = "6", ["MESSAGE"] = message }), true, []);   // as the agent calls it
         return FromAgent(e!.EventName, e.Message, e.SourcePath);
     }
 
@@ -167,7 +167,7 @@ public class AllRulesTests(ITestOutputHelper output)
             ("cef_leef_firewall_intrusion_block", "CEF over syslog", () => Raw("<134>Dec 31 08:00:00 fw1 CEF:0|Vendor|FW|1|100|Intrusion attempt|8|src=203.0.113.7 dst=10.0.0.5 act=block")),
             ("k8s_audit_privileged_exec_or_secret_access", "Kubernetes audit", () => Raw("{\"kind\":\"Event\",\"apiVersion\":\"audit.k8s.io/v1\",\"level\":\"Metadata\",\"auditID\":\"a\",\"stage\":\"ResponseComplete\",\"requestURI\":\"/api/v1/namespaces/default/pods/p/exec\",\"verb\":\"create\",\"user\":{\"username\":\"bob\"},\"sourceIPs\":[\"203.0.113.7\"],\"objectRef\":{\"resource\":\"pods\",\"namespace\":\"default\",\"name\":\"p\",\"subresource\":\"exec\"},\"responseStatus\":{\"code\":101}}")),
             ("dns_tunneling_c2", "dnsmasq", () => Raw("<30>Dec 31 08:00:00 r1 dnsmasq[1]: query[TXT] abc.tunnel.dns.example from 10.0.0.9")),
-            ("canary_file_tampering", "agent, watched file", () => FromAgent("FIM.FILE_RENAMED", "File renamed: /srv/share/a.docx.locked", "/srv/share/a.docx.locked")),
+            ("file_renamed_with_extra_ending", "agent, watched file", () => FromAgent("FIM.FILE_RENAMED", "FIM detected file rename from '/srv/share/a.docx' to '/srv/share/a.docx.locked' (sha256=n/a).", "/srv/share/a.docx.locked")),
         };
         var bad = new List<string>(); var engine = Engine();
         foreach (var (slug, source, make) in cases)
@@ -196,7 +196,8 @@ public class AllRulesTests(ITestOutputHelper output)
                 var burst = new HashSet<string>();
                 for (int i = 1; i < 12; i++) { var n = Raw(line); n.TimestampUtc = e.TimestampUtc.AddSeconds(i); foreach (var m in engine.Evaluate(n).Where(m => m.IsCorrelation)) burst.Add(m.RuleTitle); }
                 output.WriteLine($"FORMAT|{Path.GetFileName(file).Split('.')[0]}|{e.EventName}|{e.Severity}|{e.ClientIp}|{e.UserId}|{score:F0}|{string.Join("; ", one.Select(m => $"{m.RuleTitle} ({m.Level})"))}|{string.Join("; ", burst)}|{line[..Math.Min(150, line.Length)]}");
-                if (e.EventName is "AUTH.FAILED" or "WAF.BLOCK" && burst.Count == 0) bad.Add($"{Path.GetFileName(file)} | {e.EventName} from [{e.ClientIp}] twelve times raises no burst: {line[..Math.Min(170, line.Length)]}");
+                bool named = e.ClientIp is not ("" or "0.0.0.0" or "-"); if (!named && e.EventName == "AUTH.FAILED") output.WriteLine("  NO ADDRESS " + line[..Math.Min(120, line.Length)]);
+                if (e.EventName is "AUTH.FAILED" or "WAF.BLOCK" && (burst.Count == 0) == named) bad.Add($"{Path.GetFileName(file)} | {e.EventName} from [{e.ClientIp}] twelve times, burst alerts {burst.Count}: {line[..Math.Min(170, line.Length)]}");
             }
         }
         Report("failed sign-ins and WAF blocks of every format", all, bad);

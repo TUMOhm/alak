@@ -8,7 +8,7 @@ RE = {"ai_agent_credential_exfiltration.selection_dotenv": ["GET /prod.env x", "
  "php_error_in_upload_dir.selection": ["PHP Fatal error: x in /var/www/html/uploads/a.php:3", "PHP Warning: x in C:\\web\\media\\a.phtml on line 3"],
  "php_webroot_webshell_drop.selection": ["/var/www/html/uploads/a.php", "/srv/www/x/media/2026/a.phtml", "C:\\inetpub\\wwwroot\\files\\a.php5", "/var/www/html/cache/a.php.jpg"]}
 RE |= {"web_cloud_metadata_request.sel_request": [m + " /a" for m in ("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS")],
- "web_proc_shell_spawn.filter_ci": ["jenkins", "C:\\ci\\gitlab-runner", "runner", "buildkite-agent"],
+ "web_proc_shell_spawn.filter_ci": ["jenkins", "CORP\\gitlab-runner", "runner", "buildkite-agent"],
  "file_renamed_with_extra_ending.sel_extra": ["rename from '/srv/share/plan.docx' to '/srv/share/plan.docx.qzxw'"],
  "file_renamed_with_extra_ending.sel_known": ["rename from '/srv/share/plan.docx' to '/srv/share/other.%s'" % x for x in ("locked", "encrypted", "crypted", "crypt", "ransom")],
  "file_renamed_with_extra_ending.filter_rotation": ["rename from '/var/log/app.log' to '/var/log/app.log.%s'" % x for x in ("1", "old", "bak", "gz", "bz2", "xz", "zst", "tmp", "part")]}

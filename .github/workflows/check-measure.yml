@@ -9,26 +9,37 @@ permissions:
   contents: read
 
 env:
-  TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
   GH_TOKEN: ${{ github.token }}
 
 jobs:
-  audit:
-    name: SigmaHQ on ${{ matrix.v }}
+  speed:
+    name: Both versions in turn on one machine
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    strategy: { fail-fast: false, matrix: { v: [v2.1.1, v2.2.0] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, path: t }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false, path: rel, ref: "${{ matrix.v }}" }
+        with: { persist-credentials: false, path: old, ref: v2.1.1 }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, path: new, ref: v2.2.0 }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, path: hq, repository: SigmaHQ/sigma, ref: 7e5653f48a85fd2e12f79f2ead7451776e49dce0 }
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with: { global-json-file: rel/global.json }
+        with: { dotnet-version: 8.0.x }
       - run: |
-          cp rel/global.json .; dotnet build t/tests/linux-check/audit -c Release -p:Src=$PWD/rel -o a -v q; lscpu | grep 'Model name'; mkdir out
-          dotnet a/Tum.Log.Tests.dll hq/rules out/sigmahq-${{ matrix.v }}.json; echo "== built-in rules"; dotnet a/Tum.Log.Tests.dll rel/rules out/builtin-${{ matrix.v }}.json
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: "audit-${{ matrix.v }}", path: out }
+          cp -r t/tests/linux-check/audit ao; cp -r t/tests/linux-check/audit an
+          for v in old new; do dotnet build a${v:0:1} -c Release -p:Src=$PWD/$v -o b$v -v q; done; lscpu | grep 'Model name'
+          for i in 1 2 3 4; do for v in old new; do echo "TURN $i $v"; dotnet b$v/Tum.Log.Tests.dll hq/rules $v.json | grep files=; done; done
+  tests:
+    name: The two classes again, without an admin password in the environment
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, ref: v2.2.0 }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { dotnet-version: 8.0.x }
+      - run: |
+          dotnet build tests/Tum.Log.Tests/Tum.Log.Tests.csproj -c Release -v q
+          for i in 1 2 3; do dotnet test tests/Tum.Log.Tests/Tum.Log.Tests.csproj -c Release --no-build --filter "FullyQualifiedName~V201AuthRbacInfraQaTests|FullyQualifiedName~SiemServerArchitectureTests" | tail -12; done
