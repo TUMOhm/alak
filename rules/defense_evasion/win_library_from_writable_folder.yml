@@ -23,6 +23,7 @@ detection:
     selection_folder:
         CommandLine|contains:
             - ':\Users\Public\'
+            - '\AppData\Local\Temp\'
             - ':\Temp\'
             - ':\PerfLogs\'
             - ':\Windows\Tasks\'
@@ -36,6 +37,9 @@ detection:
         ParentImage|startswith:
             - 'C:\Program Files (x86)\Microsoft\Edge'
             - 'C:\Program Files\Microsoft\Edge'
+    # Installers unpack their own steps into such folders: MSI custom actions, Inno Setup, NSIS.
+    filter_installer:
+        CommandLine|re: '(?i)\\Temp\\(\d+\\)?(MSI[0-9a-f]+\.tmp|is-\w+\.tmp\\|ns\w+\.tmp\\)'
     filter_script_log:
         EventID:
             - 400
@@ -44,6 +48,6 @@ detection:
             - 800
             - 4103
             - 4104
-    condition: (selection_image and ((selection_empty and not filter_edge) or selection_folder or selection_programdata_root)) and not filter_script_log
+    condition: (selection_image and ((selection_empty and not filter_edge) or selection_folder or selection_programdata_root)) and not filter_script_log and not filter_installer
 falsepositives:
     - Installers that register a library while it is still in the Windows temporary folder

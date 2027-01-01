@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Archive Program In A Temporary Folder Packs With A Password
+id: d28e0eb5-af13-52a9-b69e-f357cf488771
+status: stable
+description: An archive program that lies in a temporary folder packs files with a password. Password thieves bring their own packer along.
+level: high
+tags:
+    - attack.collection
+    - attack.t1560.001
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    tool:
+        Image|re: '(?i)\\Temp\\.{0,120}\\?((win)?rar|7z[ar]?)\.exe$'
+        CommandLine|re: '(?i)\.exe"?\s+a\s.{0,200}\s?-h?p\S'
+    condition: start and tool
+falsepositives:
+    - None known

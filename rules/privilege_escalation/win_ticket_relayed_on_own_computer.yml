@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: New Computer Account, Then Administrator Signs In From The Computer Itself
+id: 02b1b918-0b00-54e7-adfe-1bb59818b187
+status: stable
+description: An ordinary user created a computer account, and shortly after that the built-in administrator signed in with Kerberos from the computer itself. Tools that turn a normal user into the system of a domain computer (Kerberos relay) leave just these two traces.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.t1558
+    - attack.t1550.003
+    - attack.t1136.002
+correlation:
+    type: temporal_ordered
+    rules:
+        - 627f2b2d-c316-5941-9031-d73931cfa0d5 # win_computer_account_added_by_user
+        - 1678a764-ca54-5dad-b58b-dd054e37fc2f # win_administrator_signs_in_to_own_computer
+    group-by:
+    timespan: 15m
+    condition:
+        gte: 2
+    generate: true
+falsepositives:
+    - An administrator who joins a computer while a management program is at work

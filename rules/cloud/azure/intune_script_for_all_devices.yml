@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Given To Managed Computers Through Intune
+id: 876709ef-ef5d-5e1d-9b31-ffe62fb73ce9
+status: stable
+description: Somebody created a script or remediation in Intune, which then runs with the rights of the system on every computer it is assigned to. Administrators do this rarely; an intruder with an administrator account reaches all computers at once so.
+level: medium
+tags:
+    - attack.lateral_movement
+    - attack.t1072
+    - attack.execution
+    - attack.t1059.001
+logsource:
+    product: tumlog
+detection:
+    azure:
+        logsource.product: 'azure'
+    selection:
+        PayloadSanitized|re: '(?i)\b(?:create|patch|assign)\s?(?:DeviceHealthScript|DeviceManagementScript|DeviceShellScript|DeviceCustomAttributeShellScript)\b'
+    condition: azure and selection
+falsepositives:
+    - Administrators of the devices

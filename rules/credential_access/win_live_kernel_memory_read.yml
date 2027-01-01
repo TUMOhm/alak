@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Memory Of The Running System Read With LiveKd
+id: 85edb33c-8680-5ed4-a941-7a80b8b83f3d
+status: stable
+description: The tool LiveKd ran. It opens the memory of the running system, with all passwords in it, and can save it as a file. Only developers of drivers need it.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1003
+    - attack.t1003.001
+logsource:
+    product: windows
+    service: security
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+        Image|re: '(?i)\\livekd(64)?\.exe$'
+    ended:
+        EventID: '4689'
+        ProcessName|re: '(?i)\\livekd(64)?\.exe$'
+    condition: start or ended
+falsepositives:
+    - Developers of drivers

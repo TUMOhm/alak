@@ -29,7 +29,10 @@ detection:
         # Sysmon for Linux
         EventName: 'FILE.CREATE'
     audit_file:
-        TargetFilename: '/etc/ld.so.preload'
+        # An editor works in the folder, so the audit log has the bare name.
+        TargetFilename:
+            - '/etc/ld.so.preload'
+            - 'ld.so.preload'
     condition: (changed and file) or ((audit_created or sysmon_created) and audit_file)
 falsepositives:
     - A monitoring product that installs itself this way, once at its installation

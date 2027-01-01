@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: splunk-es-risk
+version: "1.0.0"
+vendor: Splunk
+name: Splunk Enterprise Security risk events
+description: Decodes risk and notable events that Splunk Enterprise Security forwards.
+priority: 33
+format: splunk-es-risk
+event_name: SIEM.RISK
+category: SecurityThreat
+
+logsource:
+  product: splunk
+  service: risk
+  category: security_product
+
+match:
+  literals:
+    - ', search_name="'
+  condition: all
+
+parse:
+  primitive: kv
+
+mappings:
+  keep_unmapped: false
+  hostname: [dest, risk_object]
+  user_id: user
+  attributes:
+    rule_name: search_name
+    risk_score: risk_score
+    risk_object: risk_object
+    risk_object_type: risk_object_type
+    risk_message: risk_message
+    mitre_technique: annotations.mitre_attack
+    first_seen: firstTime

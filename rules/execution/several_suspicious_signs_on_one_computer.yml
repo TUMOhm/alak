@@ -58,6 +58,21 @@ correlation:
         - bcd06ac4-b1e4-537d-8a16-7ee1f16127e2 # win_remote_desktop_file_from_mail
         - d6fb7dc4-aa72-5bd4-a46b-90f9befdd0a9 # script_looks_for_weak_domain_accounts
         - c69df7f2-f210-5e5c-ac08-4988e64ff4d9 # script_reads_places_with_secrets
+        - d28e0eb5-af13-52a9-b69e-f357cf488771 # win_archive_packed_by_temp_program
+        - 1811c6b7-c603-52a9-9910-9394556efc88 # win_browser_library_loaded_by_windows_program
+        - 9dc2ad79-9e8b-5c94-9ea8-1681ae463298 # win_browser_started_out_of_sight
+        - 36a50408-6b43-55aa-9965-46df014a93c1 # win_directory_password_attribute_read
+        - 85edb33c-8680-5ed4-a941-7a80b8b83f3d # win_live_kernel_memory_read
+        - b12f4b19-2ff6-5919-93dd-feeecb142142 # win_program_reads_saved_server_passwords
+        - facf6a63-dc10-5aee-a8ef-8c050e5a63c2 # win_vault_library_loaded_by_user_program
+        - 3c0909a7-4a8b-55cc-8969-7a8b12d94d01 # win_dotnet_program_copied_with_settings
+        - 27a0c6e9-ed7f-53ff-b2bb-1c6626279399 # win_rundll32_odd_file_type
+        - a10fad2a-d474-54e4-8204-7a8c6861a834 # win_search_indexer_started_by_user
+        - 763f42e1-1c22-5e3c-a85b-b2eedb694fae # win_security_settings_changed_by_regedit
+        - 6dc04419-58fa-5a85-a01f-b1691314eef6 # win_program_asks_for_file_drop_site
+        - 52bc76e7-6e82-5603-8027-ae8580c0a009 # win_task_hidden_from_user_folder
+        - 8c3da0e9-a1fc-5661-a5a2-f71f14f11a06 # win_task_starts_elevated_launcher
+        - c5b85462-3cf3-5f2f-b1cc-27d176f1a353 # win_user_program_uses_defender_library
     group-by:
         - Hostname
     timespan: 30m

@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Aurora Agent Reports A Serious Match
+id: eb4a5727-2781-5a0b-83db-2cdaf3adfbb8
+status: stable
+description: The Aurora Agent on a Windows computer reports a match of one of its rules of high or critical level.
+level: high
+tags:
+    - attack.execution
+    - attack.t1204
+logsource:
+    product: tumlog
+detection:
+    selection:
+        EventName: 'EDR.ALERT'
+        logsource.service: 'risk'
+        risk_level:
+            - 'high'
+            - 'critical'
+    condition: selection
+falsepositives:
+    - Administrators who use the same tools as attackers

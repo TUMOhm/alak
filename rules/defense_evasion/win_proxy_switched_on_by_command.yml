@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Proxy Of A User Switched On By Command
+id: 8c211b15-bf75-5444-a33a-22d833ae63d5
+status: stable
+description: A shell, registry tool or unknown program in a user folder switches on a proxy for the internet traffic of the user. Malware leads the traffic through its own program like this.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1112
+    - attack.command_and_control
+    - attack.t1090
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+    tool:
+        Image|endswith:
+            - '\reg.exe'
+            - '\regedit.exe'
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+    user_program:
+        Image|contains:
+            - '\AppData\Local\Temp\'
+            - '\AppData\Roaming\'
+            - ':\Users\Public\'
+            - '\Downloads\'
+            - '\Desktop\'
+            - ':\ProgramData\'
+            - ':\Temp\'
+            - ':\Windows\Temp\'
+            - ':\PerfLogs\'
+    value:
+        TargetObject|endswith: '\Internet Settings\ProxyEnable'
+        Details: 'DWORD (0x00000001)'
+    condition: event and (tool or user_program) and value
+falsepositives:
+    - Sign-in scripts of a company and debugging proxies

@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Request With More Than Ten Megabytes
+id: 94b05eac-ebb5-5294-942c-13b102202c58
+status: stable
+description: One request carries more than ten megabytes to a page that is not known for uploads. Counted by another rule; a single one is most often a file.
+level: low
+tags:
+    - attack.impact
+    - attack.t1499
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    category: webserver
+detection:
+    request:
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
+    method:
+        http_method: 'POST'
+    large:
+        request_length|re: '^\d{8,}$'
+    upload:
+        RequestPath|re: '(?i)(?:upload|media|attach|backup|sync|files?\b|dav)'
+    condition: request and method and large and not upload
+falsepositives:
+    - Uploads and programming interfaces

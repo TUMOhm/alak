@@ -34,6 +34,9 @@ public sealed class KernelSensor : IDisposable
     public const int MaxQueuedEvents = 10_000;
     public static readonly TimeSpan OrderingDelay = TimeSpan.FromMilliseconds(400);
 
+    /// <summary>How much later than a connection an open may be heard of and still count as before it.</summary>
+    private static readonly TimeSpan OpenHeardLate = TimeSpan.FromMilliseconds(200);
+
     private const int MaxCommandLineChars = 2000;
     private const int MaxTracked = 20_000;
     private const int SendSize = 100;
@@ -135,6 +138,7 @@ public sealed class KernelSensor : IDisposable
     /// <summary>The script that a perl process runs. Perl opens /etc/shadow whenever a script of root looks up an account, so the program alone says nothing.</summary>
     private readonly Dictionary<int, string> _scripts = new();
     private readonly Dictionary<(int Pid, string What), DateTimeOffset> _recent = new();
+    private readonly Queue<DateTimeOffset> _opens = new();   // of secrets, of the last second
     private readonly Dictionary<(int Pid, long Identity), DateTimeOffset> _announced = new();
     private readonly Dictionary<int, (int Ppid, long Nanoseconds, DateTimeOffset At)> _forks = new();
     private readonly Queue<(int Pid, long Nanoseconds)> _forkOrder = new();
@@ -435,6 +439,12 @@ public sealed class KernelSensor : IDisposable
                 AnnounceWithParents(pid, at, Share.Secret);
                 if (reported)
                 {
+                    _opens.Enqueue(at);
+                    while (at - _opens.Peek() > TimeSpan.FromSeconds(1))
+                    {
+                        _opens.Dequeue();
+                    }
+
                     Remember(pid, path, at);
                 }
             }
@@ -663,7 +673,10 @@ public sealed class KernelSensor : IDisposable
             address = address.MapToIPv4();
         }
 
-        DateTimeOffset at = TimeOf(nanoseconds);
+        // The kernel stamps the connection, but an open gets the time at which this program heard of it. On a busy computer
+        // that can be after the connection that sent the secret away, and the server wants the open first.
+        DateTimeOffset made = TimeOf(nanoseconds);
+        DateTimeOffset at = _opens.Where(o => o >= made && o - made <= OpenHeardLate).Select(o => o.AddTicks(1)).Append(made).Max();
         string target = new IPEndPoint(address, port).ToString();
         if (IPAddress.IsLoopback(address) || IsRepeat(pid, target, at))
         {

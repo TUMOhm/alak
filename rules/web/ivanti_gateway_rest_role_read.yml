@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: User Roles Of An Ivanti Gateway Read Over Its REST Interface
+id: dba93cf1-cc31-5f96-8186-806dae8eb181
+status: stable
+description: A request reads the user roles or bookmarks of an Ivanti Connect Secure gateway through its REST interface, which needs an administrator key. In January 2024 attackers reached it past the sign-in and read the stored passwords there.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.discovery
+    - attack.t1087
+logsource:
+    category: webserver
+detection:
+    request:
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
+    path:
+        RequestPath|re: '(?i)/api/v1/configuration/(?:users/user-roles|administrators|system/binary-configuration)/'
+    refused:
+        sc-status|re: '^[45]'
+    condition: request and path and not refused
+falsepositives:
+    - A script of the administrator

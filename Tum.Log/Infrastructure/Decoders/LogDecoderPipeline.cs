@@ -6,6 +6,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.Encodings.Web;
+using System.Text.Json.Nodes;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Tum.Log.Core.Interfaces;
@@ -120,6 +122,11 @@ namespace Tum.Log.Infrastructure.Decoders
 
             if (rawLog.Length > MaxRawLogLength)
             {
+                if (ShortenJson(rawLog) is { } shorter)
+                {
+                    return Decode(shorter);
+                }
+
                 string truncated = rawLog.Substring(0, MaxRawLogLength);
                 return new DecodedLogResult
                 {
@@ -226,6 +233,65 @@ namespace Tum.Log.Infrastructure.Decoders
                 FailureReason = "No registered decoder matched the raw log format."
             };
         }
+
+        /// <summary>
+        /// A JSON record over the limit is most often one long value, such as the body of a request. With long texts cut and long
+        /// lists ended, the rest of the record can still be read. Null when that does not help.
+        /// </summary>
+        private static string? ShortenJson(string rawLog)
+        {
+            if (rawLog.Length > MaxJsonToShorten || !rawLog.AsSpan().TrimStart().StartsWith("{"))
+            {
+                return null;
+            }
+
+            try
+            {
+                JsonNode? record = JsonNode.Parse(rawLog);
+                Shorten(record);
+                string shorter = record!.ToJsonString(PlainJson);
+                return shorter.Length <= MaxRawLogLength ? shorter : null;
+            }
+            catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException)
+            {
+                return null;   // not JSON, the same name twice, or half a character
+            }
+        }
+
+        private static void Shorten(JsonNode? node)
+        {
+            if (node is JsonObject record)
+            {
+                foreach (var (name, value) in record.ToList())
+                {
+                    if (value is JsonValue text && text.TryGetValue(out string? s) && s.Length > MaxJsonText)
+                    {
+                        record[name] = s[..(char.IsHighSurrogate(s[MaxJsonText - 1]) ? MaxJsonText - 1 : MaxJsonText)];
+                    }
+                    else
+                    {
+                        Shorten(value);
+                    }
+                }
+            }
+            else if (node is JsonArray list)
+            {
+                while (list.Count > MaxJsonItems)
+                {
+                    list.RemoveAt(list.Count - 1);
+                }
+
+                foreach (JsonNode? item in list)
+                {
+                    Shorten(item);
+                }
+            }
+        }
+
+        private const int MaxJsonToShorten = 1024 * 1024;
+        private const int MaxJsonText = 1024;
+        private const int MaxJsonItems = 64;
+        private static readonly JsonSerializerOptions PlainJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
         // "2026-12-30T20:15:00Z ERROR api: ..." is an application's own log, not syslog from a host called ERROR.
         private static readonly HashSet<string> LogLevels = new(StringComparer.OrdinalIgnoreCase)

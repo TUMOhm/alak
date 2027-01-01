@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Shell Or Script Writes A Remote Desktop File
+id: a662e1b5-5710-5181-a937-d0a201f2c514
+status: stable
+description: A shell or script writes a file with the settings of a Remote Desktop connection. The Remote Desktop program writes such files itself; a script that does it prepares a connection.
+level: medium
+tags:
+    - attack.lateral_movement
+    - attack.t1021.001
+logsource:
+    product: windows
+    category: file_event
+detection:
+    event:
+        EventID: '11'
+    file:
+        TargetFilename|endswith: '.rdp'
+    tool:
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+            - '\python.exe'
+    condition: event and file and tool
+falsepositives:
+    - Scripts of administrators that hand out connection files

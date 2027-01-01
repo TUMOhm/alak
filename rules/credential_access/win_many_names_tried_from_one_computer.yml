@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: One Computer Tries Many User Names
+id: b68e6942-6ea9-5666-85fa-842186dff7e9
+status: stable
+description: One computer failed to sign in with ten or more different user names within ten minutes. Somebody tries a list of names, often with one common password.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1110.003
+correlation:
+    type: value_count
+    rules:
+        - 736f4fc5-d9fd-5734-b1f3-9c911fe5b4d1 # win_wrong_user_name_base
+    group-by:
+        - WorkstationName
+    timespan: 10m
+    field: TargetUserName
+    condition:
+        gte: 10
+    generate: true
+falsepositives:
+    - A terminal server or gateway through which many people sign in, after a directory problem

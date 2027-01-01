@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Transfer Over Unencrypted FTP
+id: e5694d1d-44db-5c88-9d22-744a5ddc5231
+status: stable
+description: A computer speaks FTP, which sends the password and the files in plain text. Old equipment still does; otherwise somebody carries files in or out.
+level: low
+tags:
+    - attack.exfiltration
+    - attack.t1048.003
+logsource:
+    product: zeek
+    category: network_connection
+    service: conn
+detection:
+    selection:
+        service|contains: 'ftp'
+    encrypted:
+        service|contains: 'sftp'
+    condition: selection and not encrypted
+falsepositives:
+    - Scanners, cameras and old programs

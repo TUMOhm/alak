@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Documents Of A User Collected In One Folder By Command
+id: 29fce479-a0a8-530a-bfcd-38a142d19c94
+status: stable
+description: The commands xcopy or robocopy gather all files of one kind, such as documents, from the folders of a user into the shared data folder or a temporary folder. Thieves collect data like this before they take it away.
+level: high
+tags:
+    - attack.collection
+    - attack.t1119
+    - attack.t1074.001
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    tool:
+        Image|endswith:
+            - '\xcopy.exe'
+            - '\robocopy.exe'
+    files:
+        CommandLine|re: '(?i)\*\.(txt|pdf|docx?|doc\*|xlsx?|xls\*|pptx?|csv|kdbx|rtf|odt|eml|pst|jpe?g|png)'
+    target:
+        CommandLine|re: '(?i)[" ]([a-z]:\\(ProgramData|Users\\Public|Temp|Windows\\Temp|PerfLogs)\\|%(programdata|public|temp|tmp)%)'
+    condition: start and tool and files and target
+falsepositives:
+    - Scripts that gather files for a move to a new computer

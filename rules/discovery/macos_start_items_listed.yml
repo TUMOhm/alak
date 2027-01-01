@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Programs That Start By Themselves On A Mac Looked Up
+id: 3e4a3dda-6b19-5725-a790-f3d9eb4ff3db
+status: stable
+description: Somebody lists the folders from which macOS starts programs by itself. Support staff do this; an intruder looks for a place to stay.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1547
+    - attack.persistence
+    - attack.t1037.005
+logsource:
+    product: macos
+    category: process_creation
+detection:
+    selection:
+        CommandLine|re: '^(?:\S*/)?(?:ls|cat|plutil|find)\s.{0,80}/Library/(?:StartupItems|LaunchAgents|LaunchDaemons)'
+    condition: selection
+falsepositives:
+    - Support staff and inventory tools

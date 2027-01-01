@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PsTools Used To Look Around
+id: df47d108-30f6-53b4-bf0d-e289fa24bd84
+status: stable
+description: Tools of the PsTools collection that list processes, services, log entries or account numbers run from a folder of a user. Administrators keep them in a fixed place.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1082
+    - attack.t1087
+    - attack.t1007
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    tool:
+        Image|re: '(?i)\\(psloglist|psservice|pslist|psinfo|psgetsid|psloggedon)(64)?\.exe$'
+        Image|contains:
+            - ':\Users\'
+            - ':\ProgramData\'
+            - ':\Temp\'
+            - ':\Windows\Temp\'
+    condition: start and tool
+falsepositives:
+    - Administrators who keep these tools in their own folder

@@ -180,9 +180,10 @@ public sealed class KernelSensorTests : IDisposable
 
     /// <param name="delayMs">How late the probe's lines are read. The times in them are the kernel's and do not move.</param>
     [Theory]
-    [InlineData(0)]
-    [InlineData(1500)]
-    public async Task A_Break_In_Is_One_Chain_Although_The_Services_Started_Before_The_Agent_And_Sources_Arrive_Out_Of_Order(int delayMs)
+    [InlineData(0, 0)]
+    [InlineData(1500, 0)]
+    [InlineData(0, 5)]   // a busy computer: the agent heard of the open 5 ms after the connection was made
+    public async Task A_Break_In_Is_One_Chain_Although_The_Services_Started_Before_The_Agent_And_Sources_Arrive_Out_Of_Order(int delayMs, int heardLateMs)
     {
         Running(900, 1, "php-fpm8.2", "/usr/sbin/php-fpm8.2");
         Running(901, 900, "php-fpm8.2", "/usr/sbin/php-fpm8.2");   // a forked worker: it never started a program
@@ -198,7 +199,7 @@ public sealed class KernelSensorTests : IDisposable
         sensor.HandleLine("A\t950\tsh\\x00");
         sensor.HandleLine($"E\t{opened - 60_000_000}\t951\t950\t33\tsh\\x00\t/usr/bin/curl");
         sensor.HandleLine("A\t951\tcurl\\x00https://example.org\\x00");
-        sensor.HandleLine($"C\t{Ago(0)}\t951\t443\t203.0.113.9");
+        sensor.HandleLine($"C\t{(heardLateMs == 0 ? Ago(0) : opened - (heardLateMs * 1_000_000L))}\t951\t443\t203.0.113.9");
 
         List<AgentEventDto> events = All(sensor);
         Assert.Equal(events.OrderBy(e => e.TimestampUtc), events);

@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: google-drive-activity
+version: "1.0.0"
+vendor: Google
+name: Google Drive activity (flat JSON)
+description: Decodes Google Drive activities that a collector sends as one flat record for each event.
+priority: 32
+format: google-drive-activity
+event_name: DRIVE.EVENT
+category: AuditTrail
+
+logsource:
+  product: google_workspace
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"parameters":'
+    - '"primary_event":'
+    - '"doc_id":'
+  condition: all
+  exclude_literals:
+    - 'admin#reports#activity'
+
+parse:
+  primitive: json
+
+mappings:
+  timestamp: timestamp
+  client_ip: ip_address
+  user_id: email
+  attributes:
+    event_type: type
+    drive_action: name
+    doc_title: parameters.doc_title
+    owner: parameters.owner
+    visibility: parameters.visibility
+    target_user: parameters.target_user

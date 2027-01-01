@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program In A User Folder Loads The Library Of Windows Defender
+id: c5b85462-3cf3-5f2f-b1cc-27d176f1a353
+status: stable
+description: A program that lies in a folder of a user loads the library with which other programs give orders to Windows Defender. Attack programs use it to make the antivirus service work on a file of their choice.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1068
+    - attack.t1562.001
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '7'
+        provider: 'Microsoft-Windows-Sysmon'
+    library:
+        ImageLoaded|endswith: '\MpClient.dll'
+        Image|contains:
+            - '\AppData\Local\Temp\'
+            - '\AppData\Roaming\'
+            - ':\Users\Public\'
+            - '\Downloads\'
+            - '\Desktop\'
+            - ':\ProgramData\'
+            - ':\Temp\'
+            - ':\Windows\Temp\'
+            - ':\PerfLogs\'
+    condition: event and library
+falsepositives:
+    - Diagnostic tools for Windows Defender

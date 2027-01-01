@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Picture Or Document That Is Really A Script Or Program
+id: ecd9f3bf-6631-53a5-9255-7188293b6263
+status: stable
+description: A file goes over the network with the name of a picture or an office document, but its content is a PostScript program, a script or an executable. Converters such as ImageMagick and Ghostscript run such files when they make a small picture of them.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1036.008
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    product: zeek
+    category: network
+    service: zeek
+detection:
+    name:
+        filename|re: '(?i)\.(?:jpe?g|png|gif|bmp|webp|svg|ico|docx?|xlsx?|pptx?|txt|csv)$'
+    content:
+        mime_type:
+            - 'application/postscript'
+            - 'application/x-dosexec'
+            - 'application/x-executable'
+            - 'application/x-pie-executable'
+            - 'application/x-sharedlib'
+            - 'application/x-mach-o-executable'
+            - 'text/x-php'
+            - 'text/x-shellscript'
+    condition: name and content
+falsepositives:
+    - A vector drawing with the wrong ending

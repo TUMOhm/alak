@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Aurora Agent Reports A Match
+id: 33f3451b-0bd2-5d9e-aed0-3e61795b6f87
+status: stable
+description: The Aurora Agent on a Windows computer reports a match of one of its rules of low or medium level. Useful next to other signs.
+level: low
+tags:
+    - attack.execution
+    - attack.t1204
+logsource:
+    product: tumlog
+detection:
+    selection:
+        EventName: 'EDR.ALERT'
+        logsource.service: 'risk'
+        risk_level:
+            - 'low'
+            - 'medium'
+            - 'informational'
+    condition: selection
+falsepositives:
+    - Every rule that fires on ordinary work

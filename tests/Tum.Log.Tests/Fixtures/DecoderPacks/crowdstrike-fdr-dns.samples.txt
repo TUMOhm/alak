@@ -1,0 +1,2 @@
+# Written in the form of the product. Names and addresses are made up.
+{"event_simpleName":"DnsRequest","event_platform":"Win","aid":"aaaabbbb","aip":"203.0.113.9","ComputerName":"PC-07","timestamp":"1796040000000","DomainName":"www.example.com","ContextBaseFileName":"chrome.exe","RequestType":"1"}

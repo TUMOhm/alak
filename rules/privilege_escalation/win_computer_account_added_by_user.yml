@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Computer Account Created By An Ordinary User
+id: 627f2b2d-c316-5941-9031-d73931cfa0d5
+status: stable
+description: A user account, not a computer or service, added a computer to the domain. By default every user may do this ten times; attack tools create a computer account as their first step.
+level: low
+tags:
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.t1136.002
+    - attack.t1558
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID: '4741'
+    self:
+        SubjectUserName|endswith: '$'
+    nobody:
+        SubjectUserName: 'ANONYMOUS LOGON'
+    condition: event and not self and not nobody
+falsepositives:
+    - Administrators who join new computers

@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Compiler Or Setup Tool Of Windows Asks For An Internet Address
+id: 1db19954-0673-5d35-87d0-cd2c0bc33725
+status: stable
+description: A compiler or registration tool of .NET looks up the address of a server. These tools work on local files only; malware hides its own code in them and lets them talk to its server.
+level: critical
+tags:
+    - attack.command_and_control
+    - attack.defense_evasion
+    - attack.t1055.012
+    - attack.t1071
+logsource:
+    product: windows
+    category: dns_query
+detection:
+    event:
+        EventID: '22'
+        provider: 'Microsoft-Windows-Sysmon'
+    tool:
+        Image|endswith:
+            - '\vbc.exe'
+            - '\csc.exe'
+            - '\jsc.exe'
+            - '\cvtres.exe'
+            - '\RegAsm.exe'
+            - '\RegSvcs.exe'
+            - '\InstallUtil.exe'
+            - '\AppLaunch.exe'
+            - '\aspnet_compiler.exe'
+            - '\aspnet_regbrowsers.exe'
+            - '\CasPol.exe'
+            - '\AddInProcess32.exe'
+            - '\AddInProcess.exe'
+        Image|contains: '\Microsoft.NET\Framework'
+    filter_local:
+        QueryName:
+            - 'wpad'
+            - 'localhost'
+        # An installer step may ask for its own database server.
+    filter_short:
+        QueryName|re: '^[^.]+$'
+    condition: event and tool and not filter_local and not filter_short
+falsepositives:
+    - An installer step of an in-house product that reaches its own server

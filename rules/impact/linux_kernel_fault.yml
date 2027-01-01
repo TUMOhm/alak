@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Fault In The Linux Kernel
+id: fa76bc64-6fd9-5a90-85d3-66f470e63d31
+status: stable
+description: The kernel reached for memory that is not there, or a network service inside it used more room than it had asked for. Broken memory and bad drivers do this, and so does an exploit that is not yet tuned.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+    - attack.impact
+    - attack.t1499.004
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|re: '(?i)(?:unable to handle (?:kernel )?(?:paging request|page fault|null pointer)|kernel BUG at |general protection fault, |KASAN: |RPC request reserved \d+ but used \d+)'
+    condition: selection
+falsepositives:
+    - Broken memory or a faulty driver

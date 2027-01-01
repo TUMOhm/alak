@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Attack Agent Driven By A Language Model Names Itself
+id: c7436f1e-83e0-5351-a333-d5654233570e
+status: stable
+description: The program that sent the request calls itself by the name of an agent that looks for holes on its own, or says that it does reconnaissance or an authorised test. Whoever runs it may be a researcher; the site owner should know.
+level: medium
+tags:
+    - attack.reconnaissance
+    - attack.t1595.002
+logsource:
+    category: webserver
+detection:
+    request:
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
+    agent:
+        cs-user-agent|re: '(?i)(?:^norma/\d|api-recon|\brecon[ -](?:bot|agent|spider)|pentest|red-?team|low-impact-check|security-(?:check|probe|agent)/|strix/|hexstrike|cyberstrike|pentagi|xbow)'
+    condition: request and agent
+falsepositives:
+    - An authorised test

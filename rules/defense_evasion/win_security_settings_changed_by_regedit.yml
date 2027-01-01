@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Settings Of A Security Product Switched Off In The Registry
+id: 763f42e1-1c22-5e3c-a85b-b2eedb694fae
+status: stable
+description: A registry tool or script sets a value of an antivirus product to zero. The product changes its settings itself; nobody else should.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+    - attack.t1112
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+    tool:
+        Image|endswith:
+            - '\reg.exe'
+            - '\regedit.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\cmd.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+    value:
+        TargetObject|re: '(?i)\\SOFTWARE\\(WOW6432Node\\)?([^\\]{1,60}\\){0,2}(antivirus|AVAST Software|AVG|Avira|KasperskyLab|ESET|McAfee|Symantec|TrendMicro|Sophos|Malwarebytes|Bitdefender|360Safe|360sd|Tencent\\QQPCMgr|Norton|Cisco\\AMP|CrowdStrike|SentinelOne|Panda Security|F-Secure)\\'
+        Details:
+            - 'DWORD (0x00000000)'
+            - '0'
+    condition: event and tool and value
+falsepositives:
+    - Support staff who repair a broken installation of the product

@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Falcon Finds A Weak Or Reused Password Or An Attack Path
+id: 8bc8d940-fe1d-5a89-a492-0429b68263ac
+status: stable
+description: CrowdStrike Falcon Identity Protection says that an account has a weak password or one that another account also has, that somebody scans its credentials, or that a path leads from it to an administrator.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1110
+    - attack.t1078
+logsource:
+    product: crowdstrike
+    category: edr
+    service: falcon
+detection:
+    selection:
+        EventName: 'IDENTITY.RISK'
+    factor:
+        PayloadSanitized|contains:
+            - 'DUPLICATE_PASSWORD'
+            - 'WEAK_PASSWORD'
+            - 'HAS_ATTACK_PATH'
+            - 'CREDENTIAL_SCANNING'
+            - 'COMPROMISED_PASSWORD'
+            - 'STEALTHY_PRIVILEGE'
+    rated:
+        risk_level:
+            - 'HIGH'
+            - 'CRITICAL'
+    condition: selection and factor and not rated
+falsepositives:
+    - Old accounts that wait for a new password

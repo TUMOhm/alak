@@ -343,6 +343,8 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
                 }
             }
 
+            EndpointSensorFields.Complete(LogSource, outputFields);
+
             string message = !string.IsNullOrWhiteSpace(mappedMessage)
                 ? mappedMessage
                 : (!string.IsNullOrWhiteSpace(baseResult?.Message)
