@@ -3,23 +3,13 @@ on: { push: { branches: [test/shadow-perl] } }
 permissions: { contents: read }
 jobs:
   look:
-    strategy: { fail-fast: false, matrix: { os: [ubuntu-22.04, ubuntu-24.04] } }
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-22.04] } }
     runs-on: ${{ matrix.os }}
     steps:
       - run: |
-          sudo apt-get update -q >/dev/null; sudo apt-get install -yq strace >/dev/null
-          for p in tree sl; do sudo strace -f -s 300 -e trace=execve,openat,prctl -o /tmp/t.$p apt-get install -yq $p >/dev/null 2>&1; done
-          sudo python3 - <<'P'
-          import re
-          for p in ('tree','sl'):
-              last={}; 
-              for l in open('/tmp/t.'+p,errors='replace'):
-                  m=re.match(r'(\d+)\s+(.*)',l)
-                  if not m: continue
-                  pid,r=m.groups()
-                  if r.startswith('execve('): last[pid]=r[:400]
-                  if '/etc/shadow' in r: print('SHADOW',p,pid,r[:90],'<=',last.get(pid,'no exec of its own'))
-                  if 'prctl(PR_SET' in r and 'NAME' in r: print('NAME',p,pid,r[:120])
-          P
-          grep -nE '\$0 *=' /usr/share/debconf/frontend /usr/sbin/dpkg-preconfigure /usr/sbin/needrestart /usr/bin/deb-systemd-* 2>/dev/null || true
-          grep -rnE '\$(main::)?0 *=' /usr/share/perl5/Debconf 2>/dev/null | head || true
+          sudo apt-get update -q >/dev/null; sudo apt-get install -yqq strace figlet >/dev/null
+          cat /var/lib/man-db/auto-update 2>/dev/null; ls -la /var/lib/man-db || true
+          grep -n "perl" /var/lib/dpkg/info/man-db.postinst || true
+          sudo strace -f -s 600 -e trace=execve,openat -o /tmp/t apt-get install -yqq --reinstall figlet >/dev/null 2>&1
+          sudo grep -E 'execve\("[^"]*perl"' /tmp/t | cut -c1-600 || true
+          for p in $(sudo grep '/etc/shadow' /tmp/t | cut -d' ' -f1 | sort -u); do echo "SHADOW by $p"; sudo grep -E "^$p +execve" /tmp/t | cut -c1-600; done
