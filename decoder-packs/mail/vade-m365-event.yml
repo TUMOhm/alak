@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: vade-m365-event
+version: "1.0.0"
+vendor: Vade
+name: Vade For Microsoft 365 Event
+description: Decodes what Vade for Microsoft 365 found in mails, verdict, what was done, sender and recipient.
+priority: 31
+format: vade-m365-event
+event_name: MAIL.FINDING
+category: AuditTrail
+
+logsource:
+  product: vade
+  service: gateway
+  category: email
+
+match:
+  literals:
+    - '"sender_ip"'
+    - '"from_header"'
+    - '"to_header"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: sender_ip
+  user_id: to
+  attributes:
+    finding_type: status
+    device_action: action
+    mail_from: from
+    mail_to: to
+    subject: subject
+    overdict: overdict

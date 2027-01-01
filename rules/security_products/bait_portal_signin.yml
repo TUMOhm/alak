@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Stolen Name Tried At A False Portal
+id: 8feeff6e-4b04-5705-bf62-6b31c7a20f71
+status: stable
+description: Somebody used a name of the company at a false portal of MokN. The name and probably the password are in the hands of strangers.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1110.004
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'BAIT.SIGNIN'
+    aimed:
+        targeted|re: '(?i)^true$'
+    weight:
+        finding_severity|re: '(?i)^(?:medium|high|critical)$'
+    condition: event and (aimed or weight)
+
+falsepositives:
+    - An employee who found the false portal

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Plant Monitoring Reports A Suspicious Event
+id: c6f0f3f7-8d34-5a7e-b2f0-9dcd9a2fc3e8
+status: stable
+description: Nozomi Vantage gives an alert about machines of a plant a weight from 5 to 7 out of 10.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1046
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'PLANT.ALERT'
+        finding_severity|re: '^[5-7](?:\.\d+)?$'
+    closed:
+        alert_status|re: '(?i)closed|resolved'
+    condition: event and not closed
+
+falsepositives:
+    - New machines

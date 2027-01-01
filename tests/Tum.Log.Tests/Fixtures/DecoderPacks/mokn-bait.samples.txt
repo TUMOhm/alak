@@ -1,0 +1,2 @@
+# Rewritten from lines published by users of the product or its maker; names and addresses are made up.
+{"event_type": "mokn_bait_attempt", "id": 1, "date": "2026-12-31T12:45:54+00:00", "bait_name": "App Portal", "username": "malee@example.com", "is_targeted": false, "type": "Opportunistic", "status": 9, "threat_level": "LOW", "attack": {"ip": "198.51.100.42", "country": "Germany", "reputation": "Malicious", "total_attempts": 12}}

@@ -5,7 +5,7 @@
 title: Somebody Touched A Decoy
 id: 76e16244-0e17-5d5e-a115-9812a65b7503
 status: stable
-description: A decoy computer, share or token of Thinkst Canary or Trapster was touched. Nobody has a reason to use it, so whoever did looks around in the network.
+description: A decoy computer, share or token of Thinkst Canary, Trapster or NeroSwarm was touched. Nobody has a reason to use it, so whoever did looks around in the network.
 level: critical
 tags:
     - attack.discovery
