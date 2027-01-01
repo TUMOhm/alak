@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Search Index Or Backup Of The Mac Changed To Hide Files
+id: 1ccb24f1-c59c-576f-a6bc-a9924e5c6364
+status: stable
+description: The index of the search, the list of saved files or the time of a file was changed by command. Attackers do that so that their files are not found and cannot be restored.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|re:
+            - '(?i)\bmdutil\s.{0,20}-(?:X\b|i\s+off\b)'
+            - '(?i)\btmutil\s+(?:addexclusion|disable)\b'
+            - '(?i)\bpluginkit\s.{0,10}-e\s+ignore\b'
+            - '(?i)\bmount_apfs\s.{0,60}-s\s+com\.apple\.TimeMachine'
+            - '(?i)\bSetFile\s.{0,20}-[dm]\s+\S'
+    condition: mac and command
+falsepositives:
+    - Users who keep big folders out of the backup

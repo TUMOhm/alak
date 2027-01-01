@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Rarely Used Windows Program Starts A File From An Open Folder
+id: d1f6349c-9d3d-5141-b8c4-4c20e8739ddd
+status: stable
+description: A small program of Windows that hardly anybody starts by hand started a file from a folder that anybody may write to. Attackers pick such programs since security products trust them.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1218
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re:
+            - '(?i)\b(?:presentationhost|runexehelper|settingsynchost|ttdinject|extexport|tttracer|ngentask|runscripthelper|msoxmled|customshellhost|certoc|ieframe|syncappvpublishingserver)(?:\.exe)?"?\s(?:.{0,160}[\s":=])?(?:[a-z]:\\users\\[^"]{1,160}|[a-z]:\\(?:programdata|temp|perflogs|windows\\temp)\\[^"]{1,160}|%te?mp%[^"]{0,120}|\\\\[\w.-]+\\[^"]{1,160})\.(?:exe|dll|xbap|txt|bat|cmd|ps1|hta|wsc)\b'
+            - '(?i)\bmsdt(?:\.exe)?"?\s.{0,160}-af\s+"?(?:[a-z]:\\users\\[^"]{1,160}|[a-z]:\\(?:programdata|temp|perflogs|windows\\temp)\\[^"]{1,160}|%te?mp%[^"]{0,120}|\\\\[\w.-]+\\[^"]{1,160})'
+            - '(?i)\bwinget(?:\.exe)?"?\s+(?:install|configure)\s.{0,40}(?:--manifest|-m|-f|--file)\s+"?(?:[a-z]:\\users\\[^"]{1,160}|[a-z]:\\(?:programdata|temp|perflogs|windows\\temp)\\[^"]{1,160}|%te?mp%[^"]{0,120}|\\\\[\w.-]+\\[^"]{1,160})'
+            - '(?i)\batbroker(?:\.exe)?"?\s+/start\s+(?!narrator|magnifierpane|osk|colorfiltering|cursorscheme|cursorindicator|animations|audiodescription|caretbrowsing|caretwidth|filterkeys|focusborder|highcontrast|keyboardcues|keyboardpref|livecaptions|messageduration|minimumhitradius|mousekeys|oracle_|overlappedcontent|showsounds|soundsentry|speechreco|stickykeys|togglekeys|voiceaccess|windowarranging|windowtracking|windowtrackingtimeout|windowtrackingzorder|magnif|test\b)\w+'
+            - '(?i)\bodbcconf(?:\.exe)?"?\s+/?a?\s*\{?\s*INSTALLDRIVER\s.{0,80}\bDriver=(?:[a-z]:\\users\\|[a-z]:\\programdata\\|[a-z]:\\temp\\|\\\\)'
+            - '(?i)\bcipher(?:\.exe)?"?\s+/e\s.{0,160}\\(?:windows defender|crowdstrike|sentinelone|sophos)'
+    condition: start and command
+falsepositives:
+    - A support technician who runs a test

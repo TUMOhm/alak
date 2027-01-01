@@ -33,6 +33,7 @@ detection:
             - ':\Users\Public\'
             - ':\Windows\Temp\'
             - ':\Windows\Tasks\'
+            - '\AppData\Local\Temp\'
             - ':\PerfLogs\'
             - ':\$Recycle.Bin\'
             - '%public%'

@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Clipboard Of A Mac Read Or Changed Again And Again
+id: cef2897a-8c31-5727-b316-7a9be09cc0ed
+status: stable
+description: A command read what the user copied, or keeps doing so. Passwords and addresses of crypto wallets are taken or swapped this way.
+level: medium
+tags:
+    - attack.collection
+    - attack.t1115
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|re:
+            - '(?i)\bwhile\b.{0,80}\b(?:pbpaste|the clipboard)\b'
+            - '(?i)\bosascript\s.{0,40}\bthe clipboard\b'
+            - '(?i)\bpbpaste\b.{0,60}(?:>>|\|\s*(?:curl|nc|textutil|sh|bash|zsh)\b)'
+            - '(?i)\b(?:echo|printf)\s.{0,300}\|\s*pbcopy\b.{0,20}&&\s*eval\b'
+            - '(?i)\bpbcopy\s+-pboard\s+(?:find|ruler|font)\b'
+    condition: mac and command
+falsepositives:
+    - Small helper scripts of the user

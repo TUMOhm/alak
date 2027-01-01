@@ -19,7 +19,10 @@ detection:
         logsource.category: 'process_creation'
     command:
         CommandLine|re:
-            - '(?i)/kickstart\b.{0,80}-activate\b'
+            - '(?i)/kickstart\b.{0,80}-(?:activate|access\s+-on|setvnclegacy|menuextra\s+no)\b'
+            - '(?i)\bdseditgroup\s.{0,80}\bcom\.apple\.(?:access_(?:ssh|screensharing)|remote_apple_events)\b'
+            - '(?i)\bsystemsetup\b.{0,40}-setremoteappleevents\s{1,3}on\b'
+            - '(?i)\bsysadminctl\b.{0,60}-(?:smb|afp)GuestAccess\s{1,3}on\b'
             - '(?i)\blaunchctl\s{1,3}(?:load|enable|bootstrap|kickstart)\b.{0,80}com\.apple\.screensharing'
             - '(?i)\bsystemsetup\b.{0,40}-setremotelogin\s{1,3}on\b'
     condition: mac and command

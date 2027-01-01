@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Remote Management Starts A Program Or Service
+id: 301213a5-5106-56be-9c75-d5daffb8deb5
+status: stable
+description: The command of Windows for remote management started a program or made a service, often on another computer.
+level: high
+tags:
+    - attack.lateral_movement
+    - attack.t1021.006
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re:
+            - '(?i)\bwinrm(?:\.vbs|\.cmd)?"?\s+(?:i|invoke)\s+create\s.{0,40}Win32_(?:Process|Service)\b'
+            - '(?i)\bwinrm\.vbs"?\s.{0,120}-format:(?:pretty|text)\b.{0,20}$|\bwsmpty\.xsl\b'
+    condition: start and command
+falsepositives:
+    - A script of an administrator
