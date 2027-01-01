@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: bind-rpz
+version: "1.0.0"
+vendor: ISC
+name: BIND Response Policy Entry
+description: A question that BIND answered by its response policy and not by the real answer.
+priority: 31
+format: bind-rpz
+event_name: DNS.BLOCKED
+category: AuditTrail
+
+logsource:
+  product: bind
+  service: dns
+  category: dns
+
+match:
+  literals:
+    - ': rpz QNAME '
+    - ': rpz IP '
+    - ': rpz NSDNAME '
+    - ': rpz NSIP '
+    - ': rpz CLIENT-IP '
+  condition: any
+  exclude_literals:
+    - 'PASSTHRU'
+    - 'disabled rpz'
+
+parse:
+  primitive: regex
+  pattern: '(?:^named(?:\[\d+\])?: |^\d\d-[A-Z][a-z]{2}-\d{4} [\d:.]+ )(?:[a-z0-9-]+: ){0,2}client (?:@0x[0-9a-f]+ )?(?<src>[0-9a-fA-F:.]+)#(?<spt>\d+)(?: \([^)]*\))?: (?:view [^:]+: )?rpz (?<trig>[A-Z-]+) (?<pol>[\w-]+) rewrite (?<name>[^/ ]+)/(?<type>\w+)/IN via (?<via>\S+)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  source_port: spt
+  attributes:
+    dns_query: name
+    dns_type: type
+    policy: pol
+    trigger: trig
+    rule_name: via

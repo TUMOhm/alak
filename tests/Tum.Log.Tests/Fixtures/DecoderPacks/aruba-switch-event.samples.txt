@@ -1,3 +1,5 @@
 # Rewritten after lines that the product wrote; names and addresses are made up.
 <46> Dec 31 10:09:03 192.0.2.9 00179 mgr:  ST1-CMDR: SME SSH from 192.0.2.22 - MANAGER Mode
 <46> Dec 31 10:09:03 192.0.2.9 00076 ports:  port 12 is now on-line
+<12>Dec 31 10:09:03 192.0.2.9 00328 FFI: AM1: port 3-Excessive jabbering/fragments. See Help
+<14>Dec 31 07:29:09 192.0.2.9 00435 ports: port F12 is Blocked by STP

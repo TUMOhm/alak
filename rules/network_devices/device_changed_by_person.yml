@@ -31,7 +31,11 @@ detection:
     # RouterOS changes have rules of their own.
     routeros:
         logsource.product: 'mikrotik'
-    condition: product and text and not routeros
+    # What the sign-in part of an Aruba controller notes about each client is not a change.
+    aruba_client:
+        logsource.product: 'aruba'
+        module: 'authmgr'
+    condition: product and text and not routeros and not aruba_client
 
 falsepositives:
     - Every planned change

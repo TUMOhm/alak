@@ -1,0 +1,2 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<30>Dec 31 08:45:05 dns1 named[6067]: rpz: info: client @0x7f42443f56c8 192.0.2.111#57955 (bad.example): rpz QNAME Local-Data rewrite bad.example/A/IN via bad.example.block.example

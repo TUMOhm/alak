@@ -729,6 +729,26 @@ namespace Tum.Trust.Security.Tests
             => Assert.Equal("192.0.2.50", Tum.Log.Tests.MoreLogSourcePacksTests.Pipeline.Decode(
                 "<134>1 2027-01-01T10:00:00Z host app - - - \uFEFF{\"message\":\"x\",\"src_ip\":\"192.0.2.50\"}").ClientIp);
 
+        [Fact]
+        public void Names_Of_The_Windows_Dns_Debug_Log_Are_Read()
+        {
+            const string line = "7/7/2026 4:58:59 PM 0DA0 PACKET  0000000002F84B90 UDP Rcv 192.0.2.139     3522   Q [0001   D   NOERROR] A      (3)www(7)example(3)com(0)";
+            var result = Tum.Log.Tests.MoreLogSourcePacksTests.Pipeline.Decode(line);
+            Assert.Equal("www.example.com", result.ExtractedFields["dns_query"]);
+            Assert.Equal("192.0.2.139", result.ClientIp);
+            Assert.Equal(line, result.RawLog);
+        }
+
+        [Fact]
+        public void Virtual_Device_Of_A_Nexus_7000_Is_Left_Out()
+        {
+            const string line = "<187>2026 Dec 31 10:01:02 core1 %$ VDC-1 %$ %AUTHPRIV-3-SYSTEM_MSG: pam_aaa:Authentication failed for user somchai from 192.0.2.7 - sshd[4711]";
+            var result = Tum.Log.Tests.MoreLogSourcePacksTests.Pipeline.Decode(line);
+            Assert.Equal("AUTH.FAILED", result.EventName);
+            Assert.Equal("192.0.2.7", result.ClientIp);
+            Assert.Equal(line, result.RawLog);
+        }
+
         /// <summary>Headers that network devices bend: a space after the priority and a task name in the brackets (Dell), the year after the
         /// time (Aruba controller), a second address after the host (Infoblox) and the MAC address with the version (UniFi).</summary>
         [Theory]

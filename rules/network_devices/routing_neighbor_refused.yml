@@ -21,6 +21,8 @@ detection:
             - '%TCP-6-BADAUTH'
             - '-TCP-3-BADAUTH'
             - '%OSPF-4-NOVALIDKEY'
+            - '%OSPF-4-DUPRID'
+            - '%OSPF-4-DUP_RTRID'
             - '%OSPF-4-ERRRCV'
             - '%HSRP-4-BADAUTH'
             - '%HSRP-4-DUPADDR'

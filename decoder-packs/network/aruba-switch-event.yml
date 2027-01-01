@@ -19,22 +19,22 @@ logsource:
 
 match:
   literals:
-    - ' auth:  '
-    - ' mgr:  '
-    - ' snmp:  '
-    - ' ssl:  '
-    - ' crypto:  '
-    - ' ports:  '
-    - ' dhcp-snoop:  '
-    - ' dhcp-server:  '
-    - ' arp-protect:  '
-    - ' system:  '
-    - ' chassis:  '
-    - ' FFI:  '
-    - ' SNTP:  '
-    - ' stp:  '
-    - ' port-sec:  '
-    - ' ip:  '
+    - ' auth: '
+    - ' mgr: '
+    - ' snmp: '
+    - ' ssl: '
+    - ' crypto: '
+    - ' ports: '
+    - ' dhcp-snoop: '
+    - ' dhcp-server: '
+    - ' arp-protect: '
+    - ' system: '
+    - ' chassis: '
+    - ' FFI: '
+    - ' SNTP: '
+    - ' stp: '
+    - ' port-sec: '
+    - ' ip: '
   condition: any
 
 parse:

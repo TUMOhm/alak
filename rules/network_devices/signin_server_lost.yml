@@ -18,7 +18,7 @@ logsource:
 
 detection:
     event:
-        PayloadSanitized|re: 'RADIUS_DEAD|RADIUS_ALLDEADSERVER|-ALLDEADSERVER|TACACS-3-SERVER_UNREACHABLE|(?i:(?:tacacs|radius|aaa) ?\S* servers?\b.{0,80}(?:unreachable|not responding|is down|failed to respond|no response))|/RADIUS_(?:AUTH|ACCT)_SERVER_DOWN|RDAUTHDOWN'
+        PayloadSanitized|re: 'RADIUS_DEAD|RADIUS_ALLDEADSERVER|-ALLDEADSERVER|TACACS-3-SERVER_UNREACHABLE|(?i:(?:tacacs|radius|aaa) ?\S* servers?\b.{0,80}(?:unreachable|not responding|is down|failed to respond|no response))|Can''t reach (?:RADIUS|TACACS\+?) server|/RADIUS_(?:AUTH|ACCT)_SERVER_DOWN|RDAUTHDOWN'
     condition: event
 
 falsepositives:
