@@ -47,6 +47,7 @@ detection:
             - 'Administrator access to the host has been enabled'
             - 'bypassing signing and acceptance level verification'
             - 'acceptance level checking disabled'
+            - '''nosigcheck'': True'
     condition: (source and command) or event or told
 falsepositives:
     - An administrator who installs a driver of a hardware maker or looks for a fault

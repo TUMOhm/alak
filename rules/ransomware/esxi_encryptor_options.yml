@@ -24,7 +24,10 @@ detection:
         CommandLine|re: '(?i)\s--?(?:stopvm|vmonly|vmkill|no-vm-kill|vm-kill|encryption_percent|ep|id|onlystop)(?:[= ]|$)'
     vendor:
         CommandLine|re: '(?i)\b(?:esxcli|localcli|vim-cmd|vmkfstools|esxcfg-\w+|find|ls|cp|mv|rm|tar)\s'
-    condition: source and options and second and not vendor
+    # No tool of VMware has an option that spares machines.
+    spared:
+        CommandLine|re: '(?i)\s--?skip[_-]vms?\b'
+    condition: source and not vendor and ((options and second) or spared)
 
 falsepositives:
     - None known

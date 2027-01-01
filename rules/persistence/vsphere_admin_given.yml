@@ -23,6 +23,8 @@ detection:
         event_text|re: '(?i)^Permission (?:created|changed|added) for .* role is (?:now )?(?:Admin|Administrator)\b'
     group:
         event_text|re: '(?i)^Adding .* to (?:local )?group ''?(?:Administrators|SystemConfiguration\.(?:Bash|Admin)\w*|CAAdmins)'
+    shell_group:
+        event_text|contains: 'Updating local group ''SystemConfiguration.BashShellAdministrators'''
     everywhere:
         event_type|startswith: 'com.vmware.cis.'
         event_type|contains: 'Permission'
@@ -39,7 +41,7 @@ detection:
         ClientIp|startswith: '127.'
     account:
         event_text|re: '^Account \S+ was created on host'
-    condition: vmware and (role or group or everywhere or account or directory_group or (directory_account and not itself))
+    condition: vmware and (role or group or shell_group or everywhere or account or directory_group or (directory_account and not itself))
 
 falsepositives:
     - The setup of a server; a new colleague
