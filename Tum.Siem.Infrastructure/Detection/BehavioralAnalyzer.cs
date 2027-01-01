@@ -49,18 +49,18 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
     private static readonly Regex HexToken = new(@"^[0-9a-fA-F]{48,}$", RegexOptions.Compiled, TimeSpan.FromMilliseconds(100));
     /// <summary>What Windows itself writes, each in its exact form and length: the raw bytes that a driver adds to its event (no
     /// command line can bring that element in, as Windows escapes the brackets there), a GUID in braces, the id of a store app's
-    /// server, the SID of an account as bytes, and the version in the name of a program.</summary>
+    /// server, the SID of an account as bytes or as text, and the version in the name of a program.</summary>
     private static readonly Regex WindowsOwnText = new(
         @"<Binary>[0-9A-Fa-f]*</Binary>|\{[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\}|(?<=\s-ServerName:[\w.]{1,80}\.)AppX[0-9a-hjkmnp-tv-z]{32}(?=\.mca\b)|" +
-        @"\b0105000000000005[0-9A-F]{40}\b|_[0-9]{1,5}(\.[0-9]{1,5}){3}(?=\.exe\b)", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+        @"\b0105000000000005[0-9A-F]{40}\b|(?<![A-Za-z0-9])S-1-5-21(-[0-9]{1,10}){4}(?![0-9-])|_[0-9]{1,5}(\.[0-9]{1,5}){3}(?=\.exe\b)", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
 
     /// <summary>Edge's updater passes its report to itself in base64. Only an administrator can put a program at this path.</summary>
     private const string EdgeUpdater = @"C:\Program Files (x86)\Microsoft\EdgeUpdate\MicrosoftEdgeUpdate.exe";
     private static readonly Regex EdgeReport = new(" /ping PD94bWwg[A-Za-z0-9+/=_-]+", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
 
-    /// <summary>The name of an app package, which ends with the 13 characters of its publisher, or of a part of Windows itself
-    /// (WinSxS). Both are measured part by part.</summary>
-    private static readonly Regex WindowsPackage = new(@"(_[0-9a-hjkmnp-tv-z]{13}(![\w.]+)?|^(amd64|x86|wow64|arm64|msil)_.+_[0-9a-f]{16}_.+_[0-9a-f]{16})\z", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+    /// <summary>The name of an app package, which ends with the 13 characters of its publisher, of a part of Windows itself
+    /// (WinSxS), or of the folder of an error report. All are measured part by part.</summary>
+    private static readonly Regex WindowsPackage = new(@"(_[0-9a-hjkmnp-tv-z]{13}(![\w.]+)?|^(amd64|x86|wow64|arm64|msil)_.+_[0-9a-f]{16}_.+_[0-9a-f]{16}|^(AppCrash|AppHang|Critical|NonCritical)_.+_[0-9a-f]{8}_[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})\z", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
 
     // sshd writes the fingerprint of the key at each sign-in. The exact length only: longer text with this prefix is still measured.
     private static readonly Regex KeyFingerprint = new(@"^SHA256:[A-Za-z0-9+/]{43}=?\z", RegexOptions.Compiled, TimeSpan.FromMilliseconds(100));

@@ -120,6 +120,10 @@ public sealed class BehavioralAnalyzerTests
     [InlineData(@"C:\Program Files (x86)\Microsoft\EdgeUpdate\MicrosoftEdgeUpdate.exe", "MicrosoftEdgeUpdate.exe /x PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48cmVxdWVzdCBwcm90b2NvbD0iMy4wIiB1cGRhdGVyPSJPbWFoYSIgdXBkYXRlcnZlcnNpb249IjEuMy4zMzEuNyIgc2hlbGw_8-PG9zIHBsYXR", true)]
     [InlineData(@"C:\Windows\System32\a.exe", "a.exe 010500000000000515000000298A20290E158F5CF02C1936F4010000", false)]
     [InlineData(@"C:\Windows\System32\a.exe", "a.exe 4D5A00000000000515000000298A20290E158F5CF02C1936F4010000", true)]
+    [InlineData(@"C:\Windows\System32\SearchProtocolHost.exe", @"SearchProtocolHost.exe Global\UsGthrFltPipeMssGthrPipe_S-1-5-21-905619203-2758799926-49858637-5003_ Global\UsGthrCtrlFltPipeMssGthrPipe_S-1-5-21-905619203-2758799926-49858637-5003 1", false)]
+    [InlineData(@"C:\Windows\System32\a.exe", "a.exe Zx9Qk2Lm7Vb4Tr8Wn1Yc6Hs3Jp0Ud5Ae2Ig7Ko9Rf4Xt1Bq_S-1-5-21-905619203-2758799926-49858637-5003", true)]
+    [InlineData(@"C:\Windows\System32\a.exe", @"a.exe C:\ProgramData\Microsoft\Windows\WER\ReportArchive\AppHang_Microsoft.Micros_c8fcd4bfedc9238ce3e9c3ae43c15187594cf36_b20a1fdb_cb1986f7-029f-4368-a4cb-5b58a7204e82", false)]
+    [InlineData(@"C:\Windows\System32\a.exe", "a.exe AppHang_Zx9Qk2Lm7Vb4Tr8Wn1Yc6Hs3Jp0Ud5Ae2Ig7Ko9Rf4Xt1Bq_b20a1fdb_cb1986f7-029f-4368-a4cb-5b58a7204e82", true)]
     public async Task Only_The_Exact_Texts_Of_Windows_Itself_Are_Left_Out(string image, string command, bool found)
     {
         string xml = "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing'/><EventID>4688</EventID>" +
