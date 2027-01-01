@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: esxi-ssh-login
+version: "1.0.0"
+vendor: VMware
+name: VMware ESXi SSH Session
+description: Decodes SSH sessions that VMware ESXi and vCenter report as an event.
+priority: 30
+format: esxi-ssh-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: vmware
+  service: esxi-events
+  category: authentication
+
+match:
+  literals:
+    - 'SSH session was opened for '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: 'SSH session was opened for ''(?<user>[^@'']+)@(?<src>[0-9a-fA-F:.]+)'''
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    client_address: src

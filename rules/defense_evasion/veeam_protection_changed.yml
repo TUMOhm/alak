@@ -36,7 +36,15 @@ detection:
             - '40204'
             - '40206'
             - '42401'
-    condition: source or syslog
+    # General options and the search for malware, only where something in them was switched off.
+    options:
+        logsource.product: 'veeam'
+        event_id:
+            - '31000'
+            - '42290'
+    switched_off:
+        PayloadSanitized|re: '(?i)internal="\w*(?:Syslog|Enabl|Inline|Malware|Detect|FourEyes|Mfa)\w*" [^>]*>\s*<old>True</old>\s*<new>False</new>'
+    condition: source or syslog or (options and switched_off)
 
 falsepositives:
     - Setup of the product

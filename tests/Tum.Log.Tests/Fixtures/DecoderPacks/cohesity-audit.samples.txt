@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<14>Dec 31 14:20:39 coh1 cluster_audit: {"Timestamp" : "2026-12-31T07:19:27.512Z", "AttributeMap" : {}, "EntityType" : "Protection Job", "EntityId" : "7", "EntityName" : "SQL daily", "User" : "somchai", "Domain" : "local", "Action" : "Modify", "Description" : "somchai@local modified protection job SQL daily.", "ClusterInfo" : "ClusterName: coh1, ClusterId: 77"}

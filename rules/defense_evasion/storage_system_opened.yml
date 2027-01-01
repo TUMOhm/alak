@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account, Log, Protection Or Start Command Of A Storage System Changed
+id: 5f897a51-b035-55a3-aee7-3d519e330a86
+status: stable
+description: Somebody made an account or a key, changed where the log goes, switched off the watch for ransomware, opened SSH or added a command that runs by itself, on a TrueNAS, NetApp or Dell PowerStore storage system.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1562.001
+    - attack.t1098
+    - attack.t1136.001
+
+logsource:
+    product: tumlog
+
+detection:
+    netapp:
+        logsource.product: 'netapp'
+        EventName: 'DEVICE.COMMAND'
+        command|re: '(?i)^(?:security login (?:create|modify|unlock|password|role create|publickey create)|cluster log-forwarding (?:delete|modify)|event (?:notification|destination|config) \w+.*(?:delete|modify)|security audit modify|vserver audit (?:delete|disable)|vserver fpolicy (?:disable|delete)|security anti-ransomware volume (?:disable|pause|dry-run|attack clear-suspect)|security multi-admin-verify modify|set -privilege (?:advanced|diagnostic)|system services firewall|systemshell|vserver services web modify|(?:POST|PATCH|DELETE) /api/security/(?:accounts|roles|audit|multi-admin-verify|login))'
+    truenas:
+        logsource.product: 'truenas'
+        event_type|re: '^(?:user\.(?:create|update|set_password)|group\.(?:create|update)|privilege\.(?:create|update)|api_key\.(?:create|update)|ssh\.update|ftp\.update|initshutdownscript\.(?:create|update)|cronjob\.(?:create|update)|keychaincredential\.create|system\.advanced\.update|auth\.twofactor\.update|app\.create|vm\.create|filesystem\.(?:setacl|setperm|chown)|failover\.update|directoryservices\.update)$'
+    powerstore:
+        logsource.product: 'dell'
+        logsource.service: 'powerstore'
+        event_type:
+            - 'create'
+            - 'modify'
+            - 'delete'
+        event_object|re: '^(?:local_user|role|ldap\w*|remote_syslog\w*|audit\w*|security_config|login_banner|certificate|x509\w*)$'
+    service:
+        logsource.service: 'powerstore'
+        event_text|contains: 'executed the service script command'
+    condition: netapp or truenas or powerstore or service
+
+falsepositives:
+    - Setup and planned work

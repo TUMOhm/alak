@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: raritan-login-failed
+version: "1.0.0"
+vendor: Raritan
+name: Raritan Power Strip Sign-in Failed
+description: Decodes refused sign-ins on Raritan power strips and console switches.
+priority: 31
+format: raritan-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: raritan
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Authentication failed for user'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '(?<why>Authentication failed) for user ''(?<user>[^'']*)'' from host ''(?<src>[0-9a-fA-F:.]+)'''
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

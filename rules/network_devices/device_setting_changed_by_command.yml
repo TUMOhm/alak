@@ -25,7 +25,7 @@ detection:
             - '%PARSER-5-CFGLOG_LOGGEDCMD:'
             - '/CMDRECORD'
     read_only:
-        command|re: '(?i)^\s*(?:(?:do |run )?(?:show|display|sh|dir|ls|pwd|ping|traceroute|tracert|test|more|who|help|where|history|verify)\b|(?:terminal|screen-length|screen-width|enable|disable|exit|quit|return|end|logout|top|up|edit|commit|save|sync|system-view|cli|monitor|clear counters|write(?: memory)?|wr|copy running-config startup-config|copy run start|paging|no paging|encrypt|configure(?: terminal| exclusive| private)?|conf t)\b[\w -]*$)'
+        command|re: '(?i)^\s*(?:[\w ()-]*\bshow(?:-\w+)?\b|(?:GET|HEAD|OPTIONS) /|(?:do |run )?(?:show|display|sh|dir|ls|pwd|ping|traceroute|tracert|test|more|who|help|where|history|verify)\b|(?:terminal|screen-length|screen-width|enable|disable|exit|quit|return|end|logout|top|up|edit|commit|save|sync|system-view|cli|monitor|clear counters|write(?: memory)?|wr|copy running-config startup-config|copy run start|paging|no paging|encrypt|configure(?: terminal| exclusive| private)?|conf t)\b[\w -]*$)'
     condition: typed and not old_rule and not read_only
 
 falsepositives:

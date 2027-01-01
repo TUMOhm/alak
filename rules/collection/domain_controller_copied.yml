@@ -28,7 +28,12 @@ detection:
     shell:
         logsource.service: 'esxi-shell'
         CommandLine|re: '(?i)\b(?:vmkfstools\s.*(?:-i|--clonevirtualdisk)|cp|scp|tar|dd)\s[^;|&]*/[^/]*(?:\bdc\d*\b|[-_]dc\d*\b|\bad\d*\b|pdc|vcsa|vcenter)[^/]*/[^/]*\.(?:vmdk|vmem|vmsn)'
-    condition: (vmware and name) or foreign_disk or shell
+    # A snapshot with the memory holds every password in use; backups leave the memory out.
+    memory:
+        EventName: 'ESXI.EVENT'
+        event_text|re: '^Create Snapshot: .*\bmemory=true'
+        object_name|re: '(?i)/[^/]*(?:\bdc\d*\b|[-_]dc\d*\b|\bad\d*\b|pdc|vcsa|vcenter)[^/]*\.vmx$'
+    condition: (vmware and name) or foreign_disk or shell or memory
 
 falsepositives:
     - A backup product that clones; an administrator who tests an update

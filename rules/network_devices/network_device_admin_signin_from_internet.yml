@@ -5,7 +5,7 @@
 title: Administrator Signed In To A Network Device From The Internet
 id: 92b5b017-92aa-4d7b-a3aa-b50c3e878aec
 status: stable
-description: A firewall, router or switch accepted an administrator from an address outside the private networks. Its administration is open to the internet, and attackers use stolen or guessed passwords there.
+description: A firewall, router, switch, server management card, storage or backup system accepted an administrator from an address outside the private networks. Its administration is open to the internet, and attackers use stolen or guessed passwords there.
 level: high
 tags:
     - attack.initial_access
@@ -54,6 +54,12 @@ detection:
             - 'infoblox'
             - 'vmware'
             - 'proxmox'
+            - 'truenas'
+            - 'netapp'
+            - 'dell'
+            - 'hpe'
+            - 'cohesity'
+            - 'commvault'
         EventName: 'AUTH.LOGIN'
     unifi:
         cef_vendor: 'Ubiquiti'

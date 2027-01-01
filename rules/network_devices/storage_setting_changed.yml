@@ -21,8 +21,22 @@ detection:
     product:
         EventName: 'STORAGE.EVENT'
     change:
-        PayloadSanitized|re: '(?i)Content: \[[^\]]+\] (?:added|changed|created|deleted|disabled|enabled|modified|removed|renamed|reset|restored|set|updated|stopped|started)\b|\b(?:user|group|task|folder|password|privilege|rule|certificate|service|setting|settings|package|account)\b.{0,80} (?:was|were|has been|have been) (?:successfully )?(?:added|changed|created|deleted|disabled|enabled|modified|removed|renamed|reset|set|updated|stopped|unmounted|mounted|locked|unlocked|encrypted)\b'
-    condition: product and change
+        PayloadSanitized|re: '(?i)Content: \[[^\]]+\] (?:added|changed|created|deleted|disabled|edited|enabled|modified|removed|renamed|reset|restored|set|updated|stopped|started)\b|\b(?:user|group|task|folder|password|privilege|rule|certificate|service|setting|settings|package|account)\b.{0,80} (?:was|were|has been|have been) (?:successfully )?(?:added|changed|created|deleted|disabled|enabled|modified|removed|renamed|reset|set|updated|stopped|unmounted|mounted|locked|unlocked|encrypted)\b'
+    # Users of a plan, not of a person.
+    by_plan:
+        PayloadSanitized|contains: 'log: Users: ---'
+    call:
+        logsource.product: 'truenas'
+        event_type|re: '\.(?:create|update|delete|set\w*|do_\w+|import\w*|reset|start|stop|restart|control)$'
+    array:
+        logsource.product: 'dell'
+        event_type:
+            - 'create'
+            - 'modify'
+            - 'delete'
+        outcome: 'success'
+        event_log: 'Config'
+    condition: product and ((change and not by_plan) or call or array)
 
 falsepositives:
     - Every planned change

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: All Snapshots Deleted On A Storage System
+id: 237eab03-c0c3-51cf-a49e-ffb3729c4cb8
+status: stable
+description: A command on a NetApp storage system deleted every snapshot of a volume at once. Snapshots are what brings files back after ransomware, and the normal clean-up removes them one by one by their plan.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1490
+    - attack.t1485
+
+logsource:
+    product: tumlog
+
+detection:
+    command:
+        EventName: 'DEVICE.COMMAND'
+        command|re: '(?i)\bsnapshot (?:delete|multi-delete|multidelete)\b.*-snapshot \x22?\*(?:\s|\x22|$)'
+    condition: command
+
+falsepositives:
+    - An administrator who empties a volume before deleting it

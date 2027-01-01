@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<13>Dec 31 11:36:10 [cl1-01:secd.conn.auth.failure:notice]: Vserver (vs1) could not make a connection over the network to server (ip 192.0.2.3, port 389).

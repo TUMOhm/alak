@@ -18,6 +18,16 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
     {
         private static readonly HashSet<string> ProductSet = new(StringComparer.OrdinalIgnoreCase)
         {
+            "apc",
+            "cohesity",
+            "commvault",
+            "dell",
+            "hp",
+            "hpe",
+            "netapp",
+            "raritan",
+            "tintri",
+            "truenas",
             "docker",
             "veeam",
             "mongodb",
@@ -114,6 +124,19 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
         private static readonly HashSet<string> ServiceSet = new(StringComparer.OrdinalIgnoreCase)
         {
+            "avamar",
+            "cluster-audit",
+            "commcell",
+            "idrac",
+            "ilo",
+            "middleware",
+            "ontap",
+            "openmanage",
+            "powerstore",
+            "printer",
+            "storagegrid",
+            "ups",
+            "vmstore",
             "dockerd",
             "backup",
             "mongod",
