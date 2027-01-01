@@ -151,9 +151,20 @@ detection:
             - 'drop'
     asa_shun:
         PayloadSanitized|contains: '-401002: Shun added'
+    netskope_threat:
+        logsource.product: 'netskope'
+        alert_type:
+            - 'ctep'
+            - 'ips'
+            - 'c2'
+    netskope_open:
+        device_action:
+            - 'alert'
+            - 'allow'
+            - 'detect'
     incapsula:
         cef_vendor: 'Incapsula'
         act|contains: 'BLOCKED'
-    condition: suricata or 1 of ftd_* or (generic and generic_attack) or (vendor_report and not not_stopped and 1 of vendor_attack_*) or (waf_event and waf_name) or (sophos_waf and not sophos_waf_empty) or stormshield_major or asa_shun or incapsula
+    condition: suricata or 1 of ftd_* or (generic and generic_attack) or (vendor_report and not not_stopped and 1 of vendor_attack_*) or (waf_event and waf_name) or (sophos_waf and not sophos_waf_empty) or stormshield_major or asa_shun or (netskope_threat and not netskope_open) or incapsula
 falsepositives:
     - Signatures that are too strict for the application

@@ -21,6 +21,9 @@ detection:
     ise:
         logsource.service: 'ise'
         event_log|contains: 'Failed_Attempts'
+    ise_unhealthy:
+        logsource.service: 'ise'
+        PayloadSanitized|re: '(?i)PostureStatus=NonCompliant|posture status is non-?compliant'
     meraki:
         logsource.product: 'meraki'
         event_type|contains:
@@ -28,6 +31,6 @@ detection:
             - '8021x_auth_fail'
             - 'wpa_deauth'
             - '8021x_deauth_failure'
-    condition: ise or meraki
+    condition: ise or ise_unhealthy or meraki
 falsepositives:
     - An old password in a telephone

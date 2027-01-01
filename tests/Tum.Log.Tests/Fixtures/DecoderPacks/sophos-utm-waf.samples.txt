@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<30>2027:01:22-17:18:19 utm-4 reverseproxy: [Fri Jan 22 17:18:19.123456 2027] [security2:error] [pid 1:tid 1] [client 203.0.113.77] ModSecurity: Warning. Pattern match at ARGS:id. [file "/usr/apache/conf/waf/modsecurity_crs_sql_injection_attacks.conf"] [line "77"] [id "950901"] [msg "SQL Injection Attack"] [severity "CRITICAL"] [hostname "www.example.com"] [uri "/p"] [unique_id "x"]

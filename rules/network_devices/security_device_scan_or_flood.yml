@@ -59,6 +59,9 @@ detection:
             - 'snort'
             - 'zeek'
             - 'suricata'
+    incapsula_ddos:
+        cef_vendor: 'Incapsula'
+        cef_name|re: '(?i)ddos|flood'
     zeek:
         logsource.product: 'zeek'
         rule_name|startswith: 'Scan::'
@@ -100,7 +103,7 @@ detection:
             - 'Configuration'
             - 'edited'
             - 'changed by'
-    condition: (zeek or (device and (words or (asa and asa_word)) and not policy)) and not from_inside
+    condition: (zeek or incapsula_ddos or (device and (words or (asa and asa_word)) and not policy)) and not from_inside
 falsepositives:
     - Vulnerability scanners and network monitoring
     - Scans from the internet, which reach every address all day

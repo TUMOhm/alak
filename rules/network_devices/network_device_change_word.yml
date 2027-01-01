@@ -16,6 +16,9 @@ logsource:
     category: firewall
     product: tumlog
 detection:
+    netskope_client:
+        logsource.service: 'infrastructure'
+        message_text|re: '(?i)disabled|uninstalled|tamper'
     device:
         logsource.product:
             - 'fortigate'
@@ -52,10 +55,25 @@ detection:
             - 'aruba'
             - 'infoblox'
             - 'fortimanager'
+    cef_sender:
+        cef_vendor:
+            - 'Imperva Inc.'
+            - 'Imperva'
+            - 'Incapsula'
+            - 'Radware'
+            - 'F5'
+            - 'Citrix'
+            - 'A10'
+            - 'Akamai'
+            - 'Cloudflare'
+            - 'Barracuda'
+            - 'Trend Micro'
+            - 'Forcepoint'
+            - 'FORCEPOINT'
     word:
-        PayloadSanitized|re: '(?i)\b(?:added|created|deleted|removed|modified|enabled|disabled|imported|exported|uploaded|downloaded|installed|uninstalled|activated|deactivated|renamed|replaced|reset|revoked|unlocked|restored|overwritten)\b'
+        PayloadSanitized|re: '(?i)\b(?:added|changed from|switched to|created|deleted|removed|modified|enabled|disabled|imported|exported|uploaded|downloaded|installed|uninstalled|activated|deactivated|renamed|replaced|reset|revoked|unlocked|restored|overwritten)\b'
     actor:
-        PayloadSanitized|re: '(?i)\b(?:admin\w*|root|user\w*|operator|nsroot|superuser)\b'
+        PayloadSanitized|re: '(?i)\b(?:admin\w*|root|suser=|user\w*|operator|nsroot|superuser)\b'
     traffic:
         EventName|contains:
             - 'ALLOW'
@@ -68,6 +86,6 @@ detection:
             - 'VPN.'
     noise:
         PayloadSanitized|re: '(?i)\b(?:lease|dhcp\w*|xlate|translation|session|tunnel|connection|neighbou?r|interface \S+ |link|station|client|cache|route \S+ (?:added|removed)|signature|definition|license|log(?:ged)? (?:in|out))\b'
-    condition: device and word and actor and not traffic and not noise
+    condition: netskope_client or (device or cef_sender) and word and actor and not traffic and not noise
 falsepositives:
     - Ordinary administration

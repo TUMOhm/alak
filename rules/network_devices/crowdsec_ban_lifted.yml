@@ -23,6 +23,7 @@ detection:
             - 'cscli bouncers delete'
             - 'cscli machines delete'
             - 'cscli allowlists add'
+            - 'values to allowlist'
     condition: line
 falsepositives:
     - An administrator who lets a colleague in again

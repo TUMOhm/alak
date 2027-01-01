@@ -17,6 +17,12 @@ logsource:
     category: firewall
     product: tumlog
 detection:
+    openwrt_pkg:
+        app_name:
+            - 'opkg'
+            - 'sysupgrade'
+            - 'apk'
+        PayloadSanitized|re: '(?:Installing|Removing|Upgrading|Commencing upgrade)\b'
     freebsd_pkg:
         app_name|startswith: 'pkg'
         PayloadSanitized|re: ' (?:installed|deinstalled|upgraded: )'
@@ -136,6 +142,6 @@ detection:
             - 'definition'
             - 'AV database'
             - 'IPS database'
-    condition: ((device and (software or software_words or reboot_text or ios)) or bsd) and not read_only and not about_signatures or freebsd_pkg
+    condition: ((device and (software or software_words or reboot_text or ios)) or bsd) and not read_only and not about_signatures or freebsd_pkg or openwrt_pkg
 falsepositives:
     - A planned update

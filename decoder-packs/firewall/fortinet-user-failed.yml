@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: fortinet-user-failed
+version: "1.0.0"
+vendor: Fortinet
+name: Fortinet User Refused
+description: Decodes refused sign-ins of users at the sign-in page or proxy of FortiGate and FortiProxy.
+priority: 9
+format: fortinet-user-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: fortinet
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'logid="0102043009"'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '(?:.*? srcip=(?<src>[0-9a-fA-F:.]+))(?:.*? user="(?<user>[^"]*)")(?:.*? msg="(?<why>[^"]*)")?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    client_address: src
+    reason: why

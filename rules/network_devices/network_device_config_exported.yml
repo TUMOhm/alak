@@ -16,6 +16,8 @@ logsource:
     category: firewall
     product: tumlog
 detection:
+    vpn_keys:
+        PayloadSanitized|re: 'COMMAND=\S*(?:wg showconf|wg show \S+ (?:dump|private-key|preshared-keys)|(?:cat|cp|scp|tar|base64|less) .{0,80}/etc/(?:wireguard|openvpn|ipsec|swanctl)\b)'
     device:
         logsource.product:
             - 'fortigate'
@@ -112,6 +114,6 @@ detection:
             - 'failed'
             - 'Failed'
             - 'denied'
-    condition: (device and (export or export_words) and not refused) or (device and read_all and outside) or pfsense_page
+    condition: (device and (export or export_words) and not refused) or (device and read_all and outside) or pfsense_page or vpn_keys
 falsepositives:
     - A planned backup, by hand or by a backup tool

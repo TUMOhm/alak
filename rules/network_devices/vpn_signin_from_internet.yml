@@ -63,7 +63,7 @@ detection:
             - 'aruba'
             - 'infoblox'
             - 'fortimanager'
-        PayloadSanitized|re: '(?i)user .{1,60}(?:logged in|authenticated|connected) .{0,60}(?:ssl ?vpn|remote access|l2tp|ikev2|\bvpn)'
+        PayloadSanitized|re: '(?i)user .{1,60}(?:logged in|authenticated|connected) .{0,60}(?:ssl ?vpn|remote access|l2tp|ikev2|\bvpn)|VPN user \S+ log(?:ged )?in from \S+ succe'
     sophos:
         logsource.product: 'sophos'
         log_component|contains: 'VPN'

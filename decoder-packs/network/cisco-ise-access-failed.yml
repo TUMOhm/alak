@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-ise-access-failed
+version: "1.0.0"
+vendor: Cisco
+name: Cisco ISE Access Refused
+description: Decodes refused sign-ins of VPN users that Cisco ISE writes with the address of the client.
+priority: 30
+format: cisco-ise-access-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'CISE_Failed_Attempts'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: 'CISE_Failed_Attempts .*?User-?Name=(?<user>[^,]+),(?:.*?,)? Calling-Station-ID=(?<src>\d+\.\d+\.\d+\.\d+)\b(?:.*?FailureReason=(?<why>[^,]+))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    client_address: src
+    reason: why
