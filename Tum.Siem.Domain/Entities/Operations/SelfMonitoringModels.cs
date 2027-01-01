@@ -30,6 +30,7 @@ public static class SelfMonitoringTaxonomy
     public const string KindWormDiskUsage = "worm_disk_usage";
     public const string KindClickHouseDiskUsage = "clickhouse_disk_usage";
     public const string KindSilentAgent = "silent_agent";
+    public const string KindAgentHealth = "agent_health";
     public const string KindSilentLogSource = "silent_log_source";
 
     public const string AssetTypeAgent = "agent";

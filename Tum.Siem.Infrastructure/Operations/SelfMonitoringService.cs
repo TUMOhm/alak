@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
+using System.Globalization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -571,6 +572,77 @@ public sealed class SelfMonitoringService : ISelfMonitoringService
                     IncidentId = dto.IncidentId,
                     IpAddress = agent.IpAddress
                 });
+            }
+
+            if (_options.AgentHealthChecks)
+            {
+                await EvaluateAgentHealthAsync(agent, tenantId, lastHeartbeat, now, conditions, seenKeys, cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private async Task EvaluateAgentHealthAsync(
+        AgentSummaryDto agent,
+        string tenantId,
+        DateTimeOffset lastHeartbeat,
+        DateTimeOffset now,
+        List<SelfMonitoringConditionDto> conditions,
+        HashSet<string> seenKeys,
+        CancellationToken cancellationToken)
+    {
+        double load = _options.EffectiveAgentLoadThresholdPercent;
+        (string Code, string Problem, Func<AgentHealthReport, double?> Read, double Limit, string Unit)[] checks =
+        [
+            ("disk", "Disk Almost Full", r => r.DiskPercent, _options.EffectiveAgentDiskThresholdPercent, "%"),
+            ("cpu", "High CPU Use", r => r.CpuPercent, load, "%"),
+            ("memory", "High Memory Use", r => r.MemoryPercent, load, "%"),
+            ("clock", "Clock Off", r => r.ClockOffsetSeconds is { } offset ? Math.Abs(offset) : null, _options.EffectiveAgentClockOffsetThresholdSeconds, "seconds"),
+            ("unsent", "Events Not Delivered", r => r.EventsUnsentSeconds / 60.0, _options.EffectiveAgentUnsentThresholdMinutes, "minutes")
+        ];
+
+        foreach (var (code, problem, read, limit, unit) in checks)
+        {
+            string key = $"{SelfMonitoringTaxonomy.KindAgentHealth}:{tenantId}:{agent.AgentId}:{code}";
+            seenKeys.Add(key);
+            double? observed = agent.RecentHealth.Count == 0 ? null : read(agent.RecentHealth[0]);
+            bool over = observed >= limit;
+            // One good report ends an open case, also when a pass did not see it as the latest.
+            bool recovered = agent.RecentHealth.Any(r => read(r) < limit);
+            if (observed is null || (over && agent.RecentHealth.Count(r => read(r) >= limit) < AgentHealthReport.Streak))
+            {
+                // Not reported, or not yet lasting: opens and closes nothing, but an open case stays in view.
+                var state = GetState(key, tenantId);
+                if (!state.IsOpen)
+                {
+                    Close(state, now, state.ResolutionDetail);   // only retries a resolution that failed before
+                    continue;
+                }
+
+                over = !recovered;
+            }
+
+            string reported = !over && !(observed < limit) ? "a good value since the case opened" : observed is { } value ? $"at {value.ToString("F1", CultureInfo.InvariantCulture)} {unit}" : "no value; the open case is kept";
+            var dto = await ReconcileConditionAsync(
+                key: key,
+                kind: SelfMonitoringTaxonomy.KindAgentHealth,
+                tenantId: tenantId,
+                isPlatformScope: false,
+                isFiring: over,
+                severity: "Medium",
+                riskScore: 55,
+                title: $"Agent {problem}: {agent.Hostname} ({agent.AgentId})",
+                detail: $"Agent '{agent.Hostname}' ({agent.AgentId}) reported {code} {reported} (threshold {limit.ToString(CultureInfo.InvariantCulture)} {unit}; last heartbeat {lastHeartbeat:u}).",
+                observedValue: observed is { } reading ? Math.Round(reading, 1) : null,
+                thresholdValue: limit,
+                unit: unit,
+                standardAction: "SELF_MONITORING_AGENT_HEALTH",
+                sourceIp: string.IsNullOrWhiteSpace(agent.IpAddress) ? "0.0.0.0" : agent.IpAddress,
+                now: now,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
+
+            if (over)
+            {
+                conditions.Add(dto);
             }
         }
     }

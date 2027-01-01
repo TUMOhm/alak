@@ -297,6 +297,10 @@ export interface AgentItem {
   installedPackagesCount?: number | null;
   enrolledAtUtc?: string | null;
   lastHeartbeatUtc?: string | null;
+  agentVersion?: string | null;
+  /** Agent clock minus server clock. */
+  clockOffsetSeconds?: number | null;
+  eventsUnsentSeconds?: number | null;
 }
 
 export interface AgentsFleetSummary {
@@ -621,6 +625,9 @@ function normalizeAgent(raw: Record<string, unknown>): AgentItem {
     installedPackagesCount: numOrNull(raw.installedPackagesCount),
     enrolledAtUtc: typeof raw.enrolledAtUtc === 'string' ? raw.enrolledAtUtc : null,
     lastHeartbeatUtc: typeof raw.lastHeartbeatUtc === 'string' ? raw.lastHeartbeatUtc : null,
+    agentVersion: typeof raw.agentVersion === 'string' ? raw.agentVersion : null,
+    clockOffsetSeconds: numOrNull(raw.clockOffsetSeconds),
+    eventsUnsentSeconds: numOrNull(raw.eventsUnsentSeconds),
   };
 }
 

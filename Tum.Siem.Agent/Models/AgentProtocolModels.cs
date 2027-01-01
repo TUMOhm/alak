@@ -18,6 +18,18 @@ public sealed record AgentHeartbeatPayload
     public double? MemoryUsagePercent { get; init; }
     public double? DiskUsagePercent { get; init; }
     public int? InstalledPackagesCount { get; init; }
+
+    /// <summary>Set by <c>SiemServerClient</c> when the heartbeat is sent, like the two properties below.</summary>
+    public string? AgentVersion { get; init; }
+
+    /// <summary>This host's clock, so the server can tell how far it is off.</summary>
+    public DateTimeOffset? SentAtUtc { get; init; }
+
+    /// <summary>The same for every attempt to send this heartbeat, so the server counts its values once.</summary>
+    public DateTimeOffset? CollectedAtUtc { get; init; }
+
+    /// <summary>Seconds since sending events started to fail; 0 when the last round was delivered.</summary>
+    public int? EventsUnsentSeconds { get; init; }
 }
 
 /// <summary>
