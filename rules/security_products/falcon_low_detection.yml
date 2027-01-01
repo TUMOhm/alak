@@ -23,7 +23,14 @@ detection:
         event.SeverityName:
             - 'Low'
             - 'Informational'
-    condition: selection and level
+    flat:
+        external_type:
+            - 'Event_DetectionSummaryEvent'
+            - 'Event_EppDetectionSummaryEvent'
+        falcon_severity:
+            - 'Low'
+            - 'Informational'
+    condition: (selection and level) or flat
 falsepositives:
     - Tests of the product
     - Unusual but harmless programs

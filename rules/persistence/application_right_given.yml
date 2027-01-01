@@ -17,9 +17,9 @@ logsource:
 
 detection:
     auth0:
-        EventName: 'AUTH0.EVENT'
+        logsource.product: 'auth0'
         record_type: 'sapi'
-        audit_action:
+        operation:
             - 'Assign roles to a user'
             - 'Create client grant'
             - 'Add permissions to a role'

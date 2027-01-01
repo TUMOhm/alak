@@ -1,3 +1,5 @@
 # Written by hand after the public documentation of the product; names and addresses are made up.
 "2027-01-01 10:00:00","pc22","pc22,office","10.0.0.22","203.0.113.2","Blocked","1 (A)","NOERROR","bad.example.net.","Command and Control","Roaming Computers","Roaming Computers,Sites","Command and Control"
 "2027-01-01 10:00:00","pc22","pc22,office","10.0.0.22","203.0.113.2","Allowed","1 (A)","NOERROR","www.example.com.","Software/Technology","Roaming Computers","Roaming Computers,Sites",""
+"2026-09-11 18:46:00","User7","User7,WIN11-HR02","192.0.2.15","203.0.113.40","Blocked","1 (A)","NOERROR","tunnel.example.com.","DNS Tunneling VPN","AD Users","AD Users,Anyconnect Roaming Client","DNS Tunneling VPN"
+"2026-09-11 18:46:00","User7","User7,WIN11-HR02","192.0.2.15","203.0.113.40","Allowed","1 (A)","NOERROR","bad.example.net.","Malware,Newly Seen Domains","AD Users","AD Users,Anyconnect Roaming Client",""

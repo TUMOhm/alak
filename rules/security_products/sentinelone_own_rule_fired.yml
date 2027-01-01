@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Own Rule Of SentinelOne Fired
+id: 9521dca6-3943-5650-b59c-14269abc6577
+status: stable
+description: A rule that the security team wrote at SentinelOne found something it rates high or critical.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1204
+logsource:
+    product: tumlog
+detection:
+    s1:
+        logsource.product: 'sentinelone'
+        logsource.service: 'activity'
+    sev:
+        PayloadSanitized|re: '"severity"\s*:\s*"(?:E_)?(?:HIGH|CRITICAL)"'
+    t:
+        activity_type: '3608'
+    condition: s1 and sev and t
+falsepositives:
+    - A rule that is set too sharp

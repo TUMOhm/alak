@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Application Added For The Whole Google Workspace
+id: 232ae3f8-22aa-5ae4-bd81-86630cc1b665
+status: stable
+description: An administrator added an application for everybody in the company. It may read what the rights it asks for allow.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1671
+logsource:
+    product: tumlog
+detection:
+    gw:
+        logsource.product: 'google_workspace'
+    s:
+        PayloadSanitized|contains:
+            - '"ADD_APPLICATION"'
+    condition: gw and s
+falsepositives:
+    - A program that the company bought

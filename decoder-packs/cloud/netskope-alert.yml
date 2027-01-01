@@ -3,13 +3,13 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: netskope-alert
-version: "1.1.0"
+version: "1.0.0"
 vendor: Netskope
 name: Netskope Alert
-description: Decodes the alerts of Netskope in JSON: malware, data loss, unusual behaviour and policy.
-priority: 33
+description: Decodes alerts of Netskope: malware, malicious sites, data protection, anomalies and leaked passwords.
+priority: 32
 format: netskope-alert
-category: AuditTrail
+category: SecurityThreat
 
 logsource:
   product: netskope
@@ -25,17 +25,25 @@ match:
 parse:
   primitive: json
 
+# No message on purpose: the payload stays the whole record, which the rules read.
 mappings:
-  keep_unmapped: false
   timestamp: timestamp
   client_ip: srcip
+  destination_ip: dstip
   user_id: user
-  action: action
+  hostname: hostname
   application_name: app
+  event_name: alert_type
+  action: action
+  request_path: url
   attributes:
-    device_action: action
+    audit_action: alert_type
     alert_type: alert_type
     alert_name: alert_name
-    rule_name: policy
+    device_action: action
+    threat_name: malware_name
+    threat_class: malware_type
     activity: activity
+    rule_name: policy
     file_name: object
+    malsite_category: malsite_category

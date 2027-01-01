@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Somebody Tried To Switch Microsoft Defender Off
+id: 3920abc0-0d42-58d2-bd53-4fa69c10ebd0
+status: stable
+description: Microsoft Defender stopped an attempt to change its own settings or files.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: tumlog
+detection:
+    m:
+        logsource.product: 'm365'
+        logsource.service: 'defender_table'
+        action_type: 'TamperingAttempt'
+    condition: m
+falsepositives:
+    - Programs that tune Windows

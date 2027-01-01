@@ -1,0 +1,59 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Endpoint Product Reports A Serious Attack
+id: 3a32bb1e-5b6b-5f21-bc34-eff971c6822d
+status: stable
+description: ESET PROTECT, Trend Vision One or Sophos Central reports an attack that it rates high, a botnet or ransomware.
+level: critical
+tags:
+    - attack.execution
+    - attack.impact
+    - attack.t1204
+    - attack.t1486
+logsource:
+    product: tumlog
+detection:
+    eset:
+        logsource.product: 'eset'
+        Severity:
+            - 'Error'
+            - 'Critical'
+    eset_kind:
+        eset_type|contains:
+            - 'Threat'
+            - 'Firewall'
+            - 'HIPS'
+            - 'Inspect'
+            - 'Filtered'
+    eset_bot:
+        logsource.product: 'eset'
+        finding_name|contains:
+            - 'botnet'
+            - 'ransomware'
+            - 'C&C'
+            - 'exploit attempt'
+    vision:
+        logsource.product: 'trendmicro'
+        logsource.service: 'vision_one'
+        Severity:
+            - 'Error'
+            - 'Critical'
+    vision_done:
+        alert_status: 'Closed'
+    sophos:
+        logsource.product: 'sophos'
+        logsource.service: 'central'
+        Severity:
+            - 'Error'
+            - 'Critical'
+        central_type|re: '(?i)(?:threat|detection|hmpa|malware|cryptoguard|safebrowsing|adsync::c2|c2)'
+    sophos_ransom:
+        logsource.product: 'sophos'
+        central_type|contains:
+            - 'CryptoGuard'
+            - 'HmpaCryptoGuard'
+    condition: (eset and eset_kind) or eset_bot or (vision and not vision_done) or sophos or sophos_ransom
+falsepositives:
+    - Signatures that the product rates too high for this network

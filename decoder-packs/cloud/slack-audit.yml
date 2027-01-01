@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: slack-audit
+version: "1.0.0"
+vendor: Slack
+name: Slack Audit Log
+description: Decodes records of the Slack audit logs API (Enterprise Grid).
+priority: 32
+format: slack-audit
+category: AuditTrail
+
+logsource:
+  product: slack
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"action"'
+    - '"actor"'
+    - '"ip_address"'
+    - '"ua"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: date_create
+  client_ip: context.ip_address
+  user_id: [actor.user.email, actor.user.name, actor.user.id]
+  event_name: action
+  application_name: entity.app.name
+  attributes:
+    audit_action: action
+    target_user: [entity.user.email, entity.user.id]
+    user_agent: context.ua
+    reason: [details.reason, details.reason.0]
+    scopes: [details.new_scopes, entity.app.scopes]

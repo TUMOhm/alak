@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Tag Bound To A Thing In Google Cloud By A Person
+id: f5e44782-93bf-5c4e-ad81-414b5e395ade
+status: stable
+description: A person bound a tag to a project or machine. Rights and firewall rules can depend on tags, so this can open a door.
+level: low
+tags:
+    - attack.privilege_escalation
+    - attack.t1548.005
+logsource:
+    product: tumlog
+detection:
+    gcp:
+        logsource.product: 'gcp'
+    robot:
+        protoPayload.authenticationInfo.principalEmail|endswith:
+            - 'gserviceaccount.com'
+    bad:
+        protoPayload.status.code|re: '^[1-9]'
+    s:
+        protoPayload.methodName|contains:
+            - 'TagBindings.CreateTagBinding'
+    condition: gcp and s and not robot and not bad
+falsepositives:
+    - Planned order of the projects

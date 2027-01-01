@@ -29,7 +29,7 @@ detection:
         EventName: 'ATLASSIAN.AUDIT'
         audit_action|re: '(?i)^(?:Space export|Site export|Full export|Backup|System backup|Audit log export|Data export)'
     gitlab:
-        EventName: 'GITLAB.EVENT'
+        logsource.product: 'gitlab'
         PayloadSanitized|re: '(?i)"(?:custom_message|message|export_name)": ?"[^"]{0,80}(?:export file download started|Export CSV|credentials? (?:inventory )?export)'
     condition: claude or atlassian or gitlab
 

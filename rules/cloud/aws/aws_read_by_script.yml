@@ -29,6 +29,10 @@ detection:
             - 'LISTSSHPUBLICKEYS'
             - 'GETACCOUNTSUMMARY'
             - 'GETACCOUNTPASSWORDPOLICY'
+            - 'GETSENDQUOTA'
+            - 'GETACCOUNTSENDINGENABLED'
+            - 'LISTIDENTITIES'
+            - 'GETIDENTITYVERIFICATIONATTRIBUTES'
             - 'GETACCOUNTAUTHORIZATIONDETAILS'
             - 'LISTBUCKETS'
             - 'GETBUCKETACL'
@@ -46,6 +50,7 @@ detection:
             - 'LISTDETECTORS'
             - 'DESCRIBEORGANIZATION'
             - 'LISTACCOUNTS'
+            - 'DESCRIBEACCOUNT'
     agent:
         userAgent|contains:
             - 'boto'

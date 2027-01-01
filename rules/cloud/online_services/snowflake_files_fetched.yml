@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Files Of Snowflake Fetched To A Computer
+id: 37dfb2c3-f840-5250-bd89-36ce8f1ec492
+status: stable
+description: Files were fetched from a file area of Snowflake to the computer of a user.
+level: medium
+tags:
+    - attack.exfiltration
+    - attack.t1567
+logsource:
+    product: tumlog
+detection:
+    get:
+        logsource.product: 'snowflake'
+        QUERY_TYPE: 'GET_FILES'
+    text:
+        logsource.product: 'snowflake'
+        QUERY_TEXT|re: '(?i)^\s*get\s+@\S+\s+''?file:'
+    condition: get or text
+falsepositives:
+    - An analyst who takes a report home

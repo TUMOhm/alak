@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Stored Parameter Of AWS Read In Clear
+id: 86074c77-34a4-5e44-afbb-4b58d869e4fe
+status: stable
+description: One secret parameter was read in clear. Counted by the rule for many parameters.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1555.006
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+    s:
+        PayloadSanitized|contains:
+            - '"GetParameter"'
+            - '"GetParameters"'
+    d:
+        PayloadSanitized|re: '"withDecryption"\s*:\s*true'
+    failed:
+        errorCode|re: '\S'
+    condition: aws and s and d and not failed
+falsepositives:
+    - Every application that keeps its passwords there

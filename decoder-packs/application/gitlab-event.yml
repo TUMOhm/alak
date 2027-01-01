@@ -22,20 +22,27 @@ match:
     - '"Rack_Attack"'
     - '"author_name"'
     - '"meta.feature_category"'
+    - '"correlation_id"'
+    - '"route":"/api/:version'
+    - '"route": "/api/:version'
   condition: any
 
 parse:
   primitive: json
 
 mappings:
-  keep_unmapped: false
   client_ip: [meta.remote_ip, remote_ip, ip_address]
   user_id: [meta.user, author_name, username]
   timestamp: time
   severity: severity
   request_path: path
+  http_method: method
+  status_code: status
   attributes:
     caller: meta.caller_id
+    audit_action: [message, action]
+    throttle_kind: env
+    user_agent: ua
     message_text: [message, custom_message]
     change: change
     change_from: from

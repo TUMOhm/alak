@@ -27,6 +27,10 @@ detection:
         outcome.result: 'FAILURE'
         outcome.reason: 'INVALID_CREDENTIALS'
         factor: 'PASSWORD_AS_FACTOR'
-    condition: selection or identity_engine
+    by_application:
+        EventName: 'USER.AUTHENTICATION.SSO'
+        outcome.result: 'FAILURE'
+        outcome.reason: 'INVALID_CREDENTIALS'
+    condition: selection or identity_engine or by_application
 falsepositives:
     - Mistyped passwords

@@ -12,12 +12,11 @@ tags:
     - attack.t1566.001
 logsource:
     product: google_workspace
-    service: mail
 detection:
     selection:
         PayloadSanitized|re: '(?i)"file_extension_type"\s*:\s*"(ps1|sh|bat|cmd|exe|scr|com|pif|js|jse|vbs|vbe|wsf|wsh|hta|msi|jar|lnk|iso|img|vhdx?|chm|cpl|reg|xll|one|apk|dll)"'
     malware:
-        PayloadSanitized|re: '"malware_family"\s*:\s*("[A-Za-z0-9]|[1-9])'
+        PayloadSanitized|re: '"malware_family"\s*(?::|,\s*"(?:intValue|value)"\s*:)\s*("[A-Za-z1-9]|[1-9])'
     condition: selection or malware
 falsepositives:
     - Developers who send scripts to each other

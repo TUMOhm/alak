@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Copy Of All Data Of The Company Made At Google Workspace
+id: 963642db-71b6-547a-84b0-2fc9824d5238
+status: stable
+description: An administrator asked Google for a copy of all mail, files and calendars of the whole organisation, or the copy is ready.
+level: critical
+tags:
+    - attack.collection
+    - attack.exfiltration
+    - attack.t1530
+    - attack.t1567.002
+logsource:
+    product: tumlog
+detection:
+    gw:
+        logsource.product: 'google_workspace'
+    s:
+        PayloadSanitized|contains:
+            - '"CUSTOMER_TAKEOUT_CREATED"'
+            - '"CUSTOMER_TAKEOUT_SUCCEEDED"'
+    condition: gw and s
+falsepositives:
+    - The company leaves Google Workspace

@@ -26,10 +26,12 @@ parse:
   primitive: json
 
 mappings:
-  keep_unmapped: false
   timestamp: timestamp
   user_id: user
   attributes:
     command: audit_log_event
     target: supporting_data.data_values.0
     target_type: supporting_data.data_type
+    data_type: supporting_data.data_type
+    audit_action: audit_log_event
+    audit_log_event: audit_log_event

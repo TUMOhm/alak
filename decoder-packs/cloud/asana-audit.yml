@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: asana-audit
+version: "1.0.0"
+vendor: Asana
+name: Asana Audit Log
+description: Decodes audit events of an Asana workspace.
+priority: 32
+format: asana-audit
+category: AuditTrail
+
+logsource:
+  product: asana
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"event_category"'
+    - '"event_type"'
+    - '"context_type"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: created_at
+  client_ip: context.client_ip_address
+  user_id: [actor.email, actor.name]
+  event_name: event_type
+  attributes:
+    audit_action: event_type
+    new_value: details.new_value
+    old_value: details.old_value
+    target: resource.name

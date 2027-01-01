@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Rule For All Mail Changed At Google Workspace
+id: f90e2f27-65bf-5a77-aefa-5bd4fce4d2f5
+status: stable
+description: An administrator rule for mail was made, changed or removed. Such a rule can copy, redirect or let through the mail of everybody.
+level: medium
+tags:
+    - attack.collection
+    - attack.defense_evasion
+    - attack.t1114.003
+    - attack.t1562.001
+logsource:
+    product: tumlog
+detection:
+    gw:
+        logsource.product: 'google_workspace'
+    s:
+        PayloadSanitized|contains:
+            - '"CREATE_GMAIL_SETTING"'
+            - '"CHANGE_GMAIL_SETTING"'
+            - '"DELETE_GMAIL_SETTING"'
+    condition: gw and s
+falsepositives:
+    - Planned changes of the mail setup

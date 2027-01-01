@@ -16,10 +16,10 @@ logsource:
 
 detection:
     gitlab:
-        EventName: 'GITLAB.EVENT'
+        logsource.product: 'gitlab'
         PayloadSanitized|re: '"message": ?"(?:Project|Group|User) \\"[^"\\]+\\"[^"]{0,120} was (?:deleted|removed)"'
     gitlab_audit:
-        EventName: 'GITLAB.EVENT'
+        logsource.product: 'gitlab'
         removed:
             - 'user'
             - 'project'
@@ -53,9 +53,9 @@ detection:
             - 'APPLICATION.DELETED'
             - 'POPULATION.DELETED'
     auth0:
-        EventName: 'AUTH0.EVENT'
+        logsource.product: 'auth0'
         record_type: 'sapi'
-        audit_action:
+        operation:
             - 'Delete a User'
             - 'Delete a client'
             - 'Delete a connection'

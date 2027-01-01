@@ -18,7 +18,7 @@ logsource:
 
 detection:
     gitlab:
-        EventName: 'GITLAB.EVENT'
+        logsource.product: 'gitlab'
         change|contains: 'visibility'
         change_to|re: '(?i)^public$'
     chatgpt:

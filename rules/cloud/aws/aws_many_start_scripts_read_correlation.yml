@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Start Scripts Of Many AWS Machines Read
+id: 97674d4e-cd38-58f9-b354-a497897d9b61
+status: stable
+description: One account read the start scripts of ten machines within ten minutes, as tools for attackers do to find passwords.
+level: high
+tags:
+    - attack.credential_access
+    - attack.discovery
+    - attack.t1552.005
+    - attack.t1580
+correlation:
+    type: event_count
+    rules:
+        - 986162d1-8aba-5b9b-8b39-6c99b06f6ae9 # aws_start_script_read
+    group-by:
+        - UserId
+    timespan: 10m
+    condition:
+        gte: 10
+    generate: true
+falsepositives:
+    - An inventory program that does not name itself

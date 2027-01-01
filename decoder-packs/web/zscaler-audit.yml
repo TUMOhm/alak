@@ -27,12 +27,17 @@ parse:
   primitive: json
 
 mappings:
-  keep_unmapped: false
   timestamp: event.time
   client_ip: event.clientip
   user_id: event.adminid
+  action: event.action
   attributes:
     operation: event.action
     command: [event.subcategory, event.category]
     target: event.resource
+    audit_action: event.subcategory
+    zs_action: event.action
+    zs_category: event.category
+    zs_subcategory: event.subcategory
+    TargetObject: event.resource
     result: event.result

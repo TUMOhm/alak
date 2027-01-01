@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Library With A Back Door Installed
+id: 6c5bb264-8b0b-5159-af8e-841504ace680
+status: stable
+description: osquery found xz or liblzma 5.6.0 or 5.6.1. These versions hold a back door for SSH.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.persistence
+    - attack.t1195.002
+    - attack.t1554
+logsource:
+    product: tumlog
+detection:
+    os:
+        logsource.product: 'osquery'
+    n:
+        columns.name|re: '(?i)^(?:xz(?:-utils|-libs)?|liblzma(?:5|\.so.{0,10})?)$'
+    v:
+        columns.version|re: '^5\.6\.[01](?:\D|$)'
+    gone:
+        result_action: 'removed'
+    condition: os and n and v and not gone
+falsepositives:
+    - None known

@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: gitlab-audit-detail
+version: "1.0.0"
+vendor: GitLab
+name: GitLab Audit Event Detail
+description: Decodes the audit events that the GitLab API lists with a detail block.
+priority: 33
+format: gitlab-audit-detail
+category: AuditTrail
+
+logsource:
+  product: gitlab
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"custom_message"'
+    - '"target_details"'
+  condition: all
+  exclude_literals:
+    - '"author_id"'
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: created_at
+  client_ip: detail.ip_address
+  user_id: detail.author_name
+  event_name: detail.custom_message
+  attributes:
+    audit_action: detail.custom_message
+    custom_message: detail.custom_message
+    target_details: detail.target_details

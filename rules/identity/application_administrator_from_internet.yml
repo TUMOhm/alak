@@ -53,7 +53,7 @@ detection:
         EventName: 'PINGFEDERATE.ADMIN'
         message_text|contains: 'Login was successful'
     gitlab_audit:
-        EventName: 'GITLAB.EVENT'
+        logsource.product: 'gitlab'
         signed_in_with|re: '.'
         UserId:
             - 'Administrator'

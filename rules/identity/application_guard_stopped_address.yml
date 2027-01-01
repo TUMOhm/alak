@@ -16,7 +16,7 @@ logsource:
 
 detection:
     gitlab:
-        EventName: 'GITLAB.EVENT'
+        logsource.product: 'gitlab'
         message_text: 'Rack_Attack'
         rate_limit:
             - 'blocklist'
@@ -30,7 +30,7 @@ detection:
     mailcow:
         EventName: 'MAILCOW.BAN'
     auth0:
-        EventName: 'AUTH0.EVENT'
+        logsource.product: 'auth0'
         record_type:
             - 'limit_wc'
             - 'limit_mu'

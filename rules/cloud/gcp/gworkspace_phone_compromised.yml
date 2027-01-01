@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Compromised Phone With Access To Google Workspace
+id: 3df475ef-9539-55ac-8d77-53ac6a4f4c4f
+status: stable
+description: Google sees that a phone or tablet with company data was rooted, jailbroken or taken over.
+level: high
+tags:
+    - attack.initial_access
+    - attack.credential_access
+    - attack.t1078.004
+logsource:
+    product: tumlog
+detection:
+    gw:
+        logsource.product: 'google_workspace'
+    s:
+        PayloadSanitized|contains:
+            - '"DEVICE_COMPROMISED_EVENT"'
+    c:
+        PayloadSanitized|re: '"DEVICE_COMPROMISED_STATE"\s*,\s*"value"\s*:\s*"COMPROMISED"'
+    odd:
+        PayloadSanitized|contains: '"SUSPICIOUS_ACTIVITY_EVENT"'
+    guesses:
+        PayloadSanitized|re: '"FAILED_PASSWD_ATTEMPTS"\s*,\s*"(?:value|intValue)"\s*:\s*"?\d{2}'
+    condition: gw and ((s and c) or odd or guesses)
+falsepositives:
+    - A developer with an own rooted phone

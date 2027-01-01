@@ -58,6 +58,9 @@ mappings:
     category: category
     properties.userAgent: [properties.userAgent, userAgent]
     properties.appDisplayName: [properties.appDisplayName, appDisplayName]
+    properties.appId: [properties.appId, appId]
+    properties.resourceDisplayName: [properties.resourceDisplayName, resourceDisplayName]
+    properties.deviceDetail.deviceId: [properties.deviceDetail.deviceId, deviceDetail.deviceId]
     properties.authenticationProtocol: [properties.authenticationProtocol, authenticationProtocol]
     properties.originalTransferMethod: [properties.originalTransferMethod, originalTransferMethod]
     properties.authenticationRequirement: [properties.authenticationRequirement, authenticationRequirement]

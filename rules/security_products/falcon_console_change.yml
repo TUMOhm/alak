@@ -41,11 +41,13 @@ detection:
             - 'updateDetectStatus'
     rtr:
         metadata.eventType: 'RemoteResponseSessionStartEvent'
+    rtr_flat:
+        external_type: 'Event_RemoteResponseSessionStartEvent'
     harmless:
         event.OperationName:
             - 'updateDetectStatus'
             - 'deactivateUser'
             - 'update_policy'
-    condition: (source and name and not harmless) or rtr
+    condition: (source and name and not harmless) or rtr or rtr_flat
 falsepositives:
     - Work of the security team

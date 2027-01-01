@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail Gateway Delivered A Suspicious Mail
+id: ea44fd20-0d7c-5be9-b7ea-19cd9d9186e3
+status: stable
+description: The Cisco mail gateway took a mail for part of a new wave of malware or for phishing and delivered it, usually with a warning.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1566
+logsource:
+    product: tumlog
+detection:
+    esa:
+        logsource.product: 'cisco'
+        logsource.service: 'esa'
+        device_action: 'DELIVERED'
+    out:
+        outbreak_verdict: 'POSITIVE'
+    low:
+        amp_verdict:
+            - 'LOW_RISK'
+            - 'LOWRISK'
+    spam:
+        spam_verdict:
+            - 'PHISHING'
+            - 'SUSPECT_PHISHING'
+    condition: esa and (out or spam)
+falsepositives:
+    - Newsletters

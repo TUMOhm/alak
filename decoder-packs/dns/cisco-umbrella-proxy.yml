@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^"(?<ts>\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)","(?<id>[^"]*)","(?<src>[^"]*)","(?<ext>[^"]*)","(?<dst>[^"]*)","(?<mime>[^"]*)","(?<act>ALLOWED|BLOCKED)","(?<url>[^"]*)","(?<ref>[^"]*)","(?<ua>[^"]*)","(?<st>\d*)","[^"]*","[^"]*","[^"]*","(?<sha>[^"]*)","(?<cat>[^"]*)"(?:,"(?<av>[^"]*)")?'
+  pattern: '^"(?<ts>\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)","(?<id>[^"]*)","(?<src>[^"]*)","(?<ext>[^"]*)","(?<dst>[^"]*)","(?<mime>[^"]*)","(?<act>ALLOWED|BLOCKED)","(?<url>[^"]*)","(?<ref>[^"]*)","(?<ua>[^"]*)","(?<st>\d*)","[^"]*","[^"]*","[^"]*","(?<sha>[^"]*)","(?<cat>[^"]*)"(?:,"(?<av>[^"]*)")?(?:,"[^"]*","(?<amp>[^"]*)","(?<amw>[^"]*)","[^"]*","[^"]*","(?<bc>[^"]*)")?'
 
 mappings:
   keep_unmapped: false
@@ -41,5 +41,9 @@ mappings:
     url_category: cat
     user_agent: ua
     sha256: sha
-    malware_name: av
+    malware_name: [av, amw]
+    threat_name: [av, amw]
+    threat_category: cat
+    blocked_category: bc
+    amp_disposition: amp
     content_type: mime

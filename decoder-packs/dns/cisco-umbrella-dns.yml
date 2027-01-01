@@ -37,7 +37,11 @@ mappings:
   attributes:
     device_action: act
     dns_query: q
+    QueryName: q
     dns_type: type
     dns_rcode: rc
     url_category: cat
+    threat_category: cat
+    dns_decision: act
+    external_ip: ext
     blocked_category: bc

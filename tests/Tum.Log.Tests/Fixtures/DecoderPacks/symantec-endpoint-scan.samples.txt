@@ -1,0 +1,2 @@
+# Written by hand after the documented layout; not captured from a product.
+Scan ID: 1710237600,Begin: 2026-03-12 13:00:00,End Time: 2026-03-12 13:02:10,Completed,Duration (seconds): 130,User1: SYSTEM,User2: ,Scan started on selected drives,Scan Complete:  Risks: 0   Scanned: 1200,Command: Not a command scan (),Threats: 0,Infected: 0,Total files: 1200,Omitted: 0,Computer: host06.example.com,IP Address: 192.0.2.50,Domain Name: Default,Group Name: My Company\Servers,Server Name: SRV01,Scan Type: DefWatch

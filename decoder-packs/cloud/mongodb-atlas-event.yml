@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: mongodb-atlas-event
+version: "1.0.0"
+vendor: MongoDB
+name: MongoDB Atlas event
+description: Decodes events of organisations and projects of MongoDB Atlas.
+priority: 32
+format: mongodb-atlas-event
+category: AuditTrail
+
+logsource:
+  product: mongodb
+  service: atlas
+  category: audit
+
+match:
+  literals:
+    - '"eventTypeName"'
+    - '"links"'
+    - '"created"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: created
+  client_ip: remoteAddress
+  user_id: [username, publicKey, userId]
+  event_name: eventTypeName
+  attributes:
+    audit_action: eventTypeName
+    target_user: targetUsername
+    access_entry: whitelistEntry

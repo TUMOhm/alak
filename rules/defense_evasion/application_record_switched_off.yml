@@ -42,9 +42,9 @@ detection:
             - 'disabled'
             - 'deleted'
     auth0:
-        EventName: 'AUTH0.EVENT'
+        logsource.product: 'auth0'
         record_type: 'sapi'
-        audit_action:
+        operation:
             - 'Delete log stream'
             - 'Delete a log stream'
     vault:

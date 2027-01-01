@@ -1,0 +1,4 @@
+# Written by hand after the documented layout; not captured from a product.
+{"detail": {"custom_message": "Ask for password reset", "target_details": "[\"jordan@example.com\", \"casey@example.com\"]", "ip_address": "203.0.113.9"}}
+{"id": 7, "created_at": "2026-03-14T10:22:41.118Z", "detail": {"custom_message": "Signed in with STANDARD authentication", "target_details": "jordan@example.com", "ip_address": "203.0.113.9", "author_name": "Jane Roe"}}
+{"id": 7, "created_at": "2026-03-14T10:22:41.118Z", "detail": {"custom_message": "Changed the time zone", "target_details": "jordan@example.com", "ip_address": "203.0.113.9", "author_name": "Jane Roe"}}

@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Setting Of GitHub That Lets More People In Changed
+id: 227f4c03-3322-5158-83ea-ec1be95d1bd0
+status: stable
+description: At GitHub the list of allowed addresses, single sign-on, the rights of workflows or the pages for everybody were changed, a hook that reports changes was removed, or a repository is given to another owner.
+level: medium
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1562.001
+    - attack.t1098
+logsource:
+    product: tumlog
+detection:
+    s:
+        PayloadSanitized|contains:
+            - '"ip_allow_list_entry.create"'
+            - '"org.update_saml_provider_settings"'
+            - '"org.set_default_workflow_permissions"'
+            - '"members_can_create_public_pages.enable"'
+            - '"hook.destroy"'
+            - '"repo.transfer_outgoing"'
+            - '"repo.transfer_start"'
+    condition: s
+falsepositives:
+    - Planned changes by an administrator

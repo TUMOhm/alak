@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: zoom-operation-log
+version: "1.0.0"
+vendor: Zoom
+name: Zoom Operation Log
+description: Decodes the operation log of a Zoom account: what administrators changed.
+priority: 32
+format: zoom-operation-log
+category: AuditTrail
+
+logsource:
+  product: zoom
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"operation_detail"'
+    - '"category_type"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: time
+  user_id: operator
+  event_name: action
+  attributes:
+    audit_action: action
+    category_type: category_type
+    operation_detail: operation_detail

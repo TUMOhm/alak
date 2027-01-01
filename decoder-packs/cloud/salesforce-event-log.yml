@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: salesforce-event-log
+version: "1.0.0"
+vendor: Salesforce
+name: Salesforce Event Log
+description: Decodes the event log files of Salesforce.
+priority: 32
+format: salesforce-event-log
+category: AuditTrail
+
+logsource:
+  product: salesforce
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"EVENT_TYPE"'
+    - '"ORGANIZATION_ID"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: [TIMESTAMP_DERIVED, TIMESTAMP]
+  client_ip: [SOURCE_IP, CLIENT_IP]
+  user_id: [USER_NAME, USER_ID_DERIVED, USER_ID, DELEGATED_USER_NAME]
+  event_name: EVENT_TYPE
+  request_path: URI
+  application_name: CONNECTED_APP_NAME
+  attributes:
+    audit_action: EVENT_TYPE
+    LOGIN_STATUS: LOGIN_STATUS
+    LOGIN_TYPE: LOGIN_TYPE
+    LOGIN_SUB_TYPE: LOGIN_SUB_TYPE
+    OPERATION_TYPE: OPERATION_TYPE
+    ENTITY_NAME: ENTITY_NAME
+    RECORDS_PROCESSED: RECORDS_PROCESSED
+    ROWS_PROCESSED: ROWS_PROCESSED
+    STATUS: STATUS
+    DELEGATED_USER_NAME: DELEGATED_USER_NAME
+    country: COUNTRY_CODE
+    user_agent: BROWSER_TYPE

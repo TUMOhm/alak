@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: bitwarden-event
+version: "1.0.0"
+vendor: Bitwarden
+name: Bitwarden Event
+description: Decodes the event log of a Bitwarden organization.
+priority: 32
+format: bitwarden-event
+category: AuditTrail
+
+logsource:
+  product: bitwarden
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"actingUserId"'
+    - '"organizationId"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: [event.date, date]
+  client_ip: [event.ipAddress, ipAddress]
+  user_id: [event.enrichment_details.actingUser.email, event.actingUserId, actingUserId]
+  event_name: [event.typeName, typeName, event.type, type]
+  attributes:
+    audit_action: [event.typeName, typeName, event.type, type]
+    event_code: [event.type, type]
+    item_id: [event.itemId, itemId]

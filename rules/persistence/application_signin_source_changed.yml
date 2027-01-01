@@ -63,9 +63,9 @@ detection:
             - 'IDENTITY_PROVIDER.CREATED'
             - 'IDENTITY_PROVIDER.UPDATED'
     auth0:
-        EventName: 'AUTH0.EVENT'
+        logsource.product: 'auth0'
         record_type: 'sapi'
-        audit_action:
+        operation:
             - 'Create a connection'
     condition: teleport or atlassian or authentik or claude or chatgpt or pingone or auth0
 

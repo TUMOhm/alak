@@ -31,7 +31,7 @@ detection:
             - 'api_key.created'
             - 'service_account.created'
     gitlab:
-        EventName: 'GITLAB.EVENT'
+        logsource.product: 'gitlab'
         PayloadSanitized|re: '(?i)created (?:a )?(?:new )?(?:personal|project|group|impersonation) access token|PersonalAccessToken[^"]{0,40}created'
     authentik:
         EventName: 'AUTHENTIK.EVENT'

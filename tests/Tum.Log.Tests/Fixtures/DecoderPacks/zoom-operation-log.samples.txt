@@ -1,0 +1,5 @@
+# Written by hand after the documented layout; not captured from a product.
+{"action": "Batch Update", "category_type": "User", "operation_detail": "Change Role  - jane.roe@example.com: from User to Co-Owner", "operator": "jane.doe@example.com", "time": "2026-12-16 18:20:35"}
+{"action": "Update", "category_type": "Account", "operation_detail": "Security  - Sign in with Two-Factor Authentication: from On to Off", "operator": "jane.doe@example.com", "time": "2026-12-16 18:20:35"}
+{"action": "SCIM API - Update", "category_type": "User", "operation_detail": "Edit User jane.roe@example.com  - Change Type: from Basic to Licensed", "operator": "jane.doe@example.com", "time": "2026-12-16 18:20:35"}
+{"action": "Add", "category_type": "User Group", "operation_detail": "Add Group Engineers", "operator": "jane.doe@example.com", "time": "2026-12-16 18:20:35"}

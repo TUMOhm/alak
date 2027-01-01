@@ -48,7 +48,7 @@ detection:
             - 'org_magic_link_second_factor_toggled'
         setting_enabled|re: '(?i)^false$'
     gitlab:
-        EventName: 'GITLAB.EVENT'
+        logsource.product: 'gitlab'
         PayloadSanitized|re: '(?i)two[- ]factor[^"]{0,40}(?:disabled|removed)|disabled? two[- ]factor'
     nextcloud:
         EventName: 'NEXTCLOUD.EVENT'
@@ -66,8 +66,8 @@ detection:
             - 'RISK_POLICY_SET.DELETED'
             - 'MFA_SETTINGS.UPDATED'
     auth0:
-        EventName: 'AUTH0.EVENT'
-        audit_action:
+        logsource.product: 'auth0'
+        operation:
             - 'Delete multi-factor authentication provider'
             - 'Delete a multi-factor authentication provider'
         record_type: 'sapi'

@@ -16,10 +16,10 @@ logsource:
 
 detection:
     gitlab:
-        EventName: 'GITLAB.EVENT'
+        logsource.product: 'gitlab'
         PayloadSanitized|re: '"message": ?"User \\"[^"\\]+\\" \([^)]*\) was created"'
     gitlab_audit:
-        EventName: 'GITLAB.EVENT'
+        logsource.product: 'gitlab'
         added: 'user'
     cursor:
         EventName: 'CURSOR.AUDIT'
@@ -61,9 +61,9 @@ detection:
         audit_action:
             - 'USER.CREATED'
     auth0:
-        EventName: 'AUTH0.EVENT'
+        logsource.product: 'auth0'
         record_type: 'sapi'
-        audit_action:
+        operation:
             - 'Create a User'
             - 'Create a user'
     cyberark:

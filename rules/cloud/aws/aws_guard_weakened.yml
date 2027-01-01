@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AWS Protection Weakened
+id: 4c7c475c-5e1f-54f5-9714-123ad1c7998c
+status: stable
+description: A protection at AWS was made weaker: limits of a language model changed, disks no longer encrypted by default, web firewall taken off, findings changed or hidden, the search for private data paused, or single sign-on removed.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+    s:
+        PayloadSanitized|contains:
+            - '"UpdateGuardrail"'
+            - '"DisableEbsEncryptionByDefault"'
+            - '"DisassociateWebACL"'
+            - '"DeleteInsight"'
+            - '"UpdateFindings"'
+            - '"DeleteSAMLProvider"'
+    macie:
+        PayloadSanitized|contains:
+            - '"UpdateMacieSession"'
+    slow:
+        PayloadSanitized|re: '"(?:PAUSED|SIX_HOURS)"'
+    failed:
+        errorCode|re: '\S'
+    condition: aws and (s or (macie and slow)) and not failed
+falsepositives:
+    - Planned changes by an administrator
