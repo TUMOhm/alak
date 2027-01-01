@@ -4,7 +4,7 @@ set -euo pipefail
 R=linux-x64 X=; [[ $RUNNER_OS == Windows ]] && R=win-x64 X=.exe
 bash new/scripts/new-agent-key.sh key.pem >/dev/null; openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out other.pem
 P=$(openssl pkey -in key.pem -pubout -outform DER | openssl base64 -A)
-sed -i "s|ReleaseKeys = \[\]|ReleaseKeys = [\"$P\"]|" new/Tum.Siem.Agent/Services/AgentUpdate.cs; grep -qF "$P" new/Tum.Siem.Agent/Services/AgentUpdate.cs
+sed -i "s|ReleaseKeys = \[.*\]|ReleaseKeys = [\"$P\"]|" new/Tum.Siem.Agent/Services/AgentUpdate.cs; grep -qF "$P" new/Tum.Siem.Agent/Services/AgentUpdate.cs
 (cd new; dotnet publish Tum.Siem.Server -c Release -o ../server -v q; [[ -d ../server/rules ]] || cp -r rules ../server/)
 pub() { (cd new; dotnet publish Tum.Siem.Agent/Tum.Siem.Agent.csproj -c Release -r $R --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true "-p:SiemReleaseVersion=$1" -o ../agent-$1 -v q); }
 pub 3.0.0; pub 3.0.1; sed -i 's|}/heartbeat"|}/nowhere"|' new/Tum.Siem.Agent/Services/SiemServerClient.cs; pub 3.0.2
