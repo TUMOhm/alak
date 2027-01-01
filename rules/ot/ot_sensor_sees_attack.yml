@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sensor Of The Plant Network Sees An Attack
+id: 3e87d11b-0d73-5464-855d-fbb4aca515fc
+status: stable
+description: A sensor that listens to the network of industrial devices (Nozomi, Claroty, Tenable) saw malware, injected packets, a stranger between two devices, a controller told to stop, or a device that talks to an address of attackers.
+level: high
+tags:
+    - attack.impact
+    - ics.t0830
+    - ics.t0881
+    - ics.t0869
+
+logsource:
+    product: tumlog
+
+detection:
+    nozomi:
+        cef_vendor: 'Nozomi Networks'
+        cef_signature_id|re: '^(?:SIGN:(?:MALWARE|MAN-IN-THE-MIDDLE|SCADA-INJECTION|MALICIOUS|OT_DEVICE-STOP|DDOS|TCP-SYN-FLOOD)|VI:NEW-NODE:MALICIOUS)'
+    claroty:
+        cef_vendor: 'Claroty'
+    claroty_kind:
+        event_type: 'Network Threat Signature'
+    claroty_alert:
+        alert_type_name|startswith: 'Malicious'
+    tenable:
+        cef_vendor: 'Tenable'
+        cef_product:
+            - 'Tenable OT Security'
+            - 'Tenable.ot'
+        cef_name|re: '(?i)\b(?:PLC|Controller|CPU|RTU|DCS) Stop$'
+    condition: nozomi or tenable or (claroty and (claroty_kind or claroty_alert))
+
+falsepositives:
+    - The supplier of a controller who stops it for maintenance

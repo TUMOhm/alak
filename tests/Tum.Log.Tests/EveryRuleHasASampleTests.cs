@@ -110,9 +110,12 @@ public sealed class EveryRuleHasASampleTests
         var detector = new TumThreatDetector();
         var read = new Dictionary<string, int>();
         var wrong = new List<string>();
+        var at = new DateTimeOffset(2026, 12, 31, 3, 0, 0, TimeSpan.Zero);
         foreach (string[] row in Table("quiet-samples.tsv.gz", 2))
         {
             var entry = await Read(row[1]);
+            // The lines come from many products and share made-up addresses. A day between them keeps the counting rules from adding them up.
+            entry.TimestampUtc = at = at.AddDays(1);
             if (row[1][0] is not ('@' or '!'))
             {
                 foreach (string reader in MoreLogSourcePacksTests.Pipeline.Decode(row[1]).AppliedDecoders)

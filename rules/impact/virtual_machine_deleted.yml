@@ -5,7 +5,7 @@
 title: Virtual Machine Deleted
 id: 60541980-e850-55b6-906b-680d5fb937cf
 status: stable
-description: Somebody deleted a virtual machine on VMware, Hyper-V or Proxmox. virtual_machines_deleted_correlation counts them.
+description: Somebody deleted a virtual machine on VMware, Hyper-V, Proxmox, Nutanix or XenServer. virtual_machines_deleted_correlation counts them.
 level: low
 tags:
     - attack.impact
@@ -29,7 +29,21 @@ detection:
     hyperv:
         logsource.service: 'microsoft-windows-hyper-v-vmms-admin'
         EventID: 13003
-    condition: vmware or vmware_text or proxmox or hyperv
+    nutanix:
+        EventName: 'NUTANIX.AUDIT'
+        object_kind: 'vm'
+        operation: 'Delete'
+    nutanix_api:
+        EventName: 'NUTANIX.API'
+        operation: 'DELETE'
+        api_path|re: '/vms/[^/]+/?$'
+    xen:
+        EventName: 'XENSERVER.AUDIT'
+        event_type: 'VM.destroy'
+    # On XenServer a copy is a machine too; backup programs throw the old ones away every night.
+    xen_copy:
+        event_object|re: '(?i)snapshot|backup|replica|\[XO'
+    condition: vmware or vmware_text or proxmox or hyperv or nutanix or nutanix_api or (xen and not xen_copy)
 
 falsepositives:
     - An administrator who tidies up

@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: wincc-oa-message
+version: "1.0.0"
+vendor: Siemens
+name: WinCC OA Security Event
+description: Decodes the security events of the control room program WinCC OA.
+priority: 33
+format: wincc-oa-message
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: siemens
+  service: winccoa
+  category: audit
+
+match:
+  literals:
+    - 'WCCOA'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '(?:^|: )WCCOA\w+ +\(\d+\), [\d.]+ [\d:.]+, \w+, ?\w+, [^,]*, (?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    message_text: text

@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: esxi-ssh-login-failed
+version: "1.0.0"
+vendor: VMware
+name: VMware ESXi SSH Sign-in Failed
+description: Decodes refused SSH sign-ins that VMware ESXi and vCenter report as an event.
+priority: 30
+format: esxi-ssh-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: vmware
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'SSH login has failed for '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '(?<why>SSH login has failed) for ''(?<user>[^@'']*)@(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])'''
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

@@ -1,0 +1,3 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<14>Dec 31 16:49:37 cs01 AuditTrail: Opid = {43}  Audittime = {31 Dec 2026 16:49:37}  Severitylevel = {Medium}  Commcellname = {cs01}  Userid = {2}  Username = {somchai}  Operation = {Edit Schedule}  Details = { Scheduled task description: nightly}  Companyid = {0}
+<14>Dec 31 17:42:11 cs01 Alerts: Alertid = {6}  Alerttime = {31 Dec 2026 17:42:11}  Alertseverity = {Information}  Jobid = {99}  Commcellname = {cs01}  Alertname = {dr-backup-alert}  Alerttype = {Disaster Recovery Backup}  Alertcriteria = {Job Succeeded}  Alertdescription = { Alert: dr-backup-alert Type: Job Management}

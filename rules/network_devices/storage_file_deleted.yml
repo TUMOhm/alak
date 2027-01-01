@@ -23,6 +23,7 @@ detection:
             - 'delete'
             - 'Delete'
             - 'Deleted'
+            - 'UNLINK'
     condition: event
 
 falsepositives:

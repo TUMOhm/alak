@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: rancher-audit
+version: "1.0.0"
+vendor: SUSE
+name: Rancher Audit
+description: Decodes the audit log of the cluster manager Rancher: account, call and result.
+priority: 32
+format: rancher-audit
+event_name: RANCHER.API
+category: AuditTrail
+
+logsource:
+  product: rancher
+  service: server
+  category: audit
+
+match:
+  literals:
+    - '"auditID"'
+    - '"remoteAddr"'
+    - '"responseCode"'
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '"requestURI": ?"(?<uri>[^"]*)", ?"user": ?\{"name": ?"(?<id>[^"]*)"(?:.*?"username": ?\["(?<user>[^"]*)"\])?.*"method": ?"(?<op>[A-Z]+)", ?"remoteAddr": ?"(?:(?<src>\d{1,3}(?:\.\d{1,3}){3})|\[(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\])(?::\d+)?".*"responseCode": ?(?<code>\d+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    operation: op
+    api_path: uri
+    result_code: code
+    account_id: id

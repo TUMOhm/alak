@@ -1,0 +1,75 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Volume, Pool, Snapshots Or Backup Task Removed On A Storage System
+id: 29162bc2-2314-50ad-ad5f-6258cca42f17
+status: stable
+description: Somebody deleted or switched off a volume, a pool, a server of files, snapshots, or the task that makes snapshots and copies, on a TrueNAS, NetApp, Dell PowerStore or PowerScale, Nutanix, Ceph or MinIO storage system.
+level: high
+tags:
+    - attack.impact
+    - attack.t1485
+    - attack.t1490
+
+logsource:
+    product: tumlog
+
+detection:
+    netapp:
+        logsource.product: 'netapp'
+        EventName: 'DEVICE.COMMAND'
+        command|re: '(?i)^(?:volume (?:destroy|delete|offline)|lun delete|vserver (?:delete|stop)|(?:storage )?aggregate (?:delete|offline)|(?:volume )?snapshot (?:delete|policy (?:delete|remove-schedule))|snapmirror (?:delete|release|policy delete)|snaplock \w+ delete|DELETE /api/(?:storage/(?:volumes|aggregates|luns|snapshot-policies)|svm/svms|snapmirror))\b'
+    truenas:
+        logsource.product: 'truenas'
+        event_type|re: '^(?:pool\.(?:export|dataset\.(?:delete|destroy_snapshots)|snapshot\.(?:delete|rollback)|snapshottask\.delete)|zfs\.(?:snapshot\.(?:delete|rollback)|dataset\.delete)|replication\.delete|cloudsync\.delete|cloud_backup\.delete|rsynctask\.delete|sharing\.\w+\.delete|disk\.wipe|system\.reset|config\.reset)$'
+    powerstore:
+        logsource.product: 'dell'
+        logsource.service: 'powerstore'
+        event_type: 'delete'
+        event_object|contains:
+            - 'volume'
+            - 'file_system'
+            - 'snapshot'
+            - 'protection'
+            - 'replication'
+            - 'nas_server'
+            - 'policy'
+    nutanix:
+        EventName: 'NUTANIX.AUDIT'
+        operation: 'Delete'
+        object_kind|re: '(?i)^(?:protection_domain|protection_rule|recovery_plan|remote_site|storage_container|container|volume_group|vm_snapshot|vm_recovery_point|snapshot|file_server|cluster)$'
+    ceph:
+        EventName: 'CEPH.COMMAND'
+        command:
+            - 'osd pool delete'
+            - 'osd pool rm'
+            - 'fs rm'
+            - 'fs volume rm'
+    ceph_disk_key:
+        EventName: 'CEPH.COMMAND'
+        command:
+            - 'config-key rm'
+            - 'config-key del'
+        arguments|contains: 'dm-crypt'
+    ceph_refused:
+        result: 'access denied'
+    minio:
+        EventName: 'MINIO.API'
+        api_status: 'OK'
+        api_name:
+            - 'DeleteBucket'
+            - 'DeleteBucketReplicationConfig'
+            - 'RemoveRemoteTargetHandler'
+    powerscale:
+        EventName: 'POWERSCALE.CONFIG'
+        operation: 'DELETE'
+        api_path|re: '^/\d+/(?:snapshot/(?:snapshots|schedules)/|sync/policies|storagepool/|zones/)'
+    powerscale_job:
+        EventName: 'POWERSCALE.CONFIG'
+        api_path|re: '^/\d+/job/jobs'
+        api_body|contains: 'TreeDelete'
+    condition: powerscale or powerscale_job or netapp or truenas or powerstore or nutanix or ((ceph or ceph_disk_key) and not ceph_refused) or minio
+
+falsepositives:
+    - An administrator who tidies up

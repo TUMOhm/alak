@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<134>1 2026-12-31T09:51:46Z ilo-s2 #ILO5 - - - Browser login: somchai - 192.0.2.6(pc1.example.com)

@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<110>Dec 31 19:43:24 ps01-B [358]: 2026-12-31T19:43:17 ps01-B PS01 358@HM3 Authentication [PowerStore_audit_event@1139 id="2341" user="somchai" resource_type="login_session" action="None" client_ip="192.0.2.6" appliance="ps01" status="success"] User "somchai" logged in successfully.

@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: apc-ups-message
+version: "1.0.0"
+vendor: APC
+name: APC Power Supply Message
+description: Decodes the messages of the network card of APC power supplies.
+priority: 40
+format: apc-ups-message
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: apc
+  service: ups
+  category: audit
+
+match:
+  literals:
+    - ' 0x0'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?<fac>System|UPS|PowerNet|Environment|RackPDU|Security)\S* ?: )?(?<text>.+?)\.? (?<id>0x[0-9A-F]{4})\s*$'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    facility: fac
+    event_id: id
+    message_text: text

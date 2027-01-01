@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: truenas-file
+version: "1.0.0"
+vendor: TrueNAS
+name: TrueNAS File Over SMB
+description: Decodes files that computers delete or rename on the shares of TrueNAS.
+priority: 31
+format: truenas-file
+event_name: STORAGE.FILE
+category: AuditTrail
+
+logsource:
+  product: truenas
+  service: middleware
+  category: storage
+
+match:
+  literals:
+    - '"TNAUDIT"'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '"TNAUDIT": ?\{.*?"addr": ?"(?<src>[^"]*)", "user": ?"(?<user>[^"]*)".*?"svc": ?"(?<svc>\w+)".*?"event": ?"(?<ev>RENAME|UNLINK|CREATE|SET_ACL)", "event_data": ?".*?\\"(?:dst_file|file)\\": ?\{[^}]*?\\"(?:path|name)\\": ?\\"(?<file>[^"\\]*)\\"'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    event_type: ev
+    file_name: file

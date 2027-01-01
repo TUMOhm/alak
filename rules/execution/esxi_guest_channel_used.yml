@@ -5,7 +5,7 @@
 title: Tool That Talks With The Guests Used On ESXi
 id: 70702cea-d6f4-5e3d-84f2-9af291036535
 status: stable
-description: Somebody used the tool that talks with the guests of an ESXi server from its shell. The group UNC3886 gave orders to guests this way, without any trace in the network.
+description: Somebody used the tool that talks with the guests of an ESXi server from its shell, or started a program in a guest through the server. The group UNC3886 gave orders to guests this way, without any trace in the network.
 level: medium
 tags:
     - attack.execution
@@ -21,7 +21,11 @@ detection:
         logsource.service: 'esxi-shell'
     command:
         CommandLine|re: '(?i)(?:vmware-rpctool|vmtoolsd|\brpctool|vmci|vsock|\bVIX|vim-cmd\s+(?:-\S+\s+)*guestops)'
-    condition: source and command
+    # A program started in a guest through the server; backup programs do it before a copy.
+    started:
+        EventName: 'ESXI.EVENT'
+        event_text|contains: ' programPath='
+    condition: (source and command) or started
 
 falsepositives:
     - A support engineer of VMware

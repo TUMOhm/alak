@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: vcenter-text-event
+version: "1.0.0"
+vendor: VMware
+name: VMware vCenter Event (Short Form)
+description: Decodes changes of roles and other events that vCenter writes as plain text.
+priority: 34
+format: vcenter-text-event
+event_name: VCENTER.EVENT
+category: AuditTrail
+
+logsource:
+  product: vmware
+  service: vcenter
+
+match:
+  literals:
+    - 'vcenter-server: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: 'vcenter-server: (?<text>.+)'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    event_text: text

@@ -199,7 +199,34 @@ detection:
         logsource.product: 'stormshield'
         log_type: 'auth'
         message_text|contains: 'dministrator'
-    condition: (((fortigate or sophos or 1 of cisco_* or paloalto or mikrotik or checkpoint or other_makers or unifi) and not private_address and not no_address) or ((text_paloalto_system or text_pfsense) and text_address and not text_private and not text_console)) or ((((more_login_named and not more_login_vpn) or more_stormshield or more_unifi or more_aruba_cx or more_fortimanager or fortigate or sophos or cisco_ios or cisco_asa or paloalto or mikrotik or (checkpoint and not more_checkpoint_refused)) and not private_address and not no_address) or ((text_paloalto_system or text_pfsense) and text_address and not text_private and not text_console) or (more_cisco_asdm and more_asdm_address) or (more_sangfor and more_address_outside) or (more_stormshield_admin and more_address_outside))
+    more_other_makers:
+        logsource.product:
+            - 'juniper'
+            - 'h3c'
+            - 'huawei'
+            - 'aruba'
+            - 'ruckus'
+            - 'arista'
+            - 'infoblox'
+            - 'vmware'
+            - 'proxmox'
+            - 'truenas'
+            - 'veeam'
+            - 'netapp'
+            - 'dell'
+            - 'hpe'
+            - 'acronis'
+            - 'kubernetes'
+            - 'lenovo'
+            - 'siemens'
+            - 'cohesity'
+            - 'rancher'
+            - 'commvault'
+        EventName: 'AUTH.LOGIN'
+    more_ot_sensor:
+        cef_vendor: 'Nozomi Networks'
+        cef_signature_id: 'AUDIT:SESSIONS:CREATE'
+    condition: ((((fortigate or sophos or 1 of cisco_* or paloalto or mikrotik or checkpoint or other_makers or unifi) and not private_address and not no_address) or ((text_paloalto_system or text_pfsense) and text_address and not text_private and not text_console)) or ((((more_login_named and not more_login_vpn) or more_stormshield or more_unifi or more_aruba_cx or more_fortimanager or fortigate or sophos or cisco_ios or cisco_asa or paloalto or mikrotik or (checkpoint and not more_checkpoint_refused)) and not private_address and not no_address) or ((text_paloalto_system or text_pfsense) and text_address and not text_private and not text_console) or (more_cisco_asdm and more_asdm_address) or (more_sangfor and more_address_outside) or (more_stormshield_admin and more_address_outside))) or (((fortigate or sophos or (cisco_ios or cisco_asa) or paloalto or mikrotik or checkpoint or more_other_makers or unifi or more_ot_sensor) and not private_address and not no_address) or ((text_paloalto_system or text_pfsense) and text_address and not text_private and not text_console))
 
 falsepositives:
     - A service provider who manages the device over the internet; allow only its address on the device

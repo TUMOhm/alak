@@ -41,6 +41,13 @@ detection:
             - 'esx.audit.esximage.install.novalidation'
             - 'esx.audit.esximage.hostacceptance.changed'
             - 'esx.audit.net.firewall.disabled'
-    condition: (source and command) or event
+    told:
+        logsource.product: 'vmware'
+        event_text|contains:
+            - 'Administrator access to the host has been enabled'
+            - 'bypassing signing and acceptance level verification'
+            - 'acceptance level checking disabled'
+            - '''nosigcheck'': True'
+    condition: (source and command) or event or told
 falsepositives:
     - An administrator who installs a driver of a hardware maker or looks for a fault

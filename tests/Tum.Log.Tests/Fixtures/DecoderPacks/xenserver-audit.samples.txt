@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<142>Jan  2 11:00:01 xcp1 xapi: [ info||5 INET 0.0.0.0:80|VM.start D:1a2b|audit] ('trackid=0c6d' 'LOCAL_SUPERUSER' 'somchai' 'ALLOWED' 'OK' 'API' 'VM.start' (('vm' 'web1' '0000-01' 'OpaqueRef:0001')))

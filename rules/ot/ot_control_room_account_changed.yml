@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account, Right Or Security Setting Of WinCC OA Changed
+id: e7ad3daa-1c26-56ac-9e73-822af040ffda
+status: stable
+description: Somebody changed an account, a group, a password or the security settings of the control room program WinCC OA, or a certificate was not right.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1098
+    - ics.t0859
+    - ics.t0892
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.product: 'siemens'
+        logsource.service: 'winccoa'
+        message_text|re: '(?i)^(?:User account \S+ has been|User account (?:added|deleted)|User group|Password of user|Security (?:configuration|Events configuration entry) changed|Audit config entry changed|_auth config for|(?:Area|Workstation) permission|Certificate .* verification failed)'
+    condition: event
+
+falsepositives:
+    - A new colleague; the setup of the plant

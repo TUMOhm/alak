@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<14>1 2027-01-02T03:04:03.123456+00:00 vc1 vpxd 4411 - -  Event [110300] [1-1] [2027-01-02T03:04:03.100000Z] [vim.event.EventEx] [info] [] [DC1] [110300] [SSH session was opened for somchai@192.0.2.4.]

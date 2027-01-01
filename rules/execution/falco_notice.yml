@@ -23,7 +23,12 @@ detection:
             - 'NOTICE'
     text:
         PayloadSanitized|re: '^(?:\[falco\] .{1,300}? \(Notice\)|\d\d:\d\d:\d\d\.\d{9}: Notice )'
-    condition: event and (rated or text)
+    # Rated as information by Falco, yet worth a look.
+    daemon:
+        falco_rule:
+            - 'System user interactive'
+            - 'Launch Privileged Container'
+    condition: event and (rated or text or daemon)
 
 falsepositives:
     - Falco rules that do not fit the computer

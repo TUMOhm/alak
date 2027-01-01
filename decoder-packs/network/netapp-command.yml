@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: netapp-command
+version: "1.0.0"
+vendor: NetApp
+name: NetApp ONTAP commands
+description: Decodes the commands and calls that the audit log of NetApp ONTAP records.
+priority: 31
+format: netapp-command
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: netapp
+  service: ontap
+  category: audit
+
+match:
+  literals:
+    - '[kern_audit'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '\[kern_audit[^\]]*\] \S+ :: (?<vs>[^ :]+):(?<how>\w+) :: (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]|unknown|console|-)(?::\d+)? :: (?:[^ :]+:)?(?<user>[^ ]+) :: (?<cmd>.*?) :: (?<res>[\w ]+?)(?:: .*)?\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    command: cmd
+    method: how
+    outcome: res
