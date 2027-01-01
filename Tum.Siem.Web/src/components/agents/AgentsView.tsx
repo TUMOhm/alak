@@ -37,6 +37,7 @@ import {
   type DeployAgentWizardResponse,
 } from '../../api/endpointDepthApi';
 import type { UserProfile } from '../../types/auth';
+import { AgentUpdatePanel } from './AgentUpdatePanel';
 import { AiRuntimesPanel } from './AiRuntimesPanel';
 import { AgentCollectorsPanel, FailedCollectorsStamp } from './AgentCollectorsPanel';
 import { countCollectors } from './agentCollectors';
@@ -385,6 +386,8 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
           </span>
         </div>
       </section>
+
+      <AgentUpdatePanel lang={lang} canManage={canManageAgents} />
 
       <AiRuntimesPanel lang={lang} />
 

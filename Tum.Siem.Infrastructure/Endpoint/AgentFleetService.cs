@@ -917,6 +917,11 @@ public sealed class AgentFleetService : IAgentFleetService
             ALAK_AGENT_BINARY_URL="${ALAK_AGENT_BINARY_URL:-"${TUM_AGENT_BINARY_URL:-}"}"
             ALAK_AGENT_SHA256="${ALAK_AGENT_SHA256:-"${TUM_AGENT_SHA256:-}"}"
 
+            OLD_INSTALL=0
+            if [[ -f '{{AgentInstallLayout.OldLinuxServicePath}}' && -f '{{AgentInstallLayout.OldLinuxBinaryPath}}' ]]; then
+              OLD_INSTALL=1   # an agent of 2.x; it moves to the new names below
+            fi
+
             BINARY_REPLACED=0
             BACKUP_DIR=''
             TMP_BIN=''
@@ -973,6 +978,27 @@ public sealed class AgentFleetService : IAgentFleetService
             }
             trap cleanup_install_temps EXIT
 
+            {{manifestDefault}}if [[ -n "${ALAK_AGENT_BINARY_URL:-}" ]]; then
+              if [[ -z "${ALAK_AGENT_SHA256:-}" ]]; then
+                echo "ERROR: ALAK_AGENT_SHA256 is required when ALAK_AGENT_BINARY_URL is set." >&2
+                exit 1
+              fi
+              TMP_BIN="$(mktemp)"
+              curl -fsSL --proto '=https' --tlsv1.2 "${ALAK_AGENT_BINARY_URL}" -o "${TMP_BIN}"
+              echo "${ALAK_AGENT_SHA256}  ${TMP_BIN}" | sha256sum -c -
+              if [[ "${OLD_INSTALL}" == 1 ]]; then
+                # Keeps its settings. If this fails, the old agent runs on.
+                install -m 0755 "${TMP_BIN}" "${BIN_PATH}.setup"   # /tmp may not allow programs to run
+                "${BIN_PATH}.setup" --upgrade --offline || { rm -f "${BIN_PATH}.setup"; exit 1; }
+                rm -f "${BIN_PATH}.setup"
+              fi
+            elif [[ "${OLD_INSTALL}" == 1 && ! -x "${BIN_PATH}" ]]; then
+              echo "ERROR: This computer has an agent of 2.x, and no newer one was given. Nothing was changed. Set ALAK_AGENT_BINARY_URL and ALAK_AGENT_SHA256 and use a new enrollment command." >&2
+              exit 1
+            elif [[ "${OLD_INSTALL}" == 1 ]]; then
+              "${BIN_PATH}" --upgrade --offline
+            fi
+
             install -d -m 0750 "${CONFIG_DIR}"
             TMP_CFG_TPL="$(mktemp "${CONFIG_DIR}/.appsettings.tpl.XXXXXX")"
             chmod 0600 "${TMP_CFG_TPL}"
@@ -984,14 +1010,7 @@ public sealed class AgentFleetService : IAgentFleetService
               chmod 0600 "${TMP_CFG_OUT}"
             fi
 
-            {{manifestDefault}}if [[ -n "${ALAK_AGENT_BINARY_URL:-}" ]]; then
-              if [[ -z "${ALAK_AGENT_SHA256:-}" ]]; then
-                echo "ERROR: ALAK_AGENT_SHA256 is required when ALAK_AGENT_BINARY_URL is set." >&2
-                exit 1
-              fi
-              TMP_BIN="$(mktemp)"
-              curl -fsSL --proto '=https' --tlsv1.2 "${ALAK_AGENT_BINARY_URL}" -o "${TMP_BIN}"
-              echo "${ALAK_AGENT_SHA256}  ${TMP_BIN}" | sha256sum -c -
+            if [[ -n "${TMP_BIN}" ]]; then
               BACKUP_DIR="$(mktemp -d)"
               chmod 0700 "${BACKUP_DIR}"
               if [[ -f "${BIN_PATH}" ]]; then
@@ -1164,6 +1183,9 @@ public sealed class AgentFleetService : IAgentFleetService
                 }
             }
 
+            # An agent of 2.x; it moves to the new names below.
+            $OldInstall = Test-Path -LiteralPath '{{AgentInstallLayout.OldWindowsBinaryPath}}' -PathType Leaf
+
             # Asked before anything is changed. ALAK_AGENT_PROCESS_LOG answers for an unattended install; without it nothing
             # is turned on.
             $ProcessLog = "$(Get-AlakSetting AGENT_PROCESS_LOG)".Trim().ToLowerInvariant()
@@ -1221,16 +1243,27 @@ public sealed class AgentFleetService : IAgentFleetService
                     throw "Redirected ALAK_AGENT_BINARY_URL must use https."
                 }
                 New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
-                $TmpBin = Join-Path $env:TEMP ("tum-siem-agent-" + [Guid]::NewGuid().ToString("N") + ".exe")
+                $TmpBin = Join-Path $env:TEMP ("alak-agent-" + [Guid]::NewGuid().ToString("N") + ".exe")
                 Invoke-WebRequest -Uri $CurrentUri.AbsoluteUri -MaximumRedirection 0 -OutFile $TmpBin -UseBasicParsing
                 $ActualHash = (Get-FileHash -Path $TmpBin -Algorithm SHA256).Hash.ToLowerInvariant()
                 if ($ActualHash -ne $BinarySha256.Trim().ToLowerInvariant()) {
                     Remove-Item -Force $TmpBin
                     throw "SHA-256 checksum mismatch for {{AgentInstallLayout.WindowsBinaryName}}"
                 }
+                if ($OldInstall) {
+                    # Keeps its settings. If this fails, the old agent runs on.
+                    & $TmpBin --upgrade --offline
+                    if ($LASTEXITCODE -ne 0) { throw "The agent of 2.x could not be moved to the new version; it runs on." }
+                }
                 # Windows cannot replace a running executable: stop the installed agent first (re-enrollment).
                 {{AgentInstallLayout.WindowsStopAgentCommand}}
                 {{AgentInstallLayout.WindowsReplaceBinaryCommand("Move-Item -Force $TmpBin $BinPath -ErrorAction Stop")}}
+            } elseif ($OldInstall) {
+                if (-not (Test-Path -LiteralPath $BinPath -PathType Leaf)) {
+                    throw "This computer has an agent of 2.x, and no newer one was given. Nothing was changed. Set ALAK_AGENT_BINARY_URL and ALAK_AGENT_SHA256 and use a new enrollment command."
+                }
+                & $BinPath --upgrade --offline
+                if ($LASTEXITCODE -ne 0) { throw "The agent of 2.x could not be moved to the new version; it runs on." }
             }
 
             # From here to the new registration the installed agent stays stopped: it must not use the new enrollment token

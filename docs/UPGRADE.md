@@ -1,4 +1,4 @@
-# Upgrading TUM-OpenSIEM
+# Upgrading ALAK
 
 For appliances started with Docker Compose from a clone of this repository. The upgrade keeps your logs, users, cases, settings and keys: they are in Docker volumes, not in the program.
 
@@ -20,9 +20,11 @@ The script:
 2. stops the appliance and copies its data to `upgrade-backups/<time>`;
 3. starts the new version;
 4. checks that it answers and that the log ledger is intact;
-5. gives your settings in `.env` their new names, if they still begin with `TUM_`.
+5. gives your settings in `.env` their new names, if they still begin with `TUM_`, and changes to the new names of the image and the containers.
 
-**Settings that begin with `TUM_`:** from 3.0 they begin with `ALAK_`, for example `ALAK_ADMIN_PASSWORD`. The old names keep working, in `.env`, in your shell and for the agents. If both are set, the new name counts. The script renames only what this version knows, leaves the values alone and keeps a copy of your old `.env` in the backup folder. If a Compose file of your own still uses an old name, it changes nothing and says so. Folders, volumes, images and stored logs keep their names.
+**Settings that begin with `TUM_`:** from 3.0 they begin with `ALAK_`, for example `ALAK_ADMIN_PASSWORD`. The old names keep working, in `.env`, in your shell and for the agents. If both are set, the new name counts. The script renames only what this version knows, leaves the values alone and keeps a copy of your old `.env` in the backup folder. If a Compose file of your own still uses an old name, it changes nothing and says so.
+
+**Image and containers:** from 3.0 `docker ps` shows `alak` and `alak-clickhouse`, and the image `ghcr.io/tumohm/alak`. You need not do anything: the upgrade changes both, and adds `ALAK_IMAGE` to `.env`. Each release is published under the old name `ghcr.io/tumohm/tum-opensiem` too, and is the same image. If a container called `alak` belongs to another appliance on the same computer, the new ones are named after your project instead (`ALAK_CONTAINER_NAME` in `.env`). Your own scripts that call the container by its old name need the new one; `docker compose exec tum-siem-appliance ...` works as before, as do the names of the folder, the volumes and the services.
 
 The appliance takes no logs from step 2 until the new version runs. How long depends on the amount of data. Syslog over UDP sent in that time is lost, so choose a quiet moment. You need free disk space for a compressed copy of all data.
 
@@ -82,10 +84,35 @@ What the helper did: `journalctl -u alak-updater`. To remove it: `sudo ./scripts
 
 This puts the copy back, with the `.env` of that time, and prints the commands that start the version it belongs to. **Everything recorded since the backup is lost.**
 
+## Agents on your computers
+
+From 3.0 on, the console updates the agents. After you updated the server, open **Endpoints** and press **Update agents**:
+
+- One in ten computers, five at most, goes first. The others follow once those have run the new version well for ten minutes.
+- The update stops by itself when one of the first computers fails, or later when several do. The page names the computer and the reason. An agent that does not reach the server within two minutes puts the earlier version back.
+- **Update agents automatically** does the same without the button after each server update. It is off until you turn it on.
+- An agent installs only a release that was signed when it was published, and never an older version, so somebody who takes over the server cannot use this to install other programs. The computers download from your server, not from the Internet.
+
+This needs the released container image. A server built from source carries no agent programs and shows no update.
+
+### Agents of 2.x: once by hand
+
+Agents of 2.x keep working with the new server, but cannot update themselves. The **Endpoints** page lists them, with a command to copy. Or download the agent of the release on that computer and run it with `--upgrade`, on Linux as root, on Windows as Administrator:
+
+```bash
+sudo ./alak-agent-<ver>-linux-x64 --upgrade
+```
+
+```powershell
+.\alak-agent-<ver>-win-x64.exe --upgrade
+```
+
+It needs no token and is the same for every computer, so Ansible or Group Policy can run it. The agent keeps its settings and identity and moves to the ALAK names (service `alak-agent`, task `AlakAgent`). If it does not reach the server within two minutes, the earlier agent is put back. An agent installed from the `.msi` is updated with the new `.msi` first; `--upgrade` then updates the one that runs in the background.
+
 ## After the upgrade
 
 - Keep the backup until you are sure, then delete it or move it somewhere safe. It holds your logs and encryption keys.
-- Upgrade the agents too: download the new agent from the [release page](https://github.com/TUMOhm/alak/releases) and install it over the old one. For the single-file agent, stop it, replace the file and start it again.
+- Update the agents too: see [Agents on your computers](#agents-on-your-computers).
 
 ## Helm
 

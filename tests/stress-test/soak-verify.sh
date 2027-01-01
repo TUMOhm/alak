@@ -11,7 +11,7 @@ W="${1:-$(mktemp -d)}"; mkdir -p "$W"
 export LC_ALL=C
 
 # 1. Extract LogId|TamperProofHash pairs from the sealed WORM ledger and verify PreviousEntryHash chain continuity per file.
-docker exec tum-siem-appliance sh -c '
+docker exec alak sh -c '
   chain_breaks=0
   for f in /app/tum_logs/tumlog_*.jsonl; do
     [ -f "$f" ] || continue
@@ -46,7 +46,7 @@ docker exec tum-siem-appliance sh -c '
   [ "$chain_breaks" -eq 0 ]
 ' 2> "$W/chain_check.err" || { cat "$W/chain_check.err" >&2; exit 1; }
 
-docker exec tum-siem-appliance sh -c 'cat /app/tum_logs/tumlog_*.jsonl' \
+docker exec alak sh -c 'cat /app/tum_logs/tumlog_*.jsonl' \
   | awk '{
       id=""; hash=""; seq=""
       if (match($0, /"LogId":"[^"]*"/)) id = substr($0, RSTART+9, RLENGTH-10)
@@ -57,7 +57,7 @@ docker exec tum-siem-appliance sh -c 'cat /app/tum_logs/tumlog_*.jsonl' \
 cut -d'|' -f1 "$W/ledger_pairs.txt" > "$W/ledger_ids.txt"
 
 # 2. Extract log_id|tamper_proof_hash from ClickHouse ReplacingMergeTree FINAL without passing password on CLI args.
-docker exec -e CLICKHOUSE_PWD="$CLICKHOUSE_PASSWORD" -e CLICKHOUSE_USR="${CLICKHOUSE_USER:-tum_admin}" tum-clickhouse-sink sh -c '
+docker exec -e CLICKHOUSE_PWD="$CLICKHOUSE_PASSWORD" -e CLICKHOUSE_USR="${CLICKHOUSE_USER:-tum_admin}" alak-clickhouse-sink sh -c '
   dir=$(mktemp -d /tmp/ch_verify_XXXXXX)
   trap "rm -rf \"$dir\"" EXIT
   chmod 700 "$dir"
@@ -84,7 +84,7 @@ echo "in_clickhouse_not_ledger=$in_clickhouse_not_ledger"
 echo "hash_mismatches=$hash_mismatches"
 
 # 3. Optional / auto-detected per-datagram sequence number gap & duplicate check (at most 1 seq per ledger entry).
-docker exec tum-siem-appliance sh -c 'cat /app/tum_logs/tumlog_*.jsonl' \
+docker exec alak sh -c 'cat /app/tum_logs/tumlog_*.jsonl' \
   | awk '{
       if (match($0, /seq=[0-9]+/)) {
         s = substr($0, RSTART+4, RLENGTH-4)
