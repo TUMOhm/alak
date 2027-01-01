@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Devices Wiped Through Intune
+id: 5097d068-5c7b-5a5c-98cc-3d2cc54883f5
+status: stable
+description: Five or more devices were erased through Microsoft Intune within ten minutes. With a stolen administrator account this takes a whole company offline.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1561.001
+    - attack.t1485
+correlation:
+    type: event_count
+    rules:
+        - 077853a4-01cf-52bd-9adc-ddd9df5b1a8f # intune_device_wipe
+    group-by:
+        - UserId
+    timespan: 10m
+    condition:
+        gte: 5
+    generate: false
+falsepositives:
+    - Many returned computers at once

@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Password Stealer Loads Its Helper Files
+id: ee312376-dc57-55af-b811-e9413da05b37
+status: stable
+description: A computer fetched a library of Firefox or SQLite by itself over plain web traffic. Password stealers need these files to read the passwords that browsers keep; browsers and installers bring them in a package.
+level: critical
+tags:
+    - attack.command_and_control
+    - attack.t1105
+    - attack.credential_access
+    - attack.t1555.003
+logsource:
+    product: tumlog
+detection:
+    sel_request:
+        EventName:
+            - 'IDS.HTTP'
+            - 'HTTP.REQUEST'
+            - 'PROXY.REQUEST'
+    sel_network:
+        logsource.product:
+            - 'suricata'
+            - 'zeek'
+            - 'zscaler'
+    sel_file:
+        RequestPath|re: '(?i)/(?:sqlite3|freebl3|mozglue|nss3|softokn3)\.dll(?:\?|$)'
+    filter_vendor:
+        http_host|endswith:
+            - '.mozilla.org'
+            - '.mozilla.net'
+            - '.microsoft.com'
+            - '.nuget.org'
+            - '.sqlite.org'
+    condition: sel_request and sel_network and sel_file and not filter_vendor
+falsepositives:
+    - A developer who loads a single library

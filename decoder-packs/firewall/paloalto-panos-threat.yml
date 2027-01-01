@@ -114,3 +114,4 @@ mappings:
     direction: direction
     serial_number: serial_number
     url_category: url_category
+    user_agent: user_agent

@@ -63,7 +63,19 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "gcp",
             "github",
             "google_workspace",
-            "okta"
+            "okta",
+            "caddy",
+            "carbonblack",
+            "duo",
+            "envoy",
+            "iis",
+            "macos",
+            "nginx",
+            "osquery",
+            "pingid",
+            "traefik",
+            "zeek",
+            "zscaler"
         };
 
         private static readonly HashSet<string> ServiceSet = new(StringComparer.OrdinalIgnoreCase)
@@ -124,7 +136,33 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "cloudtrail",
             "activitylogs",
             "gcp.audit",
-            "okta"
+            "okta",
+            "access",
+            "activity",
+            "administrator",
+            "alert",
+            "authentication",
+            "carbon-black",
+            "cloudfront",
+            "conn",
+            "dce_rpc",
+            "falcon-sensor",
+            "http",
+            "http_body",
+            "notice",
+            "nvm",
+            "osquery",
+            "pingid",
+            "powershell",
+            "secure_application",
+            "secure_endpoint",
+            "secure_firewall",
+            "smb_files",
+            "ssh",
+            "ssl",
+            "tetragon",
+            "zeek",
+            "zia"
         };
 
         private static readonly HashSet<string> CategorySet = new(StringComparer.OrdinalIgnoreCase)
@@ -169,7 +207,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "mail",
             "network",
             "proxy",
-            "waf"
+            "waf",
+            "security_product"
         };
 
         /// <summary>Sorted canonical list of <c>logsource.product</c> values emitted by built-in decoders.</summary>

@@ -32,14 +32,14 @@ match:
     - '%PM-'
     - '%DOT1X-'
     - '%CRYPTO-'
-    - '%TACACS-'
     - '%SW_DAI-'
     - '%AUTHMGR-'
+    - '%VMAN-'
   condition: any
 
 parse:
   primitive: regex
-  pattern: '%(?<fac>[A-Z][A-Z0-9_]{1,30})-(?<lvl>[0-7])-(?<mn>[A-Z0-9_]{2,40}): (?:.*?\b(?:[Uu]ser|[Uu]sername)(?:: | with username: | )''?(?<user>[^\s'',:\]]{1,64}))?(?:.*?\b(?:from|Source:|host) ?\(?(?<src>\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}))?'
+  pattern: '%(?<fac>[A-Z][A-Z0-9_]+)-(?<lvl>[0-7])-(?<mn>[A-Z0-9_]+): (?:.*?\b(?:[Uu]ser|[Uu]sername)(?:: | with username: | )''?(?<user>[^\s'',:\]]+))?(?:.*?\b(?:from|Source:|host) ?\(?(?<src>\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}))?'
 
 # No message on purpose: the rules read the whole line.
 mappings:

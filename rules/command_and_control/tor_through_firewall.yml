@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Tor Traffic Allowed Through The Firewall
+id: 6c3464a4-b9f7-545b-8467-2e9906719d9d
+status: stable
+description: The firewall recognised Tor and let it through. Tor hides where traffic goes, which suits malware and people who take data out.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.t1090.003
+logsource:
+    product: tumlog
+detection:
+    sel_app:
+        ApplicationName:
+            - 'tor'
+            - 'tor2web'
+    sel_cisco:
+        logsource.product: 'cisco'
+        client_application: 'Tor'
+    sel_firewall:
+        logsource.product:
+            - 'paloalto'
+            - 'cisco'
+            - 'fortigate'
+    filter_refused:
+        device_action:
+            - 'deny'
+            - 'drop'
+            - 'Block'
+            - 'Block with reset'
+            - 'reset-both'
+            - 'reset-client'
+            - 'reset-server'
+    condition: sel_firewall and (sel_app or sel_cisco) and not filter_refused
+falsepositives:
+    - A user who is allowed to use Tor

@@ -24,6 +24,9 @@ detection:
             - '%DHCP_SNOOPING-5-DHCP_SNOOPING_UNTRUSTED_PORT'
             - '%DHCP_SNOOPING-5-DHCP_SNOOPING_FAKE_INTERFACE'
             - '%DHCP_SNOOPING-5-DHCP_SNOOPING_MATCH_MAC_FAIL'
+            - '%SISF-4-IP_THEFT'
+            - '%SISF-4-MAC_THEFT'
+            - '%SISF-4-MAC_AND_IP_THEFT'
             - '-106017: Deny IP due to Land Attack'
             - '-106016: Deny IP spoof'
     condition: selection

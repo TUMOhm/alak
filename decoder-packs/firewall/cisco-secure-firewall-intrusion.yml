@@ -28,6 +28,7 @@ parse:
   primitive: json
 
 mappings:
+  keep_unmapped: false
   client_ip: InitiatorIP
   destination_ip: ResponderIP
   source_port: InitiatorPort

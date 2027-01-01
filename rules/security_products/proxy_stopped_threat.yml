@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Proxy Found A Threat In The Traffic Of A User
+id: 531567c1-fffb-5996-b9bc-882fc7e83ba6
+status: stable
+description: The Zscaler web proxy names malware, a miner or an exploit in what a user opened.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.t1071.001
+    - attack.initial_access
+    - attack.t1566.002
+logsource:
+    product: tumlog
+detection:
+    proxy:
+        logsource.product: 'zscaler'
+        threat_name|re: '\S'
+    filter_none:
+        threat_name:
+            - 'None'
+            - 'none'
+            - 'N/A'
+            - '-'
+    condition: proxy and not filter_none
+falsepositives:
+    - A site that the proxy rates wrongly

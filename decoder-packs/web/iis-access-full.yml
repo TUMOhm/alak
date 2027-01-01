@@ -1,0 +1,50 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: iis-access-full
+version: "1.0.0"
+vendor: Microsoft
+name: IIS access log, all fields
+description: Decodes W3C access logs of IIS with every field switched on, the computer name and the host included.
+priority: 20
+format: iis-access-full
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: iis
+  service: access
+  category: webserver
+
+match:
+  literals:
+    - ' HTTP/1.0 '
+    - ' HTTP/1.1 '
+    - ' HTTP/2 '
+    - ' HTTP/2.0 '
+    - ' HTTP/3 '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<date>\d{4}-\d\d-\d\d) (?<time>\d\d:\d\d:\d\d) W3SVC\d+ (?<computer>[^ ]+) (?<dst>[0-9a-fA-F:.%]+) (?<method>[A-Z]+) (?<path>/[^ ]*) (?<query>[^ ]+) (?<dpt>\d{1,5}) (?:-|(?<user>[^ ]+)) (?<src>[0-9a-fA-F:.]+)(?:%\d+)? HTTP/[\d.]+ (?<agent>[^ ]+) [^ ]+ (?<referer>[^ ]+) (?<host>[^ ]+) (?<status>\d{3}) (?<substatus>\d+) \d+'
+
+# No message on purpose: the rules read the whole record, with the request in it.
+mappings:
+  keep_unmapped: false
+  timestamp: [date, time]
+  client_ip: src
+  hostname: computer
+  destination_ip: dst
+  destination_port: dpt
+  user_id: user
+  http_method: method
+  request_path: path
+  status_code: status
+  attributes:
+    http_host: host
+    query: query
+    user_agent: agent
+    referer: referer
+    substatus: substatus

@@ -28,6 +28,7 @@ parse:
   primitive: json
 
 mappings:
+  keep_unmapped: false
   timestamp: [alertCreationTime, firstEventTime]
   hostname: computerDnsName
   user_id: [relatedUser.userName, loggedOnUsers.0.accountName]

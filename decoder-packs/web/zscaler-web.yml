@@ -29,6 +29,7 @@ parse:
 
 # No message on purpose: the rules read the whole record.
 mappings:
+  keep_unmapped: false
   timestamp: [datetime, time]
   client_ip: [ClientIP, clientpublicIP]
   destination_ip: serverip

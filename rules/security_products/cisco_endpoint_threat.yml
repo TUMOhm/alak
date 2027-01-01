@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Cisco Secure Endpoint Saw A Stage Of An Attack
+id: fc0d9c2b-1a32-54b5-bc2f-8394443a57a6
+status: stable
+description: Cisco Secure Endpoint reports stolen credentials, lateral movement, remote control, theft of data or destruction, rated medium by the product.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1204
+logsource:
+    product: tumlog
+detection:
+    endpoint:
+        logsource.product: 'cisco'
+        logsource.service: 'secure_endpoint'
+        Severity: 'Warning'
+    stage:
+        mitre_tactic:
+            - 'TA0006'
+            - 'TA0008'
+            - 'TA0010'
+            - 'TA0011'
+            - 'TA0040'
+    condition: endpoint and stage
+falsepositives:
+    - Administration tools that the product takes for an attack

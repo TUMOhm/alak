@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Download Warning Of macOS Removed
+id: 6d7f047c-49cb-57e8-aad2-ae001d9d8227
+status: stable
+description: A command took away the mark that makes macOS check a downloaded program before it starts.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1553.001
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    xattr:
+        Image|endswith: '/xattr'
+    remove:
+        CommandLine|re:
+            - '(?i)\s-[a-z]{0,4}d[a-z]{0,4}\s.{0,300}com\.apple\.quarantine'
+            - '(?i)\s-[a-z]{0,4}c[a-z]{0,4}\s'
+    gatekeeper_off:
+        CommandLine|re: '(?i)\bspctl\b.{0,60}--(?:master|global)-disable'
+    condition: mac and ((xattr and remove) or gatekeeper_off)
+falsepositives:
+    - Developers and package managers do this with programs they trust

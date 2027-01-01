@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a product.
+{"ctime":"Thu Dec 31 08:00:00 2026","action":"user_update","description":"{\"realname\": \"Malee Example\", \"email\": \"malee@example.com\"}","isotimestamp":"2026-12-31T08:00:00+00:00","object":"Office policy","timestamp":1798704000,"username":"Somchai Example","host":"api-00000000.duosecurity.com"}

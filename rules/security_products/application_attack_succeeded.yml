@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Attack Inside An Application Succeeded
+id: 46e9231b-94b3-5335-8408-98513900cf73
+status: stable
+description: Cisco Secure Application saw an attack inside a running application, calls it exploited and did not block it.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    product: tumlog
+detection:
+    selection:
+        logsource.product: 'cisco'
+        logsource.service: 'secure_application'
+        outcome: 'EXPLOITED'
+    filter_blocked:
+        blocked:
+            - 'true'
+            - 'True'
+    condition: selection and not filter_blocked
+falsepositives:
+    - An authorised test

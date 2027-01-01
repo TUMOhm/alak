@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mac Opens A Shell For Somebody Else
+id: 87ef9b4f-51f5-527d-b6c2-382d53811755
+status: stable
+description: A command on a Mac ties a shell to a network connection, directly, through AppleScript or with socat.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1059.004
+    - attack.t1059.002
+    - attack.command_and_control
+    - attack.t1095
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|re:
+            - '/dev/(?:tcp|udp)/[^/\s]{1,80}/\d'
+            - '(?i)\bsocat\d?\b.{0,300}\bexec:[''"\\]{0,3}(?:/bin/)?(?:ba|z|k|da)?sh\b'
+            - '(?i)\b(?:nc|ncat)\b.{0,120}\s-[a-z]{0,6}[ec]\s{0,3}/bin/(?:ba|z)?sh\b'
+            - '(?i)\bmkfifo\b.{0,200}\|\s{0,3}(?:nc|ncat|telnet)\b'
+    condition: mac and command
+falsepositives:
+    - None known

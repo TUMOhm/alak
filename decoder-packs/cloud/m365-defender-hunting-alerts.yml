@@ -27,6 +27,7 @@ parse:
   primitive: json
 
 mappings:
+  keep_unmapped: false
   timestamp: [properties.Timestamp, time]
   hostname: properties.DeviceName
   client_ip: properties.LocalIP

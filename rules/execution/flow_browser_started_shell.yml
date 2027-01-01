@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Shell Started By A Browser Opens A Connection
+id: ef24eefd-1fd9-5a9d-9afe-693ae0548114
+status: stable
+description: A browser started a shell and the shell opened a connection by itself. Browsers do not do this; a flaw in the browser was used or the program only carries its name.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1203
+    - attack.t1059.004
+logsource:
+    product: tumlog
+detection:
+    flow:
+        logsource.product: 'cisco'
+        logsource.service: 'nvm'
+    browser:
+        ParentImage|re: '(?i)[/\\](?:safari|google chrome|chrome|firefox|msedge|microsoft edge|brave browser|opera)(?:\.exe)?$'
+    shell:
+        Image|re: '(?i)[/\\](?:sh|bash|zsh|dash|ksh|cmd\.exe|powershell\.exe|pwsh(?:\.exe)?|osascript)$'
+    condition: flow and browser and shell
+falsepositives:
+    - A browser add-on that starts a helper through a shell

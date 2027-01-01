@@ -27,6 +27,7 @@ parse:
   primitive: json
 
 mappings:
+  keep_unmapped: false
   timestamp: timestamp
   hostname: [ComputerName, aid]
   user_id: [UserName, UserSid]

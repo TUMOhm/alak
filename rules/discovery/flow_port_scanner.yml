@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Port Scanner Runs On A Computer
+id: ca879c4b-322b-5755-81d8-37ff5bb3949d
+status: stable
+description: The flow record of Cisco Secure Client shows a program that looks for open ports on other computers.
+level: high
+tags:
+    - attack.discovery
+    - attack.t1046
+logsource:
+    product: tumlog
+detection:
+    flow:
+        logsource.product: 'cisco'
+        logsource.service: 'nvm'
+    tool:
+        process_name|re: '(?i)^(?:advanced_port_scanner|advanced_ip_scanner\w{0,10}|nmap|masscan|zenmap|netscan|naabu|rustscan)(?:\.exe)?$'
+    condition: flow and tool
+falsepositives:
+    - The network team

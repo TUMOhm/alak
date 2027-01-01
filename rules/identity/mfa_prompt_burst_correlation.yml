@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Second Sign-In Requests To One Person
+id: f4462b90-0d8e-53be-abe8-1e754f1c4610
+status: stable
+description: One person got ten or more requests within ten minutes and confirmed none of them. An intruder who has the password sends them until the person gives in.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1621
+correlation:
+    type: event_count
+    rules:
+        - 26a544b6-74e0-5f26-b50e-e6e417046b43 # mfa_prompt_not_answered
+    group-by:
+        - UserId
+    timespan: 10m
+    condition:
+        gte: 10
+    generate: false
+falsepositives:
+    - A program that signs in again and again with an old password
