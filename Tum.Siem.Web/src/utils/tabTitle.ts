@@ -24,6 +24,7 @@ export function tabTitle(tab: ActiveTab, lang: Language): string {
     fim: t.navFim,
     ot: t.navOt,
     ai: t.navAi,
+    guardrails: t.navGuardrails,
     compliance: t.navCompliance,
     audit: t.navAudit,
     deployment: t.navDeployment,

@@ -66,7 +66,7 @@ public sealed class ContainmentController : ControllerBase
         }
         catch (InvalidOperationException ex)
         {
-            return Conflict(new ProblemDetails { Title = "Proposal already decided", Detail = ex.Message, Status = StatusCodes.Status409Conflict });
+            return Conflict(new ProblemDetails { Title = "Decision refused", Detail = ex.Message, Status = StatusCodes.Status409Conflict });
         }
         catch (ArgumentException ex)
         {

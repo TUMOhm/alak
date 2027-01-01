@@ -43,6 +43,7 @@ import { DeploymentView } from './components/deployment/DeploymentView';
 import { CloudIntegrationsView } from './components/integrations/CloudIntegrationsView';
 import { IncidentsView } from './components/incidents/IncidentsView';
 import { ResponseView } from './components/response/ResponseView';
+import { GuardrailsView } from './components/guardrails/GuardrailsView';
 import { AgentsView } from './components/agents/AgentsView';
 import { FimView } from './components/fim/FimView';
 import { OtDriftView } from './components/ot/OtDriftView';
@@ -964,6 +965,8 @@ export const App: React.FC = () => {
               {activeTab === 'deployment' && <DeploymentView lang={lang} user={user} />}
 
               {activeTab === 'response' && <ResponseView lang={lang} user={user} />}
+
+              {activeTab === 'guardrails' && <GuardrailsView key={`${sessionEpoch}:${user?.username ?? ''}`} lang={lang} />}
 
               {activeTab === 'integrations' && <CloudIntegrationsView lang={lang} user={user} />}
 

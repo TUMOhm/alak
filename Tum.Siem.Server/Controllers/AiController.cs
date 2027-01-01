@@ -154,20 +154,55 @@ public sealed class AiController : ControllerBase
         CancellationToken cancellationToken)
     {
         request ??= new AnalyzeAttackRequest();
-
-        try
+        return await AnswerAsync(async () =>
         {
             var response = await _aiService.AnalyzeAsync(request, actor: Actor, cancellationToken: cancellationToken);
-            if (_containment != null)
-            {
-                // Recommended containment becomes pending proposals awaiting an analyst; nothing is executed here.
-                response = await _containment.RegisterAsync(response, Actor, cancellationToken);
-            }
 
+            // Recommended containment becomes pending proposals awaiting an analyst; nothing is executed here.
+            return _containment == null ? response : await _containment.RegisterAsync(response, Actor, cancellationToken);
+        });
+    }
+
+    /// <summary>
+    /// Lets the AI investigate one stored event with tools that only read: log search, related events, rule matches and threat
+    /// feeds. At most six steps, each checked against the tenant's rules and sealed in the ledger. It proposes no containment;
+    /// it may name a playbook, which is not started.
+    /// </summary>
+    [Authorize(Policy = SiemPermissions.AiAnalyze)]
+    [Authorize(Policy = SiemPermissions.LogsRead)]
+    [HttpPost("triage")]
+    [EnableRateLimiting(ServiceCollectionExtensions.AiRateLimitPolicyName)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType(typeof(AiThreatAnalysisResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status502BadGateway)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> Triage([FromBody] AiTriageRequest request, [FromServices] IAuthorizationService authorization, CancellationToken cancellationToken)
+    {
+        // Playbooks are shown to whoever may list them (GET /api/soar/playbooks).
+        bool showPlaybooks = (await authorization.AuthorizeAsync(User, SiemPermissions.AlertsRead)).Succeeded;
+        return await AnswerAsync(() => _aiService.TriageAsync(request, showPlaybooks, Actor, cancellationToken));
+    }
+
+    private async Task<IActionResult> AnswerAsync(Func<Task<AiThreatAnalysisResponse>> analyze)
+    {
+        try
+        {
+            var response = await analyze();
             SetAuditDetail(
                 $"AI analysis: provider={response.Provider} model={response.Model} local={response.IsLocalEndpoint} " +
-                $"events={response.EventsAnalyzedCount} piiSanitized={response.PiiSanitizedBeforeSend} promptSha256={response.PromptSha256}");
+                $"events={response.EventsAnalyzedCount} steps={response.Triage?.Steps.Count ?? 0} piiSanitized={response.PiiSanitizedBeforeSend} promptSha256={response.PromptSha256}");
             return Ok(response);
+        }
+        catch (AiDecisionNotRecordedException ex)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new ProblemDetails
+            {
+                Title = "Analysis Not Recorded",
+                Detail = ex.Message,
+                Status = StatusCodes.Status503ServiceUnavailable
+            });
         }
         catch (AiProviderUnconfiguredException ex)
         {
