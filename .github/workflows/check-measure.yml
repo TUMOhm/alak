@@ -1,0 +1,60 @@
+name: Measure 2.2.0 for the site (throwaway)
+
+on:
+  push:
+    branches: [ 'test/linux-2.1.2' ]
+    paths: ['.github/workflows/check-measure.yml', 'tests/linux-check/audit/**', 'tests/linux-check/smoke/**']
+
+permissions:
+  contents: read
+
+env:
+  TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  audit:
+    name: SigmaHQ on ${{ matrix.v }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { v: [v2.1.1, v2.2.0] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, path: t }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, path: rel, ref: "${{ matrix.v }}" }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, path: hq, repository: SigmaHQ/sigma, ref: 7e5653f48a85fd2e12f79f2ead7451776e49dce0 }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { global-json-file: rel/global.json }
+      - run: |
+          cp rel/global.json .; dotnet build t/tests/linux-check/audit -c Release -p:Src=$PWD/rel -o a -v q; lscpu | grep 'Model name'; mkdir out
+          dotnet a/Tum.Log.Tests.dll hq/rules out/sigmahq-${{ matrix.v }}.json; echo "== built-in rules"; dotnet a/Tum.Log.Tests.dll rel/rules out/builtin-${{ matrix.v }}.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "audit-${{ matrix.v }}", path: out }
+  tests:
+    name: All tests of v2.2.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, ref: v2.2.0 }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { global-json-file: global.json }
+      - run: dotnet test tests/Tum.Log.Tests/Tum.Log.Tests.csproj -c Release --logger "trx;LogFileName=all.trx" --results-directory out
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: tests, path: out }
+  smoke:
+    name: Smoke checks on the published 2.2.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, path: t }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, path: rel, ref: v2.2.0 }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, path: hq, repository: SigmaHQ/sigma, ref: 7e5653f48a85fd2e12f79f2ead7451776e49dce0 }
+      - working-directory: rel
+        run: bash ../t/tests/linux-check/smoke/smoke.sh "$GITHUB_WORKSPACE/hq/rules"

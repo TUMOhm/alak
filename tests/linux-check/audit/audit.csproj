@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><AssemblyName>Tum.Log.Tests</AssemblyName><RootNamespace>Audit</RootNamespace>
+  <Nullable>disable</Nullable><ImplicitUsings>enable</ImplicitUsings><ServerGarbageCollection>false</ServerGarbageCollection><NoWarn>$(NoWarn);CS1591</NoWarn></PropertyGroup>
+  <ItemGroup><ProjectReference Include="$(Src)/Tum.Log/Tum.Log.csproj" /><PackageReference Include="Fare" Version="2.2.1" /></ItemGroup>
+</Project>

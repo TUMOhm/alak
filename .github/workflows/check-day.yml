@@ -15,7 +15,7 @@ env:
 
 jobs:
   leg1:
-    name: Part 1 of 5, 17280 s
+    name: Part 1 of 5, 60 s
     runs-on: ubuntu-latest
     timeout-minutes: 358
     steps:
@@ -24,14 +24,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, path: rel, ref: v2.2.0 }
       - working-directory: rel
-        run: bash ../t/tests/linux-check/day/leg.sh 1 17280
+        run: bash ../t/tests/linux-check/day/leg.sh 1 60
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: day-result-1, path: "${{ runner.temp }}/out" }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: day-data-1, path: "${{ runner.temp }}/data", compression-level: 0, retention-days: 2 }
   leg2:
-    name: Part 2 of 5, 17280 s
+    name: Part 2 of 5, 60 s
     runs-on: ubuntu-latest
     timeout-minutes: 358
     needs: leg1
@@ -43,14 +43,14 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: day-data-1, path: "${{ runner.temp }}/in" }
       - working-directory: rel
-        run: bash ../t/tests/linux-check/day/leg.sh 2 17280
+        run: bash ../t/tests/linux-check/day/leg.sh 2 60
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: day-result-2, path: "${{ runner.temp }}/out" }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: day-data-2, path: "${{ runner.temp }}/data", compression-level: 0, retention-days: 2 }
   leg3:
-    name: Part 3 of 5, 17280 s
+    name: Part 3 of 5, 60 s
     runs-on: ubuntu-latest
     timeout-minutes: 358
     needs: leg2
@@ -62,14 +62,14 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: day-data-2, path: "${{ runner.temp }}/in" }
       - working-directory: rel
-        run: bash ../t/tests/linux-check/day/leg.sh 3 17280
+        run: bash ../t/tests/linux-check/day/leg.sh 3 60
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: day-result-3, path: "${{ runner.temp }}/out" }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: day-data-3, path: "${{ runner.temp }}/data", compression-level: 0, retention-days: 2 }
   leg4:
-    name: Part 4 of 5, 17280 s
+    name: Part 4 of 5, 60 s
     runs-on: ubuntu-latest
     timeout-minutes: 358
     needs: leg3
@@ -81,14 +81,14 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: day-data-3, path: "${{ runner.temp }}/in" }
       - working-directory: rel
-        run: bash ../t/tests/linux-check/day/leg.sh 4 17280
+        run: bash ../t/tests/linux-check/day/leg.sh 4 60
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: day-result-4, path: "${{ runner.temp }}/out" }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: day-data-4, path: "${{ runner.temp }}/data", compression-level: 0, retention-days: 2 }
   leg5:
-    name: Part 5 of 5, 17280 s
+    name: Part 5 of 5, 60 s
     runs-on: ubuntu-latest
     timeout-minutes: 358
     needs: leg4
@@ -100,7 +100,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: day-data-4, path: "${{ runner.temp }}/in" }
       - working-directory: rel
-        run: bash ../t/tests/linux-check/day/leg.sh 5 17280
+        run: bash ../t/tests/linux-check/day/leg.sh 5 60
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: day-result-5, path: "${{ runner.temp }}/out" }

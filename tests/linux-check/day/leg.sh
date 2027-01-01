@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Throwaway: leg.sh <leg> <seconds>. Runs in the v2.2.0 checkout with the PUBLISHED image. Keeps the data of the leg before it.
 set -euo pipefail
-LEG="$1" SECS="$2" EPS=275 V=/var/lib/docker/volumes; IN="$RUNNER_TEMP/in/data.tzst" OUT="$RUNNER_TEMP/out"; mkdir -p "$OUT"
+LEG="$1" SECS="$2" V=/var/lib/docker/volumes; IN="$RUNNER_TEMP/in/data.tzst" OUT="$RUNNER_TEMP/out"; mkdir -p "$OUT"
 export CLICKHOUSE_PASSWORD=ci-only-clickhouse-password
 sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup; nproc; free -m | sed -n 2p; df -h / | tail -1
 docker compose pull -q; docker compose create --no-build >/dev/null 2>&1
@@ -13,10 +13,11 @@ ledger() { docker exec tum-siem-appliance sh -c 'cat /app/tum_logs/tumlog_*.json
 sink() { docker exec tum-clickhouse-sink clickhouse-client --user tum_admin --password "$CLICKHOUSE_PASSWORD" -q 'SELECT count() FROM tum_siem.tum_security_logs'; }
 B="$(ledger)"; BC="$(sink)"; echo "leg $LEG starts with ledger=$B clickhouse=$BC"
 bash tests/stress-test/soak-sampler.sh "$SECS" "$OUT/samples-$LEG.csv" & S=$!
-TARGET_EPS=$EPS DURATION_SECONDS="$SECS" SYSLOG_PORT=514 TEST_PROTOCOL=udp-syslog REPORT_FILE="$OUT/report-$LEG.json" node tests/stress-test/stress-test-50k-eps.mjs | tr '\r' '\n' | tail -12
+python3 ../t/tests/linux-check/day/mix.py "$SECS" "$OUT/report-$LEG.json"; cat "$OUT/report-$LEG.json"; echo
 SENT="$(jq .totalEventsSent "$OUT/report-$LEG.json")"; kill $S 2>/dev/null || true
 D="$(date +%s)"; for _ in $(seq 60); do L="$(ledger)"; C="$(sink)"; [[ $((L - B)) -ge $SENT && "$L" == "$C" ]] && break; sleep 5; done
 echo "RESULT leg=$LEG seconds=$SECS sent=$SENT added=$((L - B)) ledger=$L clickhouse=$C caught_up_s=$(($(date +%s) - D))" | tee "$OUT/result-$LEG.txt"
+for k in udp tcp rest otlp; do docker exec tum-clickhouse-sink clickhouse-client --user tum_admin --password "$CLICKHOUSE_PASSWORD" -q "SELECT 'STORED $k', count(), countIf(payload_sanitized LIKE '%UNION SELECT%'), countIf(payload_sanitized LIKE '%UNION SELECT%' AND severity IN ('Critical','High')) FROM tum_siem.tum_security_logs WHERE payload_sanitized LIKE '% $k seq=%'"; done | tee -a "$OUT/result-$LEG.txt"
 docker inspect -f '{{.Name}} restarts={{.RestartCount}} oom={{.State.OOMKilled}}' tum-siem-appliance tum-clickhouse-sink | tee -a "$OUT/result-$LEG.txt"
 awk -F, 'NR==1||NR%30==2' "$OUT/samples-$LEG.csv"; docker compose logs tum-siem-appliance 2>&1 | grep -iE "warn|fail|error|drop" | sed -E 's/[0-9]{4,}/N/g' | cut -c1-200 | sort | uniq -c | sort -rn | head -12 || true
 api() { curl -fsS -X "$1" "http://127.0.0.1:5200$2" -H "Authorization: Bearer $TOK" -H 'Prefer: respond-async' -H 'Content-Type: application/json'; }
