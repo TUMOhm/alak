@@ -405,6 +405,29 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             return true;
         }
 
+        /// <summary>
+        /// Whether the entry is known to come from the source the rule names: every dimension the rule gives must be on the
+        /// entry. <see cref="IsRuleCompatible"/> lets a missing tag pass, which suits rules that look for something; a rule
+        /// that matches because nothing was found would match every log of another or unknown source.
+        /// </summary>
+        public static bool IsFromRuleSource(SigmaLogSource? ruleSource, TumLogEntry entry, SigmaLogsourceRoutingConfig routing)
+        {
+            var (isGlobal, _, ruleProduct, ruleService, ruleCategory) = Classify(ruleSource, routing);
+            if (isGlobal)
+            {
+                return true;
+            }
+
+            TryGetEntryLogSource(entry, out string? product, out string? service, out string? category);
+            product = ResolveAlias(product, routing.Aliases);
+            service = ResolveAlias(service, routing.Aliases);
+            category = ResolveAlias(category, routing.Aliases);
+
+            return (ruleProduct == null || string.Equals(ruleProduct, product, StringComparison.Ordinal)) &&
+                   (ruleService == null || (service != null && IsCompatibleService(ruleService, ruleProduct, service, product, routing.Aliases))) &&
+                   (ruleCategory == null || (category != null && IsCompatibleCategory(ruleCategory, product, service, category, routing.Aliases)));
+        }
+
         private static bool IsCompatibleService(
             string ruleService,
             string? ruleProduct,
