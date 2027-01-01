@@ -388,7 +388,21 @@ def part_ordinary():
         run("apt-get", "install", "-y", "-qq", "--reinstall", "figlet")
         run("perl", "/usr/sbin/adduser", "--system", "--group", "--no-create-home", "zzdemo")
 
-    steps = {"apt-get update": lambda: run("apt-get", "update", "-qq"), "apt-get install": install, "a cron job": cron, "git clone": clone, "ssh to localhost": ssh, "sudo": sudo,
+    def docker():
+        if not shutil.which("docker"):
+            raise LookupError("docker is not installed here")
+        where = WORK / "image"
+        where.mkdir(exist_ok=True)
+        shutil.copy("/bin/busybox" if os.path.exists("/bin/busybox") else "/bin/true", where / "program")
+        (where / "Dockerfile").write_text('FROM scratch\nCOPY program /program\nCMD ["/program"]\n')
+        (where / "demo.env").write_text("A=1\n")
+        run("docker", "build", "-q", "-t", "zzdemo", str(where))
+        try:
+            run("docker", "run", "--rm", "--env-file", str(where / "demo.env"), "zzdemo")
+        except RuntimeError:
+            pass   # a program without its libraries: only the start matters
+
+    steps = {"apt-get update": lambda: run("apt-get", "update", "-qq"), "apt-get install": install, "a cron job": cron, "git clone": clone, "ssh to localhost": ssh, "sudo": sudo, "docker build and run": docker,
              "php mail() from a web page": mail, "npm run": project("npm", "npm", "run", "build"), "composer run": project("composer", "composer", "run-script", "build")}
     raised, problems, skipped = {name: [] for name in steps}, {}, {}
     started, rounds = time.monotonic(), 0
@@ -423,7 +437,22 @@ def part_ordinary():
     say(f"{rounds} round(s) of ordinary work in {time.monotonic() - started:.0f} s")
 
 
+def high_entropy():
+    """The words that the server's check for random text would report, for a look at false alerts."""
+    import math
+    seen = {}
+    for e in ledger.update():
+        for word in re.split(r"""[\s"'<>(),;&|?]+""", e.text):
+            for part in [word, *word.split("=")]:
+                h = -sum(n / len(part) * math.log2(n / len(part)) for n in collections.Counter(part).values()) if len(part) >= 24 else 0
+                if h >= 4.5:
+                    seen.setdefault((e.name, part[:120]), (round(h, 2), e.text[:700]))
+    for (name, part), (h, text) in list(seen.items())[:60]:
+        print(f"ENTROPY {h} {name} {part}\n        {text}", flush=True)
+
+
 def part_webshell():
+    high_entropy()
     # One plain program (the shell hands its process over to it at once), lists, pipes, loops.
     commands = ["id", "uname -a", "ls -la /tmp", "hostname; date", "pwd; ls /var", "ps aux | head -n 5", "df -h | tail -n 3", "for i in 1 2 3; do echo $i; done",
                 "(echo probe; sleep 0.3)", "find / -maxdepth 1 -type d", "ls /etc | sort | head", "sleep 1; echo done"]
