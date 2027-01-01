@@ -106,5 +106,6 @@ public class ThaiAdjacentAiGuardTests
         int calls = 0;
         Assert.Equal("ok", AiPseudonymizer.Retrying(() => ++calls == 1 ? throw new RegexMatchTimeoutException() : "ok"));
         Assert.Throws<RegexMatchTimeoutException>(() => AiPseudonymizer.Retrying(() => throw new RegexMatchTimeoutException()));
+        Assert.Throws<InvalidOperationException>(() => AiPseudonymizer.OrRefuse(() => throw new RegexMatchTimeoutException()));
     }
 }
