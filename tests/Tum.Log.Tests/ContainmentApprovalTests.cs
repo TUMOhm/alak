@@ -26,6 +26,7 @@ using Tum.Siem.Infrastructure.Detection;
 using Tum.Siem.Server.Controllers;
 using Tum.Siem.Server.Extensions;
 using Tum.Trust.Security.Core.Interfaces.Logging;
+using Tum.Trust.Security.Core.Models.Logging;
 using Tum.Trust.Security.Infrastructure.Logging;
 using Xunit;
 
@@ -321,6 +322,26 @@ public sealed class ContainmentApprovalTests : IAsyncLifetime
         };
         var registered = (await service.RegisterAsync(analysis, "analyst")).ContainmentProposals;
         Assert.NotEqual(registered[0].RecommendationDigest, registered[1].RecommendationDigest);
+    }
+
+    [Fact]
+    public async Task An_Outside_Address_Counts_The_Connections_That_Go_To_It()
+    {
+        var storage = _app!.Services.GetRequiredService<ITamperProofLogStorage>();
+        await storage.AppendEntryAsync(new TumLogEntry
+        {
+            EventName = "FIREWALL.ALLOW",
+            ClientIp = "10.9.9.9",
+            PayloadSanitized = "allowed",
+            Attributes = new Dictionary<string, string> { ["DestinationIp"] = "203.0.113.77" }
+        });
+        var analysis = new AiThreatAnalysisResponse
+        {
+            PromptSha256 = "p",
+            ContainmentProposals = [new ContainmentProposalDto { Action = ContainmentActionKinds.BlockIndicator, Target = "203.0.113.77", Reason = "rare" }]
+        };
+
+        Assert.Equal(1, (await new ContainmentApprovalService(storage).RegisterAsync(analysis, "analyst")).ContainmentProposals[0].BlastRadiusEventCount);
     }
 
     [Fact]

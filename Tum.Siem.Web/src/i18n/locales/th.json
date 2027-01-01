@@ -304,7 +304,7 @@
   "containmentProposalCardsBlastRadius": "ผลกระทบ: ",
   "containmentProposalCardsDecisionJustification": "เหตุผลประกอบการตัดสินใจ",
   "containmentProposalCardsJustificationAtLeast10Characters": "เหตุผล (อย่างน้อย 10 ตัวอักษร)",
-  "containmentProposalCardsApproveExecute": "อนุมัติและดำเนินการ",
+  "containmentProposalCardsApproveExecute": "อนุมัติ",
   "containmentProposalCardsReject": "ปฏิเสธ",
   "webAuditAuditedWebActions": "กิจกรรมเว็บทั้งหมด",
   "webAuditAccessDenials401403": "ปฏิเสธสิทธิ์ (401/403)",
