@@ -4,35 +4,35 @@
 
 ---
 
-## 1. Built-In Rule Corpus (`625` Rules)
+## 1. Built-In Rule Corpus (`738` Rules)
 
-The repository ships **625 YAML rules** under `rules/`, 53 of them correlation rules (`event_count`, `value_count`, sequences) handled by `SigmaCorrelationEngine`:
+The repository ships **738 YAML rules** under `rules/`, 64 of them correlation rules (`event_count`, `value_count`, sequences) handled by `SigmaCorrelationEngine`:
 
 | Folder | Rules | About |
 | :--- | ---: | :--- |
-| `ai_security` | 11 | AI agents and language models |
-| `cloud` | 100 | AWS, Azure, Google Cloud, Microsoft 365, Google Workspace, Okta, GitHub, Kubernetes |
-| `command_and_control` | 19 | tunnels, remote access tools, suspicious downloads and DNS queries |
-| `credential_access` | 46 | password and ticket theft |
-| `database` | 6 | SQL Server, PostgreSQL, MySQL and others |
-| `defense_evasion` | 89 | logging or protection switched off, traces deleted, hidden programs |
-| `discovery` | 27 | an intruder looking around |
-| `execution` | 37 | scripts and system programs used to run code |
-| `exfiltration` | 4 | data leaving |
+| `ai_security` | 12 | AI agents and language models |
+| `cloud` | 131 | AWS, Azure, Google Cloud, Microsoft 365, Google Workspace, Okta, GitHub, Kubernetes |
+| `command_and_control` | 22 | tunnels, remote access tools, suspicious downloads and DNS queries |
+| `credential_access` | 57 | password and ticket theft |
+| `database` | 8 | SQL Server, PostgreSQL, MySQL and others |
+| `defense_evasion` | 100 | logging or protection switched off, traces deleted, hidden programs |
+| `discovery` | 31 | an intruder looking around |
+| `execution` | 45 | scripts and system programs used to run code |
+| `exfiltration` | 9 | data leaving |
 | `identity` | 20 | sign-ins |
-| `impact` | 14 | deleted backups, encrypted files, miners |
+| `impact` | 18 | deleted backups, encrypted files, miners |
 | `initial_access` | 6 | the first way in |
-| `lateral_movement` | 34 | moving from computer to computer |
-| `mail` | 9 | mail flow rules, mail gateways |
+| `lateral_movement` | 41 | moving from computer to computer |
+| `mail` | 10 | mail flow rules, mail gateways |
 | `network_devices` | 44 | firewalls, VPN gateways, switches, routers, wireless |
 | `ot` | 6 | industrial controllers |
-| `persistence` | 51 | programs that start again by themselves, new accounts |
-| `privilege_escalation` | 45 | gaining administrator or root rights |
-| `ransomware` | 4 | mass file changes, decoy files |
+| `persistence` | 63 | programs that start again by themselves, new accounts |
+| `privilege_escalation` | 56 | gaining administrator or root rights |
+| `ransomware` | 5 | mass file changes, decoy files |
 | `security_products` | 7 | what protection products report |
 | `siem` | 2 | changes to ALAK itself |
 | `web` | 37 | attacks in web requests |
-| `web_post_exploit` | 7 | a web server that was broken into |
+| `web_post_exploit` | 8 | a web server that was broken into |
 
 Only a critical rule raises an alert by itself. A high, medium or low rule marks the event and adds to its score, so that an ordinary administrator at work does not fill the alert list. What was measured, and what one event cannot show, is in [What the built-in rules detect](DETECTION_COVERAGE.md).
 
@@ -51,6 +51,22 @@ Four rules wait for events that only your own application can send: `aitm_phishi
 ### Field names
 
 Besides the `TumLogEntry` columns (`EventName`, `payload`, `ClientIp`, `RequestPath`, `HttpMethod`, `StatusCode`, `UserId`, ...), `SigmaFieldMap` resolves five fields from `TumLogEntry.Attributes`: `ParentImage` (`parent_image`, `ParentProcessName`), `Image` (`process_name`, `NewProcessName`), `DestinationIp` (`dst_ip`), `DestinationPort` (`dst_port`), `BytesReceived` (`bytes_received`), `Hostname` (`host`, `computer`) and `ProcessId` (`pid`). They compare as text and are null when the entry lacks them. `CommandLine` is the attribute of that name; an entry without it, or with one cut at 2,048 characters, is compared with its payload. The W3C names of web fields (`cs-uri-query`, `cs-uri-stem`, `cs-method`, `sc-status`, `c-ip`, `cs-user-agent`, `cs-referer`, ...) resolve to the matching column. As in the Sigma specification, `\\` in a value is one backslash, and a list of field groups means any of them. The event query language accepts the same fields as `parent:`, `image:`, `dstip:`, `dstport:` and `bytesreceived:`.
+
+### Counting different rules
+
+`value_count` with `field: RuleId` counts how many **different** rules of its list matched, for example two different signs of an attack on one computer. This is an extension of ALAK, not part of the Sigma specification, so other tools will refuse such a rule.
+
+```yaml
+correlation:
+    type: value_count
+    rules: [first_rule_id, second_rule_id, third_rule_id]
+    group-by: [Hostname]
+    field: RuleId
+    timespan: 30m
+    condition: { gte: 2 }
+```
+
+Repeats of one rule count once, and so does an event that two rules of the list match. `group-by` is required, and an event without that field is not counted. After the alert, only a further different rule raises the next one. `several_suspicious_signs_on_one_computer` is the rule that ships with ALAK.
 
 ---
 

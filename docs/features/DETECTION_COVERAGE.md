@@ -9,7 +9,7 @@ No list of rules finds every attack. This page says what was tried and with what
 
 | Tried | Raised an alert | Marked only | Not seen |
 | :--- | ---: | ---: | ---: |
-| 278 recorded attacks on Windows (event logs of the public EVTX-ATTACK-SAMPLES collection) | 206 | 52 | 20 |
+| 278 recorded attacks on Windows (event logs of the public EVTX-ATTACK-SAMPLES collection) | 208 | 57 | 13 |
 
 "Marked only" means that a rule matched, but the event alone is not enough for an alert: an administrator does the same thing on an ordinary day. The event is marked and can be found under its rule.
 
