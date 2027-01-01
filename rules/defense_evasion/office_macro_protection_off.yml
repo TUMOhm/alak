@@ -18,6 +18,7 @@ detection:
         TargetObject|contains: '\Microsoft\Office\'
         TargetObject|endswith:
             - '\Security\AccessVBOM'
+            - '\Outlook\Security\Level'
             - '\Security\VBAWarnings'
             - '\Security\ProtectedView\DisableInternetFilesInPV'
             - '\Security\ProtectedView\DisableUnsafeLocationsInPV'

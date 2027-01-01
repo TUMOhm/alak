@@ -139,6 +139,8 @@ correlation:
             Assert.Contains("group-by", Problem(c => c.GroupBy.Add("NoSuchField")));
             Assert.Null(Problem(c => c.GroupBy.Add("SubjectUserName")));
             Assert.Null(Problem(c => { c.Type = SigmaCorrelationType.ValueCount; c.Field = "TargetUserName"; }));
+            Assert.Null(Problem(c => { c.Type = SigmaCorrelationType.ValueCount; c.Field = "OperationType"; c.GroupBy.Add("ObjectDN"); }));
+            Assert.Null(Problem(c => { c.Type = SigmaCorrelationType.ValueCount; c.Field = "EventID"; c.GroupBy.Add("ObjectDN"); }));
             Assert.Contains("field", Problem(c => c.Type = SigmaCorrelationType.ValueCount));
             Assert.Contains("NoSuchField", Problem(c => { c.Type = SigmaCorrelationType.ValueCount; c.Field = "NoSuchField"; }));
         }

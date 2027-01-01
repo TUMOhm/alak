@@ -21,6 +21,14 @@ detection:
         PayloadSanitized|contains:
             - 'Data=xp_cmdshell Data=0 Data=1'
             - 'Data=Ole Automation Procedures Data=0 Data=1'
-    condition: selection
+            - 'Data=Ad Hoc Distributed Queries Data=0 Data=1'
+            - 'Data=Ad Hoc Distributed Queries Data=1 Data=1'
+    # The procedures that start programs from a query were used.
+    library:
+        EventID: 8128
+        PayloadSanitized|contains:
+            - 'odsole70.dll'
+            - 'xplog70.dll'
+    condition: selection or library
 falsepositives:
     - A database administrator, or a maintenance script that switches it on and off for each run

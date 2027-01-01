@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Update Server Console Crashed On Data It Should Not Trust
+id: a95bd06d-a1ed-595e-8a8a-7e6291c05ac2
+status: stable
+description: The console of the Windows update server (WSUS) failed while it was turning received data back into objects. This happens when somebody sends the server prepared data to run a program on it (CVE-2025-59287).
+level: high
+tags:
+    - attack.execution
+    - attack.t1203
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    product: windows
+    service: application
+detection:
+    event:
+        EventID: 7053
+        provider: 'Windows Server Update Services'
+    data:
+        PayloadSanitized|contains:
+            - 'SoapFormatter'
+            - 'BinaryFormatter'
+            - 'SoapUtilities'
+            - 'Formatters.Binary'
+            - 'InvalidCastException'
+    condition: event and data
+falsepositives:
+    - A damaged setting of the console

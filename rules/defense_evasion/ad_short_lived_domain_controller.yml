@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Domain Controller Appeared And Vanished Within Minutes
+id: c1b08ca1-69e6-5500-afc6-66bb57a6992e
+status: stable
+description: The entry of a domain controller was created and deleted again within ten minutes. An attacker with high rights lets a computer act as a domain controller for a moment, to write changes into the domain that no log shows (DCShadow).
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1207
+correlation:
+    type: value_count
+    rules:
+        - 1da23280-a5c6-55cc-9cc8-67afb93f2eff
+    group-by:
+        - ObjectDN
+    field: EventID
+    timespan: 10m
+    condition:
+        gte: 2
+    generate: true
+falsepositives:
+    - The set-up of a domain controller that failed and was undone at once

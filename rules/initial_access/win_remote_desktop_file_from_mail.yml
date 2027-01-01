@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Desktop File Opened From A Mail Or Archive
+id: bcd06ac4-b1e4-537d-8a16-7ee1f16127e2
+status: stable
+description: Somebody opened a remote desktop file (.rdp) directly from a mail or a ZIP archive. Such files connect to a computer of the attacker and can hand it the drives, the clipboard and the smart card of the user.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1566.001
+    - attack.execution
+    - attack.t1204.002
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        Image|endswith: '\mstsc.exe'
+        CommandLine|re: '(?i)(\\AppData\\Local\\Temp\\|\\INetCache\\|\\Content\.Outlook\\|\\Olk\\Attachments\\).{1,200}\.rdp\b'
+    condition: process
+falsepositives:
+    - A company that sends its remote desktop files by mail

@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Command Written With Unusual Characters To Hide It
+id: 26ffe851-2829-59f1-b0d0-8a6c7beca112
+status: stable
+description: A command line has small raised letters in place of ordinary ones, a web address written completely in percent codes, or a list of character numbers that a script joins into a command. Windows still understands it, but a search for the command does not find it.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1027.010
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+    # Raised and small letters of the phonetic blocks. Raised 2 and 3 and the small digits of chemical formulas are not among them.
+    letters:
+        CommandLine|re: '[\u02B0-\u02B8\u02E0-\u02E4\u1D2C-\u1D6A\u2071\u207F\u2090-\u209C].{0,60}[\u02B0-\u02B8\u02E0-\u02E4\u1D2C-\u1D6A\u2071\u207F\u2090-\u209C]'
+    web_tool:
+        CommandLine|re: '(?i)\b(curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|mshta|msiexec|certutil|bitsadmin)\b'
+    percent_address:
+        CommandLine|re: '(?i)\s["'']?(https?:/+)?(%{1,2}[0-9a-f]{2}){5}'
+    number_list:
+        CommandLine|re: '(?i)-join\s*\(.{0,20}?["''(@](\d{2,3}[;,:_|~ -]){12}'
+    condition: process and (letters or (web_tool and percent_address) or number_list)
+falsepositives:
+    - None known

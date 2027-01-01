@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Outlook Changed So That It Runs Foreign Code
+id: 52b97a8f-e4fd-50ae-8bd0-90cc5b729e48
+status: stable
+description: A folder of Outlook was given a web page as its view, Outlook was told to load macros when it starts, or another program wrote the macro file of Outlook. Each of these runs code of an attacker whenever the user opens the mail.
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1137.001
+    - attack.t1137.004
+logsource:
+    product: windows
+detection:
+    registry:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+    web_view:
+        TargetObject|contains: '\Outlook\WebView\'
+        TargetObject|endswith: '\URL'
+        Details|contains:
+            - 'http'
+            - '\\\\'
+    # A view that the company has set up by policy
+    filter_web_view:
+        Image|endswith: '\System32\svchost.exe'
+    macro_loader:
+        TargetObject|endswith: '\Outlook\LoadMacroProviderOnBoot'
+        Details: 'DWORD (0x00000001)'
+    macro_file:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+        TargetFilename|endswith: '\Outlook\VbaProject.OTM'
+    filter_macro_file:
+        Image|endswith:
+            - '\OUTLOOK.EXE'
+            - '\explorer.exe'
+            - '\svchost.exe'
+            - '\robocopy.exe'
+    condition: (registry and ((web_view and not filter_web_view) or macro_loader)) or (macro_file and not filter_macro_file)
+falsepositives:
+    - A tool that moves the settings of a user to a new computer

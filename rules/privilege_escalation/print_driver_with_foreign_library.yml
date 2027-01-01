@@ -28,6 +28,8 @@ detection:
             - 'user32.dll'
             - 'advapi32.dll'
             - '\\\\'
-    condition: selection and library
+    as_text:
+        PayloadSanitized|re: '(?i)was added or updated\. Files:-.{0,300}(kernelbase|kernel32|ntdll|winhttp|user32|advapi32)\.dll'
+    condition: selection and (library or as_text)
 falsepositives:
     - None known

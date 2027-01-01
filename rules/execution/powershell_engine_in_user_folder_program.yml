@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program From A User Folder Contains The PowerShell Engine
+id: 3d2ef275-722b-59d0-b779-4fdbbde09189
+status: stable
+description: A program that lies in a folder of a user loaded the PowerShell engine, or the Windows library for malware checks from a folder that is not that of Windows. Attack tools run PowerShell commands inside themselves so that powershell.exe never appears.
+level: high
+tags:
+    - attack.execution
+    - attack.t1059.001
+    - attack.defense_evasion
+    - attack.t1574.001
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    load:
+        EventID: '7'
+        provider: 'Microsoft-Windows-Sysmon'
+    engine:
+        ImageLoaded|re: '(?i)\\System\.Management\.Automation(\.ni)?\.dll$'
+        Image|contains:
+            - '\Downloads\'
+            - '\Desktop\'
+            - '\AppData\Local\Temp\'
+            - '\AppData\Roaming\'
+            - ':\Users\Public\'
+            - ':\ProgramData\'
+            - ':\Temp\'
+            - ':\Windows\Temp\'
+    false_check:
+        ImageLoaded|endswith: '\amsi.dll'
+        ImageLoaded|contains:
+            - ':\Users\'
+            - ':\ProgramData\'
+            - '\Temp\'
+    condition: load and (engine or false_check)
+falsepositives:
+    - A small tool that somebody made from a PowerShell script

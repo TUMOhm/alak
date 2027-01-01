@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Looks For Accounts That Can Be Attacked
+id: d6fb7dc4-aa72-5bd4-a46b-90f9befdd0a9
+status: stable
+description: A PowerShell command asked the domain for accounts with service names, without the first password check of Kerberos, or with the right to act for others. Attackers start with these accounts; security teams look for the same.
+level: high
+tags:
+    - attack.discovery
+    - attack.t1087.002
+    - attack.credential_access
+    - attack.t1558.003
+    - attack.t1558.004
+logsource:
+    product: windows
+detection:
+    script:
+        EventID: '4104'
+        provider: 'Microsoft-Windows-PowerShell'
+    question:
+        ScriptBlockText|re: '(?i)\bGet-(ADUser|ADComputer|ADObject|DomainUser|DomainComputer|NetUser|NetComputer)\b.{0,200}(-TrustedToAuth|TrustedForDelegation|-Unconstrained|-SPN\b|-PreauthNotRequired|DoesNotRequirePreAuth|4194304|msDS-AllowedToDelegateTo)'
+    ldap_bit:
+        ScriptBlockText|re: '1\.2\.840\.113556\.1\.4\.803:=(4194304|524288|4194336)\b'
+    # The source text of the modules themselves
+    filter_module:
+        ScriptBlockText|contains: '.EXTERNALHELP'
+    condition: script and (question or ldap_bit) and not filter_module
+falsepositives:
+    - A security check of the domain

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SQL Server Ran A Procedure At Its Start
+id: 0d0ca980-845d-5252-a191-95dc35ee1a2c
+status: stable
+description: SQL Server ran a stored procedure by itself when it started. Some products set this up; attackers use it to get their access back after every restart.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1505.001
+logsource:
+    product: windows
+    service: application
+detection:
+    event:
+        EventID: 17135
+    filter_known:
+        PayloadSanitized|contains:
+            - 'sp_ssis_startup'
+            - 'sp_MSrepl_startup'
+    condition: event and not filter_known
+falsepositives:
+    - A database product that prepares something at every start

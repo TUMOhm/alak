@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Files Sent To A Cloud Store From The Command Line
+id: 34f1896e-6ea7-5b9e-9d83-63bf16ae74c8
+status: stable
+description: A command line program copies files to or from a private cloud store, or sends a file to a public file-drop site. Ransomware groups take the data of a company this way; some administrators make backups with the same programs.
+level: high
+tags:
+    - attack.exfiltration
+    - attack.t1567.002
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+    rclone:
+        CommandLine|re: '(?i)\brclone(\.exe)?"?\s.{0,200}\b(copy|sync|move|copyto|moveto)\s.{1,300}\s"?[\w-]{2,40}:'
+    drive_tool:
+        CommandLine|re: '(?i)\s--?(refresh-token|access-token|service-account)\s.{20,400}\s(upload|download|list|sync)\b'
+    drop_site:
+        CommandLine|re: '(?i)\bcurl(\.exe)?"?\s.{0,200}(-T|-F|--upload-file|--form|--data-binary)\s.{0,300}(transfer\.sh|file\.io|bashupload\.com|temp\.sh|gofile\.io|0x0\.st|catbox\.moe|tmpfiles\.org|oshi\.at|api\.telegram\.org|discord(app)?\.com/api/webhooks)'
+    condition: process and (rclone or drive_tool or drop_site)
+falsepositives:
+    - A backup to a cloud store with one of these programs

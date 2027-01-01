@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Built-in Account That Windows Keeps Switched Off Was Activated
+id: a61e9f07-044d-5229-90ca-b9fe892af393
+status: stable
+description: The account DefaultAccount or WDAGUtilityAccount was switched on or given a password. Windows creates both and keeps them off; nobody signs in with them. Attackers use them because nobody is surprised to see them in the list.
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1078.001
+    - attack.t1098
+logsource:
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        CommandLine|re: '(?i)\b(net1?(\.exe)?"?\s+user\s+"?(DefaultAccount|WDAGUtilityAccount)"?\s+(/active:y|[^/\s])|(enable|set)-localuser\s.{0,40}(DefaultAccount|WDAGUtilityAccount))'
+    event:
+        EventID:
+            - '4722'
+            - '4724'
+        TargetUserName:
+            - 'DefaultAccount'
+            - 'WDAGUtilityAccount'
+    # Windows itself, for instance during setup
+    filter_computer:
+        SubjectUserName|endswith: '$'
+    condition: process or (event and not filter_computer)
+falsepositives:
+    - None known

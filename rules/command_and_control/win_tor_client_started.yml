@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Tor Client Started
+id: d50104a2-5532-5e4f-b827-11d1abcd8a8e
+status: stable
+description: The client of the Tor network was started on a Windows computer. Malware and ransomware hide their servers behind Tor; now and then a user installs the Tor browser.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1090.003
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        Image|re: '(?i)\\(tor|tor-[\d.]+-win(32|64)[^\\]*?)(\.exe)?$'
+    condition: process
+falsepositives:
+    - A user with the Tor browser, or a private window with Tor in Brave

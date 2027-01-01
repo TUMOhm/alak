@@ -1,0 +1,51 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Program Loads A Library From A Folder Everybody Can Write To
+id: a078072a-32f5-5dfe-8c63-7c40104dbb88
+status: stable
+description: A program of Windows that has no business with the files of users loaded an unsigned library from a temporary or shared folder, or the print spooler loaded any library from there. The library then runs with the name and the rights of Windows.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1574.002
+    - attack.privilege_escalation
+    - attack.t1068
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    load:
+        EventID: '7'
+        provider: 'Microsoft-Windows-Sysmon'
+        ImageLoaded|contains:
+            - ':\Windows\Temp\'
+            - ':\Users\Public\'
+            - '\AppData\Local\Temp\'
+            - ':\Temp\'
+            - ':\PerfLogs\'
+            - '\Downloads\'
+    spooler:
+        Image|endswith: '\System32\spoolsv.exe'
+    program:
+        Signed: 'false'
+        Image|endswith:
+            - '\SpeechRuntime.exe'
+            - '\svchost.exe'
+            - '\services.exe'
+            - '\taskhostw.exe'
+            - '\sihost.exe'
+            - '\RuntimeBroker.exe'
+            - '\SearchIndexer.exe'
+            - '\SearchProtocolHost.exe'
+            - '\wermgr.exe'
+            - '\WerFault.exe'
+            - '\lsass.exe'
+            - '\winlogon.exe'
+            - '\msdtc.exe'
+            - '\fxssvc.exe'
+            - '\consent.exe'
+    condition: load and (spooler or program)
+falsepositives:
+    - None known

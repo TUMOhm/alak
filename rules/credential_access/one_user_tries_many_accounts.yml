@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: One User Tries Many Accounts From One Computer
+id: 07650ac3-edf0-543c-b8bc-a6c2c95870df
+status: stable
+description: A program of one user tried to sign in with ten or more different accounts within five minutes. This is how one password is tried on all accounts of a company.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1110.003
+correlation:
+    type: value_count
+    rules:
+        - e892aa26-26c8-5bb0-8f1b-f4628724b682
+    group-by:
+        - Hostname
+        - SubjectUserName
+    field: TargetUserName
+    timespan: 5m
+    condition:
+        gte: 10
+    generate: true
+falsepositives:
+    - A password vault that checks the accounts it holds

@@ -75,6 +75,7 @@ namespace Tum.Log.Infrastructure.Decoders
         public static LogDecoderPipeline CreateDefault(IDecoderPackSnapshotProvider? packProvider) => new(
             [
                 new WindowsEventXmlDecoder(),
+                new WindowsEventTextDecoder(),
                 new KubernetesAuditDecoder(),
                 new OtProtocolLogDecoder(),
                 new OcsfAiTelemetryDecoder(),

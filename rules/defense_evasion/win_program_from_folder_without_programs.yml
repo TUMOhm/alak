@@ -1,0 +1,46 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Run From A Windows Folder That Holds None
+id: f4f5a131-f5fb-566f-9df8-d19cd5cc75a5
+status: stable
+description: A program ran, or a library was loaded, from the recycle bin or from a Windows folder for fonts, sounds, pointers, pictures or old tasks. No software is installed there. Attackers use these folders because every user can write to some of them and nobody looks.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1036.005
+    - attack.t1574.002
+logsource:
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        Image|contains:
+            - ':\$Recycle.Bin\'
+            - ':\Windows\Tasks\'
+            - ':\Windows\Fonts\'
+            - ':\Windows\Media\'
+            - ':\Windows\Cursors\'
+            - ':\Windows\Web\'
+    library:
+        EventID: '7'
+        provider: 'Microsoft-Windows-Sysmon'
+        ImageLoaded|contains:
+            - ':\$Recycle.Bin\'
+            - ':\Windows\Tasks\'
+            - ':\Windows\Fonts\'
+            - ':\Windows\Media\'
+            - ':\Windows\Cursors\'
+            - ':\Windows\Web\'
+    library_kind:
+        ImageLoaded|endswith:
+            - '.dll'
+            - '.exe'
+            - '.cpl'
+            - '.ocx'
+    condition: process or (library and library_kind)
+falsepositives:
+    - A deleted program that is still being started from the recycle bin
