@@ -1,0 +1,16 @@
+name: bpftrace lab (throwaway)
+on:
+  push:
+    branches: [test/sensor-2204]
+    paths: ['tests/sensor-check/lab.sh', '.github/workflows/check-sensor-lab.yml']
+permissions:
+  contents: read
+jobs:
+  lab:
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-22.04, ubuntu-24.04, ubuntu-22.04-arm] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: bash tests/sensor-check/lab.sh
