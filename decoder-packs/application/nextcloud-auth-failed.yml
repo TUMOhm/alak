@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '"message":"Login failed: \''?(?<user>.*?)\''? \(Remote IP: \''?(?<src>[0-9a-fA-F:.]+)\''?\)'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?\{(?:[^"]|"(?:[^"\\]|\\.)*")*?"message":"Login failed: \''?(?<user>.*?)\''? \(Remote IP: \''?(?<src>[0-9a-fA-F:.]+)\''?\)'
 
 mappings:
   keep_unmapped: false

@@ -30,7 +30,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '\[vaultwarden::(?<part>[\w:]+)\]\[\w+\] (?<why>[^.!]+)[.!].*?IP: (?<src>[0-9a-fA-F:.]+)(?:\. Username: (?<user>\S+?)\.?)?$'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\[[^\]]*\])?\[vaultwarden::(?<part>[\w:]+)\]\[\w+\] (?<why>[^.!]+)[.!].*?IP: (?<src>[0-9a-fA-F:.]+)(?:\. Username: (?<user>\S+?)\.?)?$'
 
 mappings:
   keep_unmapped: false

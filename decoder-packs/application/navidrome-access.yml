@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'msg="HTTP: (?<m>[A-Z]+) (?:https?://[^/"\s]+)?(?<path>[^"\s]+)" .*?httpStatus=(?<st>\d{3}) remoteAddr="?(?<src>[0-9a-fA-F:.]+)'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:[\w.]+=(?:"(?:[^"\\]|\\.)*"|[^" ]*) )*?msg="HTTP: (?<m>[A-Z]+) (?:https?://[^/"\s]+)?(?<path>[^"\s]+)" (?:[\w.]+=(?:"(?:[^"\\]|\\.)*"|[^" ]*) )*?httpStatus=(?<st>\d{3}) remoteAddr="?(?<src>[0-9a-fA-F:.]+)'
 
 mappings:
   keep_unmapped: false

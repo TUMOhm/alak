@@ -23,7 +23,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'User\((?<os>[^)]*)\) Program\((?<prog>[^)]*)\)(?:.*? RemoteHost\((?<src>[0-9a-fA-F:.]+)\))?.*? (?<code>AMQ\d{4}[A-Z]): (?<msg>.*)$'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?[\d/.-]+ [\d:. APM]+- Process\([^)]*\) User\((?<os>[^)]*)\) Program\((?<prog>[^)]*)\)(?:.*? RemoteHost\((?<src>[0-9a-fA-F:.]+)\))?.*? (?<code>AMQ\d{4}[A-Z]): (?<msg>.*)$'
 
 mappings:
   keep_unmapped: false

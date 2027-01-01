@@ -33,7 +33,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: ' uname=(?<user>\S*) t=.*?(?:error="(?<why>[^"]*)".*?)?remote_addr=\[?(?<src>[0-9a-fA-F:.]+)'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:[\w.]+=(?:"(?:[^"\\]|\\.)*"|[^" ]*) )*?uname=(?<user>\S*) (?:[\w.]+=(?:"(?:[^"\\]|\\.)*"|[^" ]*) )*?(?:error="(?<why>[^"]*)" (?:[\w.]+=(?:"(?:[^"\\]|\\.)*"|[^" ]*) )*?)?remote_addr=\[?(?<src>[0-9a-fA-F:.]+)'
 
 mappings:
   keep_unmapped: false

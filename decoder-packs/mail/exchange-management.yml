@@ -23,7 +23,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'Message=(?<msg>Cmdlet \w+\. Cmdlet (?<act>[\w-]+)[\s\S]*)$'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:[\d/]+ [\d:]+ [AP]M\s+)?LogName=[\s\S]*?Message=(?<msg>Cmdlet \w+\. Cmdlet (?<act>[\w-]+)[\s\S]*)$'
 
 mappings:
   keep_unmapped: false

@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'auth failure: \[user=(?<user>[^\]]*)\] \[service=(?<svc>[^\]]*)\]'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?\w+ *: auth failure: \[user=(?<user>[^\]]*)\] \[service=(?<svc>[^\]]*)\]'
 
 mappings:
   keep_unmapped: false

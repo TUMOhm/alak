@@ -29,7 +29,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '\[DENIED LOGIN\] +for client ?: (?<user>\S+) ?/ ?(?<src>[0-9a-fA-F:.]+)'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?[\dT:.,Z+ -]+ *\[[^\]]*\] \[DENIED LOGIN\] +for client ?: (?<user>\S+) ?/ ?(?<src>[0-9a-fA-F:.]+)'
 
 mappings:
   keep_unmapped: false

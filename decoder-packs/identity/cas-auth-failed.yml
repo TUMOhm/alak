@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'AuditTrailManager\] - <[^|]*\|(?<user>[^|]*)\|.*\|(?<act>AUTHENTICATION_FAILED)\|(?<src>[0-9a-fA-F:.]+)\|'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?[\d-]+ [\d:,.]+ \w+ +\[[\w.]*AuditTrailManager\] - <[^|]*\|(?<user>[^|]*)\|.*\|(?<act>AUTHENTICATION_FAILED)\|(?<src>[0-9a-fA-F:.]+)\|'
 
 mappings:
   keep_unmapped: false

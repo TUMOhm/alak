@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'type="?IMPERSONATE"?, .*userId="?(?<t>[^",]*)"?, .*ipAddress="?(?<src>[0-9a-fA-F:.]*)"?, .*impersonator="?(?<user>[^",]*)'
+  pattern: '^(?:<\d+>)?(?:(?:\d{4}-[\dT:.+Z-]+|[A-Z][a-z]{2} +\d+ [\d:]+) [\w.-]+ )?(?:[\w./-]+(?:\[[\w-]+\])?:? )?[\d-]+ [\d:,.]+ +\w+ +\[org\.keycloak\.events\] \([^)]*\) type="?IMPERSONATE"?, .*userId="?(?<t>[^",]*)"?, .*ipAddress="?(?<src>[0-9a-fA-F:.]*)"?, .*impersonator="?(?<user>[^",]*)'
 
 mappings:
   keep_unmapped: false

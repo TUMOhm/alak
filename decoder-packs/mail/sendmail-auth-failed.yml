@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'AUTH failure \((?<mech>[\w-]+)\).*relay=[^\[]*\[(?<src>[0-9a-fA-F:.]+)\]'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\w+: )?AUTH failure \((?<mech>[\w-]+)\).*relay=[^\[]*\[(?<src>[0-9a-fA-F:.]+)\]'
 
 mappings:
   keep_unmapped: false

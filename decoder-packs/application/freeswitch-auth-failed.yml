@@ -28,7 +28,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'sofia\w*\.c:\d+ (?:Can''t find user |SIP auth failure \(\w+\) on sofia profile ''[^'']*'' for |IP )(?:\[(?<user>[^\]@]*)[^\]]*\] from (?:ip )?)?(?<src>[0-9a-fA-F:.]+)'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:[0-9a-f-]{36} )?[\d: .-]+(?:% )?\[\w+\] sofia\w*\.c:\d+ (?:Can''t find user |SIP auth failure \(\w+\) on sofia profile ''[^'']*'' for |IP )(?:\[(?<user>[^\]@]*)[^\]]*\] from (?:ip )?)?(?<src>[0-9a-fA-F:.]+)'
 
 mappings:
   keep_unmapped: false

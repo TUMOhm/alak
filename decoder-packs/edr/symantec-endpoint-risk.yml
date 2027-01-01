@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?<kind>[^,:]+),(?:IP Address: (?<ip>[^,]*),)?Computer name: (?<host>[^,]*),.*?Risk name: (?<risk>[^,]*),(?:.*?File path: (?<file>[^,]*),)?.*?Actual action: (?<act>[^,]*),(?:.*?User Name: (?<user>[^,]*),)?'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?<kind>[^,:=|{"]+),(?:IP Address: (?<ip>[^,]*),)?Computer name: (?<host>[^,]*),.*?Risk name: (?<risk>[^,]*),(?:.*?File path: (?<file>[^,]*),)?.*?Actual action: (?<act>[^,]*),(?:.*?User Name: (?<user>[^,]*),)?'
 
 mappings:
   client_ip: ip

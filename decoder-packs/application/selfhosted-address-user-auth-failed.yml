@@ -32,7 +32,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?:attempt from \[|forwarded for \x27(?:[0-9a-fA-F:.]+, )*|Auth-Failure ip |/api/sessions: |"ip":"(?:::ffff:)?|UTC\] \[|\bip=|ERR \[)(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F:]*[0-9a-fA-F])(?:\W).*?(?:for user: | for user "|username=|username \x27|"email":"|\): \x27|retrieve user )(?<user>[^\s\x27"]+)'
+  pattern: '^[\w:.,/ +()\[\]-]*?(?:attempt from \[|forwarded for \x27(?:[0-9a-fA-F:.]+, )*|Auth-Failure ip |/api/sessions: |\{"ip":"(?:::ffff:)?|UTC\] \[|\bip=|ERR \[)(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F:]*[0-9a-fA-F])(?:\W).*?(?:for user: | for user "|username=|username \x27|"email":"|\): \x27|retrieve user )(?<user>[^\s\x27"]+)'
 
 mappings:
   keep_unmapped: false

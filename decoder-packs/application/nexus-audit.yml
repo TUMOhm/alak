@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '"initiator": ?"(?<user>[^"/]*)(?:/(?<src>[0-9a-fA-F:.]+))?"[^\n]*?(?:"domain": ?"(?<dom>[^"]*)", ?"type": ?"(?<type>[^"]*)", ?"context": ?"(?<ctx>[^"]*)"|"action": ?"(?<act>\w+)")'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?\{(?:[^"]|"(?:[^"\\]|\\.)*")*?"initiator": ?"(?<user>[^"/]*)(?:/(?<src>[0-9a-fA-F:.]+))?"[^\n]*?(?:"domain": ?"(?<dom>[^"]*)", ?"type": ?"(?<type>[^"]*)", ?"context": ?"(?<ctx>[^"]*)"|"action": ?"(?<act>\w+)")'
 
 mappings:
   keep_unmapped: false

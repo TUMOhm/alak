@@ -27,7 +27,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?:"key":"login"|"login"|"username"):"(?<user>[^"]*)".*?"remote_ip":"(?<src>[0-9a-fA-F:.]+)"'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?\{(?:[^"]|"(?:[^"\\]|\\.)*")*?(?:"key":"login"|"login"|"username"):"(?<user>[^"]*)"(?:[^"]|"(?:[^"\\]|\\.)*")*?"remote_ip":"(?<src>[0-9a-fA-F:.]+)"'
 
 mappings:
   keep_unmapped: false

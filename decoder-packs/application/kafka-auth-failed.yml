@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'Failed authentication with /(?<src>[0-9a-fA-F:.]+)(?: \([^)]*\))?(?: \((?<why>[^)]*)\))?'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\[[\d :,-]+\]|[\d-]+ [\d:,]+) \w+ +(?:[\w.$]+: )?(?:\[[^\]]*\]:? )?Failed authentication with /(?<src>[0-9a-fA-F:.]+)(?: \([^)]*\))?(?: \((?<why>[^)]*)\))?'
 
 mappings:
   keep_unmapped: false

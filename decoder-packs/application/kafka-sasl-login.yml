@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'Successfully authenticated client: authenticationID=(?<user>[^;]*);'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\[[\d :,-]+\]|[\d-]+ [\d:,]+) \w+ +(?:[\w.$]+: )?(?:\[[^\]]*\]:? )?Successfully authenticated client: authenticationID=(?<user>[^;]*);'
 
 mappings:
   keep_unmapped: false

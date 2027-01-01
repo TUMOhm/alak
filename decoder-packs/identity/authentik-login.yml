@@ -24,6 +24,7 @@ match:
   condition: any
   exclude_literals:
     - '"api_path"'
+    - '"action_label"'
 
 parse:
   primitive: json

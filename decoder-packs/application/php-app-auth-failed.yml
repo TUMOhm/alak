@@ -27,7 +27,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?:\[client (?<src>[0-9a-fA-F:.]+):\d+\].*?(?:Failed login for (?<user>[^\s,"]+)|message: user (?<user2>\S+) authentication failure)|PHP message: Failed login for (?<user3>[^\s"]+)".*?client: (?<src2>[0-9a-fA-F:.]+),)'
+  pattern: '^[\w:.,/ +\[\]#*-]*(?:\[client (?<src>[0-9a-fA-F:.]+):\d+\] (?:AH\d+: Got error '')?(?:PHP message: )?(?:Failed login for (?<user>[^\s,"]+)|user (?<user2>\S+) authentication failure)|FastCGI sent in stderr: "PHP message: Failed login for (?<user3>[^\s"]+)".*?client: (?<src2>[0-9a-fA-F:.]+),)'
 
 mappings:
   keep_unmapped: false

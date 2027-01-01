@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'CRIT: (?<act>Banning|Added host/network) (?<src>[0-9a-fA-F:.]+)(?:/\d+)?(?: for (?<min>\d+) minutes)?'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?[\d-]+ [\d:.,]+ CRIT: (?<act>Banning|Added host/network) (?<src>[0-9a-fA-F:.]+)(?:/\d+)?(?: for (?<min>\d+) minutes)?'
 
 mappings:
   keep_unmapped: false
