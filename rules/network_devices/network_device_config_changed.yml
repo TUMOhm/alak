@@ -44,6 +44,22 @@ detection:
     cisco_ios:
         logsource.product: 'cisco'
         EventName: 'CONFIG.CHANGED'
+    other_makers:
+        logsource.product:
+            - 'juniper'
+            - 'h3c'
+            - 'huawei'
+            - 'arista'
+            - 'aruba'
+        EventName: 'CONFIG.CHANGED'
+    ruckus:
+        logsource.product: 'ruckus'
+        message_text|re: '^Admin(?:istrator)? ?\[[^\]]*\] (?:changes|adds|deletes|modifies|creates|edits|updates)\b'
+    unifi:
+        cef_vendor: 'Ubiquiti'
+        cef_name: 'Config Modified'
+    infoblox:
+        PayloadSanitized|re: '\b\d{4}-\d\d-\d\d [\d:.]+Z \[[^\]]*\]: (?:Modified (?:Grid|Member|MxRecord|NsRecord|AuthZone|ForwardZone)|(?:Created|Deleted) (?:AuthZone|ForwardZone|DelegatedZone))\b'
     cisco_ios_program:
         PayloadSanitized|contains: '%SYS-5-CONFIG_P:'
     asa_user:
@@ -88,6 +104,6 @@ detection:
         PayloadSanitized|contains: ': Configuration Change: '
     opnsense:
         PayloadSanitized|contains: ' changed configuration to /conf/backup/config-'
-    condition: (1 of cli_* and not read_only) or 1 of cisco_* or asa_user or fortigate or sophos or paloalto or checkpoint or (mikrotik and mikrotik_change) or pfsense or opnsense
+    condition: (1 of cli_* and not read_only) or 1 of cisco_* or other_makers or ruckus or unifi or infoblox or asa_user or fortigate or sophos or paloalto or checkpoint or (mikrotik and mikrotik_change) or pfsense or opnsense
 falsepositives:
     - Every planned change

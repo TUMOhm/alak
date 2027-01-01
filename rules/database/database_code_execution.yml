@@ -29,6 +29,9 @@ detection:
             - '"sql_text"'
             - '"statement"'
             - '"query"'
+            - ',QUERY,'
+            - 'Oracle Audit['
+            - 'Oracle Unified Audit['
     program:
         PayloadSanitized|re: '(?i)\bcopy\b.{1,400}\b(from|to)\s+program\s*(e?\x27|\$)'
     udf:
@@ -41,12 +44,16 @@ detection:
             - 'sp_OACreate'
             - 'lib_mysqludf_sys'
             - 'dbms_scheduler.create_job'
+            - 'DBMS_SCHEDULER.CREATE_JOB'
+            - 'lo_export('
     outfile:
         PayloadSanitized|re: '(?i)into\s+(outfile|dumpfile)\s.{0,200}\.(php|phtml|jsp|jspx|asp|aspx|so|dll|sh|cnf)\b'
+    log_as_page:
+        PayloadSanitized|re: '(?i)set\s+(?:global|persist)\s+(?:general_log_file|slow_query_log_file)\s*=\s*.{1,200}\.(?:php|phtml|jsp|jspx|asp|aspx|sh|cnf)\b'
     extension:
         PayloadSanitized|re: '(?i)create\s+(extension|language)\s.{0,60}pl(python|perl|sh)[23]?u?\b'
     filter_option:
         PayloadSanitized|contains: 'plperl;'
-    condition: log and (program or udf or sys or outfile or extension) and not filter_option
+    condition: log and (program or udf or sys or outfile or log_as_page or extension) and not filter_option
 falsepositives:
     - An administrator who installs such an extension on purpose

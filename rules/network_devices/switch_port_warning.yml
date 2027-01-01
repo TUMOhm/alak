@@ -23,6 +23,8 @@ detection:
             - '%AUTHMGR-5-FAIL'
             - '%SW_MATM-4-MACFLAP_NOTIF'
             - '-106021: Deny '
+            - '%STORM_CONTROL-3-'
+            - '%IP-4-DUPADDR'
     condition: selection
 falsepositives:
     - A small switch that somebody plugged in

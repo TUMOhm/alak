@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Recording Of SQL Server Switched Off
+id: 188aea00-f401-53c3-a4ea-8ff5eac1ffdc
+status: stable
+description: Somebody stopped or deleted the audit of SQL Server.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventID: 33205
+    text:
+        PayloadSanitized|re: '(?i)action_id:AUSC\b.*state\s*=\s*off|(?:alter|drop)\s+server\s+audit\b.{0,200}(?:state\s*=\s*off|$)|drop\s+(?:server|database)\s+audit'
+    condition: event and text
+
+falsepositives:
+    - A change of the audit by an administrator

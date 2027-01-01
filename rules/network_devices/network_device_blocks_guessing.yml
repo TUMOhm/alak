@@ -23,6 +23,7 @@ detection:
             - '/SSH_IPLOCK'
             - '/USERLOCK'
             - 'LOGIN/4/LOGIN_LOCK'
+            - 'esx.audit.account.locked'
     condition: event
 
 falsepositives:

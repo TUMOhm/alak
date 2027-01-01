@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Backup Of SQL Server Written To An Address On The Internet
+id: 004092ba-c269-564e-b074-3689e3aea139
+status: stable
+description: A whole database was written to a share or web address by number. Your own backups go to a server with a name.
+level: medium
+tags:
+    - attack.exfiltration
+    - attack.t1048
+    - attack.t1567
+
+logsource:
+    product: tumlog
+
+detection:
+    text:
+        PayloadSanitized|contains: 'Database backed up. Database: '
+    target:
+        PayloadSanitized|re: '\{\x27(?:\\\\\d+\.\d+\.\d+\.\d+\\|https?://)'
+    own:
+        PayloadSanitized|re: '\{\x27\\\\(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)'
+    condition: text and target and not own
+
+falsepositives:
+    - A backup to your own account in the cloud

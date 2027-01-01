@@ -20,7 +20,7 @@ correlation:
     timespan: 10m
     condition:
         gte: 10
-    generate: false
+    generate: true
 
 falsepositives:
     - A test environment that is rebuilt

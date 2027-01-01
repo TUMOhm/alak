@@ -26,8 +26,12 @@ detection:
             - '(?i)(?:^|; ?)(?:copy|backup) (?:running-config|startup-config|run|start)\S* (?:tftp|ftp|scp|sftp|to)\b'
             - '(?i)^tftp-server (?:nvram|flash|bootflash)'
             - '(?i)^save \S+ ?(?:tftp|ftp|scp)'
+            - '(?i)^load (?:override|merge|replace|set|update|patch) (?:https?|ftp|scp)://'
             - '(?i)^set system archival configuration archive-sites\b'
-    condition: typed and command
+    script:
+        PayloadSanitized|contains: '%HA_EM-6-LOG'
+        PayloadSanitized|re: '(?i)\b(?:tftp|ftp|scp|https?)://'
+    condition: (typed and command) or script
 
 falsepositives:
     - The nightly backup of the settings

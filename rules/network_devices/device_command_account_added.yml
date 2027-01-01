@@ -26,7 +26,13 @@ detection:
             - '(?i)^set system root-authentication\b'
     old_rule:
         PayloadSanitized|contains: '%PARSER-5-CFGLOG_LOGGEDCMD:'
-    condition: typed and command and not old_rule
+    event:
+        PayloadSanitized|contains:
+            - '%SECURITYD-6-CREATE_USER'
+            - '%SECURITY-LOCALD-5-USER_ADD'
+    junos:
+        PayloadSanitized|re: 'UI_CFG_AUDIT_\w+: User .* (?:set|replace): \[system login user \S+(?: class)?\]'
+    condition: (typed and command and not old_rule) or event or junos
 
 falsepositives:
     - An administrator who adds a colleague

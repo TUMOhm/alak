@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Recording Or Transport Of Exchange Changed
+id: 0d918a9a-b948-5ed4-8449-5dd28625d59a
+status: stable
+description: Somebody switched off the record of administrators of an Exchange server, or installed a program that sees every mail.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1562.008
+    - attack.t1505.002
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.service: 'msexchange management'
+    text:
+        PayloadSanitized|re: '(?i)Set-AdminAuditLogConfig\b.*-AdminAuditLogEnabled\W+\$?false|(?:Install|Enable)-TransportAgent\b|Set-Mailbox\b.*-AuditEnabled\W+\$?false|Set-MalwareFilteringServer\b.*-(?:Bypass|Force)\w*\W+\$?true|Disable-Antimalware|Remove-MailboxExportRequest\b'
+    condition: event and text
+
+falsepositives:
+    - Setup of an antivirus product or a product that adds signatures

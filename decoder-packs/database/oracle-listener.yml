@@ -23,7 +23,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?<ts>\d\d-[A-Z]{3}-\d{4} [\d:]+) \* \(CONNECT_DATA=(?<data>.*)\) \* (?:\(ADDRESS=\(PROTOCOL=\w+\)\(HOST=(?<src>[0-9a-fA-F:.]+)\)\(PORT=(?<spt>\d+)\)\) \* )?(?<ev>\w+) \* (?:(?<svc>[^*]*) \* )?(?<st>\d+)\s*$'
+  pattern: '^(?<ts>\d\d-[A-Z]{3}-\d{4} [\d:]+) \* \(CONNECT_DATA=(?<data>.*?)\) \* (?:\(ADDRESS=\(PROTOCOL=\w+\)\(HOST=(?<src>[0-9a-fA-F:.]+)\)\(PORT=(?<spt>\d+)\)\) \* )?(?<ev>\w+) \* (?:(?<svc>[^*]*) \* )?(?<st>\d+)\s*$'
 
 mappings:
   keep_unmapped: false

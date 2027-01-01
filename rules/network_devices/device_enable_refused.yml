@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Access To The Administration Of A Network Device Refused
+id: 2aac4f50-8cd6-5e00-8091-123aa616e242
+status: stable
+description: A network device refused somebody who wanted the rights of an administrator.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - '%SYS-5-PRIV_AUTH_FAIL'
+            - 'An attempted SSH connection has failed'
+            - '/SUPERLOGINFAIL'
+            - '/SU_FAIL'
+            - '/SHELL_SUPER_FAIL'
+    condition: event
+
+falsepositives:
+    - Mistyped passwords

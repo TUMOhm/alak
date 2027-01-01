@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Created In A Database
+id: 6225b79d-c1b3-57b4-a017-6cb2b665e67b
+status: stable
+description: Somebody created an account in MySQL, MariaDB, PostgreSQL, Oracle or MongoDB, or changed the password of one.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1136
+
+logsource:
+    product: tumlog
+
+detection:
+    log:
+        PayloadSanitized|contains:
+            - 'LOG:  statement:'
+            - 'LOG:  execute '
+            - 'AUDIT: SESSION,'
+            - ' Query	'
+            - ' Query '
+            - ',QUERY,'
+            - 'Oracle Audit['
+            - 'Oracle Unified Audit['
+            - '"sqltext"'
+            - '"sql_text"'
+            - '"statement"'
+    statement:
+        PayloadSanitized|re: '(?i)\b(?:create\s+(?:user|login)\s|create\s+role\s.{1,100}\blogin\b|(?:alter|set)\s+(?:user|password)\s.{0,100}\b(?:identified|password)\b|grant\s.{1,100}\sidentified\s+by\b)'
+    mongodb:
+        atype:
+            - 'createUser'
+            - 'grantRolesToUser'
+            - 'updateUser'
+    condition: (log and statement) or mongodb
+
+falsepositives:
+    - Setup of a new program

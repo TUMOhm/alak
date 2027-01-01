@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administration Of Keycloak Used From The Internet
+id: 8ca43295-eff7-5079-b447-619461c2296b
+status: stable
+description: Somebody signed in to the realm master or the administration page of Keycloak from the internet. Who controls it can sign in everywhere.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1078
+    - attack.t1133
+
+logsource:
+    product: keycloak
+
+detection:
+    login:
+        EventName: 'AUTH.LOGIN'
+    realm:
+        realm: 'master'
+    client:
+        client_id:
+            - 'security-admin-console'
+            - 'admin-cli'
+    inside:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    condition: login and (realm or client) and not inside
+
+falsepositives:
+    - A service provider who manages it

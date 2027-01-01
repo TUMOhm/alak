@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<14>1 2026-12-31T11:33:00.123456+07:00 bk1 Veeam_MP - - [origin enterpriseId="31023"] [categoryId=0 instanceId=23050 JobID="11111111-2222-3333-4444-555555555555" JobType="0" JobName="nightly" UserName="EXAMPLE\somchai" VbrHostName="bk1.example.com" Version="1" Description="Job nightly has been updated."]

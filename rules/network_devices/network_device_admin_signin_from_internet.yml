@@ -42,6 +42,22 @@ detection:
         logsource.product: 'checkpoint'
         operation: 'Log In'
         subject: 'Administrator Login'
+    # Only the administration of these products signs in here; of the virtualization ones, whoever runs the servers.
+    other_makers:
+        logsource.product:
+            - 'juniper'
+            - 'h3c'
+            - 'huawei'
+            - 'aruba'
+            - 'ruckus'
+            - 'arista'
+            - 'infoblox'
+            - 'vmware'
+            - 'proxmox'
+        EventName: 'AUTH.LOGIN'
+    unifi:
+        cef_vendor: 'Ubiquiti'
+        cef_name: 'Admin Accessed UniFi Network'
     private_address:
         ClientIp|cidr:
             - '10.0.0.0/8'
@@ -118,6 +134,6 @@ detection:
             - 'from Console'
             - 'from: ::1'
             - 'from: fe80:'
-    condition: ((fortigate or sophos or 1 of cisco_* or paloalto or mikrotik or checkpoint) and not private_address and not no_address) or ((text_paloalto_system or text_pfsense) and text_address and not text_private and not text_console)
+    condition: ((fortigate or sophos or 1 of cisco_* or paloalto or mikrotik or checkpoint or other_makers or unifi) and not private_address and not no_address) or ((text_paloalto_system or text_pfsense) and text_address and not text_private and not text_console)
 falsepositives:
     - A service provider who manages the device over the internet; allow only its address on the device

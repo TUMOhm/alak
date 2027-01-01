@@ -38,6 +38,8 @@ detection:
             - 'vob.user.lockdownmode.disabled'
             - 'esx.audit.esximage.install.nosigcheck'
             - 'esx.audit.esximage.install.novalidation'
+            - 'esx.audit.esximage.hostacceptance.changed'
+            - 'esx.audit.net.firewall.disabled'
     condition: (source and command) or event
 falsepositives:
     - An administrator who installs a driver of a hardware maker or looks for a fault

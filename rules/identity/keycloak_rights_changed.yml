@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Rights Or Sign-in Rules Of Keycloak Changed
+id: 522f8186-54ea-59a5-a656-f19b0bd31fc4
+status: stable
+description: An administrator gave a role, changed a sign-in flow, a provider of accounts, the keys or the recording of events in Keycloak.
+level: medium
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1098
+    - attack.t1556
+
+logsource:
+    product: keycloak
+
+detection:
+    event:
+        EventName: 'KEYCLOAK.ADMIN'
+    what:
+        resource_type:
+            - 'REALM_ROLE_MAPPING'
+            - 'CLIENT_ROLE_MAPPING'
+            - 'IDENTITY_PROVIDER'
+            - 'AUTH_FLOW'
+            - 'AUTH_EXECUTION'
+            - 'AUTHENTICATOR_CONFIG'
+            - 'REALM'
+            - 'COMPONENT'
+            - 'USER_FEDERATION_PROVIDER'
+            - 'GROUP_MEMBERSHIP'
+    condition: event and what
+
+falsepositives:
+    - Planned changes

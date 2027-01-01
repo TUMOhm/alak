@@ -23,7 +23,7 @@ detection:
             - 'synology'
             - 'qnap'
     change:
-        PayloadSanitized|re: '(?i)(?:shared folder|volume|storage pool|snapshots?|lun|backup task|backup job|replication) ?(?:\[[^\]]*\]|"[^"]*")? ?(?:\S+ )?(?:was|were|has been|have been) (?:successfully )?(?:deleted|removed|formatted)|(?:deleted|removed) (?:the )?(?:shared folder|snapshot|volume|backup)|(?:firewall|auto ?block|ip access protection|2-?(?:step|factor) verification|snapshot schedule|log sending)\S* ?(?:was|has been)? ?(?:disabled|turned off)|disabled (?:the )?(?:firewall|ip access protection|antivirus|2-step)|\blogs? (?:was|were|have been|has been) (?:cleared|deleted)|factory default'
+        PayloadSanitized|re: '(?i)(?:shared folder|volume|storage pool|snapshots?|lun|backup task|backup job|replication) ?(?:\[[^\]]*\]|"[^"]*")? ?(?:\S+ )?(?:was|were|has been|have been) (?:successfully )?(?:deleted|removed|formatted)|(?:deleted|removed) (?:the )?(?:shared folder|snapshot|volume|backup)|(?:firewall|auto ?block|ip access protection|2-?(?:step|factor) (?:verification|authentication)(?: of user \[[^\]]*\])?|snapshot schedule|log sending)\S* ?(?:was|has been)? ?(?:disabled|turned off)|disabled (?:the )?(?:firewall|ip access protection|antivirus|2-step)|\blogs? (?:was|were|have been|has been) (?:cleared|deleted)|factory default'
     condition: product and change
 
 falsepositives:

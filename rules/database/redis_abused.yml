@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Redis Attacked Or Taken Over
+id: f73df449-db54-52e0-97b6-b93710b96d0a
+status: stable
+description: Redis got a request of a web browser, copies itself from a server on the internet, or loaded a library from a folder where everybody can write. Miners take over open Redis servers with these steps.
+level: high
+tags:
+    - attack.initial_access
+    - attack.execution
+    - attack.t1190
+    - attack.t1505
+
+logsource:
+    product: tumlog
+
+detection:
+    redis:
+        EventName: 'REDIS.EVENT'
+    attack:
+        message_text|contains: 'Possible SECURITY ATTACK detected'
+    master:
+        message_text|re: '(?:Connecting to MASTER|REPLICAOF|SLAVE OF) \d+\.\d+\.\d+\.\d+'
+    inside:
+        message_text|re: '(?:MASTER|REPLICAOF|SLAVE OF) (?:10\.|127\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)'
+    module:
+        message_text|re: '^Module \S+ loaded from (?:\./|/tmp/|/var/tmp/|/dev/shm/|/data/|/var/lib/redis/|/root/)'
+    condition: redis and (attack or (master and not inside) or module)
+
+falsepositives:
+    - A copy in another data center that is reached over the internet

@@ -27,6 +27,9 @@ detection:
             - '"sql_text"'
             - '"statement"'
             - '"query"'
+            - ',QUERY,'
+            - 'Oracle Audit['
+            - 'Oracle Unified Audit['
     pg:
         PayloadSanitized|re: '(?i)\bcopy\s.{1,2000}\sto\s+stdout\b'
     mysql:

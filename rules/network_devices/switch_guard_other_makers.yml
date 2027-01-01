@@ -18,6 +18,7 @@ detection:
     event:
         PayloadSanitized|contains:
             - 'received an STP BPDU from'
+            - 'type=stp_guard '
             - '/STP_BPDU_PROTECTION'
             - 'MSTP/4/BPDU_PROTECTION'
             - '/BPDU_PROTECTION('

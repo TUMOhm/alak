@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Added In SQL Server
+id: 2e958507-e3d0-52e7-bdfc-8d85e3b8f862
+status: stable
+description: An account became a member of the role sysadmin or securityadmin of SQL Server, or got the right CONTROL SERVER.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1098
+    - attack.t1136.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventID: 33205
+    text:
+        PayloadSanitized|re: '(?i)(?:sysadmin|securityadmin|serveradmin)\b.{0,80}add\s+member|sp_addsrvrolemember|grant\s+(?:control\s+server|impersonate\s+any)'
+    condition: event and text
+
+falsepositives:
+    - Setup of a new server
