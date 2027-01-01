@@ -1,0 +1,39 @@
+name: Update of the agent (throwaway)
+on:
+  push:
+    branches: [test/linux-2.1.2]
+    paths: ['tests/linux-check/agentup/**', '.github/workflows/check-agentup.yml']
+permissions:
+  contents: read
+env:
+  TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
+  GH_TOKEN: ${{ github.token }}
+  NEWREF: feature/alak-agent-names
+jobs:
+  up:
+    name: ${{ matrix.os }}
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-24.04, ubuntu-22.04, windows-2022, windows-2025] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, path: old, ref: v2.2.0 }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, path: new, ref: "${{ env.NEWREF }}" }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { dotnet-version: "8.0.x\n10.0.x" }
+      - run: |
+          gh release download v2.2.0 -R "$GITHUB_REPOSITORY" -D assets
+          R=linux-x64; [[ $RUNNER_OS == Windows ]] && R=win-x64
+          for v in old new; do (cd $v; dotnet publish Tum.Siem.Server -c Release -o ../server-$v -v q; [[ -d ../server-$v/rules ]] || cp -r rules ../server-$v/); done
+          cd new; dotnet publish Tum.Siem.Agent/Tum.Siem.Agent.csproj -c Release -r $R --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o ../agent -v q; ls -l ../agent
+      - if: runner.os == 'Linux'
+        run: ASSETS="$PWD/assets" OLDSERVER="$PWD/server-old" NEWSERVER="$PWD/server-new" NEWAGENT="$PWD/agent/Tum.Siem.Agent" bash tests/linux-check/agentup/linux.sh
+      - if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $env:ASSETS = "$PWD\assets"; $env:OLDSERVER = "$PWD\server-old"; $env:NEWSERVER = "$PWD\server-new"; $env:NEWAGENT = "$PWD\agent\Tum.Siem.Agent.exe"
+          ./tests/linux-check/agentup/windows.ps1
