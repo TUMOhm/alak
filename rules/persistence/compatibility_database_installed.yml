@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Compatibility Database Installed From A User Or Temporary Folder
+id: 8a6b357d-f89c-4076-843d-38c2291f6e08
+status: stable
+description: The tool sdbinst installed a compatibility database from a folder that users can write to or from a share. Such a database can load a library into any program each time it starts.
+level: high
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1546.011
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+
+    selection:
+        Image|endswith: '\sdbinst.exe'
+        CommandLine|contains: '.sdb'
+    folder:
+        CommandLine|contains:
+            - ':\Users\'
+            - ':\ProgramData\'
+            - ':\Temp\'
+            - ':\Windows\Temp\'
+            - ':\PerfLogs\'
+            - '%temp%'
+            - '%appdata%'
+            - ' \\\\'
+            - '"\\\\'
+    condition: process and selection and folder
+falsepositives:
+    - Installers of old business software and Enhanced Mitigation Experience Toolkit, which install a database from a temporary folder

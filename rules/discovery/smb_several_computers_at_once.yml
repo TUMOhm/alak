@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: One Computer Contacts Several Others Over File Sharing Within Seconds
+id: a8eb854e-584b-4959-bf8d-fd8d06fcd7f5
+status: stable
+description: A computer connected to the file sharing port of six or more computers within ten seconds. Tools that look for shares or for the computer on which an administrator is signed in do this, also in a small network. See smb_scan for larger numbers.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1135
+    - attack.t1049
+    - attack.t1018
+correlation:
+    type: value_count
+    rules:
+        - 4efb7812-b2e6-4812-8a69-40f4187fe2b0 # smb_connection_base
+    group-by:
+        - Hostname
+    timespan: 10s
+    condition:
+        field: DestinationIp
+        gte: 6
+    generate: false
+falsepositives:
+    - Management, backup and antivirus servers, and a computer that connects many network drives at sign-in

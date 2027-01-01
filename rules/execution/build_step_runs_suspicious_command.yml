@@ -1,0 +1,54 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Build Step Of A Project Runs A Hidden Or Downloaded Program
+id: e5faaa99-bed8-4a5b-947c-869030cd4e45
+status: stable
+description: A command in a Visual Studio project, run before or after the build, started a hidden PowerShell, a script from the internet or a program from a temporary folder. Attackers send developers projects that do this as soon as they are opened or built.
+level: high
+tags:
+    - attack.execution
+    - attack.t1059
+    - attack.t1127.001
+    - attack.initial_access
+    - attack.t1195.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+
+    step:
+        ParentCommandLine|contains: '.exec.cmd'
+    visual_studio:
+        ParentImage|endswith:
+            - '\MSBuild.exe'
+            - '\devenv.exe'
+    hidden:
+        CommandLine|re: '(?i)(powershell|pwsh)(\.exe)?"?\s.*(-w(in|indowstyle)?\s+(hidden|1)\b|-e(nc|c|ncodedcommand)?\s+[A-Za-z0-9+/]{20}|FromBase64String|Download(String|File|Data)|\biex\b|Invoke-Expression)'
+    fetch:
+        Image|endswith:
+            - '\certutil.exe'
+            - '\bitsadmin.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+        CommandLine|contains:
+            - 'http:'
+            - 'https:'
+            - 'javascript:'
+    script_host:
+        Image|endswith: '\mshta.exe'
+    temp_program:
+        Image|contains:
+            - ':\Users\Public\'
+            - ':\Windows\Temp\'
+            - ':\PerfLogs\'
+    temp_program_step:
+        Image|re: '(?i)\\AppData\\Local\\Temp\\[^\\]+\.(exe|com|scr)$'
+    condition: process and (step or visual_studio) and (hidden or fetch or script_host or temp_program or temp_program_step)
+falsepositives:
+    - Projects whose own build script downloads tools with a hidden PowerShell

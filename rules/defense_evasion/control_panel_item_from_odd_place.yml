@@ -1,0 +1,68 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Control Panel Item Opened From Outside The Windows And Program Folders
+id: 7d41fbbe-3788-47e3-80c4-dda9f79baaf5
+status: stable
+description: A control panel item (.cpl) was opened from a user folder, another drive, a mounted disk image or a network share, or was registered from such a place. A .cpl file is a program; mail attachments and disk images use it because few people know that.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1218.002
+logsource:
+    product: windows
+detection:
+
+    telemetry:
+        channel|startswith: 'Microsoft-Windows-Application-Experience/'
+        EventID: 17
+        ExePath|endswith: '.cpl'
+    telemetry_known:
+        ExePath|contains:
+            - ':\Windows\'
+            - ':\Program Files\'
+            - ':\Program Files (x86)\'
+    load:
+        EventID: 7
+        Image|endswith:
+            - '\control.exe'
+            - '\rundll32.exe'
+        ImageLoaded|endswith: '.cpl'
+    load_known:
+        ImageLoaded|startswith:
+            - 'C:\Windows\'
+            - 'C:\Program Files\'
+            - 'C:\Program Files (x86)\'
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        Image|endswith:
+            - '\control.exe'
+            - '\rundll32.exe'
+        CommandLine|contains: '.cpl'
+    process_path:
+        # A path with a drive letter or a share; the items of Windows are mostly called by name alone.
+        CommandLine|re: '(?i)[\s",](\\\\|[a-z]:\\(?!windows\\|program files( \(x86\))?\\))[^"]*\.cpl\b'
+    register:
+        EventID: 13
+        TargetObject|contains: '\CurrentVersion\Control Panel\CPLs\'
+        Details|contains:
+            - ':\Users\'
+            - ':\ProgramData\'
+            - ':\Temp\'
+            - ':\Windows\Temp\'
+            - '%appdata%'
+            - '%temp%'
+            - '\\\\'
+    register_command:
+        EventID:
+            - '1'
+            - '4688'
+        CommandLine|contains|all:
+            - '\Control Panel\CPLs'
+            - ' add '
+    condition: (telemetry and not telemetry_known) or (load and not load_known) or (process and process_path) or register or register_command
+falsepositives:
+    - A control panel item that a program keeps in ProgramData or on another drive
