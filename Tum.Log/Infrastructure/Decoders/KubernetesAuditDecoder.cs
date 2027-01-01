@@ -211,6 +211,13 @@ namespace Tum.Log.Infrastructure.Decoders
                 if (HasStar(rule, "verbs") && HasStar(rule, "resources")) fields["k8s_role_allows_all"] = "true";
             }
 
+            // Text of these annotations goes into the settings of the ingress server as it stands.
+            if (Get(Get(request, "metadata"), "annotations") is { ValueKind: JsonValueKind.Object } annotations &&
+                annotations.EnumerateObject().Any(a => a.Name.Contains("ingress", StringComparison.OrdinalIgnoreCase) && a.Name.EndsWith("-snippet", StringComparison.Ordinal)))
+            {
+                fields["k8s_ingress_snippet"] = "true";
+            }
+
             if (Get(Get(request, "metadata"), "labels") is { ValueKind: JsonValueKind.Object } labels &&
                 GetString(labels, "pod-security.kubernetes.io/enforce") is { Length: > 0 } podGuard)
             {

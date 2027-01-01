@@ -224,6 +224,7 @@ public sealed class LinuxAndKubernetesFieldTests
     [Theory]
     [InlineData("{\"spec\":{\"type\":\"NodePort\"}}", "k8s_service_type", "NodePort")]
     [InlineData("{\"metadata\":{\"labels\":{\"pod-security.kubernetes.io/enforce\":\"privileged\"}}}", "k8s_pod_guard", "privileged")]
+    [InlineData("{\"metadata\":{\"annotations\":{\"nginx.ingress.kubernetes.io/server-snippet\":\"x\"}}}", "k8s_ingress_snippet", "true")]
     [InlineData("{\"spec\":{\"containers\":[{\"image\":\"b:1\"}],\"initContainers\":[{\"image\":\"a:1\"}]}}", "k8s_image", "a:1,b:1")]
     [InlineData("{\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"image\":\"a:1\"},{\"image\":5}]}}}}", "k8s_image", "a:1")]
     [InlineData("{\"reason\":\"Pulling\",\"message\":\"Pulling image \\\"a:1\\\"\"}", "k8s_image", "a:1")]

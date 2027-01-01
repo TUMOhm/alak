@@ -20,7 +20,7 @@ detection:
             - 'STORAGE.FILE'
             - 'STORAGE.EVENT'
     note:
-        file_name|re: '(?i)(?:read[_ -]?me[_ -]?(?:for|to)[_ -]?(?:decrypt|restore|recover)|how[_ -]?to[_ -]?(?:decrypt|restore|recover|back)|restore[_ -]?(?:my|your)?[_ -]?files|decrypt[_ -]?(?:instruction|my|your|files)|recover[_ -]?(?:your|my)?[_ -]?files|ransom[_ -]?note|!!!?read[_ -]?me|files_encrypted|your_files)[^/]*\.(?:txt|html?|hta|rtf|png)\b'
+        file_name|re: '(?i)(?:read[_ -]?me[_ -]?(?:for|to)[_ -]?(?:decrypt|restore|recover)|how[_ -]?to[_ -]?(?:decrypt|restore|recover|back)|restore[_ -]?(?:my|your)?[_ -]?files|decrypt[_ -]?(?:instruction|my|your|files)|recover[_ -]?(?:your|my)?[_ -]?files|ransom[_ -]?note|!!!?read[_ -]?me|recovery?[_ -]?instructions?|files_encrypted|your_files)[^/]*\.(?:txtt?|html?|hta|rtf|png)\b'
     ending:
         file_name|re: '(?i)\.(?:lockbit\d?|encrypt|encrypted|locked|crypted|deadbolt|qlocker|ech0raix|akira|phobos|eking|eight|makop|mallox|ryk|conti|basta|blackcat|play|medusa|rhysida|inc|hunters|qilin|wncry|cerber|locky|dharma|babyk|crypt)$'
     condition: product and (note or ending)

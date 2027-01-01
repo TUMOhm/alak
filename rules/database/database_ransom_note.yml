@@ -32,6 +32,8 @@ detection:
     mongodb:
         msg: 'createCollection'
         attr.namespace|re: '(?i)read_?me|recover|how_to|restore_your|ransom|your_data|hacked|warning'
-    condition: (note and create) or mongodb
+    payment:
+        PayloadSanitized|re: '(?i)\binsert\s+into\s.{0,200}(?:bitcoin|btc_?addr|monero|\.onion\b)'
+    condition: (note and create) or mongodb or payment
 falsepositives:
     - None known
