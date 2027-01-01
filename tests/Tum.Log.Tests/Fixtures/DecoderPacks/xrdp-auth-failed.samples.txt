@@ -1,0 +1,3 @@
+# Written by hand after the layout of the product; not captured from a real computer.
+Dec 30 12:11:06 desk-01 xrdp-sesman[41441]: [INFO ] AUTHFAIL: user=dana ip=::ffff:192.0.2.151 time=1798632666
+[20261230-12:11:24] [INFO ] AUTHFAIL: user=lee ip=192.0.2.151 time=1798632684

@@ -115,6 +115,13 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         private static readonly HashSet<string> ServiceSet = new(StringComparer.OrdinalIgnoreCase)
         {
             "dockerd",
+            "santa",
+            "slapd",
+            "scanlogd",
+            "monit",
+            "xrdp",
+            "screensharing",
+            "webmin",
             "backup",
             "mongod",
             "listener",

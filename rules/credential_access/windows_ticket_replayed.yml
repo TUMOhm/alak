@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Kerberos Ticket Used A Second Time
+id: fb909e5a-51b2-59f9-80c1-0da43e03c14a
+status: stable
+description: A domain controller got the same Kerberos request twice. Somebody may have recorded it on the network and sent it again.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.lateral_movement
+    - attack.t1550.003
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '4649'
+        provider: 'Microsoft-Windows-Security-Auditing'
+    condition: event
+falsepositives:
+    - A network device that sends packets twice

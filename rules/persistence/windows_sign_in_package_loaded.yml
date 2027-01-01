@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Unknown Library In The Windows Sign-in Process
+id: 45ac35e3-b26d-5098-869d-3c432ffbb0b3
+status: stable
+description: Windows loaded a sign-in library that is not its own. Such a library sees every password in clear text.
+level: medium
+tags:
+    - attack.persistence
+    - attack.credential_access
+    - attack.t1547.005
+    - attack.t1556.002
+logsource:
+    product: windows
+    service: security
+detection:
+    # 4610 authentication package, 4614 password filter, 4622 security package
+    event:
+        EventID:
+            - '4610'
+            - '4614'
+            - '4622'
+        provider: 'Microsoft-Windows-Security-Auditing'
+    known:
+        PayloadSanitized|re: '(?i)PackageName=(?:[^ =]{0,40}\\system32\\)?(?:msv1_0|kerberos|wdigest|tspkg|schannel|cloudap|pku2u|negoexts|lsasrv|livessp|credssp|scecli|rassfm|kdcsvc|msprivs|msapsspc|msnsspc|digest|ntlmssp|negotiate)\b'
+    condition: event and not known
+falsepositives:
+    - Smart card, single sign-on and password policy products

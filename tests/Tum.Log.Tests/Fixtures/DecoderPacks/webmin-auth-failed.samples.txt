@@ -1,0 +1,3 @@
+# Written by hand after the layout of the product; not captured from a real computer.
+Dec 30 08:15:18 web-01 webmin[25875]: Invalid login as root from 192.0.2.50
+Dec 30 08:15:19 web-01 webmin[25877]: Non-existent login as robert from 192.0.2.50

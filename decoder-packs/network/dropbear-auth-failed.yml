@@ -20,13 +20,14 @@ logsource:
 
 match:
   literals:
-    - 'Bad password attempt for '''
-    - 'Login attempt for nonexistent user'
+    - 'ad password attempt for '''
+    - 'ad PAM password attempt for '''
+    - 'ogin attempt for nonexistent user'
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:dropbear: )?(?<why>Bad password attempt|Login attempt) for (?:''(?<user>.*)''|nonexistent user) from (?<src>[0-9a-fA-F:.]+):(?<spt>\d+)\s*$'
+  pattern: '^(?:.*\s)?(?:dropbear(?:\[\d+\])?: )?(?<why>[Bb]ad (?:PAM )?password attempt|[Ll]ogin attempt) for (?:''(?<user>.*)''|nonexistent user) from (?:::ffff:)?(?<src>[0-9a-fA-F:.]+):(?<spt>\d+)\s*$'
 
 mappings:
   keep_unmapped: false

@@ -58,6 +58,14 @@ detection:
             - '^(?:userdel\S*: )?delete user '''
             - 'chauthtok\): password changed for \S'
             - '^(?:/\S*/)?(?:sudo\s+(?:-\S+\s+)*)?(?:/\S*/)?(?:passwd(?:\s+(?:-[dleuSf]\s+)*[\w.\-]+)?|usermod\s+\S.*|chage\s+-[MEImWd]\s*\S.*)$'
-    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and command
+    audit_record:
+        # useradd, userdel and passwd write these themselves
+        EventName:
+            - 'ACCOUNT.USER_ADD'
+            - 'AUDIT.DEL_USER'
+            - 'AUDIT.USER_CHAUTHTOK'
+        logsource.service: 'auditd'
+        result: 'success'
+    condition: audit_record or ((src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and command)
 falsepositives:
     - Administrators and packages

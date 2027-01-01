@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a real computer.
+Dec 30 01:47:20 ldap-01 slapd[1183]: conn=1022 op=1 RESULT tag=97 err=49 text=
