@@ -38,9 +38,11 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
     private readonly IContainmentExecutor? _executor;
     private readonly TimeProvider _time;
     private readonly OtActuationLock _otLock;
+    private readonly IGuardrailService? _guardrails;
 
-    public ContainmentApprovalService(ITamperProofLogStorage storage, IContainmentExecutor? executor = null, TimeProvider? timeProvider = null, OtActuationLock? otLock = null)
+    public ContainmentApprovalService(ITamperProofLogStorage storage, IContainmentExecutor? executor = null, TimeProvider? timeProvider = null, OtActuationLock? otLock = null, IGuardrailService? guardrails = null)
     {
+        _guardrails = guardrails;
         _otLock = otLock ?? new OtActuationLock();
         _storage = storage ?? throw new ArgumentNullException(nameof(storage));
         _executor = executor;
@@ -68,6 +70,7 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
                 Status = otLocked ? ContainmentStatuses.OtSafetyLocked : ContainmentStatuses.Pending,
                 ProposedBy = "ai",
                 RequestedBy = requestedBy,
+                TenantId = tenantId,
                 ProposedAtUtc = now,
                 AnalysisPromptSha256 = analysis.PromptSha256,
                 // Structured (JSON) input, so field boundaries are unambiguous ("ops|svc" + "review" != "ops" + "svc|review").
@@ -123,6 +126,35 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
     public Task<ContainmentProposalDto> RejectAsync(string id, string actor, string justification, CancellationToken cancellationToken = default)
         => DecideAsync(id, actor, justification, approve: false, cancellationToken);
 
+    /// <summary>
+    /// The rules of the tenant that the proposal came from may deny an action that an analyst approves; "needs approval" is
+    /// answered by the approval. Checked in every status: a rejection that is still being recorded may yet be taken back.
+    /// </summary>
+    private async Task EnforceGuardrailsAsync(string id, string actor)
+    {
+        ContainmentProposalDto? proposal;
+        lock (_lock)
+        {
+            proposal = _proposals.GetValueOrDefault(id);
+        }
+
+        if (_guardrails == null || proposal == null)
+        {
+            return;   // unknown: the decision itself reports that
+        }
+
+        var verdict = _guardrails.Evaluate(proposal.TenantId, GuardrailStages.PreAction, new Dictionary<string, IReadOnlyList<string>>
+        {
+            ["action"] = [proposal.Action], ["target"] = [proposal.Target], ["source"] = ["ai"]
+        });
+        verdict = await _guardrails.RecordAsync(proposal.TenantId, GuardrailStages.PreAction, verdict, actor,
+            $"proposal={id} action={proposal.Action} target={LogText.Sanitize(proposal.Target)}").ConfigureAwait(false);
+        if (verdict.Denied)
+        {
+            throw new InvalidOperationException($"Not approved: {verdict.Reason}.");
+        }
+    }
+
     private async Task<ContainmentProposalDto> DecideAsync(string id, string actor, string justification, bool approve, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(actor))
@@ -141,6 +173,11 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
         // OT telemetry that arrived after the proposal can make its target an OT asset: re-read it for an approval.
         var recent = approve ? await _storage.GetRecentEntriesAsync(BlastRadiusSample, cancellationToken).ConfigureAwait(false) : null;
         string tenantId = (_storage as ILedgerStorageTargetProvider)?.CurrentTargetKey ?? TenantIds.Default;
+
+        if (approve)
+        {
+            await EnforceGuardrailsAsync(id, actor).ConfigureAwait(false);
+        }
 
         ContainmentProposalDto pending;
         ContainmentProposalDto proposal;

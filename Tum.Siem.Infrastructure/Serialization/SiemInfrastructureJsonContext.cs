@@ -42,6 +42,7 @@ namespace Tum.Siem.Infrastructure.Serialization;
 [JsonSerializable(typeof(AiThreatAnalyzerService.PersistedAiConfig))]
 [JsonSerializable(typeof(List<AiThreatAnalyzerService.SanitizedTelemetryEvent>))]
 [JsonSerializable(typeof(List<CanaryTokenDto>))]
+[JsonSerializable(typeof(GuardrailPackDto))]
 [JsonSerializable(typeof(List<TumLogEntry>))]
 [JsonSerializable(typeof(SigmaEngineConfigService.PersistedSigmaEngineConfig))]
 [JsonSerializable(typeof(SigmaEngineConfigService.PendingSigmaEngineConfigEdit))]

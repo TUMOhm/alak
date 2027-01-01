@@ -13,10 +13,12 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Tum.Siem.Application.Ports.Detection;
 using Tum.Siem.Application.Ports.Endpoint;
 using Tum.Siem.Application.Ports.Identity;
 using Tum.Siem.Application.Ports.Operations;
 using Tum.Siem.Domain.Configuration;
+using Tum.Siem.Domain.Entities.Detection;
 using Tum.Siem.Domain.Entities.Identity;
 using Tum.Siem.Domain.Entities.Operations;
 using Tum.Siem.Infrastructure.Detection;
@@ -71,6 +73,7 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
     private Dictionary<string, SoarPlaybookDto> _playbooks = new(StringComparer.Ordinal);   // replaced only after a successful save
     private readonly HashSet<string> _escalating = new(StringComparer.Ordinal);
     private readonly HashSet<string> _escalationDelivered = new(StringComparer.Ordinal);   // survives run-state restores
+    private readonly HashSet<string> _deciding = new(StringComparer.Ordinal);              // the ledger has not answered yet
     private readonly Dictionary<string, SoarRunDto> _runs = new(StringComparer.Ordinal);
     // Webhooks whose step is not stored yet, each with the report that overtook it, if any.
     private readonly Dictionary<(string Run, string Delivery), (string Status, string Detail)?> _sent = [];
@@ -83,13 +86,15 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
     private readonly OtActuationLock _otLock;
     private readonly IAgentFleetService? _agentFleet;
     private readonly ITenantContext? _tenants;
+    private readonly IGuardrailService? _guardrails;
     private IAlertDispatcher? _notifier;
     private readonly string? _signingKey;
 
     public SoarPlaybookService(ITamperProofLogStorage ledger, IHttpClientFactory http, IOptions<SiemServerOptions> options,
         ILogger<SoarPlaybookService> logger, TimeProvider? timeProvider = null, OtActuationLock? otLock = null,
-        IAgentFleetService? agentFleet = null, ITenantContext? tenants = null)
+        IAgentFleetService? agentFleet = null, ITenantContext? tenants = null, IGuardrailService? guardrails = null)
     {
+        _guardrails = guardrails;
         _ledger = ledger ?? throw new ArgumentNullException(nameof(ledger));
         _http = http ?? throw new ArgumentNullException(nameof(http));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -228,8 +233,9 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
             {
                 if (_runs.Count >= MaxRuns)
                 {
-                    // Only finished runs may be evicted; awaiting and running ones are live work.
-                    foreach (var old in _runs.Values.Where(r => r.Status is SoarRunStatuses.Completed or SoarRunStatuses.Failed or SoarRunStatuses.Rejected)
+                    // Only finished runs may be evicted; awaiting and running ones are live work, and a rejection that is
+                    // not recorded yet may still be taken back.
+                    foreach (var old in _runs.Values.Where(r => r.Status is SoarRunStatuses.Completed or SoarRunStatuses.Failed or SoarRunStatuses.Rejected && !_deciding.Contains(r.Id))
                                  .OrderBy(r => r.CreatedAtUtc).Take(MaxRuns / 10).Select(r => r.Id).ToList())
                     {
                         _runs.Remove(old);
@@ -322,6 +328,7 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
                 Justification = reason
             };
             _runs[runId] = run;
+            _deciding.Add(runId);
         }
 
         // The decision is durable before any step runs. If the ledger refuses it, the run goes back to awaiting approval
@@ -335,10 +342,24 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
         {
             lock (_lock)
             {
-                _runs[runId] = previous with { Escalated = previous.Escalated || _escalationDelivered.Contains(runId) };
+                // Only the decision is taken back: the automatic one may have changed meanwhile.
+                _runs[runId] = _runs[runId] with
+                {
+                    Status = previous.Status,
+                    DecidedBy = previous.DecidedBy,
+                    Justification = previous.Justification,
+                    Escalated = previous.Escalated || _escalationDelivered.Contains(runId)
+                };
             }
 
             throw;
+        }
+        finally
+        {
+            lock (_lock)
+            {
+                _deciding.Remove(runId);
+            }
         }
 
         // Executes the definition the alert triggered and the approver saw, not whatever the playbook says now.
@@ -352,17 +373,7 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
         for (int stepIndex = 0; stepIndex < playbook.Steps.Count; stepIndex++)
         {
             var step = playbook.Steps[stepIndex];
-            // isolate-host always acts on the agent host, whatever target the step names.
-            string? target = step.Action == SoarActionKinds.IsolateHost ? run.Host : step.Target switch
-            {
-                SoarTargets.User => run.UserId,
-                SoarTargets.Host => run.Host,
-                _ => run.ClientIp
-            };
-            if (step.Action == SoarActionKinds.BlockIp)
-            {
-                target = NormalizeIp(target)?.ToString() ?? target;   // one spelling for the checks, the block and its unblock
-            }
+            string? target = TargetOf(run, step);
 
             SoarStepResultDto result;
             if (string.IsNullOrWhiteSpace(target))
@@ -426,12 +437,16 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
                 try
                 {
                     Action? undo = null;
-                    string? refusal = null;
-                    if (approvedBlock)
+                    // After the wait above, so that rules saved meanwhile count. An analyst's approval answers "needs
+                    // approval", never a denial.
+                    var verdict = await RecordGuardrailAsync(run, step, target, EvaluateGuardrails(run, step, target)).ConfigureAwait(false);
+                    bool held = verdict.Denied || (verdict.NeedsAnalyst && run.DecidedBy is null or AutoActor);
+                    string? refusal = held ? NotSent + verdict.Reason : null;
+                    if (!held && approvedBlock)
                     {
                         (undo, refusal) = ReserveApprovedBlock(run, target, playbook.WebhookUrl ?? string.Empty);
                     }
-                    else if (step.Action == SoarActionKinds.BlockIp)
+                    else if (!held && step.Action == SoarActionKinds.BlockIp)
                     {
                         lock (_lock)
                         {
@@ -482,6 +497,45 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
 
         return run;
     }
+
+    private static string? TargetOf(SoarRunDto run, SoarStepDto step)
+    {
+        // isolate-host always acts on the agent host, whatever target the step names.
+        string? target = step.Action == SoarActionKinds.IsolateHost ? run.Host : step.Target switch
+        {
+            SoarTargets.User => run.UserId,
+            SoarTargets.Host => run.Host,
+            _ => run.ClientIp
+        };
+        // One spelling for the checks, the block and its unblock.
+        return step.Action == SoarActionKinds.BlockIp ? NormalizeIp(target)?.ToString() ?? target : target;
+    }
+
+    /// <summary>What the run's tenant's own rules say about a containment step. Notify steps are not containment.</summary>
+    private GuardrailVerdict EvaluateGuardrails(SoarRunDto run, SoarStepDto step, string? target)
+    {
+        if (_guardrails == null || step.Action == SoarActionKinds.Notify)
+        {
+            return GuardrailVerdict.NoMatch;
+        }
+
+        var fields = new Dictionary<string, IReadOnlyList<string>> { ["action"] = [step.Action], ["source"] = ["playbook"], ["playbook"] = [run.PlaybookId], ["severity"] = [run.AlertSeverity], ["alert"] = [run.AlertTitle] };
+        foreach (var (field, value) in new[] { ("target", target), ("client-ip", run.ClientIp), ("user", run.UserId), ("host", run.Host) })
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                fields[field] = [value];
+            }
+        }
+
+        return _guardrails.Evaluate(run.TenantId ?? TenantIds.Default, GuardrailStages.PreAction, fields);
+    }
+
+    private Task<GuardrailVerdict> RecordGuardrailAsync(SoarRunDto run, SoarStepDto step, string? target, GuardrailVerdict verdict)
+        => _guardrails == null
+            ? Task.FromResult(verdict)
+            : _guardrails.RecordAsync(run.TenantId ?? TenantIds.Default, GuardrailStages.PreAction, verdict, run.DecidedBy,
+                $"run={run.Id} playbook={run.PlaybookId} action={step.Action} target={LogText.Sanitize(target)}");
 
     /// <summary>
     /// Stores a step as soon as it ends, so the automation can report on it while later steps run, and applies a report that
