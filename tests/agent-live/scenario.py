@@ -499,7 +499,7 @@ def part_decoy():
     def found(before):
         return [(g, n) for g, n in alerts.since(before) if g["title"] == "Decoy File Opened"]
 
-    folder = Path(os.path.expanduser(f"~{USER}")) / ".ssh"   # for the checks with scp at the end, when the agent has found it
+    folder = pathlib.Path(os.path.expanduser(f"~{USER}")) / ".ssh"   # for the checks with scp at the end, when the agent has found it
     subprocess.run(["install", "-d", "-o", USER, "-m", "700", str(folder)], check=True)
     subprocess.run(["install", "-o", USER, "-m", "600", str(WORK / "keys/user"), str(folder / "id_rsa")], check=True)
     check("the agent wrote the decoy", DECOY.is_file() and "DB_PASSWORD=" in DECOY.read_text(), DECOY)
