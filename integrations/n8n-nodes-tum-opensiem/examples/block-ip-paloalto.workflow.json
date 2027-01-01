@@ -131,7 +131,7 @@
             },
             {
               "name": "cmd",
-              "value": "=<uid-message><version>2.0</version><type>update</type><payload><register><entry ip=\"{{ $(\"TUM-OpenSIEM Trigger\").item.json.target }}\" persistent=\"1\"><tag><member timeout=\"0\">tum-blocked</member></tag></entry></register></payload></uid-message>"
+              "value": "=<uid-message><version>1.0</version><type>update</type><payload><register><entry ip=\"{{ $(\"TUM-OpenSIEM Trigger\").item.json.target }}\" persistent=\"1\"><tag><member timeout=\"0\">tum-blocked</member></tag></entry></register></payload></uid-message>"
             }
           ]
         }
@@ -332,7 +332,7 @@
             },
             {
               "name": "cmd",
-              "value": "=<uid-message><version>2.0</version><type>update</type><payload><unregister><entry ip=\"{{ $(\"TUM-OpenSIEM Trigger\").item.json.target }}\"><tag><member>tum-blocked</member></tag></entry></unregister></payload></uid-message>"
+              "value": "=<uid-message><version>1.0</version><type>update</type><payload><unregister><entry ip=\"{{ $(\"TUM-OpenSIEM Trigger\").item.json.target }}\"><tag><member>tum-blocked</member></tag></entry></unregister></payload></uid-message>"
             }
           ]
         }
