@@ -198,8 +198,8 @@ public sealed class AgentInstallLayoutTests : IDisposable
         const string sha = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
         const string manifestJson =
             "{\"version\":\"2.1.0\",\"artifacts\":{" +
-            "\"linux-x64\":{\"url\":\"https://github.com/o/r/releases/download/v2.1.0/tum-siem-agent-2.1.0-linux-x64\",\"sha256\":\"" + sha + "\",\"size\":123}," +
-            "\"win-x64\":{\"url\":\"https://github.com/o/r/releases/download/v2.1.0/tum-siem-agent-2.1.0-win-x64.exe\",\"sha256\":\"" + sha + "\",\"size\":456}}}";
+            "\"linux-x64\":{\"url\":\"https://github.com/o/r/releases/download/v2.1.0/alak-agent-2.1.0-linux-x64\",\"sha256\":\"" + sha + "\",\"size\":123}," +
+            "\"win-x64\":{\"url\":\"https://github.com/o/r/releases/download/v2.1.0/alak-agent-2.1.0-win-x64.exe\",\"sha256\":\"" + sha + "\",\"size\":456}}}";
 
         var (_, depth) = CreateServices(() => AgentReleaseManifest.Parse(manifestJson, out _));
 
@@ -328,7 +328,7 @@ public sealed class AgentInstallLayoutTests : IDisposable
         Assert.Contains("-RepetitionInterval (New-TimeSpan -Minutes 1)", register, StringComparison.Ordinal);
 
         // That trigger must be off before the agent is stopped, or it starts the agent during the replacement.
-        Assert.StartsWith("try { Disable-ScheduledTask -TaskName 'TumSiemAgent'", stop, StringComparison.Ordinal);
+        Assert.StartsWith("try { Disable-ScheduledTask -TaskName 'AlakAgent'", stop, StringComparison.Ordinal);
         Assert.EndsWith(resume, AgentInstallLayout.WindowsReplaceBinaryCommand("x"), StringComparison.Ordinal);
 
         string installer = RedeemScript(fleet, "windows");
@@ -385,6 +385,18 @@ public sealed class AgentInstallLayoutTests : IDisposable
         }
     }
 
+    /// <summary>A computer with 2.x must not end up with two agents.</summary>
+    [Theory]
+    [InlineData("linux", AgentInstallLayout.OldLinuxBinaryPath, "--upgrade --offline", "TMP_CFG_TPL=\"$(mktemp")]
+    [InlineData("windows", AgentInstallLayout.OldWindowsBinaryPath, "--upgrade --offline", "$StagePath")]
+    public void Installer_MovesAnAgentOf2x_BeforeItWritesTheSettings(string os, string oldBinary, string upgrade, string settings)
+    {
+        string script = RedeemScript(CreateServices().Item1, os);
+        int found = script.IndexOf(oldBinary, StringComparison.Ordinal);
+        int moved = script.IndexOf(upgrade, StringComparison.Ordinal);
+        Assert.True(found >= 0 && moved > found && script.IndexOf(settings, moved, StringComparison.Ordinal) > moved, script);
+    }
+
     [Fact]
     public void MacOsWizard_BacksUpExistingConfigBeforeOverwrite()
     {
@@ -419,8 +431,8 @@ public sealed class AgentInstallLayoutTests : IDisposable
         const string sha = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
         const string manifestJson =
             "{\"version\":\"2.2.0\",\"artifacts\":{" +
-            "\"linux-x64\":{\"url\":\"https://github.com/o/r/releases/download/v2.2.0/tum-siem-agent-2.2.0-linux-x64\",\"sha256\":\"" + sha + "\",\"size\":123}," +
-            "\"win-x64\":{\"url\":\"https://github.com/o/r/releases/download/v2.2.0/tum-siem-agent-2.2.0-win-x64.exe\",\"sha256\":\"" + sha + "\",\"size\":456}}}";
+            "\"linux-x64\":{\"url\":\"https://github.com/o/r/releases/download/v2.2.0/alak-agent-2.2.0-linux-x64\",\"sha256\":\"" + sha + "\",\"size\":123}," +
+            "\"win-x64\":{\"url\":\"https://github.com/o/r/releases/download/v2.2.0/alak-agent-2.2.0-win-x64.exe\",\"sha256\":\"" + sha + "\",\"size\":456}}}";
 
         var (_, depthNoManifest) = CreateServices(null);
         var (_, depthWithManifest) = CreateServices(() => AgentReleaseManifest.Parse(manifestJson, out _));

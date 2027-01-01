@@ -705,7 +705,7 @@
   "fimChange": "Change",
   "fimFilePath": "File Path",
   "fimLoadingFIMTelemetry": "Loading FIM telemetry...",
-  "fimNoFIMEventsRecordedYetConnect": "No FIM events recorded yet. Connect Tum.Siem.Agent to stream real-time SHA-256 file integrity changes.",
+  "fimNoFIMEventsRecordedYetConnect": "No FIM events recorded yet. Connect the ALAK agent to stream real-time SHA-256 file integrity changes.",
   "fimBaselinedFileInventoryTable": "Baselined file inventory table",
   "fimAgentHostname": "Agent Hostname",
   "fimSize": "Size",

@@ -36,7 +36,7 @@ public static class Program
         {
             if (args.Length != 4)
             {
-                await Console.Error.WriteLineAsync("Usage: Tum.Siem.Agent --merge-config <existing.json> <template.json> <out.json>").ConfigureAwait(false);
+                await Console.Error.WriteLineAsync("Usage: alak-agent --merge-config <existing.json> <template.json> <out.json>").ConfigureAwait(false);
                 PrintUsage();
                 return 2;
             }
@@ -59,6 +59,8 @@ public static class Program
         bool runPostureOnce = false;
         bool runStatus = false;
         bool runUninstall = false;
+        bool runUpgrade = false;
+        bool offline = false;
         string? processLog = null;
         string? configPath = null;
 
@@ -87,6 +89,14 @@ public static class Program
             {
                 runUninstall = true;
             }
+            else if (arg == "--upgrade")
+            {
+                runUpgrade = true;
+            }
+            else if (arg == "--offline")
+            {
+                offline = true;
+            }
             else if (arg == "--process-log" && i + 1 < args.Length)
             {
                 processLog = args[++i];
@@ -111,6 +121,11 @@ public static class Program
         if (processLog is not null)
         {
             return await AgentCliSupport.RunProcessLogAsync(processLog).ConfigureAwait(false);
+        }
+
+        if (runUpgrade)
+        {
+            return await AgentUpgrade.UpgradeThisComputerAsync(offline).ConfigureAwait(false);
         }
 
         if (runUninstall)
@@ -377,6 +392,7 @@ public static class Program
             kernelSensor?.GetStatus() ?? AgentCollectorStatus.Off("Kernel sensor", kernelSensorProblem),
             kernelSensor?.GetDecoyStatus() ?? AgentCollectorStatus.Off(KernelSensor.DecoyCollector, options.DecoyFiles.Count > 0 ? "Needs the kernel sensor on Linux." : null),
         ];
+        bool reachedServer = false;
         bool collectorsPolled = false;   // before the first poll nobody knows whether a collector works
 
         DateTimeOffset nextHeartbeatUtc = DateTimeOffset.MinValue;
@@ -399,6 +415,11 @@ public static class Program
                     if (hbResult.Success)
                     {
                         Console.WriteLine($"[TUM-AGENT] Heartbeat OK ({now:O})");
+                        if (!reachedServer)
+                        {
+                            reachedServer = true;
+                            AgentUpgrade.WriteContact(AgentCliSupport.GetAgentVersion());
+                        }
                     }
                     else
                     {
@@ -922,14 +943,16 @@ public static class Program
     private static void PrintUsage()
     {
         Console.WriteLine($"ALAK Standalone Endpoint Agent v{AgentCliSupport.GetAgentVersion()} (.NET 10 Native AOT)");
-        Console.WriteLine("Usage: Tum.Siem.Agent [--config <path>] [--once] [--posture-once] [--status] [--uninstall] [--help]");
-        Console.WriteLine("       Tum.Siem.Agent --process-log <windows|sysmon|none>");
-        Console.WriteLine("       Tum.Siem.Agent --merge-config <existing.json> <template.json> <out.json>");
+        Console.WriteLine("Usage: alak-agent [--config <path>] [--once] [--posture-once] [--status] [--upgrade] [--uninstall] [--help]");
+        Console.WriteLine("       alak-agent --process-log <windows|sysmon|none>");
+        Console.WriteLine("       alak-agent --merge-config <existing.json> <template.json> <out.json>");
         Console.WriteLine();
         Console.WriteLine("Commands:");
         Console.WriteLine("  --status                    Show installation, service/task, and configuration status");
         Console.WriteLine("  --process-log <choice>      Windows: record program starts with the Windows process log or an installed Sysmon; none = no change");
         Console.WriteLine("  --uninstall                 Stop and remove installed agent service, task, and files");
+        Console.WriteLine("  --upgrade [--offline]       Take the place of the agent installed here and keep its settings and identity. The old one comes");
+        Console.WriteLine("                              back if this one does not reach the server; --offline does not wait for the server");
         Console.WriteLine("  --once                      Run a one-shot telemetry, FIM, and log check");
         Console.WriteLine("  --posture-once              Run a one-shot OS security posture check");
         Console.WriteLine("  --help, -h                  Show this help message");

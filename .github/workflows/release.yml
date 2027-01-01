@@ -106,20 +106,22 @@ jobs:
           dotnet publish Tum.Siem.Agent/Tum.Siem.Agent.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true "/p:SiemReleaseVersion=${SEMVER}" -o release-dist/agent-win-x64
 
           cp packaging/linux/SERVER_README.txt release-dist/server-linux-x64/README.txt
+          mv release-dist/agent-linux-x64/Tum.Siem.Agent release-dist/agent-linux-x64/alak-agent
+          mv release-dist/agent-win-x64/Tum.Siem.Agent.exe release-dist/agent-win-x64/alak-agent.exe
           cp packaging/linux/README.txt release-dist/agent-linux-x64/README.txt
           cp packaging/windows/README.txt release-dist/agent-win-x64/README.txt
 
           tar -czf "release-dist/assets/tum-opensiem-server-${SEMVER}-linux-x64.tar.gz" -C release-dist/server-linux-x64 .
-          tar -czf "release-dist/assets/tum-siem-agent-${SEMVER}-linux-x64.tar.gz" -C release-dist/agent-linux-x64 .
-          (cd release-dist/agent-win-x64 && zip -rq "../assets/tum-siem-agent-${SEMVER}-win-x64.zip" .)
+          tar -czf "release-dist/assets/alak-agent-${SEMVER}-linux-x64.tar.gz" -C release-dist/agent-linux-x64 .
+          (cd release-dist/agent-win-x64 && zip -rq "../assets/alak-agent-${SEMVER}-win-x64.zip" .)
 
           # Raw agent executables plus a manifest the server reads (Siem:Agent:ReleaseManifestUrl/Path) to fill
           # TUM_AGENT_BINARY_URL / TUM_AGENT_SHA256 into installer scripts. Both are release assets, so the
           # provenance attestation of release-assets/* covers them.
-          LINUX_BIN="tum-siem-agent-${SEMVER}-linux-x64"
-          WIN_BIN="tum-siem-agent-${SEMVER}-win-x64.exe"
-          cp release-dist/agent-linux-x64/Tum.Siem.Agent "release-dist/assets/${LINUX_BIN}"
-          cp release-dist/agent-win-x64/Tum.Siem.Agent.exe "release-dist/assets/${WIN_BIN}"
+          LINUX_BIN="alak-agent-${SEMVER}-linux-x64"
+          WIN_BIN="alak-agent-${SEMVER}-win-x64.exe"
+          cp release-dist/agent-linux-x64/alak-agent "release-dist/assets/${LINUX_BIN}"
+          cp release-dist/agent-win-x64/alak-agent.exe "release-dist/assets/${WIN_BIN}"
           BASE="https://github.com/${REPO}/releases/download/${TAG}"
           python3 - "$SEMVER" "$BASE" "release-dist/assets/${LINUX_BIN}" "release-dist/assets/${WIN_BIN}" > release-dist/assets/agent-manifest.json <<'PY'
           import hashlib, json, os, sys
@@ -191,7 +193,7 @@ jobs:
           dotnet publish Tum.Siem.Agent/Tum.Siem.Agent.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true "/p:SiemReleaseVersion=$($env:SEMVER)" -o release-dist/agent-win-x64
 
           dotnet tool install --global wix --version 5.0.2
-          $msiOut = "release-dist/windows-msi/tum-siem-agent-$($env:SEMVER)-win-x64.msi"
+          $msiOut = "release-dist/windows-msi/alak-agent-$($env:SEMVER)-win-x64.msi"
           wix build packaging/windows/tum-siem-agent.wxs -arch x64 -d "ProductVersion=$msiVersion" -d "PublishDir=release-dist/agent-win-x64" -d "PackagingDir=packaging/windows" -o $msiOut
           if ($LASTEXITCODE -ne 0) { throw "wix build failed with exit code $LASTEXITCODE" }
 
@@ -203,7 +205,7 @@ jobs:
           SIGNING_CERT_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERT_PASSWORD }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $msiOut = "release-dist/windows-msi/tum-siem-agent-$($env:SEMVER)-win-x64.msi"
+          $msiOut = "release-dist/windows-msi/alak-agent-$($env:SEMVER)-win-x64.msi"
           if ([string]::IsNullOrWhiteSpace($env:SIGNING_CERT_BASE64)) {
             Write-Host "Notice: WINDOWS_SIGNING_CERT_BASE64 secret not configured; skipping Authenticode signing (MSI remains unsigned)."
             exit 0
@@ -332,9 +334,9 @@ jobs:
           | **Server (Recommended)** | \`docker compose up -d\` | No manual file download needed |
           | **Kubernetes** | \`tum-opensiem-${SEMVER}.tgz\` | Helm chart package |
           | **Standalone Linux Server** | \`tum-opensiem-server-${SEMVER}-linux-x64.tar.gz\` | Linux x64 server archive (requires .NET 10 ASP.NET Runtime + \`libicu\` on bare metal) |
-          | **Windows Agent (Recommended)** | \`tum-siem-agent-${SEMVER}-win-x64.msi\` | Registers in Windows Installed Apps + 1-click Uninstall |
-          | **Windows Agent (CLI Portable)** | \`tum-siem-agent-${SEMVER}-win-x64.exe\` | Single-file CLI executable (run \`--help\` or \`--status\`) |
-          | **Linux Agent** | \`tum-siem-agent-${SEMVER}-linux-x64.tar.gz\` | Self-contained Linux x64 agent (\`InvariantGlobalization=true\`, no \`libicu\` required; includes quickstart \`README.txt\`) |
+          | **Windows Agent (Recommended)** | \`alak-agent-${SEMVER}-win-x64.msi\` | Registers in Windows Installed Apps + 1-click Uninstall |
+          | **Windows Agent (CLI Portable)** | \`alak-agent-${SEMVER}-win-x64.exe\` | Single-file CLI executable (run \`--help\` or \`--status\`) |
+          | **Linux Agent** | \`alak-agent-${SEMVER}-linux-x64.tar.gz\` | Self-contained Linux x64 agent (\`InvariantGlobalization=true\`, no \`libicu\` required; includes quickstart \`README.txt\`) |
           | **Verification / SBOM only (do not install)** | \`SHA256SUMS.txt\`, \`IMAGE_DIGEST.txt\`, \`agent-manifest.json\`, \`proof-manifest.json\`, \`*.cdx.json\` | Checksums, image digest, agent manifest, test proof with a link to its CI run, CycloneDX SBOMs |
           <!-- tum-release-header:end -->
           EOF

@@ -705,7 +705,7 @@
   "fimChange": "การเปลี่ยนแปลง",
   "fimFilePath": "พาธไฟล์",
   "fimLoadingFIMTelemetry": "กำลังโหลดข้อมูล FIM...",
-  "fimNoFIMEventsRecordedYetConnect": "ยังไม่มีเหตุการณ์ FIM — เชื่อมต่อ Tum.Siem.Agent เพื่อติดตามการเปลี่ยนแปลงไฟล์แบบเรียลไทม์",
+  "fimNoFIMEventsRecordedYetConnect": "ยังไม่มีเหตุการณ์ FIM — เชื่อมต่อ ALAK agent เพื่อติดตามการเปลี่ยนแปลงไฟล์แบบเรียลไทม์",
   "fimBaselinedFileInventoryTable": "ตารางคลังไฟล์ Baseline",
   "fimAgentHostname": "โฮสต์",
   "fimSize": "ขนาด",

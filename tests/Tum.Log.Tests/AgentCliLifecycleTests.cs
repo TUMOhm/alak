@@ -170,10 +170,10 @@ public sealed class AgentCliLifecycleTests : IDisposable
             IsWindows = true,
             PlatformDescription = "Windows (X64)",
             OtherPids = [4242],
-            CommandHandler = (_, _) => (0, "TaskName: TumSiemAgent\nStatus: Ready")
+            CommandHandler = (_, _) => (0, "TaskName: AlakAgent\nStatus: Ready")
         };
         winHost.Directories.Add(AgentCliSupport.WindowsProgramFilesMsiDir);
-        winHost.Directories.Add(AgentCliSupport.WindowsProgramFilesLegacyDir);
+        winHost.Directories.Add(AgentCliSupport.WindowsInstallDir);
         winHost.Directories.Add(AgentCliSupport.WindowsProgramDataDir);
         winHost.Files.Add(Path.Combine(AgentCliSupport.WindowsProgramDataDir, "appsettings.json"));
 
@@ -231,7 +231,7 @@ public sealed class AgentCliLifecycleTests : IDisposable
             CommandHandler = (_, _) => (0, "Status: Running")
         };
         nonAdminWin.Directories.Add(AgentCliSupport.WindowsProgramFilesMsiDir);
-        nonAdminWin.Directories.Add(AgentCliSupport.WindowsProgramFilesLegacyDir);
+        nonAdminWin.Directories.Add(AgentCliSupport.WindowsInstallDir);
         nonAdminWin.Directories.Add(AgentCliSupport.WindowsProgramDataDir);
 
         using var nonAdminSw = new StringWriter();
@@ -245,13 +245,13 @@ public sealed class AgentCliLifecycleTests : IDisposable
             IsWindows = true,
             IsAdmin = true,
             OtherPids = [1001, 1002],
-            CurrentProcessPath = @"C:\Temp\Tum.Siem.Agent.exe",
+            CurrentProcessPath = @"C:\Temp\alak-agent.exe",
             CommandHandler = (_, _) => (0, "Registered")
         };
-        adminWin.ProcessPaths[1001] = Path.Combine(AgentCliSupport.WindowsProgramFilesLegacyDir, "Tum.Siem.Agent.exe");
-        adminWin.ProcessPaths[1002] = @"C:\Downloads\Tum.Siem.Agent.exe";
+        adminWin.ProcessPaths[1001] = Path.Combine(AgentCliSupport.WindowsInstallDir, "alak-agent.exe");
+        adminWin.ProcessPaths[1002] = @"C:\Downloads\alak-agent.exe";
         adminWin.Directories.Add(AgentCliSupport.WindowsProgramFilesMsiDir);
-        adminWin.Directories.Add(AgentCliSupport.WindowsProgramFilesLegacyDir);
+        adminWin.Directories.Add(AgentCliSupport.WindowsInstallDir);
         adminWin.Directories.Add(AgentCliSupport.WindowsProgramDataDir);
 
         using var adminSw = new StringWriter();
@@ -269,10 +269,10 @@ public sealed class AgentCliLifecycleTests : IDisposable
         {
             IsWindows = true,
             IsAdmin = true,
-            CurrentProcessPath = Path.Combine(AgentCliSupport.WindowsProgramFilesLegacyDir, "Tum.Siem.Agent.exe"),
+            CurrentProcessPath = Path.Combine(AgentCliSupport.WindowsInstallDir, "alak-agent.exe"),
             CommandHandler = (_, _) => (1, "ERROR: The system cannot find the file specified.")
         };
-        selfDirWin.Directories.Add(AgentCliSupport.WindowsProgramFilesLegacyDir);
+        selfDirWin.Directories.Add(AgentCliSupport.WindowsInstallDir);
         using var selfDirSw = new StringWriter();
         Assert.Equal(1, await AgentCliSupport.RunUninstallAsync(selfDirSw, selfDirWin));
         Assert.Contains("Skipping", selfDirSw.ToString(), StringComparison.Ordinal);
@@ -290,8 +290,8 @@ public sealed class AgentCliLifecycleTests : IDisposable
             KillException = _ => new InvalidOperationException("process locked"),
             DeleteDirException = _ => new IOException("in use")
         };
-        failingWin.ProcessPaths[2002] = Path.Combine(AgentCliSupport.WindowsProgramFilesLegacyDir, "Tum.Siem.Agent.exe");
-        failingWin.Directories.Add(AgentCliSupport.WindowsProgramFilesLegacyDir);
+        failingWin.ProcessPaths[2002] = Path.Combine(AgentCliSupport.WindowsInstallDir, "alak-agent.exe");
+        failingWin.Directories.Add(AgentCliSupport.WindowsInstallDir);
         failingWin.Directories.Add(AgentCliSupport.WindowsProgramDataDir);
 
         using var sw = new StringWriter();
@@ -566,7 +566,7 @@ public sealed class AgentCliLifecycleTests : IDisposable
             CommandHandler = (_, _) => (0, string.Empty)
         };
         okLinux.ProcessPaths[3001] = Path.GetFullPath(AgentCliSupport.LinuxBinaryPath);
-        okLinux.ProcessPaths[3002] = "/tmp/other/Tum.Siem.Agent";
+        okLinux.ProcessPaths[3002] = "/tmp/other/alak-agent";
         okLinux.Files.Add(AgentCliSupport.LinuxServicePath);
         okLinux.Files.Add(AgentCliSupport.LinuxBinaryPath);
         okLinux.Directories.Add(AgentCliSupport.LinuxConfigDir);

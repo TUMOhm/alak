@@ -10,6 +10,7 @@ using System.Security.Principal;
 using System.Text;
 using Tum.Siem.Agent.Configuration;
 using Tum.Siem.Domain.Configuration;
+using Tum.Siem.Infrastructure.Endpoint;
 
 namespace Tum.Siem.Agent.Services;
 
@@ -37,22 +38,22 @@ public interface IAgentHostEnvironment
 
 /// <summary>
 /// Interactive no-arg banner, <c>--status</c>, and <c>--uninstall</c> lifecycle commands
-/// for the standalone TUM-OpenSIEM endpoint agent.
+/// for the standalone ALAK endpoint agent.
 /// </summary>
 public static class AgentCliSupport
 {
-    public const string WindowsProgramFilesMsiDir = @"C:\Program Files\TUM-OpenSIEM Agent";
-    public const string WindowsProgramFilesLegacyDir = @"C:\Program Files\TumSiemAgent";
-    public const string WindowsProgramDataDir = @"C:\ProgramData\TumSiemAgent";
-    public const string WindowsTaskName = "TumSiemAgent";
-    public const string WindowsProcessName = "Tum.Siem.Agent";
+    public const string WindowsProgramFilesMsiDir = @"C:\Program Files\ALAK Agent";
+    public const string WindowsInstallDir = AgentInstallLayout.WindowsBinDir;
+    public const string WindowsProgramDataDir = AgentInstallLayout.WindowsConfigDir;
+    public const string WindowsTaskName = AgentInstallLayout.WindowsTaskName;
+    public const string AgentProcessName = AgentInstallLayout.WindowsProcessName;
 
-    public const string LinuxBinaryPath = "/usr/local/bin/Tum.Siem.Agent";
-    public const string LinuxConfigDir = "/etc/tum-siem-agent";
-    public const string LinuxServiceName = "tum-siem-agent";
-    public const string LinuxServicePath = "/etc/systemd/system/tum-siem-agent.service";
+    public const string LinuxBinaryPath = AgentInstallLayout.LinuxBinaryPath;
+    public const string LinuxConfigDir = AgentInstallLayout.LinuxConfigDir;
+    public const string LinuxServiceName = AgentInstallLayout.LinuxServiceName;
+    public const string LinuxServicePath = AgentInstallLayout.LinuxServicePath;
 
-    private static readonly IAgentHostEnvironment DefaultHost = new SystemAgentHostEnvironment();
+    internal static readonly IAgentHostEnvironment DefaultHost = new SystemAgentHostEnvironment();
 
     /// <summary>The release version, without the "+commit" part. The build always writes the attribute.</summary>
     public static string GetAgentVersion()
@@ -104,12 +105,13 @@ public static class AgentCliSupport
         sb.AppendLine("     Deploy Agent and run the enrollment command as Administrator.");
         sb.AppendLine();
         sb.AppendLine("Useful commands (run in Terminal / PowerShell):");
-        sb.AppendLine("  Tum.Siem.Agent --status         Show installation and service status");
-        sb.AppendLine("  Tum.Siem.Agent --posture-once   Run a one-shot OS posture check");
-        sb.AppendLine("  Tum.Siem.Agent --once           Run a one-shot telemetry and FIM check");
-        sb.AppendLine("  Tum.Siem.Agent --process-log    Choose how program starts are recorded (Windows)");
-        sb.AppendLine("  Tum.Siem.Agent --uninstall      Stop and remove installed agent files");
-        sb.AppendLine("  Tum.Siem.Agent --help           Show all CLI flags and env variables");
+        sb.AppendLine("  alak-agent --status         Show installation and service status");
+        sb.AppendLine("  alak-agent --posture-once   Run a one-shot OS posture check");
+        sb.AppendLine("  alak-agent --once           Run a one-shot telemetry and FIM check");
+        sb.AppendLine("  alak-agent --process-log    Choose how program starts are recorded (Windows)");
+        sb.AppendLine("  alak-agent --upgrade        Take the place of the agent installed here (settings are kept)");
+        sb.AppendLine("  alak-agent --uninstall      Stop and remove installed agent files");
+        sb.AppendLine("  alak-agent --help           Show all CLI flags and env variables");
         return sb.ToString();
     }
 
@@ -172,13 +174,25 @@ public static class AgentCliSupport
         TextWriter writer = output ?? Console.Out;
         AgentStatusSnapshot snapshot = await CollectStatusSnapshotAsync(host ?? DefaultHost).ConfigureAwait(false);
         await writer.WriteLineAsync(FormatStatusReport(snapshot)).ConfigureAwait(false);
+        if (OldInstallation(host ?? DefaultHost) is { } oldProgram)
+        {
+            await writer.WriteLineAsync($"  Earlier version: an agent of 2.x is installed ({oldProgram}). --upgrade moves it to this version and keeps its settings.").ConfigureAwait(false);
+        }
+
         return 0;
+    }
+
+    /// <summary>The program of an agent of 2.x that has not been moved yet, or null.</summary>
+    private static string? OldInstallation(IAgentHostEnvironment host)
+    {
+        string path = host.IsWindows ? AgentInstallLayout.OldWindowsBinaryPath : AgentInstallLayout.OldLinuxBinaryPath;
+        return (host.IsWindows || host.IsLinux) && host.FileExists(path) ? path : null;
     }
 
     public static async Task<AgentStatusSnapshot> CollectStatusSnapshotAsync(IAgentHostEnvironment host)
     {
         string version = GetAgentVersion();
-        int[] otherPids = host.GetOtherAgentPids(WindowsProcessName);
+        int[] otherPids = host.GetOtherAgentPids(AgentProcessName);
 
         if (host.IsWindows)
         {
@@ -188,9 +202,9 @@ public static class AgentCliSupport
             {
                 dirs.Add(WindowsProgramFilesMsiDir);
             }
-            if (host.DirectoryExists(WindowsProgramFilesLegacyDir))
+            if (host.DirectoryExists(WindowsInstallDir))
             {
-                dirs.Add(WindowsProgramFilesLegacyDir);
+                dirs.Add(WindowsInstallDir);
             }
 
             string configFile = Path.Combine(WindowsProgramDataDir, "appsettings.json");
@@ -253,6 +267,11 @@ public static class AgentCliSupport
     {
         TextWriter writer = output ?? Console.Out;
         IAgentHostEnvironment env = host ?? DefaultHost;
+        if (OldInstallation(env) is { } oldProgram)
+        {
+            await writer.WriteLineAsync($"An agent of 2.x is installed here. Remove it with its own program: \"{oldProgram}\" --uninstall").ConfigureAwait(false);
+            return 1;
+        }
 
         if (env.IsWindows)
         {
@@ -276,11 +295,11 @@ public static class AgentCliSupport
         bool taskQueryFailed = taskState.StartsWith("Unknown", StringComparison.Ordinal);
         bool taskExists = !taskQueryFailed && !taskState.StartsWith("Not registered", StringComparison.Ordinal);
         bool msiDirExists = host.DirectoryExists(WindowsProgramFilesMsiDir);
-        bool legacyDirExists = host.DirectoryExists(WindowsProgramFilesLegacyDir);
+        bool installDirExists = host.DirectoryExists(WindowsInstallDir);
         bool dataDirExists = host.DirectoryExists(WindowsProgramDataDir);
-        int[] otherPids = host.GetOtherAgentPids(WindowsProcessName);
+        int[] otherPids = host.GetOtherAgentPids(AgentProcessName);
 
-        if (!taskQueryFailed && !taskExists && !msiDirExists && !legacyDirExists && !dataDirExists && otherPids.Length == 0)
+        if (!taskQueryFailed && !taskExists && !msiDirExists && !installDirExists && !dataDirExists && otherPids.Length == 0)
         {
             await writer.WriteLineAsync("Nothing to uninstall: ALAK Endpoint Agent is not installed on this machine.").ConfigureAwait(false);
             return 0;
@@ -292,7 +311,7 @@ public static class AgentCliSupport
             await writer.WriteLineAsync("Detected installation artifacts:").ConfigureAwait(false);
             if (taskExists || taskQueryFailed) await writer.WriteLineAsync($"  - Scheduled Task : {WindowsTaskName} ({taskState})").ConfigureAwait(false);
             if (msiDirExists) await writer.WriteLineAsync($"  - MSI Folder     : {WindowsProgramFilesMsiDir}").ConfigureAwait(false);
-            if (legacyDirExists) await writer.WriteLineAsync($"  - Install Folder : {WindowsProgramFilesLegacyDir}").ConfigureAwait(false);
+            if (installDirExists) await writer.WriteLineAsync($"  - Install Folder : {WindowsInstallDir}").ConfigureAwait(false);
             if (dataDirExists) await writer.WriteLineAsync($"  - Data Folder    : {WindowsProgramDataDir}").ConfigureAwait(false);
             if (otherPids.Length > 0) await writer.WriteLineAsync($"  - Running PIDs   : {string.Join(", ", otherPids)}").ConfigureAwait(false);
             await writer.WriteLineAsync().ConfigureAwait(false);
@@ -328,14 +347,14 @@ public static class AgentCliSupport
         }
 
         string msiExePath = Path.GetFullPath(Path.Combine(WindowsProgramFilesMsiDir, "Tum.Siem.Agent.exe"));
-        string legacyExePath = Path.GetFullPath(Path.Combine(WindowsProgramFilesLegacyDir, "Tum.Siem.Agent.exe"));
+        string installedExePath = Path.GetFullPath(AgentInstallLayout.WindowsBinaryPath);
 
-        foreach (int pid in host.GetOtherAgentPids(WindowsProcessName))
+        foreach (int pid in host.GetOtherAgentPids(AgentProcessName))
         {
             string? procPath = host.GetProcessExecutablePath(pid);
             bool matchesInstall = !string.IsNullOrWhiteSpace(procPath) &&
                 (string.Equals(Path.GetFullPath(procPath), msiExePath, StringComparison.OrdinalIgnoreCase) ||
-                 string.Equals(Path.GetFullPath(procPath), legacyExePath, StringComparison.OrdinalIgnoreCase));
+                 string.Equals(Path.GetFullPath(procPath), installedExePath, StringComparison.OrdinalIgnoreCase));
 
             if (!matchesInstall)
             {
@@ -360,9 +379,9 @@ public static class AgentCliSupport
         allClean &= restored;
 
         string? currentExeDir = Path.GetDirectoryName(host.CurrentProcessPath);
-        if (legacyDirExists)
+        if (installDirExists)
         {
-            allClean &= await TryDeleteDirectoryAsync(WindowsProgramFilesLegacyDir, currentExeDir, writer, host).ConfigureAwait(false);
+            allClean &= await TryDeleteDirectoryAsync(WindowsInstallDir, currentExeDir, writer, host).ConfigureAwait(false);
         }
 
         if (dataDirExists && !restored)
@@ -387,7 +406,7 @@ public static class AgentCliSupport
         bool serviceExists = host.FileExists(LinuxServicePath);
         bool binaryExists = host.FileExists(LinuxBinaryPath);
         bool configExists = host.DirectoryExists(LinuxConfigDir);
-        int[] initialPids = host.GetOtherAgentPids(WindowsProcessName);
+        int[] initialPids = host.GetOtherAgentPids(AgentProcessName);
 
         if (!serviceExists && !binaryExists && !configExists && initialPids.Length == 0)
         {
@@ -424,7 +443,7 @@ public static class AgentCliSupport
         }
 
         string canonicalLinuxBin = Path.GetFullPath(LinuxBinaryPath);
-        foreach (int pid in host.GetOtherAgentPids(WindowsProcessName))
+        foreach (int pid in host.GetOtherAgentPids(AgentProcessName))
         {
             string? procPath = host.GetProcessExecutablePath(pid);
             if (string.IsNullOrWhiteSpace(procPath) ||
