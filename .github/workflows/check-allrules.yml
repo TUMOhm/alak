@@ -13,9 +13,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@ed0e44d2718f5b770846d209f30e4130b2c25c51 # v7.0.1
         with: { persist-credentials: false, path: t }
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@ed0e44d2718f5b770846d209f30e4130b2c25c51 # v7.0.1
         with: { persist-credentials: false, path: product, ref: bc390c97495d6f38cf37fa24dc3cb7c60ee732ab }
       - working-directory: product
         run: |
