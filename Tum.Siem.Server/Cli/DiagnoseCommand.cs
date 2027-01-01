@@ -11,6 +11,7 @@ using System.Text;
 using System.Text.Json;
 using Tum.Siem.Application.Contracts.Operations;
 using Tum.Siem.Application.Ports.Operations;
+using Tum.Siem.Domain.Configuration;
 using Tum.Siem.Server.Extensions;
 using Tum.Siem.Server.Serialization;
 
@@ -20,15 +21,15 @@ namespace Tum.Siem.Server.Cli;
 /// One-command appliance self-diagnostics CLI:
 /// <c>dotnet Tum.Siem.Server.dll --diagnose [--json] [--url &lt;base-url&gt;] [--ca-cert &lt;pem&gt;] [--cert-sha256 &lt;hex&gt;]</c>.
 /// Runs local offline diagnostics directly (without starting the web host) or queries a running server's
-/// <c>GET /api/diagnostics</c> endpoint when <c>--url</c> (or <c>TUM_SIEM_DIAGNOSE_URL</c>) is supplied.
+/// <c>GET /api/diagnostics</c> endpoint when <c>--url</c> (or <c>ALAK_SIEM_DIAGNOSE_URL</c>) is supplied.
 /// Exit codes: 0 when all checks pass or warn only; 1 when any check fails or remote check fails; 2 on usage error.
 /// </summary>
 public static class DiagnoseCommand
 {
     public const string FlagName = "--diagnose";
     public const string SubcommandName = "diagnose";
-    public const string UrlEnvVar = "TUM_SIEM_DIAGNOSE_URL";
-    public const string TokenEnvVar = "TUM_SIEM_TOKEN";
+    public const string UrlEnvVar = "ALAK_SIEM_DIAGNOSE_URL";
+    public const string TokenEnvVar = "ALAK_SIEM_TOKEN";
     private const string ServerAuthEku = "1.3.6.1.5.5.7.3.1";
 
     private static readonly JsonSerializerOptions IndentedWebJson = new(JsonSerializerDefaults.Web)
@@ -42,8 +43,8 @@ public static class DiagnoseCommand
 
         Options:
           --json                Print machine-readable JSON report instead of the human summary table.
-          --url <base-url>      Query a running appliance's GET /api/diagnostics endpoint (or set TUM_SIEM_DIAGNOSE_URL).
-                                Supply an admin bearer token in the TUM_SIEM_TOKEN environment variable (HTTPS only).
+          --url <base-url>      Query a running appliance's GET /api/diagnostics endpoint (or set ALAK_SIEM_DIAGNOSE_URL).
+                                Supply an admin bearer token in the ALAK_SIEM_TOKEN environment variable (HTTPS only).
           --ca-cert <pem>       Trust a custom CA certificate bundle (PEM) when authenticating an HTTPS --url target.
           --cert-sha256 <hex>   Pin the exact SHA-256 fingerprint (64 hex chars) of the HTTPS server certificate.
           -h, --help            Show this help message.
@@ -70,7 +71,7 @@ public static class DiagnoseCommand
     {
         Func<string, string?> env = getEnvironmentVariable ?? Environment.GetEnvironmentVariable;
         bool asJson = false;
-        string? remoteUrl = env(UrlEnvVar);
+        string? remoteUrl = AlakSettings.Read(env, UrlEnvVar);
         string? caCertPath = null;
         string? certSha256Raw = null;
 
@@ -158,7 +159,7 @@ public static class DiagnoseCommand
                     baseUri,
                     caCertPath,
                     pinnedSha256,
-                    env(TokenEnvVar),
+                    AlakSettings.Read(env, TokenEnvVar),
                     remoteHttpClient,
                     cancellationToken).ConfigureAwait(false);
             }

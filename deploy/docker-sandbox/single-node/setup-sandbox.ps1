@@ -153,10 +153,10 @@ REDIS_PORT=6379
 REDIS_PASSWORD=$redisPass
 
 # Auth & Bootstrap Accounts
-TUM_AUTH_SECRET=$authSecret
-TUM_ADMIN_PASSWORD=$adminPass
-TUM_ANALYST_PASSWORD=$analystPass
-TUM_AUDITOR_PASSWORD=$auditorPass
+ALAK_AUTH_SECRET=$authSecret
+ALAK_ADMIN_PASSWORD=$adminPass
+ALAK_ANALYST_PASSWORD=$analystPass
+ALAK_AUDITOR_PASSWORD=$auditorPass
 
 # SIEM Statutory Settings
 WORM_RETENTION_DAYS=90
@@ -164,11 +164,11 @@ ALERT_RISK_THRESHOLD=70.0
 NTP_SERVER_HOST=time.navy.mi.th
 
 # BYOM AI Provider
-TUM_AI_ENABLED=$aiEnabled
-TUM_AI_PROVIDER=ollama
-TUM_AI_BASE_URL=http://tum-local-ai:11434
-TUM_AI_MODEL=llama3.1:8b
-TUM_AI_API_KEY=
+ALAK_AI_ENABLED=$aiEnabled
+ALAK_AI_PROVIDER=ollama
+ALAK_AI_BASE_URL=http://tum-local-ai:11434
+ALAK_AI_MODEL=llama3.1:8b
+ALAK_AI_API_KEY=
 OLLAMA_PORT=11434
 
 # Optional Dedicated Log Store (--profile log-store)

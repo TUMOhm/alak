@@ -16,8 +16,8 @@ echo "=========================================================="
 
 if command -v docker >/dev/null 2>&1; then
     if [[ ! -f "$REPO_ROOT/.env" ]]; then
-        if [[ -z "${CLICKHOUSE_PASSWORD:-}" ]] || [[ -z "${TUM_ADMIN_PASSWORD:-}" ]]; then
-            echo "[ERROR] CLICKHOUSE_PASSWORD and TUM_ADMIN_PASSWORD must be set when $REPO_ROOT/.env does not exist." >&2
+        if [[ -z "${CLICKHOUSE_PASSWORD:-}" ]] || [[ -z "${ALAK_ADMIN_PASSWORD:-${TUM_ADMIN_PASSWORD:-}}" ]]; then
+            echo "[ERROR] CLICKHOUSE_PASSWORD and ALAK_ADMIN_PASSWORD must be set when $REPO_ROOT/.env does not exist." >&2
             echo "        Copy .env.example to .env and set strong passwords, or export both variables." >&2
             exit 1
         fi

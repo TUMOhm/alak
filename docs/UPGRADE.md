@@ -19,13 +19,16 @@ The script:
 1. downloads the new version while the old one keeps running;
 2. stops the appliance and copies its data to `upgrade-backups/<time>`;
 3. starts the new version;
-4. checks that it answers and that the log ledger is intact.
+4. checks that it answers and that the log ledger is intact;
+5. gives your settings in `.env` their new names, if they still begin with `TUM_`.
+
+**Settings that begin with `TUM_`:** from 3.0 they begin with `ALAK_`, for example `ALAK_ADMIN_PASSWORD`. The old names keep working, in `.env`, in your shell and for the agents. If both are set, the new name counts. The script renames only what this version knows, leaves the values alone and keeps a copy of your old `.env` in the backup folder. If a Compose file of your own still uses an old name, it changes nothing and says so. Folders, volumes, images and stored logs keep their names.
 
 The appliance takes no logs from step 2 until the new version runs. How long depends on the amount of data. Syslog over UDP sent in that time is lost, so choose a quiet moment. You need free disk space for a compressed copy of all data.
 
 With many logs the new version takes a while to start, because it reads the log ledger of the day first: about a minute for some million logs, longer on a slow disk. The script waits up to 15 minutes for the start, and as long again for the check of the ledger. For a very large ledger set more seconds: `ALAK_START_TIMEOUT=3600 ./scripts/upgrade.sh`. The update button in the web console always waits 15 minutes. A new version that crashes three times is given up sooner.
 
-**From 2.1.0 or older:** those versions gave the data volumes fixed names. The script writes these names to `.env` (`TUM_CH_DATA_VOLUME`, `TUM_WORM_VOLUME`), so that the new version uses the same data. Keep these lines.
+**From 2.1.0 or older:** those versions gave the data volumes fixed names. The script writes these names to `.env` (`ALAK_CH_DATA_VOLUME`, `ALAK_WORM_VOLUME`), so that the new version uses the same data. Keep these lines.
 
 If the backup fails, the old version starts again and nothing has changed.
 
@@ -46,8 +49,8 @@ docker volume ls --filter name=tum_siem_
 To use it again, add these lines to `.env` and run `docker compose up -d`:
 
 ```bash
-TUM_CH_DATA_VOLUME=tum_siem_clickhouse_data
-TUM_WORM_VOLUME=tum_siem_worm_storage
+ALAK_CH_DATA_VOLUME=tum_siem_clickhouse_data
+ALAK_WORM_VOLUME=tum_siem_worm_storage
 ```
 
 The appliance then shows the older data. What it recorded since that upgrade stays in the volumes that it used until now, but the two cannot be joined. To go back to the newer data, remove the lines and run the command again.
@@ -77,7 +80,7 @@ What the helper did: `journalctl -u alak-updater`. To remove it: `sudo ./scripts
 ./scripts/upgrade.sh --restore upgrade-backups/<time>
 ```
 
-This puts the copy back and prints the commands that start the version it belongs to. **Everything recorded since the backup is lost.**
+This puts the copy back, with the `.env` of that time, and prints the commands that start the version it belongs to. **Everything recorded since the backup is lost.**
 
 ## After the upgrade
 

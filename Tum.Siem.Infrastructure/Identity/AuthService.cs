@@ -14,6 +14,7 @@ using Tum.Siem.Application.Contracts.Identity;
 using Tum.Siem.Application.Ports.Identity;
 using Tum.Siem.Application.Ports.Persistence;
 using Tum.Siem.Domain.Authorization;
+using Tum.Siem.Domain.Configuration;
 using Tum.Siem.Domain.Entities.Identity;
 using Tum.Siem.Application.Contracts.Persistence;
 using Tum.Siem.Infrastructure.Serialization;
@@ -315,7 +316,7 @@ public sealed class AuthService : IAuthService, IDisposable
         string? configuredSecret = configuration["Auth:SigningKey"];
         if (string.IsNullOrWhiteSpace(configuredSecret))
         {
-            configuredSecret = Environment.GetEnvironmentVariable("TUM_AUTH_SECRET");
+            configuredSecret = AlakSettings.Env("ALAK_AUTH_SECRET");
         }
 
         if (!string.IsNullOrWhiteSpace(configuredSecret))
@@ -328,7 +329,7 @@ public sealed class AuthService : IAuthService, IDisposable
             return SHA256.HashData(secretBytes);
         }
 
-        _logger.LogWarning("No Auth:SigningKey or TUM_AUTH_SECRET configured. Generating ephemeral per-process CSPRNG 256-bit HMAC key.");
+        _logger.LogWarning("No Auth:SigningKey or ALAK_AUTH_SECRET configured. Generating ephemeral per-process CSPRNG 256-bit HMAC key.");
         return RandomNumberGenerator.GetBytes(32);
     }
 
@@ -348,21 +349,21 @@ public sealed class AuthService : IAuthService, IDisposable
 
         AddEnvBootstrapCandidate(
             "admin",
-            configuration["Auth:AdminPassword"] ?? Environment.GetEnvironmentVariable("TUM_ADMIN_PASSWORD"),
+            configuration["Auth:AdminPassword"] ?? AlakSettings.Env("ALAK_ADMIN_PASSWORD"),
             "Lead SecOps Director",
             AdminUserRoles.Administrator,
             "Global Security Operations");
 
         AddEnvBootstrapCandidate(
             "analyst",
-            configuration["Auth:AnalystPassword"] ?? Environment.GetEnvironmentVariable("TUM_ANALYST_PASSWORD"),
+            configuration["Auth:AnalystPassword"] ?? AlakSettings.Env("ALAK_ANALYST_PASSWORD"),
             "Senior Incident Responder",
             AdminUserRoles.SocAnalyst,
             "Threat Hunting Team");
 
         AddEnvBootstrapCandidate(
             "auditor",
-            configuration["Auth:AuditorPassword"] ?? Environment.GetEnvironmentVariable("TUM_AUDITOR_PASSWORD"),
+            configuration["Auth:AuditorPassword"] ?? AlakSettings.Env("ALAK_AUDITOR_PASSWORD"),
             "Regulatory Compliance Auditor",
             AdminUserRoles.ComplianceAuditor,
             "Legal & Section 26 Office");

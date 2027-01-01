@@ -101,7 +101,7 @@ public class DigitalReceiptService : IDigitalReceiptService
         string? configured = configuration?["Receipts:HmacKey"];
         if (string.IsNullOrWhiteSpace(configured))
         {
-            configured = Environment.GetEnvironmentVariable("TUM_RECEIPT_HMAC_KEY");
+            configured = AlakSettings.Env("ALAK_RECEIPT_HMAC_KEY");
         }
 
         if (!string.IsNullOrWhiteSpace(configured))
@@ -109,7 +109,7 @@ public class DigitalReceiptService : IDigitalReceiptService
             return SHA256.HashData(Encoding.UTF8.GetBytes(configured));
         }
 
-        _logger.LogWarning("No Receipts:HmacKey or TUM_RECEIPT_HMAC_KEY configured. Using ephemeral per-process CSPRNG HMAC key.");
+        _logger.LogWarning("No Receipts:HmacKey or ALAK_RECEIPT_HMAC_KEY configured. Using ephemeral per-process CSPRNG HMAC key.");
         return RandomNumberGenerator.GetBytes(32);
     }
 

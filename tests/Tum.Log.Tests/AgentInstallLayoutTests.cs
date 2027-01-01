@@ -361,7 +361,7 @@ public sealed class AgentInstallLayoutTests : IDisposable
         int fallback = script.LastIndexOf("$ProcessLog = 'none'", ask, StringComparison.Ordinal);
         int interactive = script.IndexOf("if ([Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {", StringComparison.Ordinal);
         Assert.True(fallback >= 0 && interactive > fallback && ask > interactive, script);
-        Assert.Contains("$ProcessLog = \"$env:TUM_AGENT_PROCESS_LOG\".Trim().ToLowerInvariant()", script, StringComparison.Ordinal);
+        Assert.Contains("$ProcessLog = \"$(Get-AlakSetting AGENT_PROCESS_LOG)\".Trim().ToLowerInvariant()", script, StringComparison.Ordinal);
         Assert.Contains("can contain passwords", script[..ask], StringComparison.Ordinal);
         Assert.Contains("Security log grows", script[..ask], StringComparison.Ordinal);
 
@@ -528,8 +528,8 @@ public sealed class AgentInstallLayoutTests : IDisposable
         // Windows Step 4: saves & clears Env:TUM_* scoped to the step, runs --once, throws on non-zero exit, restores in finally.
         string winStep4 = depth.BuildDeployWizard("windows", "https://siem.example.org", "default")
             .Steps.Single(s => s.StepNumber == 4).CommandSnippet;
-        int savePos = winStep4.IndexOf("Get-ChildItem Env:TUM_* -ErrorAction SilentlyContinue)", StringComparison.Ordinal);
-        int clearPos = winStep4.IndexOf("Get-ChildItem Env:TUM_* -ErrorAction SilentlyContinue | Remove-Item", StringComparison.Ordinal);
+        int savePos = winStep4.IndexOf("Get-ChildItem Env:ALAK_*, Env:TUM_* -ErrorAction SilentlyContinue)", StringComparison.Ordinal);
+        int clearPos = winStep4.IndexOf("Get-ChildItem Env:ALAK_*, Env:TUM_* -ErrorAction SilentlyContinue | Remove-Item", StringComparison.Ordinal);
         int runPos = winStep4.IndexOf($"& '{AgentInstallLayout.WindowsBinaryPath}' --config '{AgentInstallLayout.WindowsConfigPath}' --once", StringComparison.Ordinal);
         int exitCheckPos = winStep4.IndexOf("if ($LASTEXITCODE -ne 0) { throw", StringComparison.Ordinal);
         int finallyPos = winStep4.IndexOf("finally {", StringComparison.Ordinal);
@@ -553,6 +553,7 @@ public sealed class AgentInstallLayoutTests : IDisposable
             Assert.DoesNotContain("\r\n", unixStep4, StringComparison.Ordinal);
             int unsetPos = unixStep4.IndexOf("unset \"$v\"", StringComparison.Ordinal);
             int tumFilterPos = unixStep4.IndexOf("TUM_[A-Za-z0-9_]*", StringComparison.Ordinal);
+            Assert.Contains("ALAK_[A-Za-z0-9_]*", unixStep4, StringComparison.Ordinal);
             int execPos = unixStep4.IndexOf($"exec {binPath} --config {cfgPath} --once", StringComparison.Ordinal);
             Assert.True(
                 tumFilterPos >= 0 && unsetPos > tumFilterPos && execPos > unsetPos,

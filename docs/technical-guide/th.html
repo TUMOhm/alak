@@ -114,7 +114,7 @@
       <tr><td>การลงชื่อเข้าใช้</td><td>เก็บรหัสผ่านเป็นค่า PBKDF2-SHA256 รองรับ OAuth 2.0 แบบ PKCE และการลงชื่อเข้าใช้ผ่านผู้ให้บริการยืนยันตัวตนภายนอก</td></tr>
       <tr><td>การให้สิทธิ์</td><td>ตรวจสิทธิ์ {{permissions}} รายการที่เซิร์ฟเวอร์ และจัดกลุ่มสิทธิ์ได้</td></tr>
       <tr><td>Agent</td><td>แต่ละ agent มี token ของตัวเอง เซิร์ฟเวอร์เก็บเฉพาะค่าแฮช</td></tr>
-      <tr><td>การรับส่งข้อมูล</td><td>TLS 1.2 ขึ้นไป เมื่อตั้ง <code>TUM_REQUIRE_TLS=true</code> เซิร์ฟเวอร์จะไม่เริ่มทำงานถ้ามีที่อยู่แบบ HTTP ธรรมดา</td></tr>
+      <tr><td>การรับส่งข้อมูล</td><td>TLS 1.2 ขึ้นไป เมื่อตั้ง <code>ALAK_REQUIRE_TLS=true</code> เซิร์ฟเวอร์จะไม่เริ่มทำงานถ้ามีที่อยู่แบบ HTTP ธรรมดา</td></tr>
       <tr><td>การเรียกออกภายนอก</td><td>กันที่อยู่ metadata ของคลาวด์ สำหรับผู้ให้บริการ AI ช่องทางแจ้งเตือน และตัวเชื่อมต่อ</td></tr>
       <tr><td>Container</td><td>รันด้วยผู้ใช้ที่ไม่ใช่ root และ CI ตรวจโค้ดกับ image ด้วย CodeQL และ Trivy</td></tr>
       <tr><td>การตรวจสอบย้อนหลัง</td><td>การเปลี่ยนแปลงโดยผู้ดูแลระบบบันทึกในสายแฮชแยกต่างหาก รายการสำคัญจะคัดลอกลงบัญชีหลักด้วยเมื่อบัญชีพร้อมใช้งาน</td></tr>
@@ -128,20 +128,20 @@
   <pre>git clone https://github.com/TUMOhm/alak.git
 cd tum-socs
 cp .env.example .env
-# แก้ .env: ตั้งค่า CLICKHOUSE_PASSWORD และ TUM_ADMIN_PASSWORD ให้คาดเดายาก
-# ตั้ง TUM_AUTH_SECRET ด้วย เพื่อให้การลงชื่อเข้าใช้อยู่ต่อหลังรีสตาร์ต
+# แก้ .env: ตั้งค่า CLICKHOUSE_PASSWORD และ ALAK_ADMIN_PASSWORD ให้คาดเดายาก
+# ตั้ง ALAK_AUTH_SECRET ด้วย เพื่อให้การลงชื่อเข้าใช้อยู่ต่อหลังรีสตาร์ต
 docker compose up -d</pre>
   <table>
     <thead><tr><th>ที่อยู่</th><th>ใช้ทำอะไร</th></tr></thead>
     <tbody>
-      <tr><td><code>http://localhost:5200</code></td><td>หน้าเว็บและ API ผู้ใช้แรกคือ <code>admin</code> ใช้รหัสผ่านจาก <code>TUM_ADMIN_PASSWORD</code></td></tr>
+      <tr><td><code>http://localhost:5200</code></td><td>หน้าเว็บและ API ผู้ใช้แรกคือ <code>admin</code> ใช้รหัสผ่านจาก <code>ALAK_ADMIN_PASSWORD</code></td></tr>
       <tr><td>พอร์ต <code>514</code> ทั้ง UDP และ TCP</td><td>Syslog</td></tr>
       <tr><td><code>127.0.0.1:8123</code> และ <code>:9000</code></td><td>ClickHouse เข้าถึงได้จากเครื่องเดียวกันเท่านั้น</td></tr>
     </tbody>
   </table>
   <h3>ก่อนใช้งานจริง</h3>
   <ul>
-    <li>ให้บริการหน้าเว็บผ่าน HTTPS เท่านั้น ถ้าให้ proxy จัดการ HTTPS ไม่ต้องเปิด <code>TUM_REQUIRE_TLS</code> และให้เฉพาะ proxy เข้าถึงพอร์ต 5200 ได้ ถ้าให้เซิร์ฟเวอร์จัดการ HTTPS เอง ให้ตั้ง <code>TUM_REQUIRE_TLS=true</code> พร้อมกับที่อยู่แบบ <code>https://</code> ใน <code>ASPNETCORE_URLS</code> ตำแหน่งไฟล์ใบรับรองและกุญแจ และ health check แบบ HTTPS ดูตัวอย่างที่ครบได้ใน <code>deploy/docker-sandbox/single-node/docker-compose.yml</code></li>
+    <li>ให้บริการหน้าเว็บผ่าน HTTPS เท่านั้น ถ้าให้ proxy จัดการ HTTPS ไม่ต้องเปิด <code>ALAK_REQUIRE_TLS</code> และให้เฉพาะ proxy เข้าถึงพอร์ต 5200 ได้ ถ้าให้เซิร์ฟเวอร์จัดการ HTTPS เอง ให้ตั้ง <code>ALAK_REQUIRE_TLS=true</code> พร้อมกับที่อยู่แบบ <code>https://</code> ใน <code>ASPNETCORE_URLS</code> ตำแหน่งไฟล์ใบรับรองและกุญแจ และ health check แบบ HTTPS ดูตัวอย่างที่ครบได้ใน <code>deploy/docker-sandbox/single-node/docker-compose.yml</code></li>
     <li>Syslog ผ่าน UDP และ TCP ไม่มีการยืนยันตัวตน ให้ใช้ในเครือข่ายที่เชื่อถือได้ หรือใช้ syslog ผ่าน TLS</li>
     <li>ตั้ง <code>Siem:Ledger:HmacKey</code> และเก็บกุญแจไว้นอกเซิร์ฟเวอร์ที่เก็บบัญชี</li>
     <li>เก็บ volume ข้อมูลไว้เมื่ออัปเกรด ถ้าไม่ใช้ PostgreSQL รายการเซสชันที่ออกจากระบบแล้วก็อยู่ใน volume นี้ด้วย</li>

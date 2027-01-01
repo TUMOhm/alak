@@ -6,12 +6,12 @@
 #
 # Required environment variables (set in .env or shell before running):
 #   CLICKHOUSE_PASSWORD=<strong-password>
-#   TUM_ADMIN_PASSWORD=<strong-admin-password>  # seeds initial 'admin' user
+#   ALAK_ADMIN_PASSWORD=<strong-admin-password>  # seeds initial 'admin' user
 # ==============================================================================
 
 networks:
   tum-mesh:
-    name: ${TUM_NETWORK_NAME:-${COMPOSE_PROJECT_NAME:-tum-enterprise}-mesh}
+    name: ${ALAK_NETWORK_NAME:-${TUM_NETWORK_NAME:-${COMPOSE_PROJECT_NAME:-tum-enterprise}-mesh}}
     driver: bridge
 
 services:
@@ -84,10 +84,10 @@ services:
       - Siem__Storage__ClickHouse__Password=${CLICKHOUSE_PASSWORD:?Set CLICKHOUSE_PASSWORD in .env or environment}
       - Siem__Storage__ClickHouse__AllowInsecureTransport=true  # plain HTTP stays inside the private tum-mesh network
       - Siem__CorsOrigins__0=${SIEM_CORS_ORIGIN:-http://localhost:5200}
-      - TUM_ADMIN_PASSWORD=${TUM_ADMIN_PASSWORD:?Set TUM_ADMIN_PASSWORD in .env or environment}
-      - TUM_AUTH_SECRET=${TUM_AUTH_SECRET:-}
-      - TUM_RISK_THRESHOLD=70.0
-      - TUM_DEFENSE_MODE=ActiveMitigation
+      - ALAK_ADMIN_PASSWORD=${ALAK_ADMIN_PASSWORD:-${TUM_ADMIN_PASSWORD:?Set ALAK_ADMIN_PASSWORD in .env or environment}}
+      - ALAK_AUTH_SECRET=${ALAK_AUTH_SECRET:-${TUM_AUTH_SECRET:-}}
+      - ALAK_RISK_THRESHOLD=70.0
+      - ALAK_DEFENSE_MODE=ActiveMitigation
       # The first check of a very large ledger takes longer than the default of 2 minutes.
       - Siem__StatusBackgroundVerifyTimeoutSeconds=1800
       - TZ=Asia/Bangkok
@@ -116,10 +116,10 @@ services:
 
 volumes:
   clickhouse_data:
-    name: ${TUM_CH_DATA_VOLUME:-${COMPOSE_PROJECT_NAME:-tum_siem}_clickhouse_data}
+    name: ${ALAK_CH_DATA_VOLUME:-${TUM_CH_DATA_VOLUME:-${COMPOSE_PROJECT_NAME:-tum_siem}_clickhouse_data}}
   clickhouse_logs:
-    name: ${TUM_CH_LOGS_VOLUME:-${COMPOSE_PROJECT_NAME:-tum_siem}_clickhouse_logs}
+    name: ${ALAK_CH_LOGS_VOLUME:-${TUM_CH_LOGS_VOLUME:-${COMPOSE_PROJECT_NAME:-tum_siem}_clickhouse_logs}}
   tum_worm_storage:
-    name: ${TUM_WORM_VOLUME:-${COMPOSE_PROJECT_NAME:-tum_siem}_worm_storage}
+    name: ${ALAK_WORM_VOLUME:-${TUM_WORM_VOLUME:-${COMPOSE_PROJECT_NAME:-tum_siem}_worm_storage}}
   data_protection_keys:
-    name: ${TUM_DP_KEYS_VOLUME:-${COMPOSE_PROJECT_NAME:-tum_siem}_data_protection_keys}
+    name: ${ALAK_DP_KEYS_VOLUME:-${TUM_DP_KEYS_VOLUME:-${COMPOSE_PROJECT_NAME:-tum_siem}_data_protection_keys}}

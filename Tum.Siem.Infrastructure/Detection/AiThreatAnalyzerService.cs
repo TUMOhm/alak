@@ -1938,30 +1938,30 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
 
     private static PersistedAiConfig BuildBootstrapConfig(IConfiguration configuration)
     {
-        string rawProvider = (configuration["TUM_AI_PROVIDER"] ?? configuration["Ai:Provider"] ?? AiProviders.Ollama).Trim().ToLowerInvariant();
+        string rawProvider = (AlakSettings.Read(k => configuration[k], "ALAK_AI_PROVIDER") ?? configuration["Ai:Provider"] ?? AiProviders.Ollama).Trim().ToLowerInvariant();
         string provider = AiProviders.Allowed.Contains(rawProvider) ? rawProvider : AiProviders.Ollama;
 
-        string? rawBaseUrl = configuration["TUM_AI_BASE_URL"] ?? configuration["Ai:BaseUrl"];
+        string? rawBaseUrl = AlakSettings.Read(k => configuration[k], "ALAK_AI_BASE_URL") ?? configuration["Ai:BaseUrl"];
         string baseUrl = !string.IsNullOrWhiteSpace(rawBaseUrl)
             ? rawBaseUrl.Trim().TrimEnd('/')
             : AiProviders.GetDefaultBaseUrl(provider) ?? string.Empty;
 
-        string model = (configuration["TUM_AI_MODEL"] ?? configuration["Ai:Model"] ?? string.Empty).Trim();
-        string? apiKey = configuration["TUM_AI_API_KEY"] ?? configuration["Ai:ApiKey"];
+        string model = (AlakSettings.Read(k => configuration[k], "ALAK_AI_MODEL") ?? configuration["Ai:Model"] ?? string.Empty).Trim();
+        string? apiKey = AlakSettings.Read(k => configuration[k], "ALAK_AI_API_KEY") ?? configuration["Ai:ApiKey"];
         apiKey = string.IsNullOrWhiteSpace(apiKey) ? null : apiKey.Trim();
 
-        string? enabledStr = configuration["TUM_AI_ENABLED"] ?? configuration["Ai:Enabled"];
+        string? enabledStr = AlakSettings.Read(k => configuration[k], "ALAK_AI_ENABLED") ?? configuration["Ai:Enabled"];
         bool enabled = bool.TryParse(enabledStr, out bool parsedEnabled) && parsedEnabled;
 
-        int timeout = int.TryParse(configuration["TUM_AI_TIMEOUT_SECONDS"] ?? configuration["Ai:TimeoutSeconds"], NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedTimeout)
+        int timeout = int.TryParse(AlakSettings.Read(k => configuration[k], "ALAK_AI_TIMEOUT_SECONDS") ?? configuration["Ai:TimeoutSeconds"], NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedTimeout)
             ? Math.Clamp(parsedTimeout, MinTimeoutSeconds, MaxTimeoutSeconds)
             : DefaultTimeoutSeconds;
 
-        double temperature = double.TryParse(configuration["TUM_AI_TEMPERATURE"] ?? configuration["Ai:Temperature"], NumberStyles.Float, CultureInfo.InvariantCulture, out double parsedTemp)
+        double temperature = double.TryParse(AlakSettings.Read(k => configuration[k], "ALAK_AI_TEMPERATURE") ?? configuration["Ai:Temperature"], NumberStyles.Float, CultureInfo.InvariantCulture, out double parsedTemp)
             ? Math.Clamp(parsedTemp, MinTemperature, MaxTemperature)
             : DefaultTemperature;
 
-        int maxTokens = int.TryParse(configuration["TUM_AI_MAX_TOKENS"] ?? configuration["Ai:MaxTokens"], NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedMax)
+        int maxTokens = int.TryParse(AlakSettings.Read(k => configuration[k], "ALAK_AI_MAX_TOKENS") ?? configuration["Ai:MaxTokens"], NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedMax)
             ? Math.Clamp(parsedMax, MinMaxTokens, MaxMaxTokens)
             : DefaultMaxTokens;
 
@@ -2223,7 +2223,7 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         if (addresses.Any(a => !_networkPolicy.IsAllowed(host, a)))
         {
             throw new AiProviderValidationException(
-                $"BaseUrl host '{host}' is on a private network. Add it to Ai:AllowedPrivateHosts (TUM_AI_ALLOWED_PRIVATE_HOSTS) to allow it.");
+                $"BaseUrl host '{host}' is on a private network. Add it to Ai:AllowedPrivateHosts (ALAK_AI_ALLOWED_PRIVATE_HOSTS) to allow it.");
         }
 
         // Accepted through an allowlisted private address (e.g. ai.corp -> listed 10.0.0.7): local, same as a listed name.

@@ -221,7 +221,7 @@ public static class Program
         bool hasCredentials = !string.IsNullOrWhiteSpace(options.AgentId) && !string.IsNullOrWhiteSpace(options.AgentToken);
         if (!hasCredentials)
         {
-            Console.WriteLine("[TUM-AGENT --once] No TUM_AGENT_ID/TUM_AGENT_TOKEN configured; skipping server transmission.");
+            Console.WriteLine("[TUM-AGENT --once] No ALAK_AGENT_ID/ALAK_AGENT_TOKEN configured; skipping server transmission.");
             return 0;
         }
 
@@ -286,7 +286,7 @@ public static class Program
         bool hasCredentials = !string.IsNullOrWhiteSpace(options.AgentId) && !string.IsNullOrWhiteSpace(options.AgentToken);
         if (!hasCredentials)
         {
-            Console.WriteLine("[TUM-AGENT --posture-once] No TUM_AGENT_ID/TUM_AGENT_TOKEN configured; skipping server transmission.");
+            Console.WriteLine("[TUM-AGENT --posture-once] No ALAK_AGENT_ID/ALAK_AGENT_TOKEN configured; skipping server transmission.");
             return 0;
         }
 
@@ -935,13 +935,13 @@ public static class Program
         Console.WriteLine("  --help, -h                  Show this help message");
         Console.WriteLine();
         Console.WriteLine("Environment Variables:");
-        Console.WriteLine("  TUM_SERVER_URL              SIEM server base URL (e.g. https://siem.corp.local:5000)");
-        Console.WriteLine("  TUM_AGENT_ID                Enrolled agent ID (e.g. agt-1a2b3c4d5e6f)");
-        Console.WriteLine("  TUM_AGENT_TOKEN             Enrollment authentication token (sent via X-Agent-Token)");
-        Console.WriteLine("  TUM_FIM_PATHS               Semicolon- or comma-separated paths to monitor for SHA-256 FIM");
-        Console.WriteLine("  TUM_LOG_FILES               Semicolon- or comma-separated log files to tail");
-        Console.WriteLine("  TUM_ENABLE_KERNEL_SENSOR    Linux: report program starts, connections and credential file opens (default: false)");
-        Console.WriteLine("  TUM_DECOY_FILES             Linux, with the kernel sensor: files with made-up passwords; opening one raises an alert (default: none)");
-        Console.WriteLine("  TUM_HEARTBEAT_INTERVAL_SEC  Heartbeat interval in seconds (default: 30)");
+        Console.WriteLine("  ALAK_SERVER_URL              SIEM server base URL (e.g. https://siem.corp.local:5000)");
+        Console.WriteLine("  ALAK_AGENT_ID                Enrolled agent ID (e.g. agt-1a2b3c4d5e6f)");
+        Console.WriteLine("  ALAK_AGENT_TOKEN             Enrollment authentication token (sent via X-Agent-Token)");
+        Console.WriteLine("  ALAK_FIM_PATHS               Semicolon- or comma-separated paths to monitor for SHA-256 FIM");
+        Console.WriteLine("  ALAK_LOG_FILES               Semicolon- or comma-separated log files to tail");
+        Console.WriteLine("  ALAK_ENABLE_KERNEL_SENSOR    Linux: report program starts, connections and credential file opens (default: false)");
+        Console.WriteLine("  ALAK_DECOY_FILES             Linux, with the kernel sensor: files with made-up passwords; opening one raises an alert (default: none)");
+        Console.WriteLine("  ALAK_HEARTBEAT_INTERVAL_SEC  Heartbeat interval in seconds (default: 30)");
     }
 }

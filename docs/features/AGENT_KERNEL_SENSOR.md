@@ -11,13 +11,13 @@ The sensor only reports. It never stops a program and never cuts off a computer.
 
 1. Run the agent as root, as its installer sets it up.
 2. Install `bpftrace` 0.17 or later. The agent does not install it. Debian 12 and 13 and Ubuntu 24.04 have a new enough one. Ubuntu 22.04 has 0.14, which is too old: there the agent reports that it cannot see program starts and connections, unless you install a newer `bpftrace` yourself.
-3. Set `"enableKernelSensor": true` in the agent's configuration, or `TUM_ENABLE_KERNEL_SENSOR=true`, and restart the agent.
+3. Set `"enableKernelSensor": true` in the agent's configuration, or `ALAK_ENABLE_KERNEL_SENSOR=true`, and restart the agent.
 
 | Setting | Default | Meaning |
 | :--- | :--- | :--- |
 | `enableKernelSensor` | `false` | Turn the sensor on. |
 | `kernelSensorMaxEventsPerSecond` | `200` | Drop events beyond this many per second (1 to 10000). The server gets an `AGENT.KERNEL_EVENTS_LOST` event with the count. |
-| `decoyFiles` | none | Full paths of decoy files, see below. Environment: `TUM_DECOY_FILES`, separated by commas. |
+| `decoyFiles` | none | Full paths of decoy files, see below. Environment: `ALAK_DECOY_FILES`, separated by commas. |
 
 Without `bpftrace` the agent works as before. It writes to its log that it cannot see program starts and connections, still watches credential files, and tries again every five minutes.
 

@@ -99,12 +99,12 @@ public sealed class AgentCliLifecycleTests : IDisposable
         string version = AgentCliSupport.GetAgentVersion();
         Assert.False(string.IsNullOrWhiteSpace(version));
 
-        string? origId = Environment.GetEnvironmentVariable("TUM_AGENT_ID");
-        string? origToken = Environment.GetEnvironmentVariable("TUM_AGENT_TOKEN");
+        string? origId = Environment.GetEnvironmentVariable("ALAK_AGENT_ID");
+        string? origToken = Environment.GetEnvironmentVariable("ALAK_AGENT_TOKEN");
         try
         {
-            Environment.SetEnvironmentVariable("TUM_AGENT_ID", null);
-            Environment.SetEnvironmentVariable("TUM_AGENT_TOKEN", null);
+            Environment.SetEnvironmentVariable("ALAK_AGENT_ID", null);
+            Environment.SetEnvironmentVariable("ALAK_AGENT_TOKEN", null);
 
             Assert.False(AgentCliSupport.HasConfiguredCredentials(_tempDir));
 
@@ -120,8 +120,8 @@ public sealed class AgentCliLifecycleTests : IDisposable
         }
         finally
         {
-            Environment.SetEnvironmentVariable("TUM_AGENT_ID", origId);
-            Environment.SetEnvironmentVariable("TUM_AGENT_TOKEN", origToken);
+            Environment.SetEnvironmentVariable("ALAK_AGENT_ID", origId);
+            Environment.SetEnvironmentVariable("ALAK_AGENT_TOKEN", origToken);
         }
     }
 

@@ -143,15 +143,15 @@ Full capability matrix: **[`docs/FEATURES.md`](docs/FEATURES.md)**
 git clone https://github.com/TUMOhm/alak.git
 cd tum-socs
 cp .env.example .env
-# Edit .env (or export CLICKHOUSE_PASSWORD and TUM_ADMIN_PASSWORD) with strong passwords
+# Edit .env (or export CLICKHOUSE_PASSWORD and ALAK_ADMIN_PASSWORD) with strong passwords
 export CLICKHOUSE_PASSWORD="your-strong-clickhouse-password"
-export TUM_ADMIN_PASSWORD="your-strong-admin-password"
+export ALAK_ADMIN_PASSWORD="your-strong-admin-password"
 # Optional: persist JWT signing across container restarts (if omitted, an ephemeral per-process key is generated)
-export TUM_AUTH_SECRET="$(openssl rand -base64 32)"
+export ALAK_AUTH_SECRET="$(openssl rand -base64 32)"
 docker compose up -d
 ```
 
-- **Web Console & API:** `http://localhost:5200` (initial bootstrap username: `admin`, password from `TUM_ADMIN_PASSWORD`; ASP.NET Core DataProtection keys persist in the `data_protection_keys` volume)
+- **Web Console & API:** `http://localhost:5200` (initial bootstrap username: `admin`, password from `ALAK_ADMIN_PASSWORD`; ASP.NET Core DataProtection keys persist in the `data_protection_keys` volume)
 - **Syslog Receiver:** Host port `514` (UDP/TCP) forwarded to container port `5514` (UDP `RFC 5426`; TCP `RFC 6587` octet-counting `<len> <msg>` or `\n`-terminated; RFC 5424 UTC timestamps or RFC 3164 assumed UTC; replicated to ClickHouse on a ~1s poll interval — query `app:<name>` for Syslog `APP-NAME`/`TAG` or free-text terms present in `MSG`)
 - **Upgrade to a new version:** `git checkout v<version>`, then `./scripts/upgrade.sh`. It backs up your data first; see [`UPGRADE.md`](docs/UPGRADE.md).
 - **Offline Ledger Maintenance** *(stop the server first and mount a persistent backup volume)*:

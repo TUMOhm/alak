@@ -5,7 +5,7 @@
 namespace Tum.Siem.Server.Extensions;
 
 /// <summary>
-/// Fail-closed start-up check for TUM_REQUIRE_TLS=true: every listening URL is https:// and the server certificate (and
+/// Fail-closed start-up check for ALAK_REQUIRE_TLS=true: every listening URL is https:// and the server certificate (and
 /// PEM key) exist. One http:// binding next to an https:// one would still serve the API, and bearer tokens, in clear text.
 /// </summary>
 public static class TlsBoundary
@@ -29,13 +29,13 @@ public static class TlsBoundary
         if (urls.Count == 0)
         {
             throw new InvalidOperationException(
-                "Fail-closed TLS boundary violation: TUM_REQUIRE_TLS=true requires an https:// binding in ASPNETCORE_URLS.");
+                "Fail-closed TLS boundary violation: ALAK_REQUIRE_TLS=true requires an https:// binding in ASPNETCORE_URLS.");
         }
 
         if (urls.FirstOrDefault(u => !u.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) is { } plaintext)
         {
             throw new InvalidOperationException(
-                $"Fail-closed TLS boundary violation: TUM_REQUIRE_TLS=true but '{plaintext}' is not an https:// binding. " +
+                $"Fail-closed TLS boundary violation: ALAK_REQUIRE_TLS=true but '{plaintext}' is not an https:// binding. " +
                 "Remove every http:// URL (ASPNETCORE_URLS, --urls, Kestrel:Endpoints); terminate plaintext at a proxy if you need a redirect.");
         }
 

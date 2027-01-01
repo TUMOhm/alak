@@ -55,16 +55,16 @@ public class AgentNativeReadersTests
     [Fact]
     public void AgentOptions_ReadsJournaldPriorityFromEnvironment()
     {
-        string? orig = Environment.GetEnvironmentVariable("TUM_JOURNALD_PRIORITY");
+        string? orig = Environment.GetEnvironmentVariable("ALAK_JOURNALD_PRIORITY");
         try
         {
-            Environment.SetEnvironmentVariable("TUM_JOURNALD_PRIORITY", " err..warning ");
+            Environment.SetEnvironmentVariable("ALAK_JOURNALD_PRIORITY", " err..warning ");
             var opts = AgentOptions.Load(null);
             Assert.Equal("err..warning", opts.JournaldPriority);
         }
         finally
         {
-            Environment.SetEnvironmentVariable("TUM_JOURNALD_PRIORITY", orig);
+            Environment.SetEnvironmentVariable("ALAK_JOURNALD_PRIORITY", orig);
         }
     }
 
@@ -397,18 +397,18 @@ public class AgentNativeReadersTests
     public void AgentOptions_AppliesNativeReaderEnvironmentOverrides()
     {
         var opts = new AgentOptions();
-        string? origWinEvt = Environment.GetEnvironmentVariable("TUM_ENABLE_WINDOWS_EVENTLOG");
-        string? origWinCh = Environment.GetEnvironmentVariable("TUM_WINDOWS_EVENT_CHANNELS");
-        string? origJnl = Environment.GetEnvironmentVariable("TUM_ENABLE_JOURNALD");
-        string? origUnits = Environment.GetEnvironmentVariable("TUM_JOURNALD_UNITS");
-        string? origCursor = Environment.GetEnvironmentVariable("TUM_CURSOR_STATE_DIR");
+        string? origWinEvt = Environment.GetEnvironmentVariable("ALAK_ENABLE_WINDOWS_EVENTLOG");
+        string? origWinCh = Environment.GetEnvironmentVariable("ALAK_WINDOWS_EVENT_CHANNELS");
+        string? origJnl = Environment.GetEnvironmentVariable("ALAK_ENABLE_JOURNALD");
+        string? origUnits = Environment.GetEnvironmentVariable("ALAK_JOURNALD_UNITS");
+        string? origCursor = Environment.GetEnvironmentVariable("ALAK_CURSOR_STATE_DIR");
         try
         {
-            Environment.SetEnvironmentVariable("TUM_ENABLE_WINDOWS_EVENTLOG", "false");
-            Environment.SetEnvironmentVariable("TUM_WINDOWS_EVENT_CHANNELS", "Security, Microsoft-Windows-Sysmon/Operational");
-            Environment.SetEnvironmentVariable("TUM_ENABLE_JOURNALD", "false");
-            Environment.SetEnvironmentVariable("TUM_JOURNALD_UNITS", "sshd.service;Sshd.service");
-            Environment.SetEnvironmentVariable("TUM_CURSOR_STATE_DIR", "  /var/lib/tum-agent/cursors  ");
+            Environment.SetEnvironmentVariable("ALAK_ENABLE_WINDOWS_EVENTLOG", "false");
+            Environment.SetEnvironmentVariable("ALAK_WINDOWS_EVENT_CHANNELS", "Security, Microsoft-Windows-Sysmon/Operational");
+            Environment.SetEnvironmentVariable("ALAK_ENABLE_JOURNALD", "false");
+            Environment.SetEnvironmentVariable("ALAK_JOURNALD_UNITS", "sshd.service;Sshd.service");
+            Environment.SetEnvironmentVariable("ALAK_CURSOR_STATE_DIR", "  /var/lib/tum-agent/cursors  ");
 
             AgentOptions.ApplyEnvironmentOverrides(opts);
             Assert.False(opts.EnableWindowsEventLog);
@@ -419,11 +419,11 @@ public class AgentNativeReadersTests
         }
         finally
         {
-            Environment.SetEnvironmentVariable("TUM_ENABLE_WINDOWS_EVENTLOG", origWinEvt);
-            Environment.SetEnvironmentVariable("TUM_WINDOWS_EVENT_CHANNELS", origWinCh);
-            Environment.SetEnvironmentVariable("TUM_ENABLE_JOURNALD", origJnl);
-            Environment.SetEnvironmentVariable("TUM_JOURNALD_UNITS", origUnits);
-            Environment.SetEnvironmentVariable("TUM_CURSOR_STATE_DIR", origCursor);
+            Environment.SetEnvironmentVariable("ALAK_ENABLE_WINDOWS_EVENTLOG", origWinEvt);
+            Environment.SetEnvironmentVariable("ALAK_WINDOWS_EVENT_CHANNELS", origWinCh);
+            Environment.SetEnvironmentVariable("ALAK_ENABLE_JOURNALD", origJnl);
+            Environment.SetEnvironmentVariable("ALAK_JOURNALD_UNITS", origUnits);
+            Environment.SetEnvironmentVariable("ALAK_CURSOR_STATE_DIR", origCursor);
         }
     }
 

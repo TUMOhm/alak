@@ -6,7 +6,7 @@ namespace Tum.Siem.Domain.Configuration;
 
 /// <summary>
 /// Where the server finds the agent release manifest (agent-manifest.json from a release) used to fill
-/// TUM_AGENT_BINARY_URL / TUM_AGENT_SHA256 into installer scripts. Unset means installers behave as before.
+/// ALAK_AGENT_BINARY_URL / ALAK_AGENT_SHA256 into installer scripts. Unset means installers behave as before.
 /// </summary>
 public sealed class AgentReleaseOptions
 {
