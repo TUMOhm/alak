@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: osquery-result
+version: "1.0.0"
+vendor: osquery
+name: osquery query results
+description: Decodes the results of every other query that osquery runs on a schedule.
+priority: 40
+format: osquery-result
+event_name: OSQUERY.RESULT
+category: AuditTrail
+
+logsource:
+  product: osquery
+  service: osquery
+  category: audit
+
+match:
+  literals:
+    - '"hostIdentifier"'
+    - '"calendarTime"'
+    - '"unixTime"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  timestamp: unixTime
+  hostname: hostIdentifier
+  user_id: decorations.username
+  action: action
+  attributes:
+    query_name: name
+    result_action: action

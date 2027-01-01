@@ -75,6 +75,7 @@ namespace Tum.Log.Infrastructure.Decoders
         public static LogDecoderPipeline CreateDefault(IDecoderPackSnapshotProvider? packProvider) => new(
             [
                 new WindowsEventXmlDecoder(),
+                new WindowsEventTextDecoder(),
                 new KubernetesAuditDecoder(),
                 new OtProtocolLogDecoder(),
                 new OcsfAiTelemetryDecoder(),
@@ -136,6 +137,14 @@ namespace Tum.Log.Infrastructure.Decoders
 
             // Capture one atomic pack snapshot for this entire decode call so concurrent reloads never split state.
             DecoderPackSnapshot? packSnapshot = _packProvider?.CurrentSnapshot;
+
+            // CloudTrail from Security Lake is read as CloudTrail; the raw line stays what was received.
+            if (AwsOcsfCloudTrail.TryToCloudTrail(trimmed, out string cloudTrail) &&
+                TryDecodeOrdered(cloudTrail, cloudTrail, skipSyslog: true, packSnapshot) is { LogSourceProduct: "aws" } fromOcsf)
+            {
+                fromOcsf.RawLog = trimmed;
+                return fromOcsf;
+            }
 
             // 1. Syslog envelope cascading: unwrap RFC 5424 / RFC 3164 header and cascade inner message
             //    to specialized security decoders and candidate declarative packs while preserving

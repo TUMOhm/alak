@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: DNS Query That Looks Like Carried Data, Seen By A Firewall
+id: af1c2eb2-5a57-43e2-8afa-37c2b63e02e7
+status: stable
+description: One DNS query with a very long random label in the DNS log of FortiGate. Counted by another rule and not reported on its own.
+level: low
+tags:
+    - attack.command_and_control
+    - attack.t1071.004
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    selection:
+        logsource.product: 'fortigate'
+        fortigate_subtype: 'dns'
+        qname|re: '^(?:[^.]{1,63}\.){0,3}[0-9a-zA-Z+/=_]{50,63}\.'
+    # Products that put a checksum into the name to ask their maker about a file, site or sender.
+    reputation:
+        qname|endswith:
+            - '.sophosxl.net'
+            - '.mcafee.com'
+            - '.trellix.com'
+            - '.e5.sk'
+            - '.eset.com'
+            - '.spamhaus.net'
+            - '.spamhaus.org'
+            - '.surbl.org'
+            - '.trendmicro.com'
+            - '.barracudabrts.com'
+            - '.kaspersky-labs.com'
+            - '.bitdefender.net'
+            - '.webcfs00.com'
+            - '.avast.com'
+            - '.cymru.com'
+            - '.in-addr.arpa'
+            - '.ip6.arpa'
+    condition: selection and not reputation
+falsepositives:
+    - Reputation services of products that are not listed

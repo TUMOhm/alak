@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: GitHub Found A Vulnerable Dependency
+id: e1c89bd4-6a35-5bfd-ac6d-0e731bd96701
+status: stable
+description: GitHub reports that a repository uses a package with a vulnerability of high or critical severity.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1195.001
+logsource:
+    product: github
+    service: webhook
+detection:
+    selection:
+        EventName:
+            - 'CREATE'
+            - 'CREATED'
+            - 'REOPENED'
+            - 'REINTRODUCED'
+        alert_severity:
+            - 'high'
+            - 'critical'
+    advisory:
+        PayloadSanitized|contains: '"ghsa_id"'
+    condition: selection and advisory
+falsepositives:
+    - Packages that are used only for tests

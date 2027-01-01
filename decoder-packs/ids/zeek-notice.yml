@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: zeek-notice
+version: "1.0.0"
+vendor: Zeek
+name: Zeek notice log (JSON)
+description: Decodes the notice log of Zeek (Bro) in JSON: what a detection script of Zeek reports.
+priority: 32
+format: Zeek-JSON
+event_name: IDS.NOTICE
+category: SecurityThreat
+severity: medium
+
+logsource:
+  product: zeek
+  service: notice
+  category: ids
+
+match:
+  literals:
+    - '"note"'
+    - '"actions"'
+    - '"suppress_for"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: ts
+  client_ip: [id.orig_h, src]
+  destination_ip: [id.resp_h, dst]
+  source_port: id.orig_p
+  destination_port: id.resp_p
+  message: msg
+  attributes:
+    rule_name: note
+    sub_message: sub
+    uid: uid

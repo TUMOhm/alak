@@ -6,7 +6,7 @@ id: aws-cloudtrail
 version: "1.0.0"
 vendor: Amazon
 name: AWS CloudTrail (JSON)
-description: Decodes one AWS CloudTrail record, alone or in an EventBridge envelope.
+description: Decodes one AWS CloudTrail record, alone or in an EventBridge envelope, and CloudTrail Insights events.
 priority: 32
 format: AWS-CloudTrail-JSON
 category: AuditTrail
@@ -30,12 +30,14 @@ parse:
 mappings:
   timestamp: [eventTime, detail.eventTime]
   client_ip: [sourceIPAddress, detail.sourceIPAddress]
-  user_id: [userIdentity.userName, detail.userIdentity.userName, userIdentity.arn, detail.userIdentity.arn, userIdentity.principalId]
-  event_name: [eventName, detail.eventName]
-  application_name: [eventSource, detail.eventSource]
+  user_id: [userIdentity.userName, detail.userIdentity.userName, userIdentity.arn, detail.userIdentity.arn, userIdentity.principalId, detail.userIdentity.principalId, userIdentity.invokedBy, detail.userIdentity.invokedBy]
+  event_name: [eventName, detail.eventName, insightDetails.eventName, detail.insightDetails.eventName]
+  application_name: [eventSource, detail.eventSource, insightDetails.eventSource]
   attributes:
     errorCode: [errorCode, detail.errorCode]
     userAgent: [userAgent, detail.userAgent]
     event_source: [eventSource, detail.eventSource]
+    # What the call was about, under a name that counting rules can count.
+    TargetObject: [requestParameters.secretId, detail.requestParameters.secretId]
     aws_account: [recipientAccountId, detail.recipientAccountId]
     client_address: [sourceIPAddress, detail.sourceIPAddress]

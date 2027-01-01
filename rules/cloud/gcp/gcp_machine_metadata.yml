@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Login Key Or Start Script Put On Google Cloud Machines
+id: 0ea16d7e-aa37-47c8-bbf1-8e5ed7f21811
+status: stable
+description: The metadata of a machine or of the whole project now holds another SSH key or start script. A key at the project opens every machine in it.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1098.004
+    - attack.t1037
+logsource:
+    product: tumlog
+detection:
+    gcp:
+        logsource.product: 'gcp'
+        logsource.service: 'gcp.audit'
+
+    selection:
+        protoPayload.methodName|contains:
+            - 'compute.projects.setCommonInstanceMetadata'
+            - 'compute.instances.setMetadata'
+    key:
+        PayloadSanitized|contains:
+            - '"ssh-keys"'
+            - '"sshKeys"'
+            - '"startup-script"'
+            - '"startup-script-url"'
+            - '"windows-startup-script-ps1"'
+            - '"windows-startup-script-url"'
+            - '"windows-keys"'
+
+    failed:
+        protoPayload.status.code|re: '^[1-9]'
+    condition: gcp and selection and key and not failed
+falsepositives:
+    - The command gcloud compute ssh, which stores the key of the user

@@ -1,0 +1,52 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Keyboard Input Recorded
+id: f39053f8-9380-4ca7-ba02-253d76d3a4a7
+status: stable
+description: A command records what is typed on the keyboard into a file, or starts a program made for that.
+level: high
+tags:
+    - attack.credential_access
+    - attack.collection
+    - attack.t1056.001
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    command:
+        CommandLine|contains:
+            - 'xinput '
+            - 'logkeys'
+            - 'xspy'
+            - 'xkeylogger'
+            - '/dev/input/event'
+        CommandLine|re:
+            - '\bxinput\s+test(?:-xi2)?\b[^\n]*(?:>|\btee\b|\|)'
+            - '(?:^|[\s/;&|])(?:logkeys\s+(?:-s|--start)|xspy\b|xkeylogger\b)'
+            - '\b(?:cat|dd|xxd|hexdump|strings)\s[^\n;|&]*/dev/input/event\d+[^\n]*(?:>|\bof=|\|)'
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
+falsepositives:
+    - A developer who tests a keyboard

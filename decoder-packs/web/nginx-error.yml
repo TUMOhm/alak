@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: nginx-error
+version: "1.0.0"
+vendor: F5
+name: nginx Error Log
+description: Decodes nginx error log lines about one client.
+priority: 33
+format: nginx-Error-Log
+event_name: WEB.ERROR
+category: SystemDiagnostic
+
+logsource:
+  product: nginx
+  service: webserver
+  category: webserver
+
+match:
+  literals:
+    - ', client: '
+    - ', server: '
+  condition: all
+
+parse:
+  primitive: regex
+  # A message that begins with "[client" is ModSecurity's and one that begins with "user" is a refused sign-in: both have their own pack.
+  # The address is the one behind the last ", client: ": what stands before it can quote the request.
+  pattern: '^\d{4}/\d\d/\d\d [\d:]+ \[(?<sev>[a-z]+)\] \d+#\d+: (?:\*\d+ )?(?<msg>(?:[^\[*u]|u[^s]).*), client: (?<src>[0-9a-fA-F:.]+), server: (?<vhost>[^ ,"]*)(?:, request: "(?:(?<method>[A-Z]{3,12}) (?<path>[^ "]+)[^"]*|[^"]*)")?(?:, (?:subrequest|upstream|host|referrer): "[^"]*")*\s*$'
+
+# No message on purpose: the rules read the whole line, with the request in it.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  severity: sev
+  http_method: method
+  request_path: path
+  attributes:
+    http_host: vhost

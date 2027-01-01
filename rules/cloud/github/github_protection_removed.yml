@@ -28,6 +28,10 @@ detection:
             - '"ip_allow_list.disable"'
             - '"ip_allow_list.disable_for_installed_apps"'
             - '"org.disable_oauth_app_restrictions"'
-    condition: selection
+    stream:
+        PayloadSanitized|contains: '"audit_log_streaming.update"'
+    stream_off:
+        PayloadSanitized|re: '"audit_log_stream_enabled"\s*:\s*false'
+    condition: selection or (stream and stream_off)
 falsepositives:
     - A planned change by the owner of the organisation

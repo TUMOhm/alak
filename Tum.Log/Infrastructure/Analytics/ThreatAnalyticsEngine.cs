@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Tum.Trust.Security.Core.Interfaces.Logging;
+using Tum.Trust.Security.Core.Models.Alerts;
 using Tum.Trust.Security.Core.Models.Dashboard;
 using Tum.Trust.Security.Core.Models.Logging;
 using Tum.Trust.Security.Core.Models.Sigma;
@@ -159,14 +160,19 @@ namespace Tum.Trust.Security.Infrastructure.Analytics
                     .Where(t => t.Matches.Count > 0)
                     .Reverse()
                     .Take(MaxRecentRuleAlerts)
-                    .Select(t => (t.Entry, Rule: t.Matches.MaxBy(m => m.Level)!))
+                    .Select(t => (t.Entry, t.Matches, Rule: t.Matches.MaxBy(m => m.Level)!))
                     .Select(t => new RecentRuleAlert
                     {
                         LogId = t.Entry.LogId,
                         RuleTitle = t.Rule.RuleTitle,
                         Level = t.Rule.Level.ToString(),
                         ClientIp = t.Entry.ClientIp,
-                        TimestampUtc = t.Entry.TimestampUtc
+                        TimestampUtc = t.Entry.TimestampUtc,
+                        Host = AlertScope.Host(t.Entry),
+                        Program = AlertScope.Program(t.Entry),
+                        Rules = AlertScope.Deciding(t.Matches)
+                            .Select(m => new RecentAlertRule { Id = m.RuleId, Title = m.RuleTitle, Level = m.Level.ToString() })
+                            .ToList()
                     })
                     .ToList(),
                 LastUpdatedUtc = DateTimeOffset.UtcNow

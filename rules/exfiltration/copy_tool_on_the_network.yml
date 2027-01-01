@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Rclone Seen On The Network
+id: 47038d47-a6f2-5ff1-99cc-db27b6684ff8
+status: stable
+description: Rclone, a program that copies whole folders to cloud storage, sent a web request. Ransomware groups use it to take data out before they encrypt.
+level: high
+tags:
+    - attack.exfiltration
+    - attack.t1567.002
+logsource:
+    product: tumlog
+detection:
+    sel_request:
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
+    sel_network:
+        logsource.product:
+            - 'suricata'
+            - 'zeek'
+    sel_agent:
+        cs-user-agent|startswith: 'rclone/'
+    condition: sel_request and sel_network and sel_agent
+falsepositives:
+    - A backup that was set up with rclone

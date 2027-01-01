@@ -14,7 +14,9 @@ logsource:
     category: webserver
 detection:
     sel_request:
-        EventName: 'HTTP.REQUEST'
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
     sel_line:
         # Lines of servers without a decoder of their own (IIS, the error log of Nginx, JSON) arrive as plain text, so the text has to be a request.
         EventName|startswith:
@@ -28,13 +30,13 @@ detection:
             - '"(?:method|request_method|http_method)":\s?"(?:GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS|PROPFIND|SEARCH|TRACE|CONNECT)"'
     sel_agent:
         cs-user-agent|re:
-            - '(?i)(?:nikto|nessus|openvas|acunetix|netsparker|invicti|nuclei|masscan|zgrab|nmap[ +]scripting[ +]engine|wpscan|joomscan|droopescan|dirbuster|gobuster|feroxbuster|ffuf|fuzz[ +]faster[ +]u[ +]fool|wfuzz|dirsearch|whatweb|w3af|arachni|skipfish|burpcollaborator|jaeles|appscan|webinspect|httpx[ +]-[ +]open-source|cms-explorer|zmeu|morfeus|jorgee|l9explore|l9tcpid|recon-ng|interactsh|subfinder|naabu|cmseek|dalfox|owasp[ +]zap|qualys[ +]was|vega/1|project-discovery|projectdiscovery)'
+            - '(?i)(?:nikto|assetnote|leakix|censysinspect|nessus|openvas|acunetix|netsparker|invicti|nuclei|masscan|zgrab|nmap[ +]scripting[ +]engine|wpscan|joomscan|droopescan|dirbuster|gobuster|feroxbuster|ffuf|fuzz[ +]faster[ +]u[ +]fool|wfuzz|dirsearch|whatweb|w3af|arachni|skipfish|burpcollaborator|jaeles|appscan|webinspect|httpx[ +]-[ +]open-source|cms-explorer|zmeu|morfeus|jorgee|l9explore|l9tcpid|recon-ng|interactsh|subfinder|naabu|cmseek|dalfox|owasp[ +]zap|qualys[ +]was|vega/1|project-discovery|projectdiscovery)'
     sel_agent_line:
         # Lines without a decoder: the name has to stand in the last quoted text or in a field of an IIS line, not in the address.
         EventName|startswith:
             - 'RAW.'
             - 'SYSLOG.'
-        PayloadSanitized|re: '(?i)(?:"\s\d{3}\s(?:\d+|-)\s"[^"]{0,2000}"\s"[^"]{0,300}|\s\d{1,5}\s\S+\s[0-9a-f.:]{3,45}\s(?:HTTP/[\d.]+\s)?\S{0,300})(?:nikto|nessus|openvas|acunetix|netsparker|invicti|nuclei|masscan|zgrab|nmap[ +]scripting[ +]engine|wpscan|joomscan|droopescan|dirbuster|gobuster|feroxbuster|ffuf|fuzz[ +]faster[ +]u[ +]fool|wfuzz|dirsearch|whatweb|w3af|arachni|skipfish|burpcollaborator|jaeles|appscan|webinspect|httpx[ +]-[ +]open-source|cms-explorer|zmeu|morfeus|jorgee|l9explore|l9tcpid|recon-ng|interactsh|subfinder|naabu|cmseek|dalfox|owasp[ +]zap|qualys[ +]was|vega/1|project-discovery|projectdiscovery)'
+        PayloadSanitized|re: '(?i)(?:"\s\d{3}\s(?:\d+|-)\s"[^"]{0,2000}"\s"[^"]{0,300}|\s\d{1,5}\s\S+\s[0-9a-f.:]{3,45}\s(?:HTTP/[\d.]+\s)?\S{0,300})(?:nikto|assetnote|leakix|censysinspect|nessus|openvas|acunetix|netsparker|invicti|nuclei|masscan|zgrab|nmap[ +]scripting[ +]engine|wpscan|joomscan|droopescan|dirbuster|gobuster|feroxbuster|ffuf|fuzz[ +]faster[ +]u[ +]fool|wfuzz|dirsearch|whatweb|w3af|arachni|skipfish|burpcollaborator|jaeles|appscan|webinspect|httpx[ +]-[ +]open-source|cms-explorer|zmeu|morfeus|jorgee|l9explore|l9tcpid|recon-ng|interactsh|subfinder|naabu|cmseek|dalfox|owasp[ +]zap|qualys[ +]was|vega/1|project-discovery|projectdiscovery)'
     condition: (sel_request or sel_line) and (sel_agent or sel_agent_line)
 falsepositives:
     - Your own vulnerability scanner or an authorised test

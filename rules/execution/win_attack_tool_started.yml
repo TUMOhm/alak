@@ -1,0 +1,60 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Attack Tool Started Under Its Own Name
+id: 6327d939-80a5-5d99-aab1-352aebae58a5
+status: stable
+description: A program with the name or the typical options of a tool for breaking into Windows networks was started, such as Mimikatz, Rubeus, NetExec, Kerbrute, PurpleSharp or SOAPHound.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1588.002
+    - attack.credential_access
+    - attack.t1003
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+    name:
+        Image|endswith:
+            - '\mimikatz.exe'
+            - '\rubeus.exe'
+            - '\sharphound.exe'
+            - '\soaphound.exe'
+            - '\azurehound.exe'
+            - '\seatbelt.exe'
+            - '\sharpup.exe'
+            - '\purplesharp.exe'
+            - '\kerbrute_windows_amd64.exe'
+            - '\kerbrute.exe'
+            - '\lazagne.exe'
+            - '\nanodump.exe'
+            - '\safetykatz.exe'
+            - '\certipy.exe'
+            - '\sharpview.exe'
+            - '\sharpdpapi.exe'
+            - '\inveigh.exe'
+            - '\krbrelayup.exe'
+            - '\sweetpotato.exe'
+            - '\godpotato.exe'
+            - '\juicypotato.exe'
+            - '\printspoofer.exe'
+            - '\roguepotato.exe'
+            - '\nxc.exe'
+            - '\netexec.exe'
+            - '\crackmapexec.exe'
+    network_tool:
+        CommandLine|re: '(?i)\b(nxc|netexec|crackmapexec|cme)(\.exe)?"?\s+(smb|ldap|winrm|mssql|rdp|wmi|ssh)\s'
+    user_guessing:
+        CommandLine|re: '(?i)\s(userenum|passwordspray|bruteuser)\s.{0,200}(-d|--domain|--dc)\s'
+    directory_dump:
+        CommandLine|re: '(?i)\s--(bhdump|certdump|dnsdump|buildcache)\b.{0,300}--(cachefilename|outputdirectory)'
+    condition: process and (name or network_tool or user_guessing or directory_dump)
+falsepositives:
+    - An ordered security test
+    - A different program that happens to have the same name

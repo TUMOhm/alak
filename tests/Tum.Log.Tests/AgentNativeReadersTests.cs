@@ -459,6 +459,27 @@ public class AgentNativeReadersTests
     }
 
     [Fact]
+    public void DefaultChannels_HaveRemoteDesktopPrintingAndCompatibilityLogs()
+    {
+        Assert.Contains("Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational", AgentOptions.DefaultWindowsEventChannels);
+        Assert.Contains("Microsoft-Windows-PrintService/Admin", AgentOptions.DefaultWindowsEventChannels);
+        Assert.Contains("Microsoft-Windows-PrintService/Operational", AgentOptions.DefaultWindowsEventChannels);
+        Assert.Contains("Microsoft-Windows-Application-Experience/Program-Telemetry", AgentOptions.DefaultWindowsEventChannels);
+        Assert.Contains("Microsoft-Windows-Application-Experience/Program-Compatibility-Assistant", AgentOptions.DefaultWindowsEventChannels);
+    }
+
+    [Theory]
+    [InlineData("Security", 0, "*")]
+    [InlineData("Security", 42, "*[System[EventRecordID>42]]")]
+    [InlineData("Microsoft-Windows-PrintService/Admin", 42, "*[System[EventRecordID>42]]")]
+    [InlineData("microsoft-windows-printservice/operational", 0, "*[System[EventID=316]]")]
+    [InlineData("Microsoft-Windows-PrintService/Operational", 42, "*[(System[EventID=316]) and System[EventRecordID>42]]")]
+    [InlineData("Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational", 42,
+        "*[(System[(EventID=104 or EventID=131 or EventID=140 or EventID=168)] or (System[EventID=148] and EventData[Data[@Name='ChannelName']='MS_T120'])) and System[EventRecordID>42]]")]
+    public void BuildQuery_LeavesOutEventsThatNoRuleNeeds(string channel, long after, string expected)
+        => Assert.Equal(expected, WindowsEventLogReader.BuildQuery(channel, after));
+
+    [Fact]
     public void ParseJournalJsonLine_HandlesLongMessageAndMissingCursor()
     {
         string longMsg = new('B', 4500);

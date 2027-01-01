@@ -134,6 +134,23 @@ public sealed class BehavioralAnalyzerTests
         Assert.Equal(found, new BehavioralAnalyzer(Later).Observe(entry).Any(f => f.Kind == BehavioralFindingKinds.HighEntropyPayload));
     }
 
+    /// <summary>Logs forwarded over syslog, without an agent, hold the same paths and ids.</summary>
+    [Theory]
+    [InlineData("windows", "WINDOWS.EVENT", @"<Event><Data>C:\Windows\WinSxS\amd64_microsoft-windows-servicingstack_31bf3856ad364e35_10.0.20348.6004_none_b1f433a8f96b077a\TiWorker.exe</Data></Event>", false)]
+    [InlineData("windows", "WINDOWS.EVENT", "<Event><Data>powershell.exe -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQAIABOAGUAdAAuAFcAZQBiAEMAbABpAGUAbgB0ACkA</Data></Event>", true)]
+    [InlineData("linux", "SYSLOG.EVENT", "<30>Jan  1 10:00:00 h systemd[1]: var-lib-docker-overlay2-5f2b9c7e1a4d8036-merged.mount: Deactivated successfully.", false)]
+    [InlineData("linux", "SYSLOG.EVENT", "<30>Jan  1 10:00:00 h app[7]: run Zx9Qk2Lm7Vb4Tr8Wn1Yc6Hs3Jp0Ud5Ae2Ig7Ko9Rf4Xt1Bq", true)]
+    [InlineData("windows", "HTTP.REQUEST", @"GET /x?f=C:\Windows\WinSxS\amd64_microsoft-windows-servicingstack_31bf3856ad364e35_10.0.20348.6004_none_b1f433a8f96b077a\TiWorker.exe", true)]
+    public void Forwarded_System_Logs_Are_Not_Judged_By_Their_Paths(string product, string eventName, string line, bool found)
+    {
+        var entry = new TumLogEntry
+        {
+            ClientIp = "10.0.0.5", EventName = eventName, TimestampUtc = T0, PayloadSanitized = line,
+            Attributes = new() { [TumLogAttributes.LogSourceProduct] = product, [eventName == "WINDOWS.EVENT" ? "EventID" : "x"] = "1" }
+        };
+        Assert.Equal(found, new BehavioralAnalyzer(Later).Observe(entry).Any(f => f.Kind == BehavioralFindingKinds.HighEntropyPayload));
+    }
+
     /// <summary>The address that a stranger asks a web server for does not say where the line comes from.</summary>
     [Fact]
     public async Task A_Request_For_An_Event_Log_Address_Is_Still_Measured()

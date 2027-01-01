@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Debug Container Added To A Running Kubernetes Pod
+id: 489355cd-30f3-4d59-a2eb-c7afdb80fc94
+status: stable
+description: Someone adds a container to a pod that is already running. It shares the network, and often the processes, of the program in the pod. Administrators do this with kubectl debug.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1609
+logsource:
+    product: kubernetes
+    service: audit
+detection:
+    worked:
+        http_status|startswith: '2'
+    filter_system:
+        user|startswith:
+            - 'system:serviceaccount:kube-system:'
+            - 'system:node:'
+            - 'system:kube-'
+            - 'system:apiserver'
+            - 'eks:'
+            - 'aksService'
+            - 'system:masters-'
+    service_account:
+        user|startswith: 'system:serviceaccount:'
+    added:
+        k8s_resource: 'pods'
+        k8s_subresource: 'ephemeralcontainers'
+        k8s_verb:
+            - 'create'
+            - 'update'
+            - 'patch'
+    condition: worked and added and not service_account and not filter_system
+falsepositives:
+    - An administrator who looks for a fault with kubectl debug

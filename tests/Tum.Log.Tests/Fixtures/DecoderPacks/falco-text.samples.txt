@@ -1,0 +1,2 @@
+# Written by hand after records of the real service; names and addresses are made up.
+08:05:00.123456789: Notice A shell was spawned in a container with an attached terminal (evt_type=execve user=root user_uid=0 process=bash parent=runc command=bash container_id=0123456789ab container_image=registry.example.com/web container_name=web k8s_ns=default k8s_pod_name=web-1)

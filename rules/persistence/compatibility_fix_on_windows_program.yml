@@ -1,0 +1,69 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Compatibility Fix Applied To A Windows Security Program
+id: 4cc2dd1c-2c67-4780-8fdb-830c12cdbbdf
+status: stable
+description: Windows applied a compatibility fix to a helper of the sign-in screen, or a fix that redirects or injects code to a program of Windows itself, or such a fix was registered. These programs need no fix. Intruders install one to start their own code with the program.
+level: high
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1546.011
+logsource:
+    product: windows
+detection:
+
+    applied:
+        channel: 'Microsoft-Windows-Application-Experience/Program-Telemetry'
+        EventID:
+            - 500
+            - 502
+            - 505
+    helper:
+        ExePath|endswith:
+            - '\osk.exe'
+            - '\sethc.exe'
+            - '\utilman.exe'
+            - '\magnify.exe'
+            - '\narrator.exe'
+            - '\displayswitch.exe'
+            - '\atbroker.exe'
+            - '\winlogon.exe'
+            - '\userinit.exe'
+            - '\logonui.exe'
+            - '\lsass.exe'
+            - '\services.exe'
+    windows_program:
+        ExePath|contains: ':\Windows\'
+    strong_fix:
+        FixName|contains:
+            - 'InjectDll'
+            - 'RedirectEXE'
+            - 'RedirectShortcut'
+            - 'LoadLibraryRedirect'
+            - 'CorrectFilePaths'
+            - 'TerminateExe'
+            - 'DisableNX'
+            - 'DisableSeh'
+    registered:
+        EventID: 13
+        TargetObject|contains:
+            - '\AppCompatFlags\Custom\osk.exe'
+            - '\AppCompatFlags\Custom\sethc.exe'
+            - '\AppCompatFlags\Custom\utilman.exe'
+            - '\AppCompatFlags\Custom\magnify.exe'
+            - '\AppCompatFlags\Custom\narrator.exe'
+            - '\AppCompatFlags\Custom\displayswitch.exe'
+            - '\AppCompatFlags\Custom\atbroker.exe'
+            - '\AppCompatFlags\Custom\winlogon.exe'
+            - '\AppCompatFlags\Custom\userinit.exe'
+            - '\AppCompatFlags\Custom\logonui.exe'
+            - '\AppCompatFlags\Custom\lsass.exe'
+            - '\AppCompatFlags\Custom\services.exe'
+            - '\AppCompatFlags\Custom\svchost.exe'
+            - '\AppCompatFlags\Custom\explorer.exe'
+    condition: (applied and (helper or (windows_program and strong_fix))) or registered
+falsepositives:
+    - None known

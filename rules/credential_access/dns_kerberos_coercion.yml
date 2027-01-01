@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Computer Name With Hidden Sign-In Target In A DNS Query
+id: 80caa34e-6a65-50ba-92ac-15df972b162c
+status: stable
+description: A DNS question holds a marshalled target name (1UWhRCA...) behind a computer name. Attackers register such a name so that a server proves itself to them with Kerberos and they can pass the proof on.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1557.001
+    - attack.t1187
+    - attack.lateral_movement
+logsource:
+    product: tumlog
+detection:
+    sel_dns:
+        dns_query|re: '1UWhRCA{6}'
+    sel_event:
+        QueryName|re: '1UWhRCA{6}'
+    condition: sel_dns or sel_event
+falsepositives:
+    - None known

@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a product.
+{"name":"pack_linux_process_events","hostIdentifier":"web-01","calendarTime":"Thu Dec 31 08:00:00 2026 UTC","unixTime":1798704000,"columns":{"cmdline":"ls -la","path":"/usr/bin/ls","pid":"2048","parent":"512","uid":"1000","cwd":"/home/somchai"},"action":"added"}

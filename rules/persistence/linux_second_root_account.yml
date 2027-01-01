@@ -21,6 +21,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -56,6 +59,6 @@ detection:
             - 'change user'
         CommandLine|re:
             - 'change user ''[^'']+'' UID from ''\d+'' to ''0'''
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command or line or log or log_change)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command or line or log or log_change)
 falsepositives:
     - A spare root account that an administrator keeps on purpose

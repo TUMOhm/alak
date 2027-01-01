@@ -634,8 +634,10 @@ public sealed class KernelSensor : IDisposable
         }
 
         AnnounceWithParents(pid, at);
+        string user = ReadUid(pid) is { } uid ? $" user=\"{Clean(UserName(uid))}\"" : string.Empty;
+        string deleted = IsDeleted(pid) ? " exe_deleted=true" : string.Empty;
         if (Report(NetConnect, "connect", at, pid,
-            $"pid={pid} exe=\"{Clean(ImageOf(pid))}\" dst={target} dst_ip={address} dst_port={port} direction=out result=connected"))
+            $"pid={pid} exe=\"{Clean(ImageOf(pid))}\"{user}{deleted} dst={target} dst_ip={address} dst_port={port} direction=out result=connected"))
         {
             Remember(pid, target, at);
         }
@@ -763,9 +765,30 @@ public sealed class KernelSensor : IDisposable
 
     private string? ReadImage(int pid)
     {
-        string? target = _readLink($"{_proc}/{pid.ToString(CultureInfo.InvariantCulture)}/exe");
-        const string deleted = " (deleted)";   // a running program whose package was updated
-        return string.IsNullOrEmpty(target) ? null : target.EndsWith(deleted, StringComparison.Ordinal) ? target[..^deleted.Length] : target;
+        string? target = ReadExe(pid);
+        return string.IsNullOrEmpty(target) ? null : target.EndsWith(Deleted, StringComparison.Ordinal) ? target[..^Deleted.Length] : target;
+    }
+
+    private const string Deleted = " (deleted)";   // written by the kernel: the file is gone, or a package update replaced it
+
+    private string? ReadExe(int pid) => _readLink($"{_proc}/{pid.ToString(CultureInfo.InvariantCulture)}/exe");
+
+    /// <summary>The program's file is gone. After a package update another file has its place, so that does not count.</summary>
+    private bool IsDeleted(int pid)
+        => ReadExe(pid) is { } target && target.EndsWith(Deleted, StringComparison.Ordinal) && !File.Exists(target[..^Deleted.Length]);
+
+    /// <summary>The account a running process has now (the real one, as at a program start), or null when it is gone.</summary>
+    private int? ReadUid(int pid)
+    {
+        try
+        {
+            string? line = File.ReadLines($"{_proc}/{pid.ToString(CultureInfo.InvariantCulture)}/status").FirstOrDefault(l => l.StartsWith("Uid:", StringComparison.Ordinal));
+            return line?.Split('\t') is [_, var real, ..] && TryInt(real, out int uid) ? uid : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     private static string? DefaultReadLink(string path)

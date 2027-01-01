@@ -22,6 +22,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -53,6 +56,17 @@ detection:
             - 'xxd'
         CommandLine|re:
             - '(?:eval|(?:/\S*/)?(?:ba|da|z|k|a|)sh\s+-\w*c|source|\.|(?:/\S*/)?(?:ba|da|z|k|a|)sh)\s+[''\"]*(?:\$\(|`|<\()[^)`]{0,4000}(?:base64\s+(?:-d|-D|--decode)|xxd\s+-\w*r)'
+    decrypted:
+        CommandLine|contains|all:
+            - 'openssl'
+            - '-out'
+        CommandLine|re: '\bopenssl\s[^\n;|&]*-d\b[^\n;|&]*-out\s+(\S+)[^\n]*(?:;|&&)\s*(?:(?:nohup|setsid|sudo|(?:/\S*/)?(?:ba|da|z|)sh|source|\.)\s+)?\1(?:\s|$|[;&])'
+    to_file:
+        # Written to a temporary file, which the same line then runs.
+        CommandLine|contains|all:
+            - 'base64'
+            - '>'
+        CommandLine|re: '\bbase64\s+(?:-\w+\s+)*--?[dD]\w*[^\n;|&]*>\s*((?:/var)?/tmp/[^\s;|&]+|/dev/shm/[^\s;|&]+)\s*(?:;|&&)(?:\s*(?:sudo\s+)?chmod\s+\S+\s+\1\s*(?:;|&&))?\s*(?:(?:nohup|setsid|sudo|(?:/\S*/)?(?:ba|da|z|)sh|source|\.)\s+)?\1(?:\s|$|[;&])'
     brace:
         CommandLine|contains:
             - '{base64,-d}'
@@ -96,6 +110,6 @@ detection:
             - '$'''
         CommandLine|re:
             - '(?:printf|echo\s+-\w*e\w*)\s+[''\"]?(?:\\+x[0-9a-fA-F]{2}|\\+[0-3][0-7]{2}){4,}[^\n]{0,2000}?\|\s*(?:sudo\s+(?:-\S+\s+)*)?(?:env\s+)?(?:[A-Za-z_]\w*=\S*\s+)*(?:nohup\s+|busybox\s+)?(?:/\S*/)?(?:ba|da|z|k|a|)sh(?![\w./=-])'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (pipe or inside or brace or python or python_marshal or perl or php or ruby or node or printf_hex)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (pipe or to_file or decrypted or inside or brace or python or python_marshal or perl or php or ruby or node or printf_hex)
 falsepositives:
     - Start scripts of cloud servers that pack a script this way

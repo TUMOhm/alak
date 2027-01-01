@@ -246,7 +246,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         private static readonly HashSet<string> WindowsEventFields = new(StringComparer.OrdinalIgnoreCase)
         {
             "TargetUserName", "SubjectUserName", "SubjectLogonId", "TargetServerName", "WorkstationName", "IpAddress", "SourceAddress", "DestAddress", "DestPort",
-            "ShareName", "RelativeTargetName", "PipeName", "ServiceName", "TargetFilename", "TargetObject", "param1", "param2"
+            "ShareName", "RelativeTargetName", "PipeName", "ServiceName", "TargetFilename", "TargetObject", "ObjectDN", "OperationType", "EventID", "param1", "param2"
         };
 
         private static bool IsKnownField(string field) =>
@@ -327,7 +327,14 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             {
                 if (string.IsNullOrWhiteSpace(correlation.Field))
                     return "value_count correlations require correlation.field";
-                if (!IsKnownField(correlation.Field))
+                if (correlation.CountsRules)
+                {
+                    if (correlation.GroupBy.Count == 0)
+                        return "correlation.field RuleId needs correlation.group-by, for example Hostname";
+                    if (minRequired > correlation.Rules.Distinct(StringComparer.OrdinalIgnoreCase).Count())
+                        return "correlation.condition asks for more different rules than correlation.rules names";
+                }
+                else if (!IsKnownField(correlation.Field))
                     return $"correlation.field '{correlation.Field}' is not a known log field";
             }
 

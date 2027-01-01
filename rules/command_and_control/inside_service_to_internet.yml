@@ -1,0 +1,64 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Directory Or File Sharing Traffic To The Internet
+id: 37f0e00b-dd66-510c-9f28-0fdde58daade
+status: stable
+description: A connection went out to a public address on the port for directory queries (LDAP) or Windows file sharing. Stolen sign-ins and attacks through log messages (Log4Shell) leave this way; offices keep both inside.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.credential_access
+    - attack.t1187
+logsource:
+    product: tumlog
+detection:
+    sel_flow:
+        EventName:
+            - 'NET.FLOW'
+            - 'FW.CONNECTION'
+            - 'IDS.FLOW'
+    sel_paloalto:
+        logsource.product: 'paloalto'
+        logsource.service: 'traffic'
+    sel_port:
+        DestinationPort:
+            - 389
+            - 445
+            - 1389
+    sel_address:
+        DestinationIp|re: '^[0-9a-fA-F.:]{6,45}$'
+    sel_inside:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+    filter_inside:
+        DestinationIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - '224.0.0.0/4'
+            - '255.255.255.255/32'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - 'ff00::/8'
+            - '::1/128'
+    filter_refused:
+        device_action:
+            - 'deny'
+            - 'drop'
+            - 'Block'
+            - 'Block with reset'
+            - 'reset-both'
+            - 'reset-client'
+            - 'reset-server'
+    condition: (sel_flow or sel_paloalto) and sel_port and sel_address and sel_inside and not filter_inside and not filter_refused
+falsepositives:
+    - A cloud file share that is opened directly, such as Azure Files

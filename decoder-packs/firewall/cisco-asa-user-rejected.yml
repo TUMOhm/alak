@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: cisco-asa-user-rejected
-version: "1.0.0"
+version: "1.1.0"
 vendor: Cisco
 name: Cisco ASA Local User Rejected
 description: Decodes sign-ins that the local user list of Cisco ASA and FTD refused.
@@ -25,13 +25,15 @@ match:
 
 parse:
   primitive: regex
+  # Before the message: nothing, the time of the device (in EMBLEM format with a colon and the time zone), its name, and both
+  # once more when a relay put its own in front.
   # The name is what the visitor typed: the address is the one at the end of the line.
-  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} +\d+ (?:\d+ )?[\d:.]+(?: [A-Z]+:?)?|\d+-[^ ]+) )?(?:(?<host>[^\s:%]+) )?(?:: )?%(?:ASA|FTD)-[0-7]-(?<id>113015): AAA user authentication Rejected : reason = (?<why>[^:]+) : local database : user = (?<user>.*) : user IP = (?<src>[0-9a-fA-F:.]+)\s*$'
+  pattern: '^(?:<\d+>)?[ :]*(?:(?:[A-Z][a-z]{2} +\d+ (?:\d+ )?[\d:.]+(?: [A-Z+-][A-Z\d+]*:| UTC)?|\d+-[^ ]+) +(?:(?<host>[^\s:%]+) +)?(?:: +)?)*(?:(?<host2>[^\s:%]+) +)?%(?:ASA|FTD)-(?:[a-z]+-)?[0-7]-(?<id>113015): +AAA user authentication Rejected : reason = (?<why>[^:]+) : local database : user = (?:(?<user>.*[^ ]) ?: user IP = (?<src>[0-9a-fA-F:.]+)|(?<user2>[^:]*))\s*$'
 
 mappings:
   keep_unmapped: false
-  hostname: host
-  user_id: user
+  hostname: [host2, host]
+  user_id: [user, user2]
   client_ip: src
   attributes:
     cisco_message_id: id

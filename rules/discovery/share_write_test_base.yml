@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Write Access To A Share Tested
+id: 21d5a3ad-0bc5-52d3-a5ae-bdca78735ab2
+status: stable
+description: Somebody tried to write a file with a name of ten random letters to the top of a share. Counted by the rule for several shares.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1135
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID: '5145'
+        RelativeTargetName|re: '^[A-Za-z]{10}(\.txt)?$'
+        AccessMask:
+            - '0x2'
+            - '0x1f01ff'
+            - '0x10002'
+    mixed:
+        RelativeTargetName|re: '(?-i)[a-z][A-Z][A-Za-z]*[a-z][A-Z][A-Za-z]*(\.txt)?$'
+    condition: event and mixed
+falsepositives:
+    - A file that happens to have such a name

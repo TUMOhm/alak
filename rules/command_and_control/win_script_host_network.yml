@@ -24,6 +24,9 @@ detection:
             - '\System32\calc.exe'
             - '\odbcconf.exe'
             - '\wermgr.exe'
+            - '\msra.exe'
+            - '\dialer.exe'
+            - '\BitLockerToGo.exe'
     selection_wmic:
         Initiated: 'true'
         Image|endswith: '\wbem\WMIC.exe'

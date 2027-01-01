@@ -1,0 +1,51 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Failure Of A Firewall, Router Or Switch
+id: b2b62e58-b03d-4641-ba47-0bf725d619d6
+status: stable
+description: A network device reports that its memory ran out, that a power supply or fan failed, or that its partner in a failover pair is gone. Mostly a fault, but a flood of connections has the same effect, and the protection may be down.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1499
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    fortigate:
+        logsource.product: 'fortigate'
+        log_id|endswith:
+            - '022011' # memory conserve mode entered
+            - '022105' # power supply failed
+    fortigate_ha:
+        logsource.product: 'fortigate'
+        fortigate_subtype: 'ha'
+        level:
+            - 'critical'
+            - 'alert'
+            - 'emergency'
+    paloalto:
+        logsource.product: 'paloalto'
+        log_type: 'SYSTEM'
+        subtype:
+            - 'ha'
+            - 'hw'
+        Severity: 'Critical'
+    cisco_asa:
+        PayloadSanitized|contains:
+            - '-103001: ('
+            - '-104001: ('
+            - '-105043: ('
+            - '-211001: Memory allocation'
+    cisco_ios:
+        PayloadSanitized|contains:
+            - '%PLATFORM_ENV-1-'
+            - '%ENVMON-1-'
+            - '%ENVMON-2-'
+            - '%SYS-2-MALLOCFAIL'
+            - '%STACKMGR-4-SWITCH_REMOVED'
+    condition: 1 of fortigate* or paloalto or 1 of cisco_*
+falsepositives:
+    - Planned restart, upgrade or failover test

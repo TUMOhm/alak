@@ -1,0 +1,59 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Program That Elevates Without A Question Started By A Shell Or User Program
+id: f1d30ce9-4360-4009-8123-193de43d2a4b
+status: stable
+description: A shell, a script host or a program in a download or temporary folder started a Windows program that gets administrator rights without a question, such as fodhelper or computerdefaults. People start these from Settings or the Start menu; a UAC bypass starts them like this.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1548.002
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+
+    target:
+        Image|endswith:
+            - '\fodhelper.exe'
+            - '\computerdefaults.exe'
+            - '\sdclt.exe'
+            - '\changepk.exe'
+            - '\CompMgmtLauncher.exe'
+            - '\iscsicpl.exe'
+            - '\WSReset.exe'
+            - '\SystemSettingsAdminFlows.exe'
+    shell:
+        ParentImage|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+            - '\msbuild.exe'
+            - '\installutil.exe'
+            - '\python.exe'
+    folder:
+        ParentImage|contains:
+            - '\Downloads\'
+            - '\Desktop\'
+            - '\AppData\Local\Temp\'
+            - '\AppData\Roaming\'
+            - ':\Users\Public\'
+            - ':\ProgramData\'
+            - ':\Windows\Temp\'
+            - ':\Temp\'
+            - ':\PerfLogs\'
+    condition: process and target and (shell or folder)
+falsepositives:
+    - Repair scripts that reset the Store with wsreset, and administrators who type the name of the program in a shell

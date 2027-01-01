@@ -1,0 +1,51 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Kerberos Ticket Or Saved Sign-In Copied
+id: 859f8989-ec7a-4a56-827d-8e8b0e9b99fc
+status: stable
+description: A command copies, prints or sends a Kerberos ticket of a user, the key file of the computer, or the saved sign-ins of SSSD, Samba or Winbind. With them an intruder signs in as that user on other computers without a password.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1558.005
+    - attack.t1003
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    command:
+        CommandLine|contains:
+            - 'krb5cc'
+            - 'krb5.keytab'
+            - '/var/lib/sss/'
+            - '/var/lib/samba/private/'
+        CommandLine|re:
+            - '\b(?:cp|mv|cat|base64|xxd|strings|tar|zip|scp|rsync|curl|dd|tdbdump|nc|ncat)\s[^\n;|&]*(?:/krb5cc_?\w*|/etc/krb5\.keytab|/var/lib/sss/(?:db/(?:cache_|ccache_)|secrets/)|/var/lib/samba/private/(?:secrets|passdb)\.tdb)'
+            - '\bKRB5CCNAME=(?:FILE:)?/tmp/krb5cc_\w+\s+\S'
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
+falsepositives:
+    - An administrator who moves a computer to another domain
+    - Backup scripts that name these files

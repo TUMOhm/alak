@@ -19,6 +19,9 @@ detection:
         PayloadSanitized|re: '(?i)(ImagePath|ServiceFileName)=.{0,60}?(%comspec%|\bcmd(\.exe)?"?\s+[/-][ckqv]|\b(powershell|pwsh|mshta|wscript|cscript|regsvr32|bitsadmin|certutil)(\.exe)?\b)'
     selection_folder:
         PayloadSanitized|re: '(?i)(ImagePath|ServiceFileName)="?(\\\\(127\.0\.0\.1|localhost)\\|[a-z]:\\(Users\\Public|Windows\\Temp|Windows\\Tasks|PerfLogs|Temp)\\|[a-z]:\\Users\\[^\\]+\\AppData\\(Local\\Temp|Roaming)\\[^ ]*\.exe|%temp%)'
-    condition: (selection_system_log or selection_security_log) and (selection_program or selection_folder)
+    # Windows starts nothing from its store of components; the running copies lie in System32.
+    selection_component_store:
+        PayloadSanitized|re: '(?i)(ImagePath|ServiceFileName)="?([a-z]:|%systemroot%|\\SystemRoot)\\(Windows\\)?WinSxS\\'
+    condition: (selection_system_log or selection_security_log) and (selection_program or selection_folder or selection_component_store)
 falsepositives:
     - Administrators who run a script as a service without a service wrapper

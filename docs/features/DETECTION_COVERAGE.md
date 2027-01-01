@@ -9,11 +9,14 @@ No list of rules finds every attack. This page says what was tried and with what
 
 | Tried | Raised an alert | Marked only | Not seen |
 | :--- | ---: | ---: | ---: |
-| 278 recorded attacks on Windows (event logs of the public EVTX-ATTACK-SAMPLES collection) | 206 | 52 | 20 |
+| 278 recorded attacks on Windows (event logs of the public EVTX-ATTACK-SAMPLES collection) | 208 | 57 | 13 |
+| 698 recordings of attacks on Windows, Linux, cloud services, network devices and web servers, set aside and not looked at while the rules were written | 160 | 143 | 395 |
 
 "Marked only" means that a rule matched, but the event alone is not enough for an alert: an administrator does the same thing on an ordinary day. The event is marked and can be found under its rule.
 
-Rules for Linux commands, web requests, network devices and cloud services were tried with examples that we wrote after the documented log formats and attack descriptions. Such examples show that a rule works. They do not show how many real attacks it finds, so no number is given here.
+The 698 recordings are a third of the public collections [splunk/attack_data](https://github.com/splunk/attack_data), [invictus-ir/aws_dataset](https://github.com/invictus-ir/aws_dataset) and [DataDog/stratus-red-team](https://github.com/DataDog/stratus-red-team), chosen by chance. Each was judged by itself, and at most its first 1,500 events. Not every miss is a gap: some recordings end before the attack, hold only the noise around it, or show a command that administrators use every day. The number still shows that more attacks are missed than the collection above suggests.
+
+Other rules for Linux commands, web requests, network devices and cloud services were tried with examples that we wrote after the documented log formats and attack descriptions. Such examples show that a rule works. They do not show how many real attacks it finds, so no number is given here.
 
 Ordinary logs were tried as well: the events of freshly installed and working Windows 10, Windows 11, Server 2022 and Server 2025 computers and of Linux computers. None of them reached the alert score. Your own computers run other programs, so expect a few false alerts at first and add exceptions for them.
 

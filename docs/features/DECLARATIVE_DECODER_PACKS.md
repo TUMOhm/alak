@@ -143,7 +143,7 @@ The Web Console (`DecodersView` -> **Decoder Packs** tab) displays the read-only
 
 ## 6. Built-In Vendor Packs
 
-91 packs ship in [`decoder-packs/`](../../decoder-packs/) and load by default. They are copied next to the server binaries at build and publish time and into the container image.
+177 packs ship in [`decoder-packs/`](../../decoder-packs/) and load by default. They are copied next to the server binaries at build and publish time and into the container image.
 
 - **Syslog headers:** a line can come from the network or from a syslog file. RFC 5424, `Dec 30 20:15:00 host program[pid]: ` and `2026-12-30T20:15:00.123456+07:00 host program[pid]: ` are taken off before a pack sees the message, with or without the `<priority>`. `Dec 30 20:15:00` has no time zone: it is taken as UTC in a line from the network, unless the pack sets `timezone`, and in a line of a file the time of receipt is used. Prefer the ISO 8601 time.
 - **Override:** set `Siem:DecoderPacks:Directory` to your own directory. It replaces the built-in set, so copy over any built-in packs you still want.
@@ -223,6 +223,22 @@ The Web Console (`DecodersView` -> **Decoder Packs** tab) displays the read-only
 | `azure-activity` | `json` | `azure` / `activitylogs` / `audit` | `timestamp`, `client_ip`, `user_id`, `event_name` | `resultType`, `resource_id` |
 | `gcp-audit` | `json` | `gcp` / `gcp.audit` / `audit` | `timestamp`, `client_ip`, `user_id`, `event_name`, `application_name` | `protoPayload.methodName`, `protoPayload.status.code` |
 | `m365-unified-audit` | `json` | `m365` / `audit` / `audit` | `timestamp`, `client_ip`, `user_id`, `event_name`, `application_name` | `Operation`, `object_id` |
+| `okta-system-log` | `json` | `okta` / `okta` / `audit` | `timestamp`, `client_ip`, `user_id`, `event_name` | `outcome.result`, `outcome.reason`, `target_user` |
+| `github-audit` | `json` | `github` / `audit` / `audit` | `timestamp`, `client_ip`, `user_id`, `event_name` | `permission`, `visibility`, `repo`, `target_user` |
+| `google-workspace-reports` | `json` | `google_workspace` / `audit` / `audit` | `timestamp`, `client_ip`, `user_id`, `event_name`, `application_name` | `event_type` |
+| `mariadb-audit-auth-failed` | `regex` | `mysql` / `auth` / `authentication` | `user_id`, `client_ip` | `client_hostname`, `reason`, `client_address` |
+| `cisco-asa-signin-refused` | `regex` | `cisco` / `auth` / `authentication` | `hostname`, `user_id`, `client_ip` | `cisco_message_id`, `client_address` |
+| `cisco-asa-ssh-refused` | `regex` | `cisco` / `auth` / `authentication` | `hostname`, `user_id`, `client_ip` | `cisco_message_id`, `client_address`, `reason` |
+| `cisco-asa-ike-refused` | `regex` | `cisco` / `auth` / `authentication` | `hostname`, `client_ip` | `cisco_message_id`, `client_address`, `reason` |
+| `caddy-access` | `json` | `caddy` / `access` / `webserver` | `client_ip`, `user_id`, `http_method`, `request_path`, `status_code` | `http_host`, `user_agent` |
+| `envoy-access` | `json` | `envoy` / `access` / `webserver` | `client_ip`, `http_method`, `request_path`, `status_code` | `http_host`, `user_agent` |
+| `iis-access` | `regex` | `iis` / `access` / `webserver` | `client_ip`, `destination_ip`, `destination_port`, `user_id`, `http_method`, `request_path`, `status_code` | `user_agent`, `query`, `substatus`, `referer` |
+| `iis-json-access` | `json` | `iis` / `access` / `webserver` | `client_ip`, `destination_ip`, `destination_port`, `user_id`, `http_method`, `request_path`, `status_code` | `query`, `http_host`, `user_agent` |
+| `nginx-auth-failed` | `regex` | `nginx` / `auth` / `authentication` | `user_id`, `client_ip` | `reason`, `client_address` |
+| `nginx-error` | `regex` | `nginx` / `webserver` / `webserver` | `client_ip`, `severity`, `http_method`, `request_path` | `http_host` |
+| `nginx-json-access` | `json` | `nginx` / `access` / `webserver` | `client_ip`, `user_id`, `http_method`, `request_path`, `status_code` | `http_host`, `user_agent` |
+| `nginx-proxy-manager` | `regex` | `nginx` / `access` / `webserver` | `client_ip`, `http_method`, `request_path`, `status_code` | `http_host`, `user_agent`, `referer` |
+| `traefik-access` | `json` | `traefik` / `access` / `webserver` | `client_ip`, `user_id`, `http_method`, `request_path`, `status_code` | `http_host`, `user_agent` |
 | `cisco-asa-vpn-connected` | `regex` | `cisco` / `vpn` / `authentication` | `hostname`, `user_id`, `client_ip` | `cisco_message_id`, `vpn_group`, `vpn_address` |
 | `cisco-asa-vpn-failed` | `regex` | `cisco` / `auth` / `authentication` | `hostname`, `user_id`, `client_ip` | `cisco_message_id`, `client_address`, `vpn_group` |
 | `cisco-asa-user-rejected` | `regex` | `cisco` / `auth` / `authentication` | `hostname`, `user_id`, `client_ip` | `cisco_message_id`, `client_address`, `reason` |
@@ -236,6 +252,76 @@ The Web Console (`DecodersView` -> **Decoder Packs** tab) displays the read-only
 | `mysql-login` | `regex` | `mysql` / `audit` / `authentication` | `user_id`, `client_ip` | `client_address` |
 | `postgresql-login` | `regex` | `postgresql` / `audit` / `authentication` | `user_id`, `client_ip` | `client_address` |
 | `postfix-login` | `regex` | `postfix` / `mail` / `authentication` | `user_id`, `client_ip` | `client_address` |
+| `aws-bedrock-invocation` | `json` | `aws` / `bedrock` / `ai_workload` | `timestamp`, `user_id`, `event_name`, `application_name` | `model_id`, `aws_account`, `input_tokens`, `output_tokens`, `errorCode` |
+| `azure-graph-activity` | `json` | `azure` / `graphactivitylogs` / `audit` | `timestamp`, `client_ip`, `user_id`, `event_name`, `request_path`, `status_code` | `properties.userAgent`, `app_id`, `http_method`, `client_address` |
+| `carbon-black-alert` | `json` | `carbonblack` / `alert` / `edr` | `timestamp`, `hostname`, `client_ip`, `user_id`, `severity`, `action`, `message` | `rule_name`, `alert_type`, `device_action`, `process_name`, `command_line`, `run_state` |
+| `carbon-black-connection` | `json` | `windows` / `carbon-black` / `network_connection` | `timestamp`, `hostname`, `user_id`, `client_ip`, `destination_ip`, `source_port`, `destination_port`, `protocol` | `Image`, `process_command`, `User`, `ProcessId`, `DestinationHostname`, `sensor_action` |
+| `carbon-black-other` | `json` | `carbonblack` / `carbon-black` / `edr` | `timestamp`, `hostname`, `user_id` | `event_type`, `action`, `Image`, `process_command`, `TargetFilename`, `TargetObject`, `ImageLoaded`, `sensor_action` |
+| `carbon-black-process` | `json` | `windows` / `carbon-black` / `process_creation` | `timestamp`, `hostname`, `user_id`, `message` | `Image`, `CommandLine`, `ParentImage`, `ParentCommandLine`, `User`, `ProcessId`, `ParentProcessId`, `sensor_action` |
+| `cisco-asa-command` | `regex` | `cisco` / `asa` / `audit` | `hostname`, `user_id`, `client_ip` | `message_id`, `command`, `running` |
+| `cisco-asa-other` | `regex` | `cisco` / `asa` / `firewall` | `hostname`, `user_id`, `client_ip` | `message_id`, `message_level` |
+| `cisco-duo-activity` | `json` | `duo` / `activity` / `audit` | `timestamp`, `client_ip`, `user_id`, `action`, `message` | `duo_action`, `result`, `actor_type`, `target`, `target_type`, `country`, `changes` |
+| `cisco-duo-administrator` | `json` | `duo` / `administrator` / `audit` | `timestamp`, `user_id`, `action`, `message` | `duo_action`, `target`, `changes` |
+| `cisco-duo-authentication` | `json` | `duo` / `authentication` / `authentication` | `timestamp`, `client_ip`, `user_id`, `action`, `application_name` | `result`, `reason`, `factor`, `event_type`, `country`, `auth_device` |
+| `cisco-ios-command` | `regex` | `cisco` / `ios` / `audit` | `hostname`, `user_id` | `command` |
+| `cisco-ios-other` | `regex` | `cisco` / `ios` / `network` | `hostname`, `user_id`, `client_ip` | `facility`, `message_level`, `message_name` |
+| `cisco-network-visibility` | `json` | `cisco` / `nvm` / `network_connection` | `timestamp`, `client_ip`, `destination_ip`, `source_port`, `destination_port`, `user_id`, `hostname`, `message` | `Image`, `CommandLine`, `ParentImage`, `ParentCommandLine`, `User`, `ProcessId`, `ParentProcessId`, `DestinationHostname` … |
+| `cisco-secure-application` | `json` | `cisco` / `secure_application` / `security_product` | `timestamp`, `application_name`, `client_ip`, `message`, `action`, `request_path` | `outcome`, `attack_type`, `attack_status`, `blocked`, `cve`, `tier`, `vulnerable_method` |
+| `cisco-secure-endpoint` | `json` | `cisco` / `secure_endpoint` / `edr` | `timestamp`, `hostname`, `client_ip`, `user_id`, `severity`, `message` | `event_type`, `event_type_id`, `rule_name`, `rule_description`, `rated_severity`, `disposition`, `file_name`, `file_path` … |
+| `cisco-secure-firewall-connection` | `json` | `cisco` / `secure_firewall` / `firewall` | `client_ip`, `destination_ip`, `source_port`, `destination_port`, `protocol`, `user_id`, `hostname`, `timestamp` | `device_action`, `rule_name`, `action_reason`, `from_zone`, `to_zone`, `url`, `url_category`, `url_reputation` … |
+| `cisco-secure-firewall-file` | `json` | `cisco` / `secure_firewall` / `firewall` | `client_ip`, `destination_ip`, `source_port`, `destination_port`, `protocol`, `user_id`, `hostname`, `timestamp` | `device_action`, `disposition`, `threat_name`, `file_name`, `file_type`, `file_direction`, `sha256`, `url` … |
+| `cisco-secure-firewall-intrusion-text` | `regex` | `cisco` / `secure_firewall` / `ids` | `client_ip`, `destination_ip`, `source_port`, `destination_port`, `protocol`, `action` | `rule_priority`, `signature_id`, `rule_name`, `alert_category`, `device_action` |
+| `cisco-secure-firewall-intrusion` | `json` | `cisco` / `secure_firewall` / `ids` | `client_ip`, `destination_ip`, `source_port`, `destination_port`, `protocol`, `user_id`, `hostname`, `timestamp` | `rule_name`, `signature_id`, `generator_id`, `alert_category`, `device_action`, `rule_priority`, `impact`, `http_host` … |
+| `cisco-secure-firewall-malware` | `json` | `cisco` / `secure_firewall` / `firewall` | `client_ip`, `destination_ip`, `source_port`, `destination_port`, `protocol`, `user_id`, `hostname`, `timestamp` | `device_action`, `disposition`, `threat_name`, `file_name`, `file_type`, `file_direction`, `sha256`, `url` … |
+| `cloudfront-access` | `regex` | `aws` / `cloudfront` / `webserver` | `timestamp`, `client_ip`, `http_method`, `request_path`, `status_code` | `http_host`, `query`, `user_agent`, `referer`, `edge`, `edge_result` |
+| `crowdstrike-fdr-other` | `json` | `crowdstrike` / `falcon-sensor` / `edr` | `timestamp`, `hostname`, `user_id`, `destination_ip`, `destination_port` | `event_type`, `dns_query`, `TargetFilename`, `Image`, `CommandLine`, `agent_id`, `external_ip` |
+| `crowdstrike-fdr-process-linux` | `json` | `linux` / `falcon-sensor` / `process_creation` | `timestamp`, `hostname`, `user_id`, `message` | `Image`, `CommandLine`, `ProcessId`, `User`, `ParentImage`, `ParentCommandLine`, `OriginalFileName`, `IntegrityLevel` … |
+| `crowdstrike-fdr-process-macos` | `json` | `macos` / `falcon-sensor` / `process_creation` | `timestamp`, `hostname`, `user_id`, `message` | `Image`, `CommandLine`, `ProcessId`, `User`, `ParentImage`, `ParentCommandLine`, `OriginalFileName`, `IntegrityLevel` … |
+| `crowdstrike-fdr-process-windows` | `json` | `windows` / `falcon-sensor` / `process_creation` | `timestamp`, `hostname`, `user_id`, `message` | `Image`, `CommandLine`, `ProcessId`, `User`, `ParentImage`, `ParentCommandLine`, `OriginalFileName`, `IntegrityLevel` … |
+| `crowdstrike-identity` | `json` | `crowdstrike` / `falcon` / `edr` | `timestamp`, `hostname`, `client_ip`, `user_id`, `severity`, `action`, `message` | `rule_name`, `mitre_tactic`, `mitre_technique`, `event_type`, `severity_value` |
+| `crowdstrike-stream-other` | `json` | `crowdstrike` / `falcon` / `audit` | `timestamp`, `hostname`, `client_ip`, `user_id`, `action` | `event_type`, `operation`, `success` |
+| `esxi-auth-failed` | `regex` | `vmware` / `auth` / `authentication` | `user_id`, `client_ip` | `client_address` |
+| `esxi-event` | `regex` | `vmware` / `esxi-events` / `-` | (none) | `event_type`, `event_text` |
+| `esxi-login` | `regex` | `vmware` / `hostd` / `authentication` | `user_id`, `client_ip` | `client_address`, `user_agent` |
+| `esxi-shell-command` | `regex` | `linux` / `esxi-shell` / `process_creation` | `user_id` | `CommandLine` |
+| `falco-text` | `regex` | `linux` / `falco` / `security_product` | `severity` | `falco_priority` |
+| `github-webhook` | `json` | `github` / `webhook` / `audit` | `user_id`, `event_name` | `repo`, `visibility`, `alert_severity`, `alert_id` |
+| `google-gmail-log` | `json` | `google_workspace` / `mail` / `audit` | `timestamp`, `client_ip`, `user_id` | `mail_from`, `mail_to`, `subject` |
+| `iis-access-full` | `regex` | `iis` / `access` / `webserver` | `timestamp`, `client_ip`, `hostname`, `destination_ip`, `destination_port`, `user_id`, `http_method`, `request_path` | `http_host`, `query`, `user_agent`, `referer`, `substatus` |
+| `m365-defender-endpoint-alerts` | `json` | `m365` / `threat_detection` / `antimalware` | `timestamp`, `hostname`, `user_id`, `severity`, `action`, `message`, `event_name` | `title`, `alert_id`, `incident_id`, `rule_name`, `threat_category`, `mitre_technique`, `status`, `classification` … |
+| `m365-defender-hunting-alerts` | `json` | `m365` / `threat_detection` / `antimalware` | `timestamp`, `hostname`, `client_ip`, `destination_ip`, `user_id`, `severity`, `message` | `title`, `rule_name`, `alert_id`, `threat_category`, `service_source`, `entity_type`, `evidence_role`, `command_line` … |
+| `nginx-kv-access` | `kv` | `nginx` / `access` / `webserver` | `timestamp`, `client_ip`, `destination_ip`, `destination_port`, `user_id`, `http_method`, `request_path`, `status_code` | `http_host`, `query`, `user_agent`, `referer`, `post_body`, `http_length`, `request_length`, `cookie` |
+| `nxlog-powershell` | `json` | `windows` / `powershell` / `-` | `timestamp`, `hostname`, `user_id`, `message` | `EventID`, `Channel`, `Provider_Name` |
+| `nxlog-security-process` | `json` | `windows` / `security` / `process_creation` | `timestamp`, `hostname`, `user_id`, `message` | `EventID`, `Channel`, `Provider_Name` |
+| `nxlog-security` | `json` | `windows` / `security` / `-` | `timestamp`, `hostname`, `user_id`, `message` | `EventID`, `Channel`, `Provider_Name` |
+| `nxlog-sysmon-create-remote-thread` | `json` | `windows` / `sysmon` / `create_remote_thread` | `timestamp`, `hostname`, `user_id`, `message` | `EventID`, `Channel`, `Provider_Name` |
+| `nxlog-sysmon-dns-query` | `json` | `windows` / `sysmon` / `dns_query` | `timestamp`, `hostname`, `user_id`, `message` | `EventID`, `Channel`, `Provider_Name` |
+| `nxlog-sysmon-file-event` | `json` | `windows` / `sysmon` / `file_event` | `timestamp`, `hostname`, `user_id`, `message` | `EventID`, `Channel`, `Provider_Name` |
+| `nxlog-sysmon-image-load` | `json` | `windows` / `sysmon` / `image_load` | `timestamp`, `hostname`, `user_id`, `message` | `EventID`, `Channel`, `Provider_Name` |
+| `nxlog-sysmon-network-connection` | `json` | `windows` / `sysmon` / `network_connection` | `timestamp`, `hostname`, `user_id`, `message` | `EventID`, `Channel`, `Provider_Name` |
+| `nxlog-sysmon-other` | `json` | `windows` / `sysmon` / `-` | `timestamp`, `hostname`, `user_id`, `message` | `EventID`, `Channel`, `Provider_Name` |
+| `nxlog-sysmon-process-access` | `json` | `windows` / `sysmon` / `process_access` | `timestamp`, `hostname`, `user_id`, `message` | `EventID`, `Channel`, `Provider_Name` |
+| `nxlog-sysmon-process-creation` | `json` | `windows` / `sysmon` / `process_creation` | `timestamp`, `hostname`, `user_id`, `message` | `EventID`, `Channel`, `Provider_Name` |
+| `nxlog-sysmon-registry-event` | `json` | `windows` / `sysmon` / `registry_event` | `timestamp`, `hostname`, `user_id`, `message` | `EventID`, `Channel`, `Provider_Name` |
+| `nxlog-windows-other` | `json` | `windows` / `system` / `-` | `timestamp`, `hostname`, `user_id`, `message` | `EventID`, `Channel`, `Provider_Name` |
+| `openssh-pam-failed` | `regex` | `linux` / `auth` / `authentication` | `user_id`, `client_ip` | `reason`, `client_address` |
+| `osquery-linux-process` | `json` | `linux` / `osquery` / `process_creation` | `timestamp`, `hostname`, `user_id`, `message` | `Image`, `CommandLine`, `ProcessId`, `ParentProcessId`, `User`, `CurrentDirectory`, `signing_id`, `team_id` … |
+| `osquery-macos-process` | `json` | `macos` / `osquery` / `process_creation` | `timestamp`, `hostname`, `user_id`, `message` | `Image`, `CommandLine`, `ProcessId`, `ParentProcessId`, `User`, `CurrentDirectory`, `signing_id`, `team_id` … |
+| `osquery-result` | `json` | `osquery` / `osquery` / `audit` | `timestamp`, `hostname`, `user_id`, `action` | `query_name`, `result_action` |
+| `pingid` | `json` | `pingid` / `pingid` / `authentication` | `timestamp`, `client_ip`, `user_id`, `action`, `message` | `result`, `device_model` |
+| `suricata-eve-other` | `json` | `suricata` / `eve` / `network` | `timestamp`, `hostname`, `client_ip`, `destination_ip`, `source_port`, `destination_port`, `protocol`, `application_name` | `eve_type`, `http_host`, `user_agent`, `file_name`, `file_size`, `file_magic`, `file_sha256`, `file_state` … |
+| `tetragon-process-exec` | `json` | `linux` / `tetragon` / `process_creation` | `timestamp`, `hostname`, `user_id`, `message` | `Image`, `CommandLine`, `ProcessId`, `User`, `CurrentDirectory`, `ParentImage`, `ParentCommandLine`, `ParentProcessId` … |
+| `zeek-conn` | `json` | `zeek` / `conn` / `network_connection` | `timestamp`, `client_ip`, `destination_ip`, `source_port`, `destination_port`, `protocol`, `application_name` | `uid`, `conn_state`, `service`, `bytes_sent`, `BytesReceived`, `duration`, `history`, `local_orig` … |
+| `zeek-dce-rpc` | `json` | `zeek` / `dce_rpc` / `network` | `timestamp`, `client_ip`, `destination_ip`, `source_port`, `destination_port` | `uid`, `endpoint`, `operation`, `named_pipe` |
+| `zeek-dns` | `json` | `zeek` / `dns` / `dns` | `timestamp`, `client_ip`, `destination_ip`, `source_port`, `destination_port`, `protocol`, `message` | `uid`, `dns_query`, `dns_type`, `dns_rcode`, `dns_answer` |
+| `zeek-http-body` | `json` | `zeek` / `http_body` / `webserver` | `timestamp`, `client_ip`, `destination_ip`, `source_port`, `destination_port`, `http_method`, `request_path` | `uid`, `http_host`, `post_body`, `request_length` |
+| `zeek-http` | `json` | `zeek` / `http` / `webserver` | `timestamp`, `client_ip`, `destination_ip`, `source_port`, `destination_port`, `http_method`, `request_path`, `status_code` | `uid`, `http_host`, `user_agent`, `referer`, `http_length`, `request_length`, `upload_mime`, `upload_name` … |
+| `zeek-notice` | `json` | `zeek` / `notice` / `ids` | `timestamp`, `client_ip`, `destination_ip`, `source_port`, `destination_port`, `message` | `rule_name`, `sub_message`, `uid` |
+| `zeek-other` | `json` | `zeek` / `zeek` / `network` | `timestamp`, `client_ip`, `destination_ip`, `source_port`, `destination_port`, `protocol`, `user_id` | `uid` |
+| `zeek-smb-files` | `json` | `zeek` / `smb_files` / `network` | `timestamp`, `client_ip`, `destination_ip`, `source_port`, `destination_port`, `action` | `uid`, `action`, `file_name`, `share_path`, `previous_name`, `file_size` |
+| `zeek-ssh` | `json` | `zeek` / `ssh` / `network` | `timestamp`, `client_ip`, `destination_ip`, `source_port`, `destination_port` | `uid`, `auth_success`, `auth_attempts`, `client_version`, `server_version`, `direction` |
+| `zeek-ssl` | `json` | `zeek` / `ssl` / `tls` | `timestamp`, `client_ip`, `destination_ip`, `source_port`, `destination_port`, `message` | `uid`, `tls_sni`, `tls_version`, `tls_cipher`, `tls_subject`, `tls_issuer`, `ja3`, `ja3s` … |
+| `zscaler-web` | `json` | `zscaler` / `zia` / `proxy` | `timestamp`, `client_ip`, `destination_ip`, `user_id`, `hostname`, `action`, `http_method`, `request_path` | `device_action`, `url_category`, `url_class`, `threat_name`, `threat_category`, `threat_class`, `user_agent`, `risk_score` … |
 
 A target or attribute is filled only when the source line carries it, with one exception: `severity` is always set. When the line carries none, it is the pack's declared default `severity` if there is one, otherwise `Information`, so an `Information` result does not prove the source line said so. Unmapped keys are kept in the decoded fields.
 
@@ -252,6 +338,8 @@ A target or attribute is filled only when the source line carries it, with one e
 - **Check Point Log Exporter:** the native `[key:"value"; ...]` layout has not been verified against Check Point's own documentation, and its samples are synthetic; treat it as unverified. The RFC 5424 envelope ends the structured-data element at the first `]` that is not backslash-escaped (`\]`, `\"`, `\\`) and not inside a quoted value, so `]` inside a value no longer cuts the record short; a stray unbalanced `"` inside the element drops `structured_data` but keeps the envelope fields, with everything from the opening `[` onwards as the message. The message may span several lines in both cases.
 - **Check Point, SentinelOne:** CEF, key-value (`key=value`, the Generic export) and for Check Point the native Log Exporter syslog layout (`[key:"value"; ...]`, pack `checkpoint-syslog-native`) or JSON forms only; LEEF is not covered.
 - **Suricata EVE:** the level of an alert comes from which pack matches its raw text, not from a field mapping, because the numeric `alert.severity` has no value translation in the pack format. See [SURICATA_EVE_PACKS.md](SURICATA_EVE_PACKS.md) for the routing rules and limits.
+- **Packs whose name ends in `-other`:** they read every remaining message of a product and come after the packs for one kind of message, so that a rule about the product still sees it. Only a few fields are mapped.
+- **Zeek, Duo, Secure Endpoint, Secure Firewall, osquery, Tetragon, Carbon Black, CrowdStrike data replicator, NXLog, PingID, Zscaler, CloudFront, Bedrock, Graph activity, ESXi:** the layouts were taken from public recordings, a few for each product. Zeek must write JSON. VMware ESXi is read from its syslog.
 - **Cloud audit logs:** one JSON record for each line, as the log export or forwarder sends it; AWS CloudTrail also inside an EventBridge event. A file with a `Records` list must be split first. The message is the whole record, which the rules search. An AWS service that calls for you has a name such as `cloudformation.amazonaws.com` in place of the address.
 - **Entra ID audit log:** the message is the whole record since the version after 2.2.0; before, it was the reason or the name of the activity, which is still in `event_name`.
 - **Accepted sign-ins (`AUTH.LOGIN`):** SQL Server writes them only when login auditing includes successful logins, PostgreSQL only with `log_connections = on`. For MySQL and MariaDB only the file of the MariaDB audit plugin (`server_audit`) is read: the general log writes `Connect` before it checks the password, so it cannot tell. OPNsense writes the same line as pfSense and gets the product `pfsense`.

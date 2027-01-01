@@ -17,7 +17,9 @@ logsource:
     category: webserver
 detection:
     sel_request:
-        EventName: 'HTTP.REQUEST'
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
     sel_line:
         # Lines of servers without a decoder of their own (IIS, the error log of Nginx, JSON) arrive as plain text, so the text has to be a request.
         EventName|startswith:
@@ -35,7 +37,7 @@ detection:
             - '[%''$<>{|`\x5c*]'
             - '\.\.'
             - ';[a-z]'
-            - '(?i)"(?:[A-Z]{3,9}\s|https?://)[^\s"?]*\?[^\s"]*(?:[;(+:@,]|=/|__|=rO0|=AAEAA|=aced0|classloader)'
+            - '(?i)"(?:[A-Z]{3,9}\s|https?://|/)[^\s"?]*\?[^\s"]*(?:[;(+:@,]|=/|__|=rO0|=AAEAA|=aced0|classloader)'
             - '^\d{4}-\d\d-\d\d\s'
     sel_attack:
         PayloadSanitized|re:
@@ -49,6 +51,7 @@ detection:
             - '(?i)(?:\||%(?:25)*7c)(?:[\s+]|%(?:25)*(?:20|0[9a-d]|a0)|/\*\w{1,40}\*/|(?:/|%(?:25)*2f)(?:\*|%(?:25)*2a)!?\d{0,6}|(?:\*|%(?:25)*2a)(?:/|%(?:25)*2f)){0,8}base64(?:[\s+]|%(?:25)*(?:20|0[9a-d]|a0)|/\*\w{1,40}\*/|(?:/|%(?:25)*2f)(?:\*|%(?:25)*2a)!?\d{0,6}|(?:\*|%(?:25)*2a)(?:/|%(?:25)*2f)){1,8}(?:-d|--decode)'
             - '(?i)(?:(?:;|%(?:25)*3b)|(?:\||%(?:25)*7c)|%(?:25)*26|%(?:25)*0[ad])(?:[\s+]|%(?:25)*(?:20|0[9a-d]|a0)|/\*\w{1,40}\*/|(?:/|%(?:25)*2f)(?:\*|%(?:25)*2a)!?\d{0,6}|(?:\*|%(?:25)*2a)(?:/|%(?:25)*2f)){0,8}(?:c(?:(?:''|`|\x5cx2[27]|\x5c"|%(?:25)*(?:27|22|60))(?:''|`|\x5cx2[27]|\x5c"|%(?:25)*(?:27|22|60))|(?:\x5cx5c|\x5c|%(?:25)*5c))at|w(?:(?:''|`|\x5cx2[27]|\x5c"|%(?:25)*(?:27|22|60))(?:''|`|\x5cx2[27]|\x5c"|%(?:25)*(?:27|22|60))|(?:\x5cx5c|\x5c|%(?:25)*5c))get|who(?:(?:''|`|\x5cx2[27]|\x5c"|%(?:25)*(?:27|22|60))(?:''|`|\x5cx2[27]|\x5c"|%(?:25)*(?:27|22|60))|(?:\x5cx5c|\x5c|%(?:25)*5c)|(?:\$|%(?:25)*24)@)ami|(?:/|%(?:25)*2f)\?{2,3}(?:/|%(?:25)*2f)\?)'
             - '(?i)(?:(?:\||%(?:25)*7c)|(?:;|%(?:25)*3b))(?:[\s+]|%(?:25)*(?:20|0[9a-d]|a0)|/\*\w{1,40}\*/|(?:/|%(?:25)*2f)(?:\*|%(?:25)*2a)!?\d{0,6}|(?:\*|%(?:25)*2a)(?:/|%(?:25)*2f)){0,8}(?:ba|da|z)?sh(?=[&\s"]|$|(?:\)|%(?:25)*29)|%(?:25)*(?:60|22|27|20))'
+            - '(?i)(?:(?:;|%(?:25)*3b)|(?:\||%(?:25)*7c)|%(?:25)*26|&&|`|=|(?:\$|%(?:25)*24)(?:\(|%(?:25)*28))(?:[\s+]|%(?:25)*(?:20|0[9a-d]|a0)|/\*\w{1,40}\*/|(?:/|%(?:25)*2f)(?:\*|%(?:25)*2a)!?\d{0,6}|(?:\*|%(?:25)*2a)(?:/|%(?:25)*2f)){0,4}(?:/|%(?:25)*2f)(?:\?|%(?:25)*3f){2,5}(?:/|%(?:25)*2f)[\w?*%]{1,20}'
     filter_refused:
         # The server turned the request away or the address does not exist. web_attack_refused reports those, at a lower level.
         StatusCode:
@@ -71,7 +74,11 @@ detection:
             - '(?<!\x5c)"\s(?:400|401|403|404|405|406|410|414|429|444|301|308|501)\s(?:\d+|-)(?:\s|$)'
             - '\s(?:400|401|403|404|405|406|410|414|429|444|301|308|501)\s\d+\s\d+\s\d+(?:\s\d+){0,2}\s*$'
             - '"status":\s?"?(?:400|401|403|404|405|406|410|414|429|444|301|308|501)\b'
-    condition: (sel_request or sel_line) and sel_unusual and sel_attack and not filter_refused and not filter_refused_line
+    filter_refused_error:
+        # The error log of Nginx has no status number: the file was not there or the address is forbidden.
+        EventName: 'WEB.ERROR'
+        PayloadSanitized|re: '\[error\] \d+#\d+: .{0,2000}?(?:\(2: No such file or directory\)|\(20: Not a directory\)|access forbidden by rule|directory index of "[^"]*" is forbidden|limiting requests, excess)'
+    condition: (sel_request or sel_line) and sel_unusual and sel_attack and not filter_refused and not filter_refused_line and not filter_refused_error
 falsepositives:
     - Your own vulnerability scanner or an authorised test
     - Training or documentation sites where people search for whole command lines

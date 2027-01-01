@@ -73,7 +73,20 @@ namespace Tum.Trust.Security.Core.Models.Sigma
 
         public TimeSpan Timespan { get; set; }
 
-        /// <summary>Field whose distinct values are counted (<see cref="SigmaCorrelationType.ValueCount"/> only).</summary>
+        /// <summary>
+        /// Value of <see cref="Field"/> that counts the referenced rules themselves: "so many different rules matched
+        /// on one computer". It is not a field of the event.
+        /// </summary>
+        public const string RuleIdField = "RuleId";
+
+        /// <summary>Whether this correlation counts different rules instead of different values of an event field.</summary>
+        public bool CountsRules => Type == SigmaCorrelationType.ValueCount &&
+            string.Equals(Field?.Trim(), RuleIdField, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Field whose distinct values are counted (<see cref="SigmaCorrelationType.ValueCount"/> only), or
+        /// <see cref="RuleIdField"/>.
+        /// </summary>
         public string? Field { get; set; }
 
         public SigmaCorrelationCondition Condition { get; set; } = new();

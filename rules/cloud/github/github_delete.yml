@@ -17,6 +17,7 @@ detection:
         PayloadSanitized|contains:
             - '"repo.destroy"'
             - '"environment.delete"'
+            - '"business.remove_organization"'
     condition: selection
 falsepositives:
     - Removal of an old project

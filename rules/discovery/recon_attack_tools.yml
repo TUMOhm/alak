@@ -60,6 +60,8 @@ detection:
     script:
         EventID: 4104
         ScriptBlockText|contains:
+            - 'Get-DomainSPNTicket'
+            - 'Invoke-Kerberoast'
             - 'Invoke-BloodHound'
             - 'Get-BloodHoundData'
             - 'SharpHound'

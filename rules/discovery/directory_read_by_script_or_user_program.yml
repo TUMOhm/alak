@@ -1,0 +1,56 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Directory Service Read By A Script Or A Program From A User Folder
+id: 861e9fc1-f97a-415d-8de0-5d32a3a8d114
+status: stable
+description: A shell, a script host or a program in a download or temporary folder connected to the directory service (LDAP). Tools that map a domain read all users, groups and computers this way. Scripts of administrators do it too.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1087.002
+    - attack.t1069.002
+    - attack.t1018
+logsource:
+    product: windows
+detection:
+
+    sysmon:
+        EventID: 3
+        Initiated: 'true'
+        DestinationPort:
+            - 389
+            - 636
+            - 3268
+            - 3269
+    sysmon_program:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\cmd.exe'
+            - '\regsvr32.exe'
+            - '\mshta.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\msbuild.exe'
+            - '\installutil.exe'
+            - '\python.exe'
+    sysmon_folder:
+        Image|contains:
+            - '\Downloads\'
+            - '\Desktop\'
+            - '\AppData\Local\Temp\'
+            - ':\Users\Public\'
+            - ':\ProgramData\'
+            - ':\Windows\Temp\'
+            - ':\Temp\'
+            - ':\PerfLogs\'
+    script:
+        EventID: 4104
+        ScriptBlockText|re: '(?i)\[adsisearcher\]'
+    filter_defender:
+        Image|startswith: 'C:\ProgramData\Microsoft\Windows Defender\'
+    condition: (sysmon and (sysmon_program or sysmon_folder) and not filter_defender) or script
+falsepositives:
+    - Scripts of administrators that read users or groups, and sign-in scripts

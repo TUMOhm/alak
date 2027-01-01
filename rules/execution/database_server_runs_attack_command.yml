@@ -1,0 +1,52 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Database Server Ran A Command That Takes Over The Computer
+id: 20e2972e-9a8e-4f43-b4ac-7990c3225c54
+status: stable
+description: MySQL or MariaDB started a command shell, which they cannot do without a function library that somebody added, or SQL Server ran a command that changes accounts, the registry, services or tasks, or reads its own rights. Maintenance jobs copy and delete files; they do not do this.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1059.003
+    - attack.persistence
+    - attack.t1505.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process_event:
+        EventID:
+            - 1
+            - 4688
+    mysql_parent:
+        ParentImage|endswith:
+            - '\mysqld.exe'
+            - '\mariadbd.exe'
+    mysql_child:
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+    sql_parent:
+        ParentImage|endswith: '\sqlservr.exe'
+    sql_command:
+        CommandLine|contains:
+            - 'net localgroup '
+            - 'net1 localgroup '
+            - 'whoami /priv'
+            - 'whoami /all'
+            - 'reg save '
+            - 'reg add '
+            - 'sc create '
+            - 'schtasks /create'
+            - 'nltest'
+    sql_account:
+        CommandLine|contains:
+            - 'net user '
+            - 'net1 user '
+        CommandLine|re: '(?i)\s/add\b'
+    condition: process_event and ((mysql_parent and mysql_child) or (sql_parent and (sql_command or sql_account)))
+falsepositives:
+    - A function library that the maker of an application added to MySQL on purpose

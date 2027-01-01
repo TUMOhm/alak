@@ -116,6 +116,9 @@ detection:
         Image|endswith: '\msxsl.exe'
     selection_vshadow:
         CommandLine|re: '(?i)\s-exec="?[a-z]:\\.*\s"?[a-z]:\\?"?\s*$'
+    # Unpacks a help file; the files in it may be programs.
+    selection_help_unpacked:
+        CommandLine|re: '(?i)\bhh(\.exe)?"?\s+-decompile\s'
     filter_script_log:
         EventID:
             - 400
@@ -124,7 +127,7 @@ detection:
             - 800
             - 4103
             - 4104
-    condition: (selection_pcalua or selection_explorer or selection_explorer_child or (selection_forfiles and selection_forfiles_target) or (selection_conhost and selection_conhost_target and not filter_conhost_terminal) or selection_installutil or selection_regasm or selection_odbcconf or selection_cmstp or (selection_ssh and selection_ssh_target) or selection_xwizard or selection_rasautou or (selection_style_sheet and not filter_style_sheet) or selection_msxsl or selection_vshadow) and not filter_script_log
+    condition: (selection_help_unpacked or selection_pcalua or selection_explorer or selection_explorer_child or (selection_forfiles and selection_forfiles_target) or (selection_conhost and selection_conhost_target and not filter_conhost_terminal) or selection_installutil or selection_regasm or selection_odbcconf or selection_cmstp or (selection_ssh and selection_ssh_target) or selection_xwizard or selection_rasautou or (selection_style_sheet and not filter_style_sheet) or selection_msxsl or selection_vshadow) and not filter_script_log
 falsepositives:
     - Backup scripts that use vshadow
     - Installers that register database drivers with odbcconf

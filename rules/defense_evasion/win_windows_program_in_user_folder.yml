@@ -38,6 +38,25 @@ detection:
             - ':\Windows\Temp\'
             - ':\Temp\'
             - ':\PerfLogs\'
+    # Event 4688 has no version data; there the name has to do.
+    selection_same_name:
+        Image|endswith:
+            - '\msiexec.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+            - '\bitsadmin.exe'
+            - '\certutil.exe'
+            - '\mshta.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\schtasks.exe'
+            - '\BitLockerToGo.exe'
+    selection_build_tool:
+        Image|endswith:
+            - '\Temp\MSBuild.exe'
+            - '\Temp\InstallUtil.exe'
+            - '\Public\MSBuild.exe'
+            - '\Public\InstallUtil.exe'
     filter_script_log:
         EventID:
             - 400
@@ -46,6 +65,6 @@ detection:
             - 800
             - 4103
             - 4104
-    condition: (selection_name and selection_folder) and not filter_script_log
+    condition: (((selection_name or selection_same_name) and selection_folder) or selection_build_tool) and not filter_script_log
 falsepositives:
     - Programs that bring their own copy of a Windows tool

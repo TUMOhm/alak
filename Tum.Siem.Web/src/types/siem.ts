@@ -80,6 +80,12 @@ export interface RecentRuleAlert {
   level: string;
   clientIp?: string | null;
   timestampUtc?: string;
+  host?: string | null;
+  program?: string | null;
+  /** The rules that the alert rests on. */
+  rules?: { id: string; title: string; level: string }[];
+  /** Somebody marked it as not an attack. */
+  silenced?: boolean;
 }
 
 export interface ThreatDashboardSummary {
@@ -558,6 +564,8 @@ export interface ContainmentProposal {
   recommendationDigest: string;
   blastRadius: string;
   blastRadiusEventCount: number;
+  /** The playbook that an approval sends the action through; null: the approval is only recorded. */
+  executesVia?: string | null;
   decidedBy?: string | null;
   justification?: string | null;
   outcome?: string | null;

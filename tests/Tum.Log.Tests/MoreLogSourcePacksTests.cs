@@ -94,7 +94,93 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("aws-cloudtrail", "STOPLOGGING", "192.0.2.50", "somchai", "event_source=cloudtrail.amazonaws.com;aws_account=111122223333")]
     [InlineData("azure-activity", "MICROSOFT.KEYVAULTVAULTSDELETE", "192.0.2.50", "somchai", "resource_id=/SUBSCRIPTIONS/1/RESOURCEGROUPS/RG")]
     [InlineData("gcp-audit", "DELETESINK", "192.0.2.50", "somchai@example.com", "protoPayload.status.code=7")]
+    [InlineData("azure-graph-activity", "MICROSOFT_GRAPH_ACTIVITY", "192.0.2.50", "66666666-7777-8888-9999-000000000000", "properties.userAgent=Mozilla/5.0")]
+    [InlineData("aws-bedrock-invocation", "INVOKEMODEL", null, "arn:aws:sts::111122223333:assumed-role/app/somchai", "input_tokens=9;output_tokens=120")]
+    [InlineData("github-webhook", "CREATE", null, "somchai", "repo=example/app;alert_severity=high")]
+    [InlineData("google-gmail-log", "MAIL.MESSAGE", "192.0.2.50", "somchai@example.com", "mail_to=somying@example.net")]
+    [InlineData("falco-text", "FALCO.ALERT", null, null, "falco_priority=Notice")]
     [InlineData("m365-unified-audit", "NEW_INBOXRULE", "192.0.2.50", "somchai@example.com", "object_id=rule1")]
+    [InlineData("okta-system-log", "USER.SESSION.START", "192.0.2.50", "somchai@example.com", "outcome.result=FAILURE;outcome.reason=INVALID_CREDENTIALS")]
+    [InlineData("github-audit", "REPO.DOWNLOAD_ZIP", "192.0.2.50", "somchai", "repo=example/app")]
+    [InlineData("google-workspace-reports", "LOGIN_FAILURE", "192.0.2.50", "somchai@example.com", "event_type=login")]
+    [InlineData("mariadb-audit-auth-failed", "AUTH.FAILED", "203.0.113.8", "bob", "reason=1045")]
+    [InlineData("cisco-asa-signin-refused", "AUTH.FAILED", "203.0.113.8", "bob", "cisco_message_id=611102")]
+    [InlineData("cisco-asa-ssh-refused", "AUTH.FAILED", "203.0.113.8", "bob", "cisco_message_id=315011")]
+    [InlineData("cisco-asa-ike-refused", "AUTH.FAILED", "203.0.113.8", null, "cisco_message_id=713167")]
+    [InlineData("caddy-access", "HTTP.REQUEST", "203.0.113.8", "bob", "http_host=www.example.com")]
+    [InlineData("envoy-access", "HTTP.REQUEST", "203.0.113.8", null, "http_host=www.example.com")]
+    [InlineData("iis-access", "HTTP.REQUEST", "203.0.113.8", null, "user_agent=Mozilla/5.0+(Windows+NT+10.0)")]
+    [InlineData("iis-json-access", "HTTP.REQUEST", "203.0.113.8", null, "")]
+    [InlineData("nginx-auth-failed", "AUTH.FAILED", "203.0.113.8", "bob", "reason=password mismatch")]
+    [InlineData("nginx-error", "WEB.ERROR", "203.0.113.8", null, "http_host=localhost")]
+    [InlineData("nginx-json-access", "HTTP.REQUEST", "203.0.113.8", null, "user_agent=curl/8")]
+    [InlineData("nginx-proxy-manager", "HTTP.REQUEST", "203.0.113.8", null, "http_host=www.example.com")]
+    [InlineData("traefik-access", "HTTP.REQUEST", "203.0.113.8", "-", "http_host=www.example.com")]
+    [InlineData("carbon-black-alert", "EDR.ALERT", "192.0.2.15", "somchai", "")]
+    [InlineData("carbon-black-connection", "NET.CONNECT", "192.0.2.15", "EXAMPLE\\somchai", "")]
+    [InlineData("carbon-black-other", "EDR.TELEMETRY", null, "EXAMPLE\\somchai", "")]
+    [InlineData("carbon-black-process", "PROCESS.START", null, "EXAMPLE\\somchai", "")]
+    [InlineData("cisco-asa-command", "DEVICE.COMMAND", "192.0.2.50", "somchai", "command=show version")]
+    [InlineData("cisco-asa-other", "FW.EVENT", null, "somchai", "message_id=502103")]
+    [InlineData("cisco-duo-activity", "DUO.ACTIVITY", "192.0.2.50", "Somchai Example", "")]
+    [InlineData("cisco-duo-administrator", "DUO.ADMIN", null, "Somchai Example", "")]
+    [InlineData("cisco-duo-authentication", "DUO.SIGNIN", "192.0.2.15", "somchai", "")]
+    [InlineData("cisco-ios-command", "DEVICE.COMMAND", null, "somchai", "command=interface GigabitEthernet0/1")]
+    [InlineData("cisco-ios-other", "DEVICE.MESSAGE", null, "somchai", "")]
+    [InlineData("cisco-network-visibility", "NET.CONNECT", "192.0.2.15", "EXAMPLE\\somchai", "DestinationHostname=files.example.com")]
+    [InlineData("cisco-secure-application", "APP.ATTACK", "203.0.113.9", null, "")]
+    [InlineData("cisco-secure-endpoint", "EDR.EVENT", "192.0.2.15", null, "")]
+    [InlineData("cisco-secure-firewall-connection", "FW.CONNECTION", "192.0.2.10", null, "")]
+    [InlineData("cisco-secure-firewall-file", "FW.FILE", "192.0.2.10", null, "")]
+    [InlineData("cisco-secure-firewall-intrusion-text", "IDS.ALERT", "192.0.2.10", null, "rule_priority=1")]
+    [InlineData("cisco-secure-firewall-intrusion", "IDS.ALERT", "192.0.2.10", null, "")]
+    [InlineData("cisco-secure-firewall-malware", "FW.FILE", "192.0.2.10", null, "")]
+    [InlineData("cloudfront-access", "HTTP.REQUEST", "192.0.2.10", null, "")]
+    [InlineData("crowdstrike-fdr-other", "EDR.TELEMETRY", null, null, "")]
+    [InlineData("crowdstrike-fdr-process-linux", "PROCESS.START", null, "somchai", "")]
+    [InlineData("crowdstrike-fdr-process-macos", "PROCESS.START", null, "somchai", "")]
+    [InlineData("crowdstrike-fdr-process-windows", "PROCESS.START", null, "somchai", "ParentImage=explorer.exe")]
+    [InlineData("crowdstrike-identity", "IDENTITY.ALERT", "192.0.2.15", "EXAMPLE\\somchai", "")]
+    [InlineData("crowdstrike-stream-other", "EDR.AUDIT", "192.0.2.50", "somchai@example.com", "")]
+    [InlineData("iis-access-full", "HTTP.REQUEST", "198.51.100.9", null, "")]
+    [InlineData("m365-defender-endpoint-alerts", "UNUSUAL_SIGN_IN_TIME", null, "somchai", "")]
+    [InlineData("m365-defender-hunting-alerts", "DEFENDER.ALERT", null, null, "")]
+    [InlineData("nginx-kv-access", "HTTP.REQUEST", "192.0.2.10", "-", "http_host=www.example.com")]
+    [InlineData("nxlog-powershell", "WINDOWS.EVENT", null, "SYSTEM", "")]
+    [InlineData("nxlog-security-process", "WINDOWS.EVENT", null, "somchai", "")]
+    [InlineData("nxlog-security", "WINDOWS.EVENT", null, "somchai", "")]
+    [InlineData("nxlog-sysmon-create-remote-thread", "WINDOWS.EVENT", null, "SYSTEM", "")]
+    [InlineData("nxlog-sysmon-dns-query", "WINDOWS.EVENT", null, "SYSTEM", "")]
+    [InlineData("nxlog-sysmon-file-event", "WINDOWS.EVENT", null, "SYSTEM", "")]
+    [InlineData("nxlog-sysmon-image-load", "WINDOWS.EVENT", null, "SYSTEM", "")]
+    [InlineData("nxlog-sysmon-network-connection", "WINDOWS.EVENT", null, "SYSTEM", "")]
+    [InlineData("nxlog-sysmon-other", "WINDOWS.EVENT", null, "SYSTEM", "")]
+    [InlineData("nxlog-sysmon-process-access", "WINDOWS.EVENT", null, "SYSTEM", "")]
+    [InlineData("nxlog-sysmon-process-creation", "WINDOWS.EVENT", null, "EXAMPLE\\somchai", "")]
+    [InlineData("nxlog-sysmon-registry-event", "WINDOWS.EVENT", null, "SYSTEM", "")]
+    [InlineData("nxlog-windows-other", "WINDOWS.EVENT", null, "SYSTEM", "")]
+    [InlineData("osquery-linux-process", "PROCESS.START", null, "1000", "")]
+    [InlineData("osquery-macos-process", "PROCESS.START", null, "somchai", "CommandLine=ls -la;Image=/bin/ls")]
+    [InlineData("osquery-result", "OSQUERY.RESULT", null, "somchai", "")]
+    [InlineData("pingid", "MFA.EVENT", "192.0.2.15", "somchai", "")]
+    [InlineData("suricata-eve-other", "IDS.RECORD", "198.51.100.20", null, "")]
+    [InlineData("tetragon-process-exec", "PROCESS.START", null, "1000", "Image=/usr/bin/ls")]
+    [InlineData("zeek-conn", "NET.FLOW", "192.0.2.10", null, "")]
+    [InlineData("zeek-dce-rpc", "RPC.CALL", "192.0.2.10", null, "")]
+    [InlineData("zeek-dns", "DNS.QUERY", "192.0.2.10", null, "dns_query=www.example.com")]
+    [InlineData("zeek-http-body", "HTTP.REQUEST", "192.0.2.10", null, "")]
+    [InlineData("zeek-http", "HTTP.REQUEST", "192.0.2.10", null, "http_host=www.example.com")]
+    [InlineData("zeek-notice", "IDS.NOTICE", "192.0.2.10", null, "")]
+    [InlineData("zeek-other", "NET.PROTOCOL", "192.0.2.10", null, "")]
+    [InlineData("zeek-smb-files", "SMB.FILE", "192.0.2.10", null, "")]
+    [InlineData("zeek-ssh", "SSH.SESSION", "192.0.2.10", null, "")]
+    [InlineData("zeek-ssl", "TLS.SESSION", "192.0.2.10", null, "")]
+    [InlineData("zscaler-web", "PROXY.REQUEST", "192.0.2.15", "somchai@example.com", "")]
+    [InlineData("esxi-shell-command", "PROCESS.CREATE", null, "root", "CommandLine=esxcli software vib list")]
+    [InlineData("esxi-event", "ESXI.EVENT", null, null, "event_type=vob.user.ssh.enabled")]
+    [InlineData("esxi-login", "AUTH.LOGIN", "192.0.2.10", "root", "client_address=192.0.2.10")]
+    [InlineData("esxi-auth-failed", "AUTH.FAILED", "192.0.2.10", "root", "client_address=192.0.2.10")]
+    [InlineData("openssh-pam-failed", "AUTH.FAILED", "192.0.2.10", "test", "client_address=192.0.2.10;reason=Authentication failure")]
     public void First_Sample_Gives_The_Event_The_Address_And_The_Fields(string pack, string eventName, string? ip, string? user, string fields)
     {
         DecodedLogResult result = Pipeline.Decode(Samples(pack)[0]);
@@ -107,6 +193,15 @@ public sealed class MoreLogSourcePacksTests
         {
             Assert.Equal(field[1], result.ExtractedFields[field[0]]);
         }
+    }
+
+    /// <summary>Suricata writes "/" as "\/"; the web rules look for the path as it was sent, in the whole record.</summary>
+    [Fact]
+    public void A_Path_With_Escaped_Slashes_In_Json_Is_Kept_As_It_Was_Sent()
+    {
+        DecodedLogResult result = Pipeline.Decode("""{"timestamp":"2026-12-31T08:00:00.000000+0700","event_type":"http","src_ip":"192.0.2.10","dest_ip":"198.51.100.20","proto":"TCP","http":{"hostname":"www.example.com","url":"\/admin\/list","http_method":"GET","status":200}}""");
+        Assert.Equal(("Pack:suricata-eve-http", "webserver"), (result.DecoderName, result.LogSourceCategory));
+        Assert.Contains("\"/admin/list\"", result.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -153,6 +248,18 @@ public sealed class MoreLogSourcePacksTests
         DecodedLogResult result = Pipeline.Decode(line);
         Assert.NotEqual(Forged, result.ClientIp);
         Assert.Equal(expected, result.ClientIp ?? "");
+    }
+
+    /// <summary>A record with more fields than an entry keeps loses the ones nobody asked for, not the ones that the pack names.</summary>
+    [Fact]
+    public void A_Record_With_Too_Many_Fields_Keeps_The_Ones_That_The_Pack_Names()
+    {
+        string line = Samples("aws-cloudtrail")[0];
+        string many = string.Join(",", Enumerable.Range(0, 90).Select(i => $"\"aaa{i}\":\"x\""));
+        IReadOnlyDictionary<string, string> few = Pipeline.DecodeToEntry(line).Attributes!, full = Pipeline.DecodeToEntry("{" + many + "," + line.Trim()[1..]).Attributes!;
+        Assert.Equal(few["eventSource"], full["eventSource"]);
+        Assert.Equal(few["logsource.product"], full["logsource.product"]);
+        Assert.Contains("aaa0", full.Keys);
     }
 
     public static TheoryData<string> AllPacks => new(typeof(MoreLogSourcePacksTests).GetMethod(nameof(First_Sample_Gives_The_Event_The_Address_And_The_Fields))!
@@ -265,6 +372,22 @@ public sealed class MoreLogSourcePacksTests
         var engine = new SigmaRuleEngine();
         engine.RegisterRules(rules.Values);
         return (engine, rules.ToDictionary(r => r.Value.Id, r => r.Key));
+    }
+
+    /// <summary>auditd writes down every command; using a key or reading the list of accounts is daily work, printing a secret is not.</summary>
+    [Fact]
+    public void Everyday_Commands_That_Auditd_Records_Match_Nothing_And_A_Printed_Key_Does()
+    {
+        const string Head = "type=EXECVE msg=audit(1798790000.100:77): ";
+        string[][] hits = Run(new[]
+        {
+            Head + "argc=4 a0=\"ssh\" a1=\"-i\" a2=\"/home/somchai/.ssh/id_rsa\" a3=\"deploy@192.0.2.5\"",
+            Head + "argc=4 a0=\"cmp\" a1=\"-s\" a2=\"shadow.bak\" a3=\"/etc/shadow\"",
+            Head + "argc=3 a0=\"grep\" a1=\"somchai\" a2=\"/etc/passwd\"",
+            Head + "argc=2 a0=\"cat\" a1=\"/home/somchai/.ssh/id_rsa\"",
+        });
+        Assert.All(hits[..3], Assert.Empty);
+        Assert.Contains("ai_agent_credential_exfiltration", hits[3]);
     }
 
     private static string[][] Run(IEnumerable<string> lines)

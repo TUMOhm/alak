@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Whose File Was Deleted Connects To The Internet
+id: dd7f9b79-5823-481d-a5a4-ce6d1fdfd510
+status: stable
+description: A running program connects to the internet although its file no longer exists. Malware deletes itself after its start so that nobody finds the file. An update replaces the file instead, and the agent does not mark that.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.defense_evasion
+    - attack.t1070.004
+logsource:
+    product: linux
+    category: network_connection
+detection:
+    connects:
+        EventName: 'NET.CONNECT'
+    deleted:
+        # Written by the agent before the address; a name with this text in it can only be that of the program itself.
+        PayloadSanitized|contains: ' exe_deleted=true '
+    filter_removed_package:
+        Image|startswith:
+            - '/usr/'
+            - '/snap/'
+            - '/var/lib/docker/'
+            - '/var/lib/containerd/'
+            - '/tmp/.mount_'
+            - '/tmp/go-build'
+    filter_hidden:
+        Image|contains: '/.'
+    inside:
+        DestinationIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    condition: connects and deleted and not inside and not (filter_removed_package and not filter_hidden)
+falsepositives:
+    - A program that was removed while it ran
+    - A program in a container whose image was replaced

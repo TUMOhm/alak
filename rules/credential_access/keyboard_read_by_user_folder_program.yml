@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program From A User Folder Or A Script Reads The Keyboard Directly
+id: e6cf36b2-aa5c-435c-ae0f-5a3504225a29
+status: stable
+description: A script host or a program in a download or temporary folder used DirectInput, the Windows interface with which games read the keyboard and mouse. Keyloggers use it to read keys that are meant for other programs.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.collection
+    - attack.t1056.001
+logsource:
+    product: windows
+detection:
+
+    selection:
+        EventID: 13
+        TargetObject|contains: '\Microsoft\DirectInput\MostRecentApplication\'
+        TargetObject|endswith: '\Name'
+    folder:
+        Image|contains:
+            - '\Downloads\'
+            - '\Desktop\'
+            - '\AppData\Local\Temp\'
+            - ':\Users\Public\'
+            - ':\ProgramData\'
+            - ':\Windows\Temp\'
+            - ':\Temp\'
+    script_host:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\python.exe'
+            - '\pythonw.exe'
+            - '\rundll32.exe'
+            - '\wscript.exe'
+            - '\mshta.exe'
+            - '\msbuild.exe'
+            - '\installutil.exe'
+    condition: selection and (folder or script_host)
+falsepositives:
+    - Games and emulators that run from a download folder

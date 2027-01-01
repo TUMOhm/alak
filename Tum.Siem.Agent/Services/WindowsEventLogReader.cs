@@ -31,6 +31,20 @@ public sealed partial class WindowsEventLogReader
     private const int MaxValueLength = 4096;
     private const string LogLineEvent = "AGENT.LOG_LINE";
 
+    /// <summary>
+    /// Logs of which only some events are read. Remote desktop writes about 16 events for each connection, and the
+    /// print log has the names of all printed documents; the rules need only these.
+    /// </summary>
+    private static readonly Dictionary<string, string> ChannelFilters = new(StringComparer.OrdinalIgnoreCase)
+    {
+        // 131 connection with its address, 140 wrong password, 104 time zone, 168 screen size; 148 names each channel
+        // of a session, and only MS_T120 (BlueKeep) matters.
+        ["Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational"] =
+            "System[(EventID=104 or EventID=131 or EventID=140 or EventID=168)] or (System[EventID=148] and EventData[Data[@Name='ChannelName']='MS_T120'])",
+        // 316 driver added
+        ["Microsoft-Windows-PrintService/Operational"] = "System[EventID=316]",
+    };
+
     private readonly IReadOnlyList<string> _channels;
     private readonly string? _cursorDirectory;
     private readonly Dictionary<string, long> _lastRecordIds = new(StringComparer.OrdinalIgnoreCase);
@@ -214,11 +228,7 @@ public sealed partial class WindowsEventLogReader
             }
         }
 
-        string query = afterRecordId > 0
-            ? $"*[System[EventRecordID>{afterRecordId}]]"
-            : "*";
-
-        IntPtr hQuery = EvtQuery(IntPtr.Zero, channel, query, EvtQueryChannelPath);
+        IntPtr hQuery = EvtQuery(IntPtr.Zero, channel, BuildQuery(channel, afterRecordId), EvtQueryChannelPath);
         if (hQuery == IntPtr.Zero)
         {
             _channelErrors[channel] = Marshal.GetLastWin32Error();
@@ -273,6 +283,15 @@ public sealed partial class WindowsEventLogReader
         {
             EvtClose(hQuery);
         }
+    }
+
+    /// <summary>The XPath query for the events of a log after a record, without those that no rule needs.</summary>
+    public static string BuildQuery(string channel, long afterRecordId)
+    {
+        string? after = afterRecordId > 0 ? $"System[EventRecordID>{afterRecordId}]" : null;
+        return ChannelFilters.TryGetValue(channel, out string? filter)
+            ? after is null ? $"*[{filter}]" : $"*[({filter}) and {after}]"
+            : after is null ? "*" : $"*[{after}]";
     }
 
     public static (AgentEventDto? Event, long? RecordId) ParseEventXml(string xml, string fallbackChannel)

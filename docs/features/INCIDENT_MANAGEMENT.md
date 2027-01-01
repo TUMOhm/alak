@@ -71,6 +71,22 @@ A breached SLA target is recorded once in the WORM ledger and then sent through 
 - *Reading the SLA policy.* `GET /api/incidents/sla-config` requires `settings:read`, the update requires `settings:manage`. A custom user with `settings:manage` but without `settings:read` can save the policy but cannot open the editor. An either-permission policy plus the console visibility checks is an RBAC change that is deferred; built-in administrators hold both permissions.
 - *Unreadable incident store in self-monitoring.* While the incident list cannot be read at start-up, a silence condition that has an open case from before the restart is treated as having none until the next successful read, and a new-episode alert may be dispatched again. A distinct "unknown" condition status (and deduplication across restarts) changes the snapshot contract and is deferred.
 
+### Silence an alert (`IMPLEMENTED`)
+
+**Not an attack**, next to an alert on the overview, stops alerts that are ordinary work in your network. It needs `alerts:manage`. Before you confirm, it lists what must be the same:
+
+- **The rules:** all rules of level high and critical that the event matched, or the gravest ones if none is that high. When a later event also matches another rule of that weight, the alert comes as usual.
+- **The computer**, when the event names one.
+- **The program**, as its full path. When it is not known, the source address counts instead.
+
+The button is missing when no rule matched, or when neither computer, program nor address is known: that would silence a rule everywhere.
+
+A silenced alert is not sent to any channel, starts no playbook and leaves the overview. The event itself is stored, can be searched, and still counts in the numbers of the overview. Silencing ends by itself after 30, 90 or 365 days; **Alert again** under **Response & Blocking** ends it at once.
+
+Each silencing is written to the WORM ledger with the name and the reason, and raises the alert `Detection Of This SIEM Changed` (high), because an intruder with an account could use it too.
+
+API: `GET|POST /api/alerts/suppressions`, `PUT|DELETE /api/alerts/suppressions/{id}`. The fields `ruleIds`, `program`, `targetHost` and `sourceIpCidr` are those of the button; all that are set must match. The older `ruleId` silences an alert as soon as one of its rules matches.
+
 ## 3. SOAR Containment Playbooks (`IMPLEMENTED`; multi-tenant case isolation `PLANNED`)
 
 `SoarPlaybookService` runs containment playbooks against live alerts (every alert passes through `SoarTriggerDispatcher` after the alert-storm shield):
@@ -182,16 +198,26 @@ Test vector (asserted by `SoarPlaybookTests`): key `soar-webhook-signing-key-012
 
 ---
 
-## AI Containment Copilot & Approval Gate — approval gate & WORM audit `IMPLEMENTED`; SOAR execution backends `PLANNED` (TS-8)
+## AI Containment Copilot & Approval Gate (`IMPLEMENTED`)
 
 `POST /api/ai/analyze` may return `containmentProposals`: structured actions the model recommends (`block-indicator`, `revoke-session`, `isolate-host`). Anything else the model says is dropped, at most 10 survive, and **none is executed from model output**.
 
 | Step | Who | What is recorded |
 | :--- | :--- | :--- |
 | Proposal | the AI analysis | `pending` proposal with id, recommendation digest (SHA-256 over action, target, reason and the analysis prompt hash) and a blast-radius preview measured on recent telemetry |
-| Approve | `incidents:write` operator + justification (10-1000 chars) | `approved-awaiting-executor`: recorded, **not executed**, because no release comes with an `IContainmentExecutor` yet. Carry the action out yourself, or let a SOAR playbook (section 3) block addresses. With an executor: `executed` / `execution-failed` |
+| Approve | `incidents:write` operator + justification (10-1000 chars) | The action runs as a [SOAR run](#3-soar-containment-playbooks-implemented-multi-tenant-case-isolation-planned) of one step: `executed` or `execution-failed`. When no playbook can do it: `approved-awaiting-executor`, recorded and **not executed**; carry it out yourself |
 | Reject | `incidents:write` operator + justification | `rejected`, no action |
 
-Every decision appends a `CONTAINMENT.APPROVED` / `CONTAINMENT.REJECTED` entry to the WORM ledger (operator, proposal, digest, analysis prompt hash, justification) **before** anything is dispatched; if the ledger refuses it, the proposal is released back to pending and nothing runs. The outcome follows as `CONTAINMENT.OUTCOME`; an outcome the ledger refuses is kept and written on the next decision, without re-executing. An interrupted execution is recorded as `execution-interrupted` for reconciliation with the backend, never retried automatically. A proposal can be decided once (a second decision gets 409). Endpoints: `GET /api/containment/proposals?status=`, `POST /api/containment/proposals/{id}/approve|reject` with `{ "justification": "..." }`. The AI Analyzer view renders the proposals as Approve / Reject cards for operators with `incidents:write`.
+**Which playbook.** An approval goes through the webhook of an enabled playbook that has the same action: `block-ip` for `block-indicator`, `revoke-sessions` for `revoke-session`, `isolate-host` for `isolate-host`. With several, the first by id is used. Only that one action is sent, not the playbook's other steps. The card names the playbook before you approve (`executesVia` in the API), or says that an approval is only recorded.
 
-With tenancy on, a proposal belongs to the tenant whose analysis proposed it. Only that tenant lists and decides it, the platform tenant included; for everyone else its id is unknown (404). Proposals are kept in memory (2,000 per tenant, decided ones evicted first); the WORM entries are the durable record. SOAR playbooks run on alerts and do not pick up approved proposals.
+The target comes from a model that reads what attackers write into logs, so these are refused and nothing is sent:
+
+- an address that is not one computer (`0.0.0.0`, loopback, multicast, broadcast), or that is on the `neverBlock` list of any playbook;
+- a host name that no enrolled agent of the tenant has;
+- an OT asset, as for every run.
+
+A domain, a network range or a file hash cannot be sent, because `block-ip` takes one address. A block has no end until you unblock it under **Response & Blocking**, and a failure that the automation reports later shows there, not on the card.
+
+Every decision appends a `CONTAINMENT.APPROVED` / `CONTAINMENT.REJECTED` entry to the WORM ledger (operator, proposal, digest, analysis prompt hash, justification) **before** anything is dispatched; if the ledger refuses it, the proposal is released back to pending and nothing runs. The outcome follows as `CONTAINMENT.OUTCOME`; an outcome the ledger refuses is kept and written on the next decision, without re-executing. An interrupted execution is recorded as `execution-interrupted` for reconciliation with the backend, never retried automatically. A proposal can be decided once (a second decision gets 409). Endpoints: `GET /api/containment/proposals?status=`, `POST /api/containment/proposals/{id}/approve|reject` with `{ "justification": "..." }`. The AI Analyzer view renders the proposals of an analysis as Approve / Reject cards for operators with `incidents:write`; **Response & Blocking** lists all that wait, also those of the autonomous hunts.
+
+With tenancy on, a proposal belongs to the tenant whose analysis proposed it. Only that tenant lists and decides it, the platform tenant included; for everyone else its id is unknown (404). Proposals are kept in memory (2,000 per tenant, decided ones evicted first); the WORM entries are the durable record.

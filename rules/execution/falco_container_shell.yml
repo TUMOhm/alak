@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Falco Saw A Shell In A Container
+id: 1242421d-401d-5882-ba4f-6492ec19a67e
+status: stable
+description: Somebody opened a shell with a terminal inside a running container. Administrators do this to look for a fault; an intruder does it after taking over the cluster.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1059.004
+    - attack.t1609
+logsource:
+    category: security_product
+    product: tumlog
+detection:
+    event:
+        EventName: 'FALCO.ALERT'
+    shell:
+        PayloadSanitized|contains: 'shell was spawned in a container'
+    condition: event and shell
+falsepositives:
+    - Administrators and developers who use kubectl exec

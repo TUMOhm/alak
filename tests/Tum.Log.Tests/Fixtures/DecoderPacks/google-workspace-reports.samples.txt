@@ -1,0 +1,2 @@
+# Written by hand after the documented layout; not captured from a product.
+{"kind":"admin#reports#activity","id":{"time":"2026-12-30T08:05:00.000Z","uniqueQualifier":"1","applicationName":"login","customerId":"C0"},"actor":{"email":"somchai@example.com","profileId":"1"},"ipAddress":"192.0.2.50","events":[{"type":"login","name":"login_failure","parameters":[{"name":"login_type","value":"google_password"}]}]}

@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Event Log Service Stopped Or Switched Off
+id: 5e89dc80-b299-4b74-83ff-ee7cc7c6bac5
+status: stable
+description: A command stops, disables or kills the service that writes every Windows event log, or its start type was changed. After this the computer records nothing. Neither Windows nor administrators do it in daily work.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1562.002
+logsource:
+    product: windows
+detection:
+
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4103'
+            - '4104'
+            - '800'
+    service_command:
+        PayloadSanitized|re: '(?i)(\bsc(\.exe)?"?\s+(\\\\\S+\s+)?(stop|delete|pause)\s+(eventlog|"eventlog")(\s|&|$)|\bsc(\.exe)?"?\s+(\\\\\S+\s+)?config\s+"?eventlog"?\s.{0,60}start=\s*"?(disabled|demand)|\bnet1?(\.exe)?"?\s+stop\s+((eventlog|"eventlog")(\s|&|$)|"windows event log"))'
+    service_cmdlet:
+        PayloadSanitized|re: '(?i)((Stop|Remove|Suspend)-Service\s[^|;]{0,80}\beventlog\b(?![\w ]*analyz)|Set-Service\s[^|;]{0,80}\beventlog\b[^|;]{0,80}(Disabled|Manual|Stopped))'
+    service_kill:
+        PayloadSanitized|re: '(?i)(taskkill(\.exe)?"?\s.{0,80}services\s+eq\s+eventlog\b|Win32_Service.{0,80}\beventlog\b.{0,120}(Stop-Process|taskkill|\.Terminate))'
+    service_registry:
+        PayloadSanitized|re: '(?i)(\breg(\.exe)?"?\s+add|Set-ItemProperty|New-ItemProperty|\bsp\b)\s.{0,80}\\Services\\EventLog"?[''"]?\s.{0,40}\bStart\b.{0,60}\b(0x)?0*[34]\b'
+    start_type:
+        EventID: 7040
+        provider: 'Service Control Manager'
+        param4: 'EventLog'
+    condition: (source and 1 of service_*) or start_type
+falsepositives:
+    - None known

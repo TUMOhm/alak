@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: carbon-black-other
+version: "1.0.0"
+vendor: VMware Carbon Black
+name: Carbon Black Cloud, other events
+description: Decodes endpoint events of the Carbon Black Cloud data forwarder.
+priority: 40
+format: carbon-black-other
+event_name: EDR.TELEMETRY
+category: AuditTrail
+
+logsource:
+  product: carbonblack
+  service: carbon-black
+  category: edr
+
+match:
+  literals:
+    - '"endpoint.event.'
+    - '"device_os"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: [device_timestamp, backend_timestamp]
+  hostname: device_name
+  user_id: process_username
+  attributes:
+    event_type: type
+    action: action
+    Image: process_path
+    process_command: process_cmdline
+    TargetFilename: filemod_name
+    TargetObject: regmod_name
+    ImageLoaded: modload_name
+    sensor_action: sensor_action

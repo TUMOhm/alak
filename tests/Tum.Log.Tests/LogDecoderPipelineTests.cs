@@ -49,21 +49,22 @@ namespace Tum.Trust.Security.Tests
         public void CreateDefault_Should_Register_All_Ten_Decoders_In_Priority_Order()
         {
             var decoders = _pipeline.RegisteredDecoders;
-            Assert.Equal(14, decoders.Count);
+            Assert.Equal(15, decoders.Count);
             Assert.Equal(nameof(WindowsEventXmlDecoder), decoders[0].Name);
-            Assert.Equal(nameof(OtProtocolLogDecoder), decoders[1].Name);
-            Assert.Equal(nameof(KubernetesAuditDecoder), decoders[2].Name);
-            Assert.Equal(nameof(OcsfAiTelemetryDecoder), decoders[3].Name);
-            Assert.Equal(nameof(NginxAccessLogDecoder), decoders[4].Name);
-            Assert.Equal(nameof(JavaSpringLogDecoder), decoders[5].Name);
-            Assert.Equal(nameof(PhpFpmErrorLogDecoder), decoders[6].Name);
-            Assert.Equal(nameof(AuditdExecDecoder), decoders[7].Name);
-            Assert.Equal(nameof(OpenSshAuthLogDecoder), decoders[8].Name);
-            Assert.Equal(nameof(CefLogDecoder), decoders[9].Name);
-            Assert.Equal(nameof(LeefLogDecoder), decoders[10].Name);
-            Assert.Equal(nameof(FirewallLogDecoder), decoders[11].Name);
-            Assert.Equal(nameof(SyslogRfcDecoder), decoders[12].Name);
-            Assert.Equal(nameof(GenericJsonDecoder), decoders[13].Name);
+            Assert.Equal(nameof(WindowsEventTextDecoder), decoders[1].Name);
+            Assert.Equal(nameof(OtProtocolLogDecoder), decoders[2].Name);
+            Assert.Equal(nameof(KubernetesAuditDecoder), decoders[3].Name);
+            Assert.Equal(nameof(OcsfAiTelemetryDecoder), decoders[4].Name);
+            Assert.Equal(nameof(NginxAccessLogDecoder), decoders[5].Name);
+            Assert.Equal(nameof(JavaSpringLogDecoder), decoders[6].Name);
+            Assert.Equal(nameof(PhpFpmErrorLogDecoder), decoders[7].Name);
+            Assert.Equal(nameof(AuditdExecDecoder), decoders[8].Name);
+            Assert.Equal(nameof(OpenSshAuthLogDecoder), decoders[9].Name);
+            Assert.Equal(nameof(CefLogDecoder), decoders[10].Name);
+            Assert.Equal(nameof(LeefLogDecoder), decoders[11].Name);
+            Assert.Equal(nameof(FirewallLogDecoder), decoders[12].Name);
+            Assert.Equal(nameof(SyslogRfcDecoder), decoders[13].Name);
+            Assert.Equal(nameof(GenericJsonDecoder), decoders[14].Name);
 
             for (int i = 1; i < decoders.Count; i++)
             {
@@ -559,7 +560,7 @@ namespace Tum.Trust.Security.Tests
                 // 1. GET /api/decoders
                 var invResult = Assert.IsType<OkObjectResult>(controller.GetDecoders());
                 var inv = Assert.IsType<DecoderInventoryResponse>(invResult.Value);
-                Assert.Equal(14, inv.TotalDecoders);
+                Assert.Equal(15, inv.TotalDecoders);
                 Assert.Equal(DecodersController.MaxBatchSize, inv.MaxBatchSize);
 
                 // 2. POST /api/decoders/parse (dry-run PII-sanitized preview; must NOT write to WORM)
@@ -674,7 +675,7 @@ namespace Tum.Trust.Security.Tests
                 Assert.Equal(HttpStatusCode.OK, listResp.StatusCode);
                 var inv = await listResp.Content.ReadFromJsonAsync<DecoderInventoryResponse>();
                 Assert.NotNull(inv);
-                Assert.Equal(14, inv!.TotalDecoders);
+                Assert.Equal(15, inv!.TotalDecoders);
 
                 // POST /api/decoders/ingest with Nginx SQLi log
                 var ingestHttpResp = await client.PostAsJsonAsync("/api/decoders/ingest", new IngestRawLogsRequest
@@ -702,5 +703,30 @@ namespace Tum.Trust.Security.Tests
                 }
             }
         }
+
+        /// <summary>FortiOS writes "CEF: 0|", with a space, alone and behind a syslog header.</summary>
+        [Theory]
+        [InlineData("CEF: 0|Fortinet|Fortigate|v7.4.1|13056|utm:webfilter blocked|4|src=192.0.2.50 dst=198.51.100.7 act=blocked")]
+        [InlineData("<185>Jan  1 10:00:00 FW01 CEF: 0|Fortinet|Fortigate|v7.4.1|13056|utm:webfilter blocked|4|src=192.0.2.50 dst=198.51.100.7 act=blocked")]
+        public void Cef_With_A_Space_Before_The_Version_Is_Read(string line)
+        {
+            var result = Tum.Log.Tests.MoreLogSourcePacksTests.Pipeline.Decode(line);
+            Assert.Equal("192.0.2.50", result.ClientIp);
+            Assert.Equal("Fortinet", result.ExtractedFields["cef_vendor"]);
+        }
+
+        /// <summary>A number in "status" is the answer of a web server, a word there is a severity.</summary>
+        [Theory]
+        [InlineData("404", "JSON.EVENT")]
+        [InlineData("\"500\"", "JSON.EVENT")]
+        [InlineData("\"error\"", "JSON.ERROR")]
+        public void A_Web_Status_In_Json_Is_No_Severity(string status, string eventName)
+            => Assert.Equal(eventName, Tum.Log.Tests.MoreLogSourcePacksTests.Pipeline.Decode("{\"message\":\"x\",\"status\":" + status + "}").EventName);
+
+        /// <summary>RFC 5424 allows a byte order mark before the message.</summary>
+        [Fact]
+        public void A_Byte_Order_Mark_Before_The_Message_Does_Not_Hide_It()
+            => Assert.Equal("192.0.2.50", Tum.Log.Tests.MoreLogSourcePacksTests.Pipeline.Decode(
+                "<134>1 2027-01-01T10:00:00Z host app - - - \uFEFF{\"message\":\"x\",\"src_ip\":\"192.0.2.50\"}").ClientIp);
     }
 }

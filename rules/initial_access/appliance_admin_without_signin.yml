@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Added On A Traffic Manager Without A Sign-In
+id: 3316a555-3120-5a6f-8418-b18b8fce112d
+status: stable
+description: The audit log of an Ivanti or Pulse traffic manager shows a new account with no name, address or sign-in behind the change. The published bypass of its sign-in leaves exactly this.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.persistence
+    - attack.t1136
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|contains|all:
+            - 'OPERATION=adduser'
+            - 'USER=!!ABSENT!!'
+            - 'IP=!!ABSENT!!'
+    condition: selection
+falsepositives:
+    - None known

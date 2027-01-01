@@ -1,0 +1,4 @@
+# Written by hand after the message texts of nginx (layout compared with MIT-licensed samples of the CrowdSec hub); not captured from a product.
+2027/01/01 10:00:00 [error] 12#12: *17 user "bob": password mismatch, client: 203.0.113.8, server: www.example.com, request: "GET /admin HTTP/1.1", host: "www.example.com"
+2027/01/01 10:00:00 [error] 12#12: *17 user "bob" was not found in "/etc/nginx/users", client: 203.0.113.8, server: _, request: "GET /admin HTTP/1.1", host: "www.example.com"
+2027/01/01 10:00:00 [info] 8#8: *66 client login failed: "Invalid login" while in http auth state, client: 203.0.113.8, server: 0.0.0.0:25, login: "bob@example.com"

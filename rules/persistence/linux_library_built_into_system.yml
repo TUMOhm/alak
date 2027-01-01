@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Library Built Straight Into A System Folder
+id: 3f84711c-ed57-4c22-b165-c4d2debf0f77
+status: stable
+description: A compiler writes a shared library directly into a library folder of the system. Packages and "make install" copy the finished file there; a library that hides processes or records passwords is often built in place.
+level: high
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1574.006
+    - attack.t1014
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    command:
+        CommandLine|contains:
+            - '-shared'
+        CommandLine|re:
+            - '\b(?:gcc|cc|g\+\+|clang|tcc)[\w.-]*\s(?=[^\n;|&]*-shared\b)[^\n;|&]*-o\s*(?:/usr)?(?:/local)?/lib(?:64|x?32)?/'
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
+falsepositives:
+    - A library that an administrator builds by hand

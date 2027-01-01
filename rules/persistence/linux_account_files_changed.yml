@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Files Changed
+id: 5fa2cc1b-4c2c-4fe0-881b-6828a991a3aa
+status: stable
+description: File integrity monitoring sees a change of the files that hold the accounts, passwords and groups of a Linux computer. Every new account, new password and some packages change them.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1136.001
+    - attack.t1098
+logsource:
+    product: tumlog
+    category: file_event
+detection:
+    changed:
+        EventName:
+            - 'FIM.FILE_CREATED'
+            - 'FIM.FILE_MODIFIED'
+            - 'FIM.FILE_RENAMED'
+
+    file:
+        RequestPath:
+            - '/etc/passwd'
+            - '/etc/shadow'
+            - '/etc/group'
+            - '/etc/gshadow'
+            - '/etc/subuid'
+            - '/etc/login.defs'
+    audit_created:
+        # useradd and passwd write a new file and give it the name of the old one, which auditd records as CREATE.
+        EventName: 'FILE.PATH'
+        nametype: 'CREATE'
+    sysmon_created:
+        # Sysmon for Linux
+        EventName: 'FILE.CREATE'
+    audit_file:
+        TargetFilename:
+            - '/etc/passwd'
+            - '/etc/shadow'
+            - '/etc/group'
+            - '/etc/gshadow'
+    condition: (changed and file) or ((audit_created or sysmon_created) and audit_file)
+falsepositives:
+    - New accounts, new passwords, and packages with an account of their own

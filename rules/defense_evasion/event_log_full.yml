@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Security Log Is Full And Records Nothing More
+id: 1ed127b2-9ade-45c7-859d-19db764fb21e
+status: stable
+description: The Security log is full and is set not to overwrite old entries, so Windows records no new security events. This is a setting that an administrator chose, or one that somebody changed to blind the computer.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.002
+logsource:
+    product: windows
+detection:
+
+    selection:
+        EventID: 1104
+        channel: 'Security'
+        provider: 'Microsoft-Windows-Eventlog'
+    condition: selection
+falsepositives:
+    - Computers that must keep every entry until an administrator saves the log

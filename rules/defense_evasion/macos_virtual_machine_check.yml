@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Looks Whether A Mac Is A Virtual Machine
+id: 587c6201-47fc-5a0d-9575-f6ece2585a41
+status: stable
+description: AppleScript reads the hardware of a Mac and looks for the names of virtual machines. Password stealers such as AMOS do this before they start, so that nobody studies them.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1497.001
+    - attack.execution
+    - attack.t1059.002
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    script:
+        CommandLine|contains: 'osascript'
+    hardware:
+        CommandLine|contains:
+            - 'system_profiler'
+            - 'ioreg'
+            - 'sysctl'
+    machine:
+        CommandLine|contains:
+            - 'QEMU'
+            - 'VMware'
+            - 'VirtualBox'
+            - 'Parallels'
+    condition: mac and script and hardware and machine
+falsepositives:
+    - An inventory script written in AppleScript

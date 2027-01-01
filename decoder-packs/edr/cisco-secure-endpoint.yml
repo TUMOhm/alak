@@ -1,0 +1,52 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-secure-endpoint
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Secure Endpoint events
+description: Decodes the events of Cisco Secure Endpoint (formerly AMP for Endpoints) from its API or event stream.
+priority: 31
+format: cisco-secure-endpoint
+event_name: EDR.EVENT
+category: SecurityThreat
+
+logsource:
+  product: cisco
+  service: secure_endpoint
+  category: edr
+
+match:
+  literals:
+    - '"event_type_id"'
+    - '"connector_guid"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: [date, timestamp]
+  hostname: computer.hostname
+  client_ip: [computer.network_addresses.0.ip, computer.external_ip]
+  user_id: [computer.user, bp_data.details.matched_activity.events.0.process:start.user.name]
+  severity: severity
+  message: [detection, cloud_ioc.short_description, event_type]
+  attributes:
+    event_type: event_type
+    event_type_id: event_type_id
+    rule_name: [detection, cloud_ioc.short_description]
+    rule_description: [bp_data.details.observables.0.description, cloud_ioc.description]
+    rated_severity: severity
+    disposition: file.disposition
+    file_name: file.file_name
+    file_path: file.file_path
+    sha256: file.identity.sha256
+    parent_sha256: file.parent.identity.sha256
+    command_line: [command_line.arguments, bp_data.details.matched_activity.events.0.process:start.cmd_line]
+    process_name: bp_data.details.matched_activity.events.0.process:start.app.name
+    mitre_technique: techniques.0
+    mitre_tactic: tactics.0
+    external_ip: computer.external_ip

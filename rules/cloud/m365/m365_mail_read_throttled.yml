@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mailbox Read Too Fast For The Audit Log
+id: cc56b8b3-6012-4d12-9225-37a9ae5d3723
+status: stable
+description: A mailbox was read so much within a day that Microsoft stopped writing down the single reads. Look which program did it.
+level: medium
+tags:
+    - attack.collection
+    - attack.t1114.002
+logsource:
+    product: m365
+    service: audit
+detection:
+    selection:
+        Operation: 'MailItemsAccessed'
+    throttled:
+        PayloadSanitized|re: '"IsThrottled"\s*,\s*"Value"\s*:\s*"True"'
+    condition: selection and throttled
+falsepositives:
+    - First synchronization of a mail program
+    - Backup and migration

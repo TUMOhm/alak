@@ -40,7 +40,7 @@ namespace Tum.Log.Tests;
 /// </summary>
 public sealed class SeaDecoderPacksTests
 {
-    public const int ExpectedBuiltInPackCount = 91;
+    public const int ExpectedBuiltInPackCount = 177;
 
     private static readonly (string PackId, string FixtureFile, string Product, string Service, string Category)[] PackExpectations =
     [
@@ -131,6 +131,22 @@ public sealed class SeaDecoderPacksTests
         ("azure-activity", "azure-activity.samples.txt", "azure", "activitylogs", "audit"),
         ("gcp-audit", "gcp-audit.samples.txt", "gcp", "gcp.audit", "audit"),
         ("m365-unified-audit", "m365-unified-audit.samples.txt", "m365", "audit", "audit"),
+        ("okta-system-log", "okta-system-log.samples.txt", "okta", "okta", "audit"),
+        ("github-audit", "github-audit.samples.txt", "github", "audit", "audit"),
+        ("google-workspace-reports", "google-workspace-reports.samples.txt", "google_workspace", "audit", "audit"),
+        ("mariadb-audit-auth-failed", "mariadb-audit-auth-failed.samples.txt", "mysql", "auth", "authentication"),
+        ("cisco-asa-signin-refused", "cisco-asa-signin-refused.samples.txt", "cisco", "auth", "authentication"),
+        ("cisco-asa-ssh-refused", "cisco-asa-ssh-refused.samples.txt", "cisco", "auth", "authentication"),
+        ("cisco-asa-ike-refused", "cisco-asa-ike-refused.samples.txt", "cisco", "auth", "authentication"),
+        ("caddy-access", "caddy-access.samples.txt", "caddy", "access", "webserver"),
+        ("envoy-access", "envoy-access.samples.txt", "envoy", "access", "webserver"),
+        ("iis-access", "iis-access.samples.txt", "iis", "access", "webserver"),
+        ("iis-json-access", "iis-json-access.samples.txt", "iis", "access", "webserver"),
+        ("nginx-auth-failed", "nginx-auth-failed.samples.txt", "nginx", "auth", "authentication"),
+        ("nginx-error", "nginx-error.samples.txt", "nginx", "webserver", "webserver"),
+        ("nginx-json-access", "nginx-json-access.samples.txt", "nginx", "access", "webserver"),
+        ("nginx-proxy-manager", "nginx-proxy-manager.samples.txt", "nginx", "access", "webserver"),
+        ("traefik-access", "traefik-access.samples.txt", "traefik", "access", "webserver"),
     ];
 
     private static DecoderPackStore CreateBuiltInStore()
@@ -839,7 +855,29 @@ public sealed class SeaDecoderPacksTests
             ["azure-activity"] = "{\"category\":\"Administrative\",\"operationName\":\"MICROSOFT.KEYVAULT/VAULTS/DELETE\",\"identity\":{",
             ["gcp-audit"] = "{\"protoPayload\":{\"@type\":\"type.googleapis.com/google.cloud.audit.AuditLog\",\"methodName\":",
             ["m365-unified-audit"] = "{\"CreationTime\":\"2026-12-30T08:05:05\",\"Operation\":\"New-InboxRule\",\"Workload\":\"Exchange\",\"Parameters\":[",
+            ["okta-system-log"] = "{\"displayMessage\":\"User login to Okta\",\"eventType\":\"user.session.start\",\"legacyEventType\":",
+            ["github-audit"] = "{\"@timestamp\":1798617900000,\"_document_id\":\"x\",\"action\":",
+            ["google-workspace-reports"] = "{\"kind\":\"admin#reports#activity\",\"actor\":{",
+            ["mariadb-audit-auth-failed"] = "20270101 10:00:00,db1,bob,203.0.113.8,12,0",
+            ["cisco-asa-signin-refused"] = "<166>Jan 01 2027 10:00:00 fw1 : %ASA-6-611102: User authentication failed",
+            ["cisco-asa-ssh-refused"] = "<166>Jan 01 2027 10:00:00 fw1 : %ASA-6-315011: SSH session from 203.0.113.8 on interface outside for user \"bob\" disc",
+            ["cisco-asa-ike-refused"] = "<163>Jan 01 2027 10:00:00 fw1 : %ASA-3-713167: Group = 203.0.113.8, IP = 203.0.113.8, Remote peer has failed use",
+            ["caddy-access"] = "{\"level\":\"info\",\"ts\":1798772400.7,\"logger\":\"http.log.access.log0\",\"msg\":\"handled request\",\"request\":{\"remote_ip\":\"203.0.113.8\",\"remote_port\":\"44790\",\"client_ip\":\"203.0.113.8\",\"proto\":\"HTTP/2.0\",\"method\":\"GET\",\"host\":\"www.example.com\",\"ur",
+            ["envoy-access"] = "{\"start_time\":\"2027-01-01T10:00:00.479Z\",\"method\":\"GET\",\"x-envoy-origin-path\":\"/admin\",\"response_code\":404,\"user-agent\":\"Mozilla/5.0\",\"downstr",
+            ["iis-access"] = "2027-01-01 10:00:00 192.0.2.5 GET /default.aspx id=1 443 - 203.0.113.8 Mozi",
+            ["iis-json-access"] = "{\"date\":\"2027-01-01\",\"time\":\"10:00:00\",\"s-ip\":\"192.0.2.5\",\"cs-method\":\"GET\",\"cs-uri-stem\":\"/a.aspx\",\"cs-uri-query\"",
+            ["nginx-auth-failed"] = "2027/01/01 10:00:00 [error] 12#12: *17 user \"bob\": password mismatch, client: 203.0.113.8, server: ",
+            ["nginx-error"] = "2027/01/01 10:00:00 [error] 31#31: *46 open() \"/var/www/x\" failed (2: No such file or directory), client: 203.0.113.8, server: localhost, request: \"GET /",
+            ["nginx-json-access"] = "{\"time_local\":\"01/Jan/2027:10:00:00 +0700\",\"remote_addr\":\"203.0.113.8\",\"remote_user\":\"\",\"request_method\":\"GET\",\"reque",
+            ["nginx-proxy-manager"] = "[01/Jan/2027:10:00:00 +0700] - 404 404 - GET http www.example.com \"/x?a=1\" [Client 203.0.113.8] [Length 1",
+            ["traefik-access"] = "{\"ClientAddr\":\"203.0.113.8:39490\",\"ClientHost\":\"203.0.113.8\",\"ClientPort\":\"39490\",\"ClientUsername\":\"-\",\"DownstreamStatus\":404,\"RequestHost\":\"www.example.com\",\"RequestMethod\":\"GET\",\"RequestPat",
         };
+
+        // The other packs: id, tab, the beginning of their own sample, cut before something that the pack needs.
+        foreach (string[] row in File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Fixtures", "DecoderPacks", "truncated-lines.tsv")).Select(l => l.Split('\t', 2)))
+        {
+            malformedByPack.Add(row[0], row[1]);
+        }
 
         Assert.Equal(ExpectedBuiltInPackCount, malformedByPack.Count);
 
@@ -875,9 +913,11 @@ public sealed class SeaDecoderPacksTests
 
         foreach (var (packId, fixtureFile, _, _, _) in PackExpectations)
         {
+            // A pack for everything else of a product (cisco-asa-other) has a higher number and is asked only after this one.
+            int own = store.CurrentSnapshot.Packs.Single(p => p.Id == packId).Priority;
             foreach (string line in ReadFixtureLines(fixtureFile))
             {
-                foreach (CompiledDecoderPack other in store.CurrentSnapshot.Packs.Where(p => p.Id != packId))
+                foreach (CompiledDecoderPack other in store.CurrentSnapshot.Packs.Where(p => p.Id != packId && p.Priority <= own))
                 {
                     Assert.False(other.MatchesPreCondition(line.AsSpan()) && other.TryDecode(line, out _),
                         $"Pack '{other.Id}' also claimed a sample from {fixtureFile}.");
@@ -915,8 +955,8 @@ public sealed class SeaDecoderPacksTests
             .Where(p => p.PrimitiveKind == DecoderPackPrimitive.Regex)
             .ToArray();
 
-        // 3 MikroTik + 3 Cisco ASA/FTD + Palo Alto system + the 54 of MoreLogSourcePacksTests = 61 regex packs
-        Assert.Equal(61, regexPacks.Length);
+        // 3 MikroTik + 3 Cisco ASA/FTD + Palo Alto system + the 75 of MoreLogSourcePacksTests = 82 regex packs
+        Assert.Equal(82, regexPacks.Length);
 
         foreach (CompiledDecoderPack pack in regexPacks)
         {

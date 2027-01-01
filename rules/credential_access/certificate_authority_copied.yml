@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Keys Or Database Of The Certificate Authority Copied
+id: 326a90a7-f8f1-5fce-9aaa-697a43af9ca2
+status: stable
+description: The database or the private key of a Windows certificate authority was saved to a file. Whoever holds the key can sign in as anybody in the domain. Backups do the same.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1649
+    - attack.t1552.004
+logsource:
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        CommandLine|re: '(?i)certutil(\.exe)?"?\s.{0,80}[-/]backup(db|key)?\b'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains: 'Backup-CARoleService'
+    event:
+        EventID: '4876'
+        provider: 'Microsoft-Windows-Security-Auditing'
+    condition: process or script or event
+falsepositives:
+    - The planned backup of the certificate authority

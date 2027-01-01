@@ -71,6 +71,22 @@ namespace Tum.Trust.Security.Tests
             Assert.Equal((threatEntry.ClientIp, threatEntry.TimestampUtc),
                 analytics.GetDashboardSummary().RecentRuleAlerts.Select(a => (a.ClientIp, a.TimestampUtc)).Last());
 
+            // What the console needs to silence exactly this alert: the computer, the program and the rules from High up.
+            analytics.RecordEvent(new TumLogEntry
+            {
+                LogId = "scoped",
+                ApplicationName = "agent:PC-1",
+                Attributes = new Dictionary<string, string> { ["Image"] = "/usr/bin/backup" }
+            },
+            [
+                new SigmaMatchResult { RuleId = "h", RuleTitle = "H", Level = SigmaRuleLevel.High },
+                new SigmaMatchResult { RuleId = "c", RuleTitle = "C", Level = SigmaRuleLevel.Critical },
+                new SigmaMatchResult { RuleId = "m", RuleTitle = "M", Level = SigmaRuleLevel.Medium }
+            ]);
+            var scoped = analytics.GetDashboardSummary().RecentRuleAlerts[0];
+            Assert.Equal(("PC-1", "/usr/bin/backup"), (scoped.Host, scoped.Program));
+            Assert.Equal(["h", "c"], scoped.Rules.Select(r => r.Id));
+
             // Verify Attack Graph
             var graph = analytics.GetAttackGraph(50);
             Assert.NotEmpty(graph.Nodes);

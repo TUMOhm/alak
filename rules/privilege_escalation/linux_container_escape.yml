@@ -21,6 +21,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -40,7 +43,7 @@ detection:
             - 'podman'
             - 'nerdctl'
         CommandLine|re:
-            - '\b(?:docker|podman|nerdctl)\s+(?:-\S+\s+)*(?:container\s+)?(?:run|create)\s[^\n]*(?:(?:-v|--volume)[= ]?\s*[''\"]?/:/[^\s:''\"]*(?::(?!ro\b)[\w,]*)?(?:[''\"]?\s|$)|--mount[= ]\S*(?:source|src)=/,(?!\S*(?:readonly|ro=true|,ro\b))\S*)[^\n]*\b(?:chroot|nsenter)\b'
+            - '\b(?:docker|podman|nerdctl)\s+(?:-\S+\s+(?:\w+://\S+\s+)?)*(?:container\s+)?(?:run|create)\s[^\n]*(?:(?:-v|--volume)[= ]?\s*[''\"]?/:/[^\s:''\"]*(?::(?!ro\b)[\w,]*)?(?:[''\"]?\s|$)|--mount[= ]\S*(?:source|src)=/,(?!\S*(?:readonly|ro=true|,ro\b))\S*)[^\n]*\b(?:chroot|nsenter)\b'
     name_spaces:
         CommandLine|contains:
             - 'nsenter'
@@ -75,6 +78,6 @@ detection:
             - 'botb'
         CommandLine|re:
             - '(?:^|[\s/])(?:cdk(?:_linux_\w+)?\s+(?:run|evaluate|eva|auto-escape)|amicontained|peirates|kubeletctl\s|botb-linux|deepce(?:\.sh)?)(?:\s|$)'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (host_disk or name_spaces or socket or leaked_handle or host_root or tools)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (host_disk or name_spaces or socket or leaked_handle or host_root or tools)
 falsepositives:
     - An administrator of a Kubernetes node who opens a shell on it with nsenter

@@ -1,0 +1,74 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Or Unknown Program Asks For A Paste, Chat Or Tunnel Site
+id: 7ff925df-de90-5144-86ca-f423d8974079
+status: stable
+description: A script host or a program in a user folder looked up a site for text snippets, a chat service or a free tunnel. Malware gets its next part or sends its catch there, because company firewalls let these sites through.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.t1102
+    - attack.t1572
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    question:
+        EventID: '22'
+        provider: 'Microsoft-Windows-Sysmon'
+        QueryName:
+            - 'pastebin.com'
+            - 'paste.ee'
+            - 'rentry.co'
+            - 'hastebin.com'
+            - 'api.telegram.org'
+            - 'cdn.discordapp.com'
+            - 'transfer.sh'
+            - 'temp.sh'
+            - 'file.io'
+            - 'gofile.io'
+    tunnel:
+        EventID: '22'
+        provider: 'Microsoft-Windows-Sysmon'
+        QueryName|endswith:
+            - '.trycloudflare.com'
+            - '.ngrok.io'
+            - '.ngrok-free.app'
+            - '.ddns.net'
+            - '.duckdns.org'
+            - '.hopto.org'
+            - '.zapto.org'
+            - '.serveo.net'
+            - '.portmap.io'
+            - '.portmap.host'
+    script_host:
+        Image|endswith:
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+            - '\msbuild.exe'
+            - '\certutil.exe'
+    folder:
+        Image|contains:
+            - '\Downloads\'
+            - '\Desktop\'
+            - '\AppData\Local\Temp\'
+            - ':\Users\Public\'
+            - ':\ProgramData\'
+            - ':\Temp\'
+            - ':\Windows\Temp\'
+    filter_browser:
+        Image|endswith:
+            - '\firefox.exe'
+            - '\chrome.exe'
+            - '\Telegram.exe'
+            - '\Discord.exe'
+    condition: (question or tunnel) and (script_host or folder) and not filter_browser
+falsepositives:
+    - A script that sends its result to a chat group

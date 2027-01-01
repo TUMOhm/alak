@@ -17,7 +17,9 @@ logsource:
     category: webserver
 detection:
     sel_request:
-        EventName: 'HTTP.REQUEST'
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
     sel_line:
         # Lines of servers without a decoder of their own (IIS, the error log of Nginx, JSON) arrive as plain text, so the text has to be a request.
         EventName|startswith:
@@ -35,7 +37,7 @@ detection:
             - '[%''$<>{|`\x5c*]'
             - '\.\.'
             - ';[a-z]'
-            - '(?i)"(?:[A-Z]{3,9}\s|https?://)[^\s"?]*\?[^\s"]*(?:[;(+:@,]|=/|__|=rO0|=AAEAA|=aced0|classloader)'
+            - '(?i)"(?:[A-Z]{3,9}\s|https?://|/)[^\s"?]*\?[^\s"]*(?:[;(+:@,]|=/|__|=rO0|=AAEAA|=aced0|classloader)'
             - '^\d{4}-\d\d-\d\d\s'
     sel_attack:
         PayloadSanitized|re:
@@ -65,7 +67,11 @@ detection:
             - '(?<!\x5c)"\s(?:400|401|403|404|405|406|410|414|429|444|301|308|501)\s(?:\d+|-)(?:\s|$)'
             - '\s(?:400|401|403|404|405|406|410|414|429|444|301|308|501)\s\d+\s\d+\s\d+(?:\s\d+){0,2}\s*$'
             - '"status":\s?"?(?:400|401|403|404|405|406|410|414|429|444|301|308|501)\b'
-    condition: (sel_request or sel_line) and sel_unusual and sel_attack and not filter_refused and not filter_refused_line
+    filter_refused_error:
+        # The error log of Nginx has no status number: the file was not there or the address is forbidden.
+        EventName: 'WEB.ERROR'
+        PayloadSanitized|re: '\[error\] \d+#\d+: .{0,2000}?(?:\(2: No such file or directory\)|\(20: Not a directory\)|access forbidden by rule|directory index of "[^"]*" is forbidden|limiting requests, excess)'
+    condition: (sel_request or sel_line) and sel_unusual and sel_attack and not filter_refused and not filter_refused_line and not filter_refused_error
 falsepositives:
     - Your own vulnerability scanner or an authorised test
     - Very old programs that encode every character

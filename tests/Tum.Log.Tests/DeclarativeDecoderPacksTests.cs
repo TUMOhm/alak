@@ -719,7 +719,7 @@ public sealed class DeclarativeDecoderPacksTests
             var pipeline = LogDecoderPipeline.CreateDefault(store);
 
             // Built-in decoder inventory count unchanged
-            Assert.Equal(14, pipeline.RegisteredDecoders.Count);
+            Assert.Equal(15, pipeline.RegisteredDecoders.Count);
 
             // 1. Direct sample pack log
             var entry = pipeline.DecodeToEntry("ACMEFW src=198.51.100.7 dst=10.0.1.5 spt=55123 dpt=22 proto=TCP act=block sev=7 user=root policy=POL-1 rcvd=512");

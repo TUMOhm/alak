@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Or Password Extension Put On An Azure Machine
+id: 2f06e008-bbfa-4df3-94eb-2f87b9e23d54
+status: stable
+description: An extension that runs a script, or that sets a new administrator password, was put on a virtual machine. Whoever may do that controls the machine without signing in to it.
+level: medium
+tags:
+    - attack.execution
+    - attack.persistence
+    - attack.t1651
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|contains:
+            - 'Microsoft.Compute/virtualMachines/extensions/write'
+            - 'Microsoft.Compute/virtualMachineScaleSets/extensions/write'
+            - 'Microsoft.HybridCompute/machines/extensions/write'
+    kind:
+        PayloadSanitized|contains:
+            - '/extensions/CustomScript'
+            - '/extensions/VMAccess'
+            - '/extensions/enablevmaccess'
+            - '/extensions/RunCommand'
+
+    filter_steps:
+        resultType:
+            - 'Start'
+            - 'Started'
+            - 'Accept'
+            - 'Accepted'
+            - 'Failure'
+            - 'Failed'
+    condition: selection and kind and not filter_steps
+falsepositives:
+    - Machines set up with Terraform, Bicep or the portal
+    - Help desk work with a lost password

@@ -39,7 +39,15 @@ detection:
             - '/etc/pam.d/system-auth'
             - '/etc/pam.d/password-auth'
             - '/etc/ssh/sshd_config'
-    condition: (changed and (root_keys or system_account_keys)) or pam_or_sshd
+    audit_created:
+        EventName: 'FILE.PATH'
+        nametype: 'CREATE'
+    sysmon_created:
+        # Sysmon for Linux
+        EventName: 'FILE.CREATE'
+    audit_keys:
+        TargetFilename|re: '^/(?:root|bin|sbin|dev|var/(?:www|lib/(?:mysql|postgresql|redis|mongodb|nginx|tomcat\d*)|spool/\w+|cache/\w+)|usr/(?:sbin|bin|games)|home/www-data)/\.ssh/(?:authorized_keys2?|rc)$'
+    condition: (changed and (root_keys or system_account_keys)) or pam_or_sshd or ((audit_created or sysmon_created) and audit_keys)
 falsepositives:
     - Configuration management that rolls out keys or settings
     - Upgrades of the PAM or SSH packages

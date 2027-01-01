@@ -13,6 +13,8 @@ logsource:
 detection:
     selection_sc:
         CommandLine|re: '(?i)\bsc(\.exe)?"?\s+(\\\\\S+\s+)?(create|config|failure)\s.*(binpath|command)\s*=.*(\bcmd(\.exe)?"?\s+[/-][ckqv]|%comspec%|powershell|pwsh|mshta|rundll32|regsvr32|wscript|cscript|\\Users\\Public\\|\\Windows\\Temp\\|\\Windows\\Tasks\\|\\AppData\\|\\PerfLogs\\)'
+    selection_registry:
+        CommandLine|re: '(?i)\breg(\.exe)?"?\s+add\s.{0,60}\\Services\\[^\\"]{1,80}"?\s.{0,40}/v\s+"?(ImagePath|FailureCommand)"?\s.*(\b(cmd|powershell|pwsh|mshta|rundll32|regsvr32|wscript|cscript)(\.exe)?\b|%comspec%|\\Users\\Public\\|\\Temp\\|\\AppData\\|\\PerfLogs\\)'
     selection_new_service:
         CommandLine|contains: 'New-Service'
     selection_new_service_program:
@@ -35,6 +37,6 @@ detection:
             - 800
             - 4103
             - 4104
-    condition: (selection_sc or (selection_new_service and selection_new_service_program) or selection_hide) and not filter_script_log
+    condition: (selection_sc or selection_registry or (selection_new_service and selection_new_service_program) or selection_hide) and not filter_script_log
 falsepositives:
     - Administrators who run a script as a service without a service wrapper

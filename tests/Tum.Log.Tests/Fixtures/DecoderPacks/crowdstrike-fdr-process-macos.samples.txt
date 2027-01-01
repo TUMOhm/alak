@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a product.
+{"event_simpleName":"ProcessRollup2","event_platform":"Mac","timestamp":"1798704000000","aid":"00000000000000000000000000000000","cid":"11111111111111111111111111111111","aip":"198.51.100.7","ComputerName":"pc-sales-07","UserName":"somchai","RawProcessId":"4321","ImageFileName":"/bin/ls","CommandLine":"ls -la","ParentBaseFileName":"zsh","SHA256HashData":"0000000000000000000000000000000000000000000000000000000000000000","MD5HashData":"00000000000000000000000000000000"}

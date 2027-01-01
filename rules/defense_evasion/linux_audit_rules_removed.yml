@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Audit Rule Removed By A User
+id: 1771c855-fdbe-41cf-a6b7-9ce73c24b413
+status: stable
+description: The Linux audit log says that someone who is signed in removed a rule of the audit service, so that what the rule watched is no longer written down. The same record appears when an administrator loads a new set of rules.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.012
+logsource:
+    product: linux
+    service: auditd
+detection:
+    removed:
+        EventName: 'AUDIT.CONFIG_CHANGE'
+        operation|contains:
+            - 'remove_rule'
+            - 'remove rule'
+    by_someone:
+        login_user|re: '\S'
+    condition: removed and by_someone
+falsepositives:
+    - New audit rules loaded with augenrules, or an update of the audit package by an administrator

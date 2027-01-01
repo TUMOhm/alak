@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Settings Of sudo, doas Or SSH Changed
+id: 1b46148e-cf3f-5be0-a948-d13c79dda0a8
+status: stable
+description: The audit log or Sysmon sees a new version of the file that says who may become root, or of the settings of SSH. Editors and packages write such a file anew, so every change shows.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.t1548.003
+    - attack.persistence
+    - attack.t1098.004
+logsource:
+    product: tumlog
+    category: file_event
+detection:
+    audit:
+        EventName: 'FILE.PATH'
+        nametype:
+            - 'CREATE'
+            - 'DELETE'
+    sysmon:
+        EventName: 'FILE.CREATE'
+    file:
+        TargetFilename|re: '^/etc/(?:doas\.conf|sudoers|sudoers\.d/[^/.][^/]*|ssh/sshd?_config(?:\.d/[^/]+)?)$'
+    fim:
+        EventName:
+            - 'FIM.FILE_CREATED'
+            - 'FIM.FILE_MODIFIED'
+        RequestPath: '/etc/doas.conf'
+    condition: ((audit or sysmon) and file) or fim
+falsepositives:
+    - Administrators and configuration management
+    - Upgrades of the packages

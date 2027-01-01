@@ -34,15 +34,22 @@ detection:
             - '"GRANT_DELEGATED_ADMIN_PRIVILEGES"'
             - '"AUTHORIZE_API_CLIENT_ACCESS"'
             - '"TURN_OFF_2_STEP_VERIFICATION"'
+            - '"UNENROLL_USER_FROM_STRONG_AUTH"'
             - '"ADD_TRUSTED_DOMAINS"'
             - '"CREATE_EMAIL_MONITOR"'
             - '"2sv_disable"'
             - '"email_forwarding_out_of_domain"'
+    factor:
+        PayloadSanitized|contains:
+            - '"ENFORCE_STRONG_AUTHENTICATION"'
+            - '"ALLOW_STRONG_AUTHENTICATION"'
+    factor_off:
+        PayloadSanitized|re: '(?i)"NEW_VALUE"\s*,\s*"value"\s*:\s*"(false|off)"'
     workspace:
         PayloadSanitized|contains:
             - '"admin#reports#activity"'
             - 'google.admin'
             - 'google.login'
-    condition: method or (report and workspace)
+    condition: method or (report and workspace) or (factor and factor_off)
 falsepositives:
     - New administrators and new phones

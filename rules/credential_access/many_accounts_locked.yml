@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many User Accounts Locked At Once
+id: fa3cc7f8-0c3c-5662-9ef6-dc23f2ea6868
+status: stable
+description: Five or more different accounts were locked within ten minutes. Somebody tries passwords on all of them, or wants to keep the people out.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1110.003
+    - attack.impact
+    - attack.t1531
+correlation:
+    type: value_count
+    rules:
+        - b014d21a-07ea-5426-b1a8-e922670303db
+    group-by:
+        - Hostname
+    field: TargetUserName
+    timespan: 10m
+    condition:
+        gte: 5
+    generate: true
+falsepositives:
+    - A mistake in a program that signs in for many users

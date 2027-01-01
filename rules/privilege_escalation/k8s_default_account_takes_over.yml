@@ -1,0 +1,71 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Default Account Of A Kubernetes Name Space Takes Over The Cluster
+id: 940d58f7-d5fc-4ed1-8251-a51d81a6319e
+status: stable
+description: The account that every container gets when nobody chose one creates a pod with the rights of its node, gives out administrator rights, makes the key of another account, or reads the secrets of the system. No product uses this account for its own work, so a container was broken into and the account has far too many rights.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.t1611
+    - attack.t1098.006
+    - attack.t1078
+logsource:
+    product: kubernetes
+    service: audit
+detection:
+    worked:
+        http_status|startswith: '2'
+    filter_system:
+        user|startswith:
+            - 'system:serviceaccount:kube-system:'
+            - 'system:node:'
+            - 'system:kube-'
+            - 'system:apiserver'
+            - 'eks:'
+            - 'aksService'
+            - 'system:masters-'
+    workload:
+        k8s_resource:
+            - 'pods'
+            - 'daemonsets'
+            - 'deployments'
+            - 'statefulsets'
+            - 'replicasets'
+            - 'replicationcontrollers'
+            - 'jobs'
+            - 'cronjobs'
+    node_folder:
+        # The whole disk of the node, or a folder or socket that gives away the node: accounts, start files, keys, the container service.
+        k8s_host_path|re: '(?:^|,)/(?:,|$|etc(?:/(?:cron[^,]*|kubernetes[^,]*|ssh|systemd[^,]*|shadow|passwd))?/?(?:,|$)|root(?:/[^,]*)?(?:,|$)|home/?(?:,|$)|proc/?(?:,|$)|dev/?(?:,|$)|boot/?(?:,|$)|usr/?(?:,|$)|var/?(?:,|$)|(?:var/)?run/?(?:,|$)|(?:var/)?run/(?:docker|crio|containerd)[^,]*\.sock|var/lib/?(?:,|$)|var/lib/(?:kubelet|docker|containerd|etcd)/?(?:,|$)|var/spool/cron)'
+    rights:
+        k8s_privileged: 'true'
+    rights_pid:
+        k8s_host_pid: 'true'
+    rights_capability:
+        k8s_added_capabilities|re: '(?:^|,)(?:CAP_)?(?:ALL|SYS_ADMIN|SYS_MODULE|SYS_PTRACE|SYS_RAWIO|DAC_READ_SEARCH|BPF)(?:,|$)'
+    default_account:
+        user|re: '^system:serviceaccount:[^:]+:default$'
+    creates:
+        k8s_verb:
+            - 'create'
+            - 'update'
+            - 'patch'
+    binding:
+        k8s_resource:
+            - 'clusterrolebindings'
+            - 'rolebindings'
+        k8s_role_ref:
+            - 'cluster-admin'
+            - 'admin'
+    token:
+        k8s_resource: 'serviceaccounts'
+        k8s_subresource: 'token'
+    system_secret:
+        k8s_resource: 'secrets'
+        k8s_namespace: 'kube-system'
+    condition: worked and default_account and not filter_system and (system_secret or (creates and ((workload and (node_folder or rights or rights_pid or rights_capability)) or binding or token)))
+falsepositives:
+    - A test cluster in which the default account was made an administrator and is used for installations

@@ -291,6 +291,7 @@ export const App: React.FC = () => {
   const canReadLogs = hasPermission(user, PERMISSIONS.LOGS_READ);
   const canIngestLogs = hasPermission(user, PERMISSIONS.LOGS_INGEST);
   const canWriteIncidents = hasPermission(user, PERMISSIONS.INCIDENTS_WRITE);
+  const canManageAlerts = hasPermission(user, PERMISSIONS.ALERTS_MANAGE);
   const canAnalyzeAi = hasPermission(user, PERMISSIONS.AI_ANALYZE);
   const canReadCompliance = hasPermission(user, PERMISSIONS.COMPLIANCE_READ);
   const canOperateInfra = hasPermission(user, PERMISSIONS.INFRA_OPERATE);
@@ -856,6 +857,7 @@ export const App: React.FC = () => {
                     lang={lang}
                     onCreateIncident={canWriteIncidents && canReadLogs ? handleCreateIncidentFromLog : undefined}
                     onInspectEvent={canReadLogs ? setInspectedEvent : undefined}
+                    onSilenced={canManageAlerts ? () => void fetchTelemetry() : undefined}
                   />
                   <MetricCards summary={summary} status={status} lang={lang} />
 

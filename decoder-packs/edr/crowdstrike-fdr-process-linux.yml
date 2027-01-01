@@ -1,0 +1,49 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: crowdstrike-fdr-process-linux
+version: "1.0.0"
+vendor: CrowdStrike
+name: CrowdStrike sensor data, program starts on Linux
+description: Decodes ProcessRollup2 records of Falcon Data Replicator.
+priority: 33
+format: crowdstrike-fdr-process-linux
+event_name: PROCESS.START
+category: AuditTrail
+
+logsource:
+  product: linux
+  service: falcon-sensor
+  category: process_creation
+
+match:
+  literals:
+    - '"event_simpleName"'
+    - 'ProcessRollup2"'
+    - '"Lin"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: timestamp
+  hostname: [ComputerName, aid]
+  user_id: [UserName, UserSid, UID]
+  message: CommandLine
+  attributes:
+    Image: ImageFileName
+    CommandLine: CommandLine
+    ProcessId: RawProcessId
+    User: [UserName, UserSid]
+    ParentImage: [ParentImageFileName, ParentBaseFileName]
+    ParentCommandLine: ParentCommandLine
+    OriginalFileName: OriginalFilename
+    IntegrityLevel: IntegrityLevel
+    sha256: SHA256HashData
+    md5: MD5HashData
+    agent_id: aid
+    external_ip: aip
+    event_type: event_simpleName

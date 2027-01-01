@@ -19,6 +19,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -50,12 +53,19 @@ detection:
             - 'rpm -e'
             - 'uninstall'
         CommandLine|re:
-            - '\b(?:apt|apt-get|yum|dnf|zypper|apk|dpkg|rpm|pacman)\s+(?:-\S+\s+)*(?:remove|purge|erase|autoremove|del|-e|-P|-r|-R\w*)\s+(?:-\S+\s+)*[^\n;|&]*?(?<![\w-])(?:auditd|audit|falcon-sensor|falco\w*|wazuh-agent|ossec\w*|osqueryd|alak-agent|tum-siem-agent|tumsiem\S*|clamav-daemon|clamd\S*|clamonacc|mdatp|sentinel(?:one|d|ctl)\S*|cbagentd|cbdaemon|ds_agent|xagt|elastic-agent|auditbeat|filebeat|packetbeat|sysmon|samhain\w*|aide\S*|rkhunter|suricata\S*|snort\S*|crowdsec\S*|fail2ban|esets?\b|sophos-\S+|sav-protect|traps_pmd|cortex\S*|nessusagent|qualys-cloud-agent|rsyslogd?|syslog-ng|splunk\S*|splunkd|aliyun\S*|aegis|cloudmonitor|qcloud\S*|YDService|hostguard|bcm-agent|amazon-ssm-agent|google-osconfig-agent|tetragon|kunai)(?![\w-])'
+            - '\b(?:apt|apt-get|yum|dnf|zypper|apk|dpkg|rpm|pacman)\s+(?:-\S+\s+)*(?:remove|purge|erase|autoremove|del|-e|-P|-r|-R\w*|--purge|--remove|--erase)\s+(?:-\S+\s+)*[^\n;|&]*?(?<![\w-])(?:auditd|audit|falcon-sensor|falco\w*|wazuh-agent|ossec\w*|osqueryd|alak-agent|tum-siem-agent|tumsiem\S*|clamav-daemon|clamd\S*|clamonacc|mdatp|sentinel(?:one|d|ctl)\S*|cbagentd|cbdaemon|ds_agent|xagt|elastic-agent|auditbeat|filebeat|packetbeat|sysmon|samhain\w*|aide\S*|rkhunter|suricata\S*|snort\S*|crowdsec\S*|fail2ban|esets?\b|sophos-\S+|sav-protect|traps_pmd|cortex\S*|nessusagent|qualys-cloud-agent|rsyslogd?|syslog-ng|splunk\S*|splunkd|aliyun\S*|aegis|cloudmonitor|qcloud\S*|YDService|hostguard|bcm-agent|amazon-ssm-agent|google-osconfig-agent|tetragon|kunai)(?![\w-])'
     rules:
         CommandLine|contains:
             - 'auditctl -D'
         CommandLine|re:
             - '\bauditctl\s+-D\b'
+    audit_files:
+        CommandLine|contains: '/etc/audit/'
+        CommandLine|re: '(?:\bsed\s+(?:-\S+\s+)*-\w*i\S*\s[^\n;|&]*|\brm\s+(?:-\S+\s+)*|\btruncate\s[^\n;|&]*)/etc/audit/(?:rules\.d/|audit\.rules|auditd\.conf)'
+    blocked_names:
+        # The address of a protection product pointed at this computer itself.
+        CommandLine|contains: '/etc/hosts'
+        CommandLine|re: '\b(?:127\.0\.0\.1|0\.0\.0\.0)\s+\S*(?:crowdstrike|sentinelone|clamav|sophos|trendmicro|symantec|mcafee|trellix|kaspersky|bitdefender|eset|wazuh|elastic|splunk|aliyun|alicloud|qcloud|virustotal|defender|security)\S*[^\n]*(?:>>?\s*|\btee\s+(?:-a\s+)?)/etc/hosts\b'
     mac:
         CommandLine|contains:
             - 'setenforce'
@@ -68,7 +78,7 @@ detection:
             - 'SELINUX=(?:disabled|permissive)[^\n]*/etc/(?:selinux/config|sysconfig/selinux)'
             - '\bsystemctl\s+(?:-\S+\s+)*(?:stop|disable|mask)\s+[^\n;|&]*\bapparmor'
             - '\baa-(?:teardown|disable)\b'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (stop or remove or rules or mac)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (stop or remove or rules or audit_files or blocked_names or mac)
 falsepositives:
     - Administrators who look for the cause of a problem
     - Installation guides that turn SELinux off

@@ -17,7 +17,10 @@ detection:
     unknown_account:
         EventID: '4768'
         provider: 'Microsoft-Windows-Security-Auditing'
-        Status: '0x6'
+        # 0x12: the account is switched off or locked
+        Status:
+            - '0x6'
+            - '0x12'
     wrong_password:
         EventID: '4771'
         provider: 'Microsoft-Windows-Security-Auditing'

@@ -1,0 +1,51 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Added To A Group That Controls Containers
+id: 90b90718-7ce0-4ad6-bc0a-2c80a0440673
+status: stable
+description: A command adds an account to the group docker, lxd or libvirt. Members can start a container with the whole disk of the computer and so have the rights of root.
+level: medium
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1098.007
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    command:
+        CommandLine|contains:
+            - 'docker'
+            - 'lxd'
+            - 'libvirt'
+            - 'incus'
+        CommandLine|re:
+            - '\b(?:usermod|useradd)\s[^\n;|&]*?(?:-\w*G\s*|--groups[= ])[\w,.-]*?\b(?:docker|lxd|libvirt|incus(?:-admin)?)\b'
+            - '\bgpasswd\s+(?:-a|--add)[= ]\s*\S+\s+(?:docker|lxd|libvirt|incus(?:-admin)?)\b'
+            - '\badduser\s+[\w.-]+\s+(?:docker|lxd|libvirt|incus(?:-admin)?)\b'
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
+falsepositives:
+    - The set-up of Docker on the computer of a developer

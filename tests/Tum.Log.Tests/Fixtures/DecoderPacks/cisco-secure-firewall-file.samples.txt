@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a product.
+{"EventType":"FileEvent","EventSecond":1798704000,"EventMicrosecond":1,"DeviceUUID":"11111111-2222-3333-4444-555555555555","InitiatorIP":"192.0.2.10","ResponderIP":"198.51.100.20","InitiatorPort":50123,"ResponderPort":443,"Protocol":"tcp","FirewallRule":"Allow-Web","FileAction":"Detect","FileName":"plan.pdf","FileType":"PDF","FileDirection":"Download","FileSHA256":"0000000000000000000000000000000000000000000000000000000000000000","SHA_Disposition":"Unknown"}

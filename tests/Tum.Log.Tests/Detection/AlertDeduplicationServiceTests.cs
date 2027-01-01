@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Security.Claims;
 using System.Threading;
@@ -22,6 +23,7 @@ using Tum.Siem.Infrastructure.Operations;
 using Tum.Siem.Server.Controllers;
 using Tum.Trust.Security.Core.Interfaces.Logging;
 using Tum.Trust.Security.Core.Models.Alerts;
+using Tum.Trust.Security.Core.Models.Dashboard;
 using Tum.Trust.Security.Core.Models.Logging;
 using Tum.Trust.Security.Core.Models.Risk;
 using Tum.Trust.Security.Core.Models.Sigma;
@@ -240,6 +242,67 @@ public sealed class AlertDeduplicationServiceTests : IDisposable
         }, "admin");
         Assert.Null(r4);
         Assert.NotNull(e4);
+    }
+
+    /// <summary>
+    /// "Not an attack" in the console silences the same rules on the same computer and program. Anything else about the
+    /// event still raises the alert: an attacker must not be able to hide behind it.
+    /// </summary>
+    [Fact]
+    public async Task NotAnAttack_Silences_Only_The_Same_Rules_Computer_And_Program()
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 10, 10, 0, 0, TimeSpan.Zero));
+        var svc = CreateService(clock);
+
+        static AlertNotification Alert(string host, string program, params (string Id, SigmaRuleLevel Level)[] rules) => new()
+        {
+            Title = rules.Length > 0 ? rules[0].Id : "Threat",
+            MatchedRules = rules.Select(r => new SigmaMatchResult { RuleId = r.Id, RuleTitle = r.Id, Level = r.Level }).ToList(),
+            LogEntry = new TumLogEntry
+            {
+                ApplicationName = "agent:" + host,
+                Attributes = new Dictionary<string, string> { [TumLogAttributes.Image] = program }
+            }
+        };
+
+        var (rule, error) = await svc.CreateSuppressionRuleAsync("default", new CreateAlertSuppressionRuleRequest
+        {
+            Name = "Backup on PC-1",
+            Reason = "Our backup program",
+            RuleIds = ["r-crit", " r-high ", ""],
+            TargetHost = "PC-1",
+            Program = @"C:\Backup\b.exe",
+            ExpiresAtUtc = clock.GetUtcNow().AddDays(90)
+        }, "analyst");
+        Assert.Null(error);
+        Assert.Equal(["r-crit", "r-high"], rule!.RuleIds!);
+
+        bool Silent(AlertNotification a) => svc.Evaluate("default", a).IsSuppressed;
+        (string, SigmaRuleLevel) crit = ("r-crit", SigmaRuleLevel.Critical), high = ("r-high", SigmaRuleLevel.High);
+        Assert.True(Silent(Alert("pc-1", @"c:\backup\B.EXE", crit, high)));
+        Assert.True(Silent(Alert("PC-1", @"C:\Backup\b.exe", crit, ("lead", SigmaRuleLevel.Medium))));
+
+        Assert.False(Silent(Alert("PC-1", @"C:\Backup\b.exe", crit, ("other", SigmaRuleLevel.High))));
+        Assert.False(Silent(Alert("PC-2", @"C:\Backup\b.exe", crit)));
+        Assert.False(Silent(Alert("PC-1", @"C:\Temp\b.exe", crit)));
+        Assert.False(Silent(Alert("PC-1", @"C:\Backup\b.exe")));
+        Assert.False(svc.Evaluate("other-tenant", Alert("PC-1", @"C:\Backup\b.exe", crit)).IsSuppressed);
+
+        // The overview asks with what it shows, and gets the same answer.
+        RecentRuleAlert Shown(string host) => new()
+        {
+            RuleTitle = "r-crit",
+            Host = host,
+            Program = @"C:\Backup\b.exe",
+            Rules = [new RecentAlertRule { Id = "r-crit", Title = "r-crit", Level = "Critical" }]
+        };
+        Assert.True(svc.IsSilenced("default", Shown("PC-1")));
+        Assert.False(svc.IsSilenced("default", Shown("PC-2")));
+
+        // It survives a restart, and ends by itself.
+        Assert.True(CreateService(clock).IsSilenced("default", Shown("PC-1")));
+        clock.Advance(TimeSpan.FromDays(91));
+        Assert.False(svc.IsSilenced("default", Shown("PC-1")));
     }
 
     [Fact]

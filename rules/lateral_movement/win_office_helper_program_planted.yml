@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Old Office Program Started From The Windows Folder
+id: 427ff598-5e2d-5068-b2d2-833d971d28d4
+status: stable
+description: A program with the name of Microsoft Project, FoxPro or Schedule+ ran from a folder where it is never installed. Excel can be told from another computer to start these programs by name, so attackers put their own program there.
+level: critical
+tags:
+    - attack.lateral_movement
+    - attack.t1021.003
+    - attack.defense_evasion
+    - attack.t1036.005
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        Image|endswith:
+            - '\winproj.exe'
+            - '\foxprow.exe'
+            - '\schdplus.exe'
+    filter_installed:
+        Image|re: '(?i)^([a-z]:|\\Device\\HarddiskVolume\d+)\\.{0,100}(Program Files|Microsoft Office|Office\d\d)'
+    condition: process and not filter_installed
+falsepositives:
+    - A very old Office installed in its own folder

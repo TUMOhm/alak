@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Service Started A Program With A Name Of Eight Random Letters
+id: ed779605-433e-5f1f-a987-8175bb291bd8
+status: stable
+description: Windows started a service whose program lies directly in the Windows folder and is named with eight mixed small and capital letters. Tools that run commands on other computers choose such names.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1543.003
+    - attack.lateral_movement
+    - attack.t1569.002
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        ParentImage|endswith: '\System32\services.exe'
+        Image|re: '(?i)^[a-z]:\\Windows\\[a-z]{8}\.exe$'
+    mixed:
+        Image|re: '(?-i)\\[A-Za-z]*[a-z][A-Z][A-Za-z]*\.exe$'
+    condition: process and mixed
+falsepositives:
+    - An old driver tool that puts its service into the Windows folder

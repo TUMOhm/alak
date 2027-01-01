@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AWS Console Sign-in Refused
+id: 13d3e0ba-6d8f-51e4-a34f-b65928df71a3
+status: stable
+description: One wrong password of an IAM user at the AWS console. Counted by the rules for guessed passwords.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+logsource:
+    product: tumlog
+detection:
+    aws:
+        PayloadSanitized|contains:
+            - 'amazonaws.com"'
+            - '"awsRegion"'
+    refused:
+        PayloadSanitized|re: '"ConsoleLogin"\s*:\s*"Failure"'
+    root:
+        PayloadSanitized|re: '"type"\s*:\s*"Root"'
+    named_address:
+        client_address|contains:
+            - '.'
+            - ':'
+    condition: aws and refused and not root and named_address
+falsepositives:
+    - Mistyped passwords

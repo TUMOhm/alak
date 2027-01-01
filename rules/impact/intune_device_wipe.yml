@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Device Wiped Through Intune
+id: 077853a4-01cf-52bd-9adc-ddd9df5b1a8f
+status: stable
+description: Somebody had a device erased or removed from management through Microsoft Intune.
+level: high
+tags:
+    - attack.impact
+    - attack.t1561.001
+    - attack.t1485
+logsource:
+    product: tumlog
+detection:
+    selection:
+        logsource.product:
+            - 'azure'
+            - 'm365'
+        operationName:
+            - 'wipe ManagedDevice'
+            - 'retire ManagedDevice'
+    condition: selection
+falsepositives:
+    - A lost phone or a returned computer

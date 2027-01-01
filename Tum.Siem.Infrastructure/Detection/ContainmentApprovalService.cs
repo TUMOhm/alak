@@ -17,8 +17,8 @@ namespace Tum.Siem.Infrastructure.Detection;
 
 /// <summary>
 /// Pending AI containment proposals and their analyst decisions. AI output can only create proposals; approval needs an
-/// authenticated actor and a justification, runs the configured <see cref="IContainmentExecutor"/> (none: recorded as
-/// awaiting an executor), and every decision lands in the WORM ledger with the recommendation digest.
+/// authenticated actor and a justification, runs the <see cref="IContainmentExecutor"/> (when it cannot do the action:
+/// recorded as awaiting an executor), and every decision lands in the WORM ledger with the recommendation digest.
 /// ponytail: proposals live in memory (capped, oldest decided first evicted); the WORM entries are the durable record.
 /// </summary>
 public sealed class ContainmentApprovalService : IContainmentApprovalService
@@ -73,6 +73,7 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
                 // Structured (JSON) input, so field boundaries are unambiguous ("ops|svc" + "review" != "ops" + "svc|review").
                 RecommendationDigest = Sha256(AotJson.Serialize(new[] { p.Action, p.Target, p.Reason, analysis.PromptSha256 }, DigestJson)),
                 BlastRadiusEventCount = touched,
+                ExecutesVia = otLocked ? null : _executor?.Via(p),
                 BlastRadius = p.Action switch
                 {
                     ContainmentActionKinds.IsolateHost => $"{touched} of the last {recent.Count} events came from host '{p.Target}'; isolating it cuts all of its traffic.",
@@ -113,6 +114,7 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
             return _proposals.Values
                 .Where(p => status == null || string.Equals(p.Status, status, StringComparison.OrdinalIgnoreCase))
                 .OrderByDescending(p => p.ProposedAtUtc)
+                .Select(p => p.Status == ContainmentStatuses.Pending ? p with { ExecutesVia = _executor?.Via(p) } : p)   // playbooks change
                 .ToList();
         }
     }
@@ -201,9 +203,11 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
         //    never re-executed automatically, and the proposal stays decided.
         if (approve)
         {
-            if (_executor == null)
+            string? via = _executor?.Via(proposal);
+            proposal = proposal with { ExecutesVia = via };
+            if (_executor == null || via == null)
             {
-                proposal = proposal with { Outcome = "Approved and recorded; no SOAR executor is configured, so the action was not executed." };
+                proposal = proposal with { Outcome = "Approved and recorded; no enabled playbook can do this, so the action was not executed. Carry it out by hand." };
             }
             else
             {

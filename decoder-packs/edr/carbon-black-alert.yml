@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: carbon-black-alert
+version: "1.0.0"
+vendor: VMware Carbon Black
+name: Carbon Black Cloud alerts
+description: Decodes the alerts of Carbon Black Cloud (data forwarder, versions 1 and 2).
+priority: 32
+format: carbon-black-alert
+event_name: EDR.ALERT
+category: SecurityThreat
+
+logsource:
+  product: carbonblack
+  service: alert
+  category: edr
+
+match:
+  literals:
+    - '"org_key"'
+    - '"severity"'
+    - '"threat_id"'
+    - '"device_name"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  timestamp: [backend_timestamp, create_time, first_event_time]
+  hostname: device_name
+  client_ip: [device_internal_ip, device_external_ip]
+  user_id: [process_username, device_username]
+  severity: severity
+  action: [sensor_action, run_state]
+  message: [reason, threat_cause_reputation]
+  attributes:
+    rule_name: [reason_code, watchlists.0.name, rule_category_id]
+    alert_type: type
+    device_action: sensor_action
+    process_name: [process_name, threat_cause_actor_name]
+    command_line: process_cmdline
+    run_state: run_state

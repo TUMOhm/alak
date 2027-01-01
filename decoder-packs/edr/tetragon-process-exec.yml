@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: tetragon-process-exec
+version: "1.0.0"
+vendor: Cilium
+name: Tetragon process starts
+description: Decodes process_exec events of Cilium Tetragon and Cisco Isovalent: programs that start on Linux and in containers.
+priority: 33
+format: tetragon-process-exec
+event_name: PROCESS.START
+category: AuditTrail
+
+logsource:
+  product: linux
+  service: tetragon
+  category: process_creation
+
+match:
+  literals:
+    - '"process_exec"'
+    - '"exec_id"'
+    - '"binary"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: [time, process_exec.process.start_time]
+  hostname: node_name
+  user_id: process_exec.process.uid
+  message: process_exec.process.arguments
+  attributes:
+    Image: process_exec.process.binary
+    CommandLine: process_exec.process.arguments
+    ProcessId: process_exec.process.pid
+    User: process_exec.process.uid
+    CurrentDirectory: process_exec.process.cwd
+    ParentImage: process_exec.parent.binary
+    ParentCommandLine: process_exec.parent.arguments
+    ParentProcessId: process_exec.parent.pid
+    namespace: process_exec.process.pod.namespace
+    pod: process_exec.process.pod.name
+    container: process_exec.process.pod.container.name
+    container_image: process_exec.process.pod.container.image.name

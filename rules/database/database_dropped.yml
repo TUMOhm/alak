@@ -33,6 +33,8 @@ detection:
         PayloadSanitized|re: '(?i)[\s,"]drop\s+(database|schema)\s'
     audit:
         PayloadSanitized|re: '(?i)(set\s+global\s+(general_log|audit_log[a-z_]*|server_audit_logging)\s*=\s*\W?(0|off|none)|alter\s+system\s+set\s+(log_statement|pgaudit\.log|log_connections)\s*(=|to)\s*\W?(none|off))|uninstall\s+(plugin|component)\s+\W?(server_audit|audit_log)'
-    condition: log and (drop or audit)
+    mongodb:
+        msg: 'dropDatabase - starting'
+    condition: (log and (drop or audit)) or mongodb
 falsepositives:
     - Removal of a test database

@@ -6,7 +6,7 @@ id: azure-activity
 version: "1.0.0"
 vendor: Microsoft
 name: Azure Activity Log (JSON)
-description: Decodes Azure activity log records from Event Hub or Log Analytics.
+description: Decodes Azure activity log records from Event Hub, a storage account, the REST API, the portal or Log Analytics.
 priority: 32
 format: Azure-Activity-JSON
 category: AuditTrail
@@ -20,16 +20,25 @@ match:
   literals:
     - "\"category\":\"Administrative\""
     - "\"category\": \"Administrative\""
+    # The category is "Write", "Delete" or "Action" in the older export, which still names the role of the caller.
+    - "\"roleAssignmentScope\""
+    # REST API and the JSON tab of the portal: the category is an object there.
+    - "\"eventDataId\""
+    # A row of the table AzureActivity in Log Analytics.
+    - "\"OperationNameValue\""
   condition: any
 
 parse:
   primitive: json
 
 mappings:
-  timestamp: [time, eventTimestamp]
-  client_ip: [callerIpAddress, httpRequest.clientIpAddress]
-  user_id: [identity.claims.name, caller, identity.authorization.evidence.principalId]
-  event_name: [operationName, operationName.value]
+  timestamp: [time, eventTimestamp, TimeGenerated]
+  client_ip: [callerIpAddress, httpRequest.clientIpAddress, claims.ipaddr]
+  user_id: [identity.claims.name, caller, identity.claims.appid, identity.authorization.evidence.principalId]
+  event_name: [OperationNameValue, operationName, operationName.value]
   attributes:
-    resultType: [resultType, status.value]
-    resource_id: [resourceId]
+    resultType: [resultType, status.value, ActivityStatusValue]
+    status.value: status.value
+    resource_id: [resourceId, ResourceId, _ResourceId]
+    # The same, under a name that counting rules can count.
+    TargetObject: [resourceId, ResourceId, _ResourceId]

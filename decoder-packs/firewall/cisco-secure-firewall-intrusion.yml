@@ -1,0 +1,56 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-secure-firewall-intrusion
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Secure Firewall intrusion events
+description: Decodes the intrusion events of Cisco Secure Firewall (Firepower) in JSON.
+priority: 33
+format: cisco-secure-firewall-intrusion
+event_name: IDS.ALERT
+category: SecurityThreat
+severity: medium
+
+logsource:
+  product: cisco
+  service: secure_firewall
+  category: ids
+
+match:
+  literals:
+    - '"IntrusionEvent"'
+    - '"DeviceUUID"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: InitiatorIP
+  destination_ip: ResponderIP
+  source_port: InitiatorPort
+  destination_port: ResponderPort
+  protocol: Protocol
+  user_id: User
+  hostname: [DeviceName, DeviceUUID]
+  timestamp: [EventSecond, FirstPacketSecond]
+  application_name: Application
+  action: [InlineResult, IntrusionPolicyAction]
+  message: [IntrusionRuleMessage, Message, signature]
+  request_path: HTTP_URI
+  status_code: HTTP_Response
+  attributes:
+    rule_name: [IntrusionRuleMessage, Message, signature]
+    signature_id: SignatureID
+    generator_id: GeneratorID
+    alert_category: Classification
+    device_action: [InlineResult, IntrusionPolicyAction]
+    rule_priority: PriorityID
+    impact: Impact
+    http_host: HTTP_Hostname
+    http_url: HTTP_URI
+    web_application: WebApplication
+    client_application: ClientApplication

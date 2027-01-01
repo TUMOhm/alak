@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Library That Checks Signatures Replaced
+id: cee689be-26e3-5186-9921-cafa86d2e6fb
+status: stable
+description: The library with which Windows checks the signature of programs or scripts was replaced with another one. After that, Windows takes every signature for valid, also that of malware.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1553.003
+logsource:
+    product: windows
+    category: registry_event
+detection:
+    registry:
+        EventType: 'SetValue'
+        TargetObject|re: '(?i)\\Cryptography\\(OID\\EncodingType 0\\CryptSIPDll(VerifyIndirectData|GetSignedDataMsg)|Providers\\Trust\\(FinalPolicy|Certificate|Signature))\\\{[0-9a-f-]+\}\\(Dll|\$DLL|FuncName|\$Function)$'
+    tool:
+        Image|endswith:
+            - '\reg.exe'
+            - '\regedit.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\cmd.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\rundll32.exe'
+    folder:
+        Details|contains:
+            - '\Users\'
+            - '\ProgramData\'
+            - '\Temp\'
+            - 'ntdll.dll'
+    condition: registry and (tool or folder)
+falsepositives:
+    - None known

@@ -20,6 +20,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -50,6 +53,6 @@ detection:
         CommandLine|re:
             - '\b(?:cp|install)\s+(?:-\S+\s+)*(?:/usr)?/bin/(?:ba|da|z|)sh\s+(?:/var/tmp/|/tmp/|/dev/shm/)'
             - '\binstall\s+(?:-\S+\s+)*(?:-m\s*|--mode=)[2467][0-7]{3}\s+(?:-\S+\s+)*(?:/usr)?/bin/(?:ba|da|z|)sh\s'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (chmod or setcap or copy)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (chmod or setcap or copy)
 falsepositives:
     - None known among ordinary software

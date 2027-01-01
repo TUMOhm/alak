@@ -1,0 +1,3 @@
+# Written by hand after the message texts of nginx (layout compared with MIT-licensed samples of the CrowdSec hub); not captured from a product.
+2027/01/01 10:00:00 [error] 31#31: *46 open() "/var/www/x" failed (2: No such file or directory), client: 203.0.113.8, server: localhost, request: "GET /x?a=1 HTTP/1.1", host: "www.example.com", referrer: "http://www.example.com/"
+<187>Jan  1 10:00:00 web1 nginx: 2027/01/01 10:00:00 [error] 31#31: *46 limiting requests, excess: 5.4 by zone "one", client: 203.0.113.8, server: , request: "GET / HTTP/1.1", host: "www.example.com"

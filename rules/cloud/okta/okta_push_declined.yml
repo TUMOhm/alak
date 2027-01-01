@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Okta Push Declined
+id: 8c4f7f3d-1b67-4fdf-a78c-a4791da2efd5
+status: stable
+description: A user declined the message that asks for the second factor. Counted by the fatigue rule.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1621
+logsource:
+    product: okta
+    service: okta
+detection:
+    classic:
+        EventName: 'USER.MFA.OKTA_VERIFY.DENY_PUSH'
+    identity_engine:
+        EventName: 'USER.AUTHENTICATION.AUTH_VIA_MFA'
+        outcome.result: 'FAILURE'
+        outcome.reason: 'INVALID_CREDENTIALS'
+        PayloadSanitized|contains: 'OKTA_VERIFY_PUSH'
+    condition: classic or identity_engine
+falsepositives:
+    - The user tapped the wrong button

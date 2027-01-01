@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Rights Given In A Database
+id: 5dc4d6b8-0d92-4c92-b1ae-aa345a3fbfc7
+status: stable
+description: An account became superuser or received all rights on every database of the server.
+level: high
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1098
+logsource:
+    product: tumlog
+detection:
+    log:
+        PayloadSanitized|contains:
+            - 'LOG:  statement:'
+            - 'LOG:  execute '
+            - 'STATEMENT:  '
+            - 'AUDIT: SESSION,'
+            - 'AUDIT: OBJECT,'
+            - ' Query	'
+            - ' Query '
+            - ' Execute	'
+            - '"sqltext"'
+            - '"sql_text"'
+            - '"statement"'
+            - '"query"'
+
+    superuser:
+        PayloadSanitized|re: '(?i)\b(create|alter)\s+(role|user)\s.{1,200}\ssuperuser\b'
+    all_rights:
+        PayloadSanitized|re: '(?i)\bgrant\s+(all(\s+privileges)?|super)\s+on\s+\*\.\*\s+to\s'
+    condition: log and (superuser or all_rights)
+falsepositives:
+    - Setup of a new server

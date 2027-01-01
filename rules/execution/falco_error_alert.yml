@@ -17,7 +17,7 @@ detection:
     event:
         EventName: 'FALCO.ALERT'
     rated:
-        PayloadSanitized|re: '^\[falco\] .{1,300}? \((?:Error|Warning)\)(?::|$| \|)'
+        PayloadSanitized|re: '^(?:\[falco\] .{1,300}? \((?:Error|Warning)\)(?::|$| \|)|\d\d:\d\d:\d\d\.\d{9}: (?:Error|Warning) )'
     condition: event and rated
 falsepositives:
     - Falco rules that do not fit the computer

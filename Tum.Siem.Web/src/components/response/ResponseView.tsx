@@ -4,11 +4,15 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Plus, RefreshCw, ShieldAlert } from 'lucide-react';
+import { siemApi } from '../../api/siemApi';
+import { silenceApi, type Silence } from '../../api/silenceApi';
 import { soarApi, type SoarBlock, type SoarPlaybook, type SoarRun } from '../../api/soarApi';
 import { fmt, tr, type Language } from '../../i18n/translations';
 import type { UserProfile } from '../../types/auth';
+import type { ContainmentProposal } from '../../types/siem';
 import { formatTimestamp } from '../../utils/dateFormat';
 import { hasPermission, PERMISSIONS } from '../../utils/permissions';
+import { ContainmentProposalCards } from '../ai/ContainmentProposalCards';
 import { PlaybookForm } from './PlaybookForm';
 import { NEW_PLAYBOOK, trialResult } from './soarState';
 
@@ -60,11 +64,14 @@ export const ResponseView: React.FC<ResponseViewProps> = ({ lang, user }) => {
   const t = tr(lang);
   const canDecide = hasPermission(user, PERMISSIONS.INCIDENTS_WRITE);
   const canReadPlaybooks = hasPermission(user, PERMISSIONS.ALERTS_READ);
+  const canReadProposals = hasPermission(user, PERMISSIONS.INCIDENTS_READ);
   const canManage = canReadPlaybooks && hasPermission(user, PERMISSIONS.ALERTS_MANAGE);
 
   const [runs, setRuns] = useState<SoarRun[]>([]);
   const [blocks, setBlocks] = useState<SoarBlock[]>([]);
   const [playbooks, setPlaybooks] = useState<SoarPlaybook[]>([]);
+  const [silences, setSilences] = useState<Silence[]>([]);
+  const [proposals, setProposals] = useState<ContainmentProposal[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -78,21 +85,25 @@ export const ResponseView: React.FC<ResponseViewProps> = ({ lang, user }) => {
   const load = useCallback(async () => {
     const request = ++latest.current;
     try {
-      const [r, b, p] = await Promise.all([
+      const [r, b, p, s, a] = await Promise.all([
         soarApi.getRuns(),
         soarApi.getBlocks(),
         canReadPlaybooks ? soarApi.getPlaybooks() : Promise.resolve([]),
+        canReadPlaybooks ? silenceApi.list() : Promise.resolve([]),
+        canReadProposals ? siemApi.getPendingContainmentProposals() : Promise.resolve([]),
       ]);
       if (request !== latest.current) return; // a newer load, e.g. after a decision, has the truth
       setRuns(r);
       setBlocks(b);
       setPlaybooks(p);
+      setSilences(s);
+      setProposals(a);
       setLoaded(true);
       setLoadError(null);
     } catch (err) {
       if (request === latest.current) setLoadError(err instanceof Error ? err.message : String(err));
     }
-  }, [canReadPlaybooks]);
+  }, [canReadPlaybooks, canReadProposals]);
 
   useEffect(() => {
     const first = setTimeout(() => void load(), 0);
@@ -137,6 +148,13 @@ export const ResponseView: React.FC<ResponseViewProps> = ({ lang, user }) => {
       await soarApi.releaseBlock(block.runId);
       return fmt(t.responseUnblocked, { ip: block.ip });
     });
+
+  const proposalDecided = (p: ContainmentProposal) => {
+    const fine = p.status === 'executed' || p.status === 'rejected';
+    setNotice(fine ? (p.status === 'rejected' ? t.responseRejected : `${p.target}: ${p.outcome}`) : null);
+    setActionError(fine ? null : `${p.target}: ${p.outcome}`);
+    void load();
+  };
 
   const waiting = runs.filter((r) => r.status === 'awaiting-approval');
   const history = runs.filter((r) => r.status !== 'awaiting-approval').slice(0, HISTORY);
@@ -244,6 +262,12 @@ export const ResponseView: React.FC<ResponseViewProps> = ({ lang, user }) => {
           );
         })}
       </section>
+
+      {proposals.length > 0 && (
+        <section className="dispatch-surface p-4">
+          <ContainmentProposalCards proposals={proposals} canDecide={canDecide} lang={lang} onDecided={proposalDecided} />
+        </section>
+      )}
 
       <section className="dispatch-surface p-4 space-y-3">
         <h3 className="text-sm font-semibold text-[var(--ink-primary)]">{t.responseBlocks}</h3>
@@ -354,6 +378,41 @@ export const ResponseView: React.FC<ResponseViewProps> = ({ lang, user }) => {
               </div>
             );
           })}
+        </section>
+      )}
+
+      {canReadPlaybooks && (
+        <section className="dispatch-surface p-4 space-y-3">
+          <h3 className="text-sm font-semibold text-[var(--ink-primary)]">{t.silenceList}</h3>
+          {silences.length === 0 && empty(t.silenceListEmpty)}
+          {silences.map((s) => (
+            <div key={s.id} className="dispatch-well p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="space-y-1 min-w-0">
+                <p className="font-semibold text-[var(--ink-primary)] break-words">{s.name}</p>
+                <p className="text-[var(--ink-secondary)] break-all">
+                  {[s.ruleIds?.join(', '), s.ruleId, s.titlePattern, s.targetHost, s.program, s.sourceIpCidr, s.serviceName].filter(Boolean).join(' · ')}
+                </p>
+                <p className="text-[var(--ink-muted)] break-words">
+                  {fmt(t.silenceMeta, { by: s.createdBy, until: when(s.expiresAtUtc) })} · {s.reason}
+                </p>
+              </div>
+              {canManage && (
+                <button
+                  type="button"
+                  disabled={busy.has(`silence:${s.id}`)}
+                  onClick={() =>
+                    void act(`silence:${s.id}`, async () => {
+                      await silenceApi.undo(s.id);
+                      return fmt(t.silenceUndone, { name: s.name });
+                    })
+                  }
+                  className={BUTTON}
+                >
+                  {t.silenceUndo}
+                </button>
+              )}
+            </div>
+          ))}
         </section>
       )}
 

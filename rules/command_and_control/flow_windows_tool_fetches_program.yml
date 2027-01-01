@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Tool Fetches A Program From The Internet
+id: 0215519c-afa2-511d-bb5a-e6f2588067c9
+status: stable
+description: The flow record of Cisco Secure Client shows a Windows tool such as certutil, mshta or msxsl that was told to open a web address. Attackers use these tools because they belong to Windows and raise no suspicion.
+level: critical
+tags:
+    - attack.command_and_control
+    - attack.t1105
+    - attack.defense_evasion
+    - attack.t1218
+logsource:
+    product: tumlog
+detection:
+    flow:
+        logsource.product: 'cisco'
+        logsource.service: 'nvm'
+    tool:
+        Image|endswith:
+            - '\certutil.exe'
+            - '\certoc.exe'
+            - '\mshta.exe'
+            - '\msxsl.exe'
+            - '\regsvr32.exe'
+            - '\rundll32.exe'
+            - '\cmstp.exe'
+            - '\hh.exe'
+            - '\wmic.exe'
+            - '\installutil.exe'
+            - '\bitsadmin.exe'
+            - '\desktopimgdownldr.exe'
+            - '\ieexec.exe'
+    address:
+        CommandLine|re: '(?i)https?://|javascript:|vbscript:'
+    condition: flow and tool and address
+falsepositives:
+    - A help file or an HTA page of your own company

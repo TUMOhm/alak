@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: aws-bedrock-invocation
+version: "1.0.0"
+vendor: Amazon
+name: Amazon Bedrock Model Invocation Log (JSON)
+description: Decodes the record that Bedrock writes for each question to a model, with the prompt and the answer if the account keeps them.
+priority: 32
+format: AWS-Bedrock-Invocation-JSON
+category: AuditTrail
+
+logsource:
+  product: aws
+  service: bedrock
+  category: ai_workload
+
+match:
+  literals:
+    - "\"ModelInvocationLog\""
+    - "\"modelId\""
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: timestamp
+  user_id: [identity.arn, input.inputBodyJson.metadata.user_id]
+  event_name: operation
+  application_name: modelId
+  attributes:
+    model_id: modelId
+    aws_account: accountId
+    input_tokens: input.inputTokenCount
+    output_tokens: output.outputTokenCount
+    errorCode: errorCode

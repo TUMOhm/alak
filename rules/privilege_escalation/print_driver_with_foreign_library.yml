@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Printer Driver Installed With A System Library Among Its Files
+id: f7072edc-c39d-4036-945f-7dbc1f219d94
+status: stable
+description: A printer driver was added whose file list names a core library of Windows such as kernelbase.dll or a file on another computer. No maker ships such a driver; PrintNightmare (CVE-2021-1675, CVE-2021-34527) leaves this trace. The log PrintService/Operational is off in Windows until an administrator turns it on.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+    - attack.lateral_movement
+    - attack.t1210
+logsource:
+    product: windows
+detection:
+
+    selection:
+        channel: 'Microsoft-Windows-PrintService/Operational'
+        EventID: 316
+    library:
+        Param4|contains:
+            - 'kernelbase.dll'
+            - 'kernel32.dll'
+            - 'ntdll.dll'
+            - 'winhttp.dll'
+            - 'user32.dll'
+            - 'advapi32.dll'
+            - '\\\\'
+    as_text:
+        PayloadSanitized|re: '(?i)was added or updated\. Files:-.{0,300}(kernelbase|kernel32|ntdll|winhttp|user32|advapi32)\.dll'
+    condition: selection and (library or as_text)
+falsepositives:
+    - None known

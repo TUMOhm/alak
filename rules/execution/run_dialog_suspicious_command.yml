@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Hidden Or Downloading Command Typed Into The Run Dialog
+id: 0512cca7-42bf-4558-93f4-9914fbe800af
+status: stable
+description: The Run dialog started a script host with a web address, or a PowerShell that is hidden, encoded or downloads code. Web pages with a false captcha make people paste such a line, and tools that control a remote desktop session type it. Nobody works like that.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1059
+    - attack.t1204.004
+    - attack.lateral_movement
+    - attack.t1021.001
+logsource:
+    product: windows
+detection:
+
+    selection:
+        EventID: 13
+        TargetObject|contains: '\Explorer\RunMRU\'
+    script_url:
+        Details|re: '(?i)(mshta|rundll32|regsvr32|msiexec|certutil|bitsadmin|curl|wscript|cscript)(\.exe)?"?\s.*(https?:|\\\\[^\\]+@|javascript:)'
+    powershell:
+        Details|re: '(?i)(powershell|pwsh)(\.exe)?"?\s.*(-w(in|indowstyle)?\s+(hidden|h|1)\b|-e(nc|c|ncodedcommand)?\s+[A-Za-z0-9+/]{20}|https?:|\biex\b|\biwr\b|\birm\b|Invoke-(Expression|WebRequest|RestMethod)|DownloadString|FromBase64String)'
+    condition: selection and (script_url or powershell)
+falsepositives:
+    - Install commands of developer tools that a person pastes into the Run dialog

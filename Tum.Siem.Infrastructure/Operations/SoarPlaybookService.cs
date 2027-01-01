@@ -13,6 +13,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Tum.Siem.Application.Ports.Detection;
 using Tum.Siem.Application.Ports.Endpoint;
 using Tum.Siem.Application.Ports.Identity;
 using Tum.Siem.Application.Ports.Operations;
@@ -36,7 +37,7 @@ namespace Tum.Siem.Infrastructure.Operations;
 /// webhook (EDR, IdP, firewall); every run, decision, step and escalation is written to the WORM ledger.
 /// ponytail: playbooks persist to a JSON file; runs are in memory (capped) with the ledger as the durable record.
 /// </summary>
-public sealed partial class SoarPlaybookService : ISoarPlaybookService
+public sealed partial class SoarPlaybookService : ISoarPlaybookService, IContainmentExecutor
 {
     public const string HttpClientName = "soar-webhook";
     public const int MaxRuns = 2_000;
@@ -223,28 +224,7 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
                 CreatedAtUtc = now,
                 SlaDueUtc = now.AddMinutes(playbook.SlaMinutes)
             };
-            bool admitted;
-            lock (_lock)
-            {
-                if (_runs.Count >= MaxRuns)
-                {
-                    // Only finished runs may be evicted; awaiting and running ones are live work.
-                    foreach (var old in _runs.Values.Where(r => r.Status is SoarRunStatuses.Completed or SoarRunStatuses.Failed or SoarRunStatuses.Rejected)
-                                 .OrderBy(r => r.CreatedAtUtc).Take(MaxRuns / 10).Select(r => r.Id).ToList())
-                    {
-                        _runs.Remove(old);
-                        _escalationDelivered.Remove(old);   // markers live only as long as their run
-                    }
-                }
-
-                admitted = _runs.Count < MaxRuns;
-                if (admitted)
-                {
-                    _runs[run.Id] = run;
-                }
-            }
-
-            if (!admitted)
+            if (!TryAdmit(run))
             {
                 // Bounded admission: the backlog of live runs is full. The alert itself goes out all the same.
                 Audit("SOAR.RUN_DROPPED", null, $"playbook={playbook.Id} alert=\"{run.AlertTitle}\" reason=run backlog full ({MaxRuns} live runs)");
@@ -268,6 +248,26 @@ public sealed partial class SoarPlaybookService : ISoarPlaybookService
         }
 
         await Task.WhenAll(pending).ConfigureAwait(false);
+    }
+
+    /// <summary>Adds a run unless <see cref="MaxRuns"/> live ones are there.</summary>
+    private bool TryAdmit(SoarRunDto run)
+    {
+        lock (_lock)
+        {
+            if (_runs.Count >= MaxRuns)
+            {
+                // Only finished runs may be evicted; awaiting and running ones are live work.
+                foreach (var old in _runs.Values.Where(r => r.Status is SoarRunStatuses.Completed or SoarRunStatuses.Failed or SoarRunStatuses.Rejected)
+                             .OrderBy(r => r.CreatedAtUtc).Take(MaxRuns / 10).Select(r => r.Id).ToList())
+                {
+                    _runs.Remove(old);
+                    _escalationDelivered.Remove(old);   // markers live only as long as their run
+                }
+            }
+
+            return _runs.Count < MaxRuns && _runs.TryAdd(run.Id, run);
+        }
     }
 
     public Task<SoarRunDto> ApproveAsync(string runId, string actor, string justification, CancellationToken cancellationToken = default)

@@ -5,7 +5,7 @@
 title: AWS Logging Or Detection Changed
 id: 4eb3e569-4346-4e7d-bfce-6e02407083b8
 status: stable
-description: What CloudTrail, the flow logs, GuardDuty, Config, Security Hub, the alarms or the web firewall record was reduced or changed.
+description: What CloudTrail, the flow logs, GuardDuty, Config, Security Hub, the alarms, the web firewall or the guardrails of an AI model record was reduced or changed.
 level: high
 tags:
     - attack.defense_evasion
@@ -20,7 +20,6 @@ detection:
     selection:
         PayloadSanitized|contains:
             - '"UpdateTrail"'
-            - '"PutEventSelectors"'
             - '"PutInsightSelectors"'
             - '"DeleteFlowLogs"'
             - '"DeleteMembers"'
@@ -37,6 +36,19 @@ detection:
             - '"DeleteRuleGroup"'
             - '"DeleteWebACL"'
             - '"DeleteLoggingConfiguration"'
+            - '"DeleteModelInvocationLoggingConfiguration"'
+            - '"DeleteGuardrail"'
+            - '"DisassociateResolverQueryLogConfig"'
+            - '"DeleteResolverQueryLogConfig"'
+    selectors:
+        PayloadSanitized|contains: '"PutEventSelectors"'
+    selectors_management:
+        PayloadSanitized|re: '"includeManagementEvents"\s*:\s*true'
+    selectors_all:
+        PayloadSanitized|re: '"readWriteType"\s*:\s*"All"'
+    audit_log_group:
+        PayloadSanitized|contains: '"DeleteLogGroup"'
+        PayloadSanitized|re: '(?i)"logGroupName"\s*:\s*"[^"]*(trail|flow-?logs?|guardduty|audit|security|waf)'
     finding_filter:
         PayloadSanitized|contains:
             - '"CreateFilter"'
@@ -47,6 +59,6 @@ detection:
         errorCode|re: '\S'
     failed_bus:
         detail.errorCode|re: '\S'
-    condition: aws and (selection or (finding_filter and archive)) and not failed and not failed_bus
+    condition: aws and (selection or (selectors and not (selectors_management and selectors_all)) or audit_log_group or (finding_filter and archive)) and not failed and not failed_bus
 falsepositives:
     - Infrastructure as code that builds or removes an environment

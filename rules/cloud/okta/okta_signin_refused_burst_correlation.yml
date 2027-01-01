@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Password Spraying Against Okta
+id: 2ff3dcc5-8fe1-458e-8b65-09dc1a0191ed
+status: stable
+description: Sign-ins of ten different accounts were refused from the same address within ten minutes.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1110.003
+correlation:
+    type: value_count
+    rules:
+        - 8098c411-2d71-4497-89ad-7da03227d43a # okta_signin_refused
+    group-by:
+        - ClientIp
+    field: UserId
+    timespan: 10m
+    condition:
+        gte: 10
+    generate: true
+falsepositives:
+    - A large office behind one address after a forced change of passwords

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Okta Sign-in Refused
+id: 8098c411-2d71-4497-89ad-7da03227d43a
+status: stable
+description: One wrong password or unknown account at Okta. Counted by the burst rule.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110
+logsource:
+    product: okta
+    service: okta
+detection:
+    selection:
+        EventName: 'USER.SESSION.START'
+        outcome.result: 'FAILURE'
+        outcome.reason:
+            - 'INVALID_CREDENTIALS'
+            - 'VERIFICATION_ERROR'
+            - 'LOCKED_OUT'
+    condition: selection
+falsepositives:
+    - Mistyped passwords

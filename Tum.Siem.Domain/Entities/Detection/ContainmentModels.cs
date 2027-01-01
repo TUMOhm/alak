@@ -20,7 +20,7 @@ public static class ContainmentStatuses
     public const string Pending = "pending";
     public const string Rejected = "rejected";
 
-    /// <summary>Approved, but no execution backend (SOAR) is configured: recorded, not executed.</summary>
+    /// <summary>Approved, but no playbook can carry it out: recorded, not executed.</summary>
     public const string ApprovedAwaitingExecutor = "approved-awaiting-executor";
     public const string Executed = "executed";
     public const string ExecutionFailed = "execution-failed";
@@ -51,6 +51,9 @@ public sealed record ContainmentProposalDto
     /// <summary>What the action would touch, measured on recent telemetry (e.g. events from that host or IP).</summary>
     public string BlastRadius { get; init; } = string.Empty;
     public int BlastRadiusEventCount { get; init; }
+
+    /// <summary>The playbook that an approval sends the action through, or null when it would only be recorded.</summary>
+    public string? ExecutesVia { get; init; }
 
     public string? DecidedBy { get; init; }
     public DateTimeOffset? DecidedAtUtc { get; init; }

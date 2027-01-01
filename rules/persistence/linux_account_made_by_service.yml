@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: New Account Made From The Session Of A Service
+id: 8c5d563c-286a-4018-9473-2d178d956ab7
+status: stable
+description: The Linux audit log says that an account or group was added or changed in a session that a service account, such as that of a web server or a database, had opened. Packages and administrators work in the session of a person or of no one.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1136.001
+logsource:
+    product: linux
+    service: auditd
+detection:
+    added:
+        EventName:
+            - 'ACCOUNT.USER_ADD'
+            - 'ACCOUNT.GROUP_ADD'
+    service_number:
+        login_user|re: '^(?:[1-9]\d?|[1-4]\d\d)$'
+    service_name:
+        login_user:
+            - 'www-data'
+            - 'apache'
+            - 'nginx'
+            - 'tomcat'
+            - 'http'
+            - 'nobody'
+            - 'mysql'
+            - 'postgres'
+            - 'redis'
+            - 'mongodb'
+            - 'ftp'
+            - 'mail'
+            - 'games'
+            - 'daemon'
+            - 'bin'
+            - 'backup'
+    condition: added and (service_number or service_name)
+falsepositives:
+    - Very old systems, whose first user has the number 500 or less
+    - A management tool that signs in with an account of its own below 500

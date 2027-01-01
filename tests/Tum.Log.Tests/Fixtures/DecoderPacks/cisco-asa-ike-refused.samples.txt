@@ -1,0 +1,2 @@
+# Written by hand after the documented layout; not captured from a product.
+<163>Jan 01 10:00:00 fw1 : %ASA-3-713167: Group = 203.0.113.8, IP = 203.0.113.8, Remote peer has failed user authentication - check configured username and password
