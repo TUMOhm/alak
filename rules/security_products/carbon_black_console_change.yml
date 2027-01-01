@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Risky Change At The Carbon Black Console
+id: 9bed6112-605b-5b88-b241-f9aa315ea2cc
+status: stable
+description: An administrator was made, the secret of an interface key was read or made, or the export of events was switched off at the Carbon Black console.
+level: high
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1098
+    - attack.t1562.001
+logsource:
+    product: tumlog
+detection:
+    cb:
+        logsource.product: 'carbonblack'
+        logsource.service: 'audit'
+    s:
+        changes|re: '(?i)^(?:Created grant: .{1,200} with role (?:Super Admin|Administrator|.*Admin)\b|User \S{1,200} retrieved secret for API ID|Added API ID )'
+    fw:
+        request_url|contains: '/data_forwarder/'
+    off:
+        changes|re: '"enabled"\s*:\s*false'
+    condition: cb and (s or (fw and off))
+falsepositives:
+    - Work of the security team

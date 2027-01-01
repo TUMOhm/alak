@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: List Of Addresses For The CrowdStrike Console Changed
+id: f35cc609-b83d-59ef-9fb5-b07e3efa1a33
+status: stable
+description: The list of addresses that may use the console or interface of CrowdStrike was changed or removed.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1562.007
+    - attack.t1562.001
+logsource:
+    product: tumlog
+detection:
+    src:
+        metadata.eventType:
+            - 'UserActivityAuditEvent'
+            - 'AuthActivityAuditEvent'
+    s:
+        event.OperationName:
+            - 'CreateAllowlistGroup'
+            - 'UpdateAllowlistGroup'
+            - 'DeleteAllowlistGroup'
+    bad:
+        event.Success: 'false'
+    condition: src and s and not bad
+falsepositives:
+    - The security team opens a new office

@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Risky Change At The Zscaler Console
+id: 0940436a-6fa5-5edb-b703-83023b9ca47d
+status: stable
+description: The export of logs was deleted, the rules for passwords made weak, single sign-on for administrators changed or a highest administrator made at Zscaler.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1562.001
+    - attack.t1098
+    - attack.t1556
+logsource:
+    product: tumlog
+detection:
+    zs:
+        logsource.product: 'zscaler'
+        logsource.service: 'admin_audit'
+    ok:
+        result: 'SUCCESS'
+    nss:
+        zs_category: 'NSS'
+        zs_action: 'DELETE'
+    saml:
+        zs_subcategory: 'ADMINISTRATOR_SAML'
+        zs_action: 'UPDATE'
+    adm:
+        zs_subcategory: 'ADMINISTRATOR_ADMIN_USER'
+        zs_action:
+            - 'CREATE'
+            - 'UPDATE'
+    top:
+        PayloadSanitized|re: '"roleType"\s*:\s*"EXEC_INSIGHT_AND_ORG_ADMIN"|"name"\s*:\s*"Super Admin"'
+    auth:
+        zs_category: 'AUTHENTICATION_SETTINGS'
+    weak:
+        PayloadSanitized|re: '"(?:passwordStrength"\s*:\s*"NONE|passwordExpiry"\s*:\s*"NEVER)"'
+    condition: zs and ok and (nss or saml or (adm and top) or (auth and weak))
+falsepositives:
+    - Planned changes by an administrator

@@ -284,6 +284,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "vision_one",
             "vpcflow",
             "zpa_audit",
+            "admin_audit",
+            "storage",
         };
 
         private static readonly HashSet<string> CategorySet = new(StringComparer.OrdinalIgnoreCase)

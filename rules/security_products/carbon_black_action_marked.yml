@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Action Marked By Carbon Black
+id: 60f6b845-1daa-5cff-b948-ea30b9c610fa
+status: stable
+description: Carbon Black marked an action at its console as one that needs a look.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: tumlog
+detection:
+    cb:
+        logsource.product: 'carbonblack'
+        logsource.service: 'audit'
+    f:
+        flagged: 'true'
+    condition: cb and f
+falsepositives:
+    - Updates of the sensor

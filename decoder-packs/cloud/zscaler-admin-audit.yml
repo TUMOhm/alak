@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: zscaler-admin-audit
+version: "1.0.0"
+vendor: Zscaler
+name: Zscaler administrator audit log
+description: Decodes the audit log of Zscaler Internet Access: what an administrator changed.
+priority: 32
+format: zscaler-admin-audit
+category: AuditTrail
+
+logsource:
+  product: zscaler
+  service: admin_audit
+  category: audit
+
+match:
+  literals:
+    - '"auditlogtype"'
+    - '"adminid"'
+    - '"subcategory"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: event.time
+  client_ip: event.clientip
+  user_id: event.adminid
+  event_name: event.subcategory
+  action: event.action
+  attributes:
+    audit_action: event.subcategory
+    zs_action: event.action
+    zs_category: event.category
+    zs_subcategory: event.subcategory
+    result: event.result
+    TargetObject: event.resource

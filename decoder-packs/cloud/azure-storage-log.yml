@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: azure-storage-log
+version: "1.0.0"
+vendor: Microsoft
+name: Azure Storage Log
+description: Decodes the resource logs of Azure Storage: who read, wrote or deleted a file.
+priority: 31
+format: azure-storage-log
+category: AuditTrail
+
+logsource:
+  product: azure
+  service: storage
+  category: audit
+
+match:
+  literals:
+    - '"category"'
+    - '"statusText"'
+    - '"operationName"'
+    - 'blobServices'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: time
+  client_ip: callerIpAddress
+  user_id: [identity.requester.upn, identity.tokenHash]
+  event_name: operationName
+  application_name: properties.accountName
+  attributes:
+    audit_action: operationName
+    status_text: statusText
+    TargetObject: properties.objectKey
+    user_agent: properties.userAgentHeader
+    auth_type: identity.type

@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Azure Runbook Started Or Put On The Clock
+id: c0e9b519-c237-504a-8323-44c632ffe948
+status: stable
+description: A runbook was started by hand or will run by the clock. Runbooks work with the rights of the automation account.
+level: low
+tags:
+    - attack.execution
+    - attack.persistence
+    - attack.t1648
+    - attack.t1053
+logsource:
+    product: tumlog
+detection:
+    s:
+        PayloadSanitized|contains:
+            - 'automationAccounts/jobs/write'
+            - 'automationAccounts/schedules/write'
+            - 'automationAccounts/jobSchedules/write'
+    step:
+        resultType:
+            - 'Start'
+            - 'Started'
+            - 'Accept'
+            - 'Accepted'
+            - 'Failure'
+            - 'Failed'
+    condition: s and not step
+falsepositives:
+    - Everyday work of administrators

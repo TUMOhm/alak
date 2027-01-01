@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Backup Or Audit Log Of Zscaler Touched
+id: a32a9d5e-a31c-5e73-b92e-5011982cc2dd
+status: stable
+description: The audit log was fetched, or a backup of the settings of Zscaler was deleted or is no longer kept.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.impact
+    - attack.t1490
+    - attack.t1070
+logsource:
+    product: tumlog
+detection:
+    zs:
+        logsource.product: 'zscaler'
+        logsource.service: 'admin_audit'
+    ok:
+        result: 'SUCCESS'
+    dl:
+        zs_category: 'AUDIT_LOGS'
+        zs_action: 'DOWNLOAD'
+    bk:
+        zs_category: 'BACKUP_AND_RESTORE'
+    keep:
+        PayloadSanitized|re: '"postaction"\s*:\s*\{[^}]{0,500}"goldenRestorePoint"\s*:\s*false'
+    de:
+        zs_action: 'DELETE'
+    condition: zs and ok and (dl or (bk and (keep or de)))
+falsepositives:
+    - Report for an auditor

@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Known Malware Or Rootkit Found By osquery
+id: 592e4a3e-4dd0-5e61-9257-6218b1a7f498
+status: stable
+description: A query of osquery that looks for known malware of the Mac or for rootkits found something new.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1014
+    - attack.t1204.002
+logsource:
+    product: tumlog
+detection:
+    os:
+        logsource.product: 'osquery'
+    add:
+        result_action: 'added'
+    n:
+        query_name|re: '(?i)(?:osx[-_]attacks|ossec[-_]rootkit|windows[-_]attacks|unwanted[-_]malware)[-_/]'
+    tap:
+        query_name|contains: 'Keyboard_Event_Taps'
+    condition: os and add and n and not tap
+falsepositives:
+    - A file that only has the same name
