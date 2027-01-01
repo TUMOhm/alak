@@ -195,7 +195,7 @@ jobs:
       fail-fast: false
       matrix:
         # 2.1.0 is the last version with fixed volume names. Raise the other to the newest published version after each release.
-        old: [v2.1.0, v2.1.1]
+        old: [v2.1.0, v2.2.0]
     env:
       OLD_VERSION: ${{ matrix.old }}
       COMPOSE_FILE: docker-compose.yml:docker-compose.ci.yml
