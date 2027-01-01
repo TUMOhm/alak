@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Machine Started In AWS
+id: bd160344-4774-51bf-b5c5-c36a792a3749
+status: stable
+description: A person or program started a machine. What AWS starts by itself to scale is left out. Counted by the rule for many of them.
+level: low
+tags:
+    - attack.impact
+    - attack.t1496.001
+    - attack.t1578.002
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+    selection:
+        EventName: 'RUNINSTANCES'
+    filter_service:
+        PayloadSanitized|re: '"invokedBy"\s*:\s*"[\w.-]{1,60}\.amazonaws\.com"'
+    failed:
+        errorCode|re: '\S'
+    condition: aws and selection and not filter_service and not failed
+falsepositives:
+    - Every new machine

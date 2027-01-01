@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Machines Started In AWS By One Identity
+id: 46f6ed8d-4ca1-5c58-a618-6f5fcfd37480
+status: stable
+description: One identity started twenty machines one by one within ten minutes. Thieves of an account do that to mine coins at your cost, also with small machines.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1496.001
+    - attack.t1578.002
+correlation:
+    type: event_count
+    rules:
+        - bd160344-4774-51bf-b5c5-c36a792a3749 # aws_machine_started
+    group-by:
+        - UserId
+    timespan: 10m
+    condition:
+        gte: 20
+    generate: false
+falsepositives:
+    - Infrastructure as code
+    - Build programs that start a machine for every job
