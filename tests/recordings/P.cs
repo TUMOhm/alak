@@ -17,7 +17,7 @@ SigmaRuleEngine New() { if (one == null) { one = new SigmaRuleEngine(); one.Repl
 var eng = New(); Console.WriteLine($"rules {rules.Count}, decoder packs {packs.BuiltInPacks.Count}");
 bool v = args.Contains("-v"); string arg = args.Length > 2 && args[2] != "-v" ? args[2] : "";
 (TumLogEntry, double, List<SigmaMatchResult>) Eval(TumLogEntry e) { int q = e.RequestPath?.IndexOf('?') ?? -1; var th = det.InspectRequest(q < 0 ? e.RequestPath : e.RequestPath[..q], e.HttpMethod, q < 0 ? null : e.RequestPath[q..], e.PayloadSanitized);
-  if (string.IsNullOrEmpty(e.RequestPath) && string.Equals(TumLogAttributes.Get(e, TumLogAttributes.LogSourceProduct), "windows", StringComparison.OrdinalIgnoreCase)) th.RemoveAll(x => x.MatchedPattern == TumThreatDetector.SystemFilePattern); // as TumLogEngine does
+  if (TumLogEngine.IsOperatingSystemRecord(e)) th.RemoveAll(x => x.MatchedPattern == TumThreatDetector.SystemFilePattern); // as TumLogEngine does
   e.SecurityThreats = th; var m = eng.Evaluate(e).ToList(); return (e, risk.EvaluateRisk(e, m).Score, m); }
 TumLogEntry Agent(string[] p) { var (n, src, msg) = (p[0], p[1], p[2]); var a = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); bool fim = n.StartsWith("FIM.");
   if (src.StartsWith("kernel://")) { string c = n switch { "PROCESS.START" => "process_creation", "NET.CONNECT" => "network_connection", "FILE.OPEN" or "FILE.DECOY.OPEN" => "file_access", _ => null };
