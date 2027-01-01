@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?\d+: (?:[\w.-]+: )?[\w: .]+? : +%UC_AUDITLOG-\d-\w+: %\[ *UserID *=(?<user>[^\]]*)\]\[ *ClientAddress *=(?<src>[^\]]*)\]\[ *Severity *=\d*\]\[ *EventType *=(?<type>[^\]]*)\]\[ *ResourceAccessed *=(?<res>[^\]]*)\]\[ *EventStatus *=(?<ok>\w+)\].*?\[ *AuditDetails *=(?<text>.*)\]\[ *App ID'
+  pattern: '^(?:<\d+>)?\d+: (?:[\w.-]+: )?[\w: .]+? : +%UC_AUDITLOG-\d-\w+: %\[ *UserID *=(?<user>[^\]]*)\]\[ *ClientAddress *=(?<src>[^\]]*)\]\[ *Severity *=\d*\]\[ *EventType *=(?<type>[^\]]*)\]\[ *ResourceAccessed *=(?<res>[^\]]*)\]\[ *EventStatus *=(?<ok>\w+)\].*?\[ *AuditDetails *=(?<text>.*)\]\[ *App ?ID'
 
 mappings:
   keep_unmapped: false

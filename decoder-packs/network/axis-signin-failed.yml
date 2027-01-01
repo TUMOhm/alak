@@ -25,12 +25,13 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:\[ *[A-Z]+ *\] )?(?:httpd(?:\[\d+\])?: )?(?<user>\S+) from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) failed to access (?<path>/\S+?)\.? ?(?<why>Password mismatch|User not found)?$'
+  pattern: '^(?:<\d+>)?(?:(?:(?:\w{3} +\d+ [\d:]+|\d{4}-\d\d-\d\dT\S+) (?<host>\S+) )?\[ *[A-Z]+ *\] )?(?:httpd(?:\[\d+\])?: )?(?<user>\S+) from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) failed to access (?<path>/\S+?)\.? ?(?<why>Password mismatch|User not found)?$'
 
 mappings:
   keep_unmapped: false
   user_id: user
   client_ip: src
+  hostname: host
   request_path: path
   attributes:
     reason: why

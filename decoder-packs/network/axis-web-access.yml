@@ -24,12 +24,13 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:\[ *[A-Z]+ *\] )?(?:httpd(?:\[\d+\])?: )?(?<user>\S+) from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) (?<path>/\S+) (?<m>GET|POST|PUT|DELETE) (?<status>\d{3})$'
+  pattern: '^(?:<\d+>)?(?:(?:(?:\w{3} +\d+ [\d:]+|\d{4}-\d\d-\d\dT\S+) (?<host>\S+) )?\[ *[A-Z]+ *\] )?(?:httpd(?:\[\d+\])?: )?(?<user>\S+) from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) (?<path>/\S+) (?<m>GET|POST|PUT|DELETE) (?<status>\d{3})$'
 
 mappings:
   keep_unmapped: false
   user_id: user
   client_ip: src
+  hostname: host
   request_path: path
   http_method: m
   status_code: status

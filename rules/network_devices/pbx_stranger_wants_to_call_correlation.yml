@@ -16,7 +16,7 @@ correlation:
     rules:
         - 11a8e3a8-ef33-5289-b528-6e51a783ef2a # pbx_stranger_wants_to_call
     group-by:
-        - client_ip
+        - ClientIp
     timespan: 10m
     condition:
         gte: 15

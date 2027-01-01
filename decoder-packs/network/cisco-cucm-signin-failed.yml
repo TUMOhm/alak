@@ -21,11 +21,12 @@ logsource:
 match:
   literals:
     - 'EventType =UserLogging'
+    - 'EventType=UserLogging'
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?\d+: (?:[\w.-]+: )?[\w: .]+? : +%UC_AUDITLOG-\d-\w+: %\[ *UserID *=(?<user>[^\]]*)\]\[ *ClientAddress *=(?<src>[^\]]*)\]\[ *Severity *=\d*\]\[ *EventType *=UserLogging\]\[ *ResourceAccessed *=(?<res>[^\]]*)\]\[ *EventStatus *=(?<ok>Fail\w*)\].*?\[ *AuditDetails *=(?<text>.*)\]\[ *App ID'
+  pattern: '^(?:<\d+>)?\d+: (?:[\w.-]+: )?[\w: .]+? : +%UC_AUDITLOG-\d-\w+: %\[ *UserID *=(?<user>[^\]]*)\]\[ *ClientAddress *=(?<src>[^\]]*)\]\[ *Severity *=\d*\]\[ *EventType *=UserLogging\]\[ *ResourceAccessed *=(?<res>[^\]]*)\]\[ *EventStatus *=(?<ok>Fail\w*)\].*?\[ *AuditDetails *=(?<text>.*)\]\[ *App ?ID'
 
 mappings:
   keep_unmapped: false
