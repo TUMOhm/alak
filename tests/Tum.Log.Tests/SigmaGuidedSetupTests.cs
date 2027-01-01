@@ -223,8 +223,8 @@ public sealed class SigmaGuidedSetupTests : IDisposable
         var rules = new[]
         {
             Rule("p1", "k8s"), Rule("p2", "kube"), Rule("p3", "win32"),
-            // "ssh" itself is a log of Zeek since 3.0, so it is no unmapped value any more.
-            Rule("s1", service: "openssh"),
+            // "ssh" (Zeek) and "openssh" (a Windows channel) are logs of their own since 3.0, so they are no unmapped values any more.
+            Rule("s1", service: "pwsh"),
             Rule("c1", category: "proc_creation")
         };
 
@@ -234,7 +234,7 @@ public sealed class SigmaGuidedSetupTests : IDisposable
         Assert.Contains(suggestions, s => s is { Dimension: "product", From: "k8s", To: "kubernetes", RuleCount: 1 });
         Assert.Contains(suggestions, s => s is { Dimension: "product", From: "kube", To: "kubernetes" });
         Assert.Contains(suggestions, s => s is { Dimension: "product", From: "win32", To: "windows" });
-        Assert.Contains(suggestions, s => s is { Dimension: "service", From: "openssh", To: "sshd" });
+        Assert.Contains(suggestions, s => s is { Dimension: "service", From: "pwsh", To: "powershell" });
         Assert.Contains(suggestions, s => s is { Dimension: "category", From: "proc_creation", To: "process_creation" });
     }
 

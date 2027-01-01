@@ -873,6 +873,12 @@ public sealed class SeaDecoderPacksTests
             ["traefik-access"] = "{\"ClientAddr\":\"203.0.113.8:39490\",\"ClientHost\":\"203.0.113.8\",\"ClientPort\":\"39490\",\"ClientUsername\":\"-\",\"DownstreamStatus\":404,\"RequestHost\":\"www.example.com\",\"RequestMethod\":\"GET\",\"RequestPat",
         };
 
+        // The other packs: id, tab, the beginning of their own sample, cut before something that the pack needs.
+        foreach (string[] row in File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Fixtures", "DecoderPacks", "truncated-lines.tsv")).Select(l => l.Split('\t', 2)))
+        {
+            malformedByPack.Add(row[0], row[1]);
+        }
+
         Assert.Equal(ExpectedBuiltInPackCount, malformedByPack.Count);
 
         foreach (CompiledDecoderPack pack in packs)
