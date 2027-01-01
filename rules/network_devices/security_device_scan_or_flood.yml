@@ -59,6 +59,12 @@ detection:
             - 'snort'
             - 'zeek'
             - 'suricata'
+    paloalto:
+        logsource.product: 'paloalto'
+        log_type: 'THREAT'
+        subtype:
+            - 'scan'
+            - 'flood'
     cef_flood:
         cef_name|re: '(?i)ddos|\bflood'
     zeek:
@@ -102,7 +108,7 @@ detection:
             - 'Configuration'
             - 'edited'
             - 'changed by'
-    condition: (zeek or cef_flood or (device and (words or (asa and asa_word)) and not policy)) and not from_inside
+    condition: (zeek or paloalto or cef_flood or (device and (words or (asa and asa_word)) and not policy)) and not from_inside
 falsepositives:
     - Vulnerability scanners and network monitoring
     - Scans from the internet, which reach every address all day

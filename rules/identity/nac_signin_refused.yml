@@ -24,6 +24,13 @@ detection:
     ise_unhealthy:
         logsource.service: 'ise'
         PayloadSanitized|re: '(?i)PostureStatus=NonCompliant|posture status is non-?compliant'
+    sophos_heartbeat:
+        logsource.product: 'sophos'
+        hb_health: 'Missing'
+        log_component: 'Heartbeat'
+    checkpoint_compliance:
+        logsource.product: 'checkpoint'
+        PayloadSanitized|re: '(?i)compliance_status:"not compliant'
     hip:
         logsource.product: 'paloalto'
         PayloadSanitized|re: ',gateway-hip-check,.{0,300}(?i:fail)'
@@ -40,6 +47,6 @@ detection:
             - '8021x_auth_fail'
             - 'wpa_deauth'
             - '8021x_deauth_failure'
-    condition: ise or ise_unhealthy or host_checker or hip or citrix_epa or meraki
+    condition: ise or ise_unhealthy or host_checker or hip or sophos_heartbeat or checkpoint_compliance or citrix_epa or meraki
 falsepositives:
     - An old password in a telephone

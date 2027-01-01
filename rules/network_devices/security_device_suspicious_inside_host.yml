@@ -171,6 +171,15 @@ detection:
             - 'ET TROJAN'
             - 'ET CNC'
             - 'INDICATOR-COMPROMISE'
+    paloalto_phishing_name:
+        logsource.product: 'paloalto'
+        log_type: 'THREAT'
+        subtype: 'spyware'
+        url_category:
+            - 'dns-phishing'
+            - 'dns-malware'
+            - 'dns-c2'
+            - 'dns-dga'
     sophos_heartbeat:
         logsource.product: 'sophos'
         log_type: 'Heartbeat'

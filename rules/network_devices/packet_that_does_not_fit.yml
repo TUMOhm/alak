@@ -18,6 +18,13 @@ logsource:
     category: firewall
     product: tumlog
 detection:
+    sophos:
+        logsource.product: 'sophos'
+        log_component:
+            - 'MAC Filter'
+            - 'ICMP Redirection'
+            - 'Source Routed'
+            - 'Fragmented Traffic'
     device:
         logsource.product:
             - 'fortigate'
@@ -72,6 +79,6 @@ detection:
             - 'CMDRECORD'
             - 'edited'
             - 'changed by'
-    condition: device and words and not setting
+    condition: (device and words and not setting) or sophos
 falsepositives:
     - A wrong route or two network cards in one computer

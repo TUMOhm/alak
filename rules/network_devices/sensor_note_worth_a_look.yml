@@ -29,6 +29,35 @@ detection:
             - 'icap'
             - 'casb'
             - 'virtual-patch'
+    fortinet_note:
+        fortigate_type: 'utm'
+        eventtype:
+            - 'content-disarm'
+            - 'ssl-anomaly'
+            - 'ssl-negotiation'
+            - 'waf-http-constraint'
+            - 'waf-http-method'
+    paloalto_site:
+        logsource.product: 'paloalto'
+        log_type: 'THREAT'
+        url_category:
+            - 'dynamic-dns'
+            - 'hacking'
+            - 'newly-registered-domain'
+            - 'dns-new-domain'
+            - 'dns-ddns'
+            - 'dns-proxy'
+            - 'dns-grayware'
+            - 'questionable'
+    sophos_tls:
+        logsource.product: 'sophos'
+        log_type: 'SSL'
+        log_subtype:
+            - 'Error'
+            - 'Block'
+            - 'Blocked'
+    broken_certificate:
+        PayloadSanitized|re: 'https_validation:"(?:Untrusted|Expired|Revoked)|log_type="?SSL"? .{0,300}certificate'
     paloalto_file:
         logsource.product: 'paloalto'
         log_type: 'THREAT'
@@ -56,6 +85,6 @@ detection:
         log_subtype: 'content'
     name:
         rule_name|re: '(?i)dns over https|\bDoH\b|tunnel|\btor\b|\bvpn\b|proxy|file.?shar|paste|user.?agent|powershell|curl|wget|python|dynamic.?dns|\bdyn|telegram|discord|executable|\bexe\b|\.(?:zip|top|xyz|ru|onion)\b|self.?signed|lets? ?encrypt|plaintext|cleartext|password'
-    condition: (suricata and name) or fortimail or zeek_file or zeek_tls or fortinet_utm or paloalto_file or squid_refused or chat_service or rspamd_phish
+    condition: (suricata and name) or fortimail or zeek_file or zeek_tls or fortinet_utm or paloalto_file or squid_refused or fortinet_note or paloalto_site or broken_certificate or sophos_tls or chat_service or rspamd_phish
 falsepositives:
     - Ordinary programs and browsers
