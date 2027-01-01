@@ -31,6 +31,19 @@ detection:
     checkpoint_compliance:
         logsource.product: 'checkpoint'
         PayloadSanitized|re: '(?i)compliance_status:"not compliant'
+    zeek_radius:
+        logsource.product: 'zeek'
+        PayloadSanitized|contains|all:
+            - '"_path":"radius"'
+            - '"result":"failed"'
+    paloalto_second_step:
+        logsource.product: 'paloalto'
+        log_type: 'AUTHENTICATION'
+        PayloadSanitized|re: '(?i),AUTHENTICATION,.{0,600}(?:den(?:y|ied)|fail|reject|timed? ?out|fraud)'
+    paloalto_computer:
+        logsource.product: 'paloalto'
+        log_type: 'HIPMATCH'
+        PayloadSanitized|re: '(?i)not[ _-]?compliant|missing|outdated|no[ _-]antivirus'
     hip:
         logsource.product: 'paloalto'
         PayloadSanitized|re: ',gateway-hip-check,.{0,300}(?i:fail)'
@@ -47,6 +60,6 @@ detection:
             - '8021x_auth_fail'
             - 'wpa_deauth'
             - '8021x_deauth_failure'
-    condition: ise or ise_unhealthy or host_checker or hip or sophos_heartbeat or checkpoint_compliance or citrix_epa or meraki
+    condition: ise or ise_unhealthy or host_checker or hip or zeek_radius or paloalto_second_step or paloalto_computer or sophos_heartbeat or checkpoint_compliance or citrix_epa or meraki
 falsepositives:
     - An old password in a telephone

@@ -45,9 +45,11 @@ detection:
             - 'Metasploit'
             - 'Sliver'
             - 'Backdoor'
+    known_certificate:
+        PayloadSanitized|re: '(?i)(?:subject|issuer)":"[^"]{0,200}major cobalt strike'
     intel:
         EventName: 'IDS.INTEL'
-    condition: zeek and (notice or intel)
+    condition: zeek and (notice or intel or known_certificate)
 falsepositives:
     - A vulnerability scanner
     - An entry in the list of bad addresses that is out of date

@@ -16,6 +16,10 @@ logsource:
     category: firewall
     product: tumlog
 detection:
+    eve_tftp:
+        logsource.product: 'suricata'
+        eve_type: 'tftp'
+        PayloadSanitized|re: '(?i)"file":"[^"]*(?:running-config|startup-config|confg|config|\.cfg|\.conf|\.rsc|\.pcap)'
     vpn_keys:
         PayloadSanitized|re: 'COMMAND=\S*(?:wg showconf|wg show \S+ (?:dump|private-key|preshared-keys)|(?:cat|cp|scp|tar|base64|less) .{0,80}/etc/(?:wireguard|openvpn|ipsec|swanctl)\b)'
     device:
@@ -116,6 +120,6 @@ detection:
             - 'failed'
             - 'Failed'
             - 'denied'
-    condition: (device and (export or export_words) and not refused) or (device and read_all and outside) or pfsense_page or vpn_keys
+    condition: (device and (export or export_words) and not refused) or (device and read_all and outside) or pfsense_page or vpn_keys or eve_tftp
 falsepositives:
     - A planned backup, by hand or by a backup tool

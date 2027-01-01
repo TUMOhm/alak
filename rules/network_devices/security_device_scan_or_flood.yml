@@ -59,6 +59,12 @@ detection:
             - 'snort'
             - 'zeek'
             - 'suricata'
+    telephone_scanner:
+        logsource.product:
+            - 'zeek'
+            - 'suricata'
+            - 'snort'
+        PayloadSanitized|re: '(?i)friendly-scanner|sipvicious|sipcli|sip-scan|pplsip'
     paloalto:
         logsource.product: 'paloalto'
         log_type: 'THREAT'
@@ -108,7 +114,7 @@ detection:
             - 'Configuration'
             - 'edited'
             - 'changed by'
-    condition: (zeek or paloalto or cef_flood or (device and (words or (asa and asa_word)) and not policy)) and not from_inside
+    condition: (zeek or paloalto or cef_flood or (device and (words or (asa and asa_word)) and not policy)) and not from_inside or telephone_scanner
 falsepositives:
     - Vulnerability scanners and network monitoring
     - Scans from the internet, which reach every address all day

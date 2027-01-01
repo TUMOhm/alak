@@ -37,9 +37,13 @@ detection:
         url_category|contains:
             - 'phishing'
             - 'command-and-control'
+    juniper:
+        logsource.product: 'juniper'
+        msg_id: 'WEBFILTER_URL_PERMITTED'
+        alert_category|re: '(?i)phish|malicious|malware|spyware|bot_?net|command|fraud'
     fortinet:
         fortigate_type: 'utm'
         eventtype: 'antiphishing'
-    condition: proxy or paloalto or fortinet
+    condition: proxy or paloalto or fortinet or juniper
 falsepositives:
     - A site that the proxy rates wrongly

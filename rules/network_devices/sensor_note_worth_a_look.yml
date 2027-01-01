@@ -117,6 +117,41 @@ detection:
             - 'fc00::/7'
             - 'fe80::/10'
             - '::1/128'
+    paloalto_weak_tls:
+        logsource.product: 'paloalto'
+        log_type: 'DECRYPTION'
+        PayloadSanitized|re: '(?i),(?:SSLv?[23](?:\.0)?|TLS1\.0|RC4[_\w]*)[,;]|untrusted|expired|self-?signed'
+    stormshield_flaw:
+        logsource.product: 'stormshield'
+        log_type: 'pvm'
+        alarm_level:
+            - '0'
+            - '1'
+            - '2'
+    eve_scripted_ssh:
+        logsource.product: 'suricata'
+        eve_type: 'ssh'
+        PayloadSanitized|re: '(?i)"software_version":"(?:SSH-2\.0-)?(?:paramiko|libssh|asyncssh|Go\b|golang|ncrack|hydra)'
+    eve_rdp_out:
+        logsource.product: 'suricata'
+        eve_type: 'rdp'
+        DestinationIp|re: '^(?:[2-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|17[013-9]|19[013-9]|2[01]\d|22[0-3])\.\d{1,3}\.\d{1,3}\.\d{1,3}$'
+    eve_script:
+        logsource.product: 'suricata'
+        eve_type: 'fileinfo'
+        PayloadSanitized|re: '(?i)"filename":"[^"]*\.(?:ps1|hta|vbs|vbe|jse|wsf|bat|cmd|scr|lnk|iso|img|vhdx?|one|xll|chm)"'
+    zeek_strange_mail:
+        logsource.product: 'zeek'
+        PayloadSanitized|re: '(?i)"user_agent":"(?:swaks|phpmailer|python|gophish)'
+    zeek_snmp_written:
+        logsource.product: 'zeek'
+        PayloadSanitized|re: '"set_requests":[1-9]'
+    zeek_hacker_computer:
+        logsource.product: 'zeek'
+        PayloadSanitized|re: '(?i)"host_?name":"(?:kali|parrot|blackarch|pwnagotchi|flipper|wifipineapple|raspberrypi)'
+    dynamic_name:
+        logsource.category: 'dns'
+        PayloadSanitized|re: '(?i)\b[\w-]+\.(?:duckdns\.org|no-ip\.(?:org|biz|com)|ddns\.net|hopto\.org|zapto\.org|sytes\.net|dynu\.(?:com|net)|trycloudflare\.com|ngrok(?:-free)?\.(?:io|app|dev)|portmap\.io|serveo\.net|loca\.lt)\b'
     zeek_renamed:
         logsource.product: 'zeek'
         PayloadSanitized|contains: 'SMB::FILE_RENAME'
@@ -157,6 +192,6 @@ detection:
         log_subtype: 'content'
     name:
         rule_name|re: '(?i)dns over https|\bDoH\b|tunnel|\btor\b|\bvpn\b|proxy|file.?shar|paste|user.?agent|powershell|curl|wget|python|dynamic.?dns|\bdyn|telegram|discord|executable|\bexe\b|\.(?:zip|top|xyz|ru|onion)\b|self.?signed|lets? ?encrypt|plaintext|cleartext|password'
-    condition: (suricata and name) or fortimail or zeek_file or zeek_tls or fortinet_utm or paloalto_file or squid_refused or fortinet_note or paloalto_site or broken_certificate or sophos_tls or zeek_renamed or zeek_scripted_ssh or zeek_account_list or (zeek_rdp_out and not to_private) or rpz or fortimail_history or script_in_temp or juniper_content or chat_service or rspamd_phish
+    condition: (suricata and name) or fortimail or zeek_file or zeek_tls or fortinet_utm or paloalto_file or squid_refused or fortinet_note or paloalto_site or broken_certificate or sophos_tls or zeek_renamed or paloalto_weak_tls or stormshield_flaw or eve_scripted_ssh or (eve_rdp_out and not to_private) or eve_script or zeek_strange_mail or zeek_snmp_written or zeek_hacker_computer or dynamic_name or zeek_scripted_ssh or zeek_account_list or (zeek_rdp_out and not to_private) or rpz or fortimail_history or script_in_temp or juniper_content or chat_service or rspamd_phish
 falsepositives:
     - Ordinary programs and browsers

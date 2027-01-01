@@ -63,6 +63,21 @@ detection:
         logsource.service: 'firewall'
     mikrotik_drop:
         rule_name|re: '(?i)drop|deny|block|reject'
+    fortigate_itself:
+        fortigate_subtype: 'local'
+        srcintfrole: 'wan'
+        device_action:
+            - 'accept'
+            - 'close'
+            - 'client-rst'
+            - 'server-rst'
+        DestinationPort:
+            - '22'
+            - '23'
+            - '3389'
+            - '541'
+            - '8443'
+            - '10443'
     port:
         DestinationPort:
             - '22'
@@ -93,6 +108,6 @@ detection:
         ClientIp:
             - '0.0.0.0'
             - ''
-    condition: 1 of ok_* and not mikrotik_drop and port and to_inside and not from_inside and not no_address
+    condition: (1 of ok_* and not mikrotik_drop and port and to_inside and not from_inside and not no_address) or (fortigate_itself and not from_inside)
 falsepositives:
     - A jump host, an SFTP server for partners
