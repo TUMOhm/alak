@@ -2,10 +2,10 @@
 # Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
-title: Sign-In Shell Started By Nobody Who Signed In
+title: Shell On A Terminal That Belongs To No Sign-In
 id: 92736a12-21ba-5fdb-b584-7dde75f38206
 status: stable
-description: The audit log sees a shell start as a sign-in shell on a terminal, and no account has signed in to the session. A way round the sign-in of SSH looks so, and so does a shell in a container.
+description: The audit log sees a shell start on a terminal, and the session belongs to no account that signed in. A way round the sign-in of telnet or SSH looks so, and so does a shell in a container.
 level: low
 tags:
     - attack.persistence
@@ -13,13 +13,16 @@ tags:
     - attack.execution
     - attack.t1059.004
 logsource:
-    product: tumlog
+    product: linux
+    category: process_creation
 detection:
     selection:
-        EventName: 'PROCESS.EXEC_ARGS'
-        argc: '1'
-        CommandLine|re: '^-(?:sh|bash|ash|dash|zsh|ksh)$'
-    condition: selection
+        # By name: on Alpine the program is /bin/busybox.
+        PayloadSanitized|re: '\bcomm="(?:ba|da|a|z|k)?sh"'
+    terminal:
+        PayloadSanitized|re: '\btty=pts'
+    nobody:
+        PayloadSanitized|re: '\bauid=(?:4294967295|unset|-1)\b'
+    condition: selection and terminal and nobody
 falsepositives:
-    - Shells in containers
-    - Every sign-in on systems without audit of the session
+    - Shells opened in containers

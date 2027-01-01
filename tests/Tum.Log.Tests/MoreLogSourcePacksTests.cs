@@ -181,6 +181,23 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("esxi-login", "AUTH.LOGIN", "192.0.2.10", "root", "client_address=192.0.2.10")]
     [InlineData("esxi-auth-failed", "AUTH.FAILED", "192.0.2.10", "root", "client_address=192.0.2.10")]
     [InlineData("openssh-pam-failed", "AUTH.FAILED", "192.0.2.10", "test", "client_address=192.0.2.10;reason=Authentication failure")]
+    [InlineData("apache-error-process", "WEB.SERVER", null, null, "error_code=AH00051;module=core")]
+    [InlineData("crowdstrike-fdr-dns", "DNS.QUERY", null, null, "EventID=22;QueryName=www.example.com;Image=\\chrome.exe")]
+    [InlineData("crowdstrike-fdr-network", "NET.CONNECT", "192.0.2.15", null, "EventID=3;Image=\\chrome.exe")]
+    [InlineData("crowdstrike-identity-risk", "IDENTITY.RISK", null, "EXAMPLE\\somchai", "risk_level=MEDIUM;risk_factor=WEAK_PASSWORD_POLICY")]
+    [InlineData("google-drive-activity", "DRIVE.EVENT", "203.0.113.9", "somchai@example.net", "drive_action=edit;visibility=shared_externally")]
+    [InlineData("java-vm-log", "JAVA.VM", null, null, "log_tags=exceptions")]
+    [InlineData("moveit-sftp", "SFTP.EVENT", null, null, "logger=SILUser.ExecuteAuthenticators")]
+    [InlineData("splunk-audit", "SIEM.AUDIT", null, "mali", "audit_action=search;result=granted")]
+    [InlineData("splunk-es-risk", "SIEM.RISK", null, "mali", "risk_score=49.0;risk_object=pc-07.example.com;mitre_technique=T1112")]
+    [InlineData("splunk-es-risk-process", "SIEM.RISK", null, "mali", "EventID=1;Image=\\notepad.exe;ParentImage=C:\\Windows\\explorer.exe;risk_score=56.0")]
+    [InlineData("splunk-stream-dns", "DNS.QUERY", "192.0.2.10", null, "dns_query=www.example.com;dns_type=A")]
+    [InlineData("splunk-stream-flow", "NET.FLOW", "192.0.2.10", null, "bytes_sent=2616;BytesReceived=220")]
+    [InlineData("splunk-stream-http", "HTTP.REQUEST", null, null, "http_host=www.example.com")]
+    [InlineData("teamcity-server", "TEAMCITY.EVENT", null, null, "logger=s.buildServer.ACTIVITIES.AUDIT")]
+    [InlineData("tomcat-catalina", "WEB.SERVER", null, null, "logger=com.example.web.Filter.doFilter")]
+    [InlineData("windchill-method-server", "HTTP.REQUEST", "192.0.2.50", null, "query=id=7")]
+    [InlineData("aurora-agent", "EDR.ALERT", null, "EXAMPLE\\mali", "rule_name=Example Rule;risk_level=medium")]
     public void First_Sample_Gives_The_Event_The_Address_And_The_Fields(string pack, string eventName, string? ip, string? user, string fields)
     {
         DecodedLogResult result = Pipeline.Decode(Samples(pack)[0]);
@@ -644,5 +661,40 @@ public sealed class MoreLogSourcePacksTests
             System.Threading.Tasks.Parallel.For(0, names.Length, i => names[i] = fresh.Decode(line).EventName);
             Assert.All(names, n => Assert.Equal("WAF.BLOCK", n));
         }
+    }
+
+    /// <summary>One long value (the body of a request) must not hide the address and the path of the whole record.</summary>
+    [Theory]
+    [InlineData(40_000, true)]
+    [InlineData(900_000, true)]
+    [InlineData(1_100_000, false)]   // over a megabyte it stays unread
+    public void A_Json_Record_Over_The_Limit_Is_Read_With_Its_Long_Values_Cut(int length, bool read)
+    {
+        string line = Samples("zeek-http")[0].TrimEnd('}') + ",\"post_body\":\"" + new string('A', length) + "\"}";
+        DecodedLogResult result = Pipeline.Decode(line);
+        Assert.Equal(read ? "Pack:zeek-http" : "RawFallback", result.DecoderName);
+        Assert.Equal(read ? "192.0.2.10" : "", result.ClientIp ?? "");
+        Assert.True(result.RawLog.Length <= LogDecoderPipeline.MaxRawLogLength);
+    }
+
+    /// <summary>"client=192.0.2.15, server=..." : the comma belongs to the separator, not to the address.</summary>
+    [Fact]
+    public void A_Comma_After_A_Bare_Value_Is_Not_Part_Of_It()
+    {
+        DecodedLogResult result = Pipeline.Decode("time=1796040000.5, client=192.0.2.15, server=www.example.com, status=200, uri_path=/index.html");
+        Assert.Equal("Pack:nginx-kv-access", result.DecoderName);
+        Assert.Equal(("192.0.2.15", "www.example.com", 200), (result.ClientIp, result.ExtractedFields["http_host"], result.StatusCode));
+    }
+
+    /// <summary>A sensor that gives a program by name alone: the folder of a program of Windows, else only the backslash the rules look for.</summary>
+    [Theory]
+    [InlineData("rundll32.exe", @"C:\Windows\System32\rundll32.exe")]
+    [InlineData("chrome.exe", @"\chrome.exe")]
+    [InlineData(@"\\Device\\HarddiskVolume3\\Windows\\hh.exe", @"C:\Windows\hh.exe")]
+    [InlineData(@"\\Device\\HarddiskVolume3\\Data\\a.exe", @"\Device\HarddiskVolume3\Data\a.exe")]
+    public void A_Program_Of_An_Endpoint_Sensor_Is_Written_As_Windows_Does(string sent, string read)
+    {
+        DecodedLogResult result = Pipeline.Decode(Samples("crowdstrike-fdr-dns")[0].Replace("chrome.exe", sent, StringComparison.Ordinal));
+        Assert.Equal(read, result.ExtractedFields["Image"]);
     }
 }

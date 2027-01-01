@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: splunk-es-risk-process
+version: "1.0.0"
+vendor: Splunk
+name: Splunk Enterprise Security risk events with a Windows command line
+description: Decodes risk events of Splunk Enterprise Security that quote the command line of a Windows program.
+priority: 32
+format: splunk-es-risk-process
+event_name: SIEM.RISK
+category: SecurityThreat
+
+logsource:
+  product: windows
+  service: risk
+  category: process_creation
+
+match:
+  literals:
+    - ', search_name="'
+    - ', process="'
+    - ', process_name="'
+    - '.exe"'
+  condition: all
+
+parse:
+  primitive: kv
+
+mappings:
+  keep_unmapped: false
+  hostname: [dest, risk_object]
+  user_id: user
+  attributes:
+    CommandLine: process
+    Image: [process_path, process_name]
+    ParentImage: [parent_process_path, parent_process_name]
+    ParentCommandLine: parent_process
+    User: user
+    rule_name: search_name
+    risk_score: risk_score
+    risk_object: risk_object
+    risk_object_type: risk_object_type
+    risk_message: risk_message
+    mitre_technique: annotations.mitre_attack
+    first_seen: firstTime

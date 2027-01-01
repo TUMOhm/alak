@@ -13,7 +13,7 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
     /// <summary>
     /// Windows telemetry of an endpoint product (CrowdStrike, Carbon Black and others) holds the facts of a Sysmon event, written
     /// in another way. This writes them the way Windows and Sysmon do, so the Windows rules see one form: the Sysmon event number,
-    /// "C:\" for a "\Device\HarddiskVolume3\" path, a folder for a parent given by name alone, and the name of the integrity level.
+    /// "C:\" for a "\Device\HarddiskVolume3\" path, a folder for a program given by name alone, and the name of the integrity level.
     /// </summary>
     internal static class EndpointSensorFields
     {
@@ -69,10 +69,12 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
                 }
             }
 
-            if (fields.TryGetValue(TumLogAttributes.ParentImage, out string? parent) && !parent.Contains('\\') && parent.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            foreach (string name in (string[])[TumLogAttributes.ParentImage, TumLogAttributes.Image])
             {
-                fields[TumLogAttributes.ParentImage] =
-                    (WindowsFolders.TryGetValue(parent, out string? folder) ? folder : System32.Contains(parent) ? @"C:\Windows\System32\" : @"\") + parent;
+                if (fields.TryGetValue(name, out string? program) && !program.Contains('\\') && program.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                {
+                    fields[name] = (WindowsFolders.TryGetValue(program, out string? folder) ? folder : System32.Contains(program) ? @"C:\Windows\System32\" : @"\") + program;
+                }
             }
 
             if (fields.TryGetValue("IntegrityLevel", out string? level))

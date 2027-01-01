@@ -15,7 +15,6 @@ tags:
 logsource:
     product: zeek
     category: webserver
-    service: http
 detection:
     port:
         DestinationPort: '9200'
