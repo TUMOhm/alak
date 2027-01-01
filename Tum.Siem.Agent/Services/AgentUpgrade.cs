@@ -168,6 +168,7 @@ public sealed class AgentUpgrade(
 
                 await WriteInPlaceAsync(old.ConfigFile, config).ConfigureAwait(false);
                 await ForgetServiceAsync(current).ConfigureAwait(false);
+                RemoveEmptyFolder(current);
             }
 
             await StartAsync(from).ConfigureAwait(false);
@@ -192,14 +193,20 @@ public sealed class AgentUpgrade(
                 await RetryAsync(() => File.Delete(old.Binary)).ConfigureAwait(false);
             }
 
-            if (OperatingSystem.IsWindows() && Path.GetDirectoryName(old.Binary) is { } folder && Directory.Exists(folder) && !Directory.EnumerateFileSystemEntries(folder).Any())
-            {
-                Directory.Delete(folder);
-            }
+            RemoveEmptyFolder(old);
         }
         catch (Exception ex)
         {
             await log.WriteLineAsync($"[NOTE] Something of the earlier version is left: {ex.Message}").ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>On Windows the program has a folder of its own.</summary>
+    private static void RemoveEmptyFolder(AgentPlace place)
+    {
+        if (OperatingSystem.IsWindows() && Path.GetDirectoryName(place.Binary) is { } folder && Directory.Exists(folder) && !Directory.EnumerateFileSystemEntries(folder).Any())
+        {
+            Directory.Delete(folder);
         }
     }
 
