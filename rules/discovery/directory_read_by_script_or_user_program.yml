@@ -48,7 +48,7 @@ detection:
             - ':\PerfLogs\'
     script:
         EventID: 4104
-        ScriptBlockText|re: '(?i)\[adsisearcher\]'
+        ScriptBlockText|re: '(?i)(\[adsisearcher\]|DirectoryServices\.DirectorySearcher\b.{0,400}\.FindAll\()'
     filter_defender:
         Image|startswith: 'C:\ProgramData\Microsoft\Windows Defender\'
     condition: (sysmon and (sysmon_program or sysmon_folder) and not filter_defender) or script

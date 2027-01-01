@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Old Firewall List Lets In A Program From A User Folder
+id: 7f37ea3a-45f1-59ce-a332-9b65e3553ea6
+status: stable
+description: The firewall was told through the old list of allowed programs to let in a program from a user folder. Only old remote control malware still uses this list.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.004
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+    key:
+        TargetObject|contains: '\FirewallPolicy\'
+        TargetObject|re: '(?i)\\AuthorizedApplications\\List\\.{0,80}\\(?:Users|ProgramData|Temp|PerfLogs)\\'
+    condition: event and key
+falsepositives:
+    - Very old software

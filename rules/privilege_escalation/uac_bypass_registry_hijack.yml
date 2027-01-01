@@ -91,6 +91,9 @@ detection:
         ObjectValueName:
             - 'windir'
             - 'SystemRoot'
-    condition: (sysmon and (sysmon_class or app_path or environment or (folder_or_store and not takes_folder))) or (audit and (audit_class or app_path_audit or environment_audit or (folder_or_store_audit and not takes_folder_audit)))
+    folder_by_tool:
+        TargetObject|endswith: '\Folder\shell\open\command\DelegateExecute'
+        Image|re: '(?i)\\(reg|cmd|powershell|pwsh|wscript|cscript|mshta|python\w*)\.exe$'
+    condition: (sysmon and (sysmon_class or folder_by_tool or app_path or environment or (folder_or_store and not takes_folder))) or (audit and (audit_class or app_path_audit or environment_audit or (folder_or_store_audit and not takes_folder_audit)))
 falsepositives:
     - Software that wrongly registers its own file types over the ones of Windows

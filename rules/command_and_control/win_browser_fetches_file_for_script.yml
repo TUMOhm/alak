@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Browser Opened By A Command To Fetch A Program Or Archive
+id: b4c873b8-0ef8-5192-8cb6-dd39400599c0
+status: stable
+description: A command window or script opened a browser with the address of a program, script or archive. The browser then saves the file, and no download tool shows in the log.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1105
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    browser:
+        Image|endswith:
+            - '\chrome.exe'
+            - '\msedge.exe'
+            - '\firefox.exe'
+            - '\brave.exe'
+            - '\iexplore.exe'
+            - '\opera.exe'
+        CommandLine|re: '(?i)\shttps?://[^\s"]{3,300}\.(?:exe|dll|msi|zip|7z|rar|iso|img|vhdx?|hta|ps1|vbs|js|bat|cmd|scr|lnk|cab|bin|dat)(?:[?"\s]|$)|\s"https?://[^\s"]{3,300}\.(?:exe|dll|msi|zip|7z|rar|iso|img|vhdx?|hta|ps1|vbs|js|bat|cmd|scr|lnk|cab|bin|dat)["?]'
+    parent:
+        ParentImage|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+            - '\rundll32.exe'
+    condition: start and browser and parent
+falsepositives:
+    - A script that opens the download page of a program

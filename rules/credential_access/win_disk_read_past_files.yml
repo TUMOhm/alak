@@ -19,6 +19,9 @@ detection:
         EventID: '4104'
         ScriptBlockText|contains: 'FileStream'
         ScriptBlockText|re: '(?i)\bFileStream\b.{0,80}\\\\\.\\(?:[a-z]:|PhysicalDrive\d|HarddiskVolume)'
-    condition: script
+    tool:
+        EventID: '4104'
+        ScriptBlockText|re: '(?i)\$\w{1,30}\s?=\s?["'']\\\\\.\\[a-z]:["'']'
+    condition: script or tool
 falsepositives:
     - Scripts for disk repair

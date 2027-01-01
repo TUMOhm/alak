@@ -21,7 +21,7 @@ detection:
         PayloadSanitized|re: '(?i)bcdedit(\.exe)?"?\s.{0,80}(\bdebug\s+"?(on|yes|true|1)\b|safeboot\s+"?(minimal|network|alternateshell))'
     # A service that is to run in safe mode as well, where no protection is running
     safe_mode_service:
-        PayloadSanitized|re: '(?i)\breg(\.exe)?"?\s+add\s.{0,60}\\Control\\SafeBoot\\(Minimal|Network)\\'
+        PayloadSanitized|re: '(?i)\breg(\.exe)?"?\s+(add|copy)\s.{0,120}\\Control\\SafeBoot\\(Minimal|Network)\\'
     condition: boot_event or command or safe_mode_service
 falsepositives:
     - Developers of drivers, and an administrator who repairs a computer

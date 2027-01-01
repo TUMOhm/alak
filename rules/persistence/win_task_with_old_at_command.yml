@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Task Made With The Old Command at
+id: 47059212-75ff-53f2-ba72-cbdc2098f8a7
+status: stable
+description: The command at made a task. Windows has not supported it since 2012; only old attack scripts still use it, mostly with /interactive to get a SYSTEM window.
+level: high
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1053.002
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)(?:^|[\\\s"])at(?:\.exe)?"?\s+(?:\\\\\S+\s+)?\d{1,2}:\d{2}(?:\s?[ap]m?)?\s+\S'
+    condition: start and command
+falsepositives:
+    - A batch file from before 2012

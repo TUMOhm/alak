@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Made Through ADSI Instead Of A Command
+id: e8b1be91-ac47-555b-8fab-1ce0666f3e66
+status: stable
+description: A script made a local account through the old directory interface of Windows. Rules that look for net user and New-LocalUser do not see it.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1136.001
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'WinNT://'
+        CommandLine|re:
+            - '(?i)WinNT://.{0,300}\.Create\(\s{0,3}["'']{0,4}User\b'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'WinNT://'
+        ScriptBlockText|re:
+            - '(?i)WinNT://.{0,300}\.Create\(\s{0,3}["'']{0,4}User\b'
+    condition: (start and command) or script
+falsepositives:
+    - Old setup scripts

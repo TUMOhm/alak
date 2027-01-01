@@ -23,7 +23,7 @@ detection:
             - '1'
             - '4688'
     tool:
-        CommandLine|re: '(?i)^"?([a-z]:\\[^"]*\\)?(net1?(\.exe)?"?\s+(view|users?|share|session|use|localgroup|accounts)\b(?!.*/(add|delete))|route(\.exe)?"?(\s+print.*)?\s*$|arp(\.exe)?"?\s+-a|fsutil(\.exe)?"?\s+fsinfo|dxdiag(\.exe)?"?\s+/t|whoami(\.exe)?"?(\s+/\w+)+\s*$|systeminfo(\.exe)?"?\s*$|hostname(\.exe)?"?\s*$|ipconfig(\.exe)?"?\s+/all|netstat(\.exe)?"?\s+-\w+|quser|query(\.exe)?"?\s+(user|session)|subinacl|auditpol(\.exe)?"?\s+/get|wmic(\.exe)?"?\s+useraccount)'
+        CommandLine|re: '(?i)^"?([a-z]:\\[^"]*\\)?(net1?(\.exe)?"?\s+(view|users?|share|session|use|localgroup|accounts)\b(?!.*/(add|delete))|route(\.exe)?"?(\s+print.*)?\s*$|arp(\.exe)?"?\s+-a|fsutil(\.exe)?"?\s+fsinfo|dxdiag(\.exe)?"?\s+/t|whoami(\.exe)?"?(\s+/\w+)+\s*$|systeminfo(\.exe)?"?\s*$|hostname(\.exe)?"?\s*$|ipconfig(\.exe)?"?\s+/all|netstat(\.exe)?"?\s+-\w+|quser|query(\.exe)?"?\s+(user|session)|subinacl|auditpol(\.exe)?"?\s+/get|driverquery|gpresult|tasklist(\.exe)?"?\s+/(svc|v)|wmic(\.exe)?"?\s+(useraccount|(computersystem|os|qfe|csproduct|logicaldisk|group|service|process|product|volume|netuse|startup|share|bios)\b(?!.*\bcall\b)))'
     powershell:
         CommandLine|re: '(?i)\bpowershell(\.exe)?"?\s.{0,100}(Get-LocalUser|Get-LocalGroup|Win32_UserAccount|Win32_Group)\b'
     script:

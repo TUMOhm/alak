@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Settings Of Sysmon Replaced
+id: e8287195-0b8d-5b14-9dac-71bb722843be
+status: stable
+description: Sysmon got new settings from a file in a user folder, or was set back to its defaults. With other settings it may no longer write what an attacker does.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '16'
+        provider: 'Microsoft-Windows-Sysmon'
+    from_user:
+        Configuration|re: '(?i)(?:\\(?:Users|Temp|PerfLogs|Tasks)\\|sysmon(?:64)?(?:\.exe)?"?\s+-c\s+--)'
+    condition: event and from_user
+falsepositives:
+    - An administrator who tries out new settings

@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Trusted Root Certificate Put In By A Script Or User Program
+id: 57a14b79-f122-5d5e-aa73-1a73dad6392e
+status: stable
+description: A script or a program in a user folder put a certificate into the list that the computer trusts. Its owner can then read encrypted connections and sign programs.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1553.004
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+    key:
+        TargetObject|re: '(?i)\\SystemCertificates\\Root\\Certificates\\[0-9a-f]{40}\\Blob$'
+    tool:
+        Image|re: '(?i)(?:\\(?:reg|regedit|cmd|powershell|pwsh|wscript|cscript|mshta|rundll32)\.exe$|\\(?:Users\\Public|Downloads|AppData\\Local\\Temp|Windows\\Temp|PerfLogs)\\)'
+    condition: event and key and tool
+falsepositives:
+    - Development tools that make an own certificate for local tests

@@ -28,6 +28,10 @@ detection:
     sel_adfind:
         # AdFind, also under another name
         CommandLine|re: '(?i)\s-(sc\s+"?(trustdmp|dcmodes|adinfo|dclist|computers_|domainlist|u:|getacls)|f\s+"?\(?&?\(?objectcategory=|gcb\s+-sc|subnets\s+-f)'
+    sel_adfind_name:
+        OriginalFileName: 'AdFind.exe'
+    sel_adfind_image:
+        Image|endswith: '\AdFind.exe'
     sel_dsquery:
         Image|endswith: '\dsquery.exe'
         CommandLine|re: '(?i)(-limit\s+0|trustedDomain|\*\s+-filter)'
@@ -40,6 +44,6 @@ detection:
         CommandLine|contains: ' -f '
     filter_import:
         CommandLine|contains: ' -i '
-    condition: process_event and (sel_nltest or sel_adfind or sel_dsquery or sel_service_names or (sel_dump and not filter_import))
+    condition: process_event and (sel_nltest or sel_adfind or sel_adfind_name or sel_adfind_image or sel_dsquery or sel_service_names or (sel_dump and not filter_import))
 falsepositives:
     - Administrators who check a domain trust or export the directory

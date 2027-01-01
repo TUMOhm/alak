@@ -25,6 +25,6 @@ detection:
     old_same:
         # Written at start-up, when the default becomes visible.
         PayloadSanitized|re: '(?i)Old ?Value=Default\\'
-    condition: event and (switch_on or switch_off) and not old_same
+    condition: event and (switch_on or (switch_off and not old_same))
 falsepositives:
     - An administrator who tries out settings, or another antivirus product that takes over

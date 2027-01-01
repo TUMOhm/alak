@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Sends The Content Of A File To A Web Address
+id: 53c1ea15-909b-516c-a59f-b742980e323e
+status: stable
+description: PowerShell read a file and sent it to a web address in the same command.
+level: medium
+tags:
+    - attack.exfiltration
+    - attack.t1048.003
+    - attack.t1041
+logsource:
+    product: windows
+detection:
+    event:
+        EventID:
+            - '1'
+            - '4688'
+            - '4104'
+        PayloadSanitized|re: '(?i)(?:Get-Content|ReadAllBytes|ReadAllText)\b.{0,300}\b(?:Invoke-WebRequest|Invoke-RestMethod|iwr|irm)\b(?=.{0,300}-Method\s+["'']?(?:Post|Put)\b)(?=.{0,300}-(?:Body|InFile)\b)'
+    condition: event
+falsepositives:
+    - Scripts that hand reports to a web service of the company

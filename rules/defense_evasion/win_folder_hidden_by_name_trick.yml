@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Folder Hidden By A Trick With Its Name
+id: 8ee0db30-5116-589e-8282-df6ff9b646ea
+status: stable
+description: A command made or opened a folder with the ending ::$INDEX_ALLOCATION. So a folder can get a name made of dots that the Explorer cannot open or delete.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1564.001
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'index_allocation'
+        CommandLine|re:
+            - '(?i)::?\$index_allocation'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'index_allocation'
+        ScriptBlockText|re:
+            - '(?i)::?\$index_allocation'
+    condition: (start and command) or script
+falsepositives:
+    - None known

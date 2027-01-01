@@ -17,6 +17,9 @@ detection:
     file:
         EventID: '11'
         TargetFilename|re: '(?i)\\[^\\]{0,60}((where|get|recover|restore|decrypt|unlock|open)[ _-]?(my|you|your|yours|all|the)?[ _-]?(files?|data)|how[ _-]?to[ _-]?(decrypt|restore|recover|unlock|get|back)|(your|all)[ _-]?files[ _-]?(are|were|have)|files?[ _-]?(are[ _-]?)?encrypted|ransom[ _-]?note|(readme|read[ _-]?me)[ _-]*(decrypt|ransom|unlock|restore|recover))[^\\]{0,60}\.(txt|html?|hta|rtf)(\.lnk)?$'
+    exact:
+        EventID: '11'
+        TargetFilename|re: '(?i)\\(your[ _-]?(files?|data)|recovery?|unlock|decrypt(ion)?|ransom|!+ ?(warning|attention|important|read.?me))[ !_-]{0,5}\.(txt|html?|hta|rtf)$'
     script:
         EventID:
             - '4104'
@@ -24,6 +27,6 @@ detection:
         PayloadSanitized|re: '(?i)(New-Item|Set-Content|Out-File|Add-Content|Copy-Item)\b.{0,120}[^\s"'']{0,40}((where|get|recover|restore|decrypt|unlock|open)[ _-]?(my|you|your|yours|all|the)?[ _-]?(files?|data)|how[ _-]?to[ _-]?(decrypt|restore|recover|unlock|get|back)|(your|all)[ _-]?files[ _-]?(are|were|have)|files?[ _-]?(are[ _-]?)?encrypted|ransom[ _-]?note|(readme|read[ _-]?me)[ _-]*(decrypt|ransom|unlock|restore|recover))[^\s"'']{0,40}\.(txt|html?|hta|rtf)\b'
     filter_programs:
         TargetFilename|re: '(?i)\\(Program Files( \(x86\))?|WinSxS|node_modules|site-packages)\\'
-    condition: (file or script) and not filter_programs
+    condition: (file or exact or script) and not filter_programs
 falsepositives:
     - Instructions about getting files back from a backup

@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Firewall Opened By A Script Through WMI
+id: bdf9a68a-829d-5d1c-b3d4-7abb11e6cf81
+status: stable
+description: PowerShell or another script made a firewall rule that lets everybody in. It went through WMI, so the log names WmiPrvSE and not the script.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.004
+    - attack.t1047
+logsource:
+    product: windows
+detection:
+    event:
+        EventID:
+            - '2004'
+            - '2071'
+            - '2097'
+        ModifyingApplication|endswith: '\wbem\WmiPrvSE.exe'
+        Direction: '1'
+        Action: '3'
+    any_address:
+        RemoteAddresses: '*'
+    condition: event and any_address
+falsepositives:
+    - Setup scripts of an administrator
