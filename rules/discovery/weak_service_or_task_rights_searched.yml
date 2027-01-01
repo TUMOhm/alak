@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Searches For Services Or Tasks That A User Can Change
+id: 792f6c4f-6ea0-5066-b2f6-35b31618ccb4
+status: stable
+description: One command lists services whose program lies outside Windows, reads who may change the files of scheduled tasks, or reads the PowerShell history of users. Together this is the search for a way to become administrator.
+level: high
+tags:
+    - attack.discovery
+    - attack.privilege_escalation
+    - attack.t1007
+    - attack.t1083
+    - attack.t1552.001
+logsource:
+    product: windows
+detection:
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4103'
+            - '4104'
+            - '800'
+    services:
+        PayloadSanitized|re: '(?i)Win32_Service.{0,200}PathName.{0,80}-not(match|like).{0,40}Windows'
+    tasks:
+        PayloadSanitized|re: '(?i)System32\\Tasks.{0,300}(Get-Acl|\.Access\b|icacls|AccessToString)'
+    history:
+        PayloadSanitized|re: '(?i)\b(Get-Content|gc|cat|type|Select-String|findstr)\b.{0,200}ConsoleHost_history'
+    condition: source and (services or tasks or history)
+falsepositives:
+    - An audit script that looks for weak rights

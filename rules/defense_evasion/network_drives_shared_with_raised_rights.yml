@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Drives Opened To Programs With Raised Rights
+id: 1b554b23-6ab1-59f5-b471-1954f5e2923e
+status: stable
+description: The setting EnableLinkedConnections was switched on. A program with administrator rights then sees the network drives of the signed-in person, which ransomware uses to reach shared folders. Some administrators set it on purpose.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1112
+logsource:
+    product: windows
+detection:
+    value:
+        EventID: '13'
+        TargetObject|endswith: '\Policies\System\EnableLinkedConnections'
+        Details|contains: '0x00000001'
+    command:
+        EventID:
+            - '1'
+            - '4688'
+        CommandLine|re: '(?i)\bEnableLinkedConnections\b.{0,80}(/d|-value)\W{0,3}(0x)?0*1\b'
+    condition: value or command
+falsepositives:
+    - Administrators who need mapped drives in programs that run with raised rights

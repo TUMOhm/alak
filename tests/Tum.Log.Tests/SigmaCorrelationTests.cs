@@ -138,6 +138,7 @@ correlation:
             Assert.Contains("absence", Problem(c => c.Condition = new SigmaCorrelationCondition { Lt = 3 }));
             Assert.Contains("group-by", Problem(c => c.GroupBy.Add("NoSuchField")));
             Assert.Null(Problem(c => c.GroupBy.Add("SubjectUserName")));
+            Assert.Null(Problem(c => c.GroupBy.Add("TaskName")));
             Assert.Null(Problem(c => { c.Type = SigmaCorrelationType.ValueCount; c.Field = "TargetUserName"; }));
             Assert.Null(Problem(c => { c.Type = SigmaCorrelationType.ValueCount; c.Field = "OperationType"; c.GroupBy.Add("ObjectDN"); }));
             Assert.Null(Problem(c => { c.Type = SigmaCorrelationType.ValueCount; c.Field = "EventID"; c.GroupBy.Add("ObjectDN"); }));

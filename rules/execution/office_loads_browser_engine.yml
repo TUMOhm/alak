@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Office Program Loads The Old Browser Engine
+id: 27baef14-2562-513c-b748-56da97ebaf8c
+status: stable
+description: Word, Excel or PowerPoint loaded the engine of the old Internet Explorer. A prepared document does this to run code from a web page, and so does a document with a web picture. Context for other signs.
+level: low
+tags:
+    - attack.execution
+    - attack.t1203
+    - attack.t1566.001
+logsource:
+    product: windows
+detection:
+    load:
+        EventID: '7'
+        Image|endswith:
+            - '\winword.exe'
+            - '\excel.exe'
+            - '\powerpnt.exe'
+        ImageLoaded|endswith: '\mshtml.dll'
+    condition: load
+falsepositives:
+    - Documents with content from the web

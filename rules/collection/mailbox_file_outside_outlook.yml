@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mailbox File Written By Another Program Than Outlook
+id: b8a29170-4efd-510e-995d-c114df6831a7
+status: stable
+description: A file that holds a whole Outlook mailbox was written by a program that is not Outlook or a backup. Somebody may be collecting mail to take it away.
+level: medium
+tags:
+    - attack.collection
+    - attack.t1114.001
+logsource:
+    product: windows
+detection:
+    file:
+        EventID: '11'
+        TargetFilename|endswith:
+            - '.pst'
+            - '.ost'
+    filter_program:
+        Image|re: '(?i)(\\(outlook|olk|scanpst|searchindexer|searchprotocolhost|msiexec|onedrive|officeclicktorun|svchost)\.exe$|^System$|(backup|veeam|acronis|robocopy))'
+    condition: file and not filter_program
+falsepositives:
+    - Moving a mailbox to a new computer by hand

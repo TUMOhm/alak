@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Event Log Service Shut Down
+id: c5d22962-0158-52c3-b57e-cf7f18de22cb
+status: stable
+description: The service that writes the event log ended. It does so at each shutdown of the computer. Without a restart right after it, somebody has stopped the log.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1562.002
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID: '1100'
+        provider: 'Microsoft-Windows-Eventlog'
+    condition: event
+falsepositives:
+    - Every shutdown and restart

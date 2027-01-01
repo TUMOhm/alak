@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File With A Name Almost Like A Windows Program
+id: 5e680648-7d10-57fc-bb06-11f42425646a
+status: stable
+description: A program was written or started whose name differs from a Windows program by a letter, for example svchosts instead of svchost. The name is meant to be overlooked.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1036.005
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+        Image|re: '(?i)\\(svchosts|svhost|svchst|scvhost|svch0st|svchosl|lsas|lsasss|isass|lsass32|csrsss|cssrs|crss|expl0rer|explorar|iexplorer|winlogin|winlogom|services32|taskhosts|taskmgrs|rundl32|rundll|spoolsvc|chr0me|conhosts|wininits|smsss)\.exe$'
+    file:
+        EventID: '11'
+        TargetFilename|re: '(?i)\\(svchosts|svhost|svchst|scvhost|svch0st|svchosl|lsas|lsasss|isass|lsass32|csrsss|cssrs|crss|expl0rer|explorar|iexplorer|winlogin|winlogom|services32|taskhosts|taskmgrs|rundl32|rundll|spoolsvc|chr0me|conhosts|wininits|smsss)\.exe$'
+    condition: start or file
+falsepositives:
+    - A small tool that carries one of these names

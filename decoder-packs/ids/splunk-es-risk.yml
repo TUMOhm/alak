@@ -21,6 +21,9 @@ match:
   literals:
     - ', search_name="'
   condition: all
+  exclude_literals:
+    - 'CEF:0|'
+    - 'LEEF:'
 
 parse:
   primitive: kv

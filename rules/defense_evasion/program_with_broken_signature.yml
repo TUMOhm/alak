@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Whose Signature Does Not Fit Its Content
+id: f82791e3-e394-59e7-b18b-0d65c98b64a2
+status: stable
+description: A program or library from outside Windows was loaded whose digital signature does not match its content. Somebody changed the file after it was signed, or copied the signature of another program onto it.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1036.001
+    - attack.t1027
+logsource:
+    product: windows
+detection:
+    load:
+        EventID: '7'
+    broken:
+        Signed|contains: 'Invalid hash'
+    broken_status:
+        SignatureStatus|contains: 'Invalid hash'
+    condition: load and (broken or broken_status)
+falsepositives:
+    - Programs changed by their user, such as game modifications, and damaged files

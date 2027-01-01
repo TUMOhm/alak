@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script File Written To The Windows System Folder
+id: 91c9e453-380b-571d-8eba-615ebe97c471
+status: stable
+description: A batch or script file was written directly into the system folder of Windows, by a program other than the update service. Every user can then start it by name alone.
+level: medium
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1036.005
+    - attack.t1546
+logsource:
+    product: windows
+detection:
+    file:
+        EventID: '11'
+        TargetFilename|re: '(?i)^C:\\Windows\\(System32|SysWOW64)\\[^\\]+\.(bat|cmd|vbs|vbe|js|jse|wsf|ps1|hta)$'
+    filter_windows:
+        Image|re: '(?i)\\(TiWorker|TrustedInstaller|msiexec|poqexec|svchost|setuphost|dismhost)\.exe$'
+    condition: file and not filter_windows
+falsepositives:
+    - Old administration scripts that are copied there on purpose

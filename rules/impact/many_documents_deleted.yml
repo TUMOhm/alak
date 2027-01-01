@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Documents Deleted In A Short Time
+id: ec0449b5-e5a1-5752-87d6-05c3cfe05b0a
+status: stable
+description: One program deleted twenty or more documents or pictures on one computer within a minute. Somebody may be tidying up, or destroying data.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1485
+correlation:
+    type: event_count
+    rules:
+        - 683ecb0f-01db-582c-86f6-7757cbecf8db # document_deleted_base
+    group-by:
+        - Hostname
+        - Image
+    timespan: 1m
+    condition:
+        gte: 20
+    generate: false
+falsepositives:
+    - Somebody who deletes an old folder, and programs that move files

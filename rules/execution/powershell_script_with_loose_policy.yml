@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PowerShell Script Started With The Script Check Loosened
+id: dc817636-3dbc-5954-acf2-1e85d9458ef3
+status: stable
+description: PowerShell was told to run a script file without the normal check of scripts. Management tools and installers do so all day; it is kept as context for other signs on the computer.
+level: low
+tags:
+    - attack.execution
+    - attack.t1204.002
+logsource:
+    product: windows
+detection:
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4103'
+            - '4104'
+            - '800'
+    loose:
+        PayloadSanitized|re: '(?i)\b(powershell|pwsh)(\.exe)?["'']?\s.{0,120}[-/]ex[a-z]*\s+["'']?(remotesigned|bypass|unrestricted)'
+    condition: source and loose
+falsepositives:
+    - Management tools, installers and ordinary scripts

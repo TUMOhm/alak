@@ -1,3 +1,0 @@
-# Written by hand after the layout of the product; not captured from a real computer.
-1767060843, search_name="Example - Service Restarted - Rule", annotations="{\"impact\": 50}", annotations.mitre_attack="T1543", count="2", dest="web1.example.com", process="systemctl restart backup", risk_message="A service was restarted on web1", risk_object="web1.example.com", risk_object_type="system", risk_score="25.0", user="bob"
-1767060899, search_name="Example - Odd Sign-In - Rule", count="1", risk_object="alice", risk_object_type="user", risk_score="72.0"

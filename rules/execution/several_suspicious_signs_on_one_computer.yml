@@ -73,6 +73,22 @@ correlation:
         - 52bc76e7-6e82-5603-8027-ae8580c0a009 # win_task_hidden_from_user_folder
         - 8c3da0e9-a1fc-5661-a5a2-f71f14f11a06 # win_task_starts_elevated_launcher
         - c5b85462-3cf3-5f2f-b1cc-27d176f1a353 # win_user_program_uses_defender_library
+        - 792f6c4f-6ea0-5066-b2f6-35b31618ccb4 # weak_service_or_task_rights_searched
+        - ca07c919-5a36-5d93-9cac-3be636cbaa98 # library_registered_for_user_by_script
+        - f6a756e8-d139-5ab9-ada0-92ea45d31cad # private_key_file_written_by_user_program
+        - 01339284-e739-54fa-95f3-c4642318e9c9 # sqlcmd_downloads_file
+        - 2f9437c8-44ef-5aeb-96f1-3f6146f4d2fa # web_page_script_written_by_odd_program
+        - 13182db2-ef7a-5355-a6ae-e558de1b87d9 # error_reporter_used_as_cover
+        - f313b5dc-7b74-55b0-b176-e955753b75b9 # windows_service_program_started_by_hand
+        - c205c64c-9286-5e28-8063-628bb522d9e1 # finger_used
+        - dc32938c-c018-504e-90ea-744632bf4001 # management_server_abused
+        - e9c13a1c-f9ec-5bbe-8e59-fc74ff644339 # windows_folder_used_as_hiding_place
+        - cc944169-3c3f-59d8-908c-77af30e92997 # antivirus_update_copied_by_program
+        - e0bd4ad8-c39f-5832-ae93-c0e2288335f9 # windows_program_copied_under_other_name
+        - 5e680648-7d10-57fc-bb06-11f42425646a # file_named_almost_like_windows
+        - f99563ee-ad23-5fe4-9b87-dbc32c2d9e5a # coin_miner_program
+        - 1f7f7c07-b8b9-5e81-b52c-e81cc405880f # service_runs_program_that_is_no_service
+        - 8f44efc5-fa11-5f3d-ae27-9fc38d10311c # powershell_agent_launcher
     group-by:
         - Hostname
     timespan: 30m

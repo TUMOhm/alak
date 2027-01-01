@@ -92,6 +92,17 @@ public sealed class AgentOptions
         "Microsoft-Windows-PrintService/Operational",   // off in Windows until an administrator turns it on
         "Microsoft-Windows-Application-Experience/Program-Telemetry",
         "Microsoft-Windows-Application-Experience/Program-Compatibility-Assistant",
+        "Directory Service",   // of domain controllers
+        "Microsoft-Windows-AppLocker/EXE and DLL",
+        "Microsoft-Windows-AppLocker/MSI and Script",
+        "Microsoft-Windows-AppLocker/Packaged app-Deployment",
+        "Microsoft-Windows-AppLocker/Packaged app-Execution",
+        "Microsoft-Windows-AppXDeploymentServer/Operational",
+        "Microsoft-Windows-CAPI2/Operational",   // off in Windows until an administrator turns it on
+        "Microsoft-Windows-CertificateServicesClient-Lifecycle-System/Operational",
+        "Microsoft-Windows-CertificateServicesClient-Lifecycle-User/Operational",
+        "Microsoft-Windows-TaskScheduler/Operational",   // off in Windows until an administrator turns it on
+        "Microsoft-Windows-TerminalServices-RDPClient/Operational",
     ];
     public List<string> WindowsEventChannels { get; set; } = [.. DefaultWindowsEventChannels];
     public bool EnableJournald { get; set; } = true;

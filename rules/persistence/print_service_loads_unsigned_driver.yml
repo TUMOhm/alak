@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Print Service Loads A Driver File Without A Valid Signature
+id: 2d62a4a3-00d8-5d79-90c9-26932295e966
+status: stable
+description: The print service loaded a library from its driver folder that has no valid signature. Printer drivers must be signed; a library planted there runs with the highest rights. This is what PrintNightmare leaves.
+level: high
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1547.012
+    - attack.t1068
+logsource:
+    product: windows
+detection:
+    load:
+        EventID: '7'
+        Image|endswith: '\spoolsv.exe'
+        ImageLoaded|contains:
+            - '\spool\drivers\'
+            - '\spool\prtprocs\'
+        Signed: 'false'
+    condition: load
+falsepositives:
+    - Printer drivers from the time before Windows 10

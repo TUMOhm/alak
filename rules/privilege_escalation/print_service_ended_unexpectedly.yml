@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Print Service Ended Unexpectedly
+id: 69496ca5-c2cf-5b3e-b6c8-4c00bc3cd7c4
+status: stable
+description: The print service of Windows ended without being told to. Bad printer drivers cause this, and so do attempts to load a foreign library into the service. Context for other signs.
+level: low
+tags:
+    - attack.privilege_escalation
+    - attack.t1547.012
+logsource:
+    product: windows
+detection:
+    event:
+        EventID:
+            - '7031'
+            - '7034'
+        param1:
+            - 'Print Spooler'
+            - 'Spooler'
+    condition: event
+falsepositives:
+    - Faulty printer drivers

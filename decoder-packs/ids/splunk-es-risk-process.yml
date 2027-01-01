@@ -24,6 +24,9 @@ match:
     - ', process_name="'
     - '.exe"'
   condition: all
+  exclude_literals:
+    - 'CEF:0|'
+    - 'LEEF:'
 
 parse:
   primitive: kv

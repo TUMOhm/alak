@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Sent To The Internet With Curl
+id: bc67e75a-0db8-5a62-946c-38d27515978b
+status: stable
+description: The program curl was told to send a file from this computer to a web address.
+level: medium
+tags:
+    - attack.exfiltration
+    - attack.t1048.003
+    - attack.t1567
+logsource:
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+    send:
+        CommandLine|re: '(?i)\bcurl(\.exe)?["'']?\s(.{0,200}\s)?(-T|--upload-file|(-d|--data[a-z-]*)\s+@?["'']?[a-z]:\\|-F\s+\S{0,80}=@)'
+    condition: process and send
+falsepositives:
+    - Scripts that report to a service of your own

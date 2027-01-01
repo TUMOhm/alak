@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Library Without A Folder Started Through Rundll32
+id: 74f40914-0437-5f0a-a227-d73a74b27f8b
+status: stable
+description: Rundll32 was told to run a library by its bare name, and the name is not one of Windows. The library then comes from the current folder, as when somebody unpacked a tool and started it there.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1218.011
+    - attack.t1574.002
+logsource:
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        Image|endswith: '\rundll32.exe'
+    bare:
+        CommandLine|re: '(?i)rundll32(\.exe)?"?\s+"?[\w.-]+\.(dll|dat|tmp|bin|cpl|ocx)"?\s*,?\s*#?\w'
+    filter_windows:
+        CommandLine|re: '(?i)rundll32(\.exe)?"?\s+"?(shell32|user32|advapi32|advpack|ieadvpack|printui|setupapi|keymgr|netplwiz|dfshim|ieframe|inetcpl|zipfldr|url|powrprof|sysdm|themecpl|appwiz|cryptext|cryptui|pnpui|newdev|devmgr|davclnt|dsquery|dsuiext|edgehtml|mshtml|ndfapi|syssetup|startupscan|tcpmonui|wininet|gdi32|kernel32|ntdll|comsvcs|amsi|sfc|sfc_os|streamci|pcwutl|pla|winethc|hotplug|wlanpref|van|fdprint|photoviewer|uxtheme|windows\.storage\w*|apphelp|aeinv|invagent|generaltel|energy|srrstr|shwebsvc|shimgvw|msrating|actxprxy|iernonce|iedkcs32|bluetoothapis|wshext|nvcpl|nvsvc|npsvctrig|mobsync|desk|display|main|intl|mmsys|timedate|powercfg|ncpa|firewall|hdwwiz|access|joy|tabletpc|telephon|bthprops|irprops|collab|speech|[\w.]*onecore|[\w.]*onecoreuap)\.'
+    condition: process and bare and not filter_windows
+falsepositives:
+    - Libraries of installed drivers that are called by name

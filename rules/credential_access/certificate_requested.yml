@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Certificate Requested From The Certificate Authority
+id: aa023b7c-f8b0-517c-8e4c-930aba91b2ef
+status: stable
+description: The certificate authority of the domain received a request for a certificate or gave one out. Normal and kept as context: compare the name of the requester with the name inside the certificate.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1649
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '4886'
+            - '4887'
+    condition: event
+falsepositives:
+    - Every certificate that computers renew by themselves

@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Scheduled Task That Runs A Shell Or A Loose Script
+id: b0fafac0-1d2c-5d6c-b37c-2d0f87603122
+status: stable
+description: A new scheduled task starts a command shell, a script host, or a script or program that lies in a user folder or directly in a folder such as C:\Temp. Many products do the same for their upkeep, so read the command of the task.
+level: medium
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1053.005
+logsource:
+    product: windows
+detection:
+    created:
+        EventID:
+            - '4698'
+            - '4702'
+    shell:
+        TaskContent|re: '(?i)<Command>\s*"?([^<"]*\\)?(cmd|powershell|pwsh|wscript|cscript|mshta|rundll32|regsvr32|msbuild|installutil|bitsadmin|certutil|curl|forfiles)(\.exe)?"?\s*</Command>'
+    loose:
+        TaskContent|re: '(?i)<Command>\s*"?[a-z]:\\(Users|Temp|Tmp|Windows\\Temp)\\[^<]{1,300}</Command>'
+    script:
+        TaskContent|re: '(?i)<Command>[^<]{1,300}\.(bat|cmd|ps1|vbs|vbe|js|jse|wsf|hta|scr)"?\s*</Command>'
+    filter_windows:
+        TaskName|startswith: '\Microsoft\Windows\'
+    condition: created and (shell or loose or script) and not filter_windows
+falsepositives:
+    - Updaters in a user profile, and upkeep scripts of products and administrators
