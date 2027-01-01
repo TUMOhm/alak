@@ -1,0 +1,28 @@
+name: Every rule in a real server (throwaway)
+on:
+  push:
+    branches: [test/linux-2.1.2]
+    paths: ['.github/workflows/check-allrules.yml', 'tests/linux-check/allrules/**']
+permissions:
+  contents: read
+env:
+  TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
+jobs:
+  rules:
+    name: Every rule
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, path: t }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, path: product, ref: c26a3c531b100cbae5b02790b2eaaa3396e7d3ca }
+      - working-directory: product
+        run: |
+          printf 'CLICKHOUSE_PASSWORD=ci-only-clickhouse-password\nTUM_ADMIN_PASSWORD=%s\n' "$TUM_ADMIN_PASSWORD" >.env
+          docker compose up -d --build --quiet-pull --wait --wait-timeout 600 >up.log 2>&1 || { tail -40 up.log; docker compose logs --tail 50; exit 1; }
+          curl -s http://127.0.0.1:5200/api/status | head -c 600; echo
+          python3 ../t/tests/linux-check/allrules/allrules.py tests/Tum.Log.Tests/Fixtures/RuleSamples rules
+      - if: always()
+        working-directory: product
+        run: docker compose logs tum-siem-appliance 2>&1 | grep -iE "warn|fail|error" | sed -E 's/[0-9]{4,}/N/g' | cut -c1-220 | sort | uniq -c | sort -rn | head -20; docker stats --no-stream
