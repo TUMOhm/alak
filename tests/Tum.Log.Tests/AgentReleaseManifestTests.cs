@@ -105,17 +105,17 @@ public sealed class AgentReleaseManifestTests : IDisposable
         var (linux, windows) = RedeemBoth(() => AgentReleaseManifest.Parse(ValidManifest(), out _));
 
         // Only x86_64 hosts take the linux-x64 default; an ARM64 agent must never be overwritten with it.
-        Assert.Contains("if [[ -z \"${TUM_AGENT_BINARY_URL:-}\" && \"$(uname -m)\" == \"x86_64\" ]]; then", linux);
-        Assert.Contains("TUM_AGENT_BINARY_URL='https://github.com/o/r/releases/download/v2.1.0/tum-siem-agent-2.1.0-linux-x64'", linux);
-        Assert.Contains($"TUM_AGENT_SHA256='{LinuxSha}'", linux);
+        Assert.Contains("if [[ -z \"${ALAK_AGENT_BINARY_URL:-}\" && \"$(uname -m)\" == \"x86_64\" ]]; then", linux);
+        Assert.Contains("ALAK_AGENT_BINARY_URL='https://github.com/o/r/releases/download/v2.1.0/tum-siem-agent-2.1.0-linux-x64'", linux);
+        Assert.Contains($"ALAK_AGENT_SHA256='{LinuxSha}'", linux);
         Assert.Contains("sha256sum -c", linux); // the downloaded binary is still verified
 
-        Assert.Contains("$BinaryUrl = $env:TUM_AGENT_BINARY_URL", windows);
+        Assert.Contains("$BinaryUrl = $env:ALAK_AGENT_BINARY_URL", windows);
         Assert.Contains("if (-not $BinaryUrl) {", windows);
         Assert.Contains($"$BinarySha256 = '{WinSha}'", windows);
         // Defaults stay in script variables: writing $env would leak into the next install in the same session.
-        Assert.DoesNotContain("$env:TUM_AGENT_BINARY_URL =", windows, StringComparison.Ordinal);
-        Assert.DoesNotContain("$env:TUM_AGENT_SHA256 =", windows, StringComparison.Ordinal);
+        Assert.DoesNotContain("$env:ALAK_AGENT_BINARY_URL =", windows, StringComparison.Ordinal);
+        Assert.DoesNotContain("$env:ALAK_AGENT_SHA256 =", windows, StringComparison.Ordinal);
         // A running agent is stopped before its executable is replaced.
         Assert.True(windows.IndexOf("$_.Kill()", StringComparison.Ordinal) < windows.IndexOf("Move-Item -Force $TmpBin $BinPath", StringComparison.Ordinal));
         Assert.Contains("Get-FileHash -Path $TmpBin -Algorithm SHA256", windows);
@@ -126,7 +126,7 @@ public sealed class AgentReleaseManifestTests : IDisposable
     {
         var (linux, windows) = RedeemBoth(null);
 
-        Assert.DoesNotContain("TUM_AGENT_BINARY_URL='", linux, StringComparison.Ordinal);
+        Assert.DoesNotContain("ALAK_AGENT_BINARY_URL='", linux, StringComparison.Ordinal);
         Assert.DoesNotContain("$BinaryUrl = '", windows, StringComparison.Ordinal); // ordinal: ICU ignores the quote
     }
 
@@ -344,7 +344,7 @@ public sealed class AgentReleaseManifestTests : IDisposable
             "https://siem.example.org");
         string token = Regex.Match(enroll.LinuxInstallCommand, "token=([a-f0-9]+)").Groups[1].Value;
         string script = fleet.RedeemInstallScript(token, "linux", "https://siem.example.org")!;
-        Assert.Contains($"TUM_AGENT_SHA256='{LinuxSha}'", script, StringComparison.Ordinal);
+        Assert.Contains($"ALAK_AGENT_SHA256='{LinuxSha}'", script, StringComparison.Ordinal);
 
         // 3. Per-tenant EndpointDepthService instance (via Tenanted<IEndpointDepthService>) must also share the single load.
         tenantContext.TenantId = "tenant-beta";
@@ -469,7 +469,7 @@ public sealed class AgentReleaseManifestTests : IDisposable
             "https://siem.example.org");
         string tokenBefore = Regex.Match(enrollBefore.LinuxInstallCommand, "token=([a-f0-9]+)").Groups[1].Value;
         string scriptBefore = fleet.RedeemInstallScript(tokenBefore, "linux", "https://siem.example.org")!;
-        Assert.DoesNotContain("TUM_AGENT_BINARY_URL='", scriptBefore, StringComparison.Ordinal);
+        Assert.DoesNotContain("ALAK_AGENT_BINARY_URL='", scriptBefore, StringComparison.Ordinal);
 
         // 3. Once the 60s interval passes, retry succeeds and reaches both services.
         clock.Advance(TimeSpan.FromSeconds(1));
@@ -484,7 +484,7 @@ public sealed class AgentReleaseManifestTests : IDisposable
             "https://siem.example.org");
         string tokenAfter = Regex.Match(enrollAfter.LinuxInstallCommand, "token=([a-f0-9]+)").Groups[1].Value;
         string scriptAfter = fleet.RedeemInstallScript(tokenAfter, "linux", "https://siem.example.org")!;
-        Assert.Contains($"TUM_AGENT_SHA256='{LinuxSha}'", scriptAfter, StringComparison.Ordinal);
+        Assert.Contains($"ALAK_AGENT_SHA256='{LinuxSha}'", scriptAfter, StringComparison.Ordinal);
         Assert.Equal(WinSha, depth.BuildDeployWizard("windows", "https://siem.example.org", "default").BinarySha256);
     }
 }

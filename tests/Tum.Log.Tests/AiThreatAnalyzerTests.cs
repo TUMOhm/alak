@@ -331,10 +331,10 @@ public sealed partial class AiThreatAnalyzerTests
                 dir,
                 configValues: new Dictionary<string, string?>
                 {
-                    ["TUM_AI_PROVIDER"] = "ollama",
-                    ["TUM_AI_BASE_URL"] = "http://192.168.10.25:11434",
-                    ["TUM_AI_MODEL"] = "qwen2.5:14b",
-                    ["TUM_AI_ENABLED"] = "true"
+                    ["ALAK_AI_PROVIDER"] = "ollama",
+                    ["ALAK_AI_BASE_URL"] = "http://192.168.10.25:11434",
+                    ["ALAK_AI_MODEL"] = "qwen2.5:14b",
+                    ["ALAK_AI_ENABLED"] = "true"
                 });
 
             var cfg = service.GetConfig();
@@ -1506,7 +1506,7 @@ public sealed partial class AiThreatAnalyzerTests
             string stored = StoredApiKey(dir);
 
             // A different encryption key (rotated or lost): the stored key is unusable, not silently replaced.
-            var wrongKey = new Dictionary<string, string?> { ["TUM_AI_KEY_ENCRYPTION_KEY"] = Convert.ToBase64String(new byte[32]) };
+            var wrongKey = new Dictionary<string, string?> { ["ALAK_AI_KEY_ENCRYPTION_KEY"] = Convert.ToBase64String(new byte[32]) };
             var service = CreateService(dir, configValues: wrongKey);
             Assert.False(service.GetConfig().HasApiKey);
 
@@ -1543,7 +1543,7 @@ public sealed partial class AiThreatAnalyzerTests
         try
         {
             await SaveKeyedConfig(CreateService(dir));
-            var wrongKey = new Dictionary<string, string?> { ["TUM_AI_KEY_ENCRYPTION_KEY"] = Convert.ToBase64String(new byte[32]) };
+            var wrongKey = new Dictionary<string, string?> { ["ALAK_AI_KEY_ENCRYPTION_KEY"] = Convert.ToBase64String(new byte[32]) };
             var service = CreateService(dir, configValues: wrongKey);
 
             await Assert.ThrowsAsync<AiProviderUnconfiguredException>(() => service.AnalyzeAsync(new AnalyzeAttackRequest
@@ -1579,7 +1579,7 @@ public sealed partial class AiThreatAnalyzerTests
         try
         {
             string configured = Convert.ToBase64String(Enumerable.Range(1, 32).Select(i => (byte)i).ToArray());
-            var emptyEnv = new Dictionary<string, string?> { ["TUM_AI_KEY_ENCRYPTION_KEY"] = "", ["Siem:Ai:KeyEncryptionKey"] = configured };
+            var emptyEnv = new Dictionary<string, string?> { ["ALAK_AI_KEY_ENCRYPTION_KEY"] = "", ["Siem:Ai:KeyEncryptionKey"] = configured };
             await SaveKeyedConfig(CreateService(dir, configValues: emptyEnv));
 
             Assert.False(File.Exists(Path.Combine(dir, "ai_key_encryption.key")));
@@ -1664,7 +1664,7 @@ public sealed partial class AiThreatAnalyzerTests
             var ex = await Assert.ThrowsAsync<AiProviderValidationException>(() => CreateService(dir).UpdateConfigAsync(request));
             Assert.Contains("AllowedPrivateHosts", ex.Message, StringComparison.Ordinal);
 
-            var allowed = CreateService(dir, configValues: new Dictionary<string, string?> { ["TUM_AI_ALLOWED_PRIVATE_HOSTS"] = "10.20.30.40" });
+            var allowed = CreateService(dir, configValues: new Dictionary<string, string?> { ["ALAK_AI_ALLOWED_PRIVATE_HOSTS"] = "10.20.30.40" });
             var saved = await allowed.UpdateConfigAsync(request);
             Assert.True(saved.IsLocalEndpoint);
         }

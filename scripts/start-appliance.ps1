@@ -14,8 +14,8 @@ $dockerCmd = Get-Command docker -ErrorAction SilentlyContinue
 
 if ($null -ne $dockerCmd) {
     if (-not (Test-Path (Join-Path $repoRoot ".env"))) {
-        if ([string]::IsNullOrWhiteSpace($env:CLICKHOUSE_PASSWORD) -or [string]::IsNullOrWhiteSpace($env:TUM_ADMIN_PASSWORD)) {
-            Write-Error "CLICKHOUSE_PASSWORD and TUM_ADMIN_PASSWORD must be set when '$repoRoot\.env' does not exist. Copy .env.example to .env or set both environment variables before launching."
+        if ([string]::IsNullOrWhiteSpace($env:CLICKHOUSE_PASSWORD) -or [string]::IsNullOrWhiteSpace("$env:ALAK_ADMIN_PASSWORD$env:TUM_ADMIN_PASSWORD")) {
+            Write-Error "CLICKHOUSE_PASSWORD and ALAK_ADMIN_PASSWORD must be set when '$repoRoot\.env' does not exist. Copy .env.example to .env or set both environment variables before launching."
             exit 1
         }
     }

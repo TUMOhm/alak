@@ -29,18 +29,20 @@ uses_volume() { docker compose config | tr -d '"' | grep -E "^ +name: $1\$" >/de
 # Up to 2.1.0 the volumes had fixed names; since 2.1.1 they are named after the project. Without this, the new version
 # would start on new, empty volumes. The names go to .env, so that later "docker compose" commands use them too.
 keep_volumes() {   # <volumes>
-  local name path setting missing=""
+  local name path setting given missing=""
   while read -r name path; do
     case "$path" in
-      /var/lib/clickhouse) setting=TUM_CH_DATA_VOLUME ;;
-      /app/tum_logs) setting=TUM_WORM_VOLUME ;;
-      /app/.aspnet/DataProtection-Keys) setting=TUM_DP_KEYS_VOLUME ;;
+      /var/lib/clickhouse) setting=ALAK_CH_DATA_VOLUME ;;
+      /app/tum_logs) setting=ALAK_WORM_VOLUME ;;
+      /app/.aspnet/DataProtection-Keys) setting=ALAK_DP_KEYS_VOLUME ;;
       *) continue ;;
     esac
     uses_volume "$name" && continue
-    if [[ -n "${!setting:-}" ]] || grep -Eqs "^[[:space:]]*(export[[:space:]]+)?$setting=[^[:space:]]" .env; then
-      die "The appliance keeps its data in the volume $name, but $setting names another one. Correct $setting (in .env or your shell) and try again. Nothing was changed."
-    fi
+    for given in "$setting" "TUM_${setting#ALAK_}"; do   # the name of this version, and the one up to 2.x
+      if [[ -n "${!given:-}" ]] || grep -Eqs "^[[:space:]]*(export[[:space:]]+)?$given=[^[:space:]]" .env; then
+        die "The appliance keeps its data in the volume $name, but $given names another one. Correct $given (in .env or your shell) and try again. Nothing was changed."
+      fi
+    done
     missing+="$setting $name"$'\n'
   done <<<"$1"
 
@@ -56,6 +58,31 @@ keep_volumes() {   # <volumes>
   if ! grep -q '^tum_siem_worm_storage ' <<<"$1" && docker volume inspect tum_siem_worm_storage >/dev/null 2>&1; then
     echo "[NOTE] The volume tum_siem_worm_storage holds data of 2.1.0 or older that this appliance does not use."
     echo "       If data went missing in an earlier upgrade, see \"Data missing after 2.1.1\" in docs/UPGRADE.md."
+  fi
+}
+
+# Up to 2.x the settings began with TUM_. This version reads both names; .env gets the new ones, but only once the new
+# version runs, because the old one does not know them. Never prints a value: these are passwords.
+rename_settings() {   # <backup folder>
+  local name file now new="$1/env-new" edits=()
+  grep -Eqs '^[[:space:]]*(export[[:space:]]+)?TUM_' .env || return 0
+  # Only names that the Compose files here know by their new name, and that .env does not have yet.
+  for name in $(cat docker-compose*.yml | grep -oE 'ALAK_[A-Z0-9_]+' | sort -u); do
+    grep -Eq "^[[:space:]]*(export[[:space:]]+)?$name=" .env ||
+      edits+=(-e "s/^([[:space:]]*(export[[:space:]]+)?)TUM_${name#ALAK_}=/\\1$name=/")
+  done
+  ((${#edits[@]})) || return 0
+  file="$(readlink -f .env)"
+  cp -p "$file" "$new" && sed -E "${edits[@]}" "$file" >"$new" || { rm -f "$new"; return 1; }
+  now="$(docker compose config)"
+  if cmp -s "$file" "$new"; then
+    rm -f "$new"
+  elif [[ -n "$now" && "$now" == "$(docker compose --env-file "$new" config 2>/dev/null)" ]]; then
+    mv -f "$new" "$file" || return 1
+    echo "      The names in .env now begin with ALAK_ instead of TUM_. Your old .env is $1/env."
+  else
+    rm -f "$new"
+    echo "[NOTE] The names in .env still begin with TUM_, because a Compose file of your own uses them. They keep working."
   fi
 }
 
@@ -105,6 +132,7 @@ upgrade() {
   trap 'echo "[ERROR] The backup failed. Starting the old version again; its data was not changed." >&2; docker compose start' ERR
   docker compose stop
   echo "$old_image" >"$dir/image"
+  [[ ! -f .env ]] || (umask 077 && cat .env >"$dir/env")
   local name path
   while read -r name path; do
     echo "      $name"
@@ -117,6 +145,7 @@ upgrade() {
 
   echo "[3/4] Starting the new version (this can take minutes with many logs)"
   if start && echo "[4/4] Checking" && check; then
+    rename_settings "$dir" || echo "[NOTE] .env could not be changed. Its old names, with TUM_, keep working."
     echo "[DONE] Backup kept in $dir. It holds your logs and keys: move it somewhere safe or delete it."
   else
     die "The new version did not pass the check. To go back: scripts/upgrade.sh --restore $dir"
@@ -140,6 +169,11 @@ restore() {
     docker run --rm -i -v "$name:/data" "$HELPER" \
       sh -c 'find /data -mindepth 1 -delete && tar -C /data -xzf -' <"$dir/$name.tar.gz"
   done <"$dir/volumes"
+  if [[ -f "$dir/env" ]] && ! cmp -s .env "$dir/env"; then   # the old version reads only the names of its time
+    [[ ! -f .env ]] || (umask 077 && cat .env >"$dir/env-replaced")
+    cat "$dir/env" >.env
+    echo "[OK] .env is as it was before the upgrade. The newer one is $dir/env-replaced."
+  fi
   echo "[OK] Data restored. Now start the version it belongs to ($image):"
   echo "     git checkout v${image##*:} && docker compose up -d"
 }

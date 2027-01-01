@@ -295,14 +295,14 @@ public sealed class AgentSocketCollectorTests
     [Fact]
     public void AgentOptions_Reads_SocketCollector_Environment_Overrides()
     {
-        string? origEnabled = Environment.GetEnvironmentVariable("TUM_SOCKET_COLLECTOR_ENABLED");
-        string? origInterval = Environment.GetEnvironmentVariable("TUM_SOCKET_COLLECTOR_INTERVAL_SEC");
-        string? origMax = Environment.GetEnvironmentVariable("TUM_SOCKET_COLLECTOR_MAX_CONNECTIONS");
+        string? origEnabled = Environment.GetEnvironmentVariable("ALAK_SOCKET_COLLECTOR_ENABLED");
+        string? origInterval = Environment.GetEnvironmentVariable("ALAK_SOCKET_COLLECTOR_INTERVAL_SEC");
+        string? origMax = Environment.GetEnvironmentVariable("ALAK_SOCKET_COLLECTOR_MAX_CONNECTIONS");
         try
         {
-            Environment.SetEnvironmentVariable("TUM_SOCKET_COLLECTOR_ENABLED", "true");
-            Environment.SetEnvironmentVariable("TUM_SOCKET_COLLECTOR_INTERVAL_SEC", "45");
-            Environment.SetEnvironmentVariable("TUM_SOCKET_COLLECTOR_MAX_CONNECTIONS", "750");
+            Environment.SetEnvironmentVariable("ALAK_SOCKET_COLLECTOR_ENABLED", "true");
+            Environment.SetEnvironmentVariable("ALAK_SOCKET_COLLECTOR_INTERVAL_SEC", "45");
+            Environment.SetEnvironmentVariable("ALAK_SOCKET_COLLECTOR_MAX_CONNECTIONS", "750");
 
             AgentOptions opts = AgentOptions.Load(null);
             Assert.True(opts.SocketCollectorEnabled);
@@ -311,9 +311,9 @@ public sealed class AgentSocketCollectorTests
         }
         finally
         {
-            Environment.SetEnvironmentVariable("TUM_SOCKET_COLLECTOR_ENABLED", origEnabled);
-            Environment.SetEnvironmentVariable("TUM_SOCKET_COLLECTOR_INTERVAL_SEC", origInterval);
-            Environment.SetEnvironmentVariable("TUM_SOCKET_COLLECTOR_MAX_CONNECTIONS", origMax);
+            Environment.SetEnvironmentVariable("ALAK_SOCKET_COLLECTOR_ENABLED", origEnabled);
+            Environment.SetEnvironmentVariable("ALAK_SOCKET_COLLECTOR_INTERVAL_SEC", origInterval);
+            Environment.SetEnvironmentVariable("ALAK_SOCKET_COLLECTOR_MAX_CONNECTIONS", origMax);
         }
     }
 

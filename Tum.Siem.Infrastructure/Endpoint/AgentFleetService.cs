@@ -257,7 +257,7 @@ public sealed class AgentFleetService : IAgentFleetService
             CurlCommand = curlCommand,
             PowerShellCommand = powerShellCommand,
             // Plain "sudo bash" works under every sudoers policy (--preserve-env can be refused). sudo drops exported
-            // variables, so to override the binary pass them after sudo: ... | sudo TUM_AGENT_BINARY_URL=... TUM_AGENT_SHA256=... bash
+            // variables, so to override the binary pass them after sudo: ... | sudo ALAK_AGENT_BINARY_URL=... ALAK_AGENT_SHA256=... bash
             LinuxInstallCommand = $"curl -fsSL --proto '=https' --tlsv1.2 \"{linuxInstallUrl}\" | sudo bash",
             WindowsInstallCommand = $"[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; irm \"{windowsInstallUrl}\" | iex",
             BootstrapExpiresAtUtc = bootstrapExpiresAt
@@ -878,12 +878,12 @@ public sealed class AgentFleetService : IAgentFleetService
 
     private static string RenderLinuxInstallScript(string serverUrl, string agentId, string agentToken, string agentGroup, AgentReleaseArtifact? artifact = null)
     {
-        // Release-manifest default, used only when the operator did not set TUM_AGENT_BINARY_URL themselves.
+        // Release-manifest default, used only when the operator did not set ALAK_AGENT_BINARY_URL themselves.
         string manifestDefault = artifact == null ? "" : $$"""
             # The manifest only ships linux-x64: other architectures keep whatever binary they already have.
-            if [[ -z "${TUM_AGENT_BINARY_URL:-}" && "$(uname -m)" == "x86_64" ]]; then
-              TUM_AGENT_BINARY_URL='{{EscapeSingleQuotedShell(artifact.Url)}}'
-              TUM_AGENT_SHA256='{{artifact.Sha256}}'
+            if [[ -z "${ALAK_AGENT_BINARY_URL:-}" && "$(uname -m)" == "x86_64" ]]; then
+              ALAK_AGENT_BINARY_URL='{{EscapeSingleQuotedShell(artifact.Url)}}'
+              ALAK_AGENT_SHA256='{{artifact.Sha256}}'
             fi
 
             """;
@@ -913,6 +913,9 @@ public sealed class AgentFleetService : IAgentFleetService
             CONFIG_PATH="${CONFIG_DIR}/{{AgentInstallLayout.ConfigFileName}}"
             BIN_PATH='{{AgentInstallLayout.LinuxBinaryPath}}'
             SERVICE_PATH='{{AgentInstallLayout.LinuxServicePath}}'
+            # Up to 2.x these names began with TUM_; both work.
+            ALAK_AGENT_BINARY_URL="${ALAK_AGENT_BINARY_URL:-${TUM_AGENT_BINARY_URL:-}}"
+            ALAK_AGENT_SHA256="${ALAK_AGENT_SHA256:-${TUM_AGENT_SHA256:-}}"
 
             BINARY_REPLACED=0
             BACKUP_DIR=''
@@ -981,14 +984,14 @@ public sealed class AgentFleetService : IAgentFleetService
               chmod 0600 "${TMP_CFG_OUT}"
             fi
 
-            {{manifestDefault}}if [[ -n "${TUM_AGENT_BINARY_URL:-}" ]]; then
-              if [[ -z "${TUM_AGENT_SHA256:-}" ]]; then
-                echo "ERROR: TUM_AGENT_SHA256 is required when TUM_AGENT_BINARY_URL is set." >&2
+            {{manifestDefault}}if [[ -n "${ALAK_AGENT_BINARY_URL:-}" ]]; then
+              if [[ -z "${ALAK_AGENT_SHA256:-}" ]]; then
+                echo "ERROR: ALAK_AGENT_SHA256 is required when ALAK_AGENT_BINARY_URL is set." >&2
                 exit 1
               fi
               TMP_BIN="$(mktemp)"
-              curl -fsSL --proto '=https' --tlsv1.2 "${TUM_AGENT_BINARY_URL}" -o "${TMP_BIN}"
-              echo "${TUM_AGENT_SHA256}  ${TMP_BIN}" | sha256sum -c -
+              curl -fsSL --proto '=https' --tlsv1.2 "${ALAK_AGENT_BINARY_URL}" -o "${TMP_BIN}"
+              echo "${ALAK_AGENT_SHA256}  ${TMP_BIN}" | sha256sum -c -
               BACKUP_DIR="$(mktemp -d)"
               chmod 0700 "${BACKUP_DIR}"
               if [[ -f "${BIN_PATH}" ]]; then
@@ -1109,7 +1112,7 @@ public sealed class AgentFleetService : IAgentFleetService
                 echo "DIAGNOSTIC: Config written to ${CONFIG_PATH}; server ${SERVER_URL} did not answer /health." >&2
               fi
               echo "ERROR: Agent binary not found at ${BIN_PATH}; systemd service was NOT installed." >&2
-              echo "Recovery: Place {{AgentInstallLayout.LinuxBinaryName}} at ${BIN_PATH} and create/enable {{AgentInstallLayout.LinuxServiceUnitFileName}} using ${CONFIG_PATH}, or generate a new enrollment command with TUM_AGENT_BINARY_URL and TUM_AGENT_SHA256 set (bootstrap tokens are single-use)." >&2
+              echo "Recovery: Place {{AgentInstallLayout.LinuxBinaryName}} at ${BIN_PATH} and create/enable {{AgentInstallLayout.LinuxServiceUnitFileName}} using ${CONFIG_PATH}, or generate a new enrollment command with ALAK_AGENT_BINARY_URL and ALAK_AGENT_SHA256 set (bootstrap tokens are single-use)." >&2
               exit 1
             fi
             """.Replace("\r\n", "\n", StringComparison.Ordinal);
@@ -1117,7 +1120,7 @@ public sealed class AgentFleetService : IAgentFleetService
 
     private static string RenderWindowsInstallScript(string serverUrl, string agentId, string agentToken, string agentGroup, AgentReleaseArtifact? artifact = null)
     {
-        // Release-manifest default, used only when the operator did not set TUM_AGENT_BINARY_URL themselves.
+        // Release-manifest default, used only when the operator did not set ALAK_AGENT_BINARY_URL themselves.
         string manifestDefault = artifact == null ? "" : $$"""
             if (-not $BinaryUrl) {
                 $BinaryUrl = '{{EscapeSingleQuotedPowerShell(artifact.Url)}}'
@@ -1153,11 +1156,19 @@ public sealed class AgentFleetService : IAgentFleetService
             $BinDir = '{{AgentInstallLayout.WindowsBinDir}}'
             $BinPath = Join-Path $BinDir '{{AgentInstallLayout.WindowsBinaryName}}'
 
-            # Asked before anything is changed. TUM_AGENT_PROCESS_LOG answers for an unattended install; without it nothing
+            # Up to 2.x these names began with TUM_; both work.
+            function Get-AlakSetting([string]$Name) {
+                foreach ($Prefix in 'ALAK_', 'TUM_') {
+                    $Value = [Environment]::GetEnvironmentVariable($Prefix + $Name)
+                    if ($Value) { return $Value }
+                }
+            }
+
+            # Asked before anything is changed. ALAK_AGENT_PROCESS_LOG answers for an unattended install; without it nothing
             # is turned on.
-            $ProcessLog = "$env:TUM_AGENT_PROCESS_LOG".Trim().ToLowerInvariant()
+            $ProcessLog = "$(Get-AlakSetting AGENT_PROCESS_LOG)".Trim().ToLowerInvariant()
             if ($ProcessLog -and $ProcessLog -notin 'windows', 'sysmon', 'none') {
-                Write-Warning "TUM_AGENT_PROCESS_LOG must be windows, sysmon or none (got '$ProcessLog')."
+                Write-Warning "ALAK_AGENT_PROCESS_LOG must be windows, sysmon or none (got '$ProcessLog')."
                 $ProcessLog = 'none'
             }
             if (-not $ProcessLog) {
@@ -1182,16 +1193,16 @@ public sealed class AgentFleetService : IAgentFleetService
 
             # Script variables, not $env: (irm | iex runs in the caller's session, so a default written to $env
             # would look like an operator override to the next install in that window).
-            $BinaryUrl = $env:TUM_AGENT_BINARY_URL
-            $BinarySha256 = $env:TUM_AGENT_SHA256
+            $BinaryUrl = Get-AlakSetting AGENT_BINARY_URL
+            $BinarySha256 = Get-AlakSetting AGENT_SHA256
             {{manifestDefault}}if ($BinaryUrl) {
                 if (-not $BinarySha256) {
-                    throw "TUM_AGENT_SHA256 is required when TUM_AGENT_BINARY_URL is set."
+                    throw "ALAK_AGENT_SHA256 is required when ALAK_AGENT_BINARY_URL is set."
                 }
                 $CurrentUri = [Uri]$BinaryUrl
                 for ($hop = 0; $hop -lt 5; $hop++) {
                     if ($CurrentUri.Scheme -ne 'https') {
-                        throw "TUM_AGENT_BINARY_URL must use https (got '$($CurrentUri.Scheme)')."
+                        throw "ALAK_AGENT_BINARY_URL must use https (got '$($CurrentUri.Scheme)')."
                     }
                     $Req = [System.Net.HttpWebRequest]::Create($CurrentUri)
                     $Req.AllowAutoRedirect = $false
@@ -1207,7 +1218,7 @@ public sealed class AgentFleetService : IAgentFleetService
                     break
                 }
                 if ($CurrentUri.Scheme -ne 'https') {
-                    throw "Redirected TUM_AGENT_BINARY_URL must use https."
+                    throw "Redirected ALAK_AGENT_BINARY_URL must use https."
                 }
                 New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
                 $TmpBin = Join-Path $env:TEMP ("tum-siem-agent-" + [Guid]::NewGuid().ToString("N") + ".exe")
@@ -1307,7 +1318,7 @@ public sealed class AgentFleetService : IAgentFleetService
                     } catch {
                         Write-Warning "DIAGNOSTIC: Config written to $ConfigPath; server $ServerUrl did not answer /health."
                     }
-                    throw "Agent binary not found at $BinPath; background task was NOT registered. Place {{AgentInstallLayout.WindowsBinaryName}} at $BinPath and register the task using $ConfigPath, or generate a new enrollment command with TUM_AGENT_BINARY_URL and TUM_AGENT_SHA256 set (bootstrap tokens are single-use)."
+                    throw "Agent binary not found at $BinPath; background task was NOT registered. Place {{AgentInstallLayout.WindowsBinaryName}} at $BinPath and register the task using $ConfigPath, or generate a new enrollment command with ALAK_AGENT_BINARY_URL and ALAK_AGENT_SHA256 set (bootstrap tokens are single-use)."
                 }
             } catch {
                 {{AgentInstallLayout.WindowsResumeTaskCommand}}

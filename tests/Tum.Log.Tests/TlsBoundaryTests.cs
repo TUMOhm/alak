@@ -11,7 +11,7 @@ using Xunit;
 
 namespace Tum.Trust.Security.Tests;
 
-/// <summary>TUM_REQUIRE_TLS=true fails closed unless every listening URL is https://.</summary>
+/// <summary>ALAK_REQUIRE_TLS=true fails closed unless every listening URL is https://.</summary>
 public sealed class TlsBoundaryTests : IDisposable
 {
     private static readonly string[] ValidHttpsUrls = ["https://+:5443"];
