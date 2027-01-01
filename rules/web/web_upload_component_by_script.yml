@@ -16,7 +16,7 @@ logsource:
 
 detection:
     request:
-        RequestPath|re: '(?i)(?:Telerik\.Web\.UI\.(?:WebResource|DialogHandler)\.a\w+|/DialogHandler\.aspx|/elfinder/|/kcfinder/|/fckeditor/|/ckfinder/|/ueditor/|/plupload|/jquery-file-upload/|/uploadify)'
+        RequestPath|re: '(?i)(?:Telerik\.Web\.UI\.(?:WebResource|DialogHandler)\.a\w+|/DialogHandler\.aspx|/elfinder/|/kcfinder/|/fckeditor/|/ckfinder/|/ueditor/|/plupload|/jquery-file-upload/|/uploadify|/htmLawedTest\.php)'
     script:
         UserAgent|re: '(?i)^(?:python|curl|wget|go-http|java/|okhttp|libwww|ruby|perl|-?$)'
     script_raw:

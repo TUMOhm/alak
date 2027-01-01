@@ -18,7 +18,7 @@ logsource:
 
 detection:
     event:
-        PayloadSanitized|re: 'child pid \d+ exit signal (?:Segmentation fault|Abort|Illegal instruction|Bus error)|worker process \d+ exited on signal (?:4|6|7|11)\b|server process \(PID \d+\) was terminated by signal (?:4|6|7|11)\b|mysqld got signal (?:4|6|7|11)\b|Using ''dbghelp\.dll'' version|\* +BEGIN STACK DUMP|ERROR:  invalid page in block |Redis .{0,40}crashed by signal'
+        PayloadSanitized|re: 'child pid \d+ exit signal (?:Segmentation fault|Abort|Illegal instruction|Bus error)|worker process \d+ exited on signal (?:4|6|7|11)\b|server process \(PID \d+\) was terminated by signal (?:4|6|7|11)\b|mysqld got signal (?:4|6|7|11)\b|Using ''dbghelp\.dll'' version|\* +BEGIN STACK DUMP|ERROR:  invalid page in block |Redis .{0,40}crashed by signal|Package \[[^\]]{1,60}\] has (?:been )?(?:crashed|stopped) unexpectedly'
     condition: event
 
 falsepositives:

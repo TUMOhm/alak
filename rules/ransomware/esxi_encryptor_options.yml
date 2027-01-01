@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Encryption Program Started On ESXi
+id: b9a5b55e-c958-5d21-8a80-1dce0b79814f
+status: stable
+description: A program was started in the shell of ESXi with options that only the encryption programs of ransomware groups have, together with the folder of the virtual machines.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1486
+    - attack.t1489
+
+logsource:
+    product: tumlog
+
+detection:
+    source:
+        logsource.service: 'esxi-shell'
+    options:
+        CommandLine|re: '(?i)\s--?(?:stopvm|vmonly|vmkill|esxi|no-vm-kill|vm-kill|encryption_percent|share_file|paths?|ep|onlystop)(?:[= ]|$).*/vmfs/volumes'
+    second:
+        CommandLine|re: '(?i)\s--?(?:stopvm|vmonly|vmkill|no-vm-kill|vm-kill|encryption_percent|ep|id|onlystop)(?:[= ]|$)'
+    vendor:
+        CommandLine|re: '(?i)\b(?:esxcli|localcli|vim-cmd|vmkfstools|esxcfg-\w+|find|ls|cp|mv|rm|tar)\s'
+    condition: source and options and second and not vendor
+
+falsepositives:
+    - None known

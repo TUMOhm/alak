@@ -22,6 +22,8 @@ detection:
             - 'New-MailboxExportRequest'
             - 'New-ExchangeCertificate'
             - 'Set-OabVirtualDirectory'
+            - 'Reset-ECPVirtualDirectory'
+            - 'Reset-OabVirtualDirectory'
     page:
         PayloadSanitized|re: '(?i)\.(?:aspx|ashx|asmx|asp)\b|<script'
     condition: event and page
