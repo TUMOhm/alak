@@ -49,6 +49,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "sangfor",
             "sentinelone",
             "sophos",
+            "trendmicro",
+            "mcafee",
             "suricata",
             "apache",
             "bind",
@@ -115,6 +117,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         private static readonly HashSet<string> ServiceSet = new(StringComparer.OrdinalIgnoreCase)
         {
             "dockerd",
+            "antivirus",
+            "officescan",
+            "virusscan",
             "santa",
             "slapd",
             "scanlogd",

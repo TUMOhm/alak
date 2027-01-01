@@ -2,22 +2,22 @@
 # Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
-title: Sophos Found Malware Or An Unwanted Program
-id: 27829d2c-0004-5e01-84dc-21e9e79467de
+title: Antivirus Log File Names Malware
+id: 2829049d-f448-5d92-99e8-b27cc312038f
 status: stable
-description: Sophos wrote into the Windows log that it found a harmful or unwanted program.
+description: The log file of an antivirus product on this computer names malware that it found, or a web page of malware that it refused.
 level: medium
 tags:
     - attack.execution
     - attack.t1204.002
 logsource:
-    product: windows
+    product: tumlog
+    category: edr
 detection:
     event:
-        provider:
-            - 'Sophos System Protection'
-        EventID:
-            - '42'
+        EventName:
+            - 'AV.MALWARE.FOUND'
+            - 'AV.WEB.REFUSED'
     condition: event
 falsepositives:
-    - Programs with advertising
+    - Advertising software, and tools of administrators that the product rates as hacking tools

@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a real computer.
+20260123<;>1316<;>1<;>http://bad.example/a.com<;>4E<;>Malware Accomplice<;>1<;>1<;>C:\Program Files\Browser\browser.exe<;>49<;><;>0<;>1769173364<;>

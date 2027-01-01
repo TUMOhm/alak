@@ -62,6 +62,14 @@ detection:
         provider: 'Microsoft Antimalware'
         EventID:
             - '1116'
+    sophos_new:
+        provider: 'Sophos System Protection'
+        EventID:
+            - '42'
+    carbon_black:
+        provider: 'CbDefense'
+        EventID:
+            - '33'
     condition: 1 of them
 falsepositives:
     - Advertising software, and tools of administrators that the product rates as hacking tools
