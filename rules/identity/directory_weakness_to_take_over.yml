@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Weak Setting That Gives Away Active Directory
+id: ed26dbd4-96d8-592b-881c-f584602dd753
+status: stable
+description: Tenable Identity Exposure found a setting that lets ordinary accounts take over Active Directory, such as an open certificate template, rights to copy the directory or a changed administrators group.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.t1484
+    - attack.credential_access
+    - attack.t1649
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'AD.WEAKNESS'
+        finding_severity: 'critical'
+        finding_title|re: '^C-(?:PKI-|ROOTOBJECTS|SDPROP|ADMINSDHOLDER|DCSHADOW|GOLDEN|SENSITIVE-CERT|NATIVE-ADM-GROUP|DC-ACCESS|UNCONST-DELEG|SHADOW-CRED|DANG)'
+    condition: event
+
+falsepositives:
+    - A setting that is known and accepted

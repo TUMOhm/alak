@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"severity": "info", "serverTimestamp": 1798700525000, "source": "", "engine": "firewall", "action": "blocked", "details": {"alertType": "firewall.fs_rule_triggered.block", "hostIpAddress": "192.0.2.7/24", "profileName": "Office", "userName": "EXAMPLE\\malee"}, "device": {"name": "pc7"}}

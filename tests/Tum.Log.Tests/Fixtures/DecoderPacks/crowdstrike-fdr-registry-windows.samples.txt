@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"event_simpleName":"RegGenericValueUpdate","event_platform":"Win","aid":"a1","ComputerName":"pc7","RegObjectName":"\\REGISTRY\\MACHINE\\SOFTWARE\\Example","RegValueName":"Version","RegStringValue":"2","timestamp":"1798700525000"}

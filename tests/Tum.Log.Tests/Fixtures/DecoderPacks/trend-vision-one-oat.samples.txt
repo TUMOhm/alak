@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"source":"detections","uuid":"0007","detectedDateTime":"2026-12-29T03:50:48Z","filters":[{"id":"F1","name":"Login By Local Account","description":"Somebody signed in.","mitreTechniqueIds":["T1078"],"riskLevel":"info"}],"entityType":"endpoint","endpoint":{"endpointName":"pc7","ips":["192.0.2.7"]},"detail":{}}

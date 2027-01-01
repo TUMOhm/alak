@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<132>Dec 31 07:49:10 dp1 DefensePro: 31-12-2026 07:49:10 WARNING 1282 ErtFeed "ERT Active Attacker: ERT;SCN" TCP 192.0.2.99 56789 192.0.2.10 8080 1 Regular "policy1" occur 1 0 2605 0 N/A low drop FFFFFFFF-0000

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Plug-in Or Theme Installed In WordPress
+id: acc43fba-e03b-506a-8a8b-172e3ce78882
+status: stable
+description: Somebody installed a plug-in or a theme in WordPress. Attackers bring their code to the site in this way.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1505.003
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'CMS.ACTIVITY'
+        event_id:
+            - '5000'
+            - '5005'
+    condition: event
+
+falsepositives:
+    - Planned work on the site

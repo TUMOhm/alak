@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: cPanel Or WHM Opened With A Forged Session
+id: c4b28ed5-4180-5971-b477-1bd800eb38ed
+status: stable
+description: The access log of cPanel or WHM shows a named user on the start page with a sign-in by header and no session. Attackers use CVE-2026-41940 in this way to become root without a password.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.product: 'hostingpanel'
+        auth_method: 'b'
+        server_port:
+            - '2083'
+            - '2087'
+            - '2096'
+    request:
+        PayloadSanitized|re: '" 30\d '
+    start:
+        PayloadSanitized|re: '"GET / HTTP'
+    nobody:
+        PayloadSanitized|re: '(?:^| )\S+ - - \['
+    condition: event and start and request and not nobody
+
+falsepositives:
+    - A program that signs in with basic authentication on the start page

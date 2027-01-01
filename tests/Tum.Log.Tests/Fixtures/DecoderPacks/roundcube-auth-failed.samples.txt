@@ -1,0 +1,3 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<11>Dec 31 03:06:37 web1 roundcube: IMAP Error: Login failed for malee from 192.0.2.5. AUTHENTICATE PLAIN: A0002 NO Login failed. in /usr/share/roundcube/program/include/rcube_imap.php on line 205 (POST /mail/?_task=login&_action=login)
+[31-Dec-2026 13:02:52 +0700]: <4z506z6r> Failed login for malee from 192.0.2.5 in session 1z506z6rvddstv6k (error: 0)

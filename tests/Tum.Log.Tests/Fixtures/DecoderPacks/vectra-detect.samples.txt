@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<13>Dec 31 10:00:00 vectra1 vectra_json_v2: -: {"version": "6.12", "detection_id": 13281, "category": "RECONNAISSANCE", "severity": 2.0, "threat": 12, "certainty": 22, "d_type": "port_scan", "d_type_vname": "Port Scan", "triaged": false, "headend_addr": "192.0.2.1", "dvchost": "192.0.2.1", "href": "https://example.com/", "host_name": "pc7", "host_ip": "192.0.2.7"}

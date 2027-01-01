@@ -1,0 +1,2 @@
+# Rewritten from lines published by users of the product or its maker; names and addresses are made up.
+<134>Dec 31 10:00:00 cl1 FW: id=6000060 event=unhandled_local action=drop [message=Allowed but unhandled packet to the firewall. Dropping recvzone="Zone_INTERNET" ][rules rule=LocalUndelivered ][conn [conn connsrcip=192.0.2.66 conndestip=192.0.2.8 connipproto=UDP connsrcport=55506 conndestport=161 ]]

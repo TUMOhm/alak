@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sap-security-audit
+version: "1.0.0"
+vendor: SAP
+name: SAP Security Audit Log
+description: Decodes the security audit log of SAP as written to its file, message code, user and program.
+priority: 31
+format: sap-security-audit
+event_name: SAP.AUDIT
+category: AuditTrail
+
+logsource:
+  product: sap
+  service: audit
+  category: application
+
+match:
+  literals:
+    - '20'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w.-]+: )?2?(?<code>[A-G]U[0-9A-Z])20\d{12}\d{10,12}[A-Z]\w\d{4}(?:\d{8}(?<user>[A-Z*][\w*.-]*?) *0000\d{4}(?<prog>[A-Z]\w*?)0000\d{4})?(?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    event_id: code
+    Image: prog
+    message_text: text

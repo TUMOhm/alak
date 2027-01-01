@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Security Audit Log Of SAP Switched Off
+id: 204e3aef-be9c-540c-967c-cb3b7cd17dbe
+status: stable
+description: A filter of the security audit log of SAP was made inactive. What people do in SAP is no longer written down.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1562.008
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'SAP.AUDIT'
+        event_id: 'AUI'
+    condition: event
+
+falsepositives:
+    - Planned change of the audit settings

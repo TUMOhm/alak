@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Camera Got A New Account Or Program
+id: b0ff0ce3-b4a4-5c58-9e04-e5c58dced67a
+status: stable
+description: Somebody added or changed an account on a camera or recorder, or installed a program or a new system on it.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1136
+    - attack.t1554
+
+logsource:
+    product: tumlog
+
+detection:
+    dahua:
+        EventName: 'CAMERA.EVENT'
+        event_type|re: '(?i)^(?:Add|Modify|Delete|Del)(?:User|Group)$|^Upgrade$'
+    axis:
+        EventName: 'CAMERA.ACCESS'
+        PayloadSanitized|re: '(?i)/axis-cgi/(?:(?:admin/)?pwdgrp\.cgi\?\S*action=(?:add|update)|applications/upload\.cgi|(?:firmwareupgrade|firmwaremanagement)\.cgi)'
+    condition: dahua or axis
+
+falsepositives:
+    - Planned work on the cameras

@@ -20,13 +20,12 @@ logsource:
 match:
   literals:
     - 'Site: '
-    - ',Server Name: '
-    - ',Domain Name: '
+    - ',Server'
   condition: all
 
 parse:
   primitive: regex
-  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?Site: (?<site>[^,]*),Server Name: (?<server>[^,]*),Domain Name: (?<domain>[^,]*),(?:Admin: (?<admin>[^,]*),)?(?:Event Description: )?(?<text>[^,]+)'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\d{4}-\d\d-\d\d [\d:]+,\w+,)?Site: (?<site>[^,]*),Server(?: Name)?: (?<server>[^,]*),(?:Domain(?: Name)?: (?<domain>[^,]*),)?(?:Admin: (?<admin>[^,]*),)?(?:Event Description: )?(?<text>[^,]+)'
 
 mappings:
   hostname: server

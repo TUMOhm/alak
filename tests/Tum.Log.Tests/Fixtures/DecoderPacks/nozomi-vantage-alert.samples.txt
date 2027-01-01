@@ -1,0 +1,2 @@
+# Rewritten from lines published by users of the product or its maker; names and addresses are made up.
+{"event_type":"alerts","id":"1","ack":false,"name":"New node","time":1798700525000,"ip_dst":"192.0.2.98","ip_src":"192.0.2.97","status":"open","port_dst":44818,"protocol":"ethernetip","severity":2,"type_name":"New node","properties":{"raised_by":"n2os_ids"}}

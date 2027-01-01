@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Configuration Of AD FS Changed
+id: f4d2ec42-75b4-51c6-9881-dfd2ffdbf23c
+status: stable
+description: Somebody changed the configuration of AD FS. With a wrong trust or claim rule an attacker signs in as anybody.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1484.002
+
+logsource:
+    product: windows
+
+detection:
+    event:
+        provider|contains: 'AD FS'
+        EventID: '307'
+    condition: event
+
+falsepositives:
+    - Planned work

@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-esa-admin
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Secure Email Gateway Administration
+description: Decodes what administrators do on Cisco Secure Email Gateway (ESA), changes, passphrases, sign-outs and pages.
+priority: 31
+format: cisco-esa-admin
+event_name: MAIL.ADMIN
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: esa
+  category: audit
+
+match:
+  literals:
+    - 'commit changes: '
+    - 'Passphrase has been changed for user'
+    - 'logged out from session'
+    - 'Info: req:'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\w{3} \w{3} +\d+ [\d:]+ \d{4} |[\w.-]+: )?(?<lvl>Info|Warning|Critical|Debug): (?:(?:PID \d+: )User (?<user>\S+) (?<text>commit changes: .*)|(?<text>Passphrase has been changed for user (?<user>\S+).*)|(?:SourceIP:(?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) .*)?(?<text>Action: User (?<user>\S+) logged out.*)|req:(?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) user:(?<user>\S+) id:\S* (?<text>\d{3} [A-Z]+ .*))$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    message_text: text

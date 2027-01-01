@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Trend Micro Deep Security Counts Wrong Passwords Or Changed Files
+id: b43088e8-f266-5d38-8c05-2e8eb1b8c53e
+status: stable
+description: The log inspection of Trend Micro Deep Security saw very many wrong passwords, or its integrity watch saw a program or library in the Windows folder change.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1110
+    - attack.defense_evasion
+    - attack.t1565.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        cef_vendor: 'Trend Micro'
+        cef_product: 'Deep Security Agent'
+    guess:
+        PayloadSanitized|re: '(?i)cs1=[^=]{0,60}(?:Multiple .{0,20}(?:Logon|Login|authentication) Failures|ATTACK T1110)'
+    file:
+        PayloadSanitized|re: '(?i)filePath=[a-z]:.{1,2}windows.{1,2}(?:system32.{1,2}(?:drivers.)?)?[^ ]{1,60}\.(?:dll|exe|sys)\b'
+        act: 'updated'
+    updater:
+        PayloadSanitized|re: '(?i)sproc=[^=]*(?:TiWorker|TrustedInstaller|msiexec|wuauclt|svchost|MsMpEng|poqexec|DismHost|dsa)\.exe'
+    condition: event and (guess or (file and not updater))
+
+falsepositives:
+    - A program with an old password
+    - Updates by hand

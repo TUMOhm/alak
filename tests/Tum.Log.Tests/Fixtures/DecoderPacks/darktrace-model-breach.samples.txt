@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"commentCount":0,"pbid":26316,"time":1798700525000,"creationTime":1798700525000,"model":{"then":{"name":"Compliance::ExternalWindowsCommunications","pid":619,"priority":0,"category":"Informational","description":"A device talks to a computer outside."}},"score":0.3,"device":{"did":7,"ip":"192.0.2.7","hostname":"pc7"}}

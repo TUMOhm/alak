@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Key Made Or Record Removed On A Gateway For Administrators
+id: 590585f4-5a60-5982-8f05-adb85cdcad49
+status: stable
+description: Somebody made an access key, deleted an account, a device or a record, or changed settings on the gateway through which administrators work, Wallix Bastion or BeyondTrust Privileged Remote Access.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1098
+    - attack.defense_evasion
+    - attack.t1562.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'PAM.ADMIN'
+    wallix_key:
+        audit_action: 'add'
+        object_type|re: '(?i)^apikey$'
+    wallix_gone:
+        audit_action: 'delete'
+        object_type|re: '(?i)^(?:account|device|service|session|recording|backup/restore|authorization|user)'
+    beyondtrust:
+        audit_action|re: '^(?:api_account_(?:added|changed)|setting_changed|(?:vault_account|user|syslog\w*|outbound_event\w*)_removed)$'
+    condition: event and (wallix_key or wallix_gone or beyondtrust)
+
+falsepositives:
+    - Planned work

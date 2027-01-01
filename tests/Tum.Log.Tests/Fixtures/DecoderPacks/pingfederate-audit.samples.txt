@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+2026-12-31 02:10:08,024 trackingid="tid:ehyq" transactionid="LyPg" event="SSO" subject="malee" ip="192.0.2.15" connectionid="https://app1.example.com/ssoagent" protocol="SAML20" pfhost="sso1.example.com" role="IdP" status="success" responsetime="5"

@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sharepoint-audit-json
+version: "1.0.0"
+vendor: Microsoft
+name: SharePoint Audit Log
+description: Decodes the audit log of SharePoint Server when a collector sends it with field names.
+priority: 31
+format: sharepoint-audit-json
+event_name: SHAREPOINT.AUDIT
+category: AuditTrail
+
+logsource:
+  product: sharepoint
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"DocLocation"'
+    - '"SiteURL"'
+    - '"Event"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: UserName
+  client_ip: MachineIP
+  attributes:
+    event_id: Event
+    message_text: [Message, EventData]
+    target: DocLocation
+    site: SiteURL

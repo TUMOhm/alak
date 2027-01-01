@@ -40,7 +40,7 @@ namespace Tum.Log.Tests;
 /// </summary>
 public sealed class SeaDecoderPacksTests
 {
-    public const int ExpectedBuiltInPackCount = 818;
+    public const int ExpectedBuiltInPackCount = 951;
 
     private static readonly (string PackId, string FixtureFile, string Product, string Service, string Category)[] PackExpectations =
     [
@@ -835,7 +835,7 @@ public sealed class SeaDecoderPacksTests
             ["apache-auth-failed"] = "[Wed Dec 30 19:50:05.893820 2026] [auth_basic:error] [pid 3105:tid 3136] [client 192.0.2.50:48232] AH01617: user somchai: ",
             ["apache-error"] = "[Wed Dec 30 19:50:05.937724 2026] [authz_core:error] [pid 3104:tid 3127] [client 192.0.2.50:48272] ",
             ["haproxy-http"] = "<134>Dec 30 19:55:57 lab-host haproxy[9354]: 192.0.2.50:54936 [30/Dec/2026:19:55:57.772] web app/app1 0/0/0/0/0 200 410 - - ---- 1/1/0/0/0 0/0 \"",
-            ["haproxy-tcp"] = "<134>Dec 30 19:55:57 lab-host haproxy[9354]: 192.0.2.50:57732 [30/Dec/2026:19:55:57.818] raw rawapp/raw1 1/0/0 411 -- 1/1/0/0/0 ",
+            ["haproxy-tcp"] = "<134>Dec 30 19:55:57 lab-host haproxy[9354]: 192.0.2.50:57732 [30/Dec/2026:19:55:57.951] raw rawapp/raw1 1/0/0 411 -- 1/1/0/0/0 ",
             ["squid-access"] = "1798660598.765     25 192.0.2.50 TCP_MISS/200 11022 GET http://192.0.2.1:8081/ somchai HIER_DIRECT/",
             ["squid-denied"] = "1798660598.776      0 192.0.2.50 TCP_DENIED/407 3477 GET http://192.0.2.1:8081/ somchai HIER_NONE/",
             ["cisco-asa-user-rejected"] = "%ASA-6-113015: AAA user authentication Rejected : reason = Invalid password : local database : user = admin : user IP = ",
@@ -955,8 +955,8 @@ public sealed class SeaDecoderPacksTests
             .Where(p => p.PrimitiveKind == DecoderPackPrimitive.Regex)
             .ToArray();
 
-        // 3 MikroTik + 3 Cisco ASA/FTD + Palo Alto system + the 514 of MoreLogSourcePacksTests and DeviceLogLayoutTests = 577 regex packs
-        Assert.Equal(577, regexPacks.Length);
+        // 3 MikroTik + 3 Cisco ASA/FTD + Palo Alto system + the 514 of MoreLogSourcePacksTests and DeviceLogLayoutTests = 668 regex packs
+        Assert.Equal(668, regexPacks.Length);
 
         foreach (CompiledDecoderPack pack in regexPacks)
         {

@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?<host>[^,: ]+),(?<ip>[0-9a-fA-F.:]*),(?<act>Blocked|Continue|Terminated|Allowed),(?<text>[^,]*),.*?Rule: (?<rule>[^,]*),(?<pid>\d*),(?<file>[^,]*),.*?User Name: (?<user>[^,]*),'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\d{4}-\d\d-\d\d [\d:]+,\w+,)?(?<host>[^,: ]+),(?<ip>[0-9a-fA-F.:]*),(?<act>Blocked|Continue|Terminated|Allowed),(?<text>[^,]*),.*?Rule: (?<rule>[^,]*),(?<pid>\d*),(?<file>[^,]*),.*?User(?: Name)?: (?<user>[^,]*),'
 
 mappings:
   client_ip: ip

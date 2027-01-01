@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Cato Names A Threat And Lets It Pass
+id: a0fe17bb-7805-5756-9aef-3c38117994d9
+status: stable
+description: The security part of the Cato network names malware or an attack and did not block it.
+level: critical
+tags:
+    - attack.command_and_control
+    - attack.t1071
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'SASE.EVENT'
+        event_class: 'Security'
+        event_subtype|re: '(?i)IPS|Anti Malware|Suspicious Activity|DNS Protection'
+        threat_name|re: '\w{3}'
+    clean:
+        threat_name: 'clean'
+    passed:
+        device_action|re: '(?i)^(?:allow|monitor|alert)$'
+    high:
+        risk|re: '(?i)^(?:high|critical)$'
+    verdict:
+        threat_verdict|re: '(?i)virus|malic'
+    condition: event and passed and (high or verdict) and not clean
+
+falsepositives:
+    - A policy that only watches

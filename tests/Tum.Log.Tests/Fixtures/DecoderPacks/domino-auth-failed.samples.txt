@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+2026-12-31 22:21:20   smtp: malee [192.0.2.5] authentication failure using internet password

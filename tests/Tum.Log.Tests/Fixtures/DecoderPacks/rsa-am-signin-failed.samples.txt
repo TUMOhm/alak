@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<11>Dec 31 11:26:43 11:26:43,377, am1.example.com, audit.runtime.com.rsa.ims.authn.impl.AuthenticationBrokerImpl, ERROR, 6b74,0e34,192.0.2.7,192.0.2.2,AUTHN_LOGIN_EVENT,23008,FAIL,AUTHN_METHOD_FAILED_SYNTAX_ERROR,,,,,malee,,,09f1,0000,192.0.2.7,vpn1,1,,,,,,,1,,,,,,,,

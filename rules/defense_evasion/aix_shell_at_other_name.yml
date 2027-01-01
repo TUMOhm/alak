@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AIX Shell Put At Another Name
+id: 5a6f47c3-b436-5978-9694-9e2d6a426382
+status: stable
+description: The audit of IBM AIX saw a link or a new name for a shell in a folder where everybody may write. Attackers hide a shell with the rights of root this way.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1548.001
+    - attack.defense_evasion
+    - attack.t1036.003
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'AIX.AUDIT'
+        event_type:
+            - 'FILE_Link'
+            - 'FILE_Symlink'
+            - 'FILE_Rename'
+    shell:
+        message_text|re: '(?:filename|frompath:|topath:|linkname) /(?:usr/)?bin/(?:sh|ksh|ksh93|bash|csh|tcsh|psh)(?: |$)'
+    place:
+        message_text|re: ' /(?:tmp|var/tmp|home|dev/shm)/|^linkname /(?:tmp|var/tmp|home)/'
+    condition: event and shell and place
+
+falsepositives:
+    - A developer who links a shell

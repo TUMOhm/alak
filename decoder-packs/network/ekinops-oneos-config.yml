@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: ekinops-oneos-config
+version: "1.0.0"
+vendor: Ekinops
+name: Ekinops OneOS Configuration Changed
+description: Decodes changed settings of routers with Ekinops OneOS, and remote access that was switched on.
+priority: 31
+format: ekinops-oneos-config
+event_name: CONFIG.CHANGED
+category: AuditTrail
+
+logsource:
+  product: ekinops
+  service: oneos
+  category: audit
+
+match:
+  literals:
+    - '# Configuration modified by user '''
+    - 'server has been enabled by VTY user '''
+    - 'server has been disabled by VTY user '''
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:\w{3} +\d+ [\d:]+|\d{4}-\d\d-\d\dT\S+) (?<host>\S+) )?(?:: )?#\w+# +(?<deed>Configuration modified|[\w .-]{1,40} server has been (?:enabled|disabled)) by (?:VTY )?user ''(?<user>.*)'' from (?<way>Local Console|[0-9a-fA-F:.]+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  hostname: host
+  attributes:
+    deed: deed
+    way: way

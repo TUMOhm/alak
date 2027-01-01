@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: commvault-commcell-alert
+version: "1.0.0"
+vendor: Commvault
+name: Commvault CommCell Alert
+description: Decodes alerts and events of Commvault in the form with one field after the other.
+priority: 33
+format: commvault-commcell-alert
+event_name: BACKUP.EVENT
+category: AuditTrail
+
+logsource:
+  product: commvault
+  service: backup
+  category: audit
+
+match:
+  literals:
+    - 'Alertid = {'
+    - 'Eventid = {'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:\w{3} +\d+ [\d:]+|\d{4}-\d\d-\d\dT\S+) (?<host>\S+) )?(?:[\w.-]+: )?(?:Utctimestamp = \{\d*\} +)?(?:Alertid|Eventid) = \{\d+\} .*?(?:Alertname = \{(?<type>[^}]*)\} .*?Alertcriteria = \{(?<text>[^}]*)\}|Program = \{(?<type>[^}]*)\} +Description = \{(?<text>[^}]*)\}).*$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    event_type: type
+    event_text: text

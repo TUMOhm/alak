@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: openldap-operation
+version: "1.0.0"
+vendor: OpenLDAP
+name: OpenLDAP Operation
+description: Decodes what programs and people do on the directory server OpenLDAP, connections, sign-ins, searches and changes.
+priority: 33
+format: openldap-operation
+event_name: LDAP.OPERATION
+category: AuditTrail
+
+logsource:
+  product: openldap
+  service: directory
+  category: application
+
+match:
+  literals:
+    - ' fd='
+    - ' op='
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:slapd(?:\[\d+\])?: )?conn=(?<conn>\d+) (?:fd=\d+ ACCEPT from IP=(?<src>[0-9a-fA-F:.]*[0-9a-fA-F]):\d+ .*|op=\d+ (?<op>BIND|ADD|MOD|DEL|MODRDN|PASSMOD|SRCH|EXT|UNBIND|STARTTLS)(?: (?:id|dn|base)="(?<dn>[^"]*)")?(?<text>.*))$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    connection_id: conn
+    audit_action: op
+    target: dn
+    message_text: text

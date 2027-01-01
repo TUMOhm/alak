@@ -24,7 +24,11 @@ detection:
         Severity: 'Warning'
     kes:
         logsource.product: 'kaspersky'
-        result: 'Detected'
+        result:
+            - 'Detected'
+            - 'Deleted'
+            - 'Disinfected'
+            - 'Blocked'
         threat_name|re: '\S'
     sophos:
         logsource.product: 'sophos'

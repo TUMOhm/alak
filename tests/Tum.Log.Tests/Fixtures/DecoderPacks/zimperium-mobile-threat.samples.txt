@@ -1,0 +1,2 @@
+# Rewritten from lines published by users of the product or its maker; names and addresses are made up.
+{"id": "1", "accountId": "a1", "deviceId": "d3", "device": {"id": "d3", "model": "Pixel", "os": {"id": 1, "name": "ANDROID", "version": "16"}}, "os": "android", "zappId": "z4", "timestamp": 1798700525000, "threatTypeId": 50, "threatTypeName": "DEVELOPER OPTIONS", "severity": 1, "severityName": "LOW", "vector": 2, "vectorName": "Device", "classificationName": "RISKY", "state": 1, "generalInfo": {"deviceIp": "192.0.2.7"}}

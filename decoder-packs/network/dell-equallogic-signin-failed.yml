@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dell-equallogic-signin-failed
+version: "1.0.0"
+vendor: Dell
+name: Dell EqualLogic Sign-in Failed
+description: Decodes refused sign-ins to the storage Dell EqualLogic. The line names no address.
+priority: 30
+format: dell-equallogic-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: dell
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Login to account '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\d+: )?(?:\d+:){1,2}(?:[\w-]+:)?\w+:\d\d-\w{3}-\d{4} [\d:.]+:[\w.]+:\d+:AUDIT:[^:]*:[\d.]+:(?<part>\w+): Login to account (?<user>\S+) (?<why>failed)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    reason: why
+    component: part

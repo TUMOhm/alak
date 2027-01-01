@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Attack On Active Directory Recognised
+id: 8995e287-57b3-53e0-ae5b-645f3a9aee46
+status: stable
+description: Tenable Identity Exposure recognised an attack on Active Directory and rates it high or critical.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1558
+    - attack.privilege_escalation
+    - attack.t1068
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'AD.ATTACK'
+        finding_severity:
+            - 'critical'
+            - 'high'
+    condition: event
+
+falsepositives:
+    - A penetration test
+    - Programs that copy the directory for a cloud service

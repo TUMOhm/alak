@@ -36,6 +36,8 @@ detection:
         EventName:
             - 'HTTP.REQUEST'
             - 'IDS.HTTP'
+            # A phone with lifted protection is called jailbroken.
+            - 'MOBILE.THREAT'
     filter_copilot_audit:
         # Every Copilot record has a field JailbreakDetected, most often false. m365_copilot_attack_marked reads its value.
         Operation: 'CopilotInteraction'

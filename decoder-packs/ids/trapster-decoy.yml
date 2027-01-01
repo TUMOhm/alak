@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: trapster-decoy
+version: "1.0.0"
+vendor: Trapster
+name: Trapster Decoy
+description: Decodes what happens on decoys of Trapster, service, kind and the address that touched it.
+priority: 30
+format: trapster-decoy
+event_name: CANARY.INCIDENT
+category: SecurityThreat
+
+logsource:
+  product: trapster
+  service: decoy
+  category: ids
+
+match:
+  literals:
+    - '"Trapster"'
+    - '"logtype"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: src_ip
+  attributes:
+    finding_title: logtype
+    audit_action: action
+    decoy_name: device.name
+    target_user: extra.username

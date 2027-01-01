@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: bluecoat-proxysg-reporter
+version: "1.0.0"
+vendor: Broadcom
+name: Blue Coat ProxySG Access Log (reporter)
+description: Decodes the access log of ProxySG or Edge SWG in the formats made for its reporter, bcreportermain and bcreporterssl.
+priority: 33
+format: bluecoat-proxysg-reporter
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: bluecoat
+  service: proxy
+  category: proxy
+
+match:
+  literals:
+    - ' OBSERVED "'
+    - ' PROXIED "'
+    - ' DENIED "'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:\w{3} +\d+ [\d:]+|\d{4}-\d\d-\d\dT\S+) (?<host>\S+) )?(?:[\w.-]+: )?\d{4}-\d\d-\d\d [\d:]+ \d+ (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) (?<user>"[^"]*"|\S+) (?:(?:"[^"]*"|\S+) ){1,5}?"[^"]*" (?:- )?(?<why>[a-z_]+|-) (?<act>OBSERVED|PROXIED|DENIED) "(?<cat>[^"]*)" (?:\S+ +)?(?<status>\d{3}|0) (?<sact>[A-Z_]+) (?<m>[A-Za-z]+) \S+ "?(?<scheme>[a-z]+)"? (?<dom>\S+) \d+ (?<path>\S+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  action: act
+  status_code: status
+  http_method: m
+  request_path: path
+  attributes:
+    device_action: act
+    proxy_host: dom
+    threat_category: cat
+    reason: why

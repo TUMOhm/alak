@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Session Through AnyDesk
+id: f0e75cb2-4295-5673-ab0a-a2721f511c55
+status: stable
+description: AnyDesk tells that somebody connected to this computer, or that files were moved in a session. Criminals who call people let them install AnyDesk.
+level: low
+tags:
+    - attack.command_and_control
+    - attack.t1219
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'REMOTE.SESSION'
+        logsource.product: 'anydesk'
+    what:
+        message_text|re: '(?i)^(?:Logged in from|Incoming session request|Accepting (?:the )?connect request|Preparing files in|Starting to iterate files|Download started)'
+    condition: event and what
+
+falsepositives:
+    - Your own help desk uses AnyDesk

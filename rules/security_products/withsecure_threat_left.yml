@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: WithSecure Found An Attack It Did Not Stop
+id: 0d6e84f4-904f-54e7-8d8e-60d4878e5345
+status: stable
+description: WithSecure (F-Secure) Elements opened an incident of high risk, or found malware and did not remove it.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1204.002
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'WITHSECURE.EVENT'
+    incident:
+        engine: 'edr'
+        device_action: 'created'
+        risk|re: '(?i)^(?:high|severe|critical)$'
+    malware:
+        engine:
+            - 'AMSI'
+            - 'fileScanning'
+            - 'manualScanning'
+            - 'realTimeScanning'
+            - 'xFence'
+            - 'deepGuard'
+        threat_name|re: '\w:\w'
+        device_action|re: '(?i)^(?:none|reported|failed|allowed|ignored)$'
+    condition: event and (incident or malware)
+
+falsepositives:
+    - A penetration test

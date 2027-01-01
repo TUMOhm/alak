@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<116>Dec 31 10:00:00 tad1 TenableAD[4]: "0" "1" "Example Forest" "example.com" "C-PASSWORD-DONT-EXPIRE" "medium" "CN=Malee,OU=Staff,DC=example,DC=com" "28" "1" "R-DONT-EXPIRE-SET" "2400" "TrusteeCn"="Malee"

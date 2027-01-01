@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<14>Dec 31 16:16:01 proxy1 2026-12-31 16:16:01 382 192.0.2.36 200 TCP_ACCELERATED 39 356 CONNECT tcp www.example.com 443 / - malee - - - - - OBSERVED "Business/Economy" - 192.0.2.3

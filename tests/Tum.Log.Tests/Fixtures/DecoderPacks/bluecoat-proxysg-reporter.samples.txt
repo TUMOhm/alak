@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<14>Dec 31 16:16:01 proxy1 2026-12-31 16:16:01 12 192.0.2.36 malee staff - 192.0.2.3 "None" - - OBSERVED "Business/Economy" -  200 TCP_HIT GET text/html "http" www.example.com 80 /index.html - html "Mozilla/5.0" 192.0.2.3 900 300 - 

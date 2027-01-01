@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<13>Dec 31 13:15:25 web1 www.example.com: https://www.example.com|1798700525|content|192.0.2.5|https://www.example.com/node/add|https://www.example.com/node/add|3||article: added News of the week.

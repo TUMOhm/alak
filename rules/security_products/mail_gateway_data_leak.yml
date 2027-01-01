@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail Gateway Found Data That Must Not Leave
+id: b33096ee-ba7a-5258-b22d-77d832def2aa
+status: stable
+description: Cisco Secure Email Gateway found card numbers, personal data or other protected content in a mail and rates it high.
+level: medium
+tags:
+    - attack.exfiltration
+    - attack.t1048.003
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.product: 'cisco'
+        logsource.service: 'esa'
+        PayloadSanitized|re: '(?i)DLP violation\. Severity: (?:HIGH|CRITICAL)'
+    condition: event
+
+falsepositives:
+    - A department that may send such data

@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: checkpoint-harmony-email
+version: "1.0.0"
+vendor: Check Point
+name: Check Point Harmony Email Event
+description: Decodes events of Check Point Harmony Email and Collaboration (Avanan), kind, certainty, state, text and sender.
+priority: 31
+format: checkpoint-harmony-email
+event_name: MAIL.FINDING
+category: AuditTrail
+
+logsource:
+  product: checkpoint
+  service: harmony_email
+  category: email
+
+match:
+  literals:
+    - '"entity_payload"'
+    - '"confidence_indicator"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  hostname: event.security_event.entity_info.customer_domain
+  attributes:
+    finding_type: event.security_event.entity_payload.category
+    confidence: event.security_event.entity_payload.confidence_indicator
+    alert_status: event.security_event.entity_payload.current_state
+    event_text: event.security_event.entity_payload.description_text
+    mail_from: event.security_event.entity_payload.event_metadata.sender_address

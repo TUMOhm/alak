@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"id":"a4","timestamp":1798700525000,"actor":{"type":"USER","user":{"id":"u1","display_name":"Malee","email":"malee@example.com"}},"target":{"target_type":"USER","user":{"id":"u1"}},"action":{"type":"LOGIN","login_type":"PASSWORD"},"outcome":{"result":"DENIED"},"context":{"ip_address":"192.0.2.44","session":"s1","request_id":"r1","device_id":"v1"}}
