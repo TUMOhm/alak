@@ -28,6 +28,7 @@ detection:
         PayloadSanitized|contains:
             - '"aws.securityhub"'
             - '"Security Hub Findings - Imported"'
+            - '"ProductArn"'
     hub_high:
         PayloadSanitized|re: '"Label"\s*:\s*"(HIGH|CRITICAL)"'
     hub_threat:

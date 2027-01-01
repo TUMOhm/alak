@@ -27,6 +27,8 @@ detection:
             - 'Warning'
             - 'Error'
             - 'Critical'
-    condition: c or d
+    closed:
+        PayloadSanitized|re: '(?i)"(?:State|Status)"\s*:\s*"(?:closed|(?:auto_?)?resolved|dismissed|ignored|false_positive)"'
+    condition: (c or d) and not closed
 falsepositives:
     - Tests by the security team

@@ -26,6 +26,8 @@ detection:
             - 'Warning'
             - 'Error'
             - 'Critical'
-    condition: c and not big
+    closed:
+        PayloadSanitized|re: '(?i)"(?:State|Status)"\s*:\s*"(?:closed|(?:auto_?)?resolved|dismissed|ignored|false_positive)"'
+    condition: c and not big and not closed
 falsepositives:
     - A person with a new computer

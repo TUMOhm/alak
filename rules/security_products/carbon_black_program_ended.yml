@@ -22,6 +22,11 @@ detection:
         Severity:
             - 'Error'
             - 'Critical'
-    condition: cb and p and not high
+    stopped:
+        logsource.service: 'carbon-black'
+        sensor_action:
+            - 'ACTION_BLOCK'
+            - 'ACTION_TERMINATE'
+    condition: (cb and p and not high) or stopped
 falsepositives:
     - Unwanted but harmless programs

@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Computer Asks For An Address Of Attack Or Mining Programs
+id: 3c9d8864-be07-5f7c-9ca6-fea25b5476b9
+status: stable
+description: The sensor of CrowdStrike saw a computer look up a name that attack tools use to call back, or a pool that digs for coins.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.impact
+    - attack.t1071.004
+    - attack.t1496
+logsource:
+    product: tumlog
+detection:
+    s:
+        logsource.service: 'falcon-sensor'
+        logsource.category: 'dns_query'
+    n:
+        dns_query|endswith:
+            - '.oast.fun'
+            - '.oast.live'
+            - '.oast.me'
+            - '.oast.online'
+            - '.oast.pro'
+            - '.oast.site'
+            - '.oastify.com'
+            - '.interact.sh'
+            - '.interactsh.com'
+            - '.burpcollaborator.net'
+            - '.dnslog.cn'
+            - '.ceye.io'
+            - 'supportxmr.com'
+            - 'nanopool.org'
+            - 'minexmr.com'
+            - 'moneroocean.stream'
+            - 'hashvault.pro'
+            - '2miners.com'
+            - 'herominers.com'
+            - 'c3pool.com'
+    condition: s and n
+falsepositives:
+    - A test by the security team
