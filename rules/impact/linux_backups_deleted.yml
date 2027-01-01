@@ -19,6 +19,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -69,6 +72,6 @@ detection:
             - '\baws\s+s3\s+r[bm]\s[^\n]*(?:--force|--recursive)[^\n]*(?:backup|bak|snapshot)|\baws\s+s3\s+r[bm]\s[^\n]*(?:backup|bak|snapshot)[^\n]*(?:--force|--recursive)'
             - '\bgsutil\s[^\n]*\brm\s+-r\s[^\n]*(?:backup|bak)'
             - '\brclone\s+purge\s'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (folder or snapshots or store)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (folder or snapshots or store)
 falsepositives:
     - An administrator who clears up by hand

@@ -20,6 +20,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -37,7 +40,7 @@ detection:
         CommandLine|contains:
             - 'dd '
         CommandLine|re:
-            - '\bdd\s[^\n;|&]*if=/dev/(?:zero|u?random)\s[^\n;|&]*of=/dev/(?:sd[a-z]|nvme\d+n\d+|vd[a-z]|xvd[a-z]|mapper/\S+|md\d+)(?:\s|$)(?![^\n;|&]*\bcount=[1-9]\d?(?:\s|$))'
+            - '\bdd\s(?=[^\n;|&]*\bif=/dev/(?:zero|u?random)\b)[^\n;|&]*\bof=/dev/(?:sd[a-z]|nvme\d+n\d+|vd[a-z]|xvd[a-z]|mapper/\S+|md\d+)(?:\s|$)(?![^\n;|&]*\bcount=[1-9]\d?(?:\s|$))'
     shred:
         CommandLine|contains:
             - 'shred '
@@ -56,6 +59,6 @@ detection:
         CommandLine|re:
             - '\brm\s+(?=[^\n;|&]*-\w*[rR])(?:-\S+\s+)+(?:--no-preserve-root\s+)?/\*?(?:\s+--no-preserve-root)?\s*(?:$|[;&|''\"]|2>)'
             - '\brm\s[^\n;|&]*--no-preserve-root'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (dd or shred or shred_all or root)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (dd or shred or shred_all or root)
 falsepositives:
     - A disk that is taken out of service

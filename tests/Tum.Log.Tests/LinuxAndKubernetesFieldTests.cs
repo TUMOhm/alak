@@ -63,6 +63,62 @@ public sealed class LinuxAndKubernetesFieldTests
         }
     }
 
+    [Theory]
+    [InlineData("SERVICE_STOP", "pid=1 uid=0 auid=4294967295 msg='unit=example-agent comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'", "SERVICE.STOP", "service_name=example-agent;result=success;Image=/usr/lib/systemd/systemd")]
+    [InlineData("SERVICE_START", "pid=1 uid=0 msg='unit=example-agent res=success'", "SERVICE.START", "service_name=example-agent")]
+    [InlineData("DAEMON_END", "op=terminate auid=1000 uid=0 pid=8801 res=success", "AUDIT.DAEMON_END", "operation=terminate;ProcessId=8801;login_user=1000")]
+    [InlineData("DEL_USER", "pid=9 uid=0 auid=1000 msg='op=delete-user acct=\"backup2\" exe=\"/usr/sbin/userdel\" res=success'", "AUDIT.DEL_USER", "target_user=backup2;operation=delete-user")]
+    public void Services_And_The_Audit_Daemon_Are_Read(string type, string body, string eventName, string fields)
+    {
+        DecodedLogResult result = Record(type, body);
+        Assert.Equal((eventName, null), (result.EventName, result.LogSourceCategory));
+        foreach (string[] field in fields.Split(';').Select(f => f.Split('=', 2)))
+        {
+            Assert.Equal(field[1], Field(result, field[0]));
+        }
+    }
+
+    [Theory]
+    [InlineData("type=EXECVE msg=audit(12/30/2026 09:14:02.120:77) : argc=3 a0=sh a1=-c a2=id -u a=b", "PROCESS.EXEC_ARGS", "sh -c id -u a=b")]
+    [InlineData("type=PROCTITLE msg=audit(12/30/2026 09:14:02.120:77) : proctitle=env A=1 sh -c id ", "PROCESS.TITLE", "env A=1 sh -c id")]
+    [InlineData("type=PROCTITLE msg=audit(30.12.2026 09:14:02.120:77) : proctitle=ls -l", "PROCESS.TITLE", "ls -l")]
+    public void Records_With_A_Readable_Date_Are_Read(string line, string eventName, string command)
+    {
+        DecodedLogResult result = Pipeline.Decode(line);
+        Assert.Equal(("AuditdExecDecoder", eventName, command, "77"), (result.DecoderName, result.EventName, Field(result, "CommandLine"), Field(result, "audit_serial")));
+        Assert.Null(result.TimestampUtc);   // the line does not say its zone
+    }
+
+    // ---------------- Sysmon for Linux ----------------
+
+    private static DecodedLogResult LinuxSysmon(int id, string data) => Pipeline.Decode(
+        "Dec 30 09:14:02 web-01 sysmon: <Event><System><Provider Name=\"Linux-Sysmon\" Guid=\"{ff032593-a8d3-4f13-b0d6-01fc615a0f97}\"/><EventID>" + id +
+        "</EventID><Channel>Linux-Sysmon/Operational</Channel><Computer>web-01</Computer></System><EventData>" + data + "</EventData></Event>");
+
+    [Theory]
+    [InlineData(1, "PROCESS.CREATE", "process_creation")]
+    [InlineData(3, "NET.CONNECT", "network_connection")]
+    [InlineData(11, "FILE.CREATE", "file_event")]
+    public void Sysmon_For_Linux_Is_A_Linux_Log(int id, string eventName, string category)
+    {
+        DecodedLogResult result = LinuxSysmon(id, "<Data Name=\"Image\">/usr/bin/id</Data><Data Name=\"CommandLine\">id -u</Data><Data Name=\"User\">somchai</Data><Data Name=\"ParentImage\">-</Data><Data Name=\"TargetFilename\">/srv/a</Data>");
+        Assert.Equal(("linux", "sysmon", category, eventName, "somchai"), (result.LogSourceProduct, result.LogSourceService, result.LogSourceCategory, result.EventName, result.UserId));
+        Assert.Equal(("/usr/bin/id", "id -u", "/srv/a"), (Field(result, "Image"), Field(result, "CommandLine"), Field(result, "TargetFilename")));
+        Assert.Null(Field(result, "ParentImage"));   // "-" means not known
+    }
+
+    // ---------------- headers of syslog ----------------
+
+    [Fact]
+    public void A_Header_Of_A_Relay_And_A_Priority_In_Words_Are_Read()
+    {
+        DecodedLogResult shell = Pipeline.Decode("Dec 30 09:14:03 192.0.2.40 2026-12-30T02:14:02.500Z esx-01 shell[262400]: [root]: esxcli software vib list");
+        Assert.Equal(("esx-01", "192.0.2.40", "root", "esxcli software vib list"), (shell.Hostname, Field(shell, "relay_host"), shell.UserId, Field(shell, "CommandLine")));
+
+        DecodedLogResult signIn = Pipeline.Decode("Dec 30 09:14:02 gw-01 auth.info sshd[77]: Accepted publickey for somchai from 192.0.2.10 port 50100 ssh2");
+        Assert.Equal(("AUTH.LOGIN", "somchai", "192.0.2.10"), (signIn.EventName, signIn.UserId, signIn.ClientIp));
+    }
+
     [Fact]
     public void A_Process_Title_Is_Decoded_And_Does_Not_Count_As_A_Start()
     {

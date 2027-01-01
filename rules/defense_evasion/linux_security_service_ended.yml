@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Protection Or Audit Service Ended
+id: 1b79ed28-0bc2-5201-9648-9a7a8052121c
+status: stable
+description: The audit log says that a protection, audit or logging service was stopped, or that the audit service itself ended at the order of a user. This also happens when the computer shuts down or the product is upgraded; without either, somebody did it.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+    - attack.t1489
+    - attack.t1562.012
+logsource:
+    product: linux
+    service: auditd
+detection:
+    stopped:
+        EventName: 'SERVICE.STOP'
+        service_name|re: '^(?:auditd|audit|falcon-sensor|falco\w*|wazuh-agent|ossec\w*|osqueryd|alak-agent|tum-siem-agent|tumsiem\S*|clamav-daemon|clamd\S*|clamonacc|mdatp|sentinel(?:one|d|ctl)\S*|cbagentd|cbdaemon|ds_agent|xagt|elastic-agent|auditbeat|filebeat|packetbeat|sysmon|samhain\w*|aide\S*|rkhunter|suricata\S*|snort\S*|crowdsec\S*|fail2ban|esets?\b|sophos-\S+|sav-protect|traps_pmd|cortex\S*|nessusagent|qualys-cloud-agent|rsyslogd?|syslog-ng|splunk\S*|splunkd|aliyun\S*|aegis|cloudmonitor|qcloud\S*|YDService|hostguard|bcm-agent|amazon-ssm-agent|google-osconfig-agent|tetragon|kunai)(?:\.service)?$'
+    audit_end:
+        EventName: 'AUDIT.DAEMON_END'
+        login_user|re: '\S'
+    condition: stopped or audit_end
+falsepositives:
+    - Shutdown of the computer
+    - Upgrade of the protection product

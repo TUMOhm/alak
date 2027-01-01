@@ -949,8 +949,8 @@ public sealed class SeaDecoderPacksTests
             .Where(p => p.PrimitiveKind == DecoderPackPrimitive.Regex)
             .ToArray();
 
-        // 3 MikroTik + 3 Cisco ASA/FTD + Palo Alto system + the 70 of MoreLogSourcePacksTests = 77 regex packs
-        Assert.Equal(77, regexPacks.Length);
+        // 3 MikroTik + 3 Cisco ASA/FTD + Palo Alto system + the 75 of MoreLogSourcePacksTests = 82 regex packs
+        Assert.Equal(82, regexPacks.Length);
 
         foreach (CompiledDecoderPack pack in regexPacks)
         {

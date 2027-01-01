@@ -24,11 +24,13 @@ detection:
         # Any account may read this file, and Ubuntu logs it whenever AppArmor stops a confined program such as "who".
         # Only the kernel's own line, as the journal, syslog files and auditd write it, and only for reading.
         PayloadSanitized|re: '^(([A-Z][a-z]{2} [ 0-9]\d [0-9:]{8}|\d{4}-\d\d-\d\dT[0-9:.+Z-]+) \S+ )?(kernel: )?(\[ *[0-9.]+\] )?(audit: type=1400 |type=AVC msg=)audit\([0-9.:]+\): apparmor="(DENIED|ALLOWED)" operation="[a-z_]+" [^\r\n]*name="/etc/passwd" [^\r\n]*requested_mask="r" '
-    filter_audit_path:
-        # auditd names the file that a call touched, without saying which program it was. Every new account and password
-        # does this; the command that reads the file has a record of its own.
-        EventName: 'FILE.PATH'
-        TargetFilename|re: '^/etc/(?:passwd|shadow)[+-]?$'
+    filter_audit_record:
+        # auditd and Sysmon for Linux write down what every program of the computer does: ssh with the user's key, the daily
+        # copy of the account files, a container with its settings file. The rules for Linux commands judge these.
+        logsource.product: 'linux'
+        logsource.service:
+            - 'auditd'
+            - 'sysmon'
     filter_file_changed:
         # What a file integrity event says is that the file changed, not that somebody read or asked for it.
         EventName|startswith: 'FIM.FILE_'
@@ -47,6 +49,6 @@ detection:
             - 'HTTP.REQUEST'
             - 'IDS.HTTP'
         PayloadSanitized|re: '(?is)^(?!.*(?:%|\.\.|@fs/|(?<![\w-])/etc/(?:passwd|shadow)|/etc/(?:passwd|shadow)(?!(?:\.\d)?(?:\.html?|\.md|-[a-z][\w-]{1,60}(?:\.html?)?)[\s"/?#])|id_rsa|id_ed25519|credentials\.json|service-account\.json|appsettings|\.env)).*/etc/(?:passwd|shadow)'
-    condition: (selection or selection_encoded or (selection_passwd and not filter_passwd_apparmor)) and not filter_agent_program and not filter_file_changed and not filter_audit_path and not filter_page_about_file
+    condition: (selection or selection_encoded or (selection_passwd and not filter_passwd_apparmor)) and not filter_agent_program and not filter_file_changed and not filter_audit_record and not filter_page_about_file
 falsepositives:
     - Legitimate path queries in specialized file management tools

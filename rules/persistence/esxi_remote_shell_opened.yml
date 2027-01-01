@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Shell Of An ESXi Computer Opened
+id: 9f4c0121-a9bd-537c-8ebe-451fddefc896
+status: stable
+description: SSH or the local shell of a VMware ESXi computer was switched on. Both are off by default and normally stay off; who encrypts virtual computers needs one of them.
+level: medium
+tags:
+    - attack.persistence
+    - attack.lateral_movement
+    - attack.t1021.004
+logsource:
+    product: tumlog
+detection:
+    source:
+        logsource.service:
+            - 'esxi-shell'
+    command:
+        CommandLine|contains:
+            - 'vim-cmd'
+            - '/etc/init.d/SSH'
+        CommandLine|re:
+            - '\bvim-cmd\s+hostsvc/(?:enable|start)_(?:ssh|esx_shell)'
+            - '/etc/init\.d/SSH\s+start'
+    event:
+        logsource.service: 'esxi-events'
+        event_type:
+            - 'vob.user.ssh.enabled'
+            - 'esx.audit.ssh.enabled'
+            - 'vob.user.shell.enabled'
+            - 'esx.audit.shell.enabled'
+            - 'vob.user.esxcli.enabled'
+    condition: (source and command) or event
+falsepositives:
+    - Maintenance by an administrator

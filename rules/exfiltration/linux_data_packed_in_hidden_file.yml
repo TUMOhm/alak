@@ -20,6 +20,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -42,6 +45,6 @@ detection:
             - '\btar\s+(?:-?\w*c\w*|--create)\s[^\n;|&]*?(?:(?:/var)?/tmp/\.|/dev/shm/|/run/shm/)'
             - '\b(?:zip|7za?\s+a|rar\s+a)\s+(?:-\S+\s+)*[''\"]?(?:(?:/var)?/tmp/\.|/dev/shm/|/run/shm/)'
             - '\b(?:mysqldump|mariadb-dump|pg_dump(?:all)?|mongodump|redis-cli\s[^\n]*--rdb|sqlite3)\b[^\n]*(?:>\s*|-r\s*|-f\s*|--result-file[= ]|--file[= ]|--out[= ]|-o\s*|--archive=|--rdb\s+)[''\"]?(?:(?:/var)?/tmp/\.|/dev/shm/|/run/shm/)'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
 falsepositives:
     - Scripts that pass an archive on through shared memory

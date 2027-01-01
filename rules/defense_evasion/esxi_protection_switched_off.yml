@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Protection Of An ESXi Computer Switched Off
+id: 093ca24a-abd6-5774-9688-ce56f82d7045
+status: stable
+description: On a VMware ESXi computer somebody switches off the firewall, the audit records or lockdown mode, or lets it accept software without a signature. Ransomware groups do this before they encrypt the virtual computers.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+    - attack.t1562.004
+    - attack.t1562.003
+    - attack.persistence
+    - attack.t1505.006
+logsource:
+    product: tumlog
+detection:
+    source:
+        logsource.service:
+            - 'esxi-shell'
+    command:
+        CommandLine|contains:
+            - 'esxcli'
+            - 'vim-cmd'
+        CommandLine|re:
+            - '\besxcli\s[^\n;|&]*network\s+firewall\s+(?:set\s[^\n;|&]*(?:-e|--enabled)[= ]\s*(?:f|n|0)|unload)'
+            - '\besxcli\s[^\n;|&]*system\s+auditrecords\s+(?:local|remote)\s+disable'
+            - '\besxcli\s[^\n;|&]*software\s+acceptance\s+set\s[^\n;|&]*CommunitySupported'
+            - '\besxcli\s[^\n;|&]*software\s+(?:vib|profile|component)\s+(?:install|update)\s[^\n;|&]*(?:--no-sig-check|-f\b|--force)'
+            - '(?i)\besxcli\s[^\n;|&]*system\s+settings\s[^\n;|&]*execInstalledOnly[^\n;|&]*(?:-i|--int-value|-v|--value)[= ]\s*(?:0|f)'
+            - '\bvim-cmd\s+(?:-\S+\s+)*vimsvc/auth/lockdown_mode_exit'
+    event:
+        logsource.service: 'esxi-events'
+        event_type:
+            - 'esx.audit.lockdownmode.disabled'
+            - 'vob.user.lockdownmode.disabled'
+            - 'esx.audit.esximage.install.nosigcheck'
+            - 'esx.audit.esximage.install.novalidation'
+    condition: (source and command) or event
+falsepositives:
+    - An administrator who installs a driver of a hardware maker or looks for a fault

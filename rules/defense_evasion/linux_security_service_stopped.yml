@@ -19,6 +19,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -75,7 +78,7 @@ detection:
             - 'SELINUX=(?:disabled|permissive)[^\n]*/etc/(?:selinux/config|sysconfig/selinux)'
             - '\bsystemctl\s+(?:-\S+\s+)*(?:stop|disable|mask)\s+[^\n;|&]*\bapparmor'
             - '\baa-(?:teardown|disable)\b'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (stop or remove or rules or audit_files or blocked_names or mac)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (stop or remove or rules or audit_files or blocked_names or mac)
 falsepositives:
     - Administrators who look for the cause of a problem
     - Installation guides that turn SELinux off

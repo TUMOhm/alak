@@ -29,7 +29,8 @@ namespace Tum.Log.Infrastructure.Decoders
         [GeneratedRegex(
             // "Dec 30 07:04:48", or the ISO 8601 stamp that rsyslog and Debian 12 write by default. A forwarded line of that kind
             // may still carry its syslog priority, because it fits neither RFC 3164 nor RFC 5424.
-            @"^(?:(?<month>[A-Z][a-z]{2})\s+(?<day>\d{1,2})\s+(?<time>\d{2}:\d{2}:\d{2})|(?:<\d{1,3}>)?(?<iso>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,7})?(?:Z|[+-]\d{2}:\d{2})))\s+(?<host>\S+)\s+(?<proc>[A-Za-z0-9_.\-\/]+)(?:\[(?<pid>\d+)\])?:\s+(?<msg>.+)$",
+            // BusyBox writes "auth.info" between the host and the program.
+            @"^(?:(?<month>[A-Z][a-z]{2})\s+(?<day>\d{1,2})\s+(?<time>\d{2}:\d{2}:\d{2})|(?:<\d{1,3}>)?(?<iso>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,7})?(?:Z|[+-]\d{2}:\d{2})))\s+(?<host>\S+)\s+(?:(?:kern|user|mail|daemon|auth|syslog|lpr|news|uucp|cron|authpriv|ftp|local[0-7])\.(?:emerg|alert|crit|err|warn|notice|info|debug)\s+)?(?<proc>[A-Za-z0-9_.\-\/]+)(?:\[(?<pid>\d+)\])?:\s+(?<msg>.+)$",
             RegexOptions.CultureInvariant,
             matchTimeoutMilliseconds: 100)]
         private static partial Regex AuthLogPrefixRegex();

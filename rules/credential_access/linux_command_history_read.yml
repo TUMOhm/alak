@@ -19,6 +19,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -35,6 +38,6 @@ detection:
     command:
         CommandLine|contains: '_history'
         CommandLine|re: '\b(?:cat|less|more|head|tail|grep|egrep|strings|cp|scp|awk|base64)\s[^\n;|&]*(?:/root|/home/[^/\s]+)/\.(?:bash|zsh|sh|ash|mysql|psql|python|rediscli)_history\b'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
 falsepositives:
     - A user who looks up an old command

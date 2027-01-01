@@ -1,0 +1,51 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Hidden File Made In A Library Folder
+id: 81caf279-b3f2-5c7d-905a-bfbf2600c15f
+status: stable
+description: A program other than the package manager makes a file whose name starts with a dot in the folders of the system libraries or programs. User-mode rootkits keep their settings and caught passwords there.
+level: high
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1564.001
+    - attack.t1014
+logsource:
+    product: linux
+    category: file_event
+detection:
+    made:
+        EventName:
+            - 'FILE.CREATE'
+    audit_made:
+        EventName: 'FILE.PATH'
+        nametype: 'CREATE'
+    place:
+        TargetFilename|re: '^/(?:usr/)?(?:lib|lib32|lib64|libexec|bin|sbin)/(?:[^/]+/){0,3}\.[^/]+$'
+    known:
+        TargetFilename|re: '/\.(?:build-id|placeholder|keep|gitkeep|hmac|java-|systemgtd|\S+\.hmac|dpkg-|\S+\.swp|nfs)'
+    package:
+        Image|endswith:
+            - '/dpkg'
+            - '/rpm'
+            - '/dnf'
+            - '/yum'
+            - '/apk'
+            - '/pacman'
+            - '/snapd'
+            - '/dnf5'
+            - '/rpm-ostree'
+            - '/depmod'
+            - '/kmod'
+            - '/update-initramfs'
+            - '/tar'
+            - '/ldconfig'
+            - '/packagekitd'
+            - '/zypper'
+    package_tool:
+        Image|re: '/(?:python[\d.]*|perl|platform-python[\d.]*)$'
+    condition: (made or audit_made) and place and not known and not package and not package_tool
+falsepositives:
+    - Software that is installed with a script of its own

@@ -19,8 +19,9 @@ namespace Tum.Log.Infrastructure.Decoders
     /// ppid, uid/auid), <c>type=EXECVE</c> (the argument vector) and the records of <see cref="DecodeOther"/>: commands run
     /// with sudo, process titles, files, new accounts, kernel modules and changes to auditing itself. Text is hex-encoded
     /// when it holds spaces or quotes. All carry the event serial from <c>msg=audit(seconds.millis:serial)</c>, kept as
-    /// <c>audit_serial</c> so that the records of one event can be joined. Accepts the optional <c>node=</c> prefix and the
-    /// ENRICHED format's resolved names (<c>UID="www-data"</c>).
+    /// <c>audit_serial</c> so that the records of one event can be joined. Accepts the optional <c>node=</c> prefix, the
+    /// ENRICHED format's resolved names (<c>UID="www-data"</c>) and what <c>ausearch -i</c> prints: a readable date, names
+    /// instead of numbers, and text without quotes or hex.
     /// </summary>
     public sealed partial class AuditdExecDecoder : ILogDecoder
     {
@@ -44,11 +45,11 @@ namespace Tum.Log.Infrastructure.Decoders
         // The fields that the kernel or a program writes as text: quoted, or unquoted hex. All others are numbers or fixed words.
         private static readonly HashSet<string> TextFields = new(StringComparer.Ordinal)
         {
-            "exe", "comm", "key", "cmd", "cwd", "proctitle", "name", "acct", "grp"
+            "exe", "comm", "key", "cmd", "cwd", "proctitle", "name", "acct", "grp", "ocomm"
         };
 
         [GeneratedRegex(
-            @"^(?:node=(?<node>\S{1,255})\s+)?type=(?<type>SYSCALL|EXECVE|USER_CMD|PROCTITLE|PATH|CONFIG_CHANGE|ADD_USER|ADD_GROUP|KERN_MODULE)\s+msg=audit\((?<sec>\d{1,12})\.(?<ms>\d{1,3}):(?<serial>\d{1,20})\):\s?(?<body>.*)$",
+            @"^(?:node=(?<node>\S{1,255})\s+)?type=(?<type>[A-Z][A-Z0-9_]{1,39})\s+msg=audit\((?:(?<sec>\d{1,12})|(?<date>\d{1,4}[/.\-]\d{1,2}[/.\-]\d{1,4} \d{2}:\d{2}:\d{2}))\.(?<ms>\d{1,3}):(?<serial>\d{1,20})\)\s?:\s?(?<body>.*)$",
             RegexOptions.CultureInvariant,
             matchTimeoutMilliseconds: 100)]
         private static partial Regex RecordRegex();
@@ -59,6 +60,13 @@ namespace Tum.Log.Infrastructure.Decoders
             matchTimeoutMilliseconds: 100)]
         private static partial Regex FieldRegex();
 
+        // "ausearch -i" writes text as it is, so a value ends where the next "name=" begins.
+        [GeneratedRegex(
+            @"(?<![^\s\x1d])(?<k>[A-Za-z_][A-Za-z0-9_]{0,31})=(?<v>[^\s\x1d]*(?:[ \t]+(?![A-Za-z_][A-Za-z0-9_]{0,31}=)[^\s\x1d]+)*)",
+            RegexOptions.CultureInvariant,
+            matchTimeoutMilliseconds: 100)]
+        private static partial Regex ReadableFieldRegex();
+
         /// <inheritdoc />
         public string Name => nameof(AuditdExecDecoder);
 
@@ -66,7 +74,7 @@ namespace Tum.Log.Infrastructure.Decoders
         public int Priority => 25;
 
         /// <inheritdoc />
-        public string Description => "Linux auditd records: program starts, sudo commands, process titles, files, new accounts, kernel modules, audit changes.";
+        public string Description => "Linux auditd records: program starts, sudo commands, process titles, files, accounts, services, kernel modules, audit changes.";
 
         /// <inheritdoc />
         public IReadOnlyList<string> SupportedFormats => Formats;
@@ -115,13 +123,18 @@ namespace Tum.Log.Infrastructure.Decoders
                     body = $"{body[..inner]} {body[(end + 1)..]} {body[(inner + 6)..end]}";
                 }
 
+                bool readable = record.Groups["date"].Success;
                 var fields = new Dictionary<string, string>(StringComparer.Ordinal);
-                foreach (Match m in FieldRegex().MatchesRetrying(body))
+                foreach (Match m in (readable ? ReadableFieldRegex() : FieldRegex()).MatchesRetrying(body))
                 {
                     string key = m.Groups["k"].Value;
                     bool quoted = m.Groups["q"].Success;
                     string value = quoted ? m.Groups["q"].Value : m.Groups["v"].Value;
-                    if (TextFields.Contains(key) || (execve && key.Length > 1 && key[0] == 'a' && char.IsAsciiDigit(key[1])))
+                    if (readable)
+                    {
+                        value = Unquote(value);
+                    }
+                    else if (TextFields.Contains(key) || (execve && key.Length > 1 && key[0] == 'a' && char.IsAsciiDigit(key[1])))
                     {
                         value = DecodeArgument(value, quoted);   // a0.. of EXECVE only; those of SYSCALL are registers
                     }
@@ -130,15 +143,32 @@ namespace Tum.Log.Infrastructure.Decoders
                     fields.TryAdd(key, value);
                 }
 
-                // Beyond year 9999 DateTimeOffset cannot hold it: not an audit record, leave it to the raw fallback.
-                long seconds = long.Parse(record.Groups["sec"].Value, CultureInfo.InvariantCulture);
-                if (seconds > MaxUnixSeconds)
+                if (fields.Count == 0)
                 {
-                    return false;
+                    return false;   // EOE only marks the end of an event
                 }
 
-                var timestamp = DateTimeOffset.FromUnixTimeSeconds(seconds)
-                    .AddMilliseconds(int.Parse(record.Groups["ms"].Value.PadRight(3, '0'), CultureInfo.InvariantCulture));
+                if (readable)
+                {
+                    ReadWholeText(type, body, fields);
+                }
+
+                // Beyond year 9999 DateTimeOffset cannot hold it: not an audit record, leave it to the raw fallback.
+                // A readable date has the order and the zone of the computer that printed it, which the line does not say: the time
+                // of receipt is closer.
+                DateTimeOffset? timestamp = null;
+                if (!readable)
+                {
+                    long seconds = long.Parse(record.Groups["sec"].Value, CultureInfo.InvariantCulture);
+                    if (seconds > MaxUnixSeconds)
+                    {
+                        return false;
+                    }
+
+                    timestamp = DateTimeOffset.FromUnixTimeSeconds(seconds)
+                        .AddMilliseconds(int.Parse(record.Groups["ms"].Value.PadRight(3, '0'), CultureInfo.InvariantCulture));
+                }
+
                 string serial = record.Groups["serial"].Value;
                 string? node = record.Groups["node"].Success ? record.Groups["node"].Value : null;
 
@@ -156,11 +186,43 @@ namespace Tum.Log.Infrastructure.Decoders
             }
         }
 
-        private static DecodedLogResult? DecodeSyscall(Dictionary<string, string> f, DateTimeOffset ts, string serial, string? node, string raw)
+        private static string Unquote(string value)
+        {
+            value = value.Trim();
+            return value.Length > 1 && value[0] == '"' && value[^1] == '"' ? value[1..^1] : value;
+        }
+
+        /// <summary>A process title and the arguments that <c>ausearch -i</c> printed may hold "name=" themselves.</summary>
+        private static void ReadWholeText(string type, string body, Dictionary<string, string> fields)
+        {
+            const string Title = "proctitle=";
+            int title = type == "PROCTITLE" ? body.IndexOf(Title, StringComparison.Ordinal) : -1;
+            if (title >= 0)
+            {
+                fields["proctitle"] = Unquote(body[(title + Title.Length)..]);
+            }
+
+            if (type != "EXECVE" || !int.TryParse(fields.GetValueOrDefault("argc"), NumberStyles.None, CultureInfo.InvariantCulture, out int argc))
+            {
+                return;
+            }
+
+            int start = body.IndexOf(" a0=", StringComparison.Ordinal);
+            for (int i = 0; start >= 0 && i < Math.Min(argc, MaxArguments); i++)
+            {
+                string name = "a" + i.ToString(CultureInfo.InvariantCulture);
+                int from = start + name.Length + 2;
+                start = i + 1 < argc ? body.IndexOf($" a{i + 1}=", from, StringComparison.Ordinal) : -1;
+                fields[name] = Unquote(start < 0 ? body[from..] : body[from..start]);
+            }
+        }
+
+        private static DecodedLogResult? DecodeSyscall(Dictionary<string, string> f, DateTimeOffset? ts, string serial, string? node, string raw)
         {
             f.TryGetValue("arch", out string? arch);
             f.TryGetValue("syscall", out string? syscall);
-            bool isExec = arch != null && syscall != null && ExecSyscalls.Contains($"{arch}:{syscall}");
+            bool isExec = syscall is "execve" or "execveat" ||
+                (arch != null && syscall != null && ExecSyscalls.Contains($"{arch}:{syscall}"));
 
             var extracted = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["audit_serial"] = serial };
             Copy(f, extracted, ("exe", TumLogAttributes.Image), ("pid", TumLogAttributes.ProcessId), ("ppid", TumLogAttributes.ParentProcessId),
@@ -197,7 +259,7 @@ namespace Tum.Log.Infrastructure.Decoders
         {
             foreach (var (from, to) in names)
             {
-                if (f.TryGetValue(from, out string? value) && value.Length > 0)
+                if (f.TryGetValue(from, out string? value) && value is not ("" or "?" or "(none)"))
                 {
                     extracted[to] = value;
                 }
@@ -224,7 +286,7 @@ namespace Tum.Log.Infrastructure.Decoders
         }
 
         /// <summary>The records other than a system call and its arguments. What they say is in the attributes; the message is the record.</summary>
-        private static DecodedLogResult DecodeOther(string type, Dictionary<string, string> f, DateTimeOffset ts, string serial, string? node, string raw)
+        private static DecodedLogResult DecodeOther(string type, Dictionary<string, string> f, DateTimeOffset? ts, string serial, string? node, string raw)
         {
             var extracted = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["audit_serial"] = serial, ["audit_type"] = type };
             Copy(f, extracted, ("res", "result"));
@@ -257,6 +319,21 @@ namespace Tum.Log.Infrastructure.Decoders
                     eventName = "AUDIT.CONFIG_CHANGE";
                     Copy(f, extracted, ("op", "operation"), ("audit_enabled", "audit_enabled"), ("old", "old_value"), ("key", "audit_key"), ("list", "audit_list"));
                     break;
+                case "SERVICE_START" or "SERVICE_STOP":   // systemd wrote it
+                    eventName = type == "SERVICE_STOP" ? "SERVICE.STOP" : "SERVICE.START";
+                    Copy(f, extracted, ("unit", "service_name"), ("exe", TumLogAttributes.Image));
+                    break;
+                case "DAEMON_START" or "DAEMON_END" or "DAEMON_ABORT" or "DAEMON_CONFIG":   // the audit service about itself
+                    eventName = "AUDIT." + type;
+                    Copy(f, extracted, ("op", "operation"), ("pid", TumLogAttributes.ProcessId));
+                    break;
+                case not ("ADD_USER" or "ADD_GROUP"):   // every other record keeps its own name
+                    eventName = "AUDIT." + type;
+                    Copy(f, extracted, ("op", "operation"), ("acct", "target_user"), ("grp", "target_group"), ("exe", TumLogAttributes.Image),
+                        ("pid", TumLogAttributes.ProcessId), ("opid", "target_process_id"), ("ocomm", "target_process"), ("comm", "comm"),
+                        ("cwd", "CurrentDirectory"), ("addr", "remote_address"), ("dev", "device"), ("prom", "promiscuous"), ("sig", "signal"),
+                        ("terminal", "terminal"));
+                    break;
                 default:
                     eventName = type == "ADD_USER" ? "ACCOUNT.USER_ADD" : "ACCOUNT.GROUP_ADD";
                     Copy(f, extracted, ("op", "operation"), ("acct", type == "ADD_USER" ? "target_user" : "target_group"), ("grp", "target_group"),
@@ -288,7 +365,7 @@ namespace Tum.Log.Infrastructure.Decoders
             };
         }
 
-        private static DecodedLogResult? DecodeExecve(Dictionary<string, string> f, DateTimeOffset ts, string serial, string? node, string raw)
+        private static DecodedLogResult? DecodeExecve(Dictionary<string, string> f, DateTimeOffset? ts, string serial, string? node, string raw)
         {
             if (!f.TryGetValue("argc", out string? argcText) || !int.TryParse(argcText, NumberStyles.None, CultureInfo.InvariantCulture, out int argc))
             {

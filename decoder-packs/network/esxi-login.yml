@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: esxi-login
+version: "1.0.0"
+vendor: VMware
+name: VMware ESXi Sign-in
+description: Decodes accepted sign-ins to the web page and the interface of VMware ESXi.
+priority: 32
+format: VMware-ESXi-Sign-in
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: vmware
+  service: hostd
+  category: authentication
+
+match:
+  literals:
+    - ' logged in as '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^[Hh]ostd: \[Originator@\d+ [^\]]*\] Event \d+ ?: User (?<user>\S+)@(?<src>[0-9a-fA-F:.]+) logged in as (?<agent>.+)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    client_address: src
+    user_agent: agent

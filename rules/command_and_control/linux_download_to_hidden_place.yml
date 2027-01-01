@@ -19,6 +19,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -93,6 +96,6 @@ detection:
             - '/tmp/'
             - '/dev/shm'
             - '/run/shm'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (temp_place and (bare_address or python_address or (tool and drop_site)))
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (temp_place and (bare_address or python_address or (tool and drop_site)))
 falsepositives:
     - Scripts that fetch a file from an own server by its public address

@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: esxi-auth-failed
+version: "1.0.0"
+vendor: VMware
+name: VMware ESXi Sign-in Failed
+description: Decodes refused sign-ins to the web page and the interface of VMware ESXi.
+priority: 32
+format: VMware-ESXi-Sign-in-Failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: vmware
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ' : Cannot login '
+    - ': Cannot login '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^[Hh]ostd: \[Originator@\d+ [^\]]*\] Event \d+ ?: Cannot login (?<user>\S+)@(?<src>[0-9a-fA-F:.]+)\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    client_address: src

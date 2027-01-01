@@ -1,0 +1,51 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Kernel Module Unloaded
+id: 5de868f7-b9e5-5bbf-bdbf-a78ee200901c
+status: stable
+description: A command removes a module from the running kernel. Drivers are changed this way now and then; an intruder removes a module that watches the computer, or cleans up a rootkit. Look at which module it was.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1547.006
+    - attack.t1562.001
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    command:
+        CommandLine|contains:
+            - 'rmmod'
+            - 'modprobe'
+        CommandLine|re:
+            - '(?:^|[;&|]\s*|\bsudo\s+(?:-\S+\s+)*|\bc\s+[''"]?)(?:/\S*/)?(?:rmmod\s+\S|modprobe\s+(?:-\S+\s+)*(?:-\w*r\w*|--remove)\s+\S)'
+    audit_call:
+        # The system call itself, where auditd records it without the command.
+        logsource.service: 'auditd'
+        comm: 'rmmod'
+    condition: audit_call or ((src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and command)
+falsepositives:
+    - Administrators and driver updates
