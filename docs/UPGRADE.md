@@ -1,4 +1,4 @@
-# Upgrading TUM-OpenSIEM
+# Upgrading ALAK
 
 For appliances started with Docker Compose from a clone of this repository. The upgrade keeps your logs, users, cases, settings and keys: they are in Docker volumes, not in the program.
 
@@ -20,9 +20,11 @@ The script:
 2. stops the appliance and copies its data to `upgrade-backups/<time>`;
 3. starts the new version;
 4. checks that it answers and that the log ledger is intact;
-5. gives your settings in `.env` their new names, if they still begin with `TUM_`.
+5. gives your settings in `.env` their new names, if they still begin with `TUM_`, and changes to the new names of the image and the containers.
 
-**Settings that begin with `TUM_`:** from 3.0 they begin with `ALAK_`, for example `ALAK_ADMIN_PASSWORD`. The old names keep working, in `.env`, in your shell and for the agents. If both are set, the new name counts. The script renames only what this version knows, leaves the values alone and keeps a copy of your old `.env` in the backup folder. If a Compose file of your own still uses an old name, it changes nothing and says so. Folders, volumes, images and stored logs keep their names.
+**Settings that begin with `TUM_`:** from 3.0 they begin with `ALAK_`, for example `ALAK_ADMIN_PASSWORD`. The old names keep working, in `.env`, in your shell and for the agents. If both are set, the new name counts. The script renames only what this version knows, leaves the values alone and keeps a copy of your old `.env` in the backup folder. If a Compose file of your own still uses an old name, it changes nothing and says so.
+
+**Image and containers:** from 3.0 `docker ps` shows `alak` and `alak-clickhouse`, and the image `ghcr.io/tumohm/alak`. You need not do anything: the upgrade changes both, and adds `ALAK_IMAGE` to `.env`. Each release is published under the old name `ghcr.io/tumohm/tum-opensiem` too, and is the same image. If a container called `alak` belongs to another appliance on the same computer, the new ones are named after your project instead (`ALAK_CONTAINER_NAME` in `.env`). Your own scripts that call the container by its old name need the new one; `docker compose exec tum-siem-appliance ...` works as before, as do the names of the folder, the volumes and the services.
 
 The appliance takes no logs from step 2 until the new version runs. How long depends on the amount of data. Syslog over UDP sent in that time is lost, so choose a quiet moment. You need free disk space for a compressed copy of all data.
 

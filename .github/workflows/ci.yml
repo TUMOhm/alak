@@ -232,6 +232,7 @@ jobs:
           git checkout -q "$GITHUB_SHA"
           COMPOSE_FILE="$COMPOSE_FILE:$RUNNER_TEMP/new-image.yml" env -u TUM_ADMIN_PASSWORD ./scripts/upgrade.sh
           docker compose ps --format '{{.Image}}' tum-siem-appliance | grep -x 'tum-opensiem:upgrade-test'
+          for name in alak alak-clickhouse; do docker ps --format '{{.Names}}' | grep -Fx "$name"; done
           grep -q '^ALAK_ADMIN_PASSWORD=' .env && ! grep -q TUM_ADMIN_PASSWORD .env
           python3 "$RUNNER_TEMP/upgrade_data.py" check "$LOGS"
           for _ in $(seq 30); do AFTER="$(rows)"; [ "$AFTER" -ge "$LOGS" ] && break; sleep 2; done

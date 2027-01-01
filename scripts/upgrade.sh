@@ -11,6 +11,9 @@ set -euo pipefail
 APP=tum-siem-appliance
 START_TIMEOUT="${ALAK_START_TIMEOUT:-900}"   # seconds; the server reads the log ledger before it answers
 HELPER=busybox:1.36   # already used by docker-compose.yml
+# The two names of the same image. Overridden only by the tests.
+OLD_IMAGE="${ALAK_UPDATE_IMAGE:-ghcr.io/tumohm/tum-opensiem}"
+NEW_IMAGE="${ALAK_UPDATE_NEW_IMAGE:-ghcr.io/tumohm/alak}"
 
 die() { echo "[ERROR] $*" >&2; exit 1; }
 
@@ -22,6 +25,13 @@ data_volumes() {
   # shellcheck disable=SC2086
   docker inspect -f '{{range .Mounts}}{{if eq .Type "volume"}}{{.Name}} {{.Destination}}{{println}}{{end}}{{end}}' $ids |
     awk 'NF == 2 && $2 != "/var/log/clickhouse-server"' | sort -u
+}
+
+in_env() { grep -Eqs "^[[:space:]]*(export[[:space:]]+)?$1=" .env; }
+
+add_to_env() {   # <name=value>
+  [[ ! -s .env || -z "$(tail -c 1 .env)" ]] || echo >>.env   # the last line may have no line end
+  echo "$1" >>.env
 }
 
 uses_volume() { docker compose config | tr -d '"' | grep -E "^ +name: $1\$" >/dev/null; }   # not -q: it would break the pipe
@@ -48,8 +58,7 @@ keep_volumes() {   # <volumes>
 
   while read -r setting name; do   # only now, when no setting is in the way
     [[ -n "$setting" ]] || continue
-    [[ ! -s .env || -z "$(tail -c 1 .env)" ]] || echo >>.env   # the last line may have no line end
-    echo "$setting=$name" >>.env
+    add_to_env "$setting=$name"
     uses_volume "$name" || die "The new version would not use your data in the volume $name. Set $setting=$name where your other settings are, and try again. The appliance still runs."
     echo "      Your data stays in the volume $name ($setting in .env)."
   done <<<"$missing"
@@ -83,6 +92,27 @@ rename_settings() {   # <backup folder>
   else
     rm -f "$new"
     echo "[NOTE] The names in .env still begin with TUM_, because a Compose file of your own uses them. They keep working."
+  fi
+}
+
+# Up to 2.x the image was called tum-opensiem. This start already uses the new names; they go to .env once it runs well.
+NAMES=()
+use_new_names() {
+  local version project owner id_format='{{.Id}}'
+  version="$(docker compose config --images | sed -n "s|^$OLD_IMAGE:||p" | head -n 1)"
+  # Only if it is the very same image, so that the checks of the old name count for the new one too.
+  if [[ -n "$version" && -z "${ALAK_IMAGE:-}" ]] && ! in_env ALAK_IMAGE && docker pull -q "$NEW_IMAGE:$version" >/dev/null 2>&1 &&
+    [[ "$(docker image inspect -f "$id_format" "$NEW_IMAGE:$version")" == "$(docker image inspect -f "$id_format" "$OLD_IMAGE:$version")" ]]; then
+    export ALAK_IMAGE="$NEW_IMAGE"
+    NAMES+=("ALAK_IMAGE=$NEW_IMAGE")
+  fi
+  # The containers are called alak, unless a second appliance on this computer has that name.
+  [[ -z "${ALAK_CONTAINER_NAME:-}" ]] && ! in_env ALAK_CONTAINER_NAME || return 0
+  project="$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "$(docker compose ps -aq "$APP")")"
+  owner="$(docker ps -a --filter 'name=^/alak$' --format '{{.Names}} {{.Label "com.docker.compose.project"}}')"
+  if [[ -n "$owner" && "$owner" != "alak $project" ]]; then
+    export ALAK_CONTAINER_NAME="$project"
+    NAMES+=("ALAK_CONTAINER_NAME=$project")
   fi
 }
 
@@ -124,6 +154,7 @@ upgrade() {
 
   echo "[1/4] Downloading the new version while the old one keeps running"
   docker compose pull -q --policy missing
+  use_new_names
 
   dir="upgrade-backups/$(date -u +%Y%m%dT%H%M%SZ)"
   echo "[2/4] Stopping, then backing up to $dir"
@@ -146,6 +177,7 @@ upgrade() {
   echo "[3/4] Starting the new version (this can take minutes with many logs)"
   if start && echo "[4/4] Checking" && check; then
     rename_settings "$dir" || echo "[NOTE] .env could not be changed. Its old names, with TUM_, keep working."
+    for name in ${NAMES[@]+"${NAMES[@]}"}; do add_to_env "$name" || echo "[NOTE] .env could not be changed. Add this line to it: $name"; done
     echo "[DONE] Backup kept in $dir. It holds your logs and keys: move it somewhere safe or delete it."
   else
     die "The new version did not pass the check. To go back: scripts/upgrade.sh --restore $dir"

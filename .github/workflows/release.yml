@@ -92,7 +92,7 @@ jobs:
           OWNER_LOWER: ${{ github.repository_owner }}
         run: |
           OWNER=$(printf '%s' "$OWNER_LOWER" | tr '[:upper:]' '[:lower:]')
-          IMAGE="ghcr.io/${OWNER}/tum-opensiem"
+          IMAGE="ghcr.io/${OWNER}/alak"
           mkdir -p release-dist/server-linux-x64 release-dist/agent-linux-x64 release-dist/agent-win-x64 release-dist/assets release-dist/helm-stage
 
           # Tum.Log SDK retains its own independent VersionPrefix (1.0.0) defined in Tum.Log.csproj.
@@ -132,7 +132,7 @@ jobs:
           cat release-dist/assets/agent-manifest.json
 
           cp -r deploy/helm/tum-opensiem/* release-dist/helm-stage/
-          sed -i -E "s|repository: (tum-trust/tum-opensiem\|ghcr\.io/tumohm/tum-opensiem)|repository: ${IMAGE}|g" release-dist/helm-stage/values.yaml
+          sed -i -E "s|repository: ghcr\.io/tumohm/alak|repository: ${IMAGE}|g" release-dist/helm-stage/values.yaml
           sed -i -E "s|tag: \"[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?\"|tag: \"${SEMVER}\"|g" release-dist/helm-stage/values.yaml
           helm lint release-dist/helm-stage
           helm template tum-opensiem release-dist/helm-stage > /dev/null
@@ -271,6 +271,7 @@ jobs:
         run: |
           OWNER=$(printf '%s' "$OWNER_LOWER" | tr '[:upper:]' '[:lower:]')
           IMAGE="ghcr.io/${OWNER}/tum-opensiem"
+          NEW_IMAGE="ghcr.io/${OWNER}/alak"   # the same image; the update button of 2.2.0 only knows the old name
           printf '%s' "$CR_TOKEN" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
           if [ "$IS_PRE" = "true" ]; then
             docker build --build-arg "SIEM_RELEASE_VERSION=${SEMVER}" -t "${IMAGE}:${SEMVER}" .
@@ -282,7 +283,16 @@ jobs:
           fi
           # The digest identifies exactly what was pushed; tags can move later.
           REF=$(docker inspect --format '{{index .RepoDigests 0}}' "${IMAGE}:${SEMVER}")
+          for tag in "${SEMVER}" $([ "$IS_PRE" = "true" ] || echo latest); do
+            docker tag "${IMAGE}:${SEMVER}" "${NEW_IMAGE}:${tag}"
+            docker push "${NEW_IMAGE}:${tag}"
+          done
+          docker inspect --format '{{join .RepoDigests "\n"}}' "${IMAGE}:${SEMVER}" | grep -Fx "${NEW_IMAGE}@${REF#*@}" || { echo "::error::The two names are not the same image."; exit 1; }
+          docker logout ghcr.io
+          docker manifest inspect "${NEW_IMAGE}:${SEMVER}" > /dev/null || { echo "::error::Nobody can download ${NEW_IMAGE} yet. Make the package public on GitHub, then run this job again."; exit 1; }
+          printf '%s' "$CR_TOKEN" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
           echo "name=${IMAGE}" >> "$GITHUB_OUTPUT"
+          echo "new_name=${NEW_IMAGE}" >> "$GITHUB_OUTPUT"
           echo "digest=${REF#*@}" >> "$GITHUB_OUTPUT"
           echo "ref=${REF}" >> "$GITHUB_OUTPUT"
           printf '%s\n' "${REF}" > release-assets/IMAGE_DIGEST.txt
@@ -308,6 +318,13 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ${{ steps.image.outputs.name }}
+          subject-digest: ${{ steps.image.outputs.digest }}
+          push-to-registry: true
+
+      - name: Attest Build Provenance for the Image by Its New Name
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.image.outputs.new_name }}
           subject-digest: ${{ steps.image.outputs.digest }}
           push-to-registry: true
 
