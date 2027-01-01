@@ -361,7 +361,7 @@ public sealed class AgentInstallLayoutTests : IDisposable
         int fallback = script.LastIndexOf("$ProcessLog = 'none'", ask, StringComparison.Ordinal);
         int interactive = script.IndexOf("if ([Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {", StringComparison.Ordinal);
         Assert.True(fallback >= 0 && interactive > fallback && ask > interactive, script);
-        Assert.Contains("$ProcessLog = \"$env:ALAK_AGENT_PROCESS_LOG\".Trim().ToLowerInvariant()", script, StringComparison.Ordinal);
+        Assert.Contains("$ProcessLog = \"$(Get-AlakSetting AGENT_PROCESS_LOG)\".Trim().ToLowerInvariant()", script, StringComparison.Ordinal);
         Assert.Contains("can contain passwords", script[..ask], StringComparison.Ordinal);
         Assert.Contains("Security log grows", script[..ask], StringComparison.Ordinal);
 
