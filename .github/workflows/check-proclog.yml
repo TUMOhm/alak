@@ -7,7 +7,7 @@ permissions:
   contents: read
 env:
   TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
-  HEAD483: 38fee5df3ebe221cf7752f6908710d5a4cc5fc51
+  HEAD483: ed0e44d2718f5b770846d209f30e4130b2c25c51
 jobs:
   win:
     name: ${{ matrix.os }}
@@ -46,4 +46,4 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with: { global-json-file: product/global.json }
       - run: bash tests/linux-check/proclog/vm.sh one
-# product f2892015
+# product ed0e44d2

@@ -85,6 +85,9 @@ while (((Get-Date) - $t0).TotalMinutes -lt [int]$env:WAIT_MIN) { Start-Sleep 20;
 $p.Refresh(); $min = ((Get-Date) - $t0).TotalMinutes; $n = (Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4688; StartTime = $t0 } -ErrorAction SilentlyContinue | Measure-Object).Count
 Write-Host ("MEASURED {0:n0} min, {1} program starts: agent {2:n2} % of one core, {3:n0} MB; {4} new alerts" -f $min, $n, (($p.CPU - $c0) / $min / 0.6), ($p.WorkingSet64 / 1MB), $new.Count)
 $new.Values | ForEach-Object { Write-Host "  ALERT $($_.occurrenceCount)x $($_.title) ($($_.severityBand)) $($_ | ConvertTo-Json -Depth 4 -Compress | ForEach-Object { $_.Substring(0, [Math]::Min(700, $_.Length)) })" }
+# 6b. Every Windows log that the agent reads and that wrote something meanwhile must have arrived.
+$led = (Get-ChildItem "$W\data" -Recurse -Filter 'tumlog_*.jsonl' | ForEach-Object { $fs = [IO.File]::Open($_.FullName, 'Open', 'Read', 'ReadWrite'); $sr = New-Object IO.StreamReader $fs; $sr.ReadToEnd(); $sr.Close() }) -join "`n"
+[regex]::Matches($led, '(?i)eventlog://[^"\\| ]+(?: [A-Za-z][^"\\|/]*/[A-Za-z]+)?') | Group-Object Value | Sort-Object Count -Descending | ForEach-Object { Write-Host "  LOG $($_.Count)x $($_.Name)" }
 # 7. 200 program starts as fast as they go.
 $c0 = $p.CPU; $t0 = Get-Date; foreach ($i in 1..200) { cmd.exe /c "rem burst$i" }; $took = ((Get-Date) - $t0).TotalSeconds; Start-Sleep 25; $p.Refresh()
 $cpu = $p.CPU - $c0; $t1 = Get-Date; do { $led = (Get-ChildItem "$W\data" -Recurse -Filter 'tumlog_*.jsonl' | ForEach-Object { $fs = [IO.File]::Open($_.FullName, 'Open', 'Read', 'ReadWrite'); $sr = New-Object IO.StreamReader $fs; $sr.ReadToEnd(); $sr.Close() }) -join "`n"; $got = ([regex]::Matches($led, 'rem burst(\d+)') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique).Count; if ($got -eq 200) { break }; Start-Sleep 10 } while (((Get-Date) - $t1).TotalSeconds -lt 300)
