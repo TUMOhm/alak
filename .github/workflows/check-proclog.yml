@@ -29,16 +29,13 @@ jobs:
           python -m venv "$env:RUNNER_TEMP/v"; & "$env:RUNNER_TEMP/v/Scripts/python" -m pip install -q pywinpty
       - shell: powershell
         run: |
-          $env:AGENTDIR = "$env:RUNNER_TEMP\agent"; $env:SERVER = "$env:RUNNER_TEMP\server"; $env:ASK = 'pty'; $env:PY = "$env:RUNNER_TEMP\v\Scripts\python.exe"; $env:WAIT_MIN = '5'; $env:QUICK = '1'
+          $env:AGENTDIR = "$env:RUNNER_TEMP\agent"; $env:SERVER = "$env:RUNNER_TEMP\server"; $env:ASK = 'pty'; $env:PY = "$env:RUNNER_TEMP\v\Scripts\python.exe"; $env:WAIT_MIN = '20'
           ./tests/linux-check/proclog/proclog.ps1
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: "log-${{ matrix.os }}", path: "${{ runner.temp }}/w/out", retention-days: 1 }
       - if: always()
         shell: pwsh
         run: Get-Content "$env:RUNNER_TEMP\w\server.err","$env:RUNNER_TEMP\w\ask.txt" -Tail 40 -ErrorAction SilentlyContinue
   win10:
     name: Windows 10 in a virtual machine
-    if: false   # only to see the texts
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:

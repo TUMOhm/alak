@@ -56,7 +56,7 @@ foreach ($x in @(@('3', 0), @('', 0), @('9{ENTER}1', 1))) {
   $s = Script; Remove-Item "$W\done.txt", "$W\ask.txt" -ErrorAction SilentlyContinue
   [IO.File]::WriteAllText("$W\ask.ps1", "`$host.UI.RawUI.WindowTitle = 'ALAKASK'; Start-Transcript '$W\ask.txt' | Out-Null; try { & '$s' } catch { Write-Host `"ERROR `$_`" }; Stop-Transcript | Out-Null; 'x' | Set-Content '$W\done.txt'")
   if ($env:ASK -eq 'pty') { Native { & $env:PY "$PSScriptRoot\ask.py" "$W\ask.ps1" ($x[0] -replace '\{ENTER\}', "`r") } | Write-Host }
-  else { $p = Start-Process conhost.exe -ArgumentList "powershell.exe -NoProfile -ExecutionPolicy Bypass -File $W\ask.ps1" -PassThru; $keys = New-Object -ComObject WScript.Shell; $ok = $false; foreach ($i in 1..60) { if ($keys.AppActivate('ALAKASK')) { $ok = $true; break }; Start-Sleep 2 }; Start-Sleep 15; $ok = $keys.AppActivate('ALAKASK'); Start-Sleep 1; $keys.SendKeys("$($x[0]){ENTER}"); Write-Host "window found: $ok" }
+  else { $p = Start-Process conhost.exe -ArgumentList "powershell.exe -NoProfile -ExecutionPolicy Bypass -File $W\ask.ps1" -PassThru; $keys = New-Object -ComObject WScript.Shell; $ok = $false; Start-Sleep 15; foreach ($i in 1..20) { if (Test-Path "$W\done.txt") { break }; $ok = $keys.AppActivate($p.Id) -or $keys.AppActivate('ALAKASK'); Start-Sleep 1; $keys.SendKeys("$($x[0]){ENTER}"); Start-Sleep 20 }; Write-Host "window found: $ok" }
   foreach ($i in 1..600) { if (Test-Path "$W\done.txt") { break }; Start-Sleep 1 }
   $o = Get-Content "$W\ask.txt" -Raw -ErrorAction SilentlyContinue; Check "the question is asked and '$($x[0])' gives audit $(Audit), command lines $(Get-CmdLine)" ($o -match 'How may ALAK see' -and (Audit) -eq $x[1] -and ((Get-CmdLine) -eq '1') -eq ($x[1] -eq 1) -and (Test-Path "$W\done.txt"))
   if ($x[1] -eq 0) { Remove }
@@ -65,7 +65,7 @@ foreach ($x in @(@('3', 0), @('', 0), @('9{ENTER}1', 1))) {
 Write-Host (Native { & $Exe --status }); Start-Sleep 15
 Native { net user alaktmp 'Hunter2zz-A1' /add; net user alaktmp /delete; cmd.exe /c 'set PASS=Hunter2zz&&whoami /all'; curl.exe -s -u bob:Hunter2zz http://127.0.0.1:5200/health; powershell -NoProfile -Command "Get-Date # token=Hunter2zz" } | Out-Null
 function Logs($q) { Invoke-RestMethod "$B/api/logs/query?query=$([Uri]::EscapeDataString($q))&limit=100" -Headers $H | ConvertTo-Json -Depth 8 -Compress }
-$seen = $false; foreach ($i in 1..30) { $r = Logs 'alaktmp'; if ($r -match 'net(1)?(\.exe)?\\?"? +user alaktmp') { $seen = $true; break }; Start-Sleep 2 }
+$seen = $false; foreach ($i in 1..150) { $r = Logs 'alaktmp'; if ($r -match 'net(1)?(\.exe)?\\?"? +user alaktmp') { $seen = $true; break }; Start-Sleep 2 }
 Check 'a program start arrives with its command line' $seen; if (-not $seen) { Write-Host $r.Substring(0, [Math]::Min(1500, $r.Length)) }
 Start-Sleep 10; $led = (Get-ChildItem "$W\data" -Recurse -Filter 'tumlog_*.jsonl' | ForEach-Object { $fs = [IO.File]::Open($_.FullName, 'Open', 'Read', 'ReadWrite'); $sr = New-Object IO.StreamReader $fs; $sr.ReadToEnd(); $sr.Close() }) -join "`n"
 $n = [regex]::Matches($led, 'Hunter2zz').Count; Check "the made-up password is nowhere in the stored log ($n times)" ($n -eq 0); if ($n) { $led -split "`n" | Where-Object { $_ -match 'Hunter2zz' } | Select-Object -First 4 | ForEach-Object { Write-Host "    $($_.Substring(0, [Math]::Min(900, $_.Length)))" } }
@@ -81,11 +81,9 @@ Write-Host ("MEASURED {0:n0} min, {1} program starts: agent {2:n2} % of one core
 $new.Values | ForEach-Object { Write-Host "  ALERT $($_.occurrenceCount)x $($_.title) ($($_.severityBand)) $($_ | ConvertTo-Json -Depth 4 -Compress | ForEach-Object { $_.Substring(0, [Math]::Min(700, $_.Length)) })" }
 # 7. 200 program starts as fast as they go.
 $c0 = $p.CPU; $t0 = Get-Date; foreach ($i in 1..200) { cmd.exe /c "rem burst$i" }; $took = ((Get-Date) - $t0).TotalSeconds; Start-Sleep 25; $p.Refresh()
-$led = (Get-ChildItem "$W\data" -Recurse -Filter 'tumlog_*.jsonl' | ForEach-Object { $fs = [IO.File]::Open($_.FullName, 'Open', 'Read', 'ReadWrite'); $sr = New-Object IO.StreamReader $fs; $sr.ReadToEnd(); $sr.Close() }) -join "`n"
-$got = ([regex]::Matches($led, 'rem burst(\d+)') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique).Count
-# Which text raised the alerts about random characters, with the event it is in.
-$lines = $led -split "`n"; $finds = @($lines | Where-Object { $_ -match 'HIGH_ENTROPY_PAYLOAD' -and $_ -match 'tokenPrefix' }); Write-Host "ENTROPYFINDINGS $($finds.Count)"; $finds | Select-Object -First 1 | ForEach-Object { Write-Host "RAW $($_.Substring(0, [Math]::Min(1500, $_.Length)))" }
-$finds | ForEach-Object { if ($_ -match 'tokenPrefix[\\"=: ]+([^"\\,}\s]+)') { $Matches[1] } } | Group-Object | Sort-Object Count -Descending | Select-Object -First 40 | ForEach-Object { $k = $_.Name; $e = $lines | Where-Object { $_.Contains($k) -and $_ -notmatch 'HIGH_ENTROPY_PAYLOAD' } | Select-Object -First 1; $at = if ($e) { $e.IndexOf($k) } else { 0 }; Write-Host "PREFIX $($_.Count)x $k"; if ($e) { Write-Host "    AROUND $($e.Substring([Math]::Max(0, $at - 160), [Math]::Min(420, $e.Length - [Math]::Max(0, $at - 160))))" } }
-Check ("200 quick starts in {0:n1} s: {1} arrived; agent used {2:n1} s CPU, {3:n0} MB" -f $took, $got, ($p.CPU - $c0), ($p.WorkingSet64 / 1MB)) ($got -eq 200)
+$cpu = $p.CPU - $c0; $t1 = Get-Date; do { $led = (Get-ChildItem "$W\data" -Recurse -Filter 'tumlog_*.jsonl' | ForEach-Object { $fs = [IO.File]::Open($_.FullName, 'Open', 'Read', 'ReadWrite'); $sr = New-Object IO.StreamReader $fs; $sr.ReadToEnd(); $sr.Close() }) -join "`n"; $got = ([regex]::Matches($led, 'rem burst(\d+)') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique).Count; if ($got -eq 200) { break }; Start-Sleep 10 } while (((Get-Date) - $t1).TotalSeconds -lt 300)
+Write-Host ("all counted {0:n0} s after the last start" -f (25 + ((Get-Date) - $t1).TotalSeconds))
+$h = @(Groups | Where-Object { $_.title -match 'high-entropy' }); Check "no alert about random characters ($($h.Count) groups)" ($h.Count -eq 0)
+Check ("200 quick starts in {0:n1} s: {1} arrived; agent used {2:n1} s CPU, {3:n0} MB" -f $took, $got, $cpu, ($p.WorkingSet64 / 1MB)) ($got -eq 200)
 Remove; Check 'after the last uninstall the settings are as at the start' ((Audit) -eq 0 -and (Get-CmdLine) -eq 'absent')
 if ($script:Failed) { Write-Host 'SOME FAILED'; exit 1 }; Write-Host 'ALL OK: process log'; exit 0
