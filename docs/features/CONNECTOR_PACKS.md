@@ -8,17 +8,16 @@ audit and sign-in logs, Okta, AWS CloudTrail relay and Google Cloud Logging are 
 
 Tested against a stub written after the vendors' documentation, never against a real Okta or Microsoft tenant.
 
-| Connector | Endpoint URL | Access token | Least permission |
+| Connector | Endpoint URL | Sign-in | Least permission |
 |---|---|---|---|
 | Okta System Log | `https://your-org.okta.com` | An Okta API token (sent as `SSWS`) | Create it while signed in as a read-only administrator: an Okta token has the rights of the person who made it, and Okta ends it after 30 days without use. |
-| Microsoft Entra Audit Log | `https://graph.microsoft.com/v1.0/auditLogs/directoryAudits` | A Microsoft Graph token | `AuditLog.Read.All`. A signed-in user also needs a role such as Reports Reader; an application does not. |
-| Microsoft Entra Sign-in Log | `https://graph.microsoft.com/beta/auditLogs/signIns` | A Microsoft Graph token | The same, and the tenant needs Entra ID P1 or P2. |
+| Microsoft Entra Audit Log | `https://graph.microsoft.com/v1.0/auditLogs/directoryAudits` | An application (below), or a pasted Microsoft Graph token | `AuditLog.Read.All`. With the token of a signed-in user, that user also needs a role such as Reports Reader; an application does not. |
+| Microsoft Entra Sign-in Log | `https://graph.microsoft.com/beta/auditLogs/signIns` | The same | The same, and the tenant needs Entra ID P1 or P2. |
+| Microsoft Graph Security | `https://graph.microsoft.com/v1.0/security/alerts_v2` | The same | `SecurityAlert.Read.All` |
 
-- **Nothing runs by itself.** Press **Sync Events**, or let a scheduler call `POST /api/integrations/connectors/{id}/sync`
-  with the ids `okta-system-log`, `entra-audit` and `entra-signins`. Each rule can only see what was synced.
-- **A Microsoft token lasts about an hour.** As for the Graph alerts connector, you get it from Microsoft yourself and save
-  it here; ALAK does not renew it. With an expired token the sync fails with HTTP 401. Save a new token and sync again: it
-  goes on where it stopped.
+- **An enabled connector is synced by itself**; see [Automatic sync](#automatic-sync). Each rule can only see what was synced.
+- **A pasted Microsoft token lasts about an hour**, and ALAK cannot renew it. With an expired token the sync fails with
+  HTTP 401. Save a new token: the next sync goes on where the last one stopped. To run unattended, sign in as an application.
 - **Why the beta address for sign-ins:** only there does Microsoft return the program name, the sign-in protocol and the
   kind of sign-in, which the rules for device codes, attack tools, script clients and admin portals without a second factor
   need. Microsoft may change beta addresses without notice. With `v1.0` in place of `beta` the other sign-in rules still work.
@@ -29,7 +28,22 @@ Tested against a stub written after the vendors' documentation, never against a 
   `POST` and a second round of requests for each batch, which connectors do not make. The decoder and rules for it work on
   records that you send in another way; see [Log Ingestion](LOG_INGESTION.md).
 
-How these three are read:
+### Sign in to Microsoft as an application
+
+1. In the Microsoft Entra admin center, register an application (single tenant, no redirect address).
+2. Under **API permissions**, add only the permission from the table as an **application** permission of Microsoft Graph, and
+   grant admin consent.
+3. Under **Certificates & secrets**, create a client secret and copy its **value**, not its ID.
+4. In ALAK, enter the **Directory (tenant) ID** (or a domain of the directory), the **Application (client) ID** and the
+   client secret, and enable the connector. For a pasted token, leave both IDs empty.
+
+- The server asks `https://login.microsoftonline.com` for a token, keeps it in memory only and replaces it five minutes before
+  it ends, or once when Microsoft Graph refuses it. Only the global Microsoft cloud is supported, and the endpoint must be on
+  `https://graph.microsoft.com`.
+- The client secret is stored encrypted, like a token, and the API shows no part of it. Changing an ID needs it again.
+- Microsoft ends a client secret on the date you chose when you created it. The sync then fails and says so.
+
+How Okta and the two Entra logs are read:
 
 - The first sync goes back 24 hours. It follows the source's pages of 200 records and writes down after each page how far
   it came, together with the records taken, so a restart goes on there.
@@ -40,6 +54,22 @@ How these three are read:
 - The next page must be on the same scheme, host and port as the endpoint, or the sync fails before it stores the page.
 - Entra lists the newest sign-ins first. A rule that counts events in order can miss a series that is spread over two pages.
 - If the server stops between storing a page and writing down the position, that one page can be stored twice.
+
+## Automatic sync
+
+- The server syncs every **enabled** connector of every tenant, as **Sync Events** does: first about a minute after the start,
+  then five minutes after each round has ended. Up to four connectors run at once. One that fails does not stop the others
+  and is tried again in the next round; the card in the console and the server log say why.
+- `Siem:CloudConnectorSyncIntervalMinutes` (environment variable `Siem__CloudConnectorSyncIntervalMinutes`) changes the
+  interval, from 1 to 1440 minutes. `0` switches the automatic sync off; the button and
+  `POST /api/integrations/connectors/{id}/sync` still work.
+- A connector is never synced twice at the same time: a second sync waits for the first. A source that answered HTTP 429 is
+  left alone until the time it named.
+- **Several servers on one database:** settings and positions are in each server's own data folder, and the servers do not
+  coordinate. Enable a connector on one of them only, or its records are stored once for each.
+- Connectors that read one response per sync (GitHub, Graph alerts, CloudTrail and Google Cloud relays) miss what the source
+  no longer lists by the next sync. GitHub gives the last 25 events of an organization; for a busy organization enter the full address with
+  `?per_page=100`, or shorten the interval.
 
 ## CloudTrail: switch on data events for the S3 rules
 
@@ -103,7 +133,7 @@ Schema: the console builds the form from it, and the server enforces the same ru
 - The Google Cloud connector needs a relay of your own: Google's `entries:list` takes only `POST`.
 - If the server stops in the middle of a sync, the items already stored can be ingested a second time.
 
-- Settings are `endpointUrl`, `targetScope` and `accessToken` only.
+- Settings are `endpointUrl`, `targetScope`, `accessToken`, and `directoryId` and `clientId` for the Microsoft sign-in, only.
 - One `GET` per sync, unless the pack gives a `BuildWindowUrl`: then the host follows `@odata.nextLink` or the `Link` header.
-- No request signing, no OAuth token exchange, and no schedule.
-- Field titles come from the pack and are not translated.
+- No request signing. OAuth only as the sign-in to Microsoft described above, with a client secret, not a certificate.
+- Field titles come from the pack and are not translated, except those of the Microsoft sign-in.

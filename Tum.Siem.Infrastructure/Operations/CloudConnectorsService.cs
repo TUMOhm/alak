@@ -47,6 +47,10 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
     private const string StoreFileName = "cloud_connectors_config.json";
     private const string AccessTokenPurposePrefix = "tum-siem:cloud-connector-access-token:v1:";
     public const string HttpClientName = "CloudConnectors";
+    private const string MicrosoftSignInHost = "https://login.microsoftonline.com";
+
+    /// <summary>The tokens are for Microsoft Graph, so they are sent nowhere else.</summary>
+    private const string MicrosoftGraph = "https://graph.microsoft.com";
 
     /// <summary>Client for services without a host allowlist (every tenant's): it never applies the platform's.</summary>
     public const string RestrictedHttpClientName = "CloudConnectorsRestricted";
@@ -90,7 +94,15 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         public bool Enabled { get; set; }
         public string EndpointUrl { get; set; } = string.Empty;
         public string TargetScope { get; set; } = string.Empty;
+        public string DirectoryId { get; set; } = string.Empty;
+        public string ClientId { get; set; } = string.Empty;
+
+        /// <summary>The client secret when <see cref="SignsIn"/>, otherwise the token itself.</summary>
         public string? AccessToken { get; set; }
+
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool SignsIn => !string.IsNullOrEmpty(DirectoryId) && !string.IsNullOrEmpty(ClientId);
+
         public string Status { get; set; } = "NotConfigured";
         public string? LastStatusMessage { get; set; }
         public DateTimeOffset? LastSyncUtc { get; set; }
@@ -130,8 +142,11 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
     private readonly string _storePath;
     private readonly Dictionary<string, IConnectorPack> _packs;
     private readonly IServiceScopeFactory? _scopes;
-    private readonly SemaphoreSlim _ingestGate = new(1, 1);
+    private readonly Dictionary<string, SemaphoreSlim> _syncGates;
     private readonly object _lock = new();
+
+    /// <summary>Tokens that Microsoft issued, in memory only, with the settings they were issued for.</summary>
+    private readonly Dictionary<string, (string DirectoryId, string ClientId, string? Secret, string Token, DateTimeOffset Until)> _issuedTokens = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, PersistedConnectorConfig> _configs = new(StringComparer.OrdinalIgnoreCase);
 
     public CloudConnectorsService(
@@ -176,6 +191,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
     {
         _scopes = scopes;
         _packs = IndexPacks(packs ?? BuiltInConnectorPack.All);
+        _syncGates = _packs.Keys.ToDictionary(id => id, _ => new SemaphoreSlim(1, 1), StringComparer.OrdinalIgnoreCase);
         var opts = options?.Value ?? new SiemServerOptions();
         string storageDir = Path.IsPathRooted(opts.StorageDirectory)
             ? opts.StorageDirectory
@@ -213,6 +229,8 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         IConnectorPack pack = FindPack(connectorId);
         string key = pack.ConnectorId;
         string endpoint = (request.EndpointUrl ?? string.Empty).Trim().TrimEnd('/');
+        string directoryId = (request.DirectoryId ?? string.Empty).Trim();
+        string clientId = (request.ClientId ?? string.Empty).Trim();
         if (!string.IsNullOrWhiteSpace(endpoint))
         {
             ValidateConnectorEndpointUrl(endpoint, "EndpointUrl", _allowedHosts);
@@ -243,7 +261,15 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
                 throw new ArgumentException("Cannot retain existing AccessToken when EndpointUrl changes; provide a new AccessToken or set ClearAccessToken=true.");
             }
 
-            if (!string.Equals(cfg.EndpointUrl, endpoint, StringComparison.Ordinal) || cfg.TargetScope != (request.TargetScope ?? string.Empty).Trim())
+            // A token must not be sent as a secret, nor a secret as a token, nor either to another directory.
+            bool otherSignIn = !string.Equals(cfg.DirectoryId, directoryId, StringComparison.OrdinalIgnoreCase) || !string.Equals(cfg.ClientId, clientId, StringComparison.OrdinalIgnoreCase);
+            if (takesToken && otherSignIn && !string.IsNullOrWhiteSpace(cfg.AccessToken) && !request.ClearAccessToken && string.IsNullOrWhiteSpace(request.AccessToken))
+            {
+                throw new ArgumentException("The directory or application changed: enter the client secret (or the access token) again.");
+            }
+
+            bool otherDirectory = cfg.DirectoryId.Length > 0 && directoryId.Length > 0 && !string.Equals(cfg.DirectoryId, directoryId, StringComparison.OrdinalIgnoreCase);
+            if (otherDirectory || !string.Equals(cfg.EndpointUrl, endpoint, StringComparison.Ordinal) || cfg.TargetScope != (request.TargetScope ?? string.Empty).Trim())
             {
                 cfg.NextPage = null;   // another source: how far the old one was read says nothing about it
                 cfg.WindowUntil = cfg.ReadUntil = cfg.RetryAtUtc = null;
@@ -252,6 +278,8 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
             cfg.Enabled = request.Enabled;
             cfg.EndpointUrl = endpoint;
             cfg.TargetScope = (request.TargetScope ?? string.Empty).Trim();
+            cfg.DirectoryId = directoryId;
+            cfg.ClientId = clientId;
             if (request.ClearAccessToken || !takesToken)   // a token saved for an earlier version of the pack goes too
             {
                 cfg.AccessToken = null;
@@ -279,8 +307,20 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
     public Task<CloudConnectorSyncResult> TestConnectorAsync(string connectorId, CancellationToken cancellationToken = default)
         => ExecuteProbeOrSyncAsync(connectorId, ingestEvents: false, cancellationToken);
 
-    public Task<CloudConnectorSyncResult> SyncConnectorAsync(string connectorId, CancellationToken cancellationToken = default)
-        => ExecuteProbeOrSyncAsync(connectorId, ingestEvents: true, cancellationToken);
+    /// <summary>One sync of a connector at a time: a second one waits, then goes on where the first stopped.</summary>
+    public async Task<CloudConnectorSyncResult> SyncConnectorAsync(string connectorId, CancellationToken cancellationToken = default)
+    {
+        var gate = _syncGates[FindPack(connectorId).ConnectorId];
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await ExecuteProbeOrSyncAsync(connectorId, ingestEvents: true, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
 
     private async Task<CloudConnectorSyncResult> ExecuteProbeOrSyncAsync(
         string connectorId,
@@ -298,6 +338,8 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
                 DisplayName = src.DisplayName,
                 EndpointUrl = src.EndpointUrl,
                 TargetScope = src.TargetScope,
+                DirectoryId = src.DirectoryId,
+                ClientId = src.ClientId,
                 // A token saved for an earlier version of the pack is not sent once the pack no longer takes one.
                 AccessToken = pack.ConfigSchema.Properties.ContainsKey(ConnectorConfigSchema.AccessToken) ? src.AccessToken : null,
                 Enabled = src.Enabled,
@@ -326,7 +368,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         try
         {
             // The saved settings (or the defaults, when none are saved) must satisfy the pack, as they must when it is enabled.
-            var saved = new UpdateCloudConnectorRequest { Enabled = true, EndpointUrl = snapshot.EndpointUrl, TargetScope = snapshot.TargetScope };
+            var saved = new UpdateCloudConnectorRequest { Enabled = true, EndpointUrl = snapshot.EndpointUrl, TargetScope = snapshot.TargetScope, DirectoryId = snapshot.DirectoryId, ClientId = snapshot.ClientId };
             ValidateAgainstSchema(pack.ConfigSchema, saved, snapshot.EndpointUrl, hasStoredToken: !string.IsNullOrWhiteSpace(snapshot.AccessToken));
             string? window = pack.BuildWindowUrl(snapshot.EndpointUrl, snapshot.TargetScope, snapshot.ReadUntil - Overlap ?? started - FirstWindow, started);
             paged = window != null;
@@ -380,15 +422,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
             bool more = false;
             do
             {
-                using var req = new HttpRequestMessage(HttpMethod.Get, probeUrl);
-                req.Headers.UserAgent.ParseAdd("TUM-OpenSIEM/2.0");
-                req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-                if (!string.IsNullOrWhiteSpace(snapshot.AccessToken))
-                {
-                    req.Headers.Authorization = new AuthenticationHeaderValue(pack.AuthorizationScheme, snapshot.AccessToken);
-                }
-
-                using var resp = await client.SendAsync(req, cancellationToken).ConfigureAwait(false);
+                using var resp = await RequestAsync(client, pack, snapshot, probeUrl, cancellationToken).ConfigureAwait(false);
                 string body = await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 
                 code = (int)resp.StatusCode;
@@ -422,7 +456,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
                     break;
                 }
 
-                var page = await IngestItemsAsync(pack, body, paged, cancellationToken).ConfigureAwait(false);
+                var page = await IngestItemsAsync(pack, body, paged).ConfigureAwait(false);
                 sync += page;
                 // A page that was not stored whole is read again by the next sync, which skips what was stored.
                 more = paged && page.Failed == 0 && page.Waiting == 0 && SavePosition(snapshot, next, caughtUp, started) && !caughtUp;
@@ -461,7 +495,11 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
                 ? ex.Message
                 : "the endpoint could not be reached, took too long or sent a response that cannot be used. The server log has the details.";
             string errMsg = $"Connector probe failed closed: {reason}{StoredBefore(sync)}";
-            UpdateConnectorStatus(snapshot.ConnectorId, "Unavailable", errMsg, null, 0);
+            if (!cancellationToken.IsCancellationRequested)   // a server that stops says nothing about the source
+            {
+                UpdateConnectorStatus(snapshot.ConnectorId, "Unavailable", errMsg, null, 0);
+            }
+
             return new CloudConnectorSyncResult
             {
                 Success = false,
@@ -473,6 +511,111 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
                 CheckedAtUtc = _timeProvider.GetUtcNow()
             };
         }
+    }
+
+    /// <summary>Sends the request. When the source refuses a token that Microsoft issued, it is asked once more with a new one.</summary>
+    private async Task<HttpResponseMessage> RequestAsync(HttpClient client, IConnectorPack pack, PersistedConnectorConfig snapshot, string url, CancellationToken cancellationToken)
+    {
+        for (bool again = false; ; again = true)
+        {
+            string? token = snapshot.SignsIn
+                ? await MicrosoftTokenAsync(client, snapshot, renew: again, cancellationToken).ConfigureAwait(false)
+                : snapshot.AccessToken;
+            using var req = new HttpRequestMessage(HttpMethod.Get, url);
+            req.Headers.UserAgent.ParseAdd("TUM-OpenSIEM/2.0");
+            req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            if (!string.IsNullOrWhiteSpace(token))
+            {
+                req.Headers.Authorization = new AuthenticationHeaderValue(pack.AuthorizationScheme, token);
+            }
+
+            var resp = await client.SendAsync(req, cancellationToken).ConfigureAwait(false);
+            if (resp.StatusCode != HttpStatusCode.Unauthorized || !snapshot.SignsIn || again)
+            {
+                return resp;
+            }
+
+            resp.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Signs in as the application (OAuth 2.0 client credentials) unless an issued token is good for five more minutes.
+    /// Errors carry Microsoft's error number, never its text, the secret or the token.
+    /// </summary>
+    private async Task<string> MicrosoftTokenAsync(HttpClient client, PersistedConnectorConfig snapshot, bool renew, CancellationToken cancellationToken)
+    {
+        lock (_lock)
+        {
+            if (!renew && _issuedTokens.TryGetValue(snapshot.ConnectorId, out var issued) && issued.Until > _timeProvider.GetUtcNow() &&
+                (issued.DirectoryId, issued.ClientId, issued.Secret) == (snapshot.DirectoryId, snapshot.ClientId, snapshot.AccessToken))
+            {
+                return issued.Token;
+            }
+        }
+
+        string url = $"{MicrosoftSignInHost}/{Uri.EscapeDataString(snapshot.DirectoryId)}/oauth2/v2.0/token";
+        ValidateConnectorEndpointUrl(url, "Microsoft sign-in", _allowedHosts);
+        EnsureSameOrigin(MicrosoftSignInHost, url);
+        using var content = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["client_id"] = snapshot.ClientId,
+            ["scope"] = $"{MicrosoftGraph}/.default",
+            ["client_secret"] = snapshot.AccessToken ?? string.Empty,
+            ["grant_type"] = "client_credentials"
+        });
+        using var resp = await client.PostAsync(url, content, cancellationToken).ConfigureAwait(false);
+        string body = await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        if (!resp.IsSuccessStatusCode)
+        {
+            throw new OidcFederationValidationException($"Microsoft refused the sign-in (HTTP {(int)resp.StatusCode}{SignInError(body)}");
+        }
+
+        using var doc = JsonDocument.Parse(body);
+        if (Text(doc.RootElement, "access_token") is not { Length: > 0 } token)
+        {
+            throw new OidcFederationValidationException("Microsoft's answer to the sign-in held no token.");
+        }
+
+        double seconds = doc.RootElement.TryGetProperty("expires_in", out var life) && life.ValueKind == JsonValueKind.Number ? life.GetDouble() : 0;
+        lock (_lock)
+        {
+            _issuedTokens[snapshot.ConnectorId] = (snapshot.DirectoryId, snapshot.ClientId, snapshot.AccessToken, token,
+                _timeProvider.GetUtcNow().AddSeconds(Math.Clamp(seconds - 300, 0, 86_400)));
+        }
+
+        return token;
+    }
+
+    private static string? Text(JsonElement item, string name)
+        => item.ValueKind == JsonValueKind.Object && item.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private static string SignInError(string body)
+    {
+        int code = 0;
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            if (doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("error_codes", out var codes) &&
+                codes.ValueKind == JsonValueKind.Array && codes.GetArrayLength() > 0 && codes[0].ValueKind == JsonValueKind.Number)
+            {
+                _ = codes[0].TryGetInt32(out code);
+            }
+        }
+        catch (JsonException)
+        {
+            // Not Microsoft's usual answer: the HTTP status must do.
+        }
+
+        string advice = code switch
+        {
+            7000215 => "The client secret is wrong: enter its value, not its ID.",
+            7000222 => "The client secret has expired: create a new one and save it here.",
+            700016 => "The directory does not know this application: check both IDs.",
+            90002 => "Microsoft does not know this directory: check its ID.",
+            _ => "Check the directory, the application and the client secret."
+        };
+        return $"{(code > 0 ? $", AADSTS{code}" : string.Empty)}). {advice}";
     }
 
     /// <param name="Repeated">Ingested by an earlier sync.</param>
@@ -521,7 +664,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         lock (_lock)
         {
             var cfg = _configs[snapshot.ConnectorId];
-            if (cfg.EndpointUrl != snapshot.EndpointUrl || cfg.TargetScope != snapshot.TargetScope || cfg.NextPage != snapshot.NextPage)
+            if (cfg.Enabled != snapshot.Enabled || cfg.DirectoryId != snapshot.DirectoryId || cfg.EndpointUrl != snapshot.EndpointUrl || cfg.TargetScope != snapshot.TargetScope || cfg.NextPage != snapshot.NextPage)
             {
                 return false;
             }
@@ -548,6 +691,12 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
             var cfg = _configs[snapshot.ConnectorId];
             switch ((int)resp.StatusCode)
             {
+                case 401 when snapshot.SignsIn:
+                    return " It refused the token that Microsoft had just issued for the application.";
+
+                case 403 when snapshot.SignsIn:
+                    return " The application lacks a permission: add it as an application permission and grant admin consent.";
+
                 case 401 when !string.IsNullOrWhiteSpace(snapshot.AccessToken):
                     return " The access token is wrong, expired or revoked: save a new one.";
 
@@ -585,107 +734,98 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
     /// Hands the new items of a response to the ingestion pipeline, which masks, stores and evaluates them in the caller's
     /// tenant. Without a pipeline (no scope factory given) they are masked and stored only.
     /// </summary>
-    private async Task<SyncCounts> IngestItemsAsync(IConnectorPack pack, string body, bool paged, CancellationToken cancellationToken)
+    private async Task<SyncCounts> IngestItemsAsync(IConnectorPack pack, string body, bool paged)
     {
         if (string.IsNullOrWhiteSpace(body))
         {
             return default;
         }
 
-        // Two syncs at once would both find the same items new.
-        await _ingestGate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
+        await using var scope = _scopes?.CreateAsyncScope();
+        var pipeline = scope?.ServiceProvider.GetRequiredService<IEventIngestionPipeline>();
+        var decoders = scope?.ServiceProvider.GetService<ILogDecoderPipeline>() ?? LogDecoderPipeline.CreateDefault();
+
+        HashSet<string> seen;
+        lock (_lock)
         {
-            await using var scope = _scopes?.CreateAsyncScope();
-            var pipeline = scope?.ServiceProvider.GetRequiredService<IEventIngestionPipeline>();
-            var decoders = scope?.ServiceProvider.GetService<ILogDecoderPipeline>() ?? LogDecoderPipeline.CreateDefault();
+            seen = new HashSet<string>(_configs[pack.ConnectorId].SeenItems ?? [], StringComparer.Ordinal);
+        }
 
-            HashSet<string> seen;
-            lock (_lock)
+        var returned = new HashSet<string>(StringComparer.Ordinal);
+        var fresh = new List<(string Key, TumLogEntry Entry)>();
+        int read = 0, repeated = 0, waiting = 0, leftOut = 0;
+        using (var doc = JsonDocument.Parse(body))
+        {
+            foreach (var item in Items(pack, doc.RootElement))
             {
-                seen = new HashSet<string>(_configs[pack.ConnectorId].SeenItems ?? [], StringComparer.Ordinal);
-            }
-
-            var returned = new HashSet<string>(StringComparer.Ordinal);
-            var fresh = new List<(string Key, TumLogEntry Entry)>();
-            int read = 0, repeated = 0, waiting = 0, leftOut = 0;
-            using (var doc = JsonDocument.Parse(body))
-            {
-                foreach (var item in Items(pack, doc.RootElement))
+                if (++read > MaxItemsRead)
                 {
-                    if (++read > MaxItemsRead)
-                    {
-                        leftOut++;
-                        continue;
-                    }
-
-                    _ = Describe(pack, item, pack.Summarize);   // an item the pack cannot read fails the sync before anything is stored
-                    if (item.ValueKind == JsonValueKind.Object && !item.EnumerateObject().Any())
-                    {
-                        continue;   // "{}" is how some sources say that there is nothing
-                    }
-
-                    string raw = Describe(pack, item, pack.ToRecord) ?? item.GetRawText();
-                    if (raw.Length > MaxItemCharacters)
-                    {
-                        leftOut++;
-                        continue;
-                    }
-
-                    string key = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(Describe(pack, item, pack.ItemKey) ?? raw)), 0, 16);
-                    if (!returned.Add(key) || seen.Contains(key))
-                    {
-                        repeated++;
-                    }
-                    else if (fresh.Count == MaxItemsPerSync)
-                    {
-                        waiting++;
-                    }
-                    else
-                    {
-                        fresh.Add((key, ToEntry(pack, decoders, item, raw)));
-                    }
-                }
-            }
-
-            fresh = fresh.OrderBy(f => f.Entry.TimestampUtc).ToList();   // sources list the newest first; correlation rules need the order of events
-            var entries = fresh.Select(f => f.Entry).ToList();
-            // Not the caller's token from here on: a closed browser must not leave records stored but not evaluated.
-            var results = pipeline != null
-                ? await pipeline.IngestBatchAsync(entries, CancellationToken.None).ConfigureAwait(false)
-                : await StoreOnlyAsync(entries).ConfigureAwait(false);
-
-            int ingested = 0, failed = 0, unevaluated = 0;
-            for (int i = 0; i < results.Count; i++)
-            {
-                if (results[i].Error is { } error && results[i].SealedEntry == null)
-                {
-                    failed++;
-                    _logger.LogError(error, "Could not store a record of cloud connector '{ConnectorId}'.", pack.ConnectorId);
+                    leftOut++;
                     continue;
                 }
 
-                ingested++;
-                seen.Add(fresh[i].Key);
-                if (pipeline == null || !await FinishAsync(pipeline, entries[i], results[i], pack.ConnectorId).ConfigureAwait(false))
+                _ = Describe(pack, item, pack.Summarize);   // an item the pack cannot read fails the sync before anything is stored
+                if (item.ValueKind == JsonValueKind.Object && !item.EnumerateObject().Any())
                 {
-                    unevaluated++;
+                    continue;   // "{}" is how some sources say that there is nothing
+                }
+
+                string raw = Describe(pack, item, pack.ToRecord) ?? item.GetRawText();
+                if (raw.Length > MaxItemCharacters)
+                {
+                    leftOut++;
+                    continue;
+                }
+
+                string key = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(Describe(pack, item, pack.ItemKey) ?? raw)), 0, 16);
+                if (!returned.Add(key) || seen.Contains(key))
+                {
+                    repeated++;
+                }
+                else if (fresh.Count == MaxItemsPerSync)
+                {
+                    waiting++;
+                }
+                else
+                {
+                    fresh.Add((key, ToEntry(pack, decoders, item, raw)));
                 }
             }
+        }
 
-            lock (_lock)
+        fresh = fresh.OrderBy(f => f.Entry.TimestampUtc).ToList();   // sources list the newest first; correlation rules need the order of events
+        var entries = fresh.Select(f => f.Entry).ToList();
+        // Not the caller's token from here on: a closed browser must not leave records stored but not evaluated.
+        var results = pipeline != null
+            ? await pipeline.IngestBatchAsync(entries, CancellationToken.None).ConfigureAwait(false)
+            : await StoreOnlyAsync(entries).ConfigureAwait(false);
+
+        int ingested = 0, failed = 0, unevaluated = 0;
+        for (int i = 0; i < results.Count; i++)
+        {
+            if (results[i].Error is { } error && results[i].SealedEntry == null)
             {
-                // What the source still returns goes last, so that the limit never drops it and it is not ingested again.
-                var cfg = _configs[pack.ConnectorId];
-                cfg.SeenItems = (cfg.SeenItems ?? []).Where(k => !returned.Contains(k)).Concat(returned.Where(seen.Contains)).TakeLast(paged ? MaxSeenItemsPaged : MaxSeenItems).ToList();
+                failed++;
+                _logger.LogError(error, "Could not store a record of cloud connector '{ConnectorId}'.", pack.ConnectorId);
+                continue;
             }
 
-            return new SyncCounts(ingested, repeated, waiting, leftOut, failed, unevaluated);
+            ingested++;
+            seen.Add(fresh[i].Key);
+            if (pipeline == null || !await FinishAsync(pipeline, entries[i], results[i], pack.ConnectorId).ConfigureAwait(false))
+            {
+                unevaluated++;
+            }
         }
-        finally
+
+        lock (_lock)
         {
-            _ingestGate.Release();
+            // What the source still returns goes last, so that the limit never drops it and it is not ingested again.
+            var cfg = _configs[pack.ConnectorId];
+            cfg.SeenItems = (cfg.SeenItems ?? []).Where(k => !returned.Contains(k)).Concat(returned.Where(seen.Contains)).TakeLast(paged ? MaxSeenItemsPaged : MaxSeenItems).ToList();
         }
+
+        return new SyncCounts(ingested, repeated, waiting, leftOut, failed, unevaluated);
     }
 
     /// <summary>A record that was stored but not evaluated is finished here: ingesting it again would store it twice.</summary>
@@ -843,7 +983,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
             }
 
             string? unknown = pack.ConfigSchema.Properties.Keys.Concat(pack.ConfigSchema.Required)
-                .FirstOrDefault(k => k is not (ConnectorConfigSchema.EndpointUrl or ConnectorConfigSchema.TargetScope or ConnectorConfigSchema.AccessToken));
+                .FirstOrDefault(k => k is not (ConnectorConfigSchema.EndpointUrl or ConnectorConfigSchema.TargetScope or ConnectorConfigSchema.AccessToken or ConnectorConfigSchema.DirectoryId or ConnectorConfigSchema.ClientId));
             if (unknown != null)
             {
                 throw new InvalidOperationException($"Connector pack '{id}' has the unsupported setting '{unknown}'.");
@@ -872,7 +1012,13 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
     {
         string scope = (request.TargetScope ?? string.Empty).Trim();
         string token = request.ClearAccessToken ? string.Empty : (request.AccessToken ?? string.Empty).Trim();   // clearing wins over a new token
-        foreach (var (name, value) in new[] { (ConnectorConfigSchema.EndpointUrl, endpoint), (ConnectorConfigSchema.TargetScope, scope), (ConnectorConfigSchema.AccessToken, token) })
+        string directoryId = (request.DirectoryId ?? string.Empty).Trim();
+        string clientId = (request.ClientId ?? string.Empty).Trim();
+        foreach (var (name, value) in new[]
+        {
+            (ConnectorConfigSchema.EndpointUrl, endpoint), (ConnectorConfigSchema.TargetScope, scope), (ConnectorConfigSchema.DirectoryId, directoryId),
+            (ConnectorConfigSchema.ClientId, clientId), (ConnectorConfigSchema.AccessToken, token)
+        })
         {
             var field = schema.Properties.GetValueOrDefault(name);
             string title = field?.Title ?? name;
@@ -901,6 +1047,24 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
             if (field.Pattern != null && !Regex.IsMatch(value, field.Pattern, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1)))
             {
                 throw new ArgumentException($"{title} does not have the expected format.");
+            }
+        }
+
+        if ((directoryId.Length > 0) != (clientId.Length > 0))
+        {
+            throw new ArgumentException("To sign in as an application, enter both the directory and the application ID. For a pasted access token, leave both empty.");
+        }
+
+        if (directoryId.Length > 0 && request.Enabled)
+        {
+            if (token.Length == 0 && (!hasStoredToken || request.ClearAccessToken))
+            {
+                throw new ArgumentException("The client secret is required to sign in as an application.");
+            }
+
+            if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) || !string.Equals(uri.GetLeftPart(UriPartial.Authority), MicrosoftGraph, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ArgumentException($"The sign-in as an application works only with an address on {MicrosoftGraph}.");
             }
         }
     }
@@ -1134,6 +1298,8 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
                 Enabled = src.Enabled,
                 EndpointUrl = src.EndpointUrl,
                 TargetScope = src.TargetScope,
+                DirectoryId = src.DirectoryId,
+                ClientId = src.ClientId,
                 AccessToken = string.IsNullOrWhiteSpace(src.AccessToken)
                     ? null
                     : _secretProtector.Protect(src.AccessToken, AccessTokenPurposePrefix + kvp.Key),
@@ -1190,8 +1356,10 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         Enabled = cfg.Enabled,
         EndpointUrl = DisplayEndpoint(cfg.EndpointUrl),
         TargetScope = cfg.TargetScope,
+        DirectoryId = cfg.DirectoryId,
+        ClientId = cfg.ClientId,
         HasAccessToken = !string.IsNullOrWhiteSpace(cfg.AccessToken),
-        AccessTokenMasked = MaskToken(cfg.AccessToken),
+        AccessTokenMasked = cfg.SignsIn && !string.IsNullOrWhiteSpace(cfg.AccessToken) ? "****" : MaskToken(cfg.AccessToken),   // nothing at all of a secret
         // An address that is no longer accepted needs replacing, whatever the last run said.
         Status = SecretInQueryMessage(cfg.EndpointUrl) == null ? cfg.Status : "Unavailable",
         LastStatusMessage = SecretInQueryMessage(cfg.EndpointUrl) ?? cfg.LastStatusMessage,

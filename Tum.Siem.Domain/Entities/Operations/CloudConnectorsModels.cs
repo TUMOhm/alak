@@ -21,14 +21,21 @@ public static class CloudConnectorIds
 }
 
 /// <summary>
-/// The part of JSON Schema a connector's settings need: an object of text properties. The host stores three of them, so
-/// <see cref="Properties"/> may name only <see cref="EndpointUrl"/>, <see cref="TargetScope"/> and <see cref="AccessToken"/>.
+/// The part of JSON Schema a connector's settings need: an object of text properties. <see cref="Properties"/> may name
+/// only the constants here, because the host stores no others.
 /// </summary>
 public sealed record ConnectorConfigSchema
 {
     public const string EndpointUrl = "endpointUrl";
     public const string TargetScope = "targetScope";
     public const string AccessToken = "accessToken";
+
+    /// <summary>
+    /// Microsoft directory and application to sign in as. When both are filled in, <see cref="AccessToken"/> holds the
+    /// application's client secret, and the host fetches the tokens.
+    /// </summary>
+    public const string DirectoryId = "directoryId";
+    public const string ClientId = "clientId";
 
     public string Type => "object";
 
@@ -47,6 +54,22 @@ public sealed record ConnectorConfigSchema
             [AccessToken] = new() { Title = "Access Token / PAT", MaxLength = 8192, WriteOnly = true }
         }
     };
+
+    /// <summary>This schema, with the sign-in as a Microsoft application besides a pasted token.</summary>
+    public ConnectorConfigSchema WithMicrosoftSignIn()
+    {
+        const string guid = @"[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}";
+        return this with
+        {
+            Properties = new Dictionary<string, ConnectorFieldSchema>(Properties)
+            {
+                // The directory becomes part of the address the secret is sent to: an id or a domain name, nothing else.
+                [DirectoryId] = new() { Title = "Directory (tenant) ID", MaxLength = 253, Pattern = $@"^({guid}|([A-Za-z0-9]([A-Za-z0-9\-]*[A-Za-z0-9])?\.)+[A-Za-z][A-Za-z0-9\-]*[A-Za-z0-9])$" },
+                [ClientId] = new() { Title = "Application (client) ID", MaxLength = 36, Pattern = $"^{guid}$" },
+                [AccessToken] = new() { Title = "Client secret, or an access token", MaxLength = 8192, WriteOnly = true }
+            }
+        };
+    }
 }
 
 public sealed record ConnectorFieldSchema
@@ -81,6 +104,8 @@ public sealed record CloudConnectorDto
     public bool Enabled { get; init; }
     public string EndpointUrl { get; init; } = string.Empty;
     public string TargetScope { get; init; } = string.Empty;
+    public string DirectoryId { get; init; } = string.Empty;
+    public string ClientId { get; init; } = string.Empty;
     public bool HasAccessToken { get; init; }
     public string? AccessTokenMasked { get; init; }
     public string Status { get; init; } = "NotConfigured"; // NotConfigured | Connected | Unavailable
@@ -95,6 +120,10 @@ public sealed record UpdateCloudConnectorRequest
     public bool Enabled { get; init; }
     public string? EndpointUrl { get; init; }
     public string? TargetScope { get; init; }
+    public string? DirectoryId { get; init; }
+    public string? ClientId { get; init; }
+
+    /// <summary>The client secret when <see cref="DirectoryId"/> and <see cref="ClientId"/> are given, otherwise a token.</summary>
     public string? AccessToken { get; init; }
     public bool ClearAccessToken { get; init; }
 }
