@@ -9,11 +9,17 @@ mkdir "$V/p/dotnet"; cp -r "$DOTNET_ROOT"/{dotnet,host,shared} "$V/p/dotnet/"
 tar -C "$V/p" -czf "$V/in/p.tgz" .; genisoimage -quiet -J -r -V ALAK -o "$V/in.iso" "$V/in"; qemu-img resize -q "$V/disk.img" 16G
 cat >"$V/user" <<X
 #cloud-config
+write_files:
+  - path: /root/go.sh
+    content: |
+      export HOME=/root DOTNET_ROOT=/p/dotnet DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 PATH=/p/dotnet:/usr/sbin:/usr/bin:/sbin:/bin PRODUCT=/p
+      mkdir -p /p /m; mount -L ALAK /m; tar -xzf /m/p.tgz -C /p
+      bash /p/tests/sensor-check/run.sh test $* >/dev/ttyS1 2>&1; echo VMEXIT \$? >/dev/ttyS1; sync; poweroff
 runcmd:
-  - [bash, -c, "mkdir -p /p /m; mount -L ALAK /m; tar -xzf /m/p.tgz -C /p; export DOTNET_ROOT=/p/dotnet DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 PATH=/p/dotnet:\$PATH PRODUCT=/p HOME=/root; bash /p/tests/sensor-check/run.sh test $* >/dev/ttyS0 2>&1; echo VMEXIT \$? >/dev/ttyS0; sync; poweroff"]
+  - [bash, /root/go.sh]
 X
 cloud-localds "$V/seed.img" "$V/user"
-timeout 1500 qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 8G -display none -no-reboot -serial "file:$V/serial.log" \
+timeout 1500 qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 8G -display none -no-reboot -serial "file:$V/serial.log" -serial "file:$V/test.log" \
   -drive "file=$V/disk.img,if=virtio" -drive "file=$V/seed.img,if=virtio,format=raw" -drive "file=$V/in.iso,if=virtio,format=raw,readonly=on" -nic user,model=virtio-net-pci || echo "qemu: $?"
-sed -n '/^--- packages/,$p' "$V/serial.log" | tr -d '\r' | grep -v '^\[ *[0-9.]*\]' | head -700
-grep -q 'VMEXIT 0' "$V/serial.log"
+tr -d '\r' <"$V/test.log" | cut -c1-900
+grep -q 'VMEXIT 0' "$V/test.log"

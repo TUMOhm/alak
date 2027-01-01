@@ -20,7 +20,7 @@ jobs:
         with: { global-json-file: global.json }
       - if: matrix.stock
         run: sudo mv /lib/modules/$(uname -r)/build /lib/modules/$(uname -r)/build.x; sudo mv /usr/src /usr/src.x   # an ordinary installation has no kernel headers
-      - run: PRODUCT="$PWD" bash tests/sensor-check/run.sh build 2>&1 | tail -5
+      - run: set -o pipefail; PRODUCT="$PWD" bash tests/sensor-check/run.sh build 2>&1 | tail -5
       - run: sudo env "PATH=$PATH" "DOTNET_ROOT=${DOTNET_ROOT:-}" "PRODUCT=$PWD" bash tests/sensor-check/run.sh test args webshell chain shortlived load ordinary secrets killed
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -34,7 +34,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with: { global-json-file: global.json }
-      - run: PRODUCT="$PWD" bash tests/sensor-check/run.sh build 2>&1 | tail -5
+      - run: set -o pipefail; PRODUCT="$PWD" bash tests/sensor-check/run.sh build 2>&1 | tail -5
       - run: bash tests/sensor-check/vm.sh args webshell chain shortlived load secrets killed
   unit:
     runs-on: ubuntu-24.04
@@ -44,5 +44,5 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with: { global-json-file: global.json }
-      - run: dotnet test tests/Tum.Log.Tests/Tum.Log.Tests.csproj -c Release --filter "FullyQualifiedName~Kernel|FullyQualifiedName~Ebpf|FullyQualifiedName~AgentCollector" 2>&1 | grep -v "^\s*Restored" | tail -60
+      - run: set -o pipefail; dotnet test tests/Tum.Log.Tests/Tum.Log.Tests.csproj -c Release --filter "FullyQualifiedName~Kernel|FullyQualifiedName~Ebpf|FullyQualifiedName~AgentCollector" 2>&1 | grep -v "^\s*Restored" | tail -60
       - run: python3 scripts/validate-docs.py 2>&1 | tail -15
