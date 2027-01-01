@@ -709,7 +709,7 @@ namespace Tum.Trust.Security.Tests
         [InlineData("<185>Jan  1 10:00:00 FW01 CEF: 0|Fortinet|Fortigate|v7.4.1|13056|utm:webfilter blocked|4|src=192.0.2.50 dst=198.51.100.7 act=blocked")]
         public void Cef_With_A_Space_Before_The_Version_Is_Read(string line)
         {
-            DecodedLogResult result = Tum.Log.Tests.MoreLogSourcePacksTests.Pipeline.Decode(line);
+            var result = Tum.Log.Tests.MoreLogSourcePacksTests.Pipeline.Decode(line);
             Assert.Equal("192.0.2.50", result.ClientIp);
             Assert.Equal("Fortinet", result.ExtractedFields["cef_vendor"]);
         }
