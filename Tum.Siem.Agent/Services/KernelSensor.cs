@@ -94,6 +94,9 @@ public sealed class KernelSensor : IDisposable
     private readonly PriorityQueue<AgentEventDto, (long Ticks, long Sequence)> _queue = new();
     private readonly Dictionary<int, PendingStart> _starts = new();
     private readonly Dictionary<int, string> _images = new();
+
+    /// <summary>The script that a perl process runs. Perl opens /etc/shadow whenever a script of root looks up an account, so the program alone says nothing.</summary>
+    private readonly Dictionary<int, string> _scripts = new();
     private readonly Dictionary<(int Pid, string What), DateTimeOffset> _recent = new();
     private readonly Dictionary<(int Pid, long Identity), DateTimeOffset> _announced = new();
     private readonly Dictionary<int, (int Ppid, long Nanoseconds, DateTimeOffset At)> _forks = new();
@@ -369,6 +372,11 @@ public sealed class KernelSensor : IDisposable
             {
                 // A decoy first: what is left of the limits is for the processes above it.
                 string exe = Clean(ReadImage(pid) ?? string.Empty);
+                if (!_scripts.ContainsKey(pid) && ReadCommandLine(pid) is { Length: > 0 } running)
+                {
+                    SetScript(pid, exe, Encoding.UTF8.GetString(running));   // started before the agent
+                }
+
                 string blind = exe.Length == 0 && !_probe.IsAttached ? NoProbes : string.Empty;
                 bool reported = Report(decoy ? DecoyOpen : FileOpen, "open", at, pid, $"pid={pid} exe=\"{exe}\"{blind} path=\"{Clean(path)}\"", decoy ? Share.Decoy : Share.Secret);
                 AnnounceWithParents(pid, at, Share.Secret);
@@ -383,11 +391,24 @@ public sealed class KernelSensor : IDisposable
     /// <summary>A short program ("cat file") is gone before its open is handled; bpftrace names it a moment later.</summary>
     private AgentEventDto WithProgram(AgentEventDto e)
     {
+        if (e.EventName is not (FileOpen or DecoyOpen) || e.Message.IndexOf(' ', StringComparison.Ordinal) is not (> 4 and var at) || !TryInt(e.Message[4..at], out int pid))
+        {
+            return e;
+        }
+
         const string unnamed = " exe=\"\"";
-        return e.EventName is FileOpen or DecoyOpen && e.Message.IndexOf(unnamed, StringComparison.Ordinal) is > 4 and var at &&
-            TryInt(e.Message[4..at], out int pid) && _images.TryGetValue(pid, out string? image)
-                ? Event(e.EventName, "open", e.TimestampUtc, $"pid={pid} exe=\"{Clean(image)}\"" + e.Message[(at + unnamed.Length)..].Replace(NoProbes, string.Empty, StringComparison.Ordinal), e.Severity)
-                : e;
+        string message = e.Message;
+        if (message.AsSpan(at).StartsWith(unnamed) && _images.TryGetValue(pid, out string? image))
+        {
+            message = $"pid={pid} exe=\"{Clean(image)}\"" + message[(at + unnamed.Length)..].Replace(NoProbes, string.Empty, StringComparison.Ordinal);
+        }
+
+        if (_scripts.TryGetValue(pid, out string? script) && message.IndexOf("\" path=\"", StringComparison.Ordinal) is > 0 and var end)
+        {
+            message = $"{message[..(end + 1)]} script=\"{Clean(script)}\"{message[(end + 1)..]}";
+        }
+
+        return message == e.Message ? e : Event(e.EventName, "open", e.TimestampUtc, message, e.Severity);
     }
 
     /// <summary>Takes at most <paramref name="max"/> events that happened before <paramref name="before"/>, oldest first.</summary>
@@ -443,6 +464,7 @@ public sealed class KernelSensor : IDisposable
         string? parent = ReadImage(ppid) ?? _images.GetValueOrDefault(ppid);
         _starts[pid] = new PendingStart(TimeOf(nanoseconds), pid, ppid, uid, parentName, f[6], image, parent, origin?.Started);
         SetImage(pid, image ?? f[6]);   // until the lines that follow say which program it is
+        _scripts.Remove(pid);
     }
 
     private void Forked(string[] f)
@@ -464,10 +486,25 @@ public sealed class KernelSensor : IDisposable
         if (_images.TryGetValue(ppid, out string? image))
         {
             SetImage(pid, image);
+            _scripts.Remove(pid);
+            if (_scripts.TryGetValue(ppid, out string? script))
+            {
+                _scripts[pid] = script;
+            }
         }
         else
         {
             _images.Remove(pid);
+        }
+    }
+
+    /// <summary>Only a script named by its whole path, and only after options that bring no code or library of their own (-e, -I, -M).</summary>
+    private void SetScript(int pid, string image, string arguments)
+    {
+        if (image[(image.LastIndexOf('/') + 1)..].StartsWith("perl", StringComparison.Ordinal) &&
+            arguments.Split('\0').Skip(1).SkipWhile(a => a.Length > 1 && a[0] == '-' && a.AsSpan(1).TrimStart("wWtTuU").IsEmpty).FirstOrDefault() is { } script && script.StartsWith('/'))
+        {
+            _scripts[pid] = script;
         }
     }
 
@@ -476,6 +513,7 @@ public sealed class KernelSensor : IDisposable
         if (_images.Count >= MaxTracked)
         {
             _images.Clear();
+            _scripts.Clear();
         }
 
         _images[pid] = image;
@@ -517,6 +555,7 @@ public sealed class KernelSensor : IDisposable
 
         string image = ProgramFile(s);
         SetImage(s.Pid, image);
+        SetScript(s.Pid, image, text);
         string command = text.Length == 0 ? s.File : CommandLineMasker.MaskAndJoin(text.Split('\0'));
         if (command.Length > MaxCommandLineChars)
         {

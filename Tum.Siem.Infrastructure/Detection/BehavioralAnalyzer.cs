@@ -87,9 +87,12 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
             at = now + MaxFutureSkew;
         }
 
-        // What an enrolled agent saw programs do on its computer. They always start at a machine's pace, and name long paths.
-        bool programs = !string.IsNullOrEmpty(entry.AuthenticatedAgentId) && entry.RequestPath?.StartsWith("kernel://", StringComparison.Ordinal) == true;
-        if (HighEntropyToken(entry.PayloadSanitized, entry.RequestPath, programs) is { } blob)
+        // What an enrolled agent saw programs do on its computer. They always start at a machine's pace, and name long paths,
+        // as Windows' own events do.
+        bool isAgent = !string.IsNullOrEmpty(entry.AuthenticatedAgentId);
+        bool programs = isAgent && entry.RequestPath?.StartsWith("kernel://", StringComparison.Ordinal) == true;
+        bool paths = programs || (isAgent && entry.RequestPath?.StartsWith("winevt://", StringComparison.Ordinal) == true);
+        if (HighEntropyToken(entry.PayloadSanitized, entry.RequestPath, paths) is { } blob)
         {
             findings.Add(new BehavioralFinding
             {
@@ -372,11 +375,11 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
 
     private static void EvaluateCandidateToken(ReadOnlySpan<char> candidate, bool paths, ref (string Token, int Length, double Entropy, string Encoding)? best)
     {
-        if (paths && candidate.Contains('/'))
+        if (paths && candidate.ContainsAny('/', '\\'))
         {
             // A path is measured name by name, as its length alone gives it many different characters. Base64 may hold a
             // slash too: it is still known as a whole, unless it begins with one, and its parts are long.
-            foreach (Range part in candidate.Split('/'))
+            foreach (Range part in candidate.SplitAny('/', '\\'))
             {
                 EvaluateCandidateToken(candidate[part], paths: false, ref best);
             }
