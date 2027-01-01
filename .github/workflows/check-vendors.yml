@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         part: [vendors]
-        product: [9e769684996936f4f993a4e49efd1f34df5c332b]
+        product: [eca01e30476baac3ac8bb1478040c16e25658533]
         rules: [builtin]
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -38,7 +38,7 @@ jobs:
           path: product
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 8.0.x
+          global-json-file: product/global.json
       - run: |
           gh run download 52867085634 -R "$GITHUB_REPOSITORY" -n tum-opensiem-release-assets -D assets
           dotnet publish product/Tum.Siem.Server -c Release -o server -v q

@@ -11,8 +11,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-2025]
-        product: [v2.2.0]
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-2022, windows-2025, windows-11-arm, macos-latest]
+        product: [eca01e30476baac3ac8bb1478040c16e25658533]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     defaults:
@@ -31,7 +31,7 @@ jobs:
           path: product
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 8.0.x
+          global-json-file: product/global.json
       - run: |
           PY=$(command -v python3 || command -v python); $PY -m venv v; [ -d v/Scripts ] && PY=v/Scripts/python || PY=v/bin/python
           $PY -m pip install -q pyyaml; $PY tests/linux-check/rules/cases.py product/rules cases.json
