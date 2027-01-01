@@ -29,6 +29,13 @@ function Script { $r = Invoke-RestMethod "$B/api/agents/enroll" -Method Post -He
 function Native($block) { $e = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; try { & $block 2>&1 | ForEach-Object { "$_" } | Out-String } finally { $script:ErrorActionPreference = $e } }
 function Remove { Native { & $Exe --uninstall } | Write-Host; Start-Sleep 3; Remove-Item -Recurse -Force 'C:\Program Files\AlakAgent' -ErrorAction SilentlyContinue }
 
+if ($env:QUICK) { # Only the log of a few minutes, to look for the cause of the alerts elsewhere.
+  Base 0 'absent'; $env:TUM_AGENT_PROCESS_LOG = 'windows'; $s = Script; Native { powershell -NoProfile -ExecutionPolicy Bypass -File $s } | Write-Host
+  Start-Sleep ([int]$env:WAIT_MIN * 60)
+  $g = (Invoke-RestMethod "$B/api/alerts/groups?limit=200" -Headers $H).groups; $g | ForEach-Object { Write-Host "  $($_.occurrenceCount)x $($_.title)" }
+  New-Item -ItemType Directory -Force "$W\out" | Out-Null; Get-ChildItem "$W\data" -Recurse -Filter 'tumlog_*.jsonl' | ForEach-Object { $i = [IO.File]::Open($_.FullName, 'Open', 'Read', 'ReadWrite'); $o = [IO.File]::Create("$W\out\$($_.Name)"); $i.CopyTo($o); $o.Close(); $i.Close() }
+  exit 0
+}
 # 1. No answer and nobody to ask.
 Base 0 'absent'; $env:TUM_AGENT_PROCESS_LOG = ''; $s = Script; $t0 = Get-Date
 $o = Native { '' | powershell -NoProfile -ExecutionPolicy Bypass -File $s }; Check "unattended without an answer: installs, asks nothing, changes nothing ($([int]((Get-Date) - $t0).TotalSeconds) s)" ((Test-Path $Exe) -and (Audit) -eq 0 -and (Get-CmdLine) -eq 'absent' -and $o -match 'were not changed')
