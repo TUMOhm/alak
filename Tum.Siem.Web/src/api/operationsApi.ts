@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
+import type { AgentCollector } from '../components/agents/agentCollectors';
 import { authorizedFetch, notifySessionExpired } from './oidcApi.ts';
 
 const API_BASE = '/api';
@@ -295,6 +296,8 @@ export interface AgentItem {
   memoryUsagePercent?: number | null;
   diskUsagePercent?: number | null;
   installedPackagesCount?: number | null;
+  /** Missing for an agent that does not report them. */
+  collectors?: AgentCollector[] | null;
   enrolledAtUtc?: string | null;
   lastHeartbeatUtc?: string | null;
 }
@@ -619,6 +622,7 @@ function normalizeAgent(raw: Record<string, unknown>): AgentItem {
     memoryUsagePercent: numOrNull(raw.memoryUsagePercent),
     diskUsagePercent: numOrNull(raw.diskUsagePercent),
     installedPackagesCount: numOrNull(raw.installedPackagesCount),
+    collectors: Array.isArray(raw.collectors) ? (raw.collectors as AgentCollector[]) : null,
     enrolledAtUtc: typeof raw.enrolledAtUtc === 'string' ? raw.enrolledAtUtc : null,
     lastHeartbeatUtc: typeof raw.lastHeartbeatUtc === 'string' ? raw.lastHeartbeatUtc : null,
   };
