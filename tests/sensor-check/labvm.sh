@@ -9,7 +9,7 @@ cat >"$V/user" <<X
 write_files:
   - path: /root/go.sh
     content: |
-      mkdir -p /m; mount -L ALAK /m; cp -r /m /root/t
+      export PATH=/usr/sbin:/usr/bin:/sbin:/bin; mkdir -p /m; mount -L ALAK /m; cp -r /m /root/t
       bash /root/t/lab.sh /root/t >/dev/ttyS1 2>&1
       if [ ! -e /root/second ]; then
         touch /root/second; apt-get install -y -qq linux-image-generic-hwe-22.04 >/dev/null 2>&1; echo '@reboot root bash /root/go.sh' >/etc/cron.d/go; sync; reboot

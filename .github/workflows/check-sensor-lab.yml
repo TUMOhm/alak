@@ -2,7 +2,7 @@ name: bpftrace lab (throwaway)
 on:
   push:
     branches: [test/sensor-2204]
-    paths: ['tests/sensor-check/lab.sh', 'tests/sensor-check/*.bt', '.github/workflows/check-sensor-lab.yml']
+    paths: ['tests/sensor-check/lab*.sh', 'tests/sensor-check/*.bt', '.github/workflows/check-sensor-lab.yml']
 permissions:
   contents: read
 jobs:
