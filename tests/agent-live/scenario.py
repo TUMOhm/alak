@@ -499,6 +499,9 @@ def part_decoy():
     def found(before):
         return [(g, n) for g, n in alerts.since(before) if g["title"] == "Decoy File Opened"]
 
+    folder = Path(os.path.expanduser(f"~{USER}")) / ".ssh"   # for the checks with scp at the end, when the agent has found it
+    subprocess.run(["install", "-d", "-o", USER, "-m", "700", str(folder)], check=True)
+    subprocess.run(["install", "-o", USER, "-m", "600", str(WORK / "keys/user"), str(folder / "id_rsa")], check=True)
     check("the agent wrote the decoy", DECOY.is_file() and "DB_PASSWORD=" in DECOY.read_text(), DECOY)
     time.sleep(12)   # reading it just now raised an alert of its own
     for name, read in {"the web page": lambda: request("run.php", cmd=f"cat {DECOY.parent}/*"), "a program of another user": lambda: subprocess.run(
@@ -541,6 +544,17 @@ def part_decoy():
     subprocess.run(["python3", "-c", "open('/etc/' + 'sha' + 'dow').read()"], check=True)   # the command does not name the file
     new = wait_for(lambda: [(g, n) for g, n in alerts.since(before) if "Credential and Secret Exfiltration" in g["title"]], 30, 0.1)
     check("a script that reads /etc/shadow raises the alert", new, describe(new or []))
+    time.sleep(12)
+    scp = ["runuser", "-u", USER, "--", "scp", "-q", "-P", "2222", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null"]
+    key, target = str(folder / "id_rsa"), f"{USER}@127.0.0.1:/tmp/agent-live-copy"
+    before = alerts.counts()
+    subprocess.run([*scp, "-i", key, "/etc/hostname", target], check=True)
+    time.sleep(12)
+    check("scp with a key raises no alert", not alerts.since(before), describe(alerts.since(before)))
+    before = alerts.counts()
+    subprocess.run([*scp, "-o", f"IdentityFile={WORK / 'keys/user'}", "-r", str(folder), target + "-keys"], check=True)
+    new = wait_for(lambda: [(g, n) for g, n in alerts.since(before) if "Credential and Secret Exfiltration" in g["title"]], 30, 0.1)
+    check("scp of the folder with the key raises the alert", new, describe(new or []))
     state = collector()
     check("the server shows the sensor as running", state and state["state"] == "running", state)
 
