@@ -25,6 +25,7 @@ detection:
             - 'Password_Guessing'
             - 'Bruteforcing'
             - 'SQL_Injection'
+            - 'Site_Exec_Success'
             - 'Intel::Notice'
             - 'CVE_'
             - 'CVE-'
