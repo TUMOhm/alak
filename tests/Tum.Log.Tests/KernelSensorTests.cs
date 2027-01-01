@@ -308,7 +308,7 @@ public sealed class KernelSensorTests : IDisposable
     [InlineData("/usr/bin/perl", "perl\0-e\0@pwd = getpwnam(\"man\"); $) = $( = $pwd[3]; $> = $< = $pwd[2];\n\t     exec \"/usr/bin/mandb\", @ARGV; print getspnam('root')\0--\0-pq\0", "", true)]
     [InlineData("/usr/bin/perl", "perl\0-Mevil\0-e\0@pwd = getpwnam(\"man\"); $) = $( = $pwd[3]; $> = $< = $pwd[2];\n\t     exec \"/usr/bin/mandb\", @ARGV\0--\0-pq\0", "", true)]
     [InlineData("/usr/bin/perl", "adduser\0", " script=\"/usr/sbin/adduser\"", false)]   // measured on Ubuntu 22.04 and 24.04
-    [InlineData("/usr/bin/perl", "deluser\0\0\0", " script=\"/usr/sbin/deluser\"", false)]
+    [InlineData("/usr/bin/perl", "adduser\0\0\0", " script=\"/usr/sbin/adduser\"", false)]
     [InlineData("/usr/bin/perl", "adduser\0-e\0getspnam('root')\0", "", true)]
     [InlineData("/usr/bin/perl", "evil\0", "", true)]
     [InlineData("/usr/bin/python3", "adduser\0", "", true)]
