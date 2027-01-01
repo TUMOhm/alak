@@ -6,7 +6,7 @@ id: m365-unified-audit
 version: "1.0.0"
 vendor: Microsoft
 name: Microsoft 365 Unified Audit Log (JSON)
-description: Decodes Exchange, SharePoint, Teams and compliance records of the unified audit log.
+description: Decodes Exchange, SharePoint, Teams and compliance records of the unified audit log, from the Management API or Microsoft Graph.
 priority: 32
 format: M365-Unified-Audit-JSON
 category: AuditTrail
@@ -27,11 +27,12 @@ parse:
   primitive: json
 
 mappings:
-  timestamp: CreationTime
-  client_ip: [ClientIP, ClientIPAddress, ActorIpAddress]
-  user_id: UserId
-  event_name: Operation
-  application_name: Workload
+  # Microsoft Graph puts the same record into the field auditData.
+  timestamp: [CreationTime, auditData.CreationTime]
+  client_ip: [ClientIP, ClientIPAddress, ActorIpAddress, auditData.ClientIP, auditData.ClientIPAddress, auditData.ActorIpAddress]
+  user_id: [UserId, auditData.UserId]
+  event_name: [Operation, auditData.Operation]
+  application_name: [Workload, auditData.Workload]
   attributes:
-    Operation: Operation
-    object_id: ObjectId
+    Operation: [Operation, auditData.Operation]
+    object_id: [ObjectId, auditData.ObjectId]

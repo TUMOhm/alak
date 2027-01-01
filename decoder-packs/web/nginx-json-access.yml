@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: nginx-json-access
+version: "1.0.0"
+vendor: F5
+name: nginx Access Log (JSON)
+description: Decodes access logs that nginx writes as JSON under the names of its own variables.
+priority: 34
+format: nginx-Access-Log-JSON
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: nginx
+  service: access
+  category: webserver
+
+match:
+  literals:
+    - '"request_uri"'
+    - '"status"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the rules read the whole record, with the request in it.
+mappings:
+  keep_unmapped: false
+  client_ip: [remote_addr]
+  user_id: remote_user
+  http_method: [request_method, method]
+  request_path: request_uri
+  status_code: status
+  attributes:
+    http_host: [http_host, host, server_name]
+    user_agent: http_user_agent

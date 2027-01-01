@@ -1,0 +1,56 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: iis-access
+version: "1.0.0"
+vendor: Microsoft
+name: IIS Access Log (W3C)
+description: Decodes the W3C access log of Microsoft IIS with its default fields, with or without the referrer.
+priority: 21
+format: IIS-W3C-Access-Log
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: iis
+  service: access
+  category: webserver
+
+match:
+  literals:
+    - ' GET /'
+    - ' POST /'
+    - ' HEAD /'
+    - ' PUT /'
+    - ' DELETE /'
+    - ' OPTIONS /'
+    - ' PATCH /'
+    - ' PROPFIND /'
+    - ' DEBUG /'
+    - ' TRACE /'
+    - ' SEARCH /'
+    - ' MOVE /'
+    - ' COPY /'
+  condition: any
+
+parse:
+  primitive: regex
+  # date time s-ip cs-method cs-uri-stem cs-uri-query s-port cs-username c-ip cs(User-Agent) [cs(Referer)] sc-status sc-substatus sc-win32-status [time-taken]
+  pattern: '^(?<date>\d{4}-\d\d-\d\d) (?<time>\d\d:\d\d:\d\d) (?<dst>[0-9a-fA-F:.%]+) (?<method>[A-Z]+) (?<path>/[^ ]*) (?<query>[^ ]+) (?<dpt>\d{1,5}) (?:-|(?<user>[^ ]+)) (?<src>[0-9a-fA-F:.]+)(?:%\d+)? (?<agent>[^ ]+) (?:(?<referer>[^ ]+) )?(?<status>\d{3}) (?<substatus>\d+) \d+(?: \d+)*\s*$'
+
+# No message on purpose: the rules read the whole line, where the query stands behind the path.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  destination_port: dpt
+  user_id: user
+  http_method: method
+  request_path: path
+  status_code: status
+  attributes:
+    user_agent: agent
+    query: query
+    substatus: substatus
+    referer: referer

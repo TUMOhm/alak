@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: caddy-access
+version: "1.0.0"
+vendor: Caddy
+name: Caddy Access Log (JSON)
+description: Decodes the JSON access log of Caddy.
+priority: 34
+format: Caddy-Access-Log-JSON
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: caddy
+  service: access
+  category: webserver
+
+match:
+  literals:
+    - '"http.log.access'
+    - '"uri"'
+    - '"status"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the rules read the whole record, with the request in it.
+mappings:
+  keep_unmapped: false
+  client_ip: [request.client_ip, request.remote_ip]
+  user_id: user_id
+  http_method: request.method
+  request_path: request.uri
+  status_code: status
+  attributes:
+    http_host: request.host
+    user_agent: request.headers.User-Agent.0

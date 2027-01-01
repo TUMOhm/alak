@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Outside Account Poses As Help Desk In Teams
+id: c9e54a6f-27a8-4e67-95e5-820d696b14c7
+status: stable
+description: A Teams chat with an outside organization, whose participant calls itself help desk, IT support or security team. Gangs start that way and then ask for remote access.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1566.003
+logsource:
+    product: m365
+    service: audit
+detection:
+    selection:
+        Operation:
+            - 'ChatCreated'
+            - 'MessageSent'
+    foreign:
+        PayloadSanitized|re: '"HasForeignTenantUsers"\s*:\s*true'
+    name:
+        PayloadSanitized|re: '(?i)"(UserId|UPN|DisplayName)"\s*:\s*"[^"]*(help[ ._-]?desk|it[ ._-]support|service[ ._-]?desk|tech[ ._-]?support|microsoft[ ._-]security|security[ ._-]team)'
+    condition: selection and foreign and name
+falsepositives:
+    - The own help desk writes to a customer

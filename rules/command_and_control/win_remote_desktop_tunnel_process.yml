@@ -26,6 +26,12 @@ detection:
             - 'cloudflared'
     selection_cloudflared:
         CommandLine|re: '(?i)tunnel\s.*--url\s+"?(rdp|tcp|ssh|smb)://'
+    # Developer tunnels of Microsoft
+    selection_devtunnel:
+        CommandLine|re: '(?i)\bdevtunnel(\.exe)?"?\s+(host|port)\s.*\b(3389|445|5985|5986|22)\b'
+    # gost and similar: -L=rtcp://:2222/:3389
+    selection_relay:
+        CommandLine|re: '(?i)\s-L[=\s]"?r?(tcp|udp)://[^\s/]*/[^\s:]*:(3389|445|5985|5986|22)\b'
     filter_script_log:
         EventID:
             - 400
@@ -34,6 +40,6 @@ detection:
             - 800
             - 4103
             - 4104
-    condition: (selection_forward or selection_reverse_password or selection_chisel or selection_ngrok or selection_cloudflared) and not filter_script_log
+    condition: (selection_forward or selection_reverse_password or selection_chisel or selection_ngrok or selection_cloudflared or selection_devtunnel or selection_relay) and not filter_script_log
 falsepositives:
     - Administrators who reach remote desktop through an SSH server

@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: okta-system-log
+version: "1.0.0"
+vendor: Okta
+name: Okta System Log (JSON)
+description: Decodes events of the Okta System Log API, a log stream or an event hook.
+priority: 32
+format: Okta-System-Log-JSON
+category: AuditTrail
+
+logsource:
+  product: okta
+  service: okta
+  category: audit
+
+match:
+  literals:
+    - "\"eventType\""
+    - "\"legacyEventType\""
+    - "\"displayMessage\""
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: [published, detail.published]
+  client_ip: [client.ipAddress, detail.client.ipAddress]
+  user_id: [actor.alternateId, detail.actor.alternateId]
+  event_name: [eventType, detail.eventType]
+  attributes:
+    outcome.result: [outcome.result, detail.outcome.result]
+    outcome.reason: [outcome.reason, detail.outcome.reason]
+    target_user: [target.0.alternateId, detail.target.0.alternateId]

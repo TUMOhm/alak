@@ -19,6 +19,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -38,6 +41,16 @@ detection:
         CommandLine|re:
             - '\b(?:rm|shred|unlink|wipe|srm)\s+(?:-\S+\s+)*(?:[^\n;|&]*\s)?/var/log/(?:auth\.log|secure|audit(?:/audit\.log|/\*|/?(?=\s|$|[''\";]))|syslog|messages|wtmp|btmp|utmp|journal(?:/\S*|(?=\s|$))|cron(?:\.log)?)(?![\w-])(?!\.\d|\.gz|\.old)'
             - '\b(?:rm|shred)\s+-\w*[rf]\w*\s+(?:[^\n;|&]*\s)?/var/log/?(?:\s|$|[;&|''\"])'
+    found:
+        # All logs at once. Cleaning up by age, size or ending is left out.
+        CommandLine|contains: 'find /var/log'
+        CommandLine|re: '\bfind\s+/var/log/?\s(?![^\n]*-(?:mtime|ctime|atime|mmin|cmin|amin|newer\w*|size|empty|i?name|i?path|i?regex)\b)[^\n]*(?:-delete\b|-exec(?:dir)?\s+(?:\S*/)?(?:rm|shred|truncate)\b)'
+    moved:
+        # To a place that is emptied by itself. Rotation by hand keeps the file below /var/log.
+        CommandLine|contains:
+            - '/var/log'
+        CommandLine|re:
+            - '\bmv\s+(?:-\S+\s+)*/var/log/(?:auth\.log|secure|audit(?:/audit\.log|/\*|/?(?=\s|$|[''\";]))|wtmp|btmp|utmp|lastlog)(?![\w-])\S*\s+(?:/dev/null|/dev/shm|(?:/var)?/tmp)\b'
     empty:
         CommandLine|contains:
             - '/var/log'
@@ -59,6 +72,6 @@ detection:
             - 'journalctl'
         CommandLine|re:
             - '\bjournalctl\s[^\n;|&]*--vacuum-(?:time[= ](?:0|1)\s*(?:s|sec|seconds?|ms|us|m|min)?|size[= ]?(?:0|1)[KBM]?|files[= ]?[01])(?:\s|$|[''\";&|])'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (delete or empty or edit or journal)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (delete or found or moved or empty or edit or journal)
 falsepositives:
     - Preparation of an image for new virtual computers

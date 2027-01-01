@@ -1,0 +1,21 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Downloaded From SharePoint Or OneDrive
+id: 08c50265-fff0-4641-8ff3-ab7ba34071f9
+status: stable
+description: One downloaded file. Counted by the rule for mass downloads.
+level: low
+tags:
+    - attack.collection
+    - attack.t1213.002
+logsource:
+    product: m365
+    service: audit
+detection:
+    selection:
+        Operation: 'FileDownloaded'
+    condition: selection
+falsepositives:
+    - Every download

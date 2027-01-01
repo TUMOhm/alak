@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Okta Accounts Locked From One Address
+id: 421ea56c-b05c-4684-9adf-9a31c3d0acd6
+status: stable
+description: Five different accounts were locked from the same address within ten minutes.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1110.003
+correlation:
+    type: value_count
+    rules:
+        - cf96bf88-e6e8-4366-9d81-a545747ab58b # okta_account_locked
+    group-by:
+        - ClientIp
+    field: UserId
+    timespan: 10m
+    condition:
+        gte: 5
+    generate: true
+falsepositives:
+    - An office behind one address on the day passwords expire

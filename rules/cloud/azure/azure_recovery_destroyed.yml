@@ -19,6 +19,8 @@ detection:
             - 'Microsoft.Authorization/locks/delete'
             - 'Microsoft.KeyVault/vaults/delete'
             - 'Microsoft.KeyVault/vaults/purge/action'
+            - 'Microsoft.KeyVault/locations/deletedVaults/purge/action'
+            - 'Microsoft.KeyVault/locations/deletedManagedHsms/purge/action'
             - 'Microsoft.RecoveryServices/vaults/delete'
             - 'Microsoft.DataProtection/backupVaults/delete'
             - 'protectedItems/delete'

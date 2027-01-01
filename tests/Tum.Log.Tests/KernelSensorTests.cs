@@ -434,6 +434,31 @@ public sealed class KernelSensorTests : IDisposable
     }
 
     [Fact]
+    public async Task A_Connection_Names_The_Account_And_Says_When_The_Programs_File_Was_Deleted()
+    {
+        string gone = Path.Combine(_proc, "updater");
+        Running(900, 1, "updater", gone + " (deleted)");
+        File.WriteAllText(Path.Combine(_proc, "900", "status"), "Name:\tupdater\nUid:\t4294901\t0\t0\t0\nGid:\t33\t33\t33\t33\n");
+        string updated = Path.Combine(_proc, "service");
+        File.WriteAllText(updated, string.Empty);   // the new version that a package update put in place of the running one
+        Running(901, 1, "service", updated + " (deleted)");
+        using KernelSensor sensor = Sensor();
+        sensor.HandleLine($"C\t{Ago(0)}\t900\t443\t203.0.113.9");
+        sensor.HandleLine($"C\t{Ago(0)}\t901\t443\t203.0.113.9");
+
+        List<AgentEventDto> connections = All(sensor).Where(e => e.EventName == "NET.CONNECT").ToList();
+        AgentEventDto deleted = Assert.Single(connections, e => e.Message.StartsWith("pid=900 ", StringComparison.Ordinal));
+        Assert.Contains("\" user=\"4294901\" exe_deleted=true dst=203.0.113.9:443 ", deleted.Message, StringComparison.Ordinal);
+        AgentEventDto replaced = Assert.Single(connections, e => e.Message.StartsWith("pid=901 ", StringComparison.Ordinal));
+        Assert.DoesNotContain("exe_deleted", replaced.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("user=", replaced.Message, StringComparison.Ordinal);   // its status could not be read
+
+        TumLogEntry entry = Assert.Single(await OnServer([deleted]));
+        Assert.Equal("4294901", TumLogAttributes.Get(entry, "User"));
+        Assert.Equal("203.0.113.9", TumLogAttributes.Get(entry, TumLogAttributes.DestinationIp));
+    }
+
+    [Fact]
     public void Events_Over_The_Limit_Are_Counted_And_The_Count_Is_Reported()
     {
         using KernelSensor sensor = Sensor(maxPerSecond: 5);

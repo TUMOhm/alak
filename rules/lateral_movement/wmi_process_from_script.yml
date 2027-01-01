@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Starts A Program Over WMI
+id: 73e6a774-8823-403e-9fc8-ceec9be9807c
+status: stable
+description: A PowerShell script asks WMI to start a program, here or on another computer. The program then runs under the WMI service and not under the script, which hides where it came from. Some deployment scripts do this.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1047
+logsource:
+    product: windows
+detection:
+
+    source:
+        EventID:
+            - 4104
+            - 4103
+            - 800
+    create:
+        PayloadSanitized|re: '(?i)(Invoke-(Cim|Wmi)Method\b.{0,200}Win32_Process\b.{0,200}\bCreate\b|Win32_Process[''"]?\]?\)?\.Create\(|\[wmiclass\].{0,80}Win32_Process\b)'
+    condition: source and create
+falsepositives:
+    - Deployment and monitoring scripts of administrators

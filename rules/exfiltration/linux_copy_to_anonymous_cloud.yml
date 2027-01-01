@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Files Copied To An Online Store That Thieves Use
+id: 07035d8a-0df3-452e-b1dc-8a721b8a3446
+status: stable
+description: A command copies files to the online store MEGA, or runs rclone with its settings in a temporary or hidden place. Groups that steal data before they encrypt it work this way.
+level: high
+tags:
+    - attack.exfiltration
+    - attack.t1567.002
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    command:
+        CommandLine|contains:
+            - 'rclone'
+            - 'mega'
+        CommandLine|re:
+            - '\brclone\S*\s+(?:\S+\s+)*?(?:copy|copyto|sync|move|moveto)\s[^\n;|&]*\bmega\w*:'
+            - '\brclone\S*\s[^\n;|&]*--config[= ]\s*[''\"]?(?:(?:/var)?/tmp/|/dev/shm/)'
+            - '\b(?:mega-put|mega-sync|megaput|megacopy|megatools\s+(?:put|copy))\s'
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
+falsepositives:
+    - Users who keep their own backup at MEGA

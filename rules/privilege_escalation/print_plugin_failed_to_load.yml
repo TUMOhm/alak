@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Print Spooler Could Not Start A Library From The Driver Folder
+id: 2e8a5c9f-0729-49d7-b61d-aba58b0c08db
+status: stable
+description: The print spooler loaded a library from the printer driver folder, and its start code reported a failure, or the library is not a real one. Attack code for PrintNightmare runs in this start code and then ends the load on purpose. A damaged driver can do it too.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+    - attack.lateral_movement
+    - attack.t1210
+logsource:
+    product: windows
+detection:
+
+    selection:
+        channel: 'Microsoft-Windows-PrintService/Admin'
+        EventID: 808
+        PluginDllName|contains: '\spool\drivers\'
+        # 0x45a the start code failed, 0xc1 not a valid program
+        ErrorCode:
+            - '0x45a'
+            - '0x0000045a'
+            - '0xc1'
+            - '0x000000c1'
+    filter_windows_driver:
+        PluginDllName|endswith: '\PrintConfig.dll'
+    condition: selection and not filter_windows_driver
+falsepositives:
+    - A damaged printer driver, or one for another Windows version

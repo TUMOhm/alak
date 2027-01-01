@@ -35,7 +35,7 @@ detection:
             - '[%''$<>{|`\x5c*]'
             - '\.\.'
             - ';[a-z]'
-            - '(?i)"(?:[A-Z]{3,9}\s|https?://)[^\s"?]*\?[^\s"]*(?:[;(+:@,]|=/|__|=rO0|=AAEAA|=aced0|classloader)'
+            - '(?i)"(?:[A-Z]{3,9}\s|https?://|/)[^\s"?]*\?[^\s"]*(?:[;(+:@,]|=/|__|=rO0|=AAEAA|=aced0|classloader)'
             - '^\d{4}-\d\d-\d\d\s'
     sel_attack:
         PayloadSanitized|re:

@@ -1,0 +1,50 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Command Shell Or Notepad Accepts A Network Connection
+id: e8e90966-4054-4802-b8b1-659e8503571d
+status: stable
+description: Another computer connected to the command prompt, the Windows script hosts, regsvr32 or Notepad on this one. None of them has any code to wait for a connection, so foreign code runs inside it or uses it as its name. PowerShell can hold a small web server and has its own rule with a lower level.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1055
+    - attack.command_and_control
+    - attack.t1095
+logsource:
+    product: windows
+detection:
+    sel_sysmon:
+        EventID: 3
+        Initiated: 'false'
+        Protocol: 'tcp'
+        Image|endswith:
+            - '\cmd.exe'
+            - '\regsvr32.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\notepad.exe'
+    filter_sysmon:
+        SourceIp|startswith:
+            - '127.'
+            - '::1'
+            - '0:0:0:0:0:0:0:1'
+    sel_wfp:
+        EventID: 5156
+        Direction: '%%14592'
+        Protocol: '6'
+        Application|endswith:
+            - '\cmd.exe'
+            - '\regsvr32.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\notepad.exe'
+    filter_wfp:
+        SourceAddress|startswith:
+            - '127.'
+            - '::1'
+            - '0:0:0:0:0:0:0:1'
+    condition: (sel_sysmon and not filter_sysmon) or (sel_wfp and not filter_wfp)
+falsepositives:
+    - None known

@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail Address Carries A Command
+id: 5959ba23-eb94-4dec-a61c-90f1b317c1ce
+status: stable
+description: The recipient or sender of a message holds a command for the shell of the mail server, as attacks on Exim and Zimbra do. Refused here, or the line would show a delivery; see whether the same sender also got one through.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    product: tumlog
+detection:
+    mail:
+        PayloadSanitized|contains:
+            - 'RCPT from '
+            - 'rejected RCPT '
+            - 'rejected MAIL'
+            - ' F=<'
+            - 'to=<'
+    command:
+        PayloadSanitized|contains:
+            - '${run{'
+            - '${IFS}'
+            - '$(curl'
+            - '$(wget'
+            - '$(bash'
+            - '$(sh '
+            - '$(nc '
+            - '`curl'
+            - '`wget'
+            - '|sh)'
+            - '|bash)'
+    condition: mail and command
+falsepositives:
+    - None known

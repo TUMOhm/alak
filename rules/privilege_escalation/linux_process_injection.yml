@@ -1,0 +1,49 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Own Code Put Into A Running Process
+id: 13ec8c55-23d8-47b8-be2a-c5f635092223
+status: stable
+description: A debugger is attached to a running process and told to start a command or to load a library in it, or a command writes into the memory of another process. The code then runs with the rights and under the name of that process.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1055.008
+    - attack.t1055.009
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    debugger:
+        CommandLine|contains:
+            - 'gdb'
+        CommandLine|re:
+            - '\bgdb\s(?=[^\n]*(?:-\w*p[= ]?\s*\d|--pid[= ]\d|\battach\s+\d))[^\n]*\b(?:call|print|p|eval)\b[^\n]{0,80}\b(?:system|popen|execl\w*|execv\w*|dlopen|__libc_dlopen_mode|mprotect)\s*\('
+    memory:
+        CommandLine|contains:
+            - '/mem'
+        CommandLine|re:
+            - '(?:>\s*|\btee\s+|\bdd\s[^\n;|&]*of=)/proc/(?:\d+|\$\w+|\$\{\w+\})/mem\b'
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (debugger or memory)
+falsepositives:
+    - Profilers and debuggers of Python or Java that load themselves into a program this way

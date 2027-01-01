@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Added To A SharePoint Site
+id: 4c2ec3c8-3fa0-4af5-942d-71cf8e4c2b67
+status: stable
+description: Somebody became administrator of a site collection or of the OneDrive of another person, and can read everything in it.
+level: medium
+tags:
+    - attack.collection
+    - attack.persistence
+    - attack.t1098
+    - attack.t1213.002
+logsource:
+    product: m365
+    service: audit
+detection:
+    selection:
+        Operation: 'SiteCollectionAdminAdded'
+    condition: selection
+falsepositives:
+    - Handing over the files of somebody who left
+    - Backup products

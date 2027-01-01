@@ -22,6 +22,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -94,6 +97,9 @@ detection:
             - 'socat '
         CommandLine|re:
             - '(?:(?:curl|wget)\s[^\n]{0,600}\|\s*(?:\S*/)?(?:ba|da|z|)sh|/dev/(?:tcp|udp)/|base64\s+(?:-d|--decode)|/dev/shm/|(?:/var)?/tmp/\.|\b(?:nc|ncat|socat)\s[^\n]*(?:-e|exec:))'
+    unit_in_temp:
+        CommandLine|contains: 'systemctl '
+        CommandLine|re: '\bsystemctl\s+(?:-\S+\s+)*(?:enable|link|reenable)\s+(?:-\S+\s+)*(?:(?:/var)?/tmp/|/dev/shm/|/run/shm/)\S+'
     cron_line:
         CommandLine|contains:
             - ') CMD ('
@@ -109,6 +115,6 @@ detection:
             - 'socat '
         CommandLine|re:
             - '(?:(?:curl|wget)\s[^\n]{0,600}\|\s*(?:\S*/)?(?:ba|da|z|)sh|/dev/(?:tcp|udp)/|base64\s+(?:-d|--decode)|/dev/shm/|(?:/var)?/tmp/\.|\b(?:nc|ncat|socat)\s[^\n]*(?:-e|exec:))'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and ((place and write and payload) or (cron_line and cron_payload))
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and ((place and write and payload) or unit_in_temp or (cron_line and cron_payload))
 falsepositives:
     - None known among ordinary software

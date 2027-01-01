@@ -59,7 +59,12 @@ namespace Tum.Log.Infrastructure.Decoders
             }
 
             string? message = DecoderFieldHelpers.GetFirst(fields, "message", "msg", "log", "summary");
-            string? rawLevel = DecoderFieldHelpers.GetFirst(fields, "level", "severity", "log.level", "status");
+            string? rawLevel = DecoderFieldHelpers.GetFirst(fields, "level", "severity", "log.level");
+            if (rawLevel == null && DecoderFieldHelpers.GetFirst(fields, "status") is { } status && !int.TryParse(status, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
+            {
+                rawLevel = status;   // "status": "error"; a number there, such as 404, is the answer of a web server
+            }
+
             string? eventName = DecoderFieldHelpers.GetFirst(fields, "event", "event_name", "eventType", "action");
             string? host = DecoderFieldHelpers.GetFirst(fields, "host", "hostname", "host.name", "node");
             string? app = DecoderFieldHelpers.GetFirst(fields, "service", "app", "application", "logger", "program");

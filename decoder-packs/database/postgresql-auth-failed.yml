@@ -4,7 +4,7 @@
 
 # The address is read only where log_line_prefix has %h or %r between the time and the process id, for example %m %r [%p] %q%u@%d. After the process id it could be a user name, so never put %u or %a before [%p].
 id: postgresql-auth-failed
-version: "1.0.0"
+version: "1.1.0"
 vendor: PostgreSQL
 name: PostgreSQL Sign-in Failed
 description: Decodes refused sign-ins in the PostgreSQL log.
@@ -22,16 +22,19 @@ logsource:
 match:
   literals:
     - 'authentication failed for user "'
+    - 'no pg_hba.conf entry for host "'
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^\d{4}-\d\d-\d\d [\d:.]+ [^\s]+ (?:(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:]+)(?:\(\d+\))? )?(?:\[local\] )?\[\d+\].*?FATAL: +(?<method>[^\s]+) authentication failed for user "(?<user>.*)"\s*$'
+  # Before the message: the default prefix, "%h %m [%p] %q%u@%d" and that of Amazon RDS, "%t:%r:%u@%d:[%p]:".
+  pattern: '^(?:(?<src0>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:]+) )?\d{4}-\d\d-\d\d [\d:.]+ [^\s:]+[ :](?:(?:(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:]+)|[\w.-]+)(?:\(\d+\))?[ :])?(?:\[local\][ :])?(?:[^\s:@]*@[^\s:@]*:)?\[\d+\].*?FATAL: +(?:(?<method>[^\s]+) authentication failed for user "(?<user>.*)"|(?<why>no pg_hba\.conf entry) for host "(?<src2>[0-9a-fA-F.:]+)", user "(?<user2>.*)", database ".*)\s*$'
 
 mappings:
   keep_unmapped: false
-  user_id: user
-  client_ip: src
+  user_id: [user, user2]
+  client_ip: [src2, src, src0]
   attributes:
     auth_method: method
-    client_address: src
+    client_address: [src2, src, src0]
+    reason: why

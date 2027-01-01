@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SQL Server May Load Own .NET Code
+id: d0c73ab9-e5a1-43fa-b515-7d1a64b16c58
+status: stable
+description: The option clr enabled, or its strict security, was changed so that the database can load programs written in .NET.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1505.001
+logsource:
+    product: tumlog
+detection:
+    clr:
+        PayloadSanitized|contains: 'Configuration option ''clr enabled'' changed from 0 to 1'
+    strict:
+        PayloadSanitized|contains: 'Configuration option ''clr strict security'' changed from 1 to 0'
+    condition: clr or strict
+falsepositives:
+    - Setup of the catalog of Integration Services (SSIS)

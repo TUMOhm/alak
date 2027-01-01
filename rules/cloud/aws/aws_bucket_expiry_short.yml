@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Objects Of An S3 Bucket Are Deleted After A Few Days
+id: 9176821b-3aa0-4ec6-9458-19a5b529b0aa
+status: stable
+description: A lifecycle rule deletes objects one to three days after they were written. Correct for temporary files; otherwise a quiet way to empty a bucket or to lose its logs.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1485.001
+logsource:
+    product: tumlog
+detection:
+    aws:
+        PayloadSanitized|contains:
+            - 'amazonaws.com"'
+            - '"awsRegion"'
+
+    selection:
+        PayloadSanitized|contains:
+            - '"PutBucketLifecycle"'
+            - '"PutBucketLifecycleConfiguration"'
+    short:
+        PayloadSanitized|re: '"Expiration"\s*:\s*\{[^}]*"Days"\s*:\s*"?[1-3]\b'
+
+    failed:
+        errorCode|re: '\S'
+    failed_bus:
+        detail.errorCode|re: '\S'
+    condition: aws and selection and short and not failed and not failed_bus
+falsepositives:
+    - Buckets for temporary files

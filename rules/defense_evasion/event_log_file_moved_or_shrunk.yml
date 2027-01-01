@@ -1,0 +1,75 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Event Log Moved, Made Small Or Hidden
+id: 5dbcfb00-8802-4365-bffc-3ca3e57f9227
+status: stable
+description: A log that shows attacks was given a tiny size, another file in a temporary or user folder, or other access rights. Old entries then disappear within minutes, or nobody can read them any more, without the event of a cleared log.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.002
+logsource:
+    product: windows
+detection:
+
+    process:
+        EventID:
+            - '1'
+            - '4688'
+    command_size:
+        # Under 10 MB; the Security log has 20 MB from the start.
+        CommandLine|re: '(?i)wevtutil(\.exe)?"?\s+(sl|set-log)\s+"?(Security|System|Microsoft-Windows-(Sysmon|PowerShell|Windows Defender|WMI-Activity|TerminalServices)[^"]*)"?\s.*/(ms|maxsize):"?\d{1,7}\b'
+    command_place:
+        CommandLine|re: '(?i)wevtutil(\.exe)?"?\s+(sl|set-log)\s.*/(lfn|logfilename):"?.*(\\Users\\|\\Temp\\|\\ProgramData\\|\\PerfLogs\\|%temp%|NUL\b)'
+    command_access:
+        CommandLine|re: '(?i)wevtutil(\.exe)?"?\s+(sl|set-log)\s.*/(ca|channelaccess):'
+    command_registry:
+        CommandLine|re: '(?i)\breg(\.exe)?"?\s+add\s.*(\\Services\\EventLog\\(Security|System|Application)|\\WINEVT\\Channels\\)[^/]*.*/v\s+"?(File|CustomSD|ChannelAccess)\b'
+    registry:
+        EventID: 13
+    registry_log:
+        TargetObject|contains:
+            - '\Services\EventLog\Security\'
+            - '\Services\EventLog\System\'
+            - '\Services\EventLog\Application\'
+            - '\WINEVT\Channels\Security\'
+            - '\WINEVT\Channels\System\'
+            - '\WINEVT\Channels\Microsoft-Windows-Sysmon/'
+            - '\WINEVT\Channels\Microsoft-Windows-PowerShell/'
+            - '\WINEVT\Channels\Microsoft-Windows-Windows Defender/'
+            - '\WINEVT\Channels\Microsoft-Windows-WMI-Activity/'
+            - '\WINEVT\Channels\Microsoft-Windows-TerminalServices-'
+    registry_place:
+        TargetObject|endswith: '\File'
+        Details|contains:
+            - '\Users\'
+            - '\Temp\'
+            - '\ProgramData\'
+            - '\PerfLogs\'
+    registry_direct:
+        TargetObject|endswith:
+            - '\File'
+            - '\CustomSD'
+            - '\ChannelAccess'
+    registry_size:
+        TargetObject|endswith: '\MaxSize'
+        # Under 10 MB
+        Details|re: '^DWORD \(0x00[0-9]'
+    filter_windows:
+        # The event viewer, wevtutil and group policy change these values through the service itself.
+        Image:
+            - 'C:\Windows\System32\svchost.exe'
+            - 'C:\Windows\System32\services.exe'
+            - 'C:\Windows\servicing\TrustedInstaller.exe'
+            - 'C:\Windows\System32\msiexec.exe'
+            - 'C:\Windows\System32\poqexec.exe'
+            # Writes them when a program registers its own log.
+            - 'C:\Windows\System32\wevtutil.exe'
+    filter_servicing:
+        Image|startswith: 'C:\Windows\WinSxS\'
+    condition: (process and 1 of command_*) or (registry and registry_log and (registry_place or ((registry_direct or registry_size) and not 1 of filter_*)))
+falsepositives:
+    - Administrators who give a service account the right to read the Security log
+    - Installers that register their own event log

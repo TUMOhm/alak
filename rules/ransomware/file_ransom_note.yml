@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Named Like A Ransom Note Written
+id: bbadb38a-3f98-45d1-ada8-a79c9cc90888
+status: stable
+description: File integrity monitoring sees a new text or web page whose name tells the reader how to get files back or to decrypt them. Ransomware leaves one in each folder.
+level: high
+tags:
+    - attack.impact
+    - attack.t1486
+logsource:
+    product: tumlog
+    category: file_event
+detection:
+    created:
+        EventName:
+            - 'FIM.FILE_CREATED'
+            - 'FIM.FILE_RENAMED'
+    name:
+        # \x5c is a backslash (Windows paths), written as hex because the engine unescapes a doubled backslash.
+        RequestPath|re: '(?i)[/\x5c][^/\x5c]*(?:(?:how|read|restore|recover|unlock|help|instruction)[^/\x5c]*decrypt|decrypt[^/\x5c]*(?:how|read|restore|recover|help|instruction|files)|(?:how|readme|read_me|!)[^/\x5c]*(?:restore|recover|unlock|get)[^/\x5c]*(?:files?|data|back)|ransom[^/\x5c]*(?:note|read)|your[ _-]*files[ _-]*(?:are|were|have))[^/\x5c]*\.(?:txt|html?|hta|rtf)$'
+    condition: created and name
+falsepositives:
+    - Manuals and help pages about encryption that are copied to a web server

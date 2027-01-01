@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: google-workspace-reports
+version: "1.0.0"
+vendor: Google
+name: Google Workspace Audit Event (JSON)
+description: Decodes activities of the Google Workspace Reports API (admin, login, drive, token).
+priority: 32
+format: Google-Workspace-Reports-JSON
+category: AuditTrail
+
+logsource:
+  product: google_workspace
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - "\"admin#reports#activity\""
+  condition: any
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: id.time
+  client_ip: ipAddress
+  user_id: [actor.email, actor.key]
+  event_name: events.0.name
+  application_name: id.applicationName
+  attributes:
+    event_type: events.0.type

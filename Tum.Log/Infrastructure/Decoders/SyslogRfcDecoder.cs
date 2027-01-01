@@ -59,7 +59,7 @@ namespace Tum.Log.Infrastructure.Decoders
         // "CEF" for one. Many leave out the priority, the time or the host, or write the time as ISO 8601. The record must
         // follow the header at once: CEF text further on belongs to another program's message and may come from an attacker.
         [GeneratedRegex(
-            @"^(?=<\d|[A-Z][a-z]{2}\s+\d|\d{4}-)(?:<(?<pri>\d{1,3})>\s*)?(?:(?:(?<month>[A-Z][a-z]{2})\s+(?<day>\d{1,2})\s+(?<time>\d{2}:\d{2}:\d{2})|(?<iso>\d{4}-\d{2}-\d{2}T[0-9:.+\-Z]+))\s+(?:(?<host>[^\s|]+)\s+)?)?(?:(?<tag>[A-Za-z0-9_.\-\/]+)(?:\[(?<pid>\d+)\])?:\s*)?(?<msg>(?:[Cc][Ee][Ff]:0|[Ll][Ee][Ee][Ff]:[12]\.0)\|[\s\S]*)$",
+            @"^(?=<\d|[A-Z][a-z]{2}\s+\d|\d{4}-)(?:<(?<pri>\d{1,3})>\s*)?(?:(?:(?<month>[A-Z][a-z]{2})\s+(?<day>\d{1,2})\s+(?<time>\d{2}:\d{2}:\d{2})|(?<iso>\d{4}-\d{2}-\d{2}T[0-9:.+\-Z]+))\s+(?:(?<host>[^\s|]+)\s+)?)?(?:(?<tag>[A-Za-z0-9_.\-\/]+)(?:\[(?<pid>\d+)\])?:\s*)?(?<msg>(?:[Cc][Ee][Ff]: ?0|[Ll][Ee][Ee][Ff]:[12]\.0)\|[\s\S]*)$",
             RegexOptions.CultureInvariant,
             matchTimeoutMilliseconds: 100)]
         private static partial Regex CefHeaderRegex();
@@ -70,7 +70,7 @@ namespace Tum.Log.Infrastructure.Decoders
         private static bool MayCarryCef(ReadOnlySpan<char> line)
         {
             ReadOnlySpan<char> start = line[..Math.Min(line.Length, MaxCefHeaderLength)];
-            return start.Contains("CEF:0|", StringComparison.OrdinalIgnoreCase) || start.Contains("LEEF:", StringComparison.OrdinalIgnoreCase);
+            return start.Contains("CEF:0|", StringComparison.OrdinalIgnoreCase) || start.Contains("CEF: 0|", StringComparison.OrdinalIgnoreCase) || start.Contains("LEEF:", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <inheritdoc />
@@ -127,7 +127,7 @@ namespace Tum.Log.Infrastructure.Decoders
                     string? procId = NilToNull(m5424.Groups["proc"].Value);
                     string? msgId = NilToNull(m5424.Groups["msgid"].Value);
                     string? sd = NilToNull(m5424.Groups["sd"].Value);
-                    string msg = m5424.Groups["msg"].Success ? m5424.Groups["msg"].Value.Trim() : string.Empty;
+                    string msg = m5424.Groups["msg"].Success ? m5424.Groups["msg"].Value.Trim().TrimStart('\uFEFF') : string.Empty;   // RFC 5424 allows a byte order mark before UTF-8 text
 
                     DateTimeOffset? timestampUtc = null;
                     if (tsRaw != "-" && DateTimeOffset.TryParse(

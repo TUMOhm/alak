@@ -87,6 +87,11 @@ public sealed class AgentOptions
         "Microsoft-Windows-WinRM/Operational",
         "Microsoft-Windows-WMI-Activity/Operational",
         "Microsoft-Windows-Bits-Client/Operational",
+        "Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational",
+        "Microsoft-Windows-PrintService/Admin",
+        "Microsoft-Windows-PrintService/Operational",   // off in Windows until an administrator turns it on
+        "Microsoft-Windows-Application-Experience/Program-Telemetry",
+        "Microsoft-Windows-Application-Experience/Program-Compatibility-Assistant",
     ];
     public List<string> WindowsEventChannels { get; set; } = [.. DefaultWindowsEventChannels];
     public bool EnableJournald { get; set; } = true;

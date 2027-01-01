@@ -32,6 +32,8 @@ detection:
             - '/lib64/.'
             - '/etc/.'
             - '/boot/.'
+            - '/opt/.'
+            - '/srv/.'
             - '/dev/.'
             - '/run/.'
             - '/var/run/.'

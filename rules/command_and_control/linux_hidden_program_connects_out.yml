@@ -23,6 +23,28 @@ detection:
             - '/run/shm/'
             - '/memfd:'
             - 'memfd:'
+    hidden_folder:
+        Image|startswith:
+            - '/usr/bin/.'
+            - '/usr/sbin/.'
+            - '/usr/lib/.'
+            - '/usr/lib64/.'
+            - '/usr/share/.'
+            - '/usr/local/bin/.'
+            - '/usr/local/lib/.'
+            - '/lib/.'
+            - '/etc/.'
+            - '/boot/.'
+            - '/opt/.'
+            - '/srv/.'
+            - '/var/lib/.'
+            - '/var/log/'
+            - '/var/spool/'
+    filter_work:
+        Image|startswith:
+            - '/var/spool/slurm'
+            - '/var/spool/pbs'
+            - '/var/spool/torque'
     filter_tools:
         Image|startswith:
             - '/tmp/.mount_'
@@ -51,6 +73,6 @@ detection:
             - 'fc00::/7'
             - 'fe80::/10'
             - '::1/128'
-    condition: program and not inside and not filter_tools and (memory or not common_port)
+    condition: not inside and not filter_tools and not filter_work and ((program and (memory or not common_port)) or hidden_folder)
 falsepositives:
     - A program under development that a developer runs from /tmp and that talks to a server on its own port

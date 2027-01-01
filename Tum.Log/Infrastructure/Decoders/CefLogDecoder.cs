@@ -34,7 +34,7 @@ namespace Tum.Log.Infrastructure.Decoders
             }
 
             ReadOnlySpan<char> span = rawLog.AsSpan().TrimStart();
-            return span.StartsWith("CEF:0|", StringComparison.OrdinalIgnoreCase);
+            return span.StartsWith("CEF:0|", StringComparison.OrdinalIgnoreCase) || span.StartsWith("CEF: 0|", StringComparison.OrdinalIgnoreCase);   // FortiOS writes a space
         }
 
         public bool TryDecode(string rawLog, out DecodedLogResult? result)

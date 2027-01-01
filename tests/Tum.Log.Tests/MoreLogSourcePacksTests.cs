@@ -95,6 +95,22 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("azure-activity", "MICROSOFT.KEYVAULTVAULTSDELETE", "192.0.2.50", "somchai", "resource_id=/SUBSCRIPTIONS/1/RESOURCEGROUPS/RG")]
     [InlineData("gcp-audit", "DELETESINK", "192.0.2.50", "somchai@example.com", "protoPayload.status.code=7")]
     [InlineData("m365-unified-audit", "NEW_INBOXRULE", "192.0.2.50", "somchai@example.com", "object_id=rule1")]
+    [InlineData("okta-system-log", "USER.SESSION.START", "192.0.2.50", "somchai@example.com", "outcome.result=FAILURE;outcome.reason=INVALID_CREDENTIALS")]
+    [InlineData("github-audit", "REPO.DOWNLOAD_ZIP", "192.0.2.50", "somchai", "repo=example/app")]
+    [InlineData("google-workspace-reports", "LOGIN_FAILURE", "192.0.2.50", "somchai@example.com", "event_type=login")]
+    [InlineData("mariadb-audit-auth-failed", "AUTH.FAILED", "203.0.113.8", "bob", "reason=1045")]
+    [InlineData("cisco-asa-signin-refused", "AUTH.FAILED", "203.0.113.8", "bob", "cisco_message_id=611102")]
+    [InlineData("cisco-asa-ssh-refused", "AUTH.FAILED", "203.0.113.8", "bob", "cisco_message_id=315011")]
+    [InlineData("cisco-asa-ike-refused", "AUTH.FAILED", "203.0.113.8", null, "cisco_message_id=713167")]
+    [InlineData("caddy-access", "HTTP.REQUEST", "203.0.113.8", "bob", "http_host=www.example.com")]
+    [InlineData("envoy-access", "HTTP.REQUEST", "203.0.113.8", null, "http_host=www.example.com")]
+    [InlineData("iis-access", "HTTP.REQUEST", "203.0.113.8", null, "user_agent=Mozilla/5.0+(Windows+NT+10.0)")]
+    [InlineData("iis-json-access", "HTTP.REQUEST", "203.0.113.8", null, "")]
+    [InlineData("nginx-auth-failed", "AUTH.FAILED", "203.0.113.8", "bob", "reason=password mismatch")]
+    [InlineData("nginx-error", "WEB.ERROR", "203.0.113.8", null, "http_host=localhost")]
+    [InlineData("nginx-json-access", "HTTP.REQUEST", "203.0.113.8", null, "user_agent=curl/8")]
+    [InlineData("nginx-proxy-manager", "HTTP.REQUEST", "203.0.113.8", null, "http_host=www.example.com")]
+    [InlineData("traefik-access", "HTTP.REQUEST", "203.0.113.8", "-", "http_host=www.example.com")]
     public void First_Sample_Gives_The_Event_The_Address_And_The_Fields(string pack, string eventName, string? ip, string? user, string fields)
     {
         DecodedLogResult result = Pipeline.Decode(Samples(pack)[0]);

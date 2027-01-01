@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Documents Opened To Everyone With The Link
+id: 167fe492-6ce8-4881-b571-6cb492780830
+status: stable
+description: One account opened 20 documents on SharePoint or OneDrive to everyone within ten minutes.
+level: high
+tags:
+    - attack.exfiltration
+    - attack.t1567.002
+correlation:
+    type: event_count
+    rules:
+        - ee51e109-14c1-4b2e-bd99-1edfebf70e50 # shared_with_everyone
+    group-by:
+        - UserId
+    timespan: 10m
+    condition:
+        gte: 20
+    generate: false
+falsepositives:
+    - Publishing of a collection of files

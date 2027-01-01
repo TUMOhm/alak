@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Named Like A Part Of Linux Runs From Another Folder
+id: 5892a639-2299-4105-b3a1-6020e19ea0b6
+status: stable
+description: A program has the name of a service that every Linux system has, but its file lies outside the folders of the system. Malware uses such names to look harmless in the list of processes.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1036.005
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    name:
+        Image|re: '/(?:systemd(?:-(?:journald|logind|udevd|resolved|networkd|timesyncd|executor))?|sshd|crond?|atd|dbus-daemon|rsyslogd|auditd|agetty|udevd|polkitd|irqbalance|acpid|kthreadd|kworker\S*|ksoftirqd\S*|init)$'
+    filter_system:
+        Image|startswith:
+            - '/usr/'
+            - '/bin/'
+            - '/sbin/'
+            - '/lib/'
+            - '/lib64/'
+            - '/libexec/'
+            - '/nix/store/'
+            - '/gnu/store/'
+            - '/snap/'
+            - '/init'
+            - '/command/'
+            - '/package/'
+    condition: name and not filter_system
+falsepositives:
+    - An own build of such a service, for example an SSH server below /opt

@@ -17,6 +17,7 @@ correlation:
     type: event_count
     rules:
         - 5170d9e9-1d4c-4b83-aed4-6fc33c64f276 # dns_tunnel_like_query
+        - af1c2eb2-5a57-43e2-8afa-37c2b63e02e7 # dns_tunnel_like_query_firewall
     group-by:
         - ClientIp
     timespan: 5m

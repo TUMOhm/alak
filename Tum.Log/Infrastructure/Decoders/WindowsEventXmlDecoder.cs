@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Net;
 using System.Text;
 using System.Xml;
 using Tum.Log.Core.Interfaces;
@@ -507,7 +508,7 @@ namespace Tum.Log.Infrastructure.Decoders
             }
             msg.Append(otherData);
 
-            string? clientIp = GetNonDashValue(extracted, "IpAddress");
+            string? clientIp = GetNonDashValue(extracted, "IpAddress") ?? RemoteDesktopAddress(providerName, extracted);
 
             return new DecodedLogResult
             {
@@ -536,6 +537,20 @@ namespace Tum.Log.Infrastructure.Decoders
                 ExtractedFields = extracted,
                 AppliedDecoders = [Name]
             };
+        }
+
+        /// <summary>The address of the other computer in the logs of remote desktop, each of which names it its own way,
+        /// some with a port. Anything else there, such as "LOCAL", is not an address.</summary>
+        private static string? RemoteDesktopAddress(string? provider, Dictionary<string, string> fields)
+        {
+            string? value = provider switch
+            {
+                "Microsoft-Windows-RemoteDesktopServices-RdpCoreTS" => GetNonDashValue(fields, "IPString") ?? GetNonDashValue(fields, "ClientIP"),
+                "Microsoft-Windows-TerminalServices-LocalSessionManager" => GetNonDashValue(fields, "Address"),
+                "Microsoft-Windows-TerminalServices-RemoteConnectionManager" => GetNonDashValue(fields, "Param3"),
+                _ => null
+            };
+            return IPEndPoint.TryParse(value ?? string.Empty, out IPEndPoint? address) ? address.Address.ToString() : null;
         }
 
         private static string? GetNonDashValue(Dictionary<string, string> dict, string key)

@@ -45,10 +45,13 @@ detection:
             - '[crond]'
             - '[sshd]'
             - '[bash]'
+    bare_name:
+        # The same names without brackets. The kernel's own threads never start a program.
+        CommandLine|re: '^(?:\S*/)?(?:kworker/\S*|kthreadd|ksoftirqd/\d+|migration/\d+|kswapd\d|rcu_(?:sched|preempt|bh|gp)|kdevtmpfs|khugepaged|kcompactd\d)(?:\s|$)'
     not_message:
         logsource.service:
             - 'kernel-sensor'
             - 'auditd'
-    condition: name and not_message
+    condition: (name or bare_name) and not_message
 falsepositives:
     - None known

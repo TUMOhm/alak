@@ -118,6 +118,17 @@ detection:
         Severity:
             - 'Error'
             - 'Critical'
+    # Check Point rates from 0 to 4, where 4 is critical.
+    checkpoint_ips:
+        logsource.product: 'checkpoint'
+        product:
+            - 'IPS'
+            - 'SmartDefense'
+        rated_severity: '4'
+        confidence_level:
+            - '4'
+            - '5'
+        device_action: 'Detect'
     paloalto_virus:
         logsource.product: 'paloalto'
         log_type: 'THREAT'
@@ -140,7 +151,7 @@ detection:
             - 'delet'
             - 'terminat'
             - 'sinkhole'
-    condition: (generic_event and 1 of attack_* and not stopped and not about_the_product) or (1 of ftd_* and not ftd_stopped) or (huawei_virus and not huawei_stopped and not device_stopped) or ((checkpoint_virus or paloalto_virus) and not device_stopped)
+    condition: (generic_event and 1 of attack_* and not stopped and not about_the_product) or (1 of ftd_* and not ftd_stopped) or (huawei_virus and not huawei_stopped and not device_stopped) or checkpoint_ips or ((checkpoint_virus or paloalto_virus) and not device_stopped)
 falsepositives:
     - Vulnerability scanners and penetration tests
     - Signatures that the product rates too high for this network

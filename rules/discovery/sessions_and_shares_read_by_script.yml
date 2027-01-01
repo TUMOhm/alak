@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Asks Other Computers For Sessions, Shares Or Local Groups
+id: ec09a2a7-e2c5-4e7c-8308-5034878358f7
+status: stable
+description: A PowerShell script calls the Windows functions that list who is signed in, which shares exist or who is in the local groups of another computer. PowerShell has its own commands for the local computer; scripts that call these functions directly look for the next target.
+level: high
+tags:
+    - attack.discovery
+    - attack.t1049
+    - attack.t1135
+    - attack.t1069.001
+logsource:
+    product: windows
+detection:
+
+    source:
+        EventID:
+            - 4104
+            - 4103
+            - 800
+    function:
+        PayloadSanitized|contains:
+            - 'NetSessionEnum'
+            - 'NetWkstaUserEnum'
+            - 'NetShareEnum'
+            - 'NetLocalGroupGetMembers'
+            - 'WTSEnumerateSessionsEx'
+    condition: source and function
+falsepositives:
+    - Inventory scripts that call the functions of netapi32.dll

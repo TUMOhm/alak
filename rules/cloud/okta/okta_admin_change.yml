@@ -20,7 +20,9 @@ detection:
             - '"user.account.privilege.grant"'
             - '"group.privilege.grant"'
             - '"iam.resourceset.bindings.add"'
+            - '"iam.role.permissions.add"'
             - '"system.api_token.create"'
+            - '"system.api_token.enable"'
             - '"user.mfa.factor.reset_all"'
             - '"user.mfa.factor.deactivate"'
             - '"user.session.impersonation.initiate"'
@@ -44,6 +46,9 @@ detection:
         PayloadSanitized|contains:
             - '"security.threat.detected"'
             - '"security.attack.start"'
+            - '"security.threat.ioc.detect"'
+            - '"security.breached_credential.detected"'
+            - '"user.mfa.attempt_bypass"'
     condition: selection or threat
 falsepositives:
     - Help desk work and planned changes

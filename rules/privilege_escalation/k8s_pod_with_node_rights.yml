@@ -1,0 +1,60 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Kubernetes Pod That Can Take Over Its Node
+id: f02fade6-6e5d-48d4-91d4-2e9c4bbdc6f2
+status: stable
+description: A pod, or something that makes pods, is created with the disk, the processes or the full rights of the node it runs on. Whoever controls the pod controls the node and everything else that runs there. Agents for monitoring, storage and networks need this too; they are installed once, by an administrator.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.execution
+    - attack.t1611
+    - attack.t1610
+logsource:
+    product: kubernetes
+    service: audit
+detection:
+    worked:
+        http_status|startswith: '2'
+    filter_system:
+        user|startswith:
+            - 'system:serviceaccount:kube-system:'
+            - 'system:node:'
+            - 'system:kube-'
+            - 'system:apiserver'
+            - 'eks:'
+            - 'aksService'
+            - 'system:masters-'
+    workload:
+        k8s_resource:
+            - 'pods'
+            - 'daemonsets'
+            - 'deployments'
+            - 'statefulsets'
+            - 'replicasets'
+            - 'replicationcontrollers'
+            - 'jobs'
+            - 'cronjobs'
+    node_folder:
+        # The whole disk of the node, or a folder or socket that gives away the node: accounts, start files, keys, the container service.
+        k8s_host_path|re: '(?:^|,)/(?:,|$|etc(?:/(?:cron[^,]*|kubernetes[^,]*|ssh|systemd[^,]*|shadow|passwd))?/?(?:,|$)|root(?:/[^,]*)?(?:,|$)|home/?(?:,|$)|proc/?(?:,|$)|dev/?(?:,|$)|boot/?(?:,|$)|usr/?(?:,|$)|var/?(?:,|$)|(?:var/)?run/?(?:,|$)|(?:var/)?run/(?:docker|crio|containerd)[^,]*\.sock|var/lib/?(?:,|$)|var/lib/(?:kubelet|docker|containerd|etcd)/?(?:,|$)|var/spool/cron)'
+    rights:
+        k8s_privileged: 'true'
+    rights_pid:
+        k8s_host_pid: 'true'
+    rights_capability:
+        k8s_added_capabilities|re: '(?:^|,)(?:CAP_)?(?:ALL|SYS_ADMIN|SYS_MODULE|SYS_PTRACE|SYS_RAWIO|DAC_READ_SEARCH|BPF)(?:,|$)'
+    service_account:
+        user|startswith: 'system:serviceaccount:'
+    creates:
+        k8s_verb: 'create'
+    changes:
+        k8s_verb:
+            - 'update'
+            - 'patch'
+    condition: worked and workload and not filter_system and ((creates and (node_folder or rights_pid)) or (creates and not service_account and (rights or rights_capability)) or (changes and not service_account and (node_folder or rights_pid or rights or rights_capability)))
+falsepositives:
+    - Installation of monitoring, storage and network agents
+    - kubectl debug node, which gives an administrator a shell on a node

@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AI Answer Carried Personal Data
+id: d7e6cf7d-0191-40f6-9f69-7d438b947cab
+status: stable
+description: The AI guard found personal data in an answer of a model and let it through.
+level: medium
+tags:
+    - owasp.llm02
+logsource:
+    product: tumlog
+detection:
+    selection:
+        EventName: 'AI.GUARD.RESPONSE'
+        PayloadSanitized|contains: 'decision=allowed'
+    none:
+        PayloadSanitized|contains: ' pii=none '
+    condition: selection and not none
+falsepositives:
+    - An application whose users may see these data

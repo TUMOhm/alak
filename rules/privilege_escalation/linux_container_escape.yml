@@ -40,7 +40,7 @@ detection:
             - 'podman'
             - 'nerdctl'
         CommandLine|re:
-            - '\b(?:docker|podman|nerdctl)\s+(?:-\S+\s+)*(?:container\s+)?(?:run|create)\s[^\n]*(?:(?:-v|--volume)[= ]?\s*[''\"]?/:/[^\s:''\"]*(?::(?!ro\b)[\w,]*)?(?:[''\"]?\s|$)|--mount[= ]\S*(?:source|src)=/,(?!\S*(?:readonly|ro=true|,ro\b))\S*)[^\n]*\b(?:chroot|nsenter)\b'
+            - '\b(?:docker|podman|nerdctl)\s+(?:-\S+\s+(?:\w+://\S+\s+)?)*(?:container\s+)?(?:run|create)\s[^\n]*(?:(?:-v|--volume)[= ]?\s*[''\"]?/:/[^\s:''\"]*(?::(?!ro\b)[\w,]*)?(?:[''\"]?\s|$)|--mount[= ]\S*(?:source|src)=/,(?!\S*(?:readonly|ro=true|,ro\b))\S*)[^\n]*\b(?:chroot|nsenter)\b'
     name_spaces:
         CommandLine|contains:
             - 'nsenter'
