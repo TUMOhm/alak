@@ -43,7 +43,7 @@ jobs:
       - run: |
           gh run download 52867085634 -R "$GITHUB_REPOSITORY" -n tum-opensiem-release-assets -D assets
           cp product/global.json global.json   # this folder asks for .NET 8
-          dotnet publish product/Tum.Siem.Server -c Release -o server -v q
+          dotnet publish product/Tum.Siem.Server -c Release -o server -v q -p:SiemReleaseVersion=1.0.0
           cp -r product/rules server/
       - run: STORE=${{ matrix.store }} PRODUCT="$PWD/product" SERVER="$PWD/server" bash tests/linux-check/features/features.sh
 

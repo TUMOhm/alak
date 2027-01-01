@@ -11,7 +11,7 @@ docker run -d --name ai --network host ollama/ollama >/dev/null; (for _ in $(seq
 pip install -q --break-system-packages requests >/dev/null 2>&1 || true; sudo apt-get install -y -qq snmp >/dev/null 2>&1 || true
 [[ $STORE == duckdb ]] || for _ in $(seq 60); do curl -fsS http://127.0.0.1:8123/ping >/dev/null 2>&1 && break; sleep 1; done
 python3 "$H/receiver.py" & for _ in $(seq 90); do curl -fsS http://localhost:8180/realms/alak >/dev/null 2>&1 && break; sleep 1; done; wait $PULL 2>/dev/null || true
-export ASPNETCORE_ENVIRONMENT=Production ASPNETCORE_URLS=http://127.0.0.1:5200 Siem__PublicBaseUrl=https://localhost:5200 Siem__CorsOrigins__0=http://localhost:5200 Siem__Residency__RollupSalt=ci-only-rollup-salt-0123456789 Siem__StorageDirectory="$W/data" Siem__UpdateDirectory="$W/upd" \
+export UPD="$W/upd" Siem__EnableDemoTools=true ASPNETCORE_ENVIRONMENT=Production ASPNETCORE_URLS=http://127.0.0.1:5200 Siem__PublicBaseUrl=https://localhost:5200 Siem__CorsOrigins__0=http://localhost:5200 Siem__Residency__RollupSalt=ci-only-rollup-salt-0123456789 Siem__StorageDirectory="$W/data" Siem__UpdateDirectory="$W/upd" \
  Siem__Syslog__UdpPort=5514 Siem__Syslog__TcpPort=5514 Siem__NetFlow__UdpPort=2055 Siem__SnmpTrap__UdpPort=1162 Siem__SnmpTrap__AllowedCommunities__0=public \
  Siem__Storage__ClickHouse__Endpoint=http://127.0.0.1:8123 Siem__Storage__ClickHouse__Database=tum_siem Siem__Storage__ClickHouse__Username=tum_admin Siem__Storage__ClickHouse__Password=ci-only Siem__Storage__ClickHouse__AllowInsecureTransport=true \
  Siem__SoarWebhookSigningKey=$KEY Notification__AllowedHosts__0=127.0.0.1 Notification__AllowedHosts__1=localhost Siem__CloudConnectorAllowedHosts__0=127.0.0.1 Siem__CloudConnectorAllowedHosts__1=localhost TUM_AI_ALLOWED_PRIVATE_HOSTS=127.0.0.1,localhost \
@@ -22,7 +22,22 @@ if [[ $STORE == postgres ]]; then
   docker run -d --name pg --network host -e POSTGRES_USER=tum -e POSTGRES_PASSWORD=ci-only -e POSTGRES_DB=tum postgres:16-alpine >/dev/null; for _ in $(seq 60); do docker exec pg psql -U tum -h 127.0.0.1 -c 'select 1' tum >/dev/null 2>&1 && break; sleep 1; done
   export ConnectionStrings__AppDatabase="Host=127.0.0.1;Port=5432;Username=tum;Password=ci-only;Database=tum" Siem__Tenancy__Enabled=true TENANCY=1
 fi
+SEEDED=0
+( unset ${!Siem__Storage__ClickHouse__*} ConnectionStrings__AppDatabase Siem__Tenancy__Enabled Siem__EnableDemoTools
+  export Siem__StorageDirectory="$W/seed" Siem__Storage__DuckDb__DatabasePath="$W/seed.duckdb" Siem__WormArchive__Enabled=false
+  cd "$SERVER"; exec dotnet Tum.Siem.Server.dll ) >"$W/seed.log" 2>&1 & SEED=$!
+for _ in $(seq 60); do curl -fsS http://127.0.0.1:5200/health >/dev/null 2>&1 && break; sleep 1; done
+python3 - <<'PY' || SEEDED=1
+import os, requests
+B = "http://127.0.0.1:5200"; t = requests.post(B + "/api/auth/login", json={"username": "admin", "password": os.environ["TUM_ADMIN_PASSWORD"]}).json()["token"]; h = {"Authorization": "Bearer " + t}
+r = requests.post(B + "/api/logs/ingest/batch", headers=h, json=[{"eventName": "SEED", "severity": "Information", "payloadSanitized": f"seed-{i}"} for i in range(30)]); r.raise_for_status()
+off = [requests.get(B + "/api/dataset/catalog", headers=h).status_code, requests.post(B + "/api/dataset/load", headers=h, json={"datasetId": "ssh_bruteforce"}).status_code]
+print(("ok   " if off == [404, 404] else "FAIL ") + "demo data is off by default", off); raise SystemExit(off != [404, 404])
+PY
+kill $SEED; wait $SEED 2>/dev/null || true
+mkdir -p "$W/data"; cat $(ls "$W"/seed/tumlog_*.jsonl | sort) >"$W/data/tumlog_$(date -u -d yesterday +%Y%m%d).jsonl"
 cd "$SERVER"; dotnet Tum.Siem.Server.dll >"$W/server.log" 2>&1 &
+export SERVER_PID=$!
 for _ in $(seq 60); do curl -fsS http://127.0.0.1:5200/health >/dev/null 2>&1 && break; sleep 1; done
 R=0; SIGNING_KEY=$KEY DATA="$W/data" python3 "$H/features.py" || R=$?
-echo "--- server log: errors"; grep -E 'fail:|crit:|Unhandled|Exception' -A2 "$W/server.log" | head -60; exit $R
+echo "--- server log: errors"; grep -E 'fail:|crit:|Unhandled|Exception' -A2 "$W/server.log" | head -60; exit $((R | SEEDED))
