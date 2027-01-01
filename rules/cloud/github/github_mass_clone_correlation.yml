@@ -20,6 +20,6 @@ correlation:
     timespan: 10m
     condition:
         gte: 40
-    generate: true
+    generate: false
 falsepositives:
     - Build machines and backups of the code

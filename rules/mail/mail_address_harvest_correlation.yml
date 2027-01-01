@@ -19,6 +19,6 @@ correlation:
     timespan: 10m
     condition:
         gte: 20
-    generate: true
+    generate: false
 falsepositives:
     - A newsletter with an old list of recipients

@@ -19,7 +19,7 @@ correlation:
     timespan: 5m
     condition:
         gte: 40
-    generate: true
+    generate: false
 falsepositives:
     - A large office behind one address at the start of work
     - Load tests and monitoring that sign in

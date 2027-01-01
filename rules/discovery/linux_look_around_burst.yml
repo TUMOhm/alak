@@ -24,6 +24,6 @@ correlation:
     condition:
         field: Image
         gte: 10
-    generate: true
+    generate: false
 falsepositives:
     - Support scripts that collect the state of a computer, such as sosreport

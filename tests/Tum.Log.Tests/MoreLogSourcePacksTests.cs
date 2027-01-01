@@ -325,7 +325,7 @@ public sealed class MoreLogSourcePacksTests
 
         foreach (string line in lines.Where((_, i) => expected[i] == '0'))
         {
-            Assert.All(Run(Enumerable.Repeat(line, 12)), Assert.Empty);
+            Assert.All(Run(Enumerable.Repeat(line, 12)), m => Assert.Empty(m.Except(["network_device_admin_signin_from_internet"])));
         }
     }
 
@@ -420,7 +420,6 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("openvpn-connected")]
     [InlineData("strongswan-connected")]
     [InlineData("dovecot-login")]
-    [InlineData("cisco-ios-login")]
     [InlineData("cisco-ios-port")]
     [InlineData("hostapd-client")]
     [InlineData("isc-dhcpd")]
@@ -430,13 +429,26 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("pfsense-filterlog")]
     [InlineData("opnsense-filterlog")]
     [InlineData("postfix-rejected")]
-    [InlineData("bind-denied")]
     [InlineData("pihole-blocked")]
     [InlineData("apache-error")]
     [InlineData("squid-denied")]
     [InlineData("haproxy-tcp")]
     [InlineData("squid-access")]
     public void Everyday_Lines_Match_Nothing(string pack) => Assert.All(Run(Samples(pack)), Assert.Empty);
+
+    /// <summary>The address in the sample of cisco-ios-login is a public one, and two lines of bind-denied refuse the copy of a whole zone.</summary>
+    [Theory]
+    [InlineData("cisco-ios-login", "network_device_admin_signin_from_internet", 1)]
+    [InlineData("bind-denied", "dns_zone_transfer_refused", 2)]
+    public void Lines_That_Look_Ordinary_But_Show_A_Risk_Match_One_Rule(string pack, string rule, int count) =>
+        Assert.Equal(Enumerable.Repeat(rule, count), Run(Samples(pack)).SelectMany(m => m));
+
+    [Fact]
+    public void A_Network_Administrator_Who_Signs_In_From_A_Private_Address_Matches_Nothing()
+    {
+        string line = Samples("cisco-ios-login")[0];
+        Assert.All(Run([line.Replace(Pipeline.Decode(line).ClientIp!, "10.0.0.5", StringComparison.Ordinal)]), Assert.Empty);
+    }
 
     /// <summary>The answer 554 is not an HTTP status: read as one, the addresses in the line count as leaked data and a refused mail alerts.</summary>
     [Fact]

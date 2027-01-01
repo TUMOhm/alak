@@ -281,6 +281,9 @@ public sealed class SigmaExplainTests
         Assert.Equal("max_rules_cap", capped.TruncatedReason);
         Assert.Single(capped.RuleTraces);
 
+        // A match is not hidden by the cap: it takes the place of a rule that does not match.
+        Assert.Equal("m", Assert.Single(Trace(Engine(Rule("other", value: "absent"), Rule("m")), Entry(), maxRules: 1).RuleTraces).RuleId);
+
         var exact = Trace(engine, Entry(), maxRules: 2);
         Assert.False(exact.Truncated);
 
