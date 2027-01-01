@@ -1,0 +1,62 @@
+name: Real firewalls (throwaway)
+
+on:
+  push:
+    branches: [ 'test/real-firewall' ]
+
+permissions:
+  contents: read
+
+env:
+  TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
+
+jobs:
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: |
+          dotnet publish Tum.Siem.Server -c Release -o server -v q -p:SiemReleaseVersion=1.0.0
+          cp -r rules server/; tar czf server.tgz server
+      - uses: actions/upload-artifact@v4
+        with: { name: server, path: server.tgz, retention-days: 2 }
+
+  chain:
+    name: ALAK, n8n, ${{ matrix.fw }}
+    needs: server
+    strategy:
+      fail-fast: false
+      matrix:
+        fw: [nftables, haproxy, crowdsec, bunkerweb, mikrotik, vyos, opnsense]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      FW: ${{ matrix.fw }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/download-artifact@v4
+        with: { name: server }
+      - run: tar xzf server.tgz && bash tests/real-firewall/run.sh
+      - if: always()
+        run: |
+          cd "$RUNNER_TEMP/w" || exit 0
+          for f in serial.log fw.log n8n.log; do [ -f $f ] && { echo "::group::$f"; sudo tail -c 15000 $f; echo; echo "::endgroup::"; }; done
+          echo "::group::server log"; grep -E 'fail:|crit:|Unhandled' -A3 server.log | head -60; echo "::endgroup::"
+
+  probe:
+    name: Is a pfSense image reachable
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          for u in https://atxfiles.netgate.com/mirror/downloads/ https://nyifiles.netgate.com/mirror/downloads/ https://files.netgate.com/ https://repo.ixsystems.com/pfsense/ ; do echo "== $u"; curl -sSL -m 30 -o o -w '%{http_code}\n' "$u" || true; grep -o 'href="[^"]*"' o | grep -i 'pfsense\|installer\|iso\|img' | head -40 || true; rm -f o; done
