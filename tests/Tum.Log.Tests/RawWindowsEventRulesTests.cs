@@ -226,4 +226,20 @@ public sealed class RawWindowsEventRulesTests
         Assert.Contains("disk quota reached", app.PayloadSanitized, StringComparison.Ordinal);
         Assert.Equal("10.0.0.5", app.ClientIp);
     }
+
+    /// <summary>Each log of remote desktop names the other computer in its own way.</summary>
+    [Theory]
+    [InlineData("Microsoft-Windows-RemoteDesktopServices-RdpCoreTS", 140, "<EventData><Data Name='IPString'>198.51.100.9</Data></EventData>", "198.51.100.9")]
+    [InlineData("Microsoft-Windows-RemoteDesktopServices-RdpCoreTS", 131, "<EventData><Data Name='ClientIP'>198.51.100.9:50050</Data></EventData>", "198.51.100.9")]
+    [InlineData("Microsoft-Windows-RemoteDesktopServices-RdpCoreTS", 131, "<EventData><Data Name='ClientIP'>[2001:db8::9]:50050</Data></EventData>", "2001:db8::9")]
+    [InlineData("Microsoft-Windows-TerminalServices-LocalSessionManager", 21, "<UserData><EventXML><Address>198.51.100.9</Address></EventXML></UserData>", "198.51.100.9")]
+    [InlineData("Microsoft-Windows-TerminalServices-LocalSessionManager", 21, "<UserData><EventXML><Address>LOCAL</Address></EventXML></UserData>", null)]
+    [InlineData("Microsoft-Windows-TerminalServices-RemoteConnectionManager", 1149, "<UserData><EventXML><Param3>198.51.100.9</Param3></EventXML></UserData>", "198.51.100.9")]
+    [InlineData("Another-Program", 131, "<EventData><Data Name='ClientIP'>198.51.100.9</Data></EventData>", null)]
+    public void Remote_Desktop_Events_Name_The_Address_Of_The_Other_Computer(string provider, int id, string data, string? expected)
+    {
+        string xml = $"<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='{provider}'/><EventID>{id}</EventID>" +
+            $"<Level>4</Level><EventRecordID>1</EventRecordID><Channel>x</Channel><Computer>PC-07</Computer></System>{data}</Event>";
+        Assert.Equal(expected, MoreLogSourcePacksTests.Pipeline.Decode(xml).ClientIp);
+    }
 }
