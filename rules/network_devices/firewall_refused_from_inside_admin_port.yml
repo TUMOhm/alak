@@ -83,6 +83,9 @@ detection:
             - '5986'
             - '6379'
             - '8291'
+    refused_ftd:
+        EventName: 'FW.CONNECTION'
+        device_action|startswith: 'Block'
     condition: 1 of refused_* and from_inside and admin_port and not web_filter
 falsepositives:
     - Ordinary traffic that the policy refuses

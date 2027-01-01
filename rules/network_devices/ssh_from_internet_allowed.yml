@@ -58,6 +58,13 @@ detection:
     ok_zyxel:
         logsource.product: 'zyxel'
         note: 'ACCESS FORWARD'
+    ok_ftd:
+        EventName: 'FW.CONNECTION'
+        device_action|startswith:
+            - 'Allow'
+            - 'Trust'
+            - 'Fastpath'
+            - 'Monitor'
     ok_mikrotik:
         logsource.product: 'mikrotik'
         logsource.service: 'firewall'

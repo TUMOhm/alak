@@ -146,10 +146,15 @@ detection:
     aruba_command:
         logsource.product: 'aruba'
         command|re: '(?i)^(?:mgmt-user|user) \S'
+    paloalto_audit:
+        logsource.product: 'paloalto'
+        logsource.service: 'audit'
+        result: 'success'
+        command|re: '(?i)^set mgt-config users \S+ (?:permissions|password|phash|public-key)'
     added_words:
         PayloadSanitized|re:
             - '(?i)\b(?:admin\w*|local user|user account|account) \S{1,60} (?:was |has been )?(?:successfully )?(?:added|created)(?: by| from| in|\.|$)'
             - '(?i)\b(?:added|created) (?:a )?(?:new )?(?:local |system )?(?:admin\w*|superuser)\b'
-    condition: (1 of cli_* and command and not command_remove) or asa_user or fortigate or sophos or (paloalto_set and not paloalto_delete) or checkpoint or mikrotik or pfsense or opnsense or (device and added and not added_remove) or tacacs or aruba_command or (device and added_words and not added_remove)
+    condition: (1 of cli_* and command and not command_remove) or asa_user or fortigate or sophos or (paloalto_set and not paloalto_delete) or checkpoint or mikrotik or pfsense or opnsense or (device and added and not added_remove) or tacacs or aruba_command or paloalto_audit or (device and added_words and not added_remove)
 falsepositives:
     - An administrator who adds a colleague

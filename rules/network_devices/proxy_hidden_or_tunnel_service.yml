@@ -22,6 +22,7 @@ detection:
         logsource.category:
             - 'proxy'
             - 'dns'
+            - 'tls'
     app:
         logsource.product:
             - 'fortigate'
