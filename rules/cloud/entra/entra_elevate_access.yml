@@ -20,7 +20,9 @@ detection:
     filter_steps:
         resultType:
             - 'Start'
+            - 'Started'
             - 'Accept'
+            - 'Accepted'
             - 'Failure'
             - 'Failed'
     condition: (audit or activity) and not filter_steps

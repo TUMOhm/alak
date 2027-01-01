@@ -27,19 +27,11 @@ detection:
         PayloadSanitized|re: '(?i)"destinationPortRange\\*"\s*:\s*\\*"(\*|0-65535|(20|21|22|23|135|139|445|1433|1521|2375|2379|3306|3389|5432|5900|5985|5986|6379|6443|9200|10250|11211|27017)(\\*"|-))|"destinationPortRanges\\*"\s*:\s*\[[^\]]*"(\*|20|21|22|23|135|139|445|1433|1521|2375|2379|3306|3389|5432|5900|5985|5986|6379|6443|9200|10250|11211|27017)\\*"'
     web:
         PayloadSanitized|re: '(?i)"destinationPortRange\\*"\s*:\s*\\*"(80|443)\\*"'
-    filter_steps:
+    # Azure writes what was asked for into the record of the start; the record of the success often leaves it out.
+    filter_failed:
         resultType:
-            - 'Start'
-            - 'Started'
-            - 'Accept'
-            - 'Accepted'
             - 'Failure'
             - 'Failed'
-    filter_steps_api:
-        status.value:
-            - 'Started'
-            - 'Accepted'
-            - 'Failed'
-    condition: (selection and open and allow and inbound and not port and not web) and not filter_steps and not filter_steps_api
+    condition: (selection and open and allow and inbound and not port and not web) and not filter_failed
 falsepositives:
     - A public service on a port of its own

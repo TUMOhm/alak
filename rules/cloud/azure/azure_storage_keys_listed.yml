@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Keys Of An Azure Storage Account Read
+id: 52eee398-4e8b-4761-9565-85b905a37ada
+status: stable
+description: The keys of a storage account were read. The portal and many programs do that all day; counted by the rule for many accounts.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1552
+logsource:
+    product: azure
+    service: activitylogs
+detection:
+    selection:
+        PayloadSanitized|contains:
+            - 'Microsoft.Storage/storageAccounts/listKeys/action'
+            - 'Microsoft.Storage/storageAccounts/listAccountSas/action'
+            - 'Microsoft.DocumentDB/databaseAccounts/listKeys/action'
+
+    filter_steps:
+        resultType:
+            - 'Start'
+            - 'Started'
+            - 'Accept'
+            - 'Accepted'
+            - 'Failure'
+            - 'Failed'
+    condition: selection and not filter_steps
+falsepositives:
+    - Everyday work in the portal

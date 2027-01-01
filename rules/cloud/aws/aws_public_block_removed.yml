@@ -41,6 +41,15 @@ detection:
             - '"UpdateFunctionUrlConfig20211031"'
     noauth:
         PayloadSanitized|re: '(?i)"authType"\s*:\s*"NONE"'
+    function:
+        PayloadSanitized|contains: '"AddPermission20150331v2"'
+    function_everyone:
+        PayloadSanitized|re: '"principal"\s*:\s*"\*"'
+    function_limited:
+        PayloadSanitized|contains:
+            - '"sourceArn"'
+            - '"sourceAccount"'
+            - '"principalOrgID"'
     db:
         PayloadSanitized|contains:
             - '"CreateDBInstance"'
@@ -52,6 +61,6 @@ detection:
         errorCode|re: '\S'
     failed_bus:
         detail.errorCode|re: '\S'
-    condition: aws and (selection or (block and off) or (url and noauth) or (db and public)) and not failed and not failed_bus
+    condition: aws and (selection or (block and off) or (url and noauth) or (function and function_everyone and not function_limited) or (db and public)) and not failed and not failed_bus
 falsepositives:
     - A bucket for a public website

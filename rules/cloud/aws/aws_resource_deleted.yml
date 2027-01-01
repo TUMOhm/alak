@@ -28,6 +28,7 @@ detection:
             - '"DeleteTable"'
             - '"DeleteStack"'
             - '"DeleteFunction"'
+            - '"DeleteFunction20150331"'
             - '"DeleteCluster"'
     failed:
         errorCode|re: '\S'

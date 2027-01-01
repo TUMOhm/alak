@@ -1,0 +1,46 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Top Role Or Federation Of The Tenant Changed (Unified Audit Log)
+id: 203987d7-0c6a-4126-bc78-94e94a04fd39
+status: stable
+description: An account received one of the most powerful roles, or a domain now trusts another sign-in service. Read from the unified audit log, for tenants that do not send the Entra ID logs.
+level: critical
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1098.003
+    - attack.t1484.002
+logsource:
+    product: m365
+    service: audit
+detection:
+    role:
+        Operation: 'Add member to role.'
+    top:
+        PayloadSanitized|contains:
+            - 'Global Administrator'
+            - 'Company Administrator'
+            - 'Privileged Role Administrator'
+            - 'Privileged Authentication Administrator'
+            - 'Hybrid Identity Administrator'
+            - 'Partner Tier2 Support'
+            - 'Application Administrator'
+            - 'Domain Name Administrator'
+            - 'External Identity Provider Administrator'
+    federation:
+        Operation:
+            - 'Set federation settings on domain.'
+    domain:
+        Operation: 'Set domain authentication.'
+    federated:
+        PayloadSanitized|contains: 'Federated'
+    filter_failed:
+        ResultStatus|startswith: 'Fail'
+    filter_pim:
+        UserId: 'MS-PIM'
+    condition: ((role and top and not filter_pim) or federation or (domain and federated)) and not filter_failed
+falsepositives:
+    - A new administrator
+    - Planned connection of a sign-in service

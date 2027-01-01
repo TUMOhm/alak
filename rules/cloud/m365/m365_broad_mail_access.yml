@@ -37,13 +37,18 @@ detection:
             - '"SendAs"'
             - '"Anonymous"'
             - '"Default"'
+    # Exchange Online gives its own service account these rights when it creates or moves a mailbox.
+    filter_system:
+        UserId|startswith: 'NT AUTHORITY\SYSTEM'
     export:
         Operation:
             - 'New-ComplianceSearchAction'
             - 'New-MailboxExportRequest'
             - 'SearchExportDownloaded'
+            - 'SearchExportJobCreated'
+            - 'SearchExportResultsDownloaded'
             - 'SearchExported'
             - 'ViewedSearchExported'
-    condition: (impersonate and roles) or (permission and wide) or export
+    condition: (impersonate and roles) or (permission and wide and not filter_system) or export
 falsepositives:
     - Shared mailboxes and legal requests

@@ -30,19 +30,11 @@ detection:
         PayloadSanitized|re: '(?i)Microsoft\.(Sql|DBforPostgreSQL|DBforMySQL|DBforMariaDB)/(servers|flexibleServers)/firewallRules/write'
     sql_all:
         PayloadSanitized|contains: '255.255.255.255'
-    filter_steps:
+    # Azure writes what was asked for into the record of the start; the record of the success often leaves it out.
+    filter_failed:
         resultType:
-            - 'Start'
-            - 'Started'
-            - 'Accept'
-            - 'Accepted'
             - 'Failure'
             - 'Failed'
-    filter_steps_api:
-        status.value:
-            - 'Started'
-            - 'Accepted'
-            - 'Failed'
-    condition: ((selection and open and allow and inbound and port) or (sql and sql_all)) and not filter_steps and not filter_steps_api
+    condition: ((selection and open and allow and inbound and port) or (sql and sql_all)) and not filter_failed
 falsepositives:
     - A test environment without data

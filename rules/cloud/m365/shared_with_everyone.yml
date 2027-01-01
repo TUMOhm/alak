@@ -1,0 +1,21 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Document Opened To Everyone With The Link
+id: ee51e109-14c1-4b2e-bd99-1edfebf70e50
+status: stable
+description: One document on SharePoint or OneDrive can be read without signing in. Ordinary in many companies; counted by the rule for many documents.
+level: low
+tags:
+    - attack.exfiltration
+    - attack.t1567.002
+logsource:
+    product: m365
+    service: audit
+detection:
+    selection:
+        Operation: 'AnonymousLinkCreated'
+    condition: selection
+falsepositives:
+    - Everyday sharing

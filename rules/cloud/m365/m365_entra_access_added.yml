@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Role, Secret Or Delegation Added In Entra ID (Unified Audit Log)
+id: 74249edd-a17a-4a12-901b-cd5d1037eb29
+status: stable
+description: An account received a role, an application received a secret or a permission, or the second factor of an account was switched off. Read from the unified audit log, for tenants that do not send the Entra ID logs.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1098.001
+    - attack.t1098.003
+    - attack.t1556.006
+logsource:
+    product: m365
+    service: audit
+detection:
+    role:
+        Operation: 'Add member to role.'
+    top:
+        PayloadSanitized|contains:
+            - 'Global Administrator'
+            - 'Company Administrator'
+            - 'Privileged Role Administrator'
+            - 'Privileged Authentication Administrator'
+            - 'Hybrid Identity Administrator'
+            - 'Partner Tier2 Support'
+            - 'Application Administrator'
+            - 'Domain Name Administrator'
+            - 'External Identity Provider Administrator'
+    selection:
+        Operation:
+            - 'Add service principal credentials.'
+            - 'Add app role assignment to service principal.'
+            - 'Add owner to application.'
+            - 'Add owner to service principal.'
+            - 'Disable Strong Authentication.'
+            - 'Add partner to company.'
+    secret:
+        Operation|startswith: 'Update application'
+        Operation|contains: 'Certificates and secrets management'
+    filter_failed:
+        ResultStatus|startswith: 'Fail'
+    condition: ((role and not top) or selection or secret) and not filter_failed
+falsepositives:
+    - Ordinary administration

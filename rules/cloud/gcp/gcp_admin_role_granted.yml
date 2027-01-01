@@ -42,8 +42,17 @@ detection:
         PayloadSanitized|re: '(?i)"bindingDeltas"\s*:\s*\[[^\]]*"ADD"'
     invite:
         protoPayload.methodName|contains: 'InsertProjectOwnershipInvite'
+    cluster:
+        protoPayload.methodName|contains:
+            - 'clusterrolebindings.create'
+            - 'clusterrolebindings.patch'
+            - 'clusterrolebindings.update'
+    cluster_admin:
+        PayloadSanitized|re: '"name"\s*:\s*"cluster-admin"'
+    filter_system:
+        protoPayload.authenticationInfo.principalEmail|startswith: 'system:'
     failed:
         protoPayload.status.code|re: '^[1-9]'
-    condition: gcp and (invite or (selection and role and added)) and not failed
+    condition: gcp and (invite or (selection and role and added) or (cluster and cluster_admin and not filter_system)) and not failed
 falsepositives:
     - New administrators and deployments

@@ -35,6 +35,16 @@ detection:
             - 'New-OutboundConnector'
             - 'Set-RemoteDomain'
             - 'New-RemoteDomain'
+    allow:
+        Operation:
+            - 'New-HostedContentFilterPolicy'
+            - 'Set-HostedContentFilterPolicy'
+    allow_sender:
+        PayloadSanitized|re: '"AllowedSender(Domain)?s"\s*,\s*"Value"\s*:\s*"[^"]'
+    allow_list:
+        Operation: 'New-TenantAllowBlockListItems'
+    allow_list_on:
+        PayloadSanitized|re: '"Allow"\s*,\s*"Value"\s*:\s*"True"'
     removed:
         Operation:
             - 'Remove-AntiPhishPolicy'
@@ -55,6 +65,6 @@ detection:
             - 'Remove-TransportRule'
             - 'Disable-TransportRule'
             - 'Set-DkimSigningConfig'
-    condition: (copy and copy_to) or connector or removed
+    condition: (copy and copy_to) or connector or removed or (allow and allow_sender) or (allow_list and allow_list_on)
 falsepositives:
     - Work of the mail administrator

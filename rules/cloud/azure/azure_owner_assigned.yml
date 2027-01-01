@@ -23,19 +23,11 @@ detection:
             - '18d7d88d-d35e-4fb5-a5c3-7773c20a72d9'
             - 'f58310d9-a9f6-439a-9e8d-f62e7b41a168'
             - 'b24988ac-6180-42a0-ab88-20f7382dd24c'
-    filter_steps:
+    # Azure writes what was asked for into the record of the start; the record of the success often leaves it out.
+    filter_failed:
         resultType:
-            - 'Start'
-            - 'Started'
-            - 'Accept'
-            - 'Accepted'
             - 'Failure'
             - 'Failed'
-    filter_steps_api:
-        status.value:
-            - 'Started'
-            - 'Accepted'
-            - 'Failed'
-    condition: (selection and owner) and not filter_steps and not filter_steps_api
+    condition: (selection and owner) and not filter_failed
 falsepositives:
     - New administrators and deployments

@@ -36,6 +36,11 @@ detection:
             - 'Started'
             - 'Accepted'
             - 'Failed'
-    condition: (selection or (pricing and free)) and not filter_steps and not filter_steps_api
+    # The value is in the record of the start; the record of the success often leaves it out.
+    filter_failed:
+        resultType:
+            - 'Failure'
+            - 'Failed'
+    condition: ((selection and not filter_steps and not filter_steps_api) or (pricing and free)) and not filter_failed
 falsepositives:
     - A move to another workspace

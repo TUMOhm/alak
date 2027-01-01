@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mass Deletion In Azure
+id: 8cb29cc7-ab95-4d0d-b314-cbfba0fca2b5
+status: stable
+description: One identity deleted 15 machines, disks, databases, storage accounts or resource groups within ten minutes.
+level: high
+tags:
+    - attack.impact
+    - attack.t1485
+correlation:
+    type: event_count
+    rules:
+        - 48c502b2-3d39-4dc7-bea5-4843fcc85034 # azure_resource_deleted
+    group-by:
+        - UserId
+    timespan: 10m
+    condition:
+        gte: 15
+    generate: true
+falsepositives:
+    - Removal of a test environment
