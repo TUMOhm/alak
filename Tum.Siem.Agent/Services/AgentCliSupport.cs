@@ -347,7 +347,7 @@ public static class AgentCliSupport
         }
 
         string msiExePath = Path.GetFullPath(Path.Combine(WindowsProgramFilesMsiDir, "Tum.Siem.Agent.exe"));
-        string installedExePath = Path.GetFullPath(AgentInstallLayout.WindowsBinaryPath);
+        string installedExePath = Path.GetFullPath(Path.Combine(WindowsInstallDir, AgentInstallLayout.WindowsBinaryName));
 
         foreach (int pid in host.GetOtherAgentPids(AgentProcessName))
         {
