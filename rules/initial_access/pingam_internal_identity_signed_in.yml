@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PingAM Signed In One Of Its Internal Identities
+id: b49c3bd3-874e-5ba0-96d1-7c11849da983
+status: stable
+description: The audit log of PingAM or ForgeRock AM shows a completed sign-in of dsameuser, an identity that only the program itself uses. Somebody who registers under this name through the self-service gets its rights (CVE-2026-133146).
+references:
+    - https://corgea.com/research/pingam-cve-2026-133146-self-service-registration-reserved-identity-kev-december-2026
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.persistence
+    - attack.t1078
+logsource:
+    product: tumlog
+detection:
+    event:
+        PayloadSanitized|contains: 'AM-LOGIN-COMPLETED'
+    identity:
+        PayloadSanitized|re: '(?i)"principal"\s?:\s?\[\s?"dsameuser"'
+    success:
+        PayloadSanitized|contains: 'SUCCESSFUL'
+    condition: event and identity and success
+falsepositives:
+    - None known

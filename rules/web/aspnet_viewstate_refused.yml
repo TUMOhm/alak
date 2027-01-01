@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: ASP.NET Refused A Changed Page State
+id: ec16fe84-9287-5947-a66f-1c1057d0cdaf
+status: stable
+description: ASP.NET got a page state (ViewState) whose check value is wrong. Attacks on applications whose key is known, such as Sitecore (CVE-2025-53690), ScreenConnect and Gladinet, leave this event while they try; old browser tabs after a restart do as well.
+references:
+    - https://cloud.google.com/blog/topics/threat-intelligence/viewstate-deserialization-zero-day-vulnerability
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    product: windows
+detection:
+    event:
+        EventID: '1316'
+    text:
+        PayloadSanitized|re: '(?i)viewstate (?:verification failed|supplied failed|was invalid)|invalid viewstate|\b4009\b'
+    condition: event and text
+falsepositives:
+    - Browser tabs that stayed open while the application was started again or moved to another server

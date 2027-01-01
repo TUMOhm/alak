@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PaperCut Was Told To Open A Strange Database
+id: 94c6189f-4501-5311-86be-9751fe4c0cc2
+status: stable
+description: The log of PaperCut shows a database address or query that no administrator enters: an empty driver, a database in memory or a compiled Java class inside the query. The published attack on CVE-2026-81578 and CVE-2026-82078 leaves these lines after it got in.
+references:
+    - https://www.papercut.com/kb/Main/security-bulletin-27-aug-2026-urgent-security-advisory/
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.execution
+    - attack.t1059
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|re: '(?i)No suitable driver found for jdbc:no:|DB URL: jdbc:(?:no:|derby:memory:)|looking up cardID: .{0,40}?CAST\(X\x27cafebabe'
+    condition: selection
+falsepositives:
+    - None known
