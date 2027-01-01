@@ -7,7 +7,7 @@ STORE=${STORE:-clickhouse}
 openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout mail.key -out mail.crt 2>/dev/null; chmod 644 mail.key; sudo cp mail.crt /usr/local/share/ca-certificates/ci-mail.crt; sudo update-ca-certificates >/dev/null 2>&1
 docker run -d --name mail --network host -v "$W/mail.crt:/c.crt:ro" -v "$W/mail.key:/c.key:ro" -e MP_SMTP_TLS_CERT=/c.crt -e MP_SMTP_TLS_KEY=/c.key axllent/mailpit >/dev/null
 docker run -d --name kc --network host -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=ci-only -v "$H/realm.json:/opt/keycloak/data/import/realm.json:ro" quay.io/keycloak/keycloak:26.0 start-dev --import-realm --http-port=8180 >/dev/null
-docker run -d --name ai --network host ollama/ollama >/dev/null; (for _ in $(seq 30); do docker exec ai ollama list >/dev/null 2>&1 && break; sleep 1; done; docker exec ai ollama pull qwen2.5:0.5b >/dev/null 2>&1) & PULL=$!
+docker run -d --name ai --network host ollama/ollama >/dev/null; (for _ in $(seq 30); do docker exec ai ollama list >/dev/null 2>&1 && break; sleep 1; done; docker exec ai ollama pull qwen2.5:1.5b >/dev/null 2>&1) & PULL=$!
 pip install -q --break-system-packages requests >/dev/null 2>&1 || true; sudo apt-get install -y -qq snmp >/dev/null 2>&1 || true
 [[ $STORE == duckdb ]] || for _ in $(seq 60); do curl -fsS http://127.0.0.1:8123/ping >/dev/null 2>&1 && break; sleep 1; done
 python3 "$H/receiver.py" & for _ in $(seq 90); do curl -fsS http://localhost:8180/realms/alak >/dev/null 2>&1 && break; sleep 1; done; wait $PULL 2>/dev/null || true
