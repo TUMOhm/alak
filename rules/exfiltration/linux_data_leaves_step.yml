@@ -47,7 +47,6 @@ detection:
             - 'scp '
             - 'rsync '
             - 'sftp '
-            - 'ssh '
         CommandLine|re:
             - '\bcurl\b[^\n;|&]*(?:\s-T\s*|--upload-file[= ]|\s-F\s*\S*=@|--data-binary\s+@)'
             - '\bwget\s[^\n;|&]*--post-file'
@@ -55,7 +54,6 @@ detection:
             - '\b(?:nc|ncat|netcat)\s[^\n;|&]*(?!(?:10|127|0)\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)\d{1,3}(?:\.\d{1,3}){3}[^\n;|&]*<'
             - '>\s*/dev/tcp/(?!(?:10|127|0)\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)\d{1,3}(?:\.\d{1,3}){3}'
             - '\b(?:scp|rsync|sftp)\s[^\n;|&]*\s(?:[\w.-]+@)?(?!(?:10|127|0)\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)\d{1,3}(?:\.\d{1,3}){3}:'
-            - '\|\s*ssh\s[^\n|]{1,200}\bcat\s*>'
     condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and command
 falsepositives:
     - Uploads of build results and reports

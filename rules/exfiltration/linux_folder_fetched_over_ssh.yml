@@ -2,10 +2,10 @@
 # Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
-title: Folder Packed On Another Computer And Fetched Over SSH
+title: Packed Folder Sent Or Fetched Over SSH
 id: 0ad0f407-0e19-5d80-a28b-863853d04b7f
 status: stable
-description: A command had another computer pack a folder and took it over SSH, without leaving a file there.
+description: A command packed a folder and sent it over SSH at once, here or on another computer, without leaving a file behind.
 level: low
 tags:
     - attack.exfiltration
@@ -38,11 +38,10 @@ detection:
     web_text:
         CommandLine|contains: ' HTTP/1.'
     command:
-        CommandLine|contains|all:
-            - 'ssh '
-            - 'tar '
+        CommandLine|contains: 'ssh '
         CommandLine|re:
             - '\bssh\s[^\n]{1,300}\btar\s{1,3}-?-?\w*c\w*[^\n]{0,40}\s-\s'
+            - '\btar\s[^\n]*\|\s*(?:\S*/)?ssh\s[^\n|]{1,200}\bcat\s*>'
     condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and command
 falsepositives:
     - Backups and moves of servers
