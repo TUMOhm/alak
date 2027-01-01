@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Content Search Over Mailboxes Started
+id: ca284cfb-616d-5d60-9e5d-8b1505386d45
+status: stable
+description: Somebody searched the mailboxes or files of the company with the tool for legal requests. It reads everything without touching a single mailbox.
+level: medium
+tags:
+    - attack.collection
+    - attack.t1114.002
+    - attack.t1213
+logsource:
+    product: m365
+    service: audit
+detection:
+    selection:
+        Operation:
+            - 'New-ComplianceSearch'
+            - 'SearchCreated'
+            - 'SearchStarted'
+    condition: selection
+falsepositives:
+    - Legal requests and the data protection officer

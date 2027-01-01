@@ -17,7 +17,7 @@ detection:
     event:
         EventName: 'FALCO.ALERT'
     rated:
-        PayloadSanitized|re: '^\[falco\] .{1,300}? \((?:Emergency|Alert|Critical)\)(?::|$| \|)'
+        PayloadSanitized|re: '^(?:\[falco\] .{1,300}? \((?:Emergency|Alert|Critical)\)(?::|$| \|)|\d\d:\d\d:\d\d\.\d{9}: (?:Emergency|Alert|Critical) )'
     condition: event and rated
 falsepositives:
     - Falco rules that do not fit the computer

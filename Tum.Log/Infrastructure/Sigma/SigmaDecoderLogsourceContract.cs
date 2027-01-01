@@ -173,7 +173,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "mail",
             "network",
             "proxy",
-            "waf"
+            "waf",
+            "security_product"
         };
 
         /// <summary>Sorted canonical list of <c>logsource.product</c> values emitted by built-in decoders.</summary>

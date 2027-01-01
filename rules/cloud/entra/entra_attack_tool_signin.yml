@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
-title: Entra ID Sign-in From An Attack Tool
+title: Entra ID Or Microsoft Graph Used By An Attack Tool
 id: 9edf6ab2-8eb7-450b-94e3-2a5d0c388791
 status: stable
 description: The client names itself as a tool made to attack or map Entra ID.
@@ -14,7 +14,6 @@ tags:
     - attack.t1087.004
 logsource:
     product: azure
-    service: signinlogs
 detection:
     agent:
         properties.userAgent|contains:

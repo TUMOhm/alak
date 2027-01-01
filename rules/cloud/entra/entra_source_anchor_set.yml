@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Source Anchor Of An Entra ID Account Set By Hand
+id: 32e71ea1-beb2-5869-9ff3-382e0e812d7c
+status: stable
+description: The attribute that ties a cloud account to an account of a federated domain was written by a person. With a domain that they control, attackers then sign in as this user.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1484.002
+    - attack.t1098
+logsource:
+    product: azure
+    service: auditlogs
+detection:
+    selection:
+        EventName: 'UPDATE_USER'
+        PayloadSanitized|contains: '"SourceAnchor"'
+    was_empty:
+        PayloadSanitized|re: '"SourceAnchor"\s*,\s*"oldValue"\s*:\s*("\[\]"|null|"")\s*,\s*"newValue"\s*:\s*"\[[^\]]'
+    # Entra Connect, which synchronises the directory, writes it all day.
+    filter_sync:
+        user_id|contains:
+            - 'Sync_'
+            - 'Microsoft.Azure.SyncFabric'
+            - 'ADToAADSyncServiceAccount'
+    filter_failed:
+        properties.result|contains: 'fail'
+    condition: selection and was_empty and not filter_sync and not filter_failed
+falsepositives:
+    - An administrator who ties accounts by hand during a move to Entra Connect

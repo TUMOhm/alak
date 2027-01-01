@@ -39,9 +39,9 @@ detection:
             - '"PutKeyPolicy"'
             - '"CreateKey"'
     anyone:
-        PayloadSanitized|re: '(?i)\\*"(AWS|Principal)\\*"\s*:\s*\[?\s*\\*"\*\\*"'
+        PayloadSanitized|re: '(?i)(\\*"|\\u0022)(AWS|Principal)(\\*"|\\u0022)\s*:\s*\[?\s*(\\*"|\\u0022)\*(\\*"|\\u0022)'
     limited:
-        PayloadSanitized|re: '(?i)\\*"Condition\\*"\s*:'
+        PayloadSanitized|re: '(?i)(\\*"|\\u0022)Condition(\\*"|\\u0022)\s*:'
     image:
         PayloadSanitized|contains:
             - '"ModifySnapshotAttribute"'

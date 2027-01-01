@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Application Now Asks For A Permission Over The Tenant Or All Mail
+id: 7a6e0029-3e03-5c1e-9646-2f4da0ce4990
+status: stable
+description: The list of permissions that an application asks for names one that reaches all mailboxes, all roles or the whole directory. An administrator still has to agree; look for the consent that follows.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.t1098.003
+logsource:
+    product: tumlog
+detection:
+    source:
+        logsource.product:
+            - 'azure'
+            - 'm365'
+        PayloadSanitized|contains: '"Update application'
+    list:
+        PayloadSanitized|contains: 'RequiredResourceAccess'
+    # The record names a permission only by its number.
+    permission:
+        PayloadSanitized|contains:
+            - 'dc890d15-9560-4a4c-9b7f-a736ec74ec40' # full_access_as_app
+            - '9e3f62cf-ca93-4989-b6ce-bf83c28f9fe8' # RoleManagement.ReadWrite.Directory
+            - '06b708a9-e830-4db3-a914-8e69da51d44f' # AppRoleAssignment.ReadWrite.All
+            - '1bfefb4e-e0b5-418b-a88f-73c46d2cc8e9' # Application.ReadWrite.All
+            - '19dbc75e-c2e2-444c-a770-ec69d8559fc7' # Directory.ReadWrite.All
+            - 'e2a3a72e-5f79-4c64-b1b1-878b674786c9' # Mail.ReadWrite
+            - 'b633e1c5-b582-4048-a93e-9f11b44c7e96' # Mail.Send
+            - '810c84a8-4a9e-49e6-bf7d-12d183f40d01' # Mail.Read
+    filter_failed:
+        ResultStatus|startswith: 'Fail'
+    filter_failed_entra:
+        properties.result|contains: 'fail'
+    condition: source and list and permission and not filter_failed and not filter_failed_entra
+falsepositives:
+    - Developers of an application for administration or backup

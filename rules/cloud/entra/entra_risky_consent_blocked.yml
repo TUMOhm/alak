@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Microsoft Blocked The Consent To A Risky Application
+id: 84b148f8-fe38-54d0-a71e-9cfa1adbefab
+status: stable
+description: A user wanted to give an application permissions, and Microsoft refused because it considers the application risky. Somebody probably sent the user a link; look who else got it.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.credential_access
+    - attack.t1566.002
+    - attack.t1528
+logsource:
+    product: tumlog
+detection:
+    source:
+        logsource.product:
+            - 'azure'
+            - 'm365'
+    signin:
+        logsource.service: 'signinlogs'
+        error_code: '900941'
+    consent:
+        PayloadSanitized|contains: 'Consent to application'
+    blocked:
+        PayloadSanitized|contains: 'UserConsentBlockedForRiskyApps'
+    condition: source and (signin or (consent and blocked))
+falsepositives:
+    - A harmless application whose publisher is not verified

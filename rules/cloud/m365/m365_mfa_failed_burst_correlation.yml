@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Unfinished Second Factor Requests For One User (Unified Audit Log)
+id: 2c108ec2-c7f7-5265-b5db-e2bab799aaa5
+status: stable
+description: Six requests for the second factor of one user failed within 15 minutes. Somebody knows the password and keeps asking. Read from the unified audit log, for tenants that do not send the Entra ID logs.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1621
+correlation:
+    type: event_count
+    rules:
+        - 75a5cb35-59d1-5466-954a-e7f22b686b63 # m365_mfa_failed
+    group-by:
+        - UserId
+    timespan: 15m
+    condition:
+        gte: 6
+    generate: true
+falsepositives:
+    - A lost or replaced phone

@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Domain Or Protection Setting Of The Tenant Changed (Unified Audit Log)
+id: 47752565-5248-59c0-bd4b-2e1bffdbed8c
+status: stable
+description: A domain was added or made to trust another sign-in service, or the protection against risky applications or the settings of the second factor were changed. Read from the unified audit log, for tenants that do not send the Entra ID logs.
+level: high
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1484.002
+    - attack.t1556
+logsource:
+    product: m365
+    service: audit
+detection:
+    domain:
+        Operation:
+            - 'Add unverified domain.'
+            - 'Add verified domain.'
+            - 'Verify domain.'
+            - 'Add-FederatedDomain'
+            - 'Update authorization policy.'
+            - 'Add partner to cross-tenant access setting.'
+    settings:
+        Operation|startswith: 'Update company settings'
+    consent_protection:
+        PayloadSanitized|re: 'BlockUserConsentForRiskyApps[\\"]+,(\s|\\[rn])*[\\"]+Value[\\"]+:\s*[\\"]+False'
+    company:
+        Operation|startswith: 'Set Company Information'
+        PayloadSanitized|contains: '"StrongAuthenticationPolicy"'
+    filter_failed:
+        ResultStatus|startswith: 'Fail'
+    condition: (domain or (settings and consent_protection) or company) and not filter_failed
+falsepositives:
+    - Planned changes of the tenant
