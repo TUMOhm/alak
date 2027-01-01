@@ -43,4 +43,16 @@ public interface IConnectorPack
 
     /// <summary>One line for an item, or null to keep its JSON. The host masks personal data and limits the length.</summary>
     string? Summarize(JsonElement item) => null;
+
+    /// <summary>
+    /// Text that stays the same when the source returns the item again, such as its event id, or null to compare its whole
+    /// JSON. The host ingests an item once. Put into it whatever makes a changed item worth a new event.
+    /// </summary>
+    string? ItemKey(JsonElement item) => null;
+
+    /// <summary>
+    /// Sigma product and service of the items, for example <c>aws</c> and <c>cloudtrail</c>, so that rules for that source
+    /// apply. Used only for an item whose format no decoder knows.
+    /// </summary>
+    (string Product, string Service)? LogSource => null;
 }
