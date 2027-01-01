@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Application Given To A User In Entra ID
+id: 87c86dcf-6179-56a2-beda-98802bc3f5ff
+status: stable
+description: Somebody gave a user an application or one of its roles. An attacker gives an account the way into another system like this.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1098.003
+    - attack.t1136.003
+logsource:
+    product: tumlog
+detection:
+    unified:
+        logsource.product: 'm365'
+        PayloadSanitized|contains: 'Add app role assignment grant to user'
+    audit:
+        logsource.product: 'azure'
+        logsource.service: 'auditlogs'
+        EventName|startswith: 'ADD_APP_ROLE_ASSIGNMENT_GRANT'
+    condition: unified or audit
+falsepositives:
+    - Administrators who hand out applications

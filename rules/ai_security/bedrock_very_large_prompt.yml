@@ -1,0 +1,21 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Very Large Question To A Model
+id: 81e2f365-6aa2-5c86-8d84-446619605746
+status: stable
+description: One question to a model in Amazon Bedrock had a hundred thousand tokens or more. Counted by the rule for many of them.
+level: low
+tags:
+    - attack.impact
+    - attack.t1496
+logsource:
+    product: aws
+    service: bedrock
+detection:
+    selection:
+        input_tokens|re: '^[1-9]\d{5,}$'
+    condition: selection
+falsepositives:
+    - Programming agents and long documents

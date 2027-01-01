@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: One Okta Session Started From Two Addresses
+id: 1350e328-176f-524e-89d4-7f9a1e8a29f4
+status: stable
+description: The start of the same Okta session was written for two addresses within an hour. A session starts once, in one browser, so a page between the user and Okta may have taken it.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1539
+    - attack.t1557
+correlation:
+    type: value_count
+    rules:
+        - 3cac6bee-c5c5-5859-891e-9b02f83f3165 # okta_session_started
+    group-by:
+        - session_id
+    field: ClientIp
+    timespan: 1h
+    condition:
+        gte: 2
+    generate: false
+falsepositives:
+    - A user who changes the network during the sign-in

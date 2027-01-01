@@ -1,0 +1,3 @@
+# Written by hand; names and addresses are made up.
+{"data":{"protoPayload":{"authenticationInfo":{"principalEmail":"dana@example.com"},"requestMetadata":{"callerIp":"192.0.2.80"},"serviceName":"cloudfunctions.googleapis.com","methodName":"google.cloud.functions.v1.CloudFunctionsService.CreateFunction","authorizationInfo":[{"permission":"cloudfunctions.functions.create","granted":true}]},"timestamp":"2026-12-31T03:00:00Z"},"publish_time":1798686000}
+{"src":"192.0.2.80","src_user":"dana@example.com","protoPayload":{"authorizationInfo":[{"permission":"cloudfunctions.functions.list"}]}}

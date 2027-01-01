@@ -146,6 +146,15 @@ namespace Tum.Log.Infrastructure.Decoders
                 return fromOcsf;
             }
 
+            // A search result exported from Splunk is read as the record it holds; the raw line stays what was received.
+            if (SplunkSearchExport.TryToRecord(trimmed, out string exported) &&
+                TryDecodeOrdered(exported, exported, skipSyslog: false, packSnapshot) is { } fromSplunk &&
+                fromSplunk.DecoderName != nameof(GenericJsonDecoder))
+            {
+                fromSplunk.RawLog = trimmed;
+                return fromSplunk;
+            }
+
             // 1. Syslog envelope cascading: unwrap RFC 5424 / RFC 3164 header and cascade inner message
             //    to specialized security decoders and candidate declarative packs while preserving
             //    syslog hostname, timestamp, facility, and severity metadata.

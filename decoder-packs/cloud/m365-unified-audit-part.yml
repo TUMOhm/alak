@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: m365-unified-audit-part
+version: "1.0.0"
+vendor: Microsoft
+name: Microsoft 365 Unified Audit Log, Some Fields Only (JSON)
+description: Decodes records of the unified audit log that lost a part of their fields on the way, for example in an export from another SIEM.
+priority: 34
+format: M365-Unified-Audit-Part-JSON
+category: AuditTrail
+
+logsource:
+  product: m365
+  service: audit
+  category: audit
+
+match:
+  # Names that only this log uses. A whole record is read by the pack m365-unified-audit, which comes first.
+  literals:
+    - "\"ActorIpAddress\""
+    - "\"OriginatingServer\""
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  timestamp: CreationTime
+  client_ip: [ClientIP, ActorIpAddress, ClientIPAddress]
+  user_id: [UserId, UserKey, Actor.0.ID]
+  # Splunk calls the operation "signature" in its own model of fields.
+  event_name: [Operation, signature]
+  application_name: Workload
+  attributes:
+    Operation: [Operation, signature]
+    object_id: ObjectId
+    ResultStatus: ResultStatus
+    UserId: [UserId, UserKey, Actor.0.ID]
+    ErrorNumber: ErrorNumber
+    client_address: [ClientIP, ActorIpAddress, ClientIPAddress]

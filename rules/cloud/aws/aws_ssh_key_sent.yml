@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SSH Key Sent To An EC2 Machine
+id: 1ba80a30-1c21-5ba9-b873-c63f41b623db
+status: stable
+description: Somebody sent a key that opens an EC2 machine for one minute. Counted by the rule for many keys.
+level: low
+tags:
+    - attack.lateral_movement
+    - attack.t1021.004
+    - attack.t1098.004
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+    selection:
+        PayloadSanitized|contains:
+            - '"SendSSHPublicKey"'
+            - '"SendSerialConsoleSSHPublicKey"'
+    failed:
+        errorCode|re: '\S'
+    condition: aws and selection and not failed
+falsepositives:
+    - Administration through EC2 Instance Connect

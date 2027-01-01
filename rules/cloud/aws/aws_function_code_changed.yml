@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Code Of An AWS Lambda Function Changed
+id: 8567c5ea-f4f9-55a6-85a6-8d616b8a86b2
+status: stable
+description: The program of a Lambda function was replaced. It runs with the rights of its role from then on.
+level: low
+tags:
+    - attack.execution
+    - attack.persistence
+    - attack.t1204
+    - attack.t1648
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+    selection:
+        PayloadSanitized|contains:
+            - '"UpdateFunctionCode"'
+            - '"UpdateFunctionCode20150331"'
+            - '"UpdateFunctionCode20150331v2"'
+    failed:
+        errorCode|re: '\S'
+    condition: aws and selection and not failed
+falsepositives:
+    - Every release of a function

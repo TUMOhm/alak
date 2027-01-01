@@ -21,6 +21,12 @@ detection:
             - 'INVALID_CREDENTIALS'
             - 'VERIFICATION_ERROR'
             - 'LOCKED_OUT'
-    condition: selection
+    # With the Identity Engine the password is a factor too, and a wrong one is written here.
+    identity_engine:
+        EventName: 'USER.AUTHENTICATION.AUTH_VIA_MFA'
+        outcome.result: 'FAILURE'
+        outcome.reason: 'INVALID_CREDENTIALS'
+        factor: 'PASSWORD_AS_FACTOR'
+    condition: selection or identity_engine
 falsepositives:
     - Mistyped passwords

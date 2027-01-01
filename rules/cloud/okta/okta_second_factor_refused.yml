@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Okta Second Factor Wrong
+id: da544a93-7baa-54c3-adf5-7dc7b21fa5c8
+status: stable
+description: A code or another second factor was wrong. The declined push message and the wrong password have rules of their own. Counted by the rule for many of them.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1621
+    - attack.t1110
+logsource:
+    product: okta
+    service: okta
+detection:
+    selection:
+        EventName: 'USER.AUTHENTICATION.AUTH_VIA_MFA'
+        outcome.result: 'FAILURE'
+    filter_others:
+        factor:
+            - 'PASSWORD_AS_FACTOR'
+            - 'OKTA_VERIFY_PUSH'
+    condition: selection and not filter_others
+falsepositives:
+    - A mistyped code
