@@ -21,11 +21,12 @@ logsource:
 match:
   literals:
     - 'warning: non-SMTP command from '
+    - 'PREGREET '
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:\S+: )?warning: non-SMTP command from (?<name>[^\s\[]+)\[(?<src>[0-9a-fA-F:.]+)\](?::\d+)?: (?<cmd>.*)$'
+  pattern: '^(?:\S+: )?(?:warning: non-SMTP command|PREGREET \d+ after [\d.]+) from (?<name>[^\s\[]+)?\[(?<src>[0-9a-fA-F:.]+)\](?::\d+)?: (?<cmd>.*)$'
 
 mappings:
   keep_unmapped: false

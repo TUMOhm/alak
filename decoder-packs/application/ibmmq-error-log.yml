@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: ibmmq-error-log
+version: "1.0.0"
+vendor: IBM
+name: IBM MQ Error Log
+description: Decodes the error log of IBM MQ.
+priority: 36
+format: ibmmq-error-log
+event_name: IBMMQ.EVENT
+category: AuditTrail
+
+logsource:
+  product: ibmmq
+  service: errorlog
+
+match:
+  literals:
+    - ' VRMF('
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: 'User\((?<os>[^)]*)\) Program\((?<prog>[^)]*)\)(?:.*? RemoteHost\((?<src>[0-9a-fA-F:.]+)\))?.*? (?<code>AMQ\d{4}[A-Z]): (?<msg>.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  message: msg
+  attributes:
+    os_user: os
+    program: prog
+    error_code: code
+    message_text: msg

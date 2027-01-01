@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: hosting-panel-auth-failed
+version: "1.0.0"
+vendor: Hosting Panel
+name: Hosting Panel Sign-in Failed
+description: Decodes refused sign-ins on cPanel, WHM, HestiaCP and the console of LiteSpeed.
+priority: 33
+format: hosting-panel-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: hostingpanel
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'FAILED LOGIN '
+    - 'failed to login'
+    - 'Failed Login Attempt - username:'
+    - 'failed to authenticate.'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '(?:\[(?:cpaneld|whostmgrd|webmaild)\] (?<src>[0-9a-fA-F:.]+) - (?<user>\S+) "[^"]*" FAILED LOGIN \w+: (?<why>.*)|[\d:] (?<user2>\S+) (?<src2>[0-9a-fA-F:.]+) failed to login|Attempt - username:(?<user3>\S*) ip:(?<src3>[0-9a-fA-F:.]+)|\[(?<src4>[0-9a-fA-F:.]+):\d+-[^\]]*\] User \x27(?<user4>[^\x27]*)\x27 failed to authenticate)'
+
+mappings:
+  keep_unmapped: false
+  user_id: [user, user2, user3, user4]
+  client_ip: [src, src2, src3, src4]
+  attributes:
+    reason: why
+    client_address: [src, src2, src3, src4]

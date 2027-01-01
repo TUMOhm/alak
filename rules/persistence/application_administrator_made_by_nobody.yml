@@ -21,7 +21,12 @@ logsource:
 detection:
     event:
         EventName: 'ATLASSIAN.AUDIT'
-        PayloadSanitized|re: '(?i)"action": ?"(?:User added to (?:user )?group|Group membership added|Global permission (?:added|granted))"'
+        audit_action:
+            - 'User added to group'
+            - 'User added to user group'
+            - 'Group membership added'
+            - 'Global permission added'
+            - 'Global permission granted'
     group:
         PayloadSanitized|re: '(?i)"name": ?"[\w -]*admin[\w -]*"'
     nobody:

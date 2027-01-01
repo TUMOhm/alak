@@ -49,6 +49,15 @@ detection:
         user_roles|contains: 'system_admin'
     flag:
         is_admin: 'true'
+    pingfederate:
+        EventName: 'PINGFEDERATE.ADMIN'
+        message_text|contains: 'Login was successful'
+    gitlab_audit:
+        EventName: 'GITLAB.EVENT'
+        signed_in_with|re: '.'
+        UserId:
+            - 'Administrator'
+            - 'root'
     inside:
         ClientIp|cidr:
             - '10.0.0.0/8'
@@ -64,7 +73,7 @@ detection:
         ClientIp:
             - '0.0.0.0'
             - ''
-    condition: product and (name or role or flag) and not inside and not no_address
+    condition: ((product and (name or role or flag)) or pingfederate or gitlab_audit) and not inside and not no_address
 
 falsepositives:
     - Administrators who work from home without a VPN

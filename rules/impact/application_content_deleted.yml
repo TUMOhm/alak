@@ -18,6 +18,12 @@ detection:
     gitlab:
         EventName: 'GITLAB.EVENT'
         PayloadSanitized|re: '"message": ?"(?:Project|Group|User) \\"[^"\\]+\\"[^"]{0,120} was (?:deleted|removed)"'
+    gitlab_audit:
+        EventName: 'GITLAB.EVENT'
+        removed:
+            - 'user'
+            - 'project'
+            - 'group'
     activemq:
         EventName: 'ACTIVEMQ.AUDIT'
         operation|re: '(?i)(?:purgeDestination|deleteDestination)\.action$|\.(?:purge|removeQueue|removeTopic|removeMatchingMessages)$'
@@ -33,7 +39,7 @@ detection:
             - 'platform_workspace_archived'
             - 'project.deleted'
             - 'project.archived'
-    condition: gitlab or activemq or atlassian or ai
+    condition: gitlab or gitlab_audit or activemq or atlassian or ai
 
 falsepositives:
     - Tidying

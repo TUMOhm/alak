@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: atlassian-cloud-audit
+version: "1.0.0"
+vendor: Atlassian
+name: Atlassian Cloud Audit Log
+description: Decodes the audit log of Jira and Confluence in the cloud.
+priority: 32
+format: atlassian-cloud-audit
+event_name: ATLASSIAN.AUDIT
+category: AuditTrail
+
+logsource:
+  product: atlassian
+  service: audit
+
+match:
+  literals:
+    - '"authorAccountId":"'
+    - '"affectedObject":{'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: remoteAddress
+  user_id: [authorKey, author.displayName]
+  action: summary
+  attributes:
+    audit_action: summary
+    audit_area: category
+    object_1: [objectItem.name, affectedObject.name]
+    object_type: [objectItem.typeName, affectedObject.objectType]
+    change_1: [changedValues.0.changedTo, changedValues.0.newValue]
+    change_2: [changedValues.1.changedTo, changedValues.1.newValue]
+    change_3: changedValues.2.newValue

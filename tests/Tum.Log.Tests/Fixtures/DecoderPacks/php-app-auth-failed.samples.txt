@@ -1,0 +1,4 @@
+# In the form of lines that others published; names and addresses are made up.
+2026/12/31 09:58:54 [error] 298#298: *1093 FastCGI sent in stderr: "PHP message: Failed login for somchai@example.com" while reading response header from upstream, client: 203.0.113.77, server: _, request: "POST /login HTTP/1.1", upstream: "fastcgi://127.0.0.1:9000", host: "book.example.com", referrer: "https://book.example.com/login"
+[Thu Dec 31 10:12:48.1234 2026] [php:notice] [pid 83429] [client 203.0.113.77:23006] Failed login for somchai@example.com, referer: http://book.example.com/login
+[Thu Dec 31 09:19:24.428126 2026] [proxy_fcgi:error] [pid 1178526:tid 139729482307328] [client 203.0.113.77:55309] AH01071: Got error 'PHP message: user admin authentication failure for Baikal', referer: https://cal.example.com/html/admin/

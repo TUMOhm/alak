@@ -44,5 +44,8 @@ mappings:
     target_type: target_type
     entity_type: entity_type
     custom_message: custom_message
+    signed_in_with: with
+    added: add
+    removed: remove
     rate_limit: env
     matched: matched

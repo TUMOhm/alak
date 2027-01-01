@@ -22,11 +22,12 @@ match:
     - 'INFO: '
     - 'INFO:  '
     - 'INFO  '
+    - '[BACKEND]['
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:\S+ )?(?:INFO:?)\s+\[?(?<src>[0-9a-fA-F:.]+)\]?:\d+ - "(?<m>[A-Z]+) (?<path>\S+) HTTP/[\d.]+" (?<st>\d{3})'
+  pattern: '^(?:\S+ )?(?:INFO:?|\[BACKEND\]\[[^\]]*\])\s+\[?(?<src>[0-9a-fA-F:.]+)\]?:\d+ - "(?<m>[A-Z]+) (?<path>\S+) HTTP/[\d.]+" (?<st>\d{3})'
 
 mappings:
   keep_unmapped: false

@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: magento-auth-failed
+version: "1.0.0"
+vendor: Adobe Commerce
+name: Adobe Commerce Sign-in Failed
+description: Decodes refused sign-ins that the security extension of Magento writes.
+priority: 30
+format: magento-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: magento
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"ADMIN_LOGIN_FAILED"'
+    - '"CUSTOMER_LOGIN_FAILED"'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '"type":"(?<why>\w+)","ip":"(?<src>[0-9a-fA-F:.]+)"'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

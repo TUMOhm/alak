@@ -37,7 +37,13 @@ detection:
         EventName: 'AUTHENTIK.EVENT'
         audit_action: 'model_created'
         target_type: 'token'
-    condition: ai or gitlab or authentik
+    cursor:
+        EventName: 'CURSOR.AUDIT'
+        audit_action:
+            - 'team_api_key'
+            - 'user_api_key'
+        change: 'create'
+    condition: ai or gitlab or authentik or cursor
 
 falsepositives:
     - Automation work

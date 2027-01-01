@@ -5,7 +5,7 @@
 title: Tools Or Rules Of An AI Assistant Changed
 id: 2bfcc8e2-f33d-5579-8b56-eb463d7d755f
 status: stable
-description: An outside tool server was added to Claude, or what its tools may do was changed, or a coding agent was told to run every command without asking. A text that the assistant reads can then reach further.
+description: An outside tool server, plugin or command was added to Claude, Cursor or Microsoft Copilot, what such tools may do was changed, code may be stored again, or a coding agent was told to run every command without asking. A text that the assistant reads can then reach further.
 level: medium
 tags:
     - attack.execution
@@ -31,7 +31,24 @@ detection:
         mode_to:
             - 'bypassPermissions'
             - 'dontAsk'
-    condition: claude or agent
+    cursor:
+        EventName: 'CURSOR.AUDIT'
+        audit_action:
+            - 'mcp_server_config'
+            - 'team_hook'
+        change:
+            - 'create'
+            - 'update'
+    cursor_privacy:
+        EventName: 'CURSOR.AUDIT'
+        audit_action: 'privacy_mode'
+        change_from: 'PRIVACY_MODE_NO_STORAGE'
+    copilot:
+        EventName: 'COPILOT.EVENT'
+        Operation:
+            - 'CreateCopilotPlugin'
+            - 'EnableCopilotPlugin'
+    condition: claude or agent or cursor or cursor_privacy or copilot
 
 falsepositives:
     - A planned new tool

@@ -18,6 +18,12 @@ detection:
     gitlab:
         EventName: 'GITLAB.EVENT'
         PayloadSanitized|re: '"message": ?"User \\"[^"\\]+\\" \([^)]*\) was created"'
+    gitlab_audit:
+        EventName: 'GITLAB.EVENT'
+        added: 'user'
+    cursor:
+        EventName: 'CURSOR.AUDIT'
+        audit_action: 'add_user'
     atlassian:
         EventName: 'ATLASSIAN.AUDIT'
         audit_action:
@@ -45,7 +51,7 @@ detection:
             - 'org_join_request_instant_approved'
             - 'INVITE_SEND'
             - 'invite.sent'
-    condition: gitlab or atlassian or authentik or teleport or ai
+    condition: gitlab or gitlab_audit or cursor or atlassian or authentik or teleport or ai
 
 falsepositives:
     - A new employee

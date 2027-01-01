@@ -29,7 +29,7 @@ detection:
             - 'login_rule.create'
     atlassian:
         EventName: 'ATLASSIAN.AUDIT'
-        PayloadSanitized|re: '(?i)"action": ?"(?:User directory (?:created|added|updated)|(?:SAML|SSO|Authentication|Identity provider)[^"]{0,60}(?:added|created|changed|updated|modified)|Application link (?:created|added))"'
+        audit_action|re: '(?i)^(?:User directory (?:created|added|updated)|(?:SAML|SSO|Authentication|Identity provider).{0,60}(?:added|created|changed|updated|modified)|Application link (?:created|added))'
     authentik:
         EventName: 'AUTHENTIK.EVENT'
         audit_action:

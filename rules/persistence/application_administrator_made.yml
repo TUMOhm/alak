@@ -19,12 +19,18 @@ logsource:
 detection:
     atlassian:
         EventName: 'ATLASSIAN.AUDIT'
-        PayloadSanitized|re: '(?i)"action": ?"(?:User added to (?:user )?group|Group membership added)"'
+        audit_action:
+            - 'User added to group'
+            - 'User added to user group'
+            - 'Group membership added'
     atlassian_group:
-        PayloadSanitized|re: '(?i)"name": ?"(?:[\w -]*admin[\w -]*|sysadmin\w*)","type": ?"GROUP"|"type": ?"GROUP","name": ?"[\w -]*admin|"name": ?"[^"]*admin[^"]*", ?"type": ?"group"'
+        PayloadSanitized|re: '(?i)"name": ?"[^"]*admin[^"]*", ?"typeName": ?"GROUP"|"name": ?"(?:[\w -]*admin[\w -]*|sysadmin\w*)","type": ?"GROUP"|"type": ?"GROUP","name": ?"[\w -]*admin|"name": ?"[^"]*admin[^"]*", ?"type": ?"group"'
     atlassian_right:
         EventName: 'ATLASSIAN.AUDIT'
-        PayloadSanitized|re: '(?i)"action": ?"Global permission (?:added|granted)".*(?:System Administrators|Jira Administrators|ADMINISTRATECONFLUENCE|SYSTEMADMINISTRATOR|SYS_ADMIN|"ADMIN"|\\"ADMIN\\")|(?:System Administrators|ADMINISTRATECONFLUENCE|SYSTEMADMINISTRATOR|SYS_ADMIN).*"action": ?"Global permission (?:added|granted)"'
+        audit_action:
+            - 'Global permission added'
+            - 'Global permission granted'
+        PayloadSanitized|re: '(?:System Administrators|Jira Administrators|Administer Jira|Administer Confluence|ADMINISTRATECONFLUENCE|SYSTEMADMINISTRATOR|SYS_ADMIN|"ADMIN"|\\"ADMIN\\")'
     teleport:
         EventName: 'TELEPORT.EVENT'
         audit_action:
@@ -55,7 +61,13 @@ detection:
     owner:
         logsource.product: 'anthropic'
         audit_action: 'primary_owner_transferred'
-    condition: (atlassian and atlassian_group) or atlassian_right or teleport or ai or owner
+    cursor:
+        EventName: 'CURSOR.AUDIT'
+        audit_action:
+            - 'update_user_role'
+            - 'add_user'
+        role|re: '(?i)^(?:admin|owner|unpaid_admin)$'
+    condition: cursor or (atlassian and atlassian_group) or atlassian_right or teleport or ai or owner
 
 falsepositives:
     - A new administrator

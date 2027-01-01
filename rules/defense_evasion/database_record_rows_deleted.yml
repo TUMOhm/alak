@@ -19,6 +19,8 @@ detection:
     log:
         PayloadSanitized|contains:
             - 'LOG:  statement:'
+            - ',"statement: '
+            - ',"execute '
             - 'LOG:  execute '
             - 'AUDIT: SESSION,'
             - " Query\t"
@@ -28,7 +30,7 @@ detection:
     mssql:
         EventID: 33205
     text:
-        PayloadSanitized|re: '(?i)\b(?:delete\s+from|truncate(?:\s+table)?)\s+[\w.\[\]"`]{0,60}(?:audit|access_?log|login_?(?:log|history)|security_?log|user_?log|event_?log|activity_?log)\w*'
+        PayloadSanitized|re: '(?i)\b(?:delete\s+from|truncate(?:\s+table)?)\s+[\w.\[\]"`]{0,60}(?:audit|access_?log|login_?(?:log|history)|security_?log|user_?log|event_?log|activity_?log)\w*|\b(?:delete\s+from|truncate(?:\s+table)?)\s+(?:sys(?:tem)?\.)?(?:aud|fga_log)\$'
     condition: (log or mssql) and text
 
 falsepositives:

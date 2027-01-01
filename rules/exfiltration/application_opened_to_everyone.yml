@@ -34,8 +34,12 @@ detection:
         audit_action: 'GPT_PUBLISH'
     atlassian:
         EventName: 'ATLASSIAN.AUDIT'
-        PayloadSanitized|re: '(?i)"action": ?"(?:Global|Space|Project) permission (?:added|granted)".*"to": ?"(?:Anonymous|Anyone|Anyone on the web)"|"action": ?"(?:Public access|Anonymous access)[^"]{0,40}(?:enabled|granted|on)"'
-    condition: gitlab or chatgpt or chatgpt_publish or atlassian
+        audit_action|re: '(?i)^(?:Global|Space|Project) permission (?:added|granted)'
+        PayloadSanitized|re: '(?i)"(?:to|changedTo|newValue)": ?"(?:Anonymous|Anyone|Anyone on the web)"'
+    atlassian_public:
+        EventName: 'ATLASSIAN.AUDIT'
+        audit_action|re: '(?i)^(?:Public|Anonymous) access.{0,40}(?:enabled|granted|on)$'
+    condition: gitlab or chatgpt or chatgpt_publish or atlassian or atlassian_public
 
 falsepositives:
     - Open source work

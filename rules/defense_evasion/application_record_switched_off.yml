@@ -29,7 +29,8 @@ detection:
         setting_enabled|re: '(?i)^false$'
     atlassian:
         EventName: 'ATLASSIAN.AUDIT'
-        PayloadSanitized|re: '(?i)"action": ?"Audit log (?:configuration|settings|coverage|retention)[^"]{0,40}(?:updated|changed)".*"to": ?"(?:off|none|disabled|false)"|"to": ?"(?:off|none|disabled|false)".*"action": ?"Audit log (?:configuration|settings|coverage|retention)'
+        audit_action|re: '(?i)^Audit log (?:configuration|settings|coverage|retention).{0,40}(?:updated|changed)'
+        PayloadSanitized|re: '(?i)"(?:to|changedTo|newValue)": ?"(?:off|none|disabled|false)"'
     mattermost:
         EventName: 'MATTERMOST.AUDIT'
         PayloadSanitized|re: '(?i)"(?:FileEnabled|SysLogEnabled|EnableFile)": ?false'

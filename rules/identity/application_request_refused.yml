@@ -5,7 +5,7 @@
 title: Application Refused A Request For Missing Rights
 id: 927f3ecc-1e36-5a42-adea-0c6c1461ce11
 status: stable
-description: HashiCorp Vault, Claude or Teleport refused a request because the right was missing; application_requests_refused_correlation counts it for one address.
+description: HashiCorp Vault, Claude or ntfy refused a request because the right was missing; application_requests_refused_correlation counts it for one address.
 level: low
 tags:
     - attack.discovery
@@ -26,7 +26,12 @@ detection:
     claude:
         logsource.product: 'anthropic'
         audit_action|re: '_access_failed$'
-    condition: vault or vault_request or claude
+    ntfy:
+        EventName: 'NTFY.EVENT'
+        error:
+            - 'unauthorized'
+            - 'forbidden'
+    condition: vault or vault_request or claude or ntfy
 
 falsepositives:
     - A program after a change of rights

@@ -22,7 +22,7 @@ detection:
         audit_action: 'impersonation_started'
     gitlab:
         EventName: 'GITLAB.EVENT'
-        PayloadSanitized|re: '"message": ?"User [^"]{1,80} has (?:started|stopped) impersonating '
+        PayloadSanitized|re: '"message": ?"User [^"]{1,80} has (?:started|stopped) impersonating |"custom_message": ?"Started Impersonation"'
     condition: authentik or gitlab
 
 falsepositives:
