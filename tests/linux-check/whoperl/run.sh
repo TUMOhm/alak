@@ -1,30 +1,38 @@
 #!/usr/bin/env bash
-# Which perl opens /etc/shadow during "apt-get install", with its whole command and those of its parents.
+# What /proc answers while "adduser" for an account that exists opens /etc/shadow.
 set -uo pipefail
-. /etc/os-release; echo "$PRETTY_NAME man-db $(dpkg-query -W -f '${Version}' man-db)"
-echo "--- man-db.postinst"; grep -nE -B3 -A4 'getpwnam|bin/mandb' /var/lib/dpkg/info/man-db.postinst | cat -A | cut -c1-220
-echo "--- man-db auto-update: $(echo get man-db/auto-update | sudo debconf-communicate 2>&1)"
-sudo apt-get update -q >/dev/null; sudo apt-get install -yq strace >/dev/null 2>&1
-sudo apt-get install -yq figlet cron nginx php-fpm >/dev/null 2>&1
-echo "auto-update file: $(ls /var/lib/man-db/auto-update 2>&1)"
-for round in 1 2; do
-  sudo strace -f -tt -s 400 -e trace=execve,openat,clone,clone3,vfork,fork,exit_group -o "/tmp/t$round" sh -c 'apt-get install -y -qq --reinstall figlet; perl /usr/sbin/adduser --system --group --no-create-home zzdemo' >/tmp/out 2>&1
-  echo "=== round $round"
-  sudo python3 - "/tmp/t$round" <<'P'
-import re, sys
-parent, command, history, opened = {}, {}, {}, set()
-for line in open(sys.argv[1], errors='replace'):
-    m = re.match(r'(\d+)\s+(\S+) (.*)', line)
-    if not m: continue
-    pid, at, rest = m.groups()
-    if m2 := re.search(r'(?:clone3?|v?fork)(?:\(| resumed).*= (\d+)$', rest): parent[m2[1]] = pid
-    if rest.startswith('execve('): history.setdefault(pid, []).append(at + ' ' + rest[:500])
-    if rest.startswith('exit_group') and pid in opened: print('EXIT', at, 'pid', pid)
-    if '"/etc/shadow"' in rest:
-        opened.add(pid)
-        print('OPEN', at, 'pid', pid, rest[:120]); p = pid
-        while p:
-            for h in history.get(p, ['(no exec)']): print('   ', p, h)
-            p = parent.get(p)
+. /etc/os-release; echo "$PRETTY_NAME $(uname -r)"
+sudo adduser --system --group --no-create-home zzdemo >/dev/null 2>&1
+grep -nE '\$0|exec|already exists' /usr/sbin/adduser | head -30
+cat >/tmp/w.py <<'P'
+import ctypes, os, struct, collections, subprocess, threading, time
+c = ctypes.CDLL(None, use_errno=True)
+fd = c.fanotify_init(0, os.O_RDONLY | os.O_CLOEXEC)
+assert c.fanotify_mark(fd, 1, ctypes.c_uint64(0x20), -100, b"/etc/shadow") == 0, ctypes.get_errno()
+def cmd(p):
+    try: return open(f"/proc/{p}/cmdline", "rb").read()
+    except OSError as e: return f"<{e.errno}>".encode()
+def exe(p):
+    try: return os.readlink(f"/proc/{p}/exe")
+    except OSError as e: return f"<{e.errno}>"
+def stat(p):
+    try: return open(f"/proc/{p}/stat").read().split(")")[1].split()[0]
+    except OSError as e: return f"<{e.errno}>"
+seen = collections.Counter()
+def watch():
+    while True:
+        b = os.read(fd, 4096); o = 0
+        while o < len(b):
+            n, _, _, _, mask, f, pid = struct.unpack_from("IBBHQii", b, o); o += n
+            r = (cmd(pid), exe(pid), stat(pid), cmd(pid)[:60], exe(pid))
+            os.close(f)
+            if pid != os.getpid(): seen[r] += 1
+threading.Thread(target=watch, daemon=True).start()
+time.sleep(.5)
+for how in (["perl", "/usr/sbin/adduser"], ["/usr/sbin/adduser"]):
+    for _ in range(40): subprocess.run(how + ["--system", "--group", "--no-create-home", "zzdemo"], capture_output=True)
+    time.sleep(1); print("===", how)
+    for r, n in seen.most_common(): print(n, r)
+    seen.clear()
 P
-done
+sudo python3 /tmp/w.py
