@@ -555,7 +555,7 @@ public sealed class AlertChannelManagerService : IAlertChannelManagerService
             }
         }
 
-        string? ssrfError = ValidateEndpointUrl(channel.EndpointUrl, _notificationOptions);
+        string? ssrfError = ValidateEndpointUrl(channel.EndpointUrl, _notificationOptions) ?? RequireHttps(channel.EndpointUrl);
         if (ssrfError != null)
         {
             DateTimeOffset blockedAt = DateTimeOffset.UtcNow;
@@ -646,6 +646,10 @@ public sealed class AlertChannelManagerService : IAlertChannelManagerService
             }, null);
         }
     }
+
+    /// <summary>An alert is only sent over HTTPS. The test of a channel asks the same, or it would promise what no alert gets.</summary>
+    internal static string? RequireHttps(string endpointUrl)
+        => endpointUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? null : "External notification delivery requires an HTTPS endpoint URL.";
 
     internal static string? ValidateEndpointUrl(string endpointUrl, ExternalNotificationOptions? options = null)
     {
