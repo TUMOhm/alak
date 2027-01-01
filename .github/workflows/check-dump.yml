@@ -1,0 +1,29 @@
+name: Recorded attacks as one file (throwaway)
+on:
+  push:
+    branches: [test/linux-2.1.2]
+    paths: ['.github/workflows/check-dump.yml']
+permissions:
+  contents: read
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - run: |
+          git clone -q --depth 1 https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES samples
+          gh release download v0.18.0 -R omerbenamram/evtx -p 'evtx_dump-v0.18.0-x86_64-unknown-linux-gnu' -O evtx_dump; chmod +x evtx_dump
+          python3 - <<'P'
+          import glob, gzip, json, re, subprocess
+          with gzip.open('attacks.jsonl.gz', 'wt', encoding='utf-8') as o:
+              n = 0
+              for f in sorted(glob.glob('samples/**/*.evtx', recursive=True)):
+                  t = subprocess.run(['./evtx_dump', '--no-indent', f], capture_output=True).stdout.decode('utf-8', 'replace')
+                  ev = re.findall(r'<Event[ >].*?</Event>', t, re.S)[:400]
+                  if ev: o.write(json.dumps({'folder': f.split('/')[1], 'name': f.split('/')[-1], 'events': ev}) + '\n'); n += 1
+          print(n)
+          P
+          sudo journalctl --no-pager -o short-iso | head -20000 > j.log; sudo cat /var/log/syslog /var/log/auth.log > s.log 2>/dev/null || true; gzip -9 j.log s.log; ls -la *.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: dump, path: '*.gz', retention-days: 3 }
