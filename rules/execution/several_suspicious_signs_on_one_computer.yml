@@ -1,0 +1,66 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Several Different Suspicious Signs On One Windows Computer
+id: 0a339cbc-f7ed-4004-a37c-619d982ebc90
+status: stable
+description: Two or more different rules with a high level matched on the same computer within half an hour. Each of these signs alone can have a harmless reason; two different ones so close together seldom do. Look at the other alerts and matches of this computer at that time.
+level: critical
+tags:
+    - attack.execution
+correlation:
+    type: value_count
+    # Left out on purpose, because one ordinary piece of work sets off several of them, or because they match all day on some
+    # computers: remote administration and help desk (PsExec, admin shares, WinRM, WMI, watched sessions), installers and portable
+    # tools in user folders, backup scripts, settings made when a computer is set up, and sign-in rules of domain controllers. Of rules that see the same act, only one is here.
+    rules:
+        - 5e2c52e4-2ae4-4478-8aa7-0b350983558b # port_forwarding
+        - 728f1336-4e55-4886-9641-ae5ef1732bfe # rdp_through_tunnel
+        - 7f477b01-f763-4b58-8b29-64b6f6748d66 # win_script_host_network
+        - 6c80506a-3d83-414e-ac9b-174e3aa2b7ee # dump_library_in_lsass
+        - 8cfac025-eb70-4b30-bee9-b4d13b39e832 # password_database_written_to_share
+        - 02b75da9-9f07-42ed-be67-fc28366e2974 # powershell_reads_keys_or_screen
+        - 95827d30-5410-4423-8c70-024e8405e605 # audit_policy_reduced
+        - b3748f2a-7d66-48b3-85f5-385b53b7ef0b # command_history_wiped
+        - 3431746e-c7d6-4216-881e-caabe519900e # disk_read_around_files
+        - 1f84f960-271d-4f23-a4e1-14b9aac8df0d # event_log_cleared_event
+        - dc85fe2a-a767-4cd6-bbfa-b3e77414e9be # hidden_text_decoded_by_certutil
+        - ded951de-cf4d-4d39-bdab-d7a1635bc4ef # kernel_debug_or_safe_mode
+        - b2882bdc-68fe-4099-ae96-e1ab4b075560 # library_forced_into_process
+        - c2a86a31-268d-482b-ba56-457d25538390 # null_session_opened
+        - ed5bb708-8483-4d98-8245-36c0a1e02fa6 # powershell_scrambled_script
+        - f374cbd4-902b-442d-b011-a5e790578ac2 # process_memory_opened_by_script_host
+        - 5cbb8c66-f716-4f3f-9043-3a7d7e481eda # process_without_file_path
+        - 8401673b-ae52-4d1c-95aa-0944a7c0a28d # sysmon_removed
+        - 410717c3-5e2c-43dd-aa4d-3f1f427b61b4 # win_empty_system_program
+        - c0543ec4-fe0a-4afd-9f04-d6e2f841fd7e # network_scan_command
+        - 83a0ce5e-8390-4341-8de5-3dc0ffee0173 # recon_domain_queries
+        - d4d9feb9-ea7b-4352-bec4-7f428e7501cf # database_started_shell
+        - 9829cdc7-8e14-4e26-8e44-38d7e9caa6fe # service_started_shell
+        - a72e0cca-70d4-43cf-b4fc-01bb7058ba99 # shell_accepts_connection
+        - e8bc7b51-f4b2-4557-b69c-0d0d6309d6b2 # win_browser_or_hta_starts_shell
+        - c32cf367-c5d5-4547-b2f3-f4ed2e609f2c # win_shell_without_command
+        - 0588c0e4-8074-4497-a0dc-6cca21bfc15a # journal_or_free_space_wiped
+        - faa39818-2c3b-48c1-b3d6-0e1c6f9ebf34 # rdp_logon_from_internet
+        - 2e9dab12-a6ed-4443-bb84-3022ee3dd870 # dcom_management_console
+        - 232350ad-0ba6-49c7-ad14-183c61a55179 # logon_from_attack_system
+        - 2ea71f49-4871-4728-aedd-08dad9954476 # rdp_client_drive_program
+        - 17f53cc8-bd23-4766-b308-591af1671285 # computer_password_reset_by_user
+        - 20a43ca9-cff7-434a-8f2b-5e74339057bc # hidden_task_runs_shell
+        - f68a0063-aae7-4d20-9303-09af278236db # sign_in_package_added
+        - 36df51c0-9884-4f28-bcd4-46bd5ceeeb11 # win_account_made_administrator
+        - 461be5c6-f5e2-4a0d-b3f1-07cb81dc1cc9 # win_startup_folder_program
+        - 8096a20e-737a-4745-be40-9d17901098b2 # installer_always_elevated
+        - 33879eeb-0971-4839-9d66-507ceb036c18 # loopback_trap_for_system_service
+    group-by:
+        - Hostname
+    timespan: 30m
+    # RuleId counts the rules above that matched, not a field of the event. Repeats of one rule count once.
+    field: RuleId
+    condition:
+        gte: 2
+    generate: true
+falsepositives:
+    - An ordered security test
+    - An administrator who scans the network and exports the directory in one go, or wipes logs and traces while preparing a computer image
