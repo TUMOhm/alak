@@ -46,6 +46,16 @@ detection:
             - 1
             - 4688
         CommandLine|re: '(?i)RestrictNullSessAccess\b.*(/d\s+"?(0x)?0\b|-value\s+"?0\b)'
+    command_everyone:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|re: '(?i)EveryoneIncludesAnonymous\b.*(/d\s+"?(0x)?1\b|-value\s+"?1\b)|\bRestrictAnonymous(?:SAM)?\b.*(/d\s+"?(0x)?0\b|-value\s+"?0\b)'
+    command_rights:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|re: '(?i)\bicacls\b.*/grant.*(?:ANONYMOUS[ -]LOGON|S-1-5-7\b|ANONYMOUS-ANMELDUNG)'
     condition: (1 of registry_* and not 1 of filter_*) or 1 of command_*
 falsepositives:
     - Installation of old server software that needs anonymous pipes

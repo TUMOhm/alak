@@ -19,7 +19,7 @@ detection:
         EventName:
             - 'FIM.FILE_CREATED'
             - 'FIM.FILE_MODIFIED'
-        RequestPath|re: '(?:/\.config/cron/perfcc|/\.local/bin/perfcc|/usr/bin/(?:perfcc|wizlmsh)|/lib/libpprocps\.so|/libgcwrap\.so|/libfsnldev\.so)$'
+        RequestPath|re: '(?:/\.config/cron/perfcc|/\.local/bin/perfcc|/usr/bin/(?:perfcc|wizlmsh)|/lib/libpprocps\.so|/libgcwrap\.so|/libfsnldev\.so|/\.configrc\d*/\S{1,40}|/\.?xmrig\.json|/dota\d?\.tar\.gz)$'
     condition: event
 falsepositives:
     - None known

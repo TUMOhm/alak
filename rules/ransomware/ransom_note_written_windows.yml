@@ -19,7 +19,7 @@ detection:
         TargetFilename|re: '(?i)\\[^\\]{0,60}((where|get|recover|restore|decrypt|unlock|open)[ _-]?(my|you|your|yours|all|the)?[ _-]?(files?|data)|how[ _-]?to[ _-]?(decrypt|restore|recover|unlock|get|back)|(your|all)[ _-]?files[ _-]?(are|were|have)|files?[ _-]?(are[ _-]?)?encrypted|ransom[ _-]?note|(readme|read[ _-]?me)[ _-]*(decrypt|ransom|unlock|restore|recover))[^\\]{0,60}\.(txt|html?|hta|rtf)(\.lnk)?$'
     exact:
         EventID: '11'
-        TargetFilename|re: '(?i)\\(your[ _-]?(files?|data)|recovery?|unlock|decrypt(ion)?|ransom|!+ ?(warning|attention|important|read.?me))[ !_-]{0,5}\.(txt|html?|hta|rtf)$'
+        TargetFilename|re: '(?i)\\(read_me_now|readme-gentlemen|akira_readme|[a-z0-9]{9}\.readme|your[ _-]?(files?|data)|recovery?|unlock|decrypt(ion)?|ransom|!+ ?(warning|attention|important|read.?me))[ !_-]{0,5}\.(txt|html?|hta|rtf)$'
     script:
         EventID:
             - '4104'

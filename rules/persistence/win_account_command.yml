@@ -14,7 +14,7 @@ detection:
     selection_net:
         CommandLine|re: '(?i)\bnet1?(\.exe)?"?\s+(localgroup|group)\s.*/add'
     selection_group:
-        CommandLine|re: '(?i)(admin|remote desktop users|remote management users|S-1-5-32-(544|555|580))'
+        CommandLine|re: '(?i)(admin|remote desktop users|remotedesktopbenutzer|utilisateurs du bureau|usuarios de escritorio remoto|utenti desktop remoto|remoteverwaltungsbenutzer|utilisateurs de gestion|remote management users|S-1-5-32-(544|555|580))'
     selection_powershell:
         CommandLine|contains:
             - 'Add-LocalGroupMember'

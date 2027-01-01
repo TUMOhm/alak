@@ -28,6 +28,9 @@ detection:
             - '(?i)\s-path\s+"?(?:[a-z]:\\|\\\\)\S*\s+-pass\s+[0-9a-f]{32}\b'
             - '(?i)\s-pass\s+[0-9a-f]{32}(?:\s+-(?:path|safe|wall|gspd|psex|gdel|del)\b|\s*$)'
             - '(?i)\.exe"?\s+-(?:psex|gspd)\s*$'
+            - '(?i)\.exe"?\s.{0,80}--(?:spread|gpo)\b.{0,20}\\\S+:\S+'
+            - '(?i)\.exe"?\s+--password\s+\w{6,40}\s+--(?:spread|gpo|system|shares|silent|full|fast|superfast|ultrafast)\b'
+            - '(?i)(?:^|[\\"])LB3(?:_\w{1,20})?\.exe'
     condition: start and command
 falsepositives:
     - None known

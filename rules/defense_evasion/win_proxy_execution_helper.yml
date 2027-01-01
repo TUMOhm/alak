@@ -117,6 +117,7 @@ detection:
         CommandLine|re:
             - '(?i)\bforfiles(?:\.exe)?"?\s[^@]*/c\s+"?(?!cmd|"?\s*$)[^@]{1,200}$'
             - '(?i)\bconhost(?:\.exe)?"?\s+(?:--headless\s+)?"?(?!0x|-)[\w:\\. %]{1,160}\.(?:exe|com|bat|cmd|scr)\b'
+            - '(?i)\bcmd(?:\.exe)?"?\s.{0,40}\bpcalua(?:\.exe)?"?\s+-a\s'
             - '(?i)\bscriptrunner(?:\.exe)?"?\s.{0,40}-appvscript\b'
             - '(?i)\bregister-cimprovider(?:\.exe)?"?\s.{0,40}-path\s+"?(?:[a-z]:\\(?:users|programdata|temp|perflogs|windows\\temp)\\|%temp%|\\\\)'
             - '(?i)\binfdefaultinstall(?:\.exe)?"?\s+"?(?:[a-z]:\\(?:users\\public|programdata|temp|perflogs|windows\\temp)\\|[a-z]:\\users\\[^\\]+\\appdata\\|%temp%|\\\\)'

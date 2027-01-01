@@ -31,6 +31,9 @@ detection:
         CommandLine|re: '(?i)>\s?\\\\[^\\\s]{1,80}\\[^\\\s]{1,80}\\__\d{9,10}(\.\d+)?\s'
     sel_temp_file:
         CommandLine|re: '(?i)>\s?(%windir%|%systemroot%|[a-z]:\\windows)\\temp\\[a-z]{8}\.tmp 2>&1'
-    condition: process_event and (sel_redirect and (sel_own_share or sel_numbered_file or sel_temp_file))
+    share_file:
+        EventID: 5145
+        RelativeTargetName|re: '^(?:Temp\\)?__\d{9,10}(?:\.\d+)?$'
+    condition: share_file or process_event and (sel_redirect and (sel_own_share or sel_numbered_file or sel_temp_file))
 falsepositives:
     - None known. A home-made remote administration script could use the same path

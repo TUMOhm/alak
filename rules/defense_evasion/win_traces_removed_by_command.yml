@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Traces Of Started Programs Or Sign-Ins Deleted By Command
+id: 4acfde03-e47b-5540-9c3f-8491f24cde96
+status: stable
+description: A command deleted the lists from which an investigator sees which programs ran, what Defender found and who signed in by remote desktop. Ransomware cleans up like this at the end.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1070.004
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re:
+            - '(?i)\b(?:del|erase|rd|rmdir|Remove-Item|rm)\b.{0,80}\\Windows\\Prefetch\b'
+            - '(?i)\b(?:del|erase|rd|rmdir|Remove-Item|rm)\b.{0,80}\\Windows Defender\\(?:Support|Scans\\History)\b'
+            - '(?i)\b(?:del|erase|rd|rmdir|Remove-Item|rm)\b.{0,80}\\LogFiles\\(?:RDP|WMI|Firewall|SUM)\S*'
+            - '(?i)\b(?:del|erase|Remove-Item|rm)\b.{0,120}\\(?:winevt\\Logs|Microsoft\\Windows\\Recent|AppCompat\\Programs)\\'
+    condition: start and command
+falsepositives:
+    - Cleaning scripts of administrators

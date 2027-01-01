@@ -17,7 +17,7 @@ detection:
         EventName:
             - 'FIM.FILE_CREATED'
             - 'FIM.FILE_RENAMED'
-        RequestPath|re: '^/(?:usr/(?:local/)?)?lib(?:32|64|/[a-z0-9_]+-linux-gnu)?/(?:security/)?\.[^/]+\.so(?:\.[0-9.]+)?(?:\.(?:backup|bak|orig|old))?$'
+        RequestPath|re: '^/(?:usr/(?:local/)?)?lib(?:32|64|/[a-z0-9_]+-linux-gnu)?/(?:security/)?\.[^/]+\.so(?:\.[0-9.]+)?(?:\.(?:backup|bak|orig|old))?$|^/(?:usr/(?:local/)?)?(?:lib(?:32|64|exec|/[a-z0-9_]+-linux-gnu)?|s?bin)/\.(?!build-id|hmac|keep|[^/]+\.hmac)[^/]+$'
     condition: file
 falsepositives:
     - None known

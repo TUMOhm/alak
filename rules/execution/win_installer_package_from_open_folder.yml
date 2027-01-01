@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Installer Package Started From An Open System Folder
+id: 20d44943-2efc-55fc-a443-bf660ce61f48
+status: stable
+description: An installer package was started from PerfLogs, the public folder or directly from ProgramData. Products keep their packages in folders of their own.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1218.007
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re:
+            - '(?i)\bmsiexec(?:\.exe)?"?\s.{0,40}/(?:i|package|q\w*\s+/i)\s+"?(?:[a-z]:\\(?:perflogs|users\\public|windows\\(?:temp|tasks))\\[^"]{1,160}|[a-z]:\\programdata\\[^\\"]{1,80})\.(?:msi|dat|tmp|log|txt)\b'
+    usual:
+        ParentImage|re: '(?i)\\(?:ccmexec|msiexec|setup[^\\]*|install[^\\]*|choco|winget|IntuneManagementExtension)\.exe$'
+    condition: start and command and not usual
+falsepositives:
+    - Software distribution that copies packages to C:\Windows\Temp
