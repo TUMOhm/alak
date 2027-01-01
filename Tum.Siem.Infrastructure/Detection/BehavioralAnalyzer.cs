@@ -47,6 +47,14 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
 
     private static readonly Regex Base64Token = new(@"^[A-Za-z0-9+/]{40,}={0,2}$", RegexOptions.Compiled, TimeSpan.FromMilliseconds(100));
     private static readonly Regex HexToken = new(@"^[0-9a-fA-F]{48,}$", RegexOptions.Compiled, TimeSpan.FromMilliseconds(100));
+    /// <summary>The raw bytes that a driver or service adds to its event. No command line can bring this element in: Windows
+    /// escapes the brackets there.</summary>
+    private static readonly Regex WindowsBinary = new("<Binary>[0-9A-Fa-f]*</Binary>", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+
+    /// <summary>The name of an app package, which ends with the 13 characters of its publisher, or of a part of Windows itself
+    /// (WinSxS). Both are measured part by part.</summary>
+    private static readonly Regex WindowsPackage = new(@"(_[0-9a-hjkmnp-tv-z]{13}(![\w.]+)?|^(amd64|x86|wow64|arm64|msil)_.+_[0-9a-f]{16}_.+_[0-9a-f]{16})\z", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+
     // sshd writes the fingerprint of the key at each sign-in. The exact length only: longer text with this prefix is still measured.
     private static readonly Regex KeyFingerprint = new(@"^SHA256:[A-Za-z0-9+/]{43}=?\z", RegexOptions.Compiled, TimeSpan.FromMilliseconds(100));
     private static readonly string[] FailureMarkers = ["FAIL", "DENIED", "INVALID", "UNAUTHORIZED", "REJECT"];
@@ -91,9 +99,10 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
         // as Windows' own events and the journal of systemd and containerd do.
         bool isAgent = !string.IsNullOrEmpty(entry.AuthenticatedAgentId);
         bool programs = isAgent && entry.RequestPath?.StartsWith("kernel://", StringComparison.Ordinal) == true;
-        bool paths = programs || (isAgent && (entry.RequestPath?.StartsWith("winevt://", StringComparison.Ordinal) == true ||
-                                              entry.RequestPath?.StartsWith("journald://", StringComparison.Ordinal) == true));
-        if (HighEntropyToken(entry.PayloadSanitized, entry.RequestPath, paths) is { } blob)
+        bool windows = isAgent && entry.RequestPath?.StartsWith("winevt://", StringComparison.Ordinal) == true;
+        bool paths = programs || windows || (isAgent && entry.RequestPath?.StartsWith("journald://", StringComparison.Ordinal) == true);
+        string? payload = windows && entry.PayloadSanitized is { } xml ? WindowsBinary.Replace(xml, string.Empty) : entry.PayloadSanitized;
+        if (HighEntropyToken(payload, entry.RequestPath, paths) is { } blob)
         {
             findings.Add(new BehavioralFinding
             {
@@ -387,13 +396,23 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
             return;
         }
 
+        if (paths && candidate.Length <= 260 && WindowsPackage.IsMatch(candidate))
+        {
+            foreach (Range part in candidate.Split('_'))
+            {
+                EvaluateCandidateToken(candidate[part], paths: false, ref best);
+            }
+
+            return;
+        }
+
         if (paths && candidate.ContainsAny('/', '\\'))
         {
             // A path is measured name by name, as its length alone gives it many different characters. Base64 may hold a
             // slash too: it is still known as a whole, unless it begins with one, and its parts are long.
             foreach (Range part in candidate.SplitAny('/', '\\'))
             {
-                EvaluateCandidateToken(candidate[part], paths: false, ref best);
+                EvaluateCandidateToken(candidate[part], paths, ref best);
             }
 
             if (candidate[0] == '/' || EncodingOf(candidate.ToString()) == "none")

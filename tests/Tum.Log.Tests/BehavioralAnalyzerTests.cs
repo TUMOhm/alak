@@ -68,6 +68,29 @@ public sealed class BehavioralAnalyzerTests
         Assert.Equal(found, new BehavioralAnalyzer(Later).Observe(entry).Any(f => f.Kind == BehavioralFindingKinds.HighEntropyPayload));
     }
 
+    /// <summary>Names and raw bytes that Windows itself puts into its events, taken from Windows Server 2022.</summary>
+    [Theory]
+    [InlineData("<Data Name='param2'>stopped</Data><Binary>4300650072007400500072006F0070005300760063002F0031000000</Binary>", false)]
+    [InlineData("<Data Name='RuleName'>@{Microsoft.Windows.CloudExperienceHost_10.0.20348.1_neutral_neutral_cw5n1h2txyewy?ms-resource://x}</Data>", false)]
+    [InlineData(@"<Data Name='HiveName'>\??\C:\AppRepository\Packages\1527c705-839a-4832-9118-54d4Bd6a0c89_10.0.19640.1000_neutral_neutral_cw5n1h2txyewy\ActivationStore.dat</Data>", false)]
+    [InlineData(@"<Data Name='NewProcessName'>C:\Windows\WinSxS\amd64_microsoft-windows-servicingstack_31bf3856ad364e35_10.0.20348.6004_none_b1f433a8f96b077a\TiWorker.exe</Data>", false)]
+    [InlineData("<Data Name='CommandLine'>x &lt;Binary&gt;4300650072007400500072006F0070005300760063002F0031000000&lt;/Binary&gt;</Data>", true)]
+    [InlineData("<Data Name='CommandLine'>x Zx9Qk2Lm7Vb4Tr8Wn1Yc6Hs3Jp0Ud5Ae2Ig7Ko9Rf4Xt1Bq_cw5n1h2txyewy</Data>", true)]
+    public void Names_And_Bytes_Of_Windows_Itself_Are_Ordinary(string data, bool found)
+    {
+        static TumLogEntry Event(string data, string path) => new()
+        {
+            ClientIp = "10.0.0.5", AuthenticatedAgentId = "agt-1", RequestPath = path, EventName = "WINDOWS.EVENT", TimestampUtc = T0,
+            PayloadSanitized = $"<Event><EventData>{data}</EventData></Event>"
+        };
+        Assert.Equal(found, new BehavioralAnalyzer(Later).Observe(Event(data, "winevt://System")).Any(f => f.Kind == BehavioralFindingKinds.HighEntropyPayload));
+        // Elsewhere anybody can write such an element.
+        if (data.Contains("<Binary>", StringComparison.Ordinal))
+        {
+            Assert.Contains(new BehavioralAnalyzer(Later).Observe(Event(data, "kernel://exec")), f => f.Kind == BehavioralFindingKinds.HighEntropyPayload);
+        }
+    }
+
     /// <summary>What systemd and containerd write about each container is ordinary; an encoded command in the journal still counts.</summary>
     [Theory]
     [InlineData(@"var-lib-docker-tmp-buildkit\x2dmount2058791127.mount: Deactivated successfully.", false)]
