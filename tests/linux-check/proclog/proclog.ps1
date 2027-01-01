@@ -76,6 +76,9 @@ $new.Values | ForEach-Object { Write-Host "  ALERT $($_.occurrenceCount)x $($_.t
 $c0 = $p.CPU; $t0 = Get-Date; foreach ($i in 1..200) { cmd.exe /c "rem burst$i" }; $took = ((Get-Date) - $t0).TotalSeconds; Start-Sleep 25; $p.Refresh()
 $led = (Get-ChildItem "$W\data" -Recurse -Filter 'tumlog_*.jsonl' | ForEach-Object { $fs = [IO.File]::Open($_.FullName, 'Open', 'Read', 'ReadWrite'); $sr = New-Object IO.StreamReader $fs; $sr.ReadToEnd(); $sr.Close() }) -join "`n"
 $got = ([regex]::Matches($led, 'rem burst(\d+)') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique).Count
+# Which text raised the alerts about random characters, with the event it is in.
+$lines = $led -split "`n"; $finds = @($lines | Where-Object { $_ -match 'HIGH_ENTROPY_PAYLOAD' -and $_ -match 'tokenPrefix' }); Write-Host "ENTROPYFINDINGS $($finds.Count)"; $finds | Select-Object -First 1 | ForEach-Object { Write-Host "RAW $($_.Substring(0, [Math]::Min(1500, $_.Length)))" }
+$finds | ForEach-Object { if ($_ -match 'tokenPrefix[\\"=: ]+([^"\\,}\s]+)') { $Matches[1] } } | Group-Object | Sort-Object Count -Descending | Select-Object -First 40 | ForEach-Object { $k = $_.Name; $e = $lines | Where-Object { $_.Contains($k) -and $_ -notmatch 'HIGH_ENTROPY_PAYLOAD' } | Select-Object -First 1; $at = if ($e) { $e.IndexOf($k) } else { 0 }; Write-Host "PREFIX $($_.Count)x $k"; if ($e) { Write-Host "    AROUND $($e.Substring([Math]::Max(0, $at - 160), [Math]::Min(420, $e.Length - [Math]::Max(0, $at - 160))))" } }
 Check ("200 quick starts in {0:n1} s: {1} arrived; agent used {2:n1} s CPU, {3:n0} MB" -f $took, $got, ($p.CPU - $c0), ($p.WorkingSet64 / 1MB)) ($got -eq 200)
 Remove; Check 'after the last uninstall the settings are as at the start' ((Audit) -eq 0 -and (Get-CmdLine) -eq 'absent')
 if ($script:Failed) { Write-Host 'SOME FAILED'; exit 1 }; Write-Host 'ALL OK: process log'; exit 0

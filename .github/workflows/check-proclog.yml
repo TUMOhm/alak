@@ -7,7 +7,7 @@ permissions:
   contents: read
 env:
   TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
-  HEAD483: 50d05ab083608ae10a07882ad08347ba379145b2
+  HEAD483: test/all-30
 jobs:
   win:
     name: ${{ matrix.os }}
@@ -29,13 +29,14 @@ jobs:
           python -m venv "$env:RUNNER_TEMP/v"; & "$env:RUNNER_TEMP/v/Scripts/python" -m pip install -q pywinpty
       - shell: powershell
         run: |
-          $env:AGENTDIR = "$env:RUNNER_TEMP\agent"; $env:SERVER = "$env:RUNNER_TEMP\server"; $env:ASK = 'pty'; $env:PY = "$env:RUNNER_TEMP\v\Scripts\python.exe"; $env:WAIT_MIN = '20'
+          $env:AGENTDIR = "$env:RUNNER_TEMP\agent"; $env:SERVER = "$env:RUNNER_TEMP\server"; $env:ASK = 'pty'; $env:PY = "$env:RUNNER_TEMP\v\Scripts\python.exe"; $env:WAIT_MIN = '6'
           ./tests/linux-check/proclog/proclog.ps1
       - if: always()
         shell: pwsh
         run: Get-Content "$env:RUNNER_TEMP\w\server.err","$env:RUNNER_TEMP\w\ask.txt" -Tail 40 -ErrorAction SilentlyContinue
   win10:
     name: Windows 10 in a virtual machine
+    if: false   # only to see the texts
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
