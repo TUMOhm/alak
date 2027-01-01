@@ -13,6 +13,13 @@ mountpoint -q /sys/kernel/tracing || mount -t tracefs nodev /sys/kernel/tracing
 mountpoint -q /sys/kernel/debug || mount -t debugfs nodev /sys/kernel/debug
 bpftrace --version >/t/version
 
+# Which form of the file name does this version read?
+for form in 'str(args->filename)' 'str(kptr(args->filename))' 'str(args.filename)' 'str(args.filename, 200)' 'args.filename'; do
+  timeout 8 bpftrace -e "tracepoint:sched:sched_process_exec { printf(\"GOT %s\\n\", $form); }" >/t/form 2>&1 & f=$!
+  sleep 5; /bin/echo x >/dev/null; wait $f
+  echo "FORM $form: $(grep -v Attach /t/form | sort | uniq -c | head -n 3 | tr '\n' ';')"
+done
+
 # Stands in for the agent, whose own programs the script leaves out.
 sh -c 'while [ ! -e /t/go ]; do sleep 0.2; done; /bin/echo marker-own; while :; do sleep 1; done' >/dev/null & agent=$!
 

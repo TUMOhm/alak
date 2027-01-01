@@ -28,6 +28,7 @@ public sealed class KernelSensor : IDisposable
     public const string ProcessRunning = "PROCESS.RUNNING";
     public const string NetConnect = "NET.CONNECT";
     public const string FileOpen = "FILE.OPEN";
+    public const string DecoyOpen = "FILE.DECOY.OPEN";
     public const string EventsLost = "AGENT.KERNEL_EVENTS_LOST";
     public const int MaxQueuedEvents = 10_000;
     public static readonly TimeSpan OrderingDelay = TimeSpan.FromMilliseconds(400);
@@ -82,6 +83,7 @@ public sealed class KernelSensor : IDisposable
     private readonly Func<string, string?> _readLink;
     private readonly Func<DateTimeOffset> _clock;
     private readonly int _selfPid;
+    private readonly IReadOnlyList<string> _decoys;
     private readonly int _maxPerSecond;
     private readonly object _lock = new();
     private readonly PriorityQueue<AgentEventDto, (long Ticks, long Sequence)> _queue = new();
@@ -100,6 +102,7 @@ public sealed class KernelSensor : IDisposable
     private int _shellStarts;
     private int _others;
     private SecretFileWatcher? _files;
+    private volatile string? _fileProblem;
     private long _dropped;
     private long _reportedLost;
     private long _clockBase;
@@ -110,8 +113,10 @@ public sealed class KernelSensor : IDisposable
         string proc = "/proc",
         Func<string, string?>? readLink = null,
         Func<DateTimeOffset>? clock = null,
-        int? selfPid = null)
+        int? selfPid = null,
+        IReadOnlyList<string>? decoys = null)
     {
+        _decoys = decoys ?? [];
         _maxPerSecond = Math.Max(1, maxEventsPerSecond);
         _proc = proc;
         _readLink = readLink ?? DefaultReadLink;
@@ -123,6 +128,12 @@ public sealed class KernelSensor : IDisposable
     /// <summary>What the process and connection probes are doing, or why they are not running.</summary>
     public string ProbeStatus => _probe.Status;
 
+    /// <summary>For the heartbeat. Without the probes the sensor sees only credential files, which counts as not working.</summary>
+    public AgentCollectorStatus GetStatus()
+        => !_probe.IsAttached ? AgentCollectorStatus.Unavailable("Kernel sensor", $"Program starts and connections are not watched: {_probe.Status}", LostEvents)
+            : _fileProblem is { } problem ? AgentCollectorStatus.Unavailable("Kernel sensor", problem, LostEvents)
+            : AgentCollectorStatus.Running("Kernel sensor", LostEvents, OperatingSystem.IsLinux() ? _files?.DecoyProblem : null);
+
     /// <summary>Events that were not reported: dropped by the kernel, by the rate limit or by a full queue.</summary>
     public long LostEvents => Interlocked.Read(ref _dropped) + _probe.Lost + (OperatingSystem.IsLinux() ? _files?.Lost ?? 0 : 0);
 
@@ -131,7 +142,7 @@ public sealed class KernelSensor : IDisposable
     {
         ArgumentNullException.ThrowIfNull(options);
         problem = options.EnableKernelSensor && !OperatingSystem.IsLinux() ? "The kernel sensor needs Linux; it is not running." : null;
-        return options.EnableKernelSensor && OperatingSystem.IsLinux() ? new KernelSensor(options.KernelSensorMaxEventsPerSecond) : null;
+        return options.EnableKernelSensor && OperatingSystem.IsLinux() ? new KernelSensor(options.KernelSensorMaxEventsPerSecond, decoys: options.DecoyFiles) : null;
     }
 
     /// <summary>Runs the probes and sends what they see until cancelled; then sends what is left, for at most three seconds.</summary>
@@ -269,12 +280,13 @@ public sealed class KernelSensor : IDisposable
     private void WatchFiles(CancellationToken cancellationToken)
     {
         string? reported = null;
-        _files = new SecretFileWatcher(HandleFileOpen);
+        _files = new SecretFileWatcher(HandleFileOpen, _decoys);
         while (!cancellationToken.IsCancellationRequested)
         {
             string? problem;
             try
             {
+                _fileProblem = null;
                 problem = _files.Run(cancellationToken);
             }
             catch (Exception ex)
@@ -282,6 +294,7 @@ public sealed class KernelSensor : IDisposable
                 problem = $"credential files are not watched: {ex.Message}";
             }
 
+            _fileProblem = problem;
             if (problem is not null && problem != reported)
             {
                 Console.Error.WriteLine($"[TUM-AGENT] Kernel sensor: {problem}");
@@ -331,8 +344,8 @@ public sealed class KernelSensor : IDisposable
         }
     }
 
-    /// <summary>A process opened a watched credential file.</summary>
-    public void HandleFileOpen(int pid, string path)
+    /// <summary>A process opened a watched credential file, or a decoy.</summary>
+    public void HandleFileOpen(int pid, string path, bool decoy = false)
     {
         if (pid == _selfPid)
         {
@@ -345,7 +358,7 @@ public sealed class KernelSensor : IDisposable
             if (!IsRepeat(pid, path, at))
             {
                 AnnounceWithParents(pid, at);
-                if (Report(FileOpen, "open", at, pid, $"pid={pid} exe=\"{Clean(ImageOf(pid))}\" path=\"{Clean(path)}\""))
+                if (Report(decoy ? DecoyOpen : FileOpen, "open", at, pid, $"pid={pid} exe=\"{Clean(ImageOf(pid))}\" path=\"{Clean(path)}\""))
                 {
                     Remember(pid, path, at);
                 }
@@ -405,7 +418,7 @@ public sealed class KernelSensor : IDisposable
         string? image = ReadImage(pid);
         string? parent = ReadImage(ppid) ?? _images.GetValueOrDefault(ppid);
         _starts[pid] = new PendingStart(TimeOf(nanoseconds), pid, ppid, uid, parentName, f[6], image, parent, origin?.Started);
-        SetImage(pid, image ?? f[6]);
+        SetImage(pid, image ?? f[6]);   // until the lines that follow say which program it is
     }
 
     private void Forked(string[] f)

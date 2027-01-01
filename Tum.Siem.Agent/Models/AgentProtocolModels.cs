@@ -18,6 +18,21 @@ public sealed record AgentHeartbeatPayload
     public double? MemoryUsagePercent { get; init; }
     public double? DiskUsagePercent { get; init; }
     public int? InstalledPackagesCount { get; init; }
+
+    /// <summary>How each collector is doing; null (left out) when the agent cannot tell yet, which changes nothing on the server.</summary>
+    public IReadOnlyList<AgentCollectorStatus>? Collectors { get; init; }
+}
+
+/// <summary>
+/// State of one collector inside the agent: "running", "stopped" (it ended or can no longer read its source),
+/// "unavailable" (what it needs is not on this computer) or "off" (not configured here).
+/// </summary>
+public sealed record AgentCollectorStatus(string Name, string State, string? Reason, long LostEvents)
+{
+    public static AgentCollectorStatus Running(string name, long lostEvents = 0, string? reason = null) => new(name, "running", reason, lostEvents);
+    public static AgentCollectorStatus Stopped(string name, string reason, long lostEvents = 0) => new(name, "stopped", reason, lostEvents);
+    public static AgentCollectorStatus Unavailable(string name, string reason, long lostEvents = 0) => new(name, "unavailable", reason, lostEvents);
+    public static AgentCollectorStatus Off(string name, string? reason = null) => new(name, "off", reason, 0);
 }
 
 /// <summary>
@@ -379,6 +394,7 @@ public sealed record OsPostureSnapshot
     WriteIndented = false)]
 [JsonSerializable(typeof(AgentOptions))]
 [JsonSerializable(typeof(AgentHeartbeatPayload))]
+[JsonSerializable(typeof(AgentCollectorStatus))]
 [JsonSerializable(typeof(AgentHeartbeatResponse))]
 [JsonSerializable(typeof(AgentEventDto))]
 [JsonSerializable(typeof(AgentEventBatchPayload))]

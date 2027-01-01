@@ -40,6 +40,7 @@ public sealed class FileIntegrityMonitor : IDisposable
     private readonly object _baselineMutationLock = new();
     private readonly object _retryLock = new();
 
+    private long _retryEventsDropped;
     private bool _started;
     private bool _disposed;
     private int _nextTargetIndex;
@@ -94,6 +95,29 @@ public sealed class FileIntegrityMonitor : IDisposable
     public int BaselineFileCount => _baseline.Count;
 
     public IReadOnlyList<string> ConfiguredPaths => _configuredPaths;
+
+    /// <summary>
+    /// Running while at least one path exists and is watched. A folder that was missing at the start, or was deleted and
+    /// made again, is not watched: its watcher was never there or has ended.
+    /// </summary>
+    public AgentCollectorStatus GetStatus()
+    {
+        const string name = "File integrity";
+        lock (_lifecycleLock)
+        {
+            int watched = _configuredPaths.Count(p =>
+            {
+                string? folder = Directory.Exists(p) ? p : File.Exists(p) ? Path.GetDirectoryName(p) : null;
+                return folder is not null && _watchers.Any(w => w.EnableRaisingEvents && PathComparer.Equals(w.Path, folder)
+                    && (folder == p || PathComparer.Equals(w.Filter, Path.GetFileName(p))));
+            });
+            return _configuredPaths.Count == 0 ? AgentCollectorStatus.Off(name, "No paths configured.")
+                : !_configuredPaths.Any(Path.Exists) ? AgentCollectorStatus.Unavailable(name, "None of the configured paths exists.", _retryEventsDropped)
+                : watched == 0 ? AgentCollectorStatus.Stopped(name, "The configured paths are no longer watched; restart the agent.", _retryEventsDropped)
+                : AgentCollectorStatus.Running(name, _retryEventsDropped,
+                    watched < _configuredPaths.Count ? $"{_configuredPaths.Count - watched} of {_configuredPaths.Count} paths are not watched." : null);
+        }
+    }
 
     public IReadOnlyList<AgentFimBaselineItem> GetCurrentBaselineSnapshot(int maxFiles = 2000)
     {
@@ -377,6 +401,7 @@ public sealed class FileIntegrityMonitor : IDisposable
                 while (_pendingRetryEvents.Count > _maxPendingRetryEvents)
                 {
                     _pendingRetryEvents.Dequeue();
+                    _retryEventsDropped++;
                 }
             }
         }

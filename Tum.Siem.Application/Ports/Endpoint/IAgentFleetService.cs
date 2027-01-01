@@ -44,4 +44,10 @@ public interface IAgentFleetService
     /// <paramref name="tenantId"/> (when specified); otherwise <c>null</c>.
     /// </summary>
     AgentSummaryDto? GetEnrolledAgent(string agentId, string? tenantId = null) => null;
+
+    /// <summary>Collectors, in every tenant, that ran and then were not running for two heartbeats, and still need an alert.</summary>
+    IReadOnlyList<AgentCollectorAlert> GetPendingCollectorAlerts() => [];
+
+    /// <summary>Records that the alert was handled; the next one needs the collector to run again first.</summary>
+    void CompleteCollectorAlert(string agentId, string collector) { }
 }

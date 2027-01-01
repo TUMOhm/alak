@@ -47,6 +47,7 @@ namespace Tum.Siem.Infrastructure.Serialization;
 [JsonSerializable(typeof(SigmaEngineConfigService.PendingSigmaEngineConfigEdit))]
 // Endpoint
 [JsonSerializable(typeof(List<AgentFleetService.PersistedAgentRecord>))]
+[JsonSerializable(typeof(List<AgentFleetService.PersistedCollector>))]
 [JsonSerializable(typeof(AgentFleetService.BootstrapAgentConfig))]
 [JsonSerializable(typeof(EndpointDepthService.WizardAgentConfig))]
 [JsonSerializable(typeof(Dictionary<string, AgentInventorySnapshotDto>))]

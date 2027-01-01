@@ -164,6 +164,7 @@ public sealed class PostgresControlPlaneStore : IControlPlaneStore, IDisposable,
         ALTER TABLE endpoint_agents ADD COLUMN IF NOT EXISTS disk_usage_percent DOUBLE PRECISION;
         ALTER TABLE endpoint_agents ADD COLUMN IF NOT EXISTS installed_packages_count INT;
         ALTER TABLE endpoint_agents ADD COLUMN IF NOT EXISTS tenant_id VARCHAR(32) NOT NULL DEFAULT 'default';
+        ALTER TABLE endpoint_agents ADD COLUMN IF NOT EXISTS collectors_json JSONB;
         CREATE INDEX IF NOT EXISTS idx_agents_status ON endpoint_agents (status);
         CREATE UNIQUE INDEX IF NOT EXISTS idx_endpoint_agents_external_id ON endpoint_agents (external_id) WHERE external_id IS NOT NULL;
         """,
@@ -436,7 +437,7 @@ public sealed class PostgresControlPlaneStore : IControlPlaneStore, IDisposable,
         SELECT COALESCE(external_id, agent_id::text) AS resolved_id,
                hostname, ip_address, os_platform, os_version, agent_group, status, token_hash,
                cpu_usage_percent, memory_usage_percent, disk_usage_percent, installed_packages_count,
-               last_heartbeat, enrolled_at_utc, tenant_id
+               last_heartbeat, enrolled_at_utc, tenant_id, collectors_json::text
         FROM endpoint_agents
         ORDER BY enrolled_at_utc DESC;
         """;
@@ -445,12 +446,12 @@ public sealed class PostgresControlPlaneStore : IControlPlaneStore, IDisposable,
         INSERT INTO endpoint_agents (
             agent_id, external_id, hostname, ip_address, os_platform, os_version, agent_group,
             status, token_hash, cpu_usage_percent, memory_usage_percent, disk_usage_percent,
-            installed_packages_count, last_heartbeat, enrolled_at_utc, tenant_id
+            installed_packages_count, last_heartbeat, enrolled_at_utc, tenant_id, collectors_json
         )
         VALUES (
             @agent_id, @external_id, @hostname, @ip_address, @os_platform, @os_version, @agent_group,
             @status, @token_hash, @cpu_usage_percent, @memory_usage_percent, @disk_usage_percent,
-            @installed_packages_count, @last_heartbeat, @enrolled_at_utc, @tenant_id
+            @installed_packages_count, @last_heartbeat, @enrolled_at_utc, @tenant_id, @collectors_json
         )
         ON CONFLICT (agent_id) DO UPDATE SET
             external_id = EXCLUDED.external_id,
@@ -465,7 +466,8 @@ public sealed class PostgresControlPlaneStore : IControlPlaneStore, IDisposable,
             memory_usage_percent = EXCLUDED.memory_usage_percent,
             disk_usage_percent = EXCLUDED.disk_usage_percent,
             installed_packages_count = EXCLUDED.installed_packages_count,
-            last_heartbeat = EXCLUDED.last_heartbeat;
+            last_heartbeat = EXCLUDED.last_heartbeat,
+            collectors_json = EXCLUDED.collectors_json;
         """;
 
     private const string SqlDeleteAgent = """
@@ -1196,7 +1198,8 @@ public sealed class PostgresControlPlaneStore : IControlPlaneStore, IDisposable,
                     InstalledPackagesCount = reader.IsDBNull(11) ? null : reader.GetInt32(11),
                     LastHeartbeatUtc = reader.IsDBNull(12) ? null : reader.GetFieldValue<DateTimeOffset>(12),
                     EnrolledAtUtc = reader.GetFieldValue<DateTimeOffset>(13),
-                    TenantId = reader.GetString(14)
+                    TenantId = reader.GetString(14),
+                    CollectorsJson = reader.IsDBNull(15) ? null : reader.GetString(15)
                 });
             }
 
@@ -1255,6 +1258,7 @@ public sealed class PostgresControlPlaneStore : IControlPlaneStore, IDisposable,
             });
             cmd.Parameters.Add(new NpgsqlParameter("enrolled_at_utc", NpgsqlDbType.TimestampTz) { Value = agent.EnrolledAtUtc.ToUniversalTime() });
             cmd.Parameters.Add(new NpgsqlParameter("tenant_id", NpgsqlDbType.Varchar) { Value = TenantIds.Normalize(agent.TenantId) });
+            cmd.Parameters.Add(new NpgsqlParameter("collectors_json", NpgsqlDbType.Jsonb) { Value = (object?)agent.CollectorsJson ?? DBNull.Value });
             cmd.ExecuteNonQuery();
             return 0;
         });

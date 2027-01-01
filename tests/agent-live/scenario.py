@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 """The checks of the live agent test. Started by run.sh, which sets up everything named by the AL_* variables.
 
-  scenario.py [names]   all parts, or only some of: idle ordinary webshell chain secrets shortlived load killed absent
+  scenario.py [names]   all parts, or only some of: idle ordinary webshell chain decoy secrets shortlived load killed absent
 Every check prints PASS or FAIL with what was seen; numbers without a target print as MEASURED. Exit code 1 if any failed.
 
 How alerts are counted: GET /api/alerts/groups merges repeats of a title, rule, source and host for five minutes into one
@@ -39,6 +39,7 @@ ORDINARY_SECONDS = 240
 LOAD_PER_SECOND, LOAD_SECONDS = 200, 30
 RUN = secrets.token_hex(4)
 BIN = WORK / "bin"
+DECOY = WORK / "decoy" / "db.env"
 RULE = (ROOT / "rules/web_post_exploit/web_proc_shell_spawn.yml").read_text(encoding="utf-8")
 RULE_ID, RULE_TITLE = (re.search(rf"^{k}: (.+?)\s*$", RULE, re.M)[1] for k in ("id", "title"))
 CHAIN = "lotl-intent-chain"
@@ -237,7 +238,7 @@ class Agent:
         home = WORK / "agent-run"
         home.mkdir(exist_ok=True)
         env = {"PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "HOME": "/root", "TUM_SERVER_URL": os.environ["AL_SERVER"],
-               "TUM_AGENT_ID": self.id, "TUM_AGENT_TOKEN": self.token, "TUM_ENABLE_KERNEL_SENSOR": "true",
+               "TUM_AGENT_ID": self.id, "TUM_AGENT_TOKEN": self.token, "TUM_ENABLE_KERNEL_SENSOR": "true", "TUM_DECOY_FILES": str(DECOY),
                "TUM_FIM_PATHS": str(WORK / "fim"), "TUM_CURSOR_STATE_DIR": str(home), "TUM_HEARTBEAT_INTERVAL_SEC": "10"}
         with open(self.log, "wb") as out:
             self.process = subprocess.Popen([os.environ["AL_AGENT"]], cwd=home, env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT)
@@ -489,6 +490,32 @@ def part_chain():
         server.wait()
 
 
+def collector(name="Kernel sensor"):
+    mine = next((a for a in api.json("GET", "/api/agents")["agents"] if a["agentId"] == agent.id), {})
+    return next((c for c in mine.get("collectors") or [] if c["name"] == name), None)
+
+
+def part_decoy():
+    def found(before):
+        return [(g, n) for g, n in alerts.since(before) if g["title"] == "Decoy File Opened"]
+
+    check("the agent wrote the decoy", DECOY.is_file() and "DB_PASSWORD=" in DECOY.read_text(), DECOY)
+    time.sleep(12)   # reading it just now raised an alert of its own
+    for name, read in {"the web page": lambda: request("run.php", cmd=f"cat {DECOY.parent}/*"), "a program of another user": lambda: subprocess.run(
+            ["runuser", "-u", USER, "--", "/usr/bin/head", "-n", "1", str(DECOY)], stdout=subprocess.DEVNULL, check=True)}.items():
+        before, started = alerts.counts(), time.monotonic()
+        read()
+        new = wait_for(lambda: found(before), 30, 0.1)
+        seconds = time.monotonic() - started
+        check(f"opening the decoy from {name} raises its alert within {ALERT_SECONDS:.0f} s", new and seconds <= ALERT_SECONDS, f"{describe(new or [])}, {seconds:.2f} s")
+        time.sleep(3)
+    before = alerts.counts()
+    time.sleep(75)   # the agent looks at its files again every minute
+    check("the agent itself raises no decoy alert", not found(before), describe(found(before)))
+    state = collector()
+    check("the server shows the sensor as running", state and state["state"] == "running", state)
+
+
 def part_secrets():
     def fake(prefix="", length=24):
         core = secrets.token_hex(length // 2)
@@ -517,8 +544,8 @@ def part_secrets():
         "AWS key id": [b["backup"], "MARK", aws],
         "GitHub token": [b["backup"], "MARK", fake("ghp_", 36)],
         "past the kernel's 200 characters": [b["slow-backup"], "MARK", "--note", "x" * 180, "--password", fake(), "--api-key=" + fake()],
-        "docker login -p x (not recognised)": [b["docker"], "login", "MARK", "-u", "app", "-p", fake()],
-        "openssl pass:x (not recognised)": ["/usr/bin/env", b["backup"], "MARK", "-passin", "pass:" + fake()],
+        "docker login -p x": [b["docker"], "login", "MARK", "-u", "app", "-p", fake()],
+        "openssl pass:x": ["/usr/bin/env", b["backup"], "MARK", "-passin", "pass:" + fake()],
     }
     mark, markers = ledger.mark(), {}
     for n, (name, command) in enumerate(forms.items()):
@@ -659,7 +686,7 @@ def part_absent():
     aside = binary.with_name("bpftrace.aside")
     binary.rename(aside)
     try:
-        mark = ledger.mark()
+        mark, before = ledger.mark(), alerts.counts()
         agent.start("without-bpftrace")
         wait_for(lambda: "are not watched" in agent.text(), 60)
         line = next((x for x in agent.text().splitlines() if "are not watched" in x), "")
@@ -679,11 +706,15 @@ def part_absent():
         spawn("/usr/bin/cat", path)
         found = wait_for(lambda: ledger.find(mark, "FILE.OPEN", path=path), 20, 1)
         check("without bpftrace credential files are still watched", found, found[0].text[:200] if found else "nothing")
+        state = collector()
+        check("the server shows the sensor as not working", state and state["state"] == "unavailable" and "bpftrace" in (state["reason"] or ""), state)
+        stopped = wait_for(lambda: [(g, n) for g, n in alerts.since(before) if g["title"].startswith("Sensor collector stopped: Kernel sensor")], 60, 1)
+        check("one alert says that the sensor stopped", stopped and sum(n for _, n in stopped) == 1, describe(stopped or []))
     finally:
         aside.rename(binary)
 
 
-PARTS = {k: globals()["part_" + k] for k in ("idle", "ordinary", "webshell", "chain", "secrets", "shortlived", "load", "killed", "absent")}
+PARTS = {k: globals()["part_" + k] for k in ("idle", "ordinary", "webshell", "chain", "decoy", "secrets", "shortlived", "load", "killed", "absent")}
 
 
 def save():

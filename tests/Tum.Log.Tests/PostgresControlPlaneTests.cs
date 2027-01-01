@@ -708,7 +708,8 @@ public sealed partial class PostgresControlPlaneTests
                 CpuUsagePercent = 24.5,
                 MemoryUsagePercent = 51.2,
                 DiskUsagePercent = 40.0,
-                InstalledPackagesCount = 310
+                InstalledPackagesCount = 310,
+                Collectors = [new AgentCollectorStatusDto { Name = "YARA", State = "stopped", Reason = "no rules", LostEvents = 3 }]
             });
             Assert.NotNull(hb);
             Assert.Equal(AgentStatusValues.Active, hb.Status);
@@ -718,6 +719,7 @@ public sealed partial class PostgresControlPlaneTests
             Assert.Equal(1, summary.TotalAgents);
             Assert.Equal(1, summary.ActiveAgents);
             Assert.Equal(24.5, summary.Agents[0].CpuUsagePercent);
+            Assert.Equal(Assert.Single(hb.Collectors!), Assert.Single(summary.Agents[0].Collectors!));
             Assert.True(fleet2.DeleteAgent(enrolled.Agent.AgentId));
 
             // --- Endpoint Agents (LocalJson Mode) ---

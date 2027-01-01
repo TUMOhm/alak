@@ -501,7 +501,7 @@ public sealed class AgentIngestController : ControllerBase
         {
             "PROCESS.START" => "process_creation",
             "NET.CONNECT" => "network_connection",
-            "FILE.OPEN" => "file_access",
+            "FILE.OPEN" or "FILE.DECOY.OPEN" => "file_access",
             _ => null   // PROCESS.RUNNING only tells the lineage tracker who was there already
         };
         if (category is null)

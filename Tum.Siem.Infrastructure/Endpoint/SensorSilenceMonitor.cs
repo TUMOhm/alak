@@ -6,10 +6,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Tum.Siem.Application.Ports.Endpoint;
+using Tum.Siem.Domain.Entities.Identity;
 using Tum.Siem.Domain.Entities.Operations;
 using Tum.Trust.Security.Core.Interfaces.Logging;
 using Tum.Trust.Security.Core.Models.Alerts;
 using Tum.Trust.Security.Core.Models.Risk;
+using Tum.Trust.Security.Infrastructure.Logging;
 
 namespace Tum.Siem.Infrastructure.Endpoint;
 
@@ -17,6 +19,7 @@ namespace Tum.Siem.Infrastructure.Endpoint;
 /// "Silent sensor" tamper detection: an agent that has reported before and then stops heartbeating for longer than
 /// the SLA (Siem:SelfDefense:SensorSilenceMinutes, default 10) raises one High alert per silence episode, the usual
 /// first sign of an attacker stopping or blinding the sensor. The episode ends when heartbeats resume.
+/// It also sends the alert for a single collector that stopped while the agent goes on (<see cref="CheckCollectorsAsync"/>).
 /// </summary>
 public sealed class SensorSilenceMonitor : BackgroundService
 {
@@ -31,6 +34,8 @@ public sealed class SensorSilenceMonitor : BackgroundService
 
     private readonly Dictionary<string, (DateTimeOffset Episode, int Count)> _attempts = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, DateTimeOffset> _reported = new(StringComparer.OrdinalIgnoreCase);   // agent -> heartbeat it went silent after
+
+    private readonly Dictionary<(string AgentId, string Collector), int> _collectorAttempts = new();
 
     public SensorSilenceMonitor(IAgentFleetService fleet, IAlertDispatcher alerts, IConfiguration configuration, ILogger<SensorSilenceMonitor> logger, TimeProvider? timeProvider = null)
     {
@@ -113,6 +118,53 @@ public sealed class SensorSilenceMonitor : BackgroundService
         return newlySilent;
     }
 
+    /// <summary>
+    /// Alerts, in the agent's tenant, on each collector that the fleet service found to have stopped. That state is saved
+    /// with the agent, so a server restart neither repeats nor loses an alert; only the count of attempts starts again.
+    /// </summary>
+    public async Task CheckCollectorsAsync(CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<AgentCollectorAlert> pending = _fleet.GetPendingCollectorAlerts();
+        foreach (var gone in _collectorAttempts.Keys.Except(pending.Select(p => (p.Agent.AgentId, p.Collector))).ToList())
+        {
+            _collectorAttempts.Remove(gone);
+        }
+
+        foreach ((AgentSummaryDto agent, string collector, string detail) in pending)
+        {
+            int delivered;
+            using (TenantScope.Use(agent.TenantId))
+            {
+                delivered = await _alerts.DispatchAlertAsync(new AlertNotification
+                {
+                    Title = $"Sensor collector stopped: {collector} on {agent.Hostname} ({agent.AgentId})",
+                    Description = $"Agent {agent.AgentId} ({agent.Hostname}) still reports, but its collector '{collector}' worked before and then did not for two heartbeats ({detail}). What it watched is not seen until it runs again. Check whether someone stopped it on purpose.",
+                    RiskScore = 75,
+                    SeverityBand = RiskSeverityBand.High,
+                    ClientIp = string.IsNullOrWhiteSpace(agent.IpAddress) ? "0.0.0.0" : agent.IpAddress!,
+                    ApplicationName = "TUM-Agent",
+                    StandardAction = "SENSOR_COLLECTOR_STOPPED",
+                    MitreTechniques = ["T1562.001 - Impair Defenses: Disable or Modify Tools"]
+                }, cancellationToken).ConfigureAwait(false);
+            }
+
+            int attempts = _collectorAttempts.GetValueOrDefault((agent.AgentId, collector)) + 1;
+            if (delivered == 0 && attempts < MaxDeliveryAttempts)
+            {
+                _collectorAttempts[(agent.AgentId, collector)] = attempts;
+                continue;
+            }
+
+            _collectorAttempts.Remove((agent.AgentId, collector));
+            _fleet.CompleteCollectorAlert(agent.AgentId, collector);
+            if (delivered == 0)
+            {
+                _logger.LogWarning("SENSOR_COLLECTOR_STOPPED alert for {Collector} on agent {AgentId} reached no channel after {Attempts} attempts; giving up until it has run again.",
+                    LogText.Sanitize(collector), LogText.Sanitize(agent.AgentId), attempts);
+            }
+        }
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         while (!stoppingToken.IsCancellationRequested)
@@ -121,6 +173,7 @@ public sealed class SensorSilenceMonitor : BackgroundService
             {
                 await Task.Delay(_interval, _time, stoppingToken).ConfigureAwait(false);
                 await CheckAsync(stoppingToken).ConfigureAwait(false);
+                await CheckCollectorsAsync(stoppingToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

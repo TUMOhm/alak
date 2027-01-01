@@ -29,6 +29,9 @@ public sealed class LogFileTailer
         public byte[]? PrefixSha256 { get; set; }
         public bool Initialized { get; set; }
 
+        /// <summary>Why the last poll could not read the file; null when it could.</summary>
+        public string? Problem { get; set; }
+
         /// <summary>Inside an oversized line whose remaining bytes are skipped up to the next LF, across polls.</summary>
         public bool Discarding { get; set; }
 
@@ -53,6 +56,7 @@ public sealed class LogFileTailer
     private readonly bool _discardOversizedLines;
     private readonly int _maxPendingRetryEvents;
     private readonly object _lock = new();
+    private long _retryEventsDropped;
 
     /// <param name="logFilePaths">Files to tail.</param>
     /// <param name="startAtEndOnFirstSeen">Skip what a file already holds when it is first seen.</param>
@@ -115,6 +119,7 @@ public sealed class LogFileTailer
                 while (_pendingRetryEvents.Count > _maxPendingRetryEvents)
                 {
                     _pendingRetryEvents.Dequeue();
+                    _retryEventsDropped++;
                 }
             }
         }
@@ -138,6 +143,30 @@ public sealed class LogFileTailer
 
     /// <summary>Lines dropped whole for being over 64 KiB; stays 0 unless oversized lines are discarded.</summary>
     public long OversizedLinesDiscarded { get; private set; }
+
+    /// <summary>Running while at least one file can be read; the reason names the first one that cannot.</summary>
+    public AgentCollectorStatus GetStatus(string name = "Log files")
+    {
+        lock (_lock)
+        {
+            if (_states.Count == 0)
+            {
+                return AgentCollectorStatus.Off(name, "No log files configured.");
+            }
+
+            long lost = OversizedLinesDiscarded + _retryEventsDropped;
+            TailFileState[] failed = _states.Values.Where(s => s.Problem is not null).ToArray();
+            if (failed.Length == 0)
+            {
+                return AgentCollectorStatus.Running(name, lost);
+            }
+
+            string reason = $"{failed.Length} of {_states.Count} files cannot be read, for example {failed[0].FullPath} ({failed[0].Problem}).";
+            return failed.Length == _states.Count
+                ? AgentCollectorStatus.Unavailable(name, reason, lost)
+                : AgentCollectorStatus.Running(name, lost, reason);
+        }
+    }
 
     /// <summary>
     /// Returns the currently tracked byte offset for a configured log file.
@@ -186,6 +215,7 @@ public sealed class LogFileTailer
             state.PrefixSha256 = null;
             state.Discarding = false;
             state.Initialized = true;
+            state.Problem = "not found";
             return;
         }
 
@@ -197,6 +227,7 @@ public sealed class LogFileTailer
                 FileAccess.Read,
                 FileShare.ReadWrite | FileShare.Delete);
 
+            state.Problem = null;
             long currentLength = stream.Length;
 
             if (!state.Initialized)
@@ -260,10 +291,12 @@ public sealed class LogFileTailer
         catch (IOException)
         {
             // Transient lock during rotation; retry on next poll without losing tracked state.
+            state.Problem = "locked or not readable";
         }
         catch (UnauthorizedAccessException)
         {
             // Unreadable file; fail safely without throwing.
+            state.Problem = "no permission";
         }
     }
 

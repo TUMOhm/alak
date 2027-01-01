@@ -22,7 +22,7 @@
 
 ### FR-3: Endpoint Agent Fleet (`/agents`)
 - **FR-3.1 Enrollment:** Administrators enroll endpoint agents (`hostname`, `agentGroup`, `osPlatform`), receiving a one-time CSPRNG token (stored only as SHA-256 hash in `{StorageDirectory}/agents_registry.json`).
-- **FR-3.2 Authenticated Heartbeat:** Agents post system inventory (`ipAddress`, `osVersion`, `cpuUsagePercent`, `memoryUsagePercent`, `diskUsagePercent`, `installedPackagesCount`) to `POST /api/agents/{agentId}/heartbeat` authenticated via constant-time `X-Agent-Token` hash comparison.
+- **FR-3.2 Authenticated Heartbeat:** Agents post system inventory (`ipAddress`, `osVersion`, `cpuUsagePercent`, `memoryUsagePercent`, `diskUsagePercent`, `installedPackagesCount`, and optionally `collectors`) to `POST /api/agents/{agentId}/heartbeat` authenticated via constant-time `X-Agent-Token` hash comparison.
 - **FR-3.3 Fleet Status:** Agents with heartbeat within 5 minutes report `active`; older heartbeats report `disconnected`; newly enrolled agents report `pending`.
 
 ### FR-4: Security Incident Triage (`/incidents`)

@@ -30,14 +30,79 @@ public sealed partial class SecretFileWatcher
         ".azure/msal_token_cache.json", ".azure/accessTokens.json"
     ];
 
-    private readonly Action<int, string> _onOpen;
+    private readonly Action<int, string, bool> _onOpen;
     private readonly string _root;
+    private readonly IReadOnlyList<string> _decoys;
+    private readonly HashSet<string> _decoyPaths = new(StringComparer.Ordinal);   // as the kernel names them
 
-    /// <param name="onOpen">Called with the process id and the path of the file it opened.</param>
-    public SecretFileWatcher(Action<int, string> onOpen, string root = "/")
+    /// <param name="onOpen">Called with the process id, the path of the file it opened, and whether that is a decoy.</param>
+    /// <param name="decoys">Files with made-up passwords; written when they do not exist.</param>
+    public SecretFileWatcher(Action<int, string, bool> onOpen, IReadOnlyList<string>? decoys = null, string root = "/")
     {
         _onOpen = onOpen ?? throw new ArgumentNullException(nameof(onOpen));
+        _decoys = decoys ?? [];
         _root = root;
+    }
+
+    /// <summary>Why a decoy file is not watched, or null.</summary>
+    public string? DecoyProblem { get; private set; }
+
+    /// <summary>
+    /// Writes a decoy that is not there yet; a file that exists is never changed. Everyone may read it: a web program that
+    /// was broken into must be able to open it, and it holds nothing real.
+    /// </summary>
+    public static void WriteDecoy(string path)
+    {
+        if (File.Exists(path))
+        {
+            return;
+        }
+
+        string password = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(15)).Replace('/', 'x').Replace('+', 'k');
+        using var file = new StreamWriter(new FileStream(path, new FileStreamOptions
+        {
+            Mode = FileMode.CreateNew,   // does not follow a link that someone put there
+            Access = FileAccess.Write,
+            UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead
+        }));
+        file.Write($"DB_HOST=db-backup.internal\nDB_USER=backup_admin\nDB_PASSWORD={password}\n");
+    }
+
+    private void MarkDecoys(int fd)
+    {
+        string? problem = null;
+        foreach (string decoy in _decoys)
+        {
+            try
+            {
+                if (!Path.IsPathFullyQualified(decoy))
+                {
+                    throw new IOException("not a full path");
+                }
+
+                WriteDecoy(decoy);
+                using (var handle = File.OpenHandle(decoy))
+                {
+                    _decoyPaths.Add(new FileInfo($"/proc/self/fd/{handle.DangerousGetHandle()}").LinkTarget ?? decoy);
+                }
+
+                if (fanotify_mark(fd, FAN_MARK_ADD, FAN_OPEN, AT_FDCWD, decoy) != 0)
+                {
+                    throw new IOException(Marshal.GetLastPInvokeErrorMessage());
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+            {
+                problem = $"decoy file {decoy} is not watched: {ex.Message}";
+            }
+        }
+
+        if (problem is not null && problem != DecoyProblem)
+        {
+            Console.Error.WriteLine($"[TUM-AGENT] Kernel sensor: {problem}");
+        }
+
+        DecoyProblem = problem;
     }
 
     /// <summary>Opens that the kernel dropped because too many were waiting (it does not say how many; each report counts as one).</summary>
@@ -157,6 +222,7 @@ public sealed partial class SecretFileWatcher
                         _ = fanotify_mark(fd, FAN_MARK_ADD | FAN_MARK_DONT_FOLLOW, FAN_OPEN, AT_FDCWD, path);   // fails only if it is gone again
                     }
 
+                    MarkDecoys(fd);
                     nextScan = Environment.TickCount64 + (long)RescanInterval.TotalMilliseconds;
                 }
 
@@ -212,7 +278,7 @@ public sealed partial class SecretFileWatcher
 
                 if (path is not null && pid > 0)
                 {
-                    _onOpen(pid, path);
+                    _onOpen(pid, path, _decoyPaths.Contains(path));
                 }
             }
 

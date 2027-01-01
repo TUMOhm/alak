@@ -74,13 +74,22 @@ public static partial class CommandLineMasker
                 if (name is not ("sudo" or "env" or "nohup" or "exec" or "time" or "timeout") && name.Length > 0 && name[0] != '-' && !char.IsAsciiDigit(name[0]) && !name.Contains('=', StringComparison.Ordinal))
                 {
                     program = name;
+                    verb = null;
+                    words = 0;
                     result.Add(MaskOne(arg, depth, windows));
                     continue;
                 }
             }
 
-            bool known = MaskKnownProgram(program, ref verb, arg, result, ref nextIsSecret, ref nextIsUser);
-            if (!arg.StartsWith('-'))
+            if (program is "cmd" or "powershell" or "pwsh" && arg.ToLowerInvariant() is "/c" or "/k" or "-c" or "-command")
+            {
+                program = string.Empty;   // what follows is another program with its arguments
+                result.Add(arg);
+                continue;
+            }
+
+            bool known = MaskKnownProgram(program, verb, words, arg, result, ref nextIsSecret, ref nextIsUser);
+            if (arg.Length > 0 && arg[0] is not ('-' or '/'))
             {
                 words++;
                 verb ??= arg;
@@ -114,7 +123,7 @@ public static partial class CommandLineMasker
     }
 
     /// <summary>The password options of programs that give them no telling name. True when the argument was handled.</summary>
-    private static bool MaskKnownProgram(string program, ref string? verb, string arg, List<string> result, ref bool nextIsSecret, ref bool nextIsUser)
+    private static bool MaskKnownProgram(string program, string? verb, int words, string arg, List<string> result, ref bool nextIsSecret, ref bool nextIsUser)
     {
         string? shortOption = program switch
         {
@@ -153,8 +162,8 @@ public static partial class CommandLineMasker
             return true;
         }
 
-        if (program is "net" or "net1" && verb?.ToLowerInvariant() is "user" or "use" && arg[0] is not ('/' or '\\') && !arg.EndsWith(':') &&
-            (verb!.Equals("use", StringComparison.OrdinalIgnoreCase) || result.Count(r => !r.StartsWith('/')) == 3))
+        if (program is "net" or "net1" && arg.Length > 0 && arg[0] is not ('/' or '\\') && !arg.EndsWith(':') &&
+            (verb?.ToLowerInvariant() == "use" || (verb?.ToLowerInvariant() == "user" && words == 2)))
         {
             result.Add(arg == "*" ? arg : Mask);   // net user NAME PASSWORD; net use X: \\server\share PASSWORD
             return true;

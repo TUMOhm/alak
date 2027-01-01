@@ -388,6 +388,8 @@ public sealed class KernelSensorTests : IDisposable
 
     [Theory]
     [InlineData(@"C:\Windows\System32\net.exe user bob Hunter2 /add", @"C:\Windows\System32\net.exe user bob *** /add")]
+    [InlineData(@"cmd /c net user bob Hunter2 /add", @"cmd /c net user bob *** /add")]
+    [InlineData(@"powershell -Command ""net user bob Hunter2 /add""", @"powershell -Command ""net user bob *** /add""")]
     [InlineData(@"net user bob /domain", @"net user bob /domain")]
     [InlineData(@"net use Z: \\fs\share Hunter2 /user:bob", @"net use Z: \\fs\share *** /user:bob")]
     [InlineData(@"cmdkey /add:fs /user:bob /pass:Hunter2", @"cmdkey /add:fs /user:bob /pass:***")]
@@ -420,6 +422,48 @@ public sealed class KernelSensorTests : IDisposable
     [Fact]
     public void The_Whole_Value_Of_An_Argument_Is_Masked()
         => Assert.Equal("tool --password=*** DB_PASSWORD=***", CommandLineMasker.MaskAndJoin(["tool", "--password=p&ss;Hunt\"er2", "DB_PASSWORD=two Hunter2"]));
+
+    [Fact]
+    public async Task Opening_A_Decoy_Raises_The_Critical_Rule()
+    {
+        using KernelSensor sensor = Sensor();
+        sensor.HandleFileOpen(951, "/srv/backup/db.env", decoy: true);
+        TumLogEntry entry = Assert.Single(await OnServer(All(sensor)));
+
+        Assert.Equal("/srv/backup/db.env", TumLogAttributes.Get(entry, "TargetFilename"));
+        var engine = new SigmaRuleEngine();
+        engine.RegisterRule(SigmaRuleParser.ParseYaml(File.ReadAllText(RepoFile("rules", "credential_access", "decoy_file_opened.yml"))));
+        Assert.Single(engine.Evaluate(entry));
+    }
+
+    [Fact]
+    public void A_Decoy_Is_Written_Once_And_An_Existing_File_Is_Left_Alone()
+    {
+        string path = Path.Combine(_proc, "db.env");
+#pragma warning disable CA1416
+        if (!OperatingSystem.IsWindows())   // .NET refuses a Unix file mode there
+        {
+            SecretFileWatcher.WriteDecoy(path);
+            Assert.Contains("DB_PASSWORD=", File.ReadAllText(path), StringComparison.Ordinal);
+        }
+
+        File.WriteAllText(path, "mine");
+        SecretFileWatcher.WriteDecoy(path);
+#pragma warning restore CA1416
+        Assert.Equal("mine", File.ReadAllText(path));
+    }
+
+    /// <summary>The event goes to the server as XML; the password is gone and the XML still reads.</summary>
+    [Fact]
+    public void A_Password_In_A_Windows_Process_Event_Does_Not_Leave_The_Computer()
+    {
+        const string xml = """<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event"><System><Provider Name="Microsoft-Windows-Security-Auditing"/><EventID>4688</EventID><Level>0</Level><TimeCreated SystemTime="2027-01-01T00:00:00Z"/><EventRecordID>7</EventRecordID><Channel>Security</Channel><Computer>pc</Computer></System><EventData><Data Name="NewProcessName">C:\Windows\System32\cmd.exe</Data><Data Name="CommandLine">cmd.exe /c net user bob Hunter2 /add &amp; echo &lt;ok&gt;</Data></EventData></Event>""";
+
+        AgentEventDto sent = WindowsEventLogReader.ParseEventXml(xml, "Security").Event!;
+        Assert.DoesNotContain("Hunter2", sent.Message, StringComparison.Ordinal);
+        Assert.Contains("net user bob *** /add", sent.Message, StringComparison.Ordinal);
+        Assert.Contains("echo &lt;ok&gt;", sent.Message, StringComparison.Ordinal);
+    }
 
     [Fact]
     public void Credential_Files_Are_Found_In_The_Homes_Without_Public_Keys()

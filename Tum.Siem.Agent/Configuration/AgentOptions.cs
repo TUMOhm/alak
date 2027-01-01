@@ -125,6 +125,12 @@ public sealed class AgentOptions
 
     /// <summary>Kernel sensor events beyond this many per second are dropped, counted and reported.</summary>
     public int KernelSensorMaxEventsPerSecond { get; set; } = DefaultKernelSensorMaxEventsPerSecond;
+
+    /// <summary>
+    /// Files with made-up passwords that no one has a reason to open (Linux, with the kernel sensor; none by default). The
+    /// agent writes those that do not exist; whoever opens one raises a critical alert.
+    /// </summary>
+    public List<string> DecoyFiles { get; set; } = [];
     public string? CursorStateDirectory { get; set; }
     public int HttpTimeoutSeconds { get; set; } = DefaultHttpTimeoutSeconds;
     public int MaxRetryAttempts { get; set; } = DefaultMaxRetryAttempts;
@@ -312,6 +318,12 @@ public sealed class AgentOptions
         if (!string.IsNullOrWhiteSpace(kernelSensor) && bool.TryParse(kernelSensor.Trim(), out bool parsedKernelSensor))
         {
             options.EnableKernelSensor = parsedKernelSensor;
+        }
+
+        string? decoyFiles = Environment.GetEnvironmentVariable("TUM_DECOY_FILES");
+        if (!string.IsNullOrWhiteSpace(decoyFiles))
+        {
+            options.DecoyFiles = SplitCommaOrSemicolonList(decoyFiles, StringComparer.Ordinal);
         }
     }
 

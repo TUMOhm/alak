@@ -32,7 +32,7 @@ test_live() {
   export AL_WORK="$W" AL_ROOT="$ROOT" AL_AGENT="$OUT/agent/Tum.Siem.Agent" AL_RESULTS="$OUT/results"
   export AL_SERVER=http://127.0.0.1:5200 AL_WEB=http://127.0.0.1:8088 AL_ADDRESS=203.0.113.10 AL_USER=somying
   export AL_OWNER="${SUDO_USER:-root}" AL_STORAGE="$W/storage" AL_SERVER_LOG="$W/log/server.log"
-  mkdir -p "$W/bin" "$W/log" "$W/www" "$W/storage" "$W/mail" "$W/fim" "$W/keys" "$AL_RESULTS"
+  mkdir -p "$W/bin" "$W/log" "$W/www" "$W/storage" "$W/mail" "$W/fim" "$W/keys" "$W/decoy" "$AL_RESULTS"
   chmod 700 "$W/storage" "$W/keys"; chmod 1777 "$W/mail"
   trap cleanup EXIT
 
@@ -57,7 +57,7 @@ test_live() {
   ip address add "$AL_ADDRESS/32" dev lo
   ip route get "$AL_ADDRESS" | grep -q '^local ' || { echo "$AL_ADDRESS is not local; stopping before anything connects to it." >&2; exit 2; }
 
-  printf '#!/bin/sh\ncat >>%s/mail/sent\n' "$W" >"$W/bin/sendmail"
+  printf '#!/bin/sh\ncat >>%s/mail/sent\n' "$W" >/usr/sbin/sendmail; chmod 755 /usr/sbin/sendmail   # where PHP looks for it by itself
   # Stand-ins that do nothing: only their names and arguments matter.
   for name in mysql sshpass curl redis-cli backup docker; do printf '#!/bin/sh\nexit 0\n' >"$W/bin/$name"; done
   printf '#!/bin/sh\nsleep 1\n' >"$W/bin/slow-backup"
@@ -78,7 +78,7 @@ listen.owner = www-data
 pm = static
 pm.max_children = 1
 env[PATH] = /usr/bin:/bin
-php_admin_value[sendmail_path] = $W/bin/sendmail -t -i
+php_admin_value[sendmail_path] = /usr/sbin/sendmail -t -i
 X
   cat >"$W/nginx.conf" <<X
 user www-data;
@@ -112,7 +112,7 @@ X
   TUM_AUTH_SECRET="$(openssl rand -hex 32)"; export TUM_AUTH_SECRET
   # Self-monitoring and the clock check are off: they would raise alerts about the runner (a full disk) and call an NTP server.
   (cd "$OUT/server" && ASPNETCORE_ENVIRONMENT=Production Siem__StorageDirectory="$AL_STORAGE" Siem__SelfMonitoring__Enabled=false \
-    Siem__NtpCheckEnabled=false Auth__TokenLifetimeSeconds=14400 exec dotnet Tum.Siem.Server.dll --urls "$AL_SERVER" >"$AL_SERVER_LOG" 2>&1) &
+    Siem__NtpCheckEnabled=false Siem__SelfDefense__CheckIntervalSeconds=5 Auth__TokenLifetimeSeconds=14400 exec dotnet Tum.Siem.Server.dll --urls "$AL_SERVER" >"$AL_SERVER_LOG" 2>&1) &
   SERVER_PID=$!
   for _ in $(seq 60); do curl -fsS "$AL_SERVER/api/status" >/dev/null 2>&1 && break; sleep 1; done
   curl -fsS "$AL_SERVER/api/status" >/dev/null || { echo "The server does not answer:" >&2; tail -n 50 "$AL_SERVER_LOG"; exit 2; }
