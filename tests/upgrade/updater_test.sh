@@ -22,7 +22,7 @@ version="$(cat VERSION)"
 if [ "${1:-}" = --restore ]; then echo "$2" >>"$STUB/restored"; exit; fi
 [ ! -f NOBACKUP ] || exit 1
 mkdir -p "upgrade-backups/$version" && echo x >"upgrade-backups/$version/volumes"
-echo "img:$version" >"$STUB/running"
+sed -i "s/:.*/:$version/" "$STUB/running"
 [ ! -f BROKEN ]
 X
 cat >"$STUB/bin/docker" <<'X'
@@ -32,9 +32,10 @@ case "$*" in
   *Config.Image*) cat "$STUB/running" ;;
   "pull "*) ;;
   *RepoDigests*9.9.11) echo "img@sha256:other" ;;
+  *RepoDigests*\ new:*) echo "new@sha256:$(printf '0%.0s' $(seq 64))" ;;
   *RepoDigests*) echo "img@sha256:$(printf '0%.0s' $(seq 64))" ;;
-  "compose config --images") echo "img:$(cat VERSION)" ;;
-  "compose up"*) echo "img:$(cat VERSION)" >"$STUB/running" ;;
+  "compose config --images") sed "s/:.*/:$(cat VERSION)/" "$STUB/running" ;;
+  "compose up"*) sed -i "s/:.*/:$(cat VERSION)/" "$STUB/running" ;;
   "compose exec"*) sh -c "$7" sh "$STUB/box" "${10}" ;;
   *) echo "unexpected: docker $*" >&2; exit 1 ;;
 esac
@@ -52,16 +53,16 @@ publish() {   # <version> [marker file]
 }
 publish 9.9.9; publish 9.9.10 BROKEN; publish 9.9.11; publish 9.9.12 NOBACKUP
 echo img:9.9.8 >"$STUB/running"
-export PATH="$STUB/bin:$PATH" ALAK_UPDATE_IMAGE=img ALAK_UPDATE_REPO="$STUB/remote.git" ALAK_UPDATE_DOWNLOADS="file://$(cygpath -m "$STUB" 2>/dev/null || echo "$STUB")/downloads"
+export PATH="$STUB/bin:$PATH" ALAK_UPDATE_IMAGE=img ALAK_UPDATE_NEW_IMAGE=new ALAK_UPDATE_REPO="$STUB/remote.git" ALAK_UPDATE_DOWNLOADS="file://$(cygpath -m "$STUB" 2>/dev/null || echo "$STUB")/downloads"
 
 n=0
-expect() {   # <requested version> <result code> <version that runs afterwards>
+expect() {   # <requested version> <result code> <version that runs afterwards> [name of the image]
   n=$((n + 1))
   local id; id="$(printf '%032x' "$n")"
   echo "$id $1" >"$STUB/box/request"
   ./scripts/updater.sh once >"$STUB/log" 2>&1
   local got; got="$(cat "$STUB/box/result") $(cat "$STUB/running") $(head -n 1 VERSION)"
-  [ "$got" = "$id $1 $2 img:$3 $3" ] || { cat "$STUB/log"; echo "FAIL $1: expected $2 on $3, got $got"; exit 1; }
+  [ "$got" = "$id $1 $2 ${4:-img}:$3 $3" ] || { cat "$STUB/log"; echo "FAIL $1: expected $2 on $3, got $got"; exit 1; }
   [ ! -f "$STUB/box/request" ] || { echo "FAIL $1: the request is still there"; exit 1; }
   echo "ok $1 $2"
 }
@@ -73,6 +74,9 @@ echo dirty >>VERSION; expect 9.9.9 local-changes 9.9.8; git checkout -q VERSION
 expect 9.9.9 updated 9.9.9
 expect 9.9.10 rolled-back 9.9.9
 [ "$(cat "$STUB/restored")" = upgrade-backups/9.9.10 ]
+git checkout -q main; echo new:9.9.8 >"$STUB/running"   # an appliance that has the new name
+expect 9.9.11 wrong-digest 9.9.8 new
+expect 9.9.9 updated 9.9.9 new
 echo other:1 >"$STUB/running"; echo "$(printf 'b%.0s' $(seq 32)) 9.9.11" >"$STUB/box/request"
 ./scripts/updater.sh once >/dev/null; grep -q other-image "$STUB/box/result"
 echo '9.9.9; touch pwned' >"$STUB/box/request"; ./scripts/updater.sh once >/dev/null
