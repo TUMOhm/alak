@@ -155,6 +155,16 @@ detection:
         PayloadSanitized|re:
             - '(?i)\b(?:admin\w*|local user|user account|account) \S{1,60} (?:was |has been )?(?:successfully )?(?:added|created)(?: by| from| in|\.|$)'
             - '(?i)\b(?:added|created) (?:a )?(?:new )?(?:local |system )?(?:admin\w*|superuser)\b'
-    condition: (1 of cli_* and command and not command_remove) or asa_user or fortigate or sophos or (paloalto_set and not paloalto_delete) or checkpoint or mikrotik or pfsense or opnsense or (device and added and not added_remove) or tacacs or aruba_command or paloalto_audit or (device and added_words and not added_remove)
+    fortinet_others:
+        # FortiManager, FortiAnalyzer and FortiWeb
+        PayloadSanitized|re: '\btype=event\b.{0,600}?msg="Add admin user \S|\bUser \S{1,80} added admin user \S'
+    netscaler:
+        PayloadSanitized|re: '\bCMD_EXECUTED\b.{0,300}?Command "add system user \S.{0,300}?Status "Success"'
+    ise:
+        PayloadSanitized|contains|all:
+            - 'CISE_Administrative_and_Operational_Audit'
+            - 'ObjectType=NSFAdminUser'
+            - 'Admin User created'
+    condition: (1 of cli_* and command and not command_remove) or asa_user or fortigate or sophos or (paloalto_set and not paloalto_delete) or checkpoint or mikrotik or pfsense or opnsense or (device and added and not added_remove) or tacacs or aruba_command or paloalto_audit or (device and added_words and not added_remove) or fortinet_others or netscaler or ise
 falsepositives:
     - An administrator who adds a colleague

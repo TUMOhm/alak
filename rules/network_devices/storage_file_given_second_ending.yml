@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File On A Storage Device Given A Second Ending
+id: 2cbf040c-9914-5539-85ad-86025c8befac
+status: stable
+description: One file was renamed over the network so that a second ending stands behind the first, as in plan.xlsx.old. Only counted, by storage_many_files_given_second_ending_correlation.
+level: low
+tags:
+    - attack.impact
+    - attack.t1486
+logsource:
+    product: tumlog
+detection:
+    event:
+        EventName:
+            - 'STORAGE.FILE'
+            - 'STORAGE.EVENT'
+        PayloadSanitized|contains: 'rename'
+    ending:
+        PayloadSanitized|re: '/([^/]{1,200}\.\w{2,5})\s?->\s?[^,]{0,400}?/\1\.\w{2,15},'
+    condition: event and ending
+falsepositives:
+    - Somebody who keeps an old version of a file
