@@ -15,6 +15,9 @@ detection:
             - 'Net.WebClient).DownloadFile('
             - 'IEX (New-Object'
             - 'Invoke-Expression (New-Object'
-    condition: selection
+    filter_chocolatey:
+        # The installation of Chocolatey as its own site describes it, and no other address or second download beside it.
+        PayloadSanitized|re: '(?i)^(?![\s\S]*Download(?:String|File)[\s\S]*Download(?:String|File))(?![\s\S]*https?://(?!(?:community\.)?chocolatey\.org/install\.ps1[''"]|schemas\.microsoft\.com/))[\s\S]*https://(?:community\.)?chocolatey\.org/install\.ps1[''"]'
+    condition: selection and not filter_chocolatey
 falsepositives:
     - Authorized deployment scripts managed by verified IT service accounts

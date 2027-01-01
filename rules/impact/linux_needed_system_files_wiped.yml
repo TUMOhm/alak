@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Settings And Programs Of A Linux Computer Wiped
+id: a9552edd-a780-5f87-ae67-5f2cf5412378
+status: stable
+description: Within a minute more than a hundred files vanished from /etc, /boot or the program folders of a Linux computer, and not through the package manager. The computer will not start again. Wipers such as AcidRain and AwfulShred leave this trace.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1485
+correlation:
+    type: event_count
+    rules:
+        - a9cbdf2e-780e-5ea9-a71d-56451a2d5d9b # linux_needed_system_file_deleted_step
+    group-by:
+        - Hostname
+    timespan: 1m
+    condition:
+        gte: 100
+    generate: false
+falsepositives:
+    - Removal of a large program that was put into the system folders without a package

@@ -3,6 +3,7 @@
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -168,6 +169,33 @@ namespace Tum.Trust.Security.Tests
                     try { Directory.Delete(tempDir, true); } catch { }
                 }
             }
+        }
+
+        /// <summary>A file of the system in a web request is an attack. In a command that the computer itself recorded it is daily work.</summary>
+        [Theory]
+        [InlineData("linux", "kernel-sensor", "PROCESS.START", "kernel://exec", true)]
+        [InlineData("linux", "auditd", "PROCESS.EXEC_ARGS", null, true)]
+        [InlineData("linux", "sudo", "SEC.PRIVILEGE_CHANGE", null, true)]
+        [InlineData("linux", "systemd-journald", "Journald_cron.service", "journald://cron.service", true)]
+        [InlineData("linux", "systemd-journald", "Journald_nginx.service", "journald://nginx.service", false)]
+        [InlineData("linux", "syslog", "SYSLOG.EVENT", null, false)]
+        [InlineData("windows", "security", "PROCESS.CREATE", null, true)]
+        [InlineData("windows", "iis", "HTTP.REQUEST", "/etc/passwd", false)]
+        [InlineData("tumlog", "webserver", "HTTP.REQUEST", "/etc/passwd", false)]
+        public void Only_The_Computers_Own_Records_Are_Not_Web_Requests(string product, string service, string eventName, string? path, bool expected)
+        {
+            var entry = new TumLogEntry
+            {
+                EventName = eventName,
+                RequestPath = path,
+                Attributes = new Dictionary<string, string>
+                {
+                    [TumLogAttributes.LogSourceProduct] = product,
+                    [TumLogAttributes.LogSourceService] = service
+                }
+            };
+
+            Assert.Equal(expected, TumLogEngine.IsOperatingSystemRecord(entry));
         }
 
         [Fact]
