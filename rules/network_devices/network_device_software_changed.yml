@@ -112,6 +112,7 @@ detection:
             - '(?i)\b(?:upgrad|downgrad|install|restor|upload)(?:ed|ing) (?:the |a |an )?(?:new )?(?:system |firmware |software |os )?(?:image|firmware|package|plug-?in|hotfix)\b'
             - '(?i)\b(?:image|firmware|package|plug-?in|hotfix) \S* ?(?:was |has been )?(?:successfully )?(?:installed|upgraded|downgraded|uploaded|activated)\b'
             - '(?i)(?:software|firmware|image) upgrade to |app-hosting: \w+ succeeded'
+            - '%SMI-\d-UPGRD|Download from \S+ to \S+\.(?:rsc|npk|auto\.rsc)\b'
     reboot_text:
         PayloadSanitized|contains: 'The reason is ''upgrade firmware'
     ios:

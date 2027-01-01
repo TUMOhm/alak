@@ -68,6 +68,11 @@ detection:
             - 'remove PeerTblEntry'
             - 'Duplicate Phase 1 packet'
             - 'possible cause: wrong password'
+            - 'mismatched ID'
+            - 'phase-1 negotiation failed'
+            - 'phase 1 negotiation failed'
+            - 'Negotiation failed'
+            - 'negotiation failed'
     fortigate:
         logsource.product: 'fortigate'
         reason|contains:

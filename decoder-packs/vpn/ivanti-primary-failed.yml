@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: ivanti-primary-failed
+version: "1.0.0"
+vendor: Ivanti
+name: Ivanti Primary Sign-in Failed
+description: Decodes wrong passwords of users on Ivanti Connect Secure, in the form that names the user and the address in the text.
+priority: 28
+format: ivanti-primary-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: ivanti
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'rimary authentication failed for '
+    - 'econdary authentication failed for '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '(?<why>(?:[Pp]rimary|[Ss]econdary) authentication failed) for (?<user>[^/ ]+)(?:/(?<realm>.+?))? from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    client_address: src
+    reason: why
+    realm: realm

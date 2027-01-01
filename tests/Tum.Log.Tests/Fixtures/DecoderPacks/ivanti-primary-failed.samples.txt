@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<134>Jan 19 14:15:16 vpn-16 PulseSecure: - - - 2027-01-19 14:15:16 - vpn-16 - [198.51.100.19] user1(Users)[] - Primary authentication failed for user1/AD from 198.51.100.19

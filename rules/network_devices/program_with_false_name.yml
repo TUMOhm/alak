@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Program Downloaded Under The Name Of A Picture Or Document
+id: 28df4e85-27ef-585c-8dd3-d4a7b8bce5bb
+status: experimental
+description: Zeek or Suricata recognised a Windows program by its content, but the name says picture, text or document. Programs that load further malware hide it this way.
+author: TUM Trust Security
+date: 2027/01/01
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1105
+    - attack.defense_evasion
+    - attack.t1036.008
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    program:
+        PayloadSanitized|re: '"(?:mime_type|magic)":"(?:application/(?:x-dosexec|vnd\.microsoft\.portable-executable)|PE32)'
+    name:
+        PayloadSanitized|re: '(?i)"filename":"[^"]*\.(?:jpe?g|png|gif|bmp|ico|txt|log|dat|pdf|docx?|xlsx?|css|js|html?|php|mp[34]|zip)"'
+    condition: program and name
+falsepositives:
+    - A program that stores its updates under such names
