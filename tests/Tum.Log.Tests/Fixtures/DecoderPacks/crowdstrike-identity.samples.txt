@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a product.
+{"metadata":{"customerIDString":"00000000000000000000000000000000","offset":1,"eventType":"IdentityProtectionEvent","eventCreationTime":1798704000000,"version":"1.0"},"event":{"IncidentType":"Unusual sign-in","IncidentDescription":"Unusual sign-in","Severity":1,"SeverityName":"INFO","State":"NEW","UserName":"EXAMPLE\\somchai","EndpointName":"pc-sales-07","EndpointIp":"192.0.2.15"}}

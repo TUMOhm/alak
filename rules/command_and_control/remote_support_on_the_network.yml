@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Support Program Seen On The Network
+id: 5a7a4e1c-1814-50d0-954e-fdedf5d8de81
+status: stable
+description: A remote support program such as AnyDesk, ScreenConnect or TeamViewer spoke to its service. Help desks use them, and so do intruders who want to come back.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1219
+logsource:
+    product: tumlog
+detection:
+    sel_agent:
+        cs-user-agent|re: '(?i)^(?:AnyDesk|TeamViewer|RustDesk|Splashtop|ScreenConnect|DWAgent|Atera|MeshAgent)\b'
+    sel_sni:
+        tls_sni|endswith:
+            - '.net.anydesk.com'
+            - '.screenconnect.com'
+            - '.teamviewer.com'
+            - '.rustdesk.com'
+            - '.dwservice.net'
+            - '.atera.com'
+            - '.splashtop.com'
+            - '.tailscale.com'
+    sel_paloalto:
+        logsource.product: 'paloalto'
+        subtype: 'url'
+    sel_host:
+        PayloadSanitized|re: '(?i)^"?[\w.-]{0,80}\.(?:screenconnect|anydesk|dwservice|rustdesk|atera|splashtop)\.(?:com|net)[/:"]'
+    condition: sel_agent or sel_sni or (sel_paloalto and sel_host)
+falsepositives:
+    - The help desk of your own company

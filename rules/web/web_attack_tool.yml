@@ -16,7 +16,9 @@ logsource:
     category: webserver
 detection:
     sel_request:
-        EventName: 'HTTP.REQUEST'
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
     sel_line:
         # Lines of servers without a decoder of their own (IIS, the error log of Nginx, JSON) arrive as plain text, so the text has to be a request.
         EventName|startswith:

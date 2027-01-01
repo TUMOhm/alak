@@ -907,9 +907,11 @@ public sealed class SeaDecoderPacksTests
 
         foreach (var (packId, fixtureFile, _, _, _) in PackExpectations)
         {
+            // A pack for everything else of a product (cisco-asa-other) has a higher number and is asked only after this one.
+            int own = store.CurrentSnapshot.Packs.Single(p => p.Id == packId).Priority;
             foreach (string line in ReadFixtureLines(fixtureFile))
             {
-                foreach (CompiledDecoderPack other in store.CurrentSnapshot.Packs.Where(p => p.Id != packId))
+                foreach (CompiledDecoderPack other in store.CurrentSnapshot.Packs.Where(p => p.Id != packId && p.Priority <= own))
                 {
                     Assert.False(other.MatchesPreCondition(line.AsSpan()) && other.TryDecode(line, out _),
                         $"Pack '{other.Id}' also claimed a sample from {fixtureFile}.");
@@ -947,8 +949,8 @@ public sealed class SeaDecoderPacksTests
             .Where(p => p.PrimitiveKind == DecoderPackPrimitive.Regex)
             .ToArray();
 
-        // 3 MikroTik + 3 Cisco ASA/FTD + Palo Alto system + the 62 of MoreLogSourcePacksTests = 69 regex packs
-        Assert.Equal(69, regexPacks.Length);
+        // 3 MikroTik + 3 Cisco ASA/FTD + Palo Alto system + the 70 of MoreLogSourcePacksTests = 77 regex packs
+        Assert.Equal(77, regexPacks.Length);
 
         foreach (CompiledDecoderPack pack in regexPacks)
         {

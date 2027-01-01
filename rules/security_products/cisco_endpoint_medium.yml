@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Cisco Secure Endpoint Finding Of Medium Severity
+id: 10066715-768f-5c2b-89f8-eef4d48e5f2e
+status: stable
+description: Cisco Secure Endpoint reports something suspicious with a medium rating.
+level: high
+tags:
+    - attack.execution
+    - attack.t1204
+logsource:
+    product: tumlog
+detection:
+    endpoint:
+        logsource.product: 'cisco'
+        logsource.service: 'secure_endpoint'
+        Severity: 'Warning'
+    finding:
+        event_type:
+            - 'Threat Detection'
+            - 'Cloud IOC'
+            - 'Executed malware'
+            - 'Threat Detected'
+            - 'Multiple Infected Files'
+            - 'Potential Dropper Infection'
+    stage:
+        mitre_tactic:
+            - 'TA0006'
+            - 'TA0008'
+            - 'TA0010'
+            - 'TA0011'
+            - 'TA0040'
+    condition: endpoint and finding and not stage
+falsepositives:
+    - Unusual but harmless programs

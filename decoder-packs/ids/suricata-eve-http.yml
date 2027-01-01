@@ -16,7 +16,7 @@ severity: Information
 logsource:
   product: suricata
   service: eve
-  category: http
+  category: webserver
 
 match:
   literals:
@@ -26,6 +26,7 @@ match:
 parse:
   primitive: json
 
+# No message on purpose: the web rules read the whole record, with the request in it.
 mappings:
   timestamp: timestamp
   hostname: host
@@ -38,12 +39,12 @@ mappings:
   http_method: http.http_method
   request_path: http.url
   status_code: http.status
-  message: http.url
   attributes:
     http_host: http.hostname
     user_agent: http.http_user_agent
     http_content_type: http.http_content_type
     http_length: http.length
+    referer: http.http_refer
     community_id: community_id
     flow_id: flow_id
     in_interface: in_iface

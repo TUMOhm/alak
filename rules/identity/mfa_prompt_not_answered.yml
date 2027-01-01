@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Second Sign-In Step Not Confirmed
+id: 26a544b6-74e0-5f26-b50e-e6e417046b43
+status: stable
+description: Somebody knew the password, but the person did not confirm the request on the phone.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1621
+logsource:
+    product: tumlog
+detection:
+    pingid:
+        logsource.product: 'pingid'
+        result|startswith: 'FAILURE'
+    duo:
+        logsource.product: 'duo'
+        result:
+            - 'denied'
+            - 'fraud'
+            - 'FAILURE'
+        reason:
+            - 'no_response'
+            - 'user_mistake'
+            - 'user_marked_fraud'
+            - 'user_cancelled'
+            - 'deny_unenrolled_user'
+    condition: pingid or duo
+falsepositives:
+    - A phone without a connection

@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SD-WAN Controller Opened With The Account Of Its Manager From The Internet
+id: c0d77016-4f04-5577-9597-f867bc5bd123
+status: stable
+description: A public address signed in to a Cisco SD-WAN controller as vmanage-admin. Only the manager of the same network uses this account; attackers who joined a false one do too.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.persistence
+    - attack.t1098.004
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|contains: 'Accepted publickey for vmanage-admin from '
+    filter_inside:
+        PayloadSanitized|re: 'Accepted publickey for vmanage-admin from (?:10\.|127\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|f[cd]|fe80|::1)'
+    condition: selection and not filter_inside
+falsepositives:
+    - A manager in a cloud that reaches the controller over its public address

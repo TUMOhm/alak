@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Login Hook Of A Mac Points To An Open Folder
+id: 1960b135-85cd-5180-a47b-300b4e023555
+status: stable
+description: A command set a login or logout hook that runs a file from a folder where everybody may write. macOS runs it as root at every sign-in.
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1037.002
+    - attack.privilege_escalation
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    hook:
+        CommandLine|re: '(?i)\bdefaults\s{1,3}write\s.{0,120}com\.apple\.loginwindow\S{0,10}\s{1,3}Log(?:in|out)Hook\s{1,3}["'']?(?:/private)?/(?:tmp|var/tmp|Users/Shared)/'
+    condition: mac and hook
+falsepositives:
+    - None known

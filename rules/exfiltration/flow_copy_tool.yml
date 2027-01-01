@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Copy Tool For Cloud Storage Sends Data From A Computer
+id: 72f1dda1-04e6-5c77-8e7b-43813859448e
+status: stable
+description: The flow record of Cisco Secure Client shows rclone or a similar program, which copies whole folders to cloud storage, opening a connection. Ransomware groups use it before they encrypt.
+level: high
+tags:
+    - attack.exfiltration
+    - attack.t1567.002
+logsource:
+    product: tumlog
+detection:
+    flow:
+        logsource.product: 'cisco'
+        logsource.service: 'nvm'
+    tool:
+        Image|re: '(?i)(?:^|[/\\])(?:rclone|megasync|megacmd|restic)(?:\.exe)?$'
+    condition: flow and tool
+falsepositives:
+    - A backup that was set up with such a program

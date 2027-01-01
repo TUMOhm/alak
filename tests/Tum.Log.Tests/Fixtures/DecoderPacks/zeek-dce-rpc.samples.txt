@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a product.
+{"ts":1798704000.5,"uid":"CAbc1ExAmPle2","id.orig_h":"192.0.2.10","id.orig_p":50123,"id.resp_h":"198.51.100.20","id.resp_p":135,"rtt":0.001,"named_pipe":"135","endpoint":"epmapper","operation":"ept_map"}

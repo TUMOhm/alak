@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-ios-command
+version: "1.0.0"
+vendor: Cisco
+name: Cisco IOS commands
+description: Decodes the commands that Cisco IOS, IOS XE and NX-OS log when command logging is on.
+priority: 32
+format: cisco-ios-command
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: ios
+  category: audit
+
+match:
+  literals:
+    - '%PARSER-5-CFGLOG_LOGGEDCMD'
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?[ :]*(?:(?:[*.]?[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+(?: [A-Z]+)?|\d{4}-\d+-[^ ]+|\d+:)[ :]+)*(?:(?<host>[\w.-]+) *:? *(?:(?:[*.]?[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+(?: [A-Z]+)?|\d{4}-\d+-[^ ]+|\d+:)[ :]+)*(?:[\w.-]+ +: )?)?%PARSER-5-CFGLOG_LOGGEDCMD: User:(?<user>\S*)\s+logged command:(?<cmd>.*?)\s*$'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  hostname: host
+  user_id: user
+  attributes:
+    command: cmd

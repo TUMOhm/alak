@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a product.
+{"metadata":{"customerIDString":"00000000000000000000000000000000","offset":2,"eventType":"UserActivityAuditEvent","eventCreationTime":1798704000000,"version":"1.0"},"event":{"UserId":"somchai@example.com","UserIp":"192.0.2.50","OperationName":"view_dashboard","Success":true}}

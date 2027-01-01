@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a product.
+{"name":"pack_inventory_usb_devices","hostIdentifier":"mac-design-03.example.com","calendarTime":"Thu Dec 31 08:00:00 2026 UTC","unixTime":1798704000,"decorations":{"username":"somchai"},"columns":{"vendor":"Example","model":"Keyboard"},"action":"added"}

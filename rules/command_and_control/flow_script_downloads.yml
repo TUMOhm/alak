@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Host Or Hidden Download Opens A Connection
+id: acd43599-3595-535a-a7eb-dad32bc507e0
+status: stable
+description: The flow record of Cisco Secure Client shows a script opened from a temporary or download folder, a download written in PowerShell or an installer started from a web address.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.t1105
+    - attack.execution
+    - attack.t1059
+logsource:
+    product: tumlog
+detection:
+    flow:
+        logsource.product: 'cisco'
+        logsource.service: 'nvm'
+    script:
+        Image|endswith:
+            - '\wscript.exe'
+            - '\cscript.exe'
+        CommandLine|re: '(?i)\\(?:Temp|Downloads|Public)\\'
+    powershell:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+        CommandLine|re: '(?i)DownloadFile|DownloadString|Invoke-WebRequest|\biwr\b|FromBase64String|\s-e(?:nc|ncodedcommand)?\s'
+    installer:
+        Image|endswith: '\msiexec.exe'
+        CommandLine|re: '(?i)\s/(?:i|package)\s{1,3}"?https?://'
+    curl:
+        Image|endswith:
+            - '\curl.exe'
+            - '\wget.exe'
+        CommandLine|re: '(?i)\\(?:Temp|Public|ProgramData)\\'
+    condition: flow and (script or powershell or installer or curl)
+falsepositives:
+    - Installation scripts of your own company

@@ -1,0 +1,46 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-secure-application
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Secure Application attacks
+description: Decodes the attacks that Cisco Secure Application (AppDynamics) sees inside a running application.
+priority: 33
+format: cisco-secure-application
+event_name: APP.ATTACK
+category: SecurityThreat
+severity: medium
+
+logsource:
+  product: cisco
+  service: secure_application
+  category: security_product
+
+match:
+  literals:
+    - '"attackId"'
+    - '"attackOutcome"'
+    - '"attackTypes"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: [attackEvents.0.timestamp, attackLastDetected]
+  application_name: application
+  client_ip: attackEvents.0.clientAddress
+  message: [attackTypes, attackEvents.0.attackTypes]
+  action: attackOutcome
+  request_path: attackEvents.0.webTransactionUrl
+  attributes:
+    outcome: attackOutcome
+    attack_type: attackTypes
+    attack_status: attackStatus
+    blocked: attackEvents.0.blocked
+    cve: attackEvents.0.matchedCveName
+    tier: tier
+    vulnerable_method: attackEvents.0.vulnerableMethod

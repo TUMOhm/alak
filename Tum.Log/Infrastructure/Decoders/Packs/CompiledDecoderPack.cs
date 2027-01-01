@@ -311,7 +311,8 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
             {
                 foreach (var (k, v) in rawFields)
                 {
-                    if (outputFields.Count >= DecoderPackLimits.MaxExtractedFields)
+                    // Room is left for the fields that are added later: an entry keeps 64 in key order, and a mapped one must not fall out.
+                    if (outputFields.Count >= DecoderPackLimits.MaxExtractedFields - TumLogAttributes.WellKnown.Count)
                     {
                         break;
                     }
@@ -332,7 +333,10 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
 
             string message = !string.IsNullOrWhiteSpace(mappedMessage)
                 ? mappedMessage
-                : (!string.IsNullOrWhiteSpace(baseResult?.Message) ? baseResult!.Message : trimmed);
+                : (!string.IsNullOrWhiteSpace(baseResult?.Message)
+                    ? baseResult!.Message
+                    // Some products write "/" as "\/" in JSON; the rules look for paths as they were sent.
+                    : (_primitive.Kind == DecoderPackPrimitive.Json ? trimmed.Replace("\\/", "/", StringComparison.Ordinal) : trimmed));
 
             result = new DecodedLogResult
             {

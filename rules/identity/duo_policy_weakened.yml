@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Second Sign-In Step Weakened In Duo
+id: e4ed0b2a-1a35-53e6-ba72-028c0b360812
+status: stable
+description: An administrator changed a Duo policy so that people or whole networks get in without the second step, or so that devices without a screen lock or a tampered phone are good enough.
+# High: administrators do this on purpose now and then, and one change does not show why.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1556.006
+logsource:
+    product: tumlog
+detection:
+    duo:
+        logsource.product: 'duo'
+        duo_action:
+            - 'policy_update'
+            - 'policy_create'
+    allow:
+        changes|re:
+            - '(?i)"auth_status"\s*:\s*"Allow access without 2FA"'
+            - '"networks_allow"\s*:\s*"[^"]'
+            - '(?i)"(?:require_lock|disallow_tampered|disallow_rooted|allow_tampered_devices)"\s*:\s*false'
+            - '(?i)"new_user_policy"\s*:\s*"(?:allow|No MFA)'
+            - '(?i)"(?:anonymous_access|anonymous_networks)[a-z_]*"\s*:\s*"(?:allow|no action)'
+            - '(?i)"(?:flash|java)_remediation"\s*:\s*"no remediation"'
+    condition: duo and allow
+falsepositives:
+    - A planned change of the sign-in policy

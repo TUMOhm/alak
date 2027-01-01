@@ -1,0 +1,3 @@
+# Written by hand after the layout of the product; not captured from a product.
+{"time":"2026-12-31T01:00:00Z","tenantId":"1","operationName":"Publish","category":"AdvancedHunting-AlertInfo","properties":{"Timestamp":"2026-12-31T01:00:00Z","AlertId":"da1000","Title":"Example alert","Category":"Execution","Severity":"Low","ServiceSource":"Microsoft Defender for Endpoint"}}
+{"time":"2026-12-31T01:00:00Z","tenantId":"1","operationName":"Publish","category":"AdvancedHunting-AlertInfo","properties":{"Timestamp":"2026-12-31T01:00:00Z","AlertId":"da1000","Title":"Example alert","Category":"Execution","Severity":"High","ServiceSource":"Microsoft Defender for Endpoint"}}

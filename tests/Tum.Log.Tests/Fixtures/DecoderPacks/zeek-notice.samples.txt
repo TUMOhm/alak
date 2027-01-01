@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a product.
+{"ts":1798704000.5,"uid":"CAbc1ExAmPle2","id.orig_h":"192.0.2.10","id.orig_p":50123,"id.resp_h":"198.51.100.20","id.resp_p":80,"note":"SSL::Certificate_Expired","msg":"Certificate CN=www.example.com expired","sub":"CN=www.example.com","actions":["Notice::ACTION_LOG"],"suppress_for":3600.0}

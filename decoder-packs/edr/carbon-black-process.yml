@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: carbon-black-process
+version: "1.0.0"
+vendor: VMware Carbon Black
+name: Carbon Black Cloud, program starts
+description: Decodes endpoint events of the Carbon Black Cloud data forwarder.
+priority: 33
+format: carbon-black-process
+event_name: PROCESS.START
+category: AuditTrail
+
+logsource:
+  product: windows
+  service: carbon-black
+  category: process_creation
+
+match:
+  literals:
+    - '"endpoint.event.procstart"'
+    - '"device_os":"WINDOWS"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: [device_timestamp, backend_timestamp]
+  hostname: device_name
+  user_id: [childproc_username, process_username]
+  message: [target_cmdline, process_cmdline]
+  attributes:
+    Image: [childproc_name, process_path]
+    CommandLine: [target_cmdline, process_cmdline]
+    ParentImage: process_path
+    ParentCommandLine: process_cmdline
+    User: [childproc_username, process_username]
+    ProcessId: [childproc_pid, process_pid]
+    ParentProcessId: process_pid
+    sensor_action: sensor_action

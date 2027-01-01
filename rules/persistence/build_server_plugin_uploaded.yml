@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Plugin Uploaded To A Build Server
+id: caefa05d-a2b2-5ea7-8267-72d92cb3752f
+status: stable
+description: Somebody uploaded a plugin to TeamCity. A plugin runs as the server; attackers who get in use one as a back door.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1505
+    - attack.execution
+    - attack.t1072
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|contains|all:
+            - 'ACTIVITIES.AUDIT'
+            - 'plugin_uploaded: '
+    condition: selection
+falsepositives:
+    - An administrator who installs or updates a plugin

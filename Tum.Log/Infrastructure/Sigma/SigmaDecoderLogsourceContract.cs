@@ -67,7 +67,15 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "gcp",
             "github",
             "google_workspace",
-            "okta"
+            "okta",
+            "carbonblack",
+            "duo",
+            "macos",
+            "nginx",
+            "osquery",
+            "pingid",
+            "zeek",
+            "zscaler"
         };
 
         private static readonly HashSet<string> ServiceSet = new(StringComparer.OrdinalIgnoreCase)
@@ -132,7 +140,33 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "bedrock",
             "webhook",
             "falco",
-            "okta"
+            "okta",
+            "access",
+            "activity",
+            "administrator",
+            "alert",
+            "authentication",
+            "carbon-black",
+            "cloudfront",
+            "conn",
+            "dce_rpc",
+            "falcon-sensor",
+            "http",
+            "http_body",
+            "notice",
+            "nvm",
+            "osquery",
+            "pingid",
+            "powershell",
+            "secure_application",
+            "secure_endpoint",
+            "secure_firewall",
+            "smb_files",
+            "ssh",
+            "ssl",
+            "tetragon",
+            "zeek",
+            "zia"
         };
 
         private static readonly HashSet<string> CategorySet = new(StringComparer.OrdinalIgnoreCase)

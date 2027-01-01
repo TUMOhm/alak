@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a product.
+{"source":"PINGID","id":"11111111-2222-3333-4444-555555555555","recorded":"2026-12-31T01:00:00.000Z","actors":[{"type":"user","name":"somchai"}],"resources":[{"ipaddress":"192.0.2.15","devicemodel":"Example Phone"}],"result":{"status":"SUCCESS","message":"SSO Swipe \"Example Phone\""}}
