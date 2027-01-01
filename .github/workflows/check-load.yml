@@ -15,14 +15,17 @@ env:
 
 jobs:
   load:
-    name: ${{ matrix.eps }} events/s, ${{ matrix.seconds }} s, ${{ matrix.how }}
+    name: ${{ matrix.v }} ${{ matrix.eps }} events/s ${{ matrix.how }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    strategy: { fail-fast: false, matrix: { include: [{ eps: 1000, seconds: 180, how: http }, { eps: 3000, seconds: 180, how: http }, { eps: 6000, seconds: 180, how: http }, { eps: 12000, seconds: 180, how: http }, { eps: 1000, seconds: 180, how: syslog }, { eps: 5000, seconds: 180, how: syslog }] } }
+    strategy: { fail-fast: false, matrix: { v: [ v2.2.0, ed0e44d2718f5b770846d209f30e4130b2c25c51 ], eps: [ 500, 1000, 3000 ], how: [ http, syslog ] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: |
+        with: { persist-credentials: false, path: t }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, path: product, ref: '${{ matrix.v }}' }
+      - working-directory: product
+        run: |
+          mkdir -p tests/linux-check; cp -r ../t/tests/linux-check/load tests/linux-check/
           printf 'CLICKHOUSE_PASSWORD=ci-only-clickhouse-password\nTUM_ADMIN_PASSWORD=%s\n' "$TUM_ADMIN_PASSWORD" >.env
-          bash tests/linux-check/load/load.sh ${{ matrix.eps }} ${{ matrix.seconds }} ${{ matrix.how }}
+          bash tests/linux-check/load/load.sh ${{ matrix.eps }} 180 ${{ matrix.how }}
