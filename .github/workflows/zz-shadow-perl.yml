@@ -1,18 +1,20 @@
-name: zz shadow perl (throwaway)
+name: zz entropy (throwaway)
 on: { push: { branches: [test/shadow-perl] } }
 permissions: { contents: read }
 jobs:
   look:
-    strategy: { fail-fast: false, matrix: { os: [ubuntu-22.04] } }
+    strategy: { fail-fast: false, matrix: { os: [windows-2022, windows-2025] } }
     runs-on: ${{ matrix.os }}
     steps:
-      - run: |
-          set +e; sudo apt-get update -q >/dev/null; sudo apt-get install -yqq strace figlet >/dev/null
-          cat /var/lib/dpkg/info/man-db.postinst | head -n 60
-          sudo debconf-show man-db
-          echo "man-db man-db/auto-update boolean true" | sudo debconf-set-selections; sudo touch /var/lib/man-db/auto-update
-          sudo strace -f -s 600 -e trace=execve,openat -o /tmp/t apt-get install -yqq --reinstall figlet >/dev/null 2>&1
-          for p in $(sudo grep '/etc/shadow' /tmp/t | cut -d' ' -f1 | sort -u); do echo "SHADOW by $p"; sudo grep -E "^$p +execve" /tmp/t | cut -c1-600; done
-          for d in ubuntu:20.04 ubuntu:22.04 debian:11 debian:12 debian:13; do
-            (docker run --rm $d sh -c 'apt-get update -qq && cd /tmp && apt-get download -qq man-db && dpkg-deb -e man-db*.deb c && grep -n -A4 "perl -e" c/postinst' >/tmp/o.${d/:/-} 2>/dev/null) &
-          done; wait; for f in /tmp/o.*; do echo "FILE $f"; cat -A $f; done
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - shell: pwsh
+        run: |
+          $ErrorActionPreference='Continue'
+          auditpol /set /subcategory:'{0CCE922B-69AE-11D9-BED3-505054503030}' /success:enable | Out-Null
+          reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Audit /v ProcessCreationIncludeCmdLine_Enabled /t REG_DWORD /d 1 /f | Out-Null
+          Set-Location zz
+          dotnet build k.csproj -v q --nologo 2>&1 | Select-String 'error' | Select-Object -First 10
+          foreach ($c in 'System','Application','Security') { wevtutil qe $c /c:8000 /rd:true /f:XML | Out-File -Encoding utf8 "$c.xml" }
+          dotnet run --no-build --project k.csproj -- System Application Security

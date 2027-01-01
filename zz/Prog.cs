@@ -1,0 +1,8 @@
+using Tum.Siem.Agent.Services; using Tum.Siem.Infrastructure.Detection; using Tum.Trust.Security.Core.Models.Logging; using Tum.Siem.Domain.Entities.Detection; using System.Text.RegularExpressions;
+static class Prog { static void Main(string[] a){
+ var an=new BehavioralAnalyzer(); var g=new Dictionary<string,(int n,string ex)>(); 
+ foreach (var c in a){ int all=0,hit=0; foreach (var line in Regex.Split(File.ReadAllText(c+".xml"),@"(?<=</Event>)\s*")){ if(!line.StartsWith("<Event"))continue; var (e,_)=WindowsEventLogReader.ParseEventXml(line,c); if(e==null)continue; all++;
+  var f=an.Observe(new TumLogEntry{ClientIp="10.0.0.5",AuthenticatedAgentId="agt-1",RequestPath=e.SourcePath,EventName=e.EventName,PayloadSanitized=e.Message+" | agentId=agt-0123456789ab | sourcePath="+e.SourcePath,TimestampUtc=e.TimestampUtc}).FirstOrDefault(x=>x.Kind==BehavioralFindingKinds.HighEntropyPayload);
+  if(f==null)continue; hit++; string p=f.Features["tokenPrefix"]; int at=e.Message.IndexOf(p,StringComparison.Ordinal); string ctx=at<0?p:e.Message[Math.Max(0,at-25)..Math.Min(e.Message.Length,at+int.Parse(f.Features["tokenLength"])+3)];
+  string prov=Regex.Match(line,"Provider Name='([^']*)'|Provider Name=\"([^\"]*)\"").Value+" "+Regex.Match(line,"<EventID[^>]*>(\\d+)").Groups[1].Value; string k=c+" "+prov; g[k]=(g.GetValueOrDefault(k).n+1,$"{f.Features["encoding"]} {f.Features["entropyBitsPerChar"]} len {f.Features["tokenLength"]}: {ctx}"); } Console.WriteLine($"{c}: {hit} of {all} events"); }
+ foreach (var (k,v) in g.OrderByDescending(x=>x.Value.n).Take(25)) Console.WriteLine($"{v.n,5} {k}\n        {(v.ex.Length>230?v.ex[..230]:v.ex)}"); } }

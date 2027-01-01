@@ -1,0 +1,2 @@
+namespace Tum.Trust.Security.Core.Models.Logging { public class TumLogEntry { public string ClientIp="",EventName="",PayloadSanitized=""; public string? AuthenticatedAgentId,RequestPath,UserId,ApplicationName,UserAgent; public int StatusCode; public DateTimeOffset TimestampUtc; public Guid LogId; } }
+namespace Tum.Siem.Infrastructure.Detection { public class ProcessLineageTracker { public ProcessLineageTracker(object? a=null,object? b=null){} public Tum.Siem.Domain.Entities.Detection.BehavioralFinding? Observe(params object?[] x)=>null; } }
