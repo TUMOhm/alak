@@ -23,6 +23,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **.NET 10 LTS:** The server, agent and libraries now build on .NET 10 (`global.json` `10.0.405`). `Tum.Log` also still targets .NET 8 for applications that use it as a package. The container image is now based on Ubuntu 24.04 instead of Debian 12, because Microsoft publishes no Debian image for .NET 10.
 
 ### Fixed
+- **Cron jobs that use an SSH key:** a job such as `ssh -i <key> ...` or `rsync -e "ssh -i <key>"` raised the critical alert about secret files every time it ran. It no longer does; a job that reads or sends the key itself still does.
 - **Your own Sigma rules:** a `startswith` value with an escaped character, such as `'\\\\server'` or `'\*'`, matched every event that has the field. It now matches only text that starts with it. No rule that ships with ALAK has such a value.
 - **AI on a busy server:** an analysis could fail with "Pseudonymization timed out" when the server was short of CPU. The step is now tried a second time, as the other checks before sending already were.
 

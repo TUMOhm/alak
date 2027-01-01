@@ -302,6 +302,31 @@ public sealed class KernelSensorTests : IDisposable
         Assert.Contains("pid=42 exe=\"/usr/bin/cat\" path=\"/etc/shadow\"", opens);
     }
 
+    /// <summary>Ubuntu 22.04: without bpftrace a helper of a package installation can end between the reading of its name and of its script.</summary>
+    [Theory]
+    [InlineData("/usr/bin/perl", null, " probes=off", false)]
+    [InlineData("/usr/bin/perl", "perl\0-w\0/usr/share/debconf/frontend\0", " script=\"/usr/share/debconf/frontend\"", false)]
+    [InlineData("/usr/bin/perl", "perl\0-e\0getspnam('root')\0", "", true)]
+    [InlineData("/usr/bin/cat", null, "", true)]
+    [InlineData("/usr/sbin/sshd", null, "", false)]
+    public async Task Without_Probes_A_Perl_That_Has_Ended_Is_Not_Called_A_Thief(string exe, string? commandLine, string added, bool alert)
+    {
+        using KernelSensor sensor = Sensor();
+        Running(60, 1, "x", exe);
+        if (commandLine != null)
+        {
+            File.WriteAllText(Path.Combine(_proc, "60", "cmdline"), commandLine);
+        }
+
+        sensor.HandleFileOpen(60, "/etc/shadow");
+        AgentEventDto open = Assert.Single(All(sensor), e => e.EventName == KernelSensor.FileOpen);
+        Assert.Equal($"pid=60 exe=\"{exe}\"{added} path=\"/etc/shadow\"", open.Message);
+
+        var engine = new SigmaRuleEngine();
+        engine.RegisterRule(SigmaRuleParser.ParseYaml(File.ReadAllText(RepoFile("rules", "ai_security", "ai_agent_credential_exfiltration.yml"))));
+        Assert.Equal(alert ? 1 : 0, engine.Evaluate(Assert.Single(await OnServer([open]))).Count);
+    }
+
     /// <summary>Any account can start programs as fast as it likes, from several parents.</summary>
     [Fact]
     public void A_Flood_Of_Starts_By_Other_Programs_Hides_No_Secret_And_No_Decoy()
