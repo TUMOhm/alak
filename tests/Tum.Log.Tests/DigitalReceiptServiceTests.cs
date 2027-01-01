@@ -39,7 +39,8 @@ public class DigitalReceiptServiceTests
                 TransactionRef = "t-1",
                 IssuerDid = "did:web:shop.example.com",
                 PayloadHash = string.Concat(Enumerable.Repeat("2c", 32)),
-                FiscalAmountThb = 1250.50m
+                FiscalAmountThb = 1250.50m,
+                SignatureHex = string.Empty
             }));
         }
         finally
