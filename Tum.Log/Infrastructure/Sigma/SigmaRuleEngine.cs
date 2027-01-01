@@ -175,6 +175,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         private static readonly MethodInfo GetCommandLineMethod = typeof(SigmaFieldMap).GetMethod(nameof(SigmaFieldMap.GetCommandLine))!;
 
         private static readonly MethodInfo GetUserMethod = typeof(SigmaFieldMap).GetMethod(nameof(SigmaFieldMap.GetUser))!;
+        private static readonly MethodInfo GetProcessNameMethod = typeof(SigmaFieldMap).GetMethod(nameof(SigmaFieldMap.GetProcessName))!;
 
         private static readonly MethodInfo GetWebFieldMethod = typeof(SigmaFieldMap).GetMethod(nameof(SigmaFieldMap.GetWebField))!;
 
@@ -1816,6 +1817,10 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 if (string.Equals(mappedName, SigmaFieldMap.UserProperty, StringComparison.Ordinal))
                 {
                     return Expression.Call(GetUserMethod, entryParam);
+                }
+                if (string.Equals(mappedName, SigmaFieldMap.ProcessNameProperty, StringComparison.Ordinal))
+                {
+                    return Expression.Call(GetProcessNameMethod, entryParam);
                 }
                 if (SigmaFieldMap.IsWebField(attrKey))
                 {

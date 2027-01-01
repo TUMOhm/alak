@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
 using Tum.Log.Core.Interfaces;
+using Tum.Log.Infrastructure.Decoders;
 using Tum.Trust.Security.Core.Models.Logging;
 using Tum.Siem.Application.Contracts.Ingestion;
 using Tum.Siem.Application.Ports.Endpoint;
@@ -428,17 +429,7 @@ public sealed class AgentIngestController : ControllerBase
         }
         else if (eventName.StartsWith("SysmonEvent_", StringComparison.OrdinalIgnoreCase))
         {
-            string? cat = eventName switch
-            {
-                _ when eventName.StartsWith("SysmonEvent_1_", StringComparison.OrdinalIgnoreCase) => "process_creation",
-                _ when eventName.StartsWith("SysmonEvent_3_", StringComparison.OrdinalIgnoreCase) => "network_connection",
-                _ when eventName.StartsWith("SysmonEvent_10_", StringComparison.OrdinalIgnoreCase) => "process_access",
-                _ when eventName.StartsWith("SysmonEvent_11_", StringComparison.OrdinalIgnoreCase) => "file_event",
-                _ when eventName.StartsWith("SysmonEvent_12_", StringComparison.OrdinalIgnoreCase)
-                    || eventName.StartsWith("SysmonEvent_13_", StringComparison.OrdinalIgnoreCase)
-                    || eventName.StartsWith("SysmonEvent_14_", StringComparison.OrdinalIgnoreCase) => "registry_event",
-                _ => null
-            };
+            string? cat = int.TryParse(eventName.Split('_')[1], out int id) ? WindowsEventXmlDecoder.SysmonCategory(id) : null;
             TumLogAttributes.SetLogSource(attrs, "windows", "sysmon", cat);
         }
         else if (eventName.StartsWith("WindowsEvent_", StringComparison.OrdinalIgnoreCase))

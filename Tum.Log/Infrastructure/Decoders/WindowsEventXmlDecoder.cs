@@ -544,21 +544,36 @@ namespace Tum.Log.Infrastructure.Decoders
             return null;
         }
 
+        /// <summary>The Sigma category of a Sysmon event.</summary>
+        public static string? SysmonCategory(int eventId) => eventId switch
+        {
+            1 => "process_creation",
+            2 => "file_change",
+            3 => "network_connection",
+            5 => "process_termination",
+            6 => "driver_load",
+            7 => "image_load",
+            8 => "create_remote_thread",
+            9 => "raw_access_thread",
+            10 => "process_access",
+            11 => "file_event",
+            12 or 13 or 14 => "registry_event",
+            15 => "create_stream_hash",
+            17 or 18 => "pipe_created",
+            19 or 20 or 21 => "wmi_event",
+            22 => "dns_query",
+            23 or 26 => "file_delete",
+            25 => "process_tampering",
+            _ => null
+        };
+
         private static string? ResolveWindowsLogSourceCategory(string? channel, string? providerName, int eventId)
         {
             bool isSysmon = (channel != null && channel.Contains("Sysmon", StringComparison.OrdinalIgnoreCase)) ||
                             (providerName != null && providerName.Contains("Sysmon", StringComparison.OrdinalIgnoreCase));
             if (isSysmon)
             {
-                return eventId switch
-                {
-                    1 => "process_creation",
-                    3 => "network_connection",
-                    10 => "process_access",
-                    11 => "file_event",
-                    12 or 13 or 14 => "registry_event",
-                    _ => null
-                };
+                return SysmonCategory(eventId);
             }
 
             bool isSecurity = string.Equals(channel, "Security", StringComparison.OrdinalIgnoreCase) ||
