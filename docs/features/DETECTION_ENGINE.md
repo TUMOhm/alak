@@ -39,7 +39,7 @@ A decoy of the kind `decoy-route` is a random web address that nothing legitimat
 
 ## Process Lineage & LotL Intent Chains (`ProcessLineageTracker`) — `IMPLEMENTED` (in-memory, per instance; ClickHouse lineage `PLANNED`)
 
-**Needs the [kernel sensor](AGENT_KERNEL_SENSOR.md) of the Linux agent** (off by default), or a sensor of your own that sends the events in the table below. The Windows agent sends no network events with a process id, so its events alone never complete this chain. A web server that starts a shell raises an alert without it, by the rule `web_proc_shell_spawn`, from Sysmon or Windows event 4688.
+**Needs the [kernel sensor](AGENT_KERNEL_SENSOR.md) of the Linux agent** (off by default), or a sensor of your own that sends the events in the table below. The Windows agent sends no network events with a process id, so its events alone never complete this chain. A web server that starts a shell raises an alert without the whole chain, by the rule `web_proc_shell_spawn`, from the kernel sensor, Sysmon or Windows event 4688.
 
 Process, file and network events are linked per endpoint (the agent id the ingest controller appends, else `ApplicationName`) through `pid`/`ppid` and reported as one `lotl-intent-chain` behavioral finding (score 90, alerted as `BEHAVIORAL_LOTL_INTENT_CHAIN`) when, within 30 minutes, one process subtree shows:
 

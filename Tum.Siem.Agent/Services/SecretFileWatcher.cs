@@ -58,14 +58,12 @@ public sealed partial class SecretFileWatcher
             return;
         }
 
-        string password = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(15)).Replace('/', 'x').Replace('+', 'k');
-        using var file = new StreamWriter(new FileStream(path, new FileStreamOptions
-        {
-            Mode = FileMode.CreateNew,   // does not follow a link that someone put there
-            Access = FileAccess.Write,
-            UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead
-        }));
-        file.Write($"DB_HOST=db-backup.internal\nDB_USER=backup_admin\nDB_PASSWORD={password}\n");
+        string madeUp = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(15)).Replace('/', 'x').Replace('+', 'k');
+        using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write);   // does not follow a link that someone put there
+        // Set afterwards, as a strict umask would take the others' right to read it away.
+        File.SetUnixFileMode(stream.SafeFileHandle, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+        using var file = new StreamWriter(stream);
+        file.Write($"DB_HOST=db-backup.internal\nDB_USER=backup_admin\nDB_PASSWORD={madeUp}\n");
     }
 
     /// <summary>A file whatever its name: the numbers of its disk and of the file, and when it was made, as a number can be used again.</summary>

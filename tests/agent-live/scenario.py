@@ -516,15 +516,31 @@ def part_decoy():
     new = wait_for(lambda: found(before), 30, 0.1)
     check("opening the decoy after a rename raises its alert", new, f"{describe(new or [])}, {time.monotonic() - started:.2f} s")
     os.mkfifo(DECOY)
-    refused = wait_for(lambda: (c := collector()) and "not an ordinary file" in str(c) and c, 100, 2)
-    check("a pipe in the decoy's place is refused and the sensor goes on", refused and refused["state"] == "running", refused or collector())
+    refused = wait_for(lambda: (c := collector("Decoy files")) and "not an ordinary file" in str(c) and c, 100, 2)
+    check("a pipe in the decoy's place is refused and the sensor goes on", refused and refused["state"] == "unavailable" and collector()["state"] == "running", refused or collector("Decoy files"))
+    gone = wait_for(lambda: [(g, n) for g, n in alerts.since(before) if g["title"].startswith("Sensor collector stopped: Decoy files")], 110, 1)
+    check("one alert says that the decoy is no longer watched", gone and len(gone) == 1, describe(gone or []))
     DECOY.unlink()
     moved.rename(DECOY)
-    wait_for(lambda: (c := collector()) and "not an ordinary file" not in str(c), 100, 2)
+    wait_for(lambda: (c := collector("Decoy files")) and c["state"] == "running", 100, 2)
     time.sleep(12)
     before = alerts.counts()
     time.sleep(75)   # the agent looks at its files again every minute
     check("the agent itself raises no decoy alert", not found(before), describe(found(before)))
+    # Any account can start programs as fast as it likes, from parents that are no shell.
+    flood = [subprocess.Popen(["runuser", "-u", USER, "--", "python3", "-c",
+                               "import subprocess, time\nend = time.time() + 6\nwhile time.time() < end: subprocess.run(['/bin/true'])"]) for _ in range(4)]
+    time.sleep(3.5)
+    before, started = alerts.counts(), time.monotonic()
+    subprocess.run(["runuser", "-u", USER, "--", "/usr/bin/tail", "-n", "1", str(DECOY)], stdout=subprocess.DEVNULL, check=True)
+    new = wait_for(lambda: found(before), 30, 0.1)
+    check("opening the decoy during a flood of program starts raises its alert", new, f"{describe(new or [])}, {time.monotonic() - started:.2f} s")
+    for p in flood:
+        p.wait()
+    before = alerts.counts()
+    subprocess.run(["python3", "-c", "open('/etc/' + 'sha' + 'dow').read()"], check=True)   # the command does not name the file
+    new = wait_for(lambda: [(g, n) for g, n in alerts.since(before) if "Credential and Secret Exfiltration" in g["title"]], 30, 0.1)
+    check("a script that reads /etc/shadow raises the alert", new, describe(new or []))
     state = collector()
     check("the server shows the sensor as running", state and state["state"] == "running", state)
 
