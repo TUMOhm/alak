@@ -22,6 +22,6 @@ correlation:
     condition:
         field: EventID
         gte: 2
-    generate: false
+    generate: true
 falsepositives:
     - Installers that start a helper through a task

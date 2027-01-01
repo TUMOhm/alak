@@ -28,7 +28,7 @@ detection:
         CommandLine|re: '(?i)\bpowershell(\.exe)?"?\s.{0,100}(Get-LocalUser|Get-LocalGroup|Win32_UserAccount|Win32_Group)\b'
     script:
         EventID: '4104'
-        ScriptBlockText|re: '(?i)^[\s{&]*(Get-AD(Group|User|Computer|GroupMember|Domain|DomainController)|Get-LocalUser|Get-LocalGroup(Member)?|whoami|hostname|ipconfig|systeminfo|net\s+(user|group|localgroup))\b'
+        ScriptBlockText|re: '(?i)^[\s{&]*(Get-AD(Group|User|Computer|GroupMember|Domain|DomainController)|Get-LocalUser|Get-LocalGroup(Member)?|whoami|hostname|ipconfig|systeminfo|netstat|net\s+(user|group|localgroup))\b'
     filter_service:
         ParentImage|endswith: '\services.exe'
     condition: ((process and (tool or powershell)) or script) and not filter_service

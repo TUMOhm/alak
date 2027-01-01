@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in Process Of Windows Connects To The Internet
+id: 7405ea0d-a7d4-5efd-b557-b836838ce34f
+status: stable
+description: The Windows process that handles signing in opened a connection to the internet. It never does this by itself. Malware that starts before Windows hides its code in this process.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1542.003
+    - attack.t1055
+logsource:
+    product: windows
+detection:
+    connection:
+        EventID: '3'
+        Image|endswith: '\System32\winlogon.exe'
+        Initiated: 'true'
+        DestinationIp|re: '^(?!(10\.|127\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|22[4-9]\.|23\d\.|255\.|0\.))\d+\.\d+\.\d+\.\d+$'
+    condition: connection
+falsepositives:
+    - None known

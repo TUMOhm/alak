@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Office Program Writes A Setup Or Control Panel File
+id: c347d4be-642e-54f3-9eef-0dff461670b8
+status: stable
+description: Word, Excel or PowerPoint wrote a setup information file, a cabinet archive or a control panel file. Documents do not need such files. A prepared document leaves one to have it run.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1204.002
+    - attack.t1566.001
+logsource:
+    product: windows
+detection:
+    file:
+        EventID: '11'
+        Image|endswith:
+            - '\winword.exe'
+            - '\excel.exe'
+            - '\powerpnt.exe'
+        TargetFilename|endswith:
+            - '.inf'
+            - '.cab'
+            - '.cpl'
+    condition: file
+falsepositives:
+    - Add-ins that update themselves
