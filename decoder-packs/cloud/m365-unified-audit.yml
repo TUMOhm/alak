@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: m365-unified-audit
+version: "1.0.0"
+vendor: Microsoft
+name: Microsoft 365 Unified Audit Log (JSON)
+description: Decodes Exchange, SharePoint, Teams and compliance records of the unified audit log.
+priority: 32
+format: M365-Unified-Audit-JSON
+category: AuditTrail
+
+logsource:
+  product: m365
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - "\"RecordType\""
+    - "\"Operation\""
+    - "\"Workload\""
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  timestamp: CreationTime
+  client_ip: [ClientIP, ClientIPAddress, ActorIpAddress]
+  user_id: UserId
+  event_name: Operation
+  application_name: Workload
+  attributes:
+    Operation: Operation
+    object_id: ObjectId

@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: gcp-audit
+version: "1.0.0"
+vendor: Google
+name: Google Cloud Audit Log (JSON)
+description: Decodes Google Cloud audit log entries.
+priority: 32
+format: GCP-Audit-JSON
+category: AuditTrail
+
+logsource:
+  product: gcp
+  service: gcp.audit
+  category: audit
+
+match:
+  literals:
+    - "\"protoPayload\""
+    - "type.googleapis.com/google.cloud.audit.AuditLog"
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  timestamp: [timestamp, receiveTimestamp]
+  client_ip: protoPayload.requestMetadata.callerIp
+  user_id: protoPayload.authenticationInfo.principalEmail
+  event_name: protoPayload.methodName
+  application_name: protoPayload.serviceName
+  attributes:
+    protoPayload.methodName: protoPayload.methodName
+    protoPayload.status.code: protoPayload.status.code

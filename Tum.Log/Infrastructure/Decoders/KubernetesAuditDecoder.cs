@@ -138,6 +138,17 @@ namespace Tum.Log.Infrastructure.Decoders
                 if (!string.IsNullOrEmpty(requestUri)) fields["request_uri"] = requestUri;
                 if (!string.IsNullOrEmpty(username)) fields["user"] = username;
                 if (!string.IsNullOrEmpty(sourceIp)) fields["src_ip"] = sourceIp;
+                if (root.TryGetProperty("impersonatedUser", out JsonElement actsAs) && actsAs.ValueKind == JsonValueKind.Object &&
+                    GetString(actsAs, "username") is { Length: > 0 } actsAsName)
+                {
+                    fields["k8s_impersonated_user"] = actsAsName;
+                }
+
+                if (root.TryGetProperty("requestObject", out JsonElement requestObject))
+                {
+                    AddRequestFields(requestObject, fields);
+                }
+
                 if (statusCode.HasValue) fields["http_status"] = statusCode.Value.ToString(CultureInfo.InvariantCulture);
 
                 (string eventName, LogCategory category, string severity) = ClassifyEvent(verb, resource, subresource, statusCode);
@@ -169,11 +180,82 @@ namespace Tum.Log.Infrastructure.Decoders
                 };
                 return true;
             }
-            catch (JsonException)
+            catch (Exception ex) when (ex is JsonException or InvalidOperationException) // the latter: half a surrogate pair in a text
             {
                 return false;
             }
         }
+
+        // Where a pod, a workload (Deployment, DaemonSet, Job ...) and a CronJob keep the settings of their pods.
+        private static readonly string[][] PodSpecPaths =
+        [
+            ["spec"], ["spec", "template", "spec"], ["spec", "jobTemplate", "spec", "template", "spec"]
+        ];
+
+        private static readonly string[] ContainerLists = ["containers", "initContainers", "ephemeralContainers"];
+
+        /// <summary>
+        /// What a new or changed object may do on its node, and the role that a binding gives. Each list is read once and no
+        /// other nesting is followed, so the work is bounded by the 32 KB of the line.
+        /// </summary>
+        private static void AddRequestFields(JsonElement request, Dictionary<string, string> fields)
+        {
+            if (Get(request, "roleRef") is { ValueKind: JsonValueKind.Object } role && GetString(role, "name") is { Length: > 0 } roleName)
+            {
+                fields["k8s_role_ref"] = roleName;
+            }
+
+            // Shortest first: an attribute ends at 2048 characters, and long made-up names must not push "/" or "ALL" out.
+            var shortestFirst = Comparer<string>.Create((a, b) => a.Length != b.Length ? a.Length - b.Length : string.CompareOrdinal(a, b));
+            var hostPaths = new SortedSet<string>(shortestFirst);
+            var capabilities = new SortedSet<string>(shortestFirst);
+            foreach (string[] path in PodSpecPaths)
+            {
+                JsonElement? spec = request;
+                foreach (string step in path)
+                {
+                    spec = Get(spec, step);
+                }
+
+                if (IsTrue(spec, "hostPID")) fields["k8s_host_pid"] = "true";
+                if (IsTrue(spec, "hostNetwork")) fields["k8s_host_network"] = "true";
+
+                foreach (JsonElement volume in Items(Get(spec, "volumes")))
+                {
+                    if (Get(Get(volume, "hostPath"), "path") is { ValueKind: JsonValueKind.String } hostPath)
+                    {
+                        hostPaths.Add(hostPath.GetString()!);
+                    }
+                }
+
+                foreach (string list in ContainerLists)
+                {
+                    foreach (JsonElement container in Items(Get(spec, list)))
+                    {
+                        JsonElement? security = Get(container, "securityContext");
+                        if (IsTrue(security, "privileged")) fields["k8s_privileged"] = "true";
+                        foreach (JsonElement capability in Items(Get(Get(security, "capabilities"), "add")))
+                        {
+                            if (capability.ValueKind == JsonValueKind.String)
+                            {
+                                capabilities.Add(capability.GetString()!);
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (hostPaths.Count > 0) fields["k8s_host_path"] = string.Join(',', hostPaths);
+            if (capabilities.Count > 0) fields["k8s_added_capabilities"] = string.Join(',', capabilities);
+        }
+
+        private static JsonElement? Get(JsonElement? obj, string name) =>
+            obj is { ValueKind: JsonValueKind.Object } o && o.TryGetProperty(name, out JsonElement value) ? value : null;
+
+        private static bool IsTrue(JsonElement? obj, string name) => Get(obj, name) is { ValueKind: JsonValueKind.True };
+
+        private static IEnumerable<JsonElement> Items(JsonElement? list) =>
+            list is { ValueKind: JsonValueKind.Array } items ? items.EnumerateArray() : [];
 
         private static (string EventName, LogCategory Category, string Severity) ClassifyEvent(
             string verb, string resource, string subresource, int? statusCode)

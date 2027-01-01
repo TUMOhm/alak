@@ -1,0 +1,2 @@
+# Written by hand after the documented layout; not captured from a product.
+<166>Jan  1 10:00:00 asa-01 %ASA-6-113015: AAA user authentication Rejected : reason = Invalid password : local database : user = admin : user IP = 192.0.2.50

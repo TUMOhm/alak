@@ -1,0 +1,2 @@
+# Written by hand after the documented layout; not captured from a product.
+<22>Dec 30 20:11:46 mx postfix/smtpd[9]: 3F2A0000: client=unknown[192.0.2.50], sasl_method=LOGIN, sasl_username=somchai

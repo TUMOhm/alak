@@ -20,6 +20,8 @@ match:
     - ",SYSTEM,"
   exclude_literals:
     - "CEF:0|"
+    # paloalto-panos-signin. A name that a visitor typed cannot hold this: a quote inside the text is written twice.
+    - " using https\","
 
 parse:
   primitive: regex

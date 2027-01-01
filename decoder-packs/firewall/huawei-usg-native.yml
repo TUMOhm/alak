@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: huawei-usg-native
+version: "1.0.0"
+vendor: Huawei
+name: Huawei USG Event In Brackets
+description: Decodes Huawei USG events whose fields stand in brackets with commas between them.
+priority: 31
+format: Huawei-USG-Native
+
+logsource:
+  product: huawei
+  service: usg
+  category: firewall
+
+match:
+  literals:
+    - "(SyslogId="
+  condition: any
+
+parse:
+  primitive: regex
+  # The record starts after the syslog header: one that another product quotes is not at that place.
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} +\d+ (?:\d+ )?|\d+-[^ ]+ )(?:[\d:]+ )?[^ ]+ )?%%\d[^ ()]+\(\w+\)[^(]*\(SyslogId=\d+, VSys="(?<vsys>[^"]*)", Policy="(?<policy>[^"]*)", SrcIp=(?<src>[0-9a-fA-F:.]+), DstIp=(?<dst>[0-9a-fA-F:.]+)(?:, SrcPort=(?<spt>\d+), DstPort=(?<dpt>\d+))?(?:, SrcZone=(?<szone>[^,]*), DstZone=(?<dzone>[^,]*), User="(?<user>[^"]*)")?(?:.*(?:SignName="(?<name>[^"]*)|VirusName="(?<virus>[^"]*)))?(?:.* Severity=(?<sev>\w+))?(?:.* Action=(?<act>[^,)]+))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  user_id: user
+  action: act
+  severity: sev
+  event_name: [name, virus]
+  attributes:
+    device_action: act
+    rule_name: policy
+    vsys: vsys
+    src_zone: szone
+    dst_zone: dzone
+    attack_name: name
+    virus-name: virus

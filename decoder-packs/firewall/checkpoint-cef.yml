@@ -40,6 +40,7 @@ mappings:
   event_name: [cef_name, cef_signature_id]
   message: [msg, cef_name]
   attributes:
+    device_action: [act, deviceAction]
     rule_name: [rule_name, cs1]
     rule_uid: rule_uid
     in_zone: inzone

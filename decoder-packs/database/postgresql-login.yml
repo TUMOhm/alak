@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: postgresql-login
+version: "1.0.0"
+vendor: PostgreSQL
+name: PostgreSQL Sign-in
+description: Decodes accepted sign-ins of PostgreSQL.
+priority: 32
+format: PostgreSQL-Sign-in
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: postgresql
+  service: audit
+  category: authentication
+
+match:
+  literals:
+    - 'connection authorized: user='
+  condition: any
+  exclude_literals:
+    - 'FATAL: '
+
+parse:
+  primitive: regex
+  pattern: '^\d{4}-\d\d-\d\d [\d:.]+ [^\s]+ (?:(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:]+)(?:\(\d+\))? )?(?:\[local\] )?\[\d+\][^:]*LOG: +connection authorized: user=(?<user>[^\s]+).*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    client_address: src

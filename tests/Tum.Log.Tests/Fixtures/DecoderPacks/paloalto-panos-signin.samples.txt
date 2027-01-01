@@ -1,0 +1,2 @@
+# Written by hand after the documented layout; not captured from a product.
+<14>Jan  1 10:03:00 pa-fw01 1,2027/01/01 10:00:00,001801000001,SYSTEM,general,2560,2027/01/01 10:03:00,,general,,0,0,general,informational,"User admin logged in via Web from 192.0.2.50 using https",123,0x0,0,0,0,0,,pa-fw01

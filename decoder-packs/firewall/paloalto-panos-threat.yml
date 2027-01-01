@@ -105,6 +105,7 @@ mappings:
   event_name: [threat_id, subtype]
   message: [misc, threat_id]
   attributes:
+    device_action: action
     rule_name: rule_name
     threat_id: threat_id
     subtype: subtype

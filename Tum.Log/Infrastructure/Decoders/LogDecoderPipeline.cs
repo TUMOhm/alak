@@ -158,8 +158,8 @@ namespace Tum.Log.Infrastructure.Decoders
                 return decodedResult;
             }
 
-            // 3. A line of a syslog file has the header without a priority. It counts only when a decoder or pack knows
-            //    the message; RFC 3164 section 4.3.3 gives such a line priority 13.
+            // 3. A line of a syslog file has the header without a priority. A decoder or pack that knows the message comes
+            //    first; RFC 3164 section 4.3.3 gives such a line priority 13.
             if (_syslogDecoder is not null && !syslogAttempted && StartsWithTime(trimmed) &&
                 _syslogDecoder.TryDecode("<13>" + trimmed, out var fileLine) && fileLine is not null &&
                 !LogLevels.Contains(fileLine.Hostname ?? string.Empty))
@@ -173,6 +173,11 @@ namespace Tum.Log.Infrastructure.Decoders
                 if (TryCascadeFromSyslog(trimmed, fileLine, packSnapshot) is { } fromFile)
                 {
                     return fromFile;
+                }
+
+                if (IsLinuxLogLine(trimmed, fileLine))
+                {
+                    return ToLinuxLogLine(trimmed, fileLine);
                 }
             }
 
@@ -197,6 +202,38 @@ namespace Tum.Log.Infrastructure.Decoders
         {
             "TRACE", "DEBUG", "INFO", "INFORMATION", "NOTICE", "WARN", "WARNING", "ERR", "ERROR", "CRIT", "CRITICAL", "FATAL"
         };
+
+        /// <summary>
+        /// "Dec 30 20:15:00 host program[1]: text", or the same with the ISO 8601 time. Applications write "time word word: text"
+        /// with that time too, so it needs the process id, the kernel, or the microseconds and the offset that rsyslog writes. The agent
+        /// writes neither: a journal line that no reader knows keeps its journal name.
+        /// </summary>
+        private static bool IsLinuxLogLine(string line, DecodedLogResult header)
+        {
+            int space = line.IndexOf(' ');
+            return !string.IsNullOrEmpty(header.Hostname) &&
+                   header.ExtractedFields.TryGetValue("app_name", out string? program) && program.Any(char.IsAsciiLetter) &&
+                   (!char.IsAsciiDigit(line[0]) || program == "kernel" || header.ExtractedFields.ContainsKey("proc_id") ||
+                    (space == 32 && line[19] == '.' && line[26] is '+' or '-'));
+        }
+
+        private static DecodedLogResult ToLinuxLogLine(string line, DecodedLogResult header)
+        {
+            // The line does not say them; 13 is only the value to read it with.
+            foreach (string assumed in new[] { "syslog_pri", "syslog_facility", "syslog_facility_name", "syslog_severity" })
+            {
+                header.ExtractedFields.Remove(assumed);
+            }
+
+            if (header.ExtractedFields.TryGetValue("proc_id", out string? pid))
+            {
+                header.ExtractedFields[TumLogAttributes.ProcessId] = pid;
+            }
+
+            header.LogSourceProduct = "linux";
+            header.RawLog = line;
+            return header;
+        }
 
         /// <summary>"Dec 30 ..." or "2026-12-30T..."; keeps every other line from the attempt.</summary>
         private static bool StartsWithTime(string line) =>
