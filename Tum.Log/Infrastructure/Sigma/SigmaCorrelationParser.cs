@@ -240,13 +240,14 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         }
 
         /// <summary>
-        /// Fields of Windows events that are worth counting or grouping by. Any other unmapped name is refused: a typing
+        /// Fields, mostly of Windows events, that are worth counting or grouping by. Any other unmapped name is refused: a typing
         /// error would otherwise give a rule that never fires.
         /// </summary>
         private static readonly HashSet<string> WindowsEventFields = new(StringComparer.OrdinalIgnoreCase)
         {
             "TargetUserName", "SubjectUserName", "SubjectLogonId", "TargetServerName", "WorkstationName", "IpAddress", "SourceAddress", "DestAddress", "DestPort",
-            "ShareName", "RelativeTargetName", "PipeName", "ServiceName", "TargetFilename", "TargetObject", "ObjectDN", "OperationType", "EventID", "param1", "param2"
+            "ShareName", "RelativeTargetName", "PipeName", "ServiceName", "TargetFilename", "TargetObject", "ObjectDN", "OperationType", "EventID", "param1", "param2",
+            "country", "session_id" // of cloud sign-ins, set by the decoder packs
         };
 
         private static bool IsKnownField(string field) =>

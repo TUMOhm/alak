@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: One AWS User At The Console From Two Addresses
+id: 492ab586-ded9-566b-a6cf-400a666b7831
+status: stable
+description: The same identity used the AWS console from two addresses within ten minutes. Somebody else may have the session.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1185
+    - attack.t1539
+correlation:
+    type: value_count
+    rules:
+        - 217569cd-8401-5939-b3fd-f71893ed957c # aws_console_call
+    group-by:
+        - UserId
+    field: ClientIp
+    timespan: 10m
+    condition:
+        gte: 2
+    generate: false
+falsepositives:
+    - A user who changes the network or switches a VPN on
+    - A role session name that several persons share

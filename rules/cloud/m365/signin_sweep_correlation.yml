@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Stolen Password Tried At Every Microsoft Service
+id: 64b1af9c-3af2-5f9e-9dd1-28ef9dfb00ac
+status: stable
+description: One account was refused as a Windows Phone and from PowerShell within ten minutes. A tool does this to find a service of Microsoft 365 that does not ask for the second factor; the password is mostly right already.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1110
+    - attack.t1078.004
+correlation:
+    type: temporal
+    rules:
+        - 5093b2a3-2a21-5622-8a1a-43aa7790b875 # signin_sweep_old_phone
+        - 6739b1f8-9308-5d27-aed6-4af2365aec29 # signin_sweep_powershell
+    group-by:
+        - UserId
+    timespan: 10m
+    generate: false
+falsepositives:
+    - An authorised security test

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail About An Order Or Invoice With A Packed File (Gmail)
+id: 597f5dd1-8b3d-599e-947c-9a3337948ed5
+status: stable
+description: A mail from outside about an order, a delivery or a payment brought a packed file or a web page. Real invoices come as a PDF; attackers pack their program.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1566.001
+logsource:
+    product: google_workspace
+    service: mail
+detection:
+    subject:
+        subject|re: '(?i)\b(invoice|payment|purchase order|new order|order|shipment|delivery|parcel|dhl|fedex|ups|remittance|overdue|quotation)\b'
+    attachment:
+        PayloadSanitized|re: '(?i)"file_extension_type"\s*:\s*"(zip|rar|7z|gz|tar|ace|cab|arj|html?|shtml|svg)"'
+    outside:
+        PayloadSanitized|re: '"is_internal"\s*:\s*false'
+    condition: subject and attachment and outside
+falsepositives:
+    - A supplier that packs its documents

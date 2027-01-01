@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: User Declined An Application That Asked For Access
+id: d91f8964-3f27-540a-9f25-9bb9001a77f2
+status: stable
+description: A user was asked to let an application into the account and said no. It may be the only trace of a phishing mail with such a link, which other users got too.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1528
+    - attack.t1566.002
+logsource:
+    product: azure
+    service: signinlogs
+detection:
+    selection:
+        error_code: '65004'
+    condition: selection
+falsepositives:
+    - A user who does not trust a wanted application

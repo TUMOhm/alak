@@ -1,0 +1,64 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AWS Settings Read By A Script
+id: fb5c1b00-de06-5ff4-86a6-046031c68d2c
+status: stable
+description: A script or the command line asked what exists in the account or who may do what. Counted by the rule for exploration.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1526
+    - attack.t1580
+    - attack.t1087.004
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+    selection:
+        EventName:
+            - 'LISTUSERS'
+            - 'LISTROLES'
+            - 'LISTPOLICIES'
+            - 'LISTGROUPS'
+            - 'LISTACCESSKEYS'
+            - 'LISTMFADEVICES'
+            - 'LISTSSHPUBLICKEYS'
+            - 'GETACCOUNTSUMMARY'
+            - 'GETACCOUNTPASSWORDPOLICY'
+            - 'GETACCOUNTAUTHORIZATIONDETAILS'
+            - 'LISTBUCKETS'
+            - 'GETBUCKETACL'
+            - 'GETBUCKETPOLICY'
+            - 'GETBUCKETLOGGING'
+            - 'GETBUCKETLOCATION'
+            - 'GETBUCKETPUBLICACCESSBLOCK'
+            - 'DESCRIBEINSTANCES'
+            - 'DESCRIBESECURITYGROUPS'
+            - 'DESCRIBESNAPSHOTS'
+            - 'DESCRIBETRAILS'
+            - 'DESCRIBEDBINSTANCES'
+            - 'LISTSECRETS'
+            - 'LISTHOSTEDZONES'
+            - 'LISTDETECTORS'
+            - 'DESCRIBEORGANIZATION'
+            - 'LISTACCOUNTS'
+    agent:
+        userAgent|contains:
+            - 'boto'
+            - 'aws-cli'
+            - 'aws-sdk'
+            - 'python-requests'
+    filter_agent:
+        userAgent|contains:
+            - 'terraform'
+            - 'hashicorp'
+            - 'console'
+            - 'aws-internal'
+    condition: aws and selection and agent and not filter_agent
+falsepositives:
+    - Administration with scripts
+    - Inventory programs

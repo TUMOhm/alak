@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Entra ID Account Switched On
+id: 0490090e-834d-5a64-998f-85d639cdf388
+status: stable
+description: A disabled account was switched on. A step of the rule for accounts taken over.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1098
+logsource:
+    product: azure
+    service: auditlogs
+detection:
+    selection:
+        EventName: 'ENABLE_ACCOUNT'
+        properties.result: 'success'
+    condition: selection
+falsepositives:
+    - An employee who returns

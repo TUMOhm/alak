@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: All Permissions Of An AWS Account Read At Once
+id: 46a3ee33-cb4c-51e4-a997-b96fcbb660f9
+status: stable
+description: One call fetched every user, group, role and policy of the account. Tools that search a way to more rights start with it.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1087.004
+    - attack.t1069.003
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+    selection:
+        PayloadSanitized|contains:
+            - '"GetAccountAuthorizationDetails"'
+    failed:
+        errorCode|re: '\S'
+    condition: aws and selection and not failed
+falsepositives:
+    - Audit programs

@@ -26,12 +26,12 @@ parse:
   primitive: json
 
 mappings:
-  timestamp: [timestamp, receiveTimestamp]
-  client_ip: protoPayload.requestMetadata.callerIp
+  timestamp: [timestamp, receiveTimestamp, data.timestamp]
+  client_ip: [protoPayload.requestMetadata.callerIp, data.protoPayload.requestMetadata.callerIp]
   # A workload or workforce identity has no e-mail address, only the subject.
-  user_id: [protoPayload.authenticationInfo.principalEmail, protoPayload.authenticationInfo.principalSubject]
-  event_name: protoPayload.methodName
-  application_name: protoPayload.serviceName
+  user_id: [protoPayload.authenticationInfo.principalEmail, protoPayload.authenticationInfo.principalSubject, data.protoPayload.authenticationInfo.principalEmail, data.protoPayload.authenticationInfo.principalSubject]
+  event_name: [protoPayload.methodName, data.protoPayload.methodName]
+  application_name: [protoPayload.serviceName, data.protoPayload.serviceName]
   attributes:
-    protoPayload.methodName: protoPayload.methodName
-    protoPayload.status.code: protoPayload.status.code
+    protoPayload.methodName: [protoPayload.methodName, data.protoPayload.methodName]
+    protoPayload.status.code: [protoPayload.status.code, data.protoPayload.status.code]

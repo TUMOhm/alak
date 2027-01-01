@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Okta Session Used
+id: b513a55a-a60a-5d39-b2e0-7159950b1cb9
+status: stable
+description: A sign-in to Okta or to an application through Okta worked. Counted by the rules about two countries.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1078.004
+logsource:
+    product: okta
+    service: okta
+detection:
+    selection:
+        EventName:
+            - 'USER.SESSION.START'
+            - 'USER.AUTHENTICATION.SSO'
+            - 'POLICY.EVALUATE_SIGN_ON'
+        outcome.result:
+            - 'SUCCESS'
+            - 'ALLOW'
+    condition: selection
+falsepositives:
+    - Every ordinary sign-in

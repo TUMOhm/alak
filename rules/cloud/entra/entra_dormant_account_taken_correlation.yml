@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Disabled Account Switched On With A New Password
+id: 74d66dd1-7516-52cc-a880-533e184914f0
+status: stable
+description: An account was switched on and got a new password from an administrator within an hour. Attackers take over forgotten accounts this way because nobody misses them.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1098
+    - attack.t1078.004
+correlation:
+    type: temporal
+    rules:
+        - 0490090e-834d-5a64-998f-85d639cdf388 # entra_step_account_enabled
+        - cbeec813-e77f-5411-8cd1-ac3aa04baf36 # entra_step_password_reset
+    group-by:
+        - TargetUserName
+    timespan: 1h
+    generate: false
+falsepositives:
+    - An employee who returns

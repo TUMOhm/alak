@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Okta Session Started
+id: 3cac6bee-c5c5-5859-891e-9b02f83f3165
+status: stable
+description: Somebody signed in to Okta. Counted by the rule for sessions started twice.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1078.004
+logsource:
+    product: okta
+    service: okta
+detection:
+    selection:
+        EventName: 'USER.SESSION.START'
+        outcome.result: 'SUCCESS'
+    condition: selection
+falsepositives:
+    - Every ordinary sign-in

@@ -205,6 +205,13 @@ namespace Tum.Log.Infrastructure.Decoders
                 fields["k8s_role_ref"] = roleName;
             }
 
+            if (Get(Get(request, "spec"), "type") is { ValueKind: JsonValueKind.String } serviceType)
+            {
+                fields["k8s_service_type"] = serviceType.GetString()!;
+            }
+
+            AddImages(request, fields);
+
             // Shortest first: an attribute ends at 2048 characters, and long made-up names must not push "/" or "ALL" out.
             var shortestFirst = Comparer<string>.Create((a, b) => a.Length != b.Length ? a.Length - b.Length : string.CompareOrdinal(a, b));
             var hostPaths = new SortedSet<string>(shortestFirst);
@@ -247,6 +254,40 @@ namespace Tum.Log.Infrastructure.Decoders
 
             if (hostPaths.Count > 0) fields["k8s_host_path"] = string.Join(',', hostPaths);
             if (capabilities.Count > 0) fields["k8s_added_capabilities"] = string.Join(',', capabilities);
+        }
+
+        /// <summary>The images of a pod or workload; for a message of a node, the image that it fetches.</summary>
+        private static void AddImages(JsonElement request, Dictionary<string, string> fields)
+        {
+            var images = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (string[] path in PodSpecPaths)
+            {
+                JsonElement? spec = request;
+                foreach (string step in path)
+                {
+                    spec = Get(spec, step);
+                }
+
+                foreach (string list in ContainerLists)
+                {
+                    foreach (JsonElement container in Items(Get(spec, list)))
+                    {
+                        if (Get(container, "image") is { ValueKind: JsonValueKind.String } image)
+                        {
+                            images.Add(image.GetString()!);
+                        }
+                    }
+                }
+            }
+
+            const string Pulling = "Pulling image \"";
+            if (Get(request, "message") is { ValueKind: JsonValueKind.String } text && text.GetString() is { } message &&
+                message.StartsWith(Pulling, StringComparison.Ordinal) && message.EndsWith('"') && message.Length > Pulling.Length)
+            {
+                images.Add(message[Pulling.Length..^1]);
+            }
+
+            if (images.Count > 0) fields["k8s_image"] = string.Join(',', images);
         }
 
         private static JsonElement? Get(JsonElement? obj, string name) =>

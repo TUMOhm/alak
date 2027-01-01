@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in With Some Risk To An Administration Tool
+id: a52794cb-942e-54ed-8104-da7e5775ad43
+status: stable
+description: Entra ID saw a small risk in a sign-in to the Azure portal or a command line for it, and it worked. Medium and high risk have rules of their own.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1078.004
+logsource:
+    product: azure
+    service: signinlogs
+detection:
+    ok:
+        error_code: '0'
+        risk_level: 'low'
+    application:
+        properties.appDisplayName:
+            - 'Azure Portal'
+            - 'Microsoft Azure PowerShell'
+            - 'Microsoft Azure CLI'
+            - 'Azure Active Directory PowerShell'
+            - 'Microsoft Graph PowerShell'
+            - 'Microsoft Graph Command Line Tools'
+    condition: ok and application
+falsepositives:
+    - An administrator at a new place
