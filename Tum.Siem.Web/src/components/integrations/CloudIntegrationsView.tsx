@@ -46,6 +46,18 @@ const draftOf = (c: CloudConnectorItem): DraftState => ({
   accessToken: '',
 });
 
+function statusText(lang: Language, status: string): string {
+  const t = tr(lang);
+  const texts: Record<string, string> = {
+    NotConfigured: t.cloudIntegrationsStatusNotConfigured,
+    Disabled: t.cloudIntegrationsStatusDisabled,
+    Configured: t.cloudIntegrationsStatusConfigured,
+    Connected: t.cloudIntegrationsStatusConnected,
+    Unavailable: t.cloudIntegrationsStatusUnavailable,
+  };
+  return texts[status] ?? status.toUpperCase();
+}
+
 /** The fields of the sign-in as a Microsoft application are the console's own text; the others are named by the pack. */
 function fieldTitle(lang: Language, c: CloudConnectorItem, name: ConnectorSettingName, field: ConnectorFieldSchema): string {
   if (!c.configSchema.properties.directoryId) return field.title;
@@ -123,7 +135,7 @@ export const CloudIntegrationsView: React.FC<CloudIntegrationsViewProps> = ({ la
         clientId: d.clientId.trim() || undefined,
         accessToken: d.accessToken.trim() || undefined,
       });
-      setSaveNotice(`${c.displayName} saved cleanly.`);
+      setSaveNotice(tr(lang).cloudIntegrationsSaveDone.replace('{name}', c.displayName));
       await loadConnectors();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed updating connector');
@@ -240,7 +252,7 @@ export const CloudIntegrationsView: React.FC<CloudIntegrationsViewProps> = ({ la
                   </div>
                   <p className="text-[11px] text-[var(--ink-muted)] mt-1">{c.description}</p>
                 </div>
-                <span className={`stamp shrink-0 ${getStatusStamp(c.status)}`}>{c.status.toUpperCase()}</span>
+                <span className={`stamp shrink-0 ${getStatusStamp(c.status)}`}>{statusText(lang, c.status)}</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -251,7 +263,7 @@ export const CloudIntegrationsView: React.FC<CloudIntegrationsViewProps> = ({ la
                   return (
                     <div key={name}>
                       <label htmlFor={id} className="block text-[11px] text-[var(--ink-secondary)] mb-1">
-                        {fieldTitle(lang, c, name, field)} {saved ? `(Saved: ${c.accessTokenMasked})` : required ? '' : '(Optional)'}
+                        {fieldTitle(lang, c, name, field)} {saved ? tr(lang).cloudIntegrationsSaved.replace('{mask}', c.accessTokenMasked ?? '') : required ? '' : tr(lang).cloudIntegrationsOptional}
                       </label>
                       <input
                         id={id}
@@ -264,7 +276,7 @@ export const CloudIntegrationsView: React.FC<CloudIntegrationsViewProps> = ({ la
                         title={field.description}
                         // The pattern is checked on the raw text, and the server trims the scope: trim it here too.
                         onChange={(e) => updateDraft(c.connectorId, { [name]: name === 'targetScope' || name === 'directoryId' || name === 'clientId' ? e.target.value.trim() : e.target.value })}
-                        placeholder={saved ? 'Leave blank to keep saved token' : field.format === 'uri' ? 'https://...' : undefined}
+                        placeholder={saved ? tr(lang).cloudIntegrationsKeepToken : field.format === 'uri' ? 'https://...' : undefined}
                         autoComplete="off"
                         className="w-full px-2.5 py-1.5 bg-[var(--bg-well)] border border-[var(--border-strong)] rounded-[3px] font-tabular text-xs"
                       />
@@ -283,7 +295,7 @@ export const CloudIntegrationsView: React.FC<CloudIntegrationsViewProps> = ({ la
                       onChange={(e) => updateDraft(c.connectorId, { enabled: e.target.checked })}
                       className="accent-[var(--accent-dispatch)]"
                     />
-                    <span className="font-medium text-[var(--ink-primary)]">Enable Collector</span>
+                    <span className="font-medium text-[var(--ink-primary)]">{tr(lang).cloudIntegrationsEnable}</span>
                   </label>
                 </div>
               </div>
@@ -293,7 +305,9 @@ export const CloudIntegrationsView: React.FC<CloudIntegrationsViewProps> = ({ la
                   <div>{res ? res.message : c.lastStatusMessage}</div>
                   {c.lastSyncUtc && (
                     <div className="text-[10px] text-[var(--ink-muted)] mt-0.5">
-                      Last sync: {new Date(c.lastSyncUtc).toISOString().replace('T', ' ').slice(0, 19)} UTC · {c.lastSyncedEventsCount} events
+                      {tr(lang).cloudIntegrationsLastSync
+                        .replace('{time}', new Date(c.lastSyncUtc).toISOString().replace('T', ' ').slice(0, 19))
+                        .replace('{count}', String(c.lastSyncedEventsCount))}
                     </div>
                   )}
                 </div>
@@ -308,7 +322,7 @@ export const CloudIntegrationsView: React.FC<CloudIntegrationsViewProps> = ({ la
                     className="px-2.5 py-1 rounded-[3px] bg-[var(--bg-elevated)] hover:bg-[var(--border-hairline)] border border-[var(--border-strong)] text-xs text-[var(--ink-primary)] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                   >
                     <PlugZap className="w-3 h-3 text-[var(--ink-secondary)]" />
-                    <span>Test Connection</span>
+                    <span>{tr(lang).cloudIntegrationsTest}</span>
                   </button>
                   <button
                     type="button"
@@ -317,7 +331,7 @@ export const CloudIntegrationsView: React.FC<CloudIntegrationsViewProps> = ({ la
                     className="px-2.5 py-1 rounded-[3px] bg-[var(--bg-well)] hover:bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-xs text-[var(--ink-primary)] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                   >
                     <Play className="w-3 h-3 text-[var(--state-verified)]" />
-                    <span>Sync Events</span>
+                    <span>{tr(lang).cloudIntegrationsSyncNow}</span>
                   </button>
                   <button
                     type="submit"
@@ -325,7 +339,7 @@ export const CloudIntegrationsView: React.FC<CloudIntegrationsViewProps> = ({ la
                     className="px-3 py-1 rounded-[3px] bg-[var(--accent-dispatch)] hover:bg-[var(--accent-dispatch-hover)] text-[var(--accent-dispatch-ink)] font-semibold text-xs inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                   >
                     <Save className="w-3 h-3" />
-                    <span>Save</span>
+                    <span>{tr(lang).cloudIntegrationsSave}</span>
                   </button>
                 </div>
               )}
