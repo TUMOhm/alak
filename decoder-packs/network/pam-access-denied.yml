@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: pam-access-denied
+version: "1.0.0"
+vendor: Linux
+name: PAM Access List Refusal
+description: Decodes sign-ins that the access list of Linux (pam_access) refuses: this account may not come from this place.
+priority: 33
+format: PAM-Access-List-Refusal
+event_name: AUTH.DENIED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: linux
+  service: sshd
+
+match:
+  literals:
+    - 'pam_access('
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^[a-z-]+(?:\[\d+\])?: pam_access\([a-z-]+:[a-z]+\): (?<why>access denied) for user [`''](?<user>[^`'' ]+)'' from [`''](?:(?<src>[0-9a-fA-F]*[.:][0-9a-fA-F:.]+)|(?<from>[^`'']+))''\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    remote_host: from

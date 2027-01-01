@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^\[(?<time>[^\]]+)\] \w santad: action=EXEC\|decision=(?<decision>\w+)\|reason=(?<why>\w+)\|.*?sha256=(?<sha>\w+)\|(?:cert_sha256=\w+\|cert_cn=(?<cert>[^|]*)\|)?.*?pid=(?<pid>\d+)\|.*?ppid=(?<ppid>\d+)\|uid=\d+\|user=(?<user>[^|]*)\|gid=\d+\|.*?path=(?<image>[^|]+)(?:\|args=(?<cmd>.*))?$'
+  pattern: '^\[(?<time>[^\]]+)\] \w santad: action=EXEC\|decision=(?<decision>\w+)\|reason=(?<why>\w+)\|(?:.*?\|)?(?:sha256=(?<sha>\w+)\|)?(?:cert_sha256=\w+\|cert_cn=(?<cert>[^|]*)\|)?.*?pid=(?<pid>\d+)\|.*?ppid=(?<ppid>\d+)\|uid=\d+\|user=(?<user>[^|]*)\|gid=\d+\|.*?path=(?<image>[^|]+)(?:\|args=(?<cmd>.*))?$'
 
 mappings:
   keep_unmapped: false

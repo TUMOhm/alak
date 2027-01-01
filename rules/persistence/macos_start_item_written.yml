@@ -21,6 +21,16 @@ detection:
         CommandLine|re:
             - '(?i)(?:>\s*|\b(?:cp|mv|tee|install|ln|ditto)\s.{0,200})["\'']?(?:/Users/[^/\s]+|~)?/Library/Launch(?:Agents|Daemons)/'
             - '(?i)\blaunchctl\s{1,3}load\s.{0,20}-w?\s*\S*/Library/Launch(?:Agents|Daemons)/(?!com\.apple\.)'
-    condition: mac and command
+    file:
+        # Santa names the file and the program. Installers and the system itself write here every day; shells and scripts do not.
+        logsource.product: 'macos'
+        logsource.category: 'file_event'
+        file_action:
+            - 'WRITE'
+            - 'RENAME'
+            - 'LINK'
+        TargetFilename|re: '(?i)/Library/Launch(?:Agents|Daemons)/(?!com\.apple\.)[^/]+\.plist$'
+        Image|re: '(?i)/(?:(?:ba|z|da|tc|k)?sh|osascript|python[\d.]*|Python|perl[\d.]*|ruby|node|curl|tee|cp|mv|plutil|PlistBuddy|defaults)$|^/(?:private/)?(?:tmp|var/tmp|var/folders)/|^/Users/(?:Shared|[^/]+/Downloads)/'
+    condition: (mac and command) or file
 falsepositives:
     - Installers and package tools

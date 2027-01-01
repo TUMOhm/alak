@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: samba-login
+version: "1.0.0"
+vendor: Samba
+name: Samba Sign-in
+description: Decodes accepted sign-ins at the file server Samba on Linux, from its own log file.
+priority: 33
+format: Samba-Sign-in
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: linux
+  service: samba
+  category: authentication
+
+match:
+  literals:
+    - 'Auth: ['
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^\s*(?:smbd(?:\[\d+\])?:\s+)?Auth: \[(?<proto>[^\],]+),[^\]]*\] user \[(?<dom>[^\]]*)\]\\\[(?<user>[^\]]*)\] at \[[^\]]+\] with \[(?<how>[^\]]*)\] status \[(?<status>NT_STATUS_OK)\] workstation \[(?<ws>[^\]]*)\] remote host \[ipv[46]:(?<src>[0-9a-fA-F:.]+):(?<spt>\d+)\]'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  source_port: spt
+  attributes:
+    domain: dom
+    workstation: ws
+    reason: status
+    auth_method: how

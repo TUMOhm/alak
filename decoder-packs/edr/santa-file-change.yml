@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: santa-file-change
+version: "1.0.0"
+vendor: Santa
+name: Santa File Change
+description: Decodes changes of files that Santa, a program for macOS that lets only known programs run, writes down.
+priority: 33
+format: Santa-File-Change
+event_name: FILE.CHANGE
+category: AuditTrail
+
+logsource:
+  product: macos
+  service: santa
+  category: file_event
+
+match:
+  literals:
+    - 'santad: action=WRITE|'
+    - 'santad: action=RENAME|'
+    - 'santad: action=LINK|'
+    - 'santad: action=DELETE|'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^\[(?<time>[^\]]+)\] \w santad: action=(?<act>WRITE|RENAME|LINK|DELETE)\|path=(?:(?<old>[^|]*)\|newpath=)?(?<file>[^|]*)\|pid=(?<pid>\d+)\|(?:pidversion=\d+\|)?ppid=(?<ppid>\d+)\|process=[^|]*\|processpath=(?<image>[^|]*)\|uid=\d+\|user=(?<user>[^|]*)\|.*$'
+
+mappings:
+  keep_unmapped: false
+  timestamp: time
+  user_id: user
+  action: act
+  attributes:
+    TargetFilename: file
+    SourceFilename: old
+    Image: image
+    ProcessId: pid
+    ParentProcessId: ppid
+    User: user
+    file_action: act

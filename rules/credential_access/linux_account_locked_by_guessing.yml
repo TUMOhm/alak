@@ -1,0 +1,20 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Locked After Too Many Wrong Passwords On Linux
+id: 5f293ecb-ca18-5298-830a-b707c96ab31b
+status: stable
+description: Linux locked an account for a while because the password was wrong too often. Somebody guesses it, or a program still has the old one.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+logsource:
+    product: tumlog
+detection:
+    event:
+        syslog_message|re: 'pam_faillock\([\w-]+:auth\): (?:Consecutive login failures for user \S.{0,80} account temporarily locked|User \S+ is temporarily locked out)|pam_tally2?\([\w-]+:auth\): user \S+ \(\d+\) tally \d+, deny \d+'
+    condition: event
+falsepositives:
+    - A user who forgot the password

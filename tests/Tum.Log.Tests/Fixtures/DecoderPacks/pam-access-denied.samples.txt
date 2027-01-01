@@ -1,0 +1,3 @@
+# Written by hand after the layout of the product; not captured from a real computer.
+sshd[2530]: pam_access(sshd:account): access denied for user `nok' from `192.0.2.20'
+login[2531]: pam_access(login:account): access denied for user `nok' from `tty1'

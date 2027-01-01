@@ -100,6 +100,38 @@ namespace Tum.Log.Infrastructure.Decoders
         /// <inheritdoc />
         public IReadOnlyList<DecoderDescriptor> RegisteredDecoders => _descriptors;
 
+        private static bool TryReadDockerLine(string text, out string line, out string? time)
+        {
+            line = string.Empty;
+            time = null;
+            if (!text.StartsWith("{\"log\":\"", StringComparison.Ordinal) || !text.Contains("\"stream\":\"std", StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            try
+            {
+                using JsonDocument document = JsonDocument.Parse(text);
+                foreach (JsonProperty property in document.RootElement.EnumerateObject())
+                {
+                    switch (property.Name)
+                    {
+                        case "log": line = property.Value.GetString()?.Trim() ?? string.Empty; break;
+                        case "time": time = property.Value.GetString(); break;
+                        case "stream" or "attrs": break;
+                        default: return false;
+                    }
+                }
+
+                // A line that holds another such line was written by the container itself, so it is not opened again.
+                return line.Length > 0 && !line.StartsWith("{\"log\":\"", StringComparison.Ordinal);
+            }
+            catch (Exception exception) when (exception is JsonException or InvalidOperationException)
+            {
+                return false;
+            }
+        }
+
         /// <inheritdoc />
         public DecodedLogResult Decode(string rawLog)
         {
@@ -152,6 +184,14 @@ namespace Tum.Log.Infrastructure.Decoders
                 podLine.TimestampUtc ??= DateTimeOffset.TryParse(pod.Groups[1].Value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset written) ? written.ToUniversalTime() : null;
                 podLine.RawLog = trimmed;
                 return podLine;
+            }
+
+            // Docker keeps each line of a container as {"log":"<line>\n","stream":"stdout","time":"..."}.
+            if (TryReadDockerLine(trimmed, out string inner, out string? writtenAt) && Decode(inner) is { Success: true } containerLine)
+            {
+                containerLine.TimestampUtc ??= DateTimeOffset.TryParse(writtenAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset at) ? at.ToUniversalTime() : null;
+                containerLine.RawLog = trimmed;
+                return containerLine;
             }
 
             // Capture one atomic pack snapshot for this entire decode call so concurrent reloads never split state.
