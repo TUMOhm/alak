@@ -24,7 +24,7 @@ TOK="$(jq -n --arg p "$TUM_ADMIN_PASSWORD" '{username:"admin",password:$p}' | cu
 R="$(api POST /api/compliance/worm/verify)"; ID="$(jq -r '.jobId // empty' <<<"$R")"
 if [[ -n $ID ]]; then for _ in $(seq 180); do R="$(api GET "/api/compliance/worm/verify/$ID")"; [[ "$(jq -r '.state // "completed"' <<<"$R")" != running ]] && break; sleep 10; done; fi
 echo "VERIFY leg=$LEG $(jq -c . <<<"$R" | cut -c1-600)" | tee -a "$OUT/result-$LEG.txt"
-[[ $((L - B)) -ge $SENT && "$L" == "$C" ]]; jq -e '(.result // .) | (.isValid // .isIntact // .valid // .verified)' <<<"$R" >/dev/null
+[[ $((L - B)) -ge $SENT && "$L" == "$C" ]]; jq -e '(.result // .) | .chainIntact' <<<"$R" >/dev/null
 docker compose stop -t 120 >/dev/null 2>&1; df -h / | tail -1
 if [[ $LEG != "$LEGS" ]]; then mkdir -p "$RUNNER_TEMP/data"; sudo sh -c "tar c --numeric-owner --exclude=./backingFsBlockDev --exclude=./metadata.db -C $V . | zstd -T0 -3 -q > '$RUNNER_TEMP/data/data.tzst'"; sudo chmod a+r "$RUNNER_TEMP/data/data.tzst"; ls -lh "$RUNNER_TEMP/data"; fi
 echo "ALL OK: leg $LEG"
