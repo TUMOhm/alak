@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Protection Of Google Workspace Switched Off
+id: d6278d42-1803-5ed0-82f8-c767095457ea
+status: stable
+description: A protection for mail or passwords was switched off for the organisation: the scan of attachments, the check for phishing or the demand for strong passwords.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: tumlog
+detection:
+    gw:
+        logsource.product: 'google_workspace'
+    s:
+        PayloadSanitized|contains:
+            - '"CHANGE_APPLICATION_SETTING"'
+            - '"CHANGE_EMAIL_SETTING"'
+    n:
+        PayloadSanitized|re: '(?i)"(?:[^"]*(?:deep_scanning|strong password|phishing|spoof|malware|suspicious|external_image|less secure|password reuse|safe ?browsing|dlp|encrypted attachment)[^"]*)"'
+    off:
+        PayloadSanitized|re: '(?i)"NEW_VALUE"\s*,\s*"value"\s*:\s*"(?:false|off|disabled|0)"'
+    condition: gw and s and n and off
+falsepositives:
+    - Tests by the mail administrator

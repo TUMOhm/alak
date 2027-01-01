@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Copy Of An AWS Database Made By Hand
+id: 6c5b0602-d7f8-5059-b156-7f2707640f1f
+status: stable
+description: A copy of a database was made outside the nightly backup. The copy can be given to another account.
+level: low
+tags:
+    - attack.collection
+    - attack.exfiltration
+    - attack.t1530
+    - attack.t1537
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+    s:
+        PayloadSanitized|contains:
+            - '"CreateDBSnapshot"'
+            - '"CreateDBClusterSnapshot"'
+    robots:
+        userAgent|contains:
+            - 'cloudformation.amazonaws.com'
+            - 'Terraform'
+            - 'terraform'
+            - 'config.amazonaws.com'
+            - 'backup.amazonaws.com'
+            - 'trustedadvisor.amazonaws.com'
+            - 'AWS Internal'
+            - 'HashiCorp'
+    auto:
+        PayloadSanitized|re: '"(?:dBSnapshotIdentifier|snapshotType)"\s*:\s*"(?:rds:|awsbackup|automated)'
+    failed:
+        errorCode|re: '\S'
+    condition: aws and s and not robots and not auto and not failed
+falsepositives:
+    - A copy before maintenance

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AWS Region Switched On
+id: f02b567f-f41f-5c6f-a9ac-e821b0a809bf
+status: stable
+description: A region of AWS that was not in use was switched on. Intruders work in regions nobody looks at.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1535
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+    s:
+        PayloadSanitized|contains:
+            - '"EnableRegion"'
+    failed:
+        errorCode|re: '\S'
+    condition: aws and s and not failed
+falsepositives:
+    - The company opens business in a new region

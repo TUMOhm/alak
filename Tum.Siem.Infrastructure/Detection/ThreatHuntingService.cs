@@ -263,6 +263,7 @@ public sealed class ThreatHuntingService : IThreatHuntingService
             ["T1505.005"] = ("Terminal Services DLL", ["persistence"]),
             ["T1530"] = ("Data from Cloud Storage", ["collection"]),
             ["T1531"] = ("Account Access Removal", ["impact"]),
+            ["T1535"] = ("Unused/Unsupported Cloud Regions", ["defense_evasion"]),
             ["T1537"] = ("Transfer Data to Cloud Account", ["exfiltration"]),
             ["T1543.002"] = ("Systemd Service", ["persistence", "privilege_escalation"]),
             ["T1543.003"] = ("Windows Service", ["persistence", "privilege_escalation"]),

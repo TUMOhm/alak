@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AWS Function May Be Called From Another Account
+id: b13c7985-d770-55ec-b4cc-bfcb7118eacd
+status: stable
+description: A function was opened so that another account or anybody may call it.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1546
+    - attack.t1098
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+    s:
+        PayloadSanitized|contains: '"AddPermission'
+    src:
+        PayloadSanitized|contains:
+            - '"lambda.amazonaws.com"'
+    p:
+        PayloadSanitized|re: '"principal"\s*:\s*"(?:\*|\d{12}|arn:aws:iam::\d{12}:[^"]{1,200})"'
+    failed:
+        errorCode|re: '\S'
+    condition: aws and src and s and p and not failed
+falsepositives:
+    - Accounts of the same company that work together

@@ -24,6 +24,11 @@ detection:
             - 'googleapis.com/auth/gmail.settings.sharing"'
             - 'googleapis.com/auth/drive"'
             - 'googleapis.com/auth/admin.directory.user"'
+            - 'googleapis.com/auth/admin.directory.group"'
+            - 'googleapis.com/auth/admin.directory.rolemanagement"'
+            - 'googleapis.com/auth/ediscovery"'
+            - 'googleapis.com/auth/cloud_search.query"'
+            - 'googleapis.com/auth/cloud-platform"'
     condition: selection and scope
 falsepositives:
     - Mail programs such as Thunderbird

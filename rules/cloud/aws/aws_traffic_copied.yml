@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Traffic Of AWS Machines Copied
+id: 7e87a798-cd9f-5817-bce5-b5c06c8e6ad9
+status: stable
+description: A copy of the network traffic of machines was set up. Who receives it can read everything that is not encrypted.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.discovery
+    - attack.t1040
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+    s:
+        PayloadSanitized|contains:
+            - '"CreateTrafficMirrorSession"'
+            - '"CreateTrafficMirrorTarget"'
+            - '"CreateTrafficMirrorFilterRule"'
+            - '"ModifyTrafficMirrorSession"'
+    failed:
+        errorCode|re: '\S'
+    condition: aws and s and not failed
+falsepositives:
+    - Setup of a network sensor
