@@ -92,6 +92,7 @@ public sealed class ThreatHuntingService : IThreatHuntingService
             ["T1547"] = ("Boot or Logon Autostart Execution", ["persistence", "privilege_escalation"]),
             ["T1547.001"] = ("Registry Run Keys / Startup Folder", ["persistence", "privilege_escalation"]),
             ["T1548"] = ("Abuse Elevation Control Mechanism", ["privilege_escalation", "defense_evasion"]),
+            ["T1548.005"] = ("Temporary Elevated Cloud Access", ["privilege_escalation", "defense_evasion"]),
             ["T1548.003"] = ("Sudo and Sudo Caching", ["privilege_escalation", "defense_evasion"]),
             ["T1550"] = ("Use Alternate Authentication Material", ["defense_evasion", "lateral_movement"]),
             ["T1550.001"] = ("Application Access Token", ["defense_evasion", "lateral_movement"]),
