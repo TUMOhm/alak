@@ -93,6 +93,9 @@ public sealed class AgentFleetService : IAgentFleetService
     }
 
     private const int DownReportsToAlert = 2;
+
+    /// <summary>A collector may need this long to start again, however often the agent reports. Just under a minute, so two default intervals reach it.</summary>
+    private static readonly TimeSpan DownTimeToAlert = TimeSpan.FromSeconds(55);
     private const int MaxCollectors = 32;
     private const int MaxCollectorNameLength = 64;
     private const int MaxCollectorReasonLength = 300;
@@ -304,6 +307,11 @@ public sealed class AgentFleetService : IAgentFleetService
             }
 
             DateTimeOffset now = _timeProvider.GetUtcNow();
+            if (request == new AgentHeartbeatRequest() && now - record.LastHeartbeatUtc is { } age && age >= TimeSpan.Zero && age < TimeSpan.FromSeconds(10))
+            {
+                return ToSummaryDto(record, now);   // a batch of events, up to five a second: it says only that the agent lives, which was saved just now
+            }
+
             string? nextIp = !string.IsNullOrWhiteSpace(request.IpAddress) ? request.IpAddress.Trim() : record.IpAddress;
             string? nextOsVersion = !string.IsNullOrWhiteSpace(request.OsVersion) ? request.OsVersion.Trim() : record.OsVersion;
             double? nextCpu = request.CpuUsagePercent.HasValue ? Math.Round(request.CpuUsagePercent.Value, 2) : record.CpuUsagePercent;
@@ -414,7 +422,10 @@ public sealed class AgentFleetService : IAgentFleetService
             string reason = CleanCollectorText(item!.Reason, MaxCollectorReasonLength);
             bool down = IsDown(state);
             bool hasRun = state == AgentCollectorStates.Running || (down && previous?.HasRun == true);
-            int downReports = down && hasRun ? Math.Min(previous!.DownReports + 1, DownReportsToAlert) : 0;
+            DateTimeOffset since = previous != null && (previous.State == state || (down && IsDown(previous.State))) ? previous.SinceUtc : now;
+            int downReports = !down || !hasRun ? 0
+                : now - since < DownTimeToAlert ? 1
+                : Math.Min(previous!.DownReports + 1, DownReportsToAlert);
             bool alert = downReports == DownReportsToAlert && previous!.DownReports < DownReportsToAlert;
             if (state == AgentCollectorStates.Off && previous?.HasRun == true)
             {
@@ -428,7 +439,7 @@ public sealed class AgentFleetService : IAgentFleetService
                 State = state,
                 Reason = reason.Length == 0 ? null : reason,
                 LostEvents = Math.Max(0, item.LostEvents),
-                SinceUtc = previous != null && (previous.State == state || (down && IsDown(previous.State))) ? previous.SinceUtc : now,
+                SinceUtc = since,
                 HasRun = hasRun,
                 DownReports = downReports,
                 PendingAlert = state == AgentCollectorStates.Off ? null
@@ -1154,7 +1165,8 @@ public sealed class AgentFleetService : IAgentFleetService
                     Write-Host ''
                     Write-Host 'How may ALAK see which programs start on this computer?'
                     Write-Host "  1  Turn on Windows' own process log (Security event 4688) with command lines."
-                    Write-Host '     Command lines can contain passwords: they are written to the Security log and sent to ALAK.'
+                    Write-Host '     Command lines can contain passwords: the Security log keeps them as they are;'
+                    Write-Host '     the agent masks those it recognises before it sends them to ALAK.'
                     Write-Host '     The Security log grows faster. --uninstall puts the earlier settings back.'
                     Write-Host '  2  Use Sysmon, if it is already installed. Nothing is downloaded or changed.'
                     Write-Host '  3  Neither: change nothing. Program starts stay invisible unless one of these is already on.'

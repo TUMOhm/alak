@@ -355,7 +355,8 @@ public static class AgentCliSupport
         }
 
         // Before the data folder goes: it holds the earlier values.
-        allClean &= await WindowsProcessLog.RestoreAsync(writer, host).ConfigureAwait(false);
+        bool restored = await WindowsProcessLog.RestoreAsync(writer, host).ConfigureAwait(false);
+        allClean &= restored;
 
         string? currentExeDir = Path.GetDirectoryName(host.CurrentProcessPath);
         if (legacyDirExists)
@@ -363,7 +364,11 @@ public static class AgentCliSupport
             allClean &= await TryDeleteDirectoryAsync(WindowsProgramFilesLegacyDir, currentExeDir, writer, host).ConfigureAwait(false);
         }
 
-        if (dataDirExists)
+        if (dataDirExists && !restored)
+        {
+            await writer.WriteLineAsync($"[WARN] Kept '{WindowsProgramDataDir}': it holds the earlier Windows settings. Run --uninstall again, or put them back by hand and delete the folder.").ConfigureAwait(false);
+        }
+        else if (dataDirExists)
         {
             allClean &= await TryDeleteDirectoryAsync(WindowsProgramDataDir, currentExeDir, writer, host).ConfigureAwait(false);
         }
@@ -625,6 +630,13 @@ public static class AgentCliSupport
         public void DeleteDirectory(string path) => Directory.Delete(path, recursive: true);
         public void DeleteFile(string path) => File.Delete(path);
 
+        /// <summary>Windows looks in the agent's own folder first, where anybody may have put a reg.exe (Downloads).</summary>
+        private static string SystemProgram(string name)
+        {
+            string path = Path.Combine(Environment.SystemDirectory, name + ".exe");
+            return OperatingSystem.IsWindows() && File.Exists(path) ? path : name;
+        }
+
         public async Task<(int ExitCode, string Output)> RunCommandAsync(string fileName, string arguments)
         {
             try
@@ -633,7 +645,7 @@ public static class AgentCliSupport
                 {
                     StartInfo = new ProcessStartInfo
                     {
-                        FileName = fileName,
+                        FileName = SystemProgram(fileName),
                         Arguments = arguments,
                         RedirectStandardOutput = true,
                         RedirectStandardError = true,

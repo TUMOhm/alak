@@ -106,7 +106,7 @@ Rules are not shipped with the agent. Obtain a maintained set such as [Yara-Rule
 An attacker who wants to work unseen stops the sensor first. The server raises a High alert in two cases; both are checked every `Siem:SelfDefense:CheckIntervalSeconds` (default 60).
 
 - **The whole agent is silent** (`SENSOR_SILENT`): no heartbeat for `Siem:SelfDefense:SensorSilenceMinutes` (default 10).
-- **One collector stopped** (`SENSOR_COLLECTOR_STOPPED`): the agent still reports, but a collector that ran is `stopped` or `unavailable` in two heartbeats in a row (by default 30 seconds apart). The alert goes to the channels of the agent's tenant.
+- **One collector stopped** (`SENSOR_COLLECTOR_STOPPED`): the agent still reports, but a collector that ran is `stopped` or `unavailable` in two heartbeats in a row and for about a minute. The alert goes to the channels of the agent's tenant.
 
 Each heartbeat can carry `collectors`, a list of `name`, `state`, `reason` and `lostEvents` (events lost since the agent started). `GET /api/agents` returns the last list for each agent, with `sinceUtc`. An agent that does not send the list is handled as before. The first heartbeat after an agent starts leaves it out, because no collector has been tried yet.
 
@@ -117,7 +117,7 @@ Each heartbeat can carry `collectors`, a list of `name`, `state`, `reason` and `
 | `unavailable` | What it needs is not on the computer: a file, a program, a permission. | Yes, if it ran before |
 | `off` | Not configured, or not for this operating system. | No |
 
-- **One alert per stop:** the next one needs the collector to run again first. An alert that no channel accepts is tried three times.
+- **One alert per stop:** the next one needs the collector to run again first. An alert that no channel accepts is tried three times, six minutes apart.
 - **Changing the configuration:** a collector that an administrator turns off reports `off`, which raises no alert and forgets that it ran. If it is turned on later and does not work, that raises no alert either, until it has run once. A collector that is left on but no longer works after the change does raise an alert, because the computer is then watched less than before.
 - **Restarts:** the server saves the states with the agent, so a server restart neither loses nor repeats an alert. Restarting the agent does not hide a stop: the server still knows that the collector ran.
 
@@ -130,5 +130,6 @@ Each heartbeat can carry `collectors`, a list of `name`, `state`, `reason` and `
 | YARA | The program or the rules file is missing. |
 | Falco | Its alert file cannot be read. If Falco stops and leaves the file, this does not show it. |
 | Network connections | The connection tables could not be read two times in a row. |
+| Kernel sensor | `bpftrace` is missing or ended, or credential files cannot be watched. |
 
 Someone with full control of a computer can make its agent report anything, or turn a collector off in the agent's configuration. The server then raises no alert; the agent's list shows `off`, and the server log has a line about it.

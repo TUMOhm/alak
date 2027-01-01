@@ -181,7 +181,7 @@ public sealed class KernelSensor : IDisposable
             // Stopping.
         }
 
-        await Task.WhenAll(probes, files).ConfigureAwait(false);
+        await Task.WhenAny(Task.WhenAll(probes, files), Task.Delay(TimeSpan.FromSeconds(10), CancellationToken.None)).ConfigureAwait(false);   // a file system that hangs must not hold the agent
         using var last = new CancellationTokenSource(TimeSpan.FromSeconds(3));
         try
         {
@@ -358,12 +358,22 @@ public sealed class KernelSensor : IDisposable
             if (!IsRepeat(pid, path, at))
             {
                 AnnounceWithParents(pid, at);
-                if (Report(decoy ? DecoyOpen : FileOpen, "open", at, pid, $"pid={pid} exe=\"{Clean(ImageOf(pid))}\" path=\"{Clean(path)}\""))
+                if (Report(decoy ? DecoyOpen : FileOpen, "open", at, pid, $"pid={pid} exe=\"{Clean(ReadImage(pid) ?? string.Empty)}\" path=\"{Clean(path)}\""))
                 {
                     Remember(pid, path, at);
                 }
             }
         }
+    }
+
+    /// <summary>A short program ("cat file") is gone before its open is handled; bpftrace names it a moment later.</summary>
+    private AgentEventDto WithProgram(AgentEventDto e)
+    {
+        const string unnamed = " exe=\"\" ";
+        return e.EventName is FileOpen or DecoyOpen && e.Message.IndexOf(unnamed, StringComparison.Ordinal) is > 4 and var at &&
+            TryInt(e.Message[4..at], out int pid) && _images.TryGetValue(pid, out string? image)
+                ? Event(e.EventName, "open", e.TimestampUtc, $"pid={pid} exe=\"{Clean(image)}\" " + e.Message[(at + unnamed.Length)..], e.Severity)
+                : e;
     }
 
     /// <summary>Takes at most <paramref name="max"/> events that happened before <paramref name="before"/>, oldest first.</summary>
@@ -387,7 +397,7 @@ public sealed class KernelSensor : IDisposable
             var ready = new List<AgentEventDto>();
             while (ready.Count < max && _queue.TryPeek(out _, out (long Ticks, long Sequence) key) && (key.Ticks <= before.UtcTicks || before == DateTimeOffset.MaxValue))
             {
-                ready.Add(_queue.Dequeue());
+                ready.Add(WithProgram(_queue.Dequeue()));
             }
 
             return ready;
@@ -485,9 +495,14 @@ public sealed class KernelSensor : IDisposable
             cut = raw.Length > MaxCommandLineChars;
         }
 
+        string text = Encoding.UTF8.GetString(raw).TrimEnd('\0');
+        if (s.File.Length == 0 && text.StartsWith('/'))
+        {
+            s = s with { File = text.Split('\0')[0] };   // bpftrace 0.23 gives no file; this counts only if the kernel's name for the program agrees
+        }
+
         string image = ProgramFile(s);
         SetImage(s.Pid, image);
-        string text = Encoding.UTF8.GetString(raw).TrimEnd('\0');
         string command = text.Length == 0 ? s.File : CommandLineMasker.MaskAndJoin(text.Split('\0'));
         if (command.Length > MaxCommandLineChars)
         {

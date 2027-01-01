@@ -35,6 +35,23 @@ public sealed class BehavioralAnalyzerTests
         Assert.InRange(double.Parse(cadence.Features["meanGapMs"], System.Globalization.CultureInfo.InvariantCulture), 350, 450);
     }
 
+    /// <summary>Programs on an enrolled computer start at a machine's pace and name long paths; an encoded argument still counts.</summary>
+    [Fact]
+    public void Program_Starts_That_An_Agent_Reports_Are_Judged_By_Their_Arguments_Only()
+    {
+        static TumLogEntry Start(int i, string command, string? agent = "agt-1") => new()
+        {
+            ClientIp = "10.0.0.5", AuthenticatedAgentId = agent, RequestPath = "kernel://exec", EventName = "PROCESS.START",
+            TimestampUtc = T0.AddMilliseconds(i * 100), PayloadSanitized = $"pid={i} ppid=1 exe=\"/usr/bin/git\" cmd=\"{command}\""
+        };
+        const string path = "git clone /var/tmp/Build-9xQ.UJiLrv/Zm4/kHs2/repo/.git/objects/pack/tmp_pack_Wb7EoY";
+        Assert.Empty(Feed(new BehavioralAnalyzer(Later), Enumerable.Range(0, 30).Select(i => Start(i, path))));
+        Assert.NotEmpty(Feed(new BehavioralAnalyzer(Later), Enumerable.Range(0, 30).Select(i => Start(i, path, agent: null))));   // not from an agent: anyone can write this path
+
+        string blob = Convert.ToBase64String(Enumerable.Range(0, 90).Select(i => (byte)(i * 73 + 41)).ToArray());
+        Assert.Contains(Feed(new BehavioralAnalyzer(Later), [Start(1, $"sh -c 'echo {blob} | base64 -d | sh'")]), f => f.Kind == BehavioralFindingKinds.HighEntropyPayload);
+    }
+
     [Fact]
     public void Human_Paced_And_Jittery_Traffic_Is_Not_Machine_Cadence()
     {

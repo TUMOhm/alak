@@ -25,6 +25,7 @@ public sealed class AgentCollectorStatusTests : IDisposable
 
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "tum_collectors_" + Guid.NewGuid().ToString("N"));
     private readonly Channels _alerts = new();
+    private readonly Clock _clock = new();
     private AgentFleetService _fleet;
     private SensorSilenceMonitor _monitor;
     private readonly EnrollAgentResponse _agent;
@@ -37,6 +38,12 @@ public sealed class AgentCollectorStatusTests : IDisposable
     }
 
     public void Dispose() => Directory.Delete(_dir, recursive: true);
+
+    private sealed class Clock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = new(2027, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
 
     private sealed class Channels : IAlertDispatcher
     {
@@ -56,14 +63,17 @@ public sealed class AgentCollectorStatusTests : IDisposable
 
     private (AgentFleetService, SensorSilenceMonitor) StartServer()
     {
-        var fleet = new AgentFleetService(Options.Create(new SiemServerOptions { StorageDirectory = _dir }), NullLogger<AgentFleetService>.Instance);
-        return (fleet, new SensorSilenceMonitor(fleet, _alerts, new ConfigurationBuilder().Build(), NullLogger<SensorSilenceMonitor>.Instance));
+        var fleet = new AgentFleetService(Options.Create(new SiemServerOptions { StorageDirectory = _dir }), NullLogger<AgentFleetService>.Instance, timeProvider: _clock);
+        return (fleet, new SensorSilenceMonitor(fleet, _alerts, new ConfigurationBuilder().Build(), NullLogger<SensorSilenceMonitor>.Instance, _clock));
     }
 
     private void RestartServer() => (_fleet, _monitor) = StartServer();
 
+    private TimeSpan Interval { get; set; } = TimeSpan.FromMinutes(1);
+
     private async Task<AgentSummaryDto> HeartbeatAsync(params AgentCollectorStatusDto[]? collectors)
     {
+        _clock.Now += Interval;
         AgentSummaryDto? agent = _fleet.RecordHeartbeat(_agent.Agent.AgentId, _agent.EnrollmentToken, new AgentHeartbeatRequest { Collectors = collectors });
         await _monitor.CheckCollectorsAsync();
         Assert.NotNull(agent);
@@ -160,7 +170,7 @@ public sealed class AgentCollectorStatusTests : IDisposable
     {
         _alerts.Result = 0;
         await HeartbeatAsync(State("running"));
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < 30; i++)
         {
             await HeartbeatAsync(State("stopped"));
         }
@@ -168,14 +178,53 @@ public sealed class AgentCollectorStatusTests : IDisposable
         Assert.Equal(SensorSilenceMonitor.MaxDeliveryAttempts, _alerts.Sent.Count);
     }
 
+    /// <summary>The next attempt waits until the dispatcher no longer folds it as a repeat.</summary>
+    [Fact]
+    public async Task A_Second_Attempt_Leaves_After_The_Five_Minutes_In_Which_Repeats_Are_Folded()
+    {
+        await HeartbeatAsync(State("running"));
+        _alerts.Result = 0;
+        await HeartbeatAsync(State("stopped"));
+        await HeartbeatAsync(State("stopped"));
+        DateTimeOffset first = _clock.Now;
+        _alerts.Result = 1;
+        while (_alerts.Sent.Count < 2 && _clock.Now < first.AddHours(1))
+        {
+            await HeartbeatAsync(State("stopped"));
+        }
+
+        Assert.InRange(_clock.Now - first, TimeSpan.FromMinutes(5.1), TimeSpan.FromMinutes(7));
+    }
+
+    /// <summary>bpftrace needs up to half a minute to start, and an agent may report every five seconds.</summary>
+    [Fact]
+    public async Task A_Collector_That_Needs_Half_A_Minute_To_Start_Again_Raises_No_Alert()
+    {
+        Interval = TimeSpan.FromSeconds(5);
+        await HeartbeatAsync(State("running"));
+        for (int i = 0; i < 7; i++)
+        {
+            await HeartbeatAsync(State("unavailable"));
+        }
+
+        await HeartbeatAsync(State("running"));
+        for (int i = 0; i < 7; i++)
+        {
+            await HeartbeatAsync(State("unavailable"));
+        }
+
+        Assert.Empty(_alerts.Sent);
+    }
+
     [Fact]
     public async Task The_Alert_Is_Sent_In_The_Tenant_Of_The_Agent()
     {
         var fleet = new AgentFleetService(Options.Create(new SiemServerOptions { StorageDirectory = Path.Combine(_dir, "t") }),
-            NullLogger<AgentFleetService>.Instance, tenants: new Tenant("acme"));
+            NullLogger<AgentFleetService>.Instance, timeProvider: _clock, tenants: new Tenant("acme"));
         EnrollAgentResponse agent = fleet.EnrollAgent(new EnrollAgentRequest { Hostname = "acme-01" });
         foreach (string state in new[] { "running", "stopped", "stopped" })
         {
+            _clock.Now += Interval;
             fleet.RecordHeartbeat(agent.Agent.AgentId, agent.EnrollmentToken, new AgentHeartbeatRequest { Collectors = [State(state)] });
         }
 
@@ -280,7 +329,12 @@ public sealed class AgentCollectorStatusTests : IDisposable
         Assert.Equal("unavailable", fim.GetStatus().State);
         if (OperatingSystem.IsWindows())
         {
-            Directory.CreateDirectory(folder);                           // back, but the watcher is gone
+            Directory.CreateDirectory(folder);                           // back, but the watcher is gone, as soon as Windows has told it
+            for (int i = 0; i < 100 && fim.GetStatus().State == "running"; i++)
+            {
+                await Task.Delay(50);
+            }
+
             Assert.Equal("stopped", fim.GetStatus().State);
         }
 

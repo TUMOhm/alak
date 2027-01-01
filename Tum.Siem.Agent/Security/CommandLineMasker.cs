@@ -25,9 +25,16 @@ public static partial class CommandLineMasker
         ["password", "passwd", "passphrase", "secret", "token", "apikey", "api_key", "access_key", "accesskey", "private_key", "account_key", "credential"];
 
     /// <summary>These only as a whole word of the name: DB_PASS, --pwd, cookie.</summary>
-    private static readonly HashSet<string> SecretWords = new(StringComparer.Ordinal) { "pass", "pwd", "cookie", "sig", "signature" };
+    private static readonly HashSet<string> SecretWords = new(StringComparer.Ordinal) { "pass", "pwd", "pw", "cookie", "sig", "signature" };
 
     private static readonly HashSet<string> Shells = new(StringComparer.Ordinal) { "sh", "bash", "dash", "zsh", "ksh", "ash", "busybox" };
+
+    /// <summary>Programs that only run another one, and their options that take a value.</summary>
+    private static readonly Dictionary<string, string> Wrappers = new(StringComparer.Ordinal)
+    {
+        ["sudo"] = "ughpCTrtUDR", ["doas"] = "uC", ["env"] = "uC", ["nohup"] = "", ["exec"] = "a", ["time"] = "fo", ["timeout"] = "sk",
+        ["nice"] = "n", ["ionice"] = "cnp", ["setsid"] = "", ["stdbuf"] = "ioe", ["xargs"] = "InPdLasE"
+    };
 
     /// <summary>Masks the arguments of one program and joins them with blanks.</summary>
     public static string MaskAndJoin(IReadOnlyList<string> args)
@@ -51,8 +58,32 @@ public static partial class CommandLineMasker
         bool nextIsSecret = false;
         bool nextIsUser = false;
         int words = 0;
+        string wrapperOptions = string.Empty;
+        bool nextIsOfWrapper = false;
+        bool nextIsScript = false;
         foreach (string arg in args)
         {
+            if (nextIsOfWrapper)
+            {
+                nextIsOfWrapper = false;
+                result.Add(MaskOne(arg, depth, windows));
+                continue;
+            }
+
+            if (nextIsScript)
+            {
+                // Read as commands, also when it begins like a variable: sh -c 'PASS=1; ...' must not hide the rest.
+                if (arg == "--")
+                {
+                    result.Add(arg);   // popen() and PHP write sh -c -- "..."
+                    continue;
+                }
+
+                nextIsScript = false;
+                result.Add(depth < MaxDepth ? MaskScript(arg, depth + 1, windows) : MaskPatterns(arg));
+                continue;
+            }
+
             if (nextIsSecret || nextIsUser)
             {
                 // An option follows, so the one before took no value ("--token --verbose").
@@ -71,7 +102,15 @@ public static partial class CommandLineMasker
                 // "sudo mysql", "env A=b mysql": the rules are for the program that is run.
                 string name = arg[(arg.LastIndexOfAny(['/', '\\']) + 1)..].ToLowerInvariant();
                 name = name.EndsWith(".exe", StringComparison.Ordinal) ? name[..^4] : name;
-                if (name is not ("sudo" or "env" or "nohup" or "exec" or "time" or "timeout") && name.Length > 0 && name[0] != '-' && !char.IsAsciiDigit(name[0]) && !name.Contains('=', StringComparison.Ordinal))
+                if (Wrappers.TryGetValue(name, out string? options))
+                {
+                    wrapperOptions = options;
+                }
+                else if (arg.Length == 2 && arg[0] == '-' && wrapperOptions.Contains(arg[1], StringComparison.Ordinal))
+                {
+                    nextIsOfWrapper = true;   // sudo -u root mysql: root is not the program
+                }
+                else if (name.Length > 0 && name[0] != '-' && !char.IsAsciiDigit(name[0]) && !name.Contains('=', StringComparison.Ordinal))
                 {
                     program = name;
                     verb = null;
@@ -83,7 +122,15 @@ public static partial class CommandLineMasker
 
             if (program is "cmd" or "powershell" or "pwsh" && arg.ToLowerInvariant() is "/c" or "/k" or "-c" or "-command")
             {
-                program = string.Empty;   // what follows is another program with its arguments
+                program = string.Empty;   // what follows is another program with its arguments, or one argument with a whole script
+                nextIsScript = args.Count == result.Count + 2;
+                result.Add(arg);
+                continue;
+            }
+
+            if ((Shells.Contains(program) || program is "su" or "runuser") && arg.Length > 1 && arg[0] == '-' && arg[1] != '-' && arg[^1] == 'c')
+            {
+                nextIsScript = true;
                 result.Add(arg);
                 continue;
             }
@@ -129,11 +176,26 @@ public static partial class CommandLineMasker
         {
             _ when program.StartsWith("mysql", StringComparison.Ordinal) || program.StartsWith("mariadb", StringComparison.Ordinal) => "-p",
             "sshpass" or "psexec" or "psexec64" or "paexec" or "mongosh" or "mongo" or "mongodump" or "mongorestore" => "-p",
-            "docker" or "podman" or "helm" when verb is "login" or "registry" => "-p",
+            "docker" or "podman" or "helm" or "az" when verb is "login" or "registry" => "-p",
+            "useradd" or "usermod" or "7z" or "7za" or "7zr" => "-p",
+            "sqlcmd" or "osql" or "bcp" or "zip" or "unzip" => "-P",
             "redis-cli" => "-a",
             _ when program.StartsWith("ldap", StringComparison.Ordinal) => "-w",
             _ => null
         };
+        if (program is "mysqladmin" or "mariadb-admin" && result[^1] == "password" && arg.Length > 0 && arg[0] != '-')
+        {
+            result.Add(Mask);
+            return true;
+        }
+
+        if (program == "curl" && arg == "-b")
+        {
+            nextIsSecret = true;   // cookies
+            result.Add(arg);
+            return true;
+        }
+
         if (shortOption is not null && arg.StartsWith(shortOption, StringComparison.Ordinal))
         {
             if (arg.Length > 2)
@@ -149,7 +211,7 @@ public static partial class CommandLineMasker
         }
 
         if (arg.StartsWith('/') && arg.IndexOf(':', StringComparison.Ordinal) is > 1 and var colon && arg[1..colon].ToLowerInvariant() is "p" or "pass" or "password" or "rp" &&
-            program is "cmdkey" or "wmic" or "runas" or "net" or "winrs" or "sc" or "schtasks")
+            program is "cmdkey" or "wmic" or "runas" or "net" or "winrs" or "sc" or "schtasks" or "xfreerdp" or "xfreerdp3" or "wfreerdp")
         {
             result.Add(arg[..(colon + 1)] + Mask);
             return true;
@@ -177,15 +239,15 @@ public static partial class CommandLineMasker
 
         if (program is "curl" or "smbclient" or "rpcclient" && arg.StartsWith('-'))
         {
-            char letter = program == "curl" ? 'u' : 'U';
-            if (arg is "--user" or "--proxy-user" || (!arg.StartsWith("--", StringComparison.Ordinal) && arg[^1] == letter))
+            static bool IsUser(string program, char c) => c == 'U' || (c == 'u' && program == "curl");   // curl -U is for the proxy
+            if (arg is "--user" or "--proxy-user" || (!arg.StartsWith("--", StringComparison.Ordinal) && IsUser(program, arg[^1])))
             {
                 nextIsUser = true;   // -u name:password, also at the end of joined options (-sSu)
                 result.Add(arg);
                 return true;
             }
 
-            if (arg.Length > 2 && arg[1] == letter)
+            if (arg.Length > 2 && IsUser(program, arg[1]))
             {
                 result.Add(arg[..2] + AfterUser(arg[2..]));
                 return true;
@@ -210,6 +272,11 @@ public static partial class CommandLineMasker
         {
             // The rest of the argument is the value, whatever it holds: no shell reads it again.
             return KeepsValue(arg[..equals], arg.AsSpan(equals + 1)) ? arg : arg[..(equals + 1)] + Mask;
+        }
+
+        if (WholeHeader().Match(arg) is { Success: true } header)
+        {
+            return header.Value + Mask;   // curl -H "Cookie: a=1; b=2"
         }
 
         return depth < MaxDepth && arg.AsSpan().IndexOfAny(" \t\n;|&") >= 0 ? MaskScript(arg, depth + 1, windows) : MaskPatterns(arg);
@@ -313,6 +380,8 @@ public static partial class CommandLineMasker
             s = UrlCutShort().Replace(s, "${head}" + Mask);
             s = Header().Replace(s, "${head}" + Mask);
             s = PassValue().Replace(s, "${head}" + Mask);
+            s = PipedPassword().Replace(s, "${head}" + Mask);
+            s = SecureString().Replace(s, "${head}" + Mask);
             s = MaskNamedValues(s);
             if (s.Contains("chpasswd", StringComparison.Ordinal))
             {
@@ -334,19 +403,31 @@ public static partial class CommandLineMasker
         int copied = 0;
         for (Match m = NamedValue().Match(s); m.Success;)
         {
-            Group value = m.Groups["value"];
-            bool secret = IsSecretName(m.Groups["name"].Value) && !KeepsValue(m.Groups["name"].Value, value.ValueSpan);
-            if (secret)
+            // Only a secret's value is read to its end, or "a:a:a:..." would be read again and again.
+            int start = m.Index + m.Length;
+            int end = start;
+            string name = m.Groups["name"].Value;
+            if (IsSecretName(name) && start < s.Length)
             {
-                (output ??= new StringBuilder(s.Length)).Append(s, copied, value.Index - copied).Append(Mask);
-                copied = value.Index + value.Length;
+                int length = s[start] is '"' or '\''
+                    ? s.AsSpan(start + 1).IndexOf(s[start]) is >= 0 and var close ? close + 2 : s.Length - start
+                    : s.AsSpan(start).IndexOfAny(ValueEnds) is >= 0 and var stop ? stop : s.Length - start;
+                end = KeepsValue(name, s.AsSpan(start, length)) ? start : start + length;
             }
 
-            m = NamedValue().Match(s, secret ? copied : value.Index);
+            if (end > start)
+            {
+                (output ??= new StringBuilder(s.Length)).Append(s, copied, start - copied).Append(Mask);
+                copied = end;
+            }
+
+            m = NamedValue().Match(s, end);
         }
 
         return output is null ? s : output.Append(s, copied, s.Length - copied).ToString();
     }
+
+    private static readonly System.Buffers.SearchValues<char> ValueEnds = System.Buffers.SearchValues.Create(" \t\r\n\v\f;&|\"'");
 
     private static bool IsPlainName(ReadOnlySpan<char> name)
     {
@@ -376,11 +457,11 @@ public static partial class CommandLineMasker
 
     /// <summary>What an intruder takes stays visible: token=@/etc/shadow sends a file; PWD=/srv is a directory.</summary>
     private static bool KeepsValue(string name, ReadOnlySpan<char> value)
-        => value.Length == 0 || value[0] == '@' || (value[0] == '/' && name.TrimStart('-').EndsWith("pwd", StringComparison.OrdinalIgnoreCase)) ||
+        => value.Length == 0 || (name[0] != '-' && (value.StartsWith("@/", StringComparison.Ordinal) || value.StartsWith("@.", StringComparison.Ordinal) || value.StartsWith("@~", StringComparison.Ordinal))) || (value[0] == '/' && name.TrimStart('-').EndsWith("pwd", StringComparison.OrdinalIgnoreCase)) ||
            value.StartsWith(Mask, StringComparison.Ordinal);
 
     /// <summary>"token": "x", X-Api-Key: x, ?sig=x inside a longer text. After a colon and a blank, a path is no secret.</summary>
-    [GeneratedRegex("""(?<![\w.-])(?<name>[A-Za-z_][\w.-]*)(?<sep>["']?(?:\s?=\s?|:(?:\s(?!/))?))(?<value>"[^"]*"?|'[^']*'?|[^\s;&|"']+)""", RegexOptions.CultureInvariant, RegexTimeoutMs)]
+    [GeneratedRegex("""(?<![\w.-])(?<name>[A-Za-z_][\w.-]*)["']?(?:\s?=\s?|:(?:\s(?!/))?)""", RegexOptions.CultureInvariant, RegexTimeoutMs)]
     private static partial Regex NamedValue();
 
     [GeneratedRegex("""(?<head>://[^\s/:@"']*:)[^\s/"']+@""", RegexOptions.CultureInvariant, RegexTimeoutMs)]
@@ -394,8 +475,19 @@ public static partial class CommandLineMasker
     [GeneratedRegex("""(?<head>://[^\s/:@"']+:)(?!\d{1,5}$)[^\s/@"']+$""", RegexOptions.CultureInvariant, RegexTimeoutMs)]
     private static partial Regex UrlCutShort();
 
-    [GeneratedRegex("""(?<head>\b(?:authorization\s*[:=]\s*(?:[a-z]+\s+)?|(?:set-)?cookie\s*:\s*|bearer\s+))[^"'\n]+""", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, RegexTimeoutMs)]
+    [GeneratedRegex("""(?<head>\b(?:authorization\s*[:=]\s*(?:[a-z]+\s+)?|(?:set-)?cookie\s*:\s*|bearer\s+))[^"'\n;|&]+""", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, RegexTimeoutMs)]
     private static partial Regex Header();
+
+    /// <summary>An argument that is one header as a whole, so its value may hold semicolons.</summary>
+    [GeneratedRegex("""^(?:(?:proxy-)?authorization\s*:\s*(?:[a-z]+\s+)?|(?:set-)?cookie\s*:\s*)""", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, RegexTimeoutMs)]
+    private static partial Regex WholeHeader();
+
+    /// <summary>echo x | sudo -S, echo x | passwd --stdin, echo x | docker login --password-stdin</summary>
+    [GeneratedRegex("""(?<head>\b(?:echo|printf)\s+(?:-\w+\s+)?)(?:"[^"\s]{1,256}"|'[^'\s]{1,256}'|[^\s"'|;&]{1,256})(?=\s{0,8}\|\s{0,8}(?:sudo\s[^|;&\n]{0,256}?-[A-Za-z]{0,8}S\b|[^|;&\n]{0,256}?--(?:password-)?stdin\b))""", RegexOptions.CultureInvariant, RegexTimeoutMs)]
+    private static partial Regex PipedPassword();
+
+    [GeneratedRegex("""(?<head>\bConvertTo-SecureString\s+(?:-String\s+)?)(?:"[^"]*"?|'[^']*'?|[^\s"'|;)-][^\s|;)]*)""", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, RegexTimeoutMs)]
+    private static partial Regex SecureString();
 
     /// <summary>openssl -passin pass:x</summary>
     [GeneratedRegex("""(?<head>(?<![\w])pass:)[^\s"']+""", RegexOptions.CultureInvariant, RegexTimeoutMs)]

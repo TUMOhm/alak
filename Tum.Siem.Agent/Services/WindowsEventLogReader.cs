@@ -301,7 +301,8 @@ public sealed partial class WindowsEventLogReader
             // Before anything is copied or cut: a password on a command line must not leave the computer.
             foreach (var d in root.Descendants(ns + "Data").Where(d => d.Attribute("Name")?.Value is "CommandLine" or "ParentCommandLine" && d.Value.Length > 0))
             {
-                d.Value = CommandLineMasker.MaskText(d.Value, windows: true);
+                // The event is cut to less than this later; masking a longer text only costs time.
+                d.Value = CommandLineMasker.MaskText(d.Value.Length > 8192 ? d.Value[..8192] : d.Value, windows: true);
             }
 
             string channel = sys.Element(ns + "Channel")?.Value ?? fallbackChannel;

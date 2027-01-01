@@ -441,7 +441,7 @@ def part_webshell():
 
     wrong = []
     for command in commands:
-        found = ledger.find(mark, "PROCESS.START", cmd="sh -c " + command)
+        found = [e for e in ledger.find(mark, "PROCESS.START") if e.f.get("cmd") in ("sh -c " + command, "sh -c -- " + command)]
         if not found or not re.search(r"/(da|ba)?sh$", found[0].f.get("exe", "")) or "php-fpm" not in found[0].f.get("parent_exe", ""):
             wrong.append(f"'{command}' as {[(e.f.get('exe'), e.f.get('parent_exe')) for e in found] or 'nothing'}")
     check("the shell is reported as a shell under php-fpm", not wrong, "; ".join(wrong) or f"all {len(commands)}")
@@ -509,6 +509,19 @@ def part_decoy():
         seconds = time.monotonic() - started
         check(f"opening the decoy from {name} raises its alert within {ALERT_SECONDS:.0f} s", new and seconds <= ALERT_SECONDS, f"{describe(new or [])}, {seconds:.2f} s")
         time.sleep(3)
+    # An intruder who owns the folder renames the decoy first, and puts a pipe in its place.
+    before, started, moved = alerts.counts(), time.monotonic(), DECOY.with_name("x")
+    DECOY.rename(moved)
+    subprocess.run(["/usr/bin/head", "-n", "1", str(moved)], stdout=subprocess.DEVNULL, check=True)
+    new = wait_for(lambda: found(before), 30, 0.1)
+    check("opening the decoy after a rename raises its alert", new, f"{describe(new or [])}, {time.monotonic() - started:.2f} s")
+    os.mkfifo(DECOY)
+    refused = wait_for(lambda: (c := collector()) and "not an ordinary file" in str(c) and c, 100, 2)
+    check("a pipe in the decoy's place is refused and the sensor goes on", refused and refused["state"] == "running", refused or collector())
+    DECOY.unlink()
+    moved.rename(DECOY)
+    wait_for(lambda: (c := collector()) and "not an ordinary file" not in str(c), 100, 2)
+    time.sleep(12)
     before = alerts.counts()
     time.sleep(75)   # the agent looks at its files again every minute
     check("the agent itself raises no decoy alert", not found(before), describe(found(before)))
@@ -708,7 +721,7 @@ def part_absent():
         check("without bpftrace credential files are still watched", found, found[0].text[:200] if found else "nothing")
         state = collector()
         check("the server shows the sensor as not working", state and state["state"] == "unavailable" and "bpftrace" in (state["reason"] or ""), state)
-        stopped = wait_for(lambda: [(g, n) for g, n in alerts.since(before) if g["title"].startswith("Sensor collector stopped: Kernel sensor")], 60, 1)
+        stopped = wait_for(lambda: [(g, n) for g, n in alerts.since(before) if g["title"].startswith("Sensor collector stopped: Kernel sensor")], 110, 1)
         check("one alert says that the sensor stopped", stopped and sum(n for _, n in stopped) == 1, describe(stopped or []))
     finally:
         aside.rename(binary)

@@ -33,7 +33,7 @@ public sealed partial class SecretFileWatcher
     private readonly Action<int, string, bool> _onOpen;
     private readonly string _root;
     private readonly IReadOnlyList<string> _decoys;
-    private readonly HashSet<string> _decoyPaths = new(StringComparer.Ordinal);   // as the kernel names them
+    private readonly Dictionary<FileId, string> _decoyIds = [];
 
     /// <param name="onOpen">Called with the process id, the path of the file it opened, and whether that is a decoy.</param>
     /// <param name="decoys">Files with made-up passwords; written when they do not exist.</param>
@@ -48,7 +48,7 @@ public sealed partial class SecretFileWatcher
     public string? DecoyProblem { get; private set; }
 
     /// <summary>
-    /// Writes a decoy that is not there yet; a file that exists is never changed. Everyone may read it: a web program that
+    /// Writes a decoy that is not there yet; anything that exists is never changed. Everyone may read it: a web program that
     /// was broken into must be able to open it, and it holds nothing real.
     /// </summary>
     public static void WriteDecoy(string path)
@@ -68,6 +68,76 @@ public sealed partial class SecretFileWatcher
         file.Write($"DB_HOST=db-backup.internal\nDB_USER=backup_admin\nDB_PASSWORD={password}\n");
     }
 
+    /// <summary>A file whatever its name: the numbers of its disk and of the file, and when it was made, as a number can be used again.</summary>
+    public readonly record struct FileId(ulong Device, ulong Number, long BornSeconds, uint BornNanoseconds);
+
+    /// <summary>
+    /// Opens the decoy, writing it first if needed, without a right to read it, so that nothing can block. An intruder may own
+    /// the folder: a link, a pipe or a second name of another file there is refused, or the C library would become a decoy.
+    /// </summary>
+    /// <returns>The open file, which the caller closes, and its identity.</returns>
+    public static (int Fd, FileId Id) OpenDecoy(string path, Func<FileId, bool>? known = null)
+    {
+        string? folder = Path.GetDirectoryName(path);
+        if (!Path.IsPathFullyQualified(path) || folder is null || Path.GetFullPath(path) != path)
+        {
+            throw new IOException("not a full path");
+        }
+
+        int noFollow = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? 0x8000 : 0x20000;
+        int dir = Check(open(folder, O_PATH | (int)O_CLOEXEC));
+        try
+        {
+            if (new FileInfo($"/proc/self/fd/{dir}").LinkTarget != folder)
+            {
+                throw new IOException("its folder is reached through a link; name the real path");
+            }
+
+            string inside = $"/proc/self/fd/{dir}/{Path.GetFileName(path)}";   // the folder that was checked, even if it is swapped now
+            WriteDecoy(inside);
+            int file = Check(open(inside, O_PATH | noFollow | (int)O_CLOEXEC));
+            try
+            {
+                FileId id = Identify(file, out ushort mode, out uint names);
+                if ((mode & 0xF000) != 0x8000)
+                {
+                    throw new IOException("it is not an ordinary file");
+                }
+
+                if (names != 1 && known?.Invoke(id) != true)
+                {
+                    throw new IOException("the file has a second name elsewhere");
+                }
+
+                return (file, id);
+            }
+            catch
+            {
+                _ = close(file);
+                throw;
+            }
+        }
+        finally
+        {
+            _ = close(dir);
+        }
+    }
+
+    public static void CloseDecoy(int fd) => _ = close(fd);
+
+    private static int Check(int result) => result >= 0 ? result : throw new IOException(Marshal.GetLastPInvokeErrorMessage());
+
+    /// <summary>struct statx, the same on every processor: u32 nlink at 16, u16 mode at 28, u64 ino at 32, btime at 80, u32 dev at 136 and 140.</summary>
+    private static FileId Identify(int fd, out ushort mode, out uint names)
+    {
+        byte[] s = new byte[256];
+        _ = Check(statx(fd, string.Empty, AT_EMPTY_PATH, STATX_BASIC_STATS | STATX_BTIME, s));
+        mode = BinaryPrimitives.ReadUInt16LittleEndian(s.AsSpan(28));
+        names = BinaryPrimitives.ReadUInt32LittleEndian(s.AsSpan(16));
+        return new FileId(BinaryPrimitives.ReadUInt64LittleEndian(s.AsSpan(136)), BinaryPrimitives.ReadUInt64LittleEndian(s.AsSpan(32)),
+            BinaryPrimitives.ReadInt64LittleEndian(s.AsSpan(80)), BinaryPrimitives.ReadUInt32LittleEndian(s.AsSpan(88)));
+    }
+
     private void MarkDecoys(int fd)
     {
         string? problem = null;
@@ -75,23 +145,25 @@ public sealed partial class SecretFileWatcher
         {
             try
             {
-                if (!Path.IsPathFullyQualified(decoy))
+                (int file, FileId id) = OpenDecoy(decoy, _decoyIds.ContainsKey);
+                try
                 {
-                    throw new IOException("not a full path");
+                    // The open file, not the name, which may lead elsewhere by now.
+                    _ = Check(fanotify_mark(fd, FAN_MARK_ADD, FAN_OPEN, AT_FDCWD, $"/proc/self/fd/{file}"));
+                }
+                finally
+                {
+                    _ = close(file);
                 }
 
-                WriteDecoy(decoy);
-                using (var handle = File.OpenHandle(decoy))
+                if (_decoyIds.Count >= MaxFiles)
                 {
-                    _decoyPaths.Add(new FileInfo($"/proc/self/fd/{handle.DangerousGetHandle()}").LinkTarget ?? decoy);
+                    _decoyIds.Clear();   // someone replaces them all the time; the next round finds the current ones again
                 }
 
-                if (fanotify_mark(fd, FAN_MARK_ADD, FAN_OPEN, AT_FDCWD, decoy) != 0)
-                {
-                    throw new IOException(Marshal.GetLastPInvokeErrorMessage());
-                }
+                _decoyIds[id] = decoy;   // an earlier file stays known: it may only have been renamed
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or EntryPointNotFoundException)
             {
                 problem = $"decoy file {decoy} is not watched: {ex.Message}";
             }
@@ -263,9 +335,12 @@ public sealed partial class SecretFileWatcher
             if (file >= 0)
             {
                 string? path = null;
+                bool decoy = false;
                 try
                 {
-                    path = new FileInfo($"/proc/self/fd/{file}").LinkTarget;
+                    // By identity: an intruder can rename the file before reading it.
+                    decoy = _decoyIds.Count > 0 && _decoyIds.TryGetValue(Identify(file, out _, out _), out path);
+                    path ??= new FileInfo($"/proc/self/fd/{file}").LinkTarget;
                 }
                 catch (IOException)
                 {
@@ -278,7 +353,7 @@ public sealed partial class SecretFileWatcher
 
                 if (path is not null && pid > 0)
                 {
-                    _onOpen(pid, path, _decoyPaths.Contains(path));
+                    _onOpen(pid, path, decoy);
                 }
             }
 
@@ -302,6 +377,10 @@ public sealed partial class SecretFileWatcher
     private const uint O_LARGEFILE = 0;   // 64-bit processes open large files anyway
     private const int AT_FDCWD = -100;
     private const short POLLIN = 1;
+    private const int O_PATH = 0x200000;
+    private const int AT_EMPTY_PATH = 0x1000;
+    private const uint STATX_BASIC_STATS = 0x7ff;
+    private const uint STATX_BTIME = 0x800;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct PollFd
@@ -322,6 +401,12 @@ public sealed partial class SecretFileWatcher
 
     [LibraryImport("libc", EntryPoint = "read", SetLastError = true)]
     private static partial nint this_read(int fd, byte[] buffer, nuint count);
+
+    [LibraryImport("libc", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int open(string path, int flags);
+
+    [LibraryImport("libc", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int statx(int dirFd, string path, int flags, uint mask, byte[] result);
 
     [LibraryImport("libc", SetLastError = true)]
     private static partial int close(int fd);

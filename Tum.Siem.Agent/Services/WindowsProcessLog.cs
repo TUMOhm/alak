@@ -95,12 +95,13 @@ public static partial class WindowsProcessLog
 
         uint? commandLine = await GetCommandLineSettingAsync(host).ConfigureAwait(false);
         bool auditOn = (audit & 1) != 0;
+        Dictionary<string, string> previous = [];
         if (!auditOn || commandLine != 1)
         {
             try
             {
                 // Written before the change. An entry from an earlier run stays: it holds the value from before this agent.
-                Dictionary<string, string> previous = ReadPreviousValues(host);
+                previous = ReadPreviousValues(host);
                 if (!auditOn)
                 {
                     previous.TryAdd(AuditEntry, audit.Value.ToString(CultureInfo.InvariantCulture));
@@ -111,7 +112,7 @@ public static partial class WindowsProcessLog
                     previous.TryAdd(CommandLineEntry, commandLine?.ToString(CultureInfo.InvariantCulture) ?? Absent);
                 }
 
-                host.WriteFile(PreviousValuesPath, string.Join('\n', previous.Select(p => $"{p.Key}={p.Value}")) + "\n");
+                WritePreviousValues(previous, host);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -141,6 +142,15 @@ public static partial class WindowsProcessLog
         // Read again: another tool or Group Policy may hold the setting.
         audit = await GetAuditFlagsAsync(host).ConfigureAwait(false);
         uint? commandLineNow = await GetCommandLineSettingAsync(host).ConfigureAwait(false);
+
+        // What we could not change is not ours to put back, should somebody else turn it on later.
+        bool forget = !auditOn && audit is { } now && (now & 1) == 0 && previous.Remove(AuditEntry);
+        forget |= commandLine != 1 && commandLineNow != 1 && previous.Remove(CommandLineEntry);
+        if (forget)
+        {
+            try { WritePreviousValues(previous, host); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+
         bool on = audit is { } flags && (flags & 1) != 0 && commandLineNow == 1;
         await writer.WriteLineAsync(on
             ? "[OK] Windows records every program start with its command line (Security event 4688), and the agent reads them."
@@ -156,7 +166,7 @@ public static partial class WindowsProcessLog
             await writer.WriteLineAsync("[WARN] Command lines had been switched off on purpose, perhaps by Group Policy ('Include command line in process creation events'). A policy refresh can switch them off again.").ConfigureAwait(false);
         }
 
-        await writer.WriteLineAsync("[INFO] Command lines can contain passwords. Who can read the Security log or ALAK can see them.").ConfigureAwait(false);
+        await writer.WriteLineAsync("[INFO] Command lines can contain passwords. Who can read the Security log can see them. The agent masks those it recognises before it sends them to ALAK.").ConfigureAwait(false);
         await writer.WriteLineAsync("[INFO] The Security log grows faster now. When it is full, Windows overwrites the oldest events, unless it was set up differently.").ConfigureAwait(false);
         await writer.WriteLineAsync("[INFO] Check later with --status. --uninstall puts back what was changed here.").ConfigureAwait(false);
         return on ? 0 : 1;
@@ -176,6 +186,12 @@ public static partial class WindowsProcessLog
             return false;
         }
 
+        if (previous.Count > 0 && PolicyAuditFlags(host) is { } policy && (policy & 1) != 0)
+        {
+            await writer.WriteLineAsync("[INFO] Group Policy now turns on the process log of this computer, so its settings were left as they are.").ConfigureAwait(false);
+            previous.Clear();
+        }
+
         bool restored = true;
         if (previous.ContainsKey(AuditEntry))
         {
@@ -190,6 +206,11 @@ public static partial class WindowsProcessLog
                 ? $"add \"{CommandLineKey}\" /v {CommandLineValue} /t REG_DWORD /d {number} /f"
                 : $"delete \"{CommandLineKey}\" /v {CommandLineValue} /f";
             restored &= await PutBackAsync("reg", arguments, "command lines in the process log", writer, host).ConfigureAwait(false);
+        }
+
+        if (restored && host.FileExists(PreviousValuesPath))
+        {
+            try { host.DeleteFile(PreviousValuesPath); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }   // a second --uninstall must not do it again
         }
 
         return restored;
@@ -303,17 +324,23 @@ public static partial class WindowsProcessLog
         return (true, code == 0 && output.Contains("<Event", StringComparison.Ordinal));
     }
 
-    private static bool PolicyTurnsAuditOff(IAgentHostEnvironment host)
+    private static bool PolicyTurnsAuditOff(IAgentHostEnvironment host) => PolicyAuditFlags(host) is { } flags && (flags & 1) == 0;
+
+    /// <summary>What Group Policy says about "Process Creation" (0 when it does not name it), or null without such a policy.</summary>
+    private static int? PolicyAuditFlags(IAgentHostEnvironment host)
     {
         try
         {
-            return host.FileExists(PolicyAuditPath) && ((ParseAuditFlags(host.ReadFile(PolicyAuditPath)) ?? 0) & 1) == 0;
+            return host.FileExists(PolicyAuditPath) ? ParseAuditFlags(host.ReadFile(PolicyAuditPath)) ?? 0 : null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return false;
+            return null;
         }
     }
+
+    private static void WritePreviousValues(Dictionary<string, string> previous, IAgentHostEnvironment host)
+        => host.WriteFile(PreviousValuesPath, string.Concat(previous.Select(p => $"{p.Key}={p.Value}\n")));
 
     private static Dictionary<string, string> ReadPreviousValues(IAgentHostEnvironment host)
     {

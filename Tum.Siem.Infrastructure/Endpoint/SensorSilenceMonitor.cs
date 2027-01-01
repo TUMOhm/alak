@@ -35,7 +35,13 @@ public sealed class SensorSilenceMonitor : BackgroundService
     private readonly Dictionary<string, (DateTimeOffset Episode, int Count)> _attempts = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, DateTimeOffset> _reported = new(StringComparer.OrdinalIgnoreCase);   // agent -> heartbeat it went silent after
 
-    private readonly Dictionary<(string AgentId, string Collector), int> _collectorAttempts = new();
+    private readonly Dictionary<(string AgentId, string Collector), (int Count, DateTimeOffset Last)> _collectorAttempts = new();
+
+    /// <summary>
+    /// Longer than the five minutes in which the dispatcher folds a repeated alert, or a second attempt would never leave.
+    /// ponytail: the default window; with a longer one set by the administrator, later attempts are folded.
+    /// </summary>
+    private static readonly TimeSpan CollectorRetryInterval = TimeSpan.FromMinutes(6);
 
     public SensorSilenceMonitor(IAgentFleetService fleet, IAlertDispatcher alerts, IConfiguration configuration, ILogger<SensorSilenceMonitor> logger, TimeProvider? timeProvider = null)
     {
@@ -132,13 +138,19 @@ public sealed class SensorSilenceMonitor : BackgroundService
 
         foreach ((AgentSummaryDto agent, string collector, string detail) in pending)
         {
+            (int Count, DateTimeOffset Last) tried = _collectorAttempts.GetValueOrDefault((agent.AgentId, collector));
+            if (tried.Count > 0 && _time.GetUtcNow() - tried.Last < CollectorRetryInterval)
+            {
+                continue;
+            }
+
             int delivered;
             using (TenantScope.Use(agent.TenantId))
             {
                 delivered = await _alerts.DispatchAlertAsync(new AlertNotification
                 {
                     Title = $"Sensor collector stopped: {collector} on {agent.Hostname} ({agent.AgentId})",
-                    Description = $"Agent {agent.AgentId} ({agent.Hostname}) still reports, but its collector '{collector}' worked before and then did not for two heartbeats ({detail}). What it watched is not seen until it runs again. Check whether someone stopped it on purpose.",
+                    Description = $"Agent {agent.AgentId} ({agent.Hostname}) still reports, but its collector '{collector}' worked before and has not for about a minute ({detail}). What it watched is not seen until it runs again. Check whether someone stopped it on purpose.",
                     RiskScore = 75,
                     SeverityBand = RiskSeverityBand.High,
                     ClientIp = string.IsNullOrWhiteSpace(agent.IpAddress) ? "0.0.0.0" : agent.IpAddress!,
@@ -148,10 +160,10 @@ public sealed class SensorSilenceMonitor : BackgroundService
                 }, cancellationToken).ConfigureAwait(false);
             }
 
-            int attempts = _collectorAttempts.GetValueOrDefault((agent.AgentId, collector)) + 1;
+            int attempts = tried.Count + 1;
             if (delivered == 0 && attempts < MaxDeliveryAttempts)
             {
-                _collectorAttempts[(agent.AgentId, collector)] = attempts;
+                _collectorAttempts[(agent.AgentId, collector)] = (attempts, _time.GetUtcNow());
                 continue;
             }
 

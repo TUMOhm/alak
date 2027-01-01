@@ -105,7 +105,9 @@ def main(image):
         pid, parent = left("short").strip(), left("parent").strip()
         e, a = start(pid)
         check("E: pid, parent, user, parent name, file",
-              e is not None and bool(pid) and (e[3], e[4], unescape(e[5]).split("\0")[0], e[6]) == (parent, "0", "sh", "/bin/echo"),
+              e is not None and bool(pid) and (e[3], e[4], unescape(e[5]).split("\0")[0]) == (parent, "0", "sh")
+              # bpftrace 0.23.2 reads this kernel string as empty; the agent then takes the path from the arguments.
+              and e[6] in ("/bin/echo", *([""] if "0.23." in left("version") else [])),
               f"started pid {pid} under {parent}, got {e}")
         check("A: arguments", a is not None and a.rstrip("\0") == "/bin/echo\0marker-short\0two words", f"got {a!r}")
         x = next((l.rstrip("\n").split("\t", 3) for l in lines if l.startswith("X\t" + pid + "\t")), None)

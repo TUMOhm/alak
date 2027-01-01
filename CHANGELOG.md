@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Alert when part of an agent stops:** the agent now reports the state of each of its collectors (Windows Event Log, systemd journal, log files, file integrity, YARA, Falco, network connections, kernel sensor). If one that worked stops while the agent goes on, you get one alert. Needs the new agent; see [Log Ingestion](docs/features/LOG_INGESTION.md#7-silent-agents-and-stopped-collectors-implemented).
 
 ### Changed
+- **Alert titles:** an event that matches several rules is now named after the gravest one. Before, a critical alert could carry the title of a lead.
 - **Web servers that start a shell:** ordinary mail that a PHP program sends through `/usr/sbin/sendmail` no longer raises this alert or the lead "Shell Run As A Web Service Account". Any other option or command in it still does.
 - **.NET 10 LTS:** The server, agent and libraries now build on .NET 10 (`global.json` `10.0.405`). `Tum.Log` also still targets .NET 8 for applications that use it as a package. The container image is now based on Ubuntu 24.04 instead of Debian 12, because Microsoft publishes no Debian image for .NET 10.
 
