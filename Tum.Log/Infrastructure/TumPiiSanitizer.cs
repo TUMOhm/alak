@@ -794,6 +794,12 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                 return false;
             }
 
+            // No issuer has 16-digit cards that begin with 0 or 1. The number of an LDAP filter, 1.2.840.113556.1.4.803, looks like one.
+            if (digits.Length == 16 && (digits[0] is '0' or '1'))
+            {
+                return false;
+            }
+
             int sum = 0;
             bool alternate = false;
 
