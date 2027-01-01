@@ -14,7 +14,7 @@ tags:
     - attack.t1003
 
 logsource:
-    product: linux
+    product: tumlog
     category: process_creation
 
 detection:

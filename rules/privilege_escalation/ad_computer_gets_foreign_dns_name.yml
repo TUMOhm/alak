@@ -24,7 +24,10 @@ detection:
     person:
         SubjectUserName|re: '[^$]$'
     filter_nobody:
-        SubjectUserName: 'ANONYMOUS LOGON'
+        SubjectUserName:
+            - 'ANONYMOUS LOGON'
+            - 'ANONYMOUS-ANMELDUNG'
+            - 'ACCESSO ANONIMO'
     condition: event and person and not filter_nobody
 
 falsepositives:

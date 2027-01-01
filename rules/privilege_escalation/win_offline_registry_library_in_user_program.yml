@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: User Program Loads The Library For Foreign Registry Files
+id: 5f4fc377-37a7-5dec-8ad6-5af0dd07f618
+status: stable
+description: A program in a user folder loaded offreg.dll, which opens registry files that are not in use. With it a program reads the password database out of a copy.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.privilege_escalation
+    - attack.t1003.002
+    - attack.t1012
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '7'
+        provider: 'Microsoft-Windows-Sysmon'
+        ImageLoaded|endswith: '\offreg.dll'
+        Image|re: '(?i)\\(?:Users|ProgramData|Temp|PerfLogs)\\'
+    condition: event
+falsepositives:
+    - Setup programs that prepare an image of Windows

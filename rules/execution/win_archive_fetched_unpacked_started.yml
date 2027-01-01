@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Archive Fetched, Unpacked And Started In One Go
+id: cf61f8ea-fef4-5df2-8e02-bd5b3ecbb2e8
+status: stable
+description: One text fetched an archive, unpacked it and started a program from it. Fake checks such as "prove that you are human" let the user paste such a text.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1059.001
+    - attack.t1105
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'ExtractToDirectory'
+            - 'Expand-Archive'
+            - 'tar -x'
+            - 'tar.exe -x'
+        CommandLine|re:
+            - '(?is)\b(?:iwr|Invoke-WebRequest|curl(?:\.exe)?|wget|DownloadFile|irm|Invoke-RestMethod|Start-BitsTransfer)\b.{0,600}(?:ExtractToDirectory|Expand-Archive|tar(?:\.exe)?\s+-x).{0,600}\b(?:saps|Start-Process|Invoke-Item|start)\b.{0,160}\.(?:exe|bat|cmd|vbs|js)\b'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'ExtractToDirectory'
+            - 'Expand-Archive'
+            - 'tar -x'
+            - 'tar.exe -x'
+        ScriptBlockText|re:
+            - '(?is)\b(?:iwr|Invoke-WebRequest|curl(?:\.exe)?|wget|DownloadFile|irm|Invoke-RestMethod|Start-BitsTransfer)\b.{0,600}(?:ExtractToDirectory|Expand-Archive|tar(?:\.exe)?\s+-x).{0,600}\b(?:saps|Start-Process|Invoke-Item|start)\b.{0,160}\.(?:exe|bat|cmd|vbs|js)\b'
+    condition: (start and command) or script
+falsepositives:
+    - Installation scripts

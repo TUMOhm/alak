@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Collected Files Packed In The Temporary Folder Of A Mac
+id: 488d19f1-d11f-5572-8476-ab7df985c261
+status: stable
+description: A folder in /tmp was packed into an archive with the name that password thieves for macOS use. The next step is to send it away.
+level: high
+tags:
+    - attack.collection
+    - attack.t1560.001
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|re: '(?i)\b(?:ditto\s.{0,60}-c\b.{0,60}|zip\s+-\w+\s+)/(?:private/)?tmp/\S+.{0,40}(?:\.zip)?\s*$'
+        CommandLine|contains: '/tmp/'
+    target:
+        CommandLine|re: '(?i)/tmp/[\w./-]*(?:out|osalogging|log|data|archive|shub\w*|salmonela)\.zip\b'
+    condition: mac and command and target
+falsepositives:
+    - None known

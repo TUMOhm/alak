@@ -174,11 +174,11 @@ public sealed class LinuxAndKubernetesFieldTests
 
     // ---------------- Kubernetes ----------------
 
-    private static DecodedLogResult Kubernetes(string request, string more = "")
+    private static DecodedLogResult Kubernetes(string request, string more = "", string user = "dev")
     {
         DecodedLogResult result = Pipeline.Decode("{\"kind\":\"Event\",\"apiVersion\":\"audit.k8s.io/v1\",\"level\":\"Request\",\"auditID\":\"1\",\"stage\":\"ResponseComplete\",\"verb\":\"create\",\"user\":{\"username\":\"dev\"}," +
             "\"sourceIPs\":[\"192.0.2.50\"],\"objectRef\":{\"resource\":\"pods\",\"namespace\":\"shop\",\"name\":\"p\"}," + more + "\"responseStatus\":{\"code\":201},\"requestObject\":" + request + "}");
-        Assert.Equal(("KubernetesAuditDecoder", "dev", "192.0.2.50"), (result.DecoderName, result.UserId, result.ClientIp));
+        Assert.Equal(("KubernetesAuditDecoder", user, "192.0.2.50"), (result.DecoderName, result.UserId, result.ClientIp));
         return result;
     }
 
@@ -222,7 +222,7 @@ public sealed class LinuxAndKubernetesFieldTests
     [InlineData("deny", "AUTH.FAILED")]
     public void A_Sign_In_To_OpenShift_Is_Read(string decision, string eventName)
     {
-        DecodedLogResult result = Kubernetes("{}", "\"annotations\":{\"authentication.openshift.io/decision\":\"" + decision + "\",\"authentication.openshift.io/username\":\"somchai\"},");
+        DecodedLogResult result = Kubernetes("{}", "\"annotations\":{\"authentication.openshift.io/decision\":\"" + decision + "\",\"authentication.openshift.io/username\":\"somchai\"},", "somchai");
         Assert.Equal((eventName, "somchai"), (result.EventName, result.UserId));
     }
 

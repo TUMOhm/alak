@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:esxupdate|esxcli-software): (?<text>.+)$'
+  pattern: '^(?:esxupdate|esxcli-software): (?<text>\S{1,120}(?:\s.*)?)$'
 
 mappings:
   keep_unmapped: false

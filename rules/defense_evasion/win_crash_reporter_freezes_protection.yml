@@ -1,0 +1,49 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Crash Reporter For Protected Programs Used To Freeze Or Read One
+id: d085365e-377f-5bb3-9e5c-7a9edd0df739
+status: stable
+description: WerFaultSecure may open programs that Windows protects, such as the antivirus and LSASS, and stops them while it writes a dump. Here a program of a user started it, or it took all rights over such a program. Tools use this to freeze the protection or to read passwords.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.credential_access
+    - attack.t1562.001
+    - attack.t1003.001
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+        CommandLine|re: '(?i)\bWerFaultSecure(?:\.exe)?"?\s(?:.{0,120}/encfile\b|\d{1,6}\s*$)'
+    tool:
+        EventID:
+            - '1'
+            - '4688'
+        CommandLine|re: '(?i)(?:\bEDR-?Freeze[\w-]*\.exe"?\s+\d|\bWSASS\.exe"?\s)'
+    filter_windows:
+        ParentImage|startswith:
+            - 'C:\Windows\System32\'
+            - 'C:\Windows\SysWOW64\'
+    parent_known:
+        ParentImage|contains: '\'
+    access:
+        EventID: '10'
+        provider: 'Microsoft-Windows-Sysmon'
+        SourceImage|endswith: '\WerFaultSecure.exe'
+        TargetImage|endswith:
+            - '\MsMpEng.exe'
+            - '\MsSense.exe'
+            - '\lsass.exe'
+            - '\CSFalconService.exe'
+            - '\SentinelAgent.exe'
+            - '\ekrn.exe'
+            - '\elastic-endpoint.exe'
+        GrantedAccess: '0x1fffff'
+    condition: (start and parent_known and not filter_windows) or tool or access
+falsepositives:
+    - A real crash of the antivirus, which Windows itself reports

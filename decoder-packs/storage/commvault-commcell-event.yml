@@ -21,6 +21,8 @@ match:
   literals:
     - 'Opid = {'
   condition: any
+  exclude_literals:
+    - 'AuditTrail: '
 
 parse:
   primitive: regex

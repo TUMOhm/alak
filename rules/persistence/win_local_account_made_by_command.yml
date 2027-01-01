@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Local Account With Its Password Made By Command
+id: 77af0343-604e-5d78-9543-2a1c628af240
+status: stable
+description: A new account with its password in the command was made on this computer. Intruders make themselves an account so that they can come back.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1136.001
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re:
+            - '(?i)\bnet1?(?:\.exe)?"?\s+user\s+"?[^\s"/]{1,60}"?\s+"?[^\s"/]{1,80}"?\s+/add\b(?!.*/dom)'
+    condition: start and command
+falsepositives:
+    - Setup scripts

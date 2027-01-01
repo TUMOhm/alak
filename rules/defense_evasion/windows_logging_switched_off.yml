@@ -79,6 +79,8 @@ detection:
             - 'ProcessCreationIncludeCmdLine_Enabled'
     command_registry_value:
         PayloadSanitized|re: '(?i)(/d\s+"?(0x)?0+\b|-Value\s+[''"]?0\b|ETWEnabled[''"]?\s*[=,]\s*[''"]?0\b|\breg(\.exe)?"?\s+delete\s|Remove-Item(Property)?\s)'
+    command_autologger:
+        PayloadSanitized|re: '(?i)\\Autologger\\(EventLog-|Defender)\w{1,30}"?\s.{0,20}\bStart\b.{0,40}(/d\s+"?(0x)?0+\b|-Value\s+[''"]?0\b)'
     command_mininit:
         PayloadSanitized|re: '(?i)(reg(\.exe)?"?\s+add|New-Item|\bni\b).{0,80}\\Control\\MiniNt'
     command_audit_policy:
@@ -93,6 +95,6 @@ detection:
         PayloadSanitized|contains:
             - 'Tracing.PSEtwLogProvider'
             - 'cachedGroupPolicySettings'
-    condition: registry_zero or (registry_removed and not filter_group_policy) or registry_service or registry_mininit or (command_registry_name and command_registry_value) or command_mininit or command_audit_policy or command_channel or command_channel_key or command_trace or script_trick
+    condition: registry_zero or (registry_removed and not filter_group_policy) or registry_service or registry_mininit or (command_registry_name and command_registry_value) or command_autologger or command_mininit or command_audit_policy or command_channel or command_channel_key or command_trace or script_trick
 falsepositives:
     - An administrator who turns off a noisy analytic log, and uninstalling the log agent, which puts the audit policy back

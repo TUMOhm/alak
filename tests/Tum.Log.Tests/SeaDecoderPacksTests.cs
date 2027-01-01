@@ -40,7 +40,7 @@ namespace Tum.Log.Tests;
 /// </summary>
 public sealed class SeaDecoderPacksTests
 {
-    public const int ExpectedBuiltInPackCount = 951;
+    public const int ExpectedBuiltInPackCount = 958;
 
     private static readonly (string PackId, string FixtureFile, string Product, string Service, string Category)[] PackExpectations =
     [
@@ -955,8 +955,8 @@ public sealed class SeaDecoderPacksTests
             .Where(p => p.PrimitiveKind == DecoderPackPrimitive.Regex)
             .ToArray();
 
-        // 3 MikroTik + 3 Cisco ASA/FTD + Palo Alto system + the 514 of MoreLogSourcePacksTests and DeviceLogLayoutTests = 668 regex packs
-        Assert.Equal(668, regexPacks.Length);
+        // 3 MikroTik + 3 Cisco ASA/FTD + Palo Alto system + the 518 of MoreLogSourcePacksTests and DeviceLogLayoutTests = 672 regex packs
+        Assert.Equal(672, regexPacks.Length);
 
         foreach (CompiledDecoderPack pack in regexPacks)
         {

@@ -31,6 +31,13 @@ detection:
             - 'reg.exe'
             - 'net.exe'
             - 'net1.exe'
+            - 'netsh.exe'
+            - 'ftp.exe'
+            - 'msdt.exe'
+            - 'at.exe'
+            - 'sc.exe'
+            - 'IE4UINIT.EXE'
+            - 'forfiles.exe'
     selection_folder:
         Image|contains:
             - ':\Users\'

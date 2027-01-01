@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Rundll32 Loaded A Library From Another Computer
+id: d900c3cb-d9b2-55fc-aebd-1875443bad4f
+status: stable
+description: Rundll32 ran a library that lies on another computer or on a server in the internet. Nothing is written to the disk of this computer.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1218.011
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re:
+            - '(?i)\brundll32(?:\.exe)?"?\s+"?\\\\(?!\?\\)[\w.@-]+\\[^"]{1,200}'
+    printer:
+        CommandLine|re: '(?i)\\(?:print\$|netlogon|sysvol)\\'
+    condition: start and command and not printer
+falsepositives:
+    - Printer or scan software on a file server of the company

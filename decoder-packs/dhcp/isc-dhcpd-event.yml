@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^dhcpd(?:v6)?: (?<text>(?:(?<act>RELEASE|DHCPEXPIRE|DHCPLEASEQUERY|DHCPINFORM) (?:on|of|from) (?<ip>\d+\.\d+\.\d+\.\d+))?.*)$'
+  pattern: '^dhcpd(?:v6)?: (?<text>(?<act>RELEASE|DHCPEXPIRE|DHCPLEASEQUERY|DHCPINFORM) (?:on|of|from) (?<ip>\d+\.\d+\.\d+\.\d+).*|\S{1,120}(?:\s.*)?)$'
 
 mappings:
   keep_unmapped: false

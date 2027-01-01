@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Scheduled Task Of The System Runs A Shell With Loose Settings
+id: fafabcec-e065-52b7-b66f-585bb152eb31
+status: stable
+description: A command made a task that runs PowerShell as SYSTEM and switches its script policy off. The task comes back at each start or day with all rights.
+level: high
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1053.005
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'schtasks'
+        CommandLine|re:
+            - '(?i)\bschtasks(?:\.exe)?"?\s.{0,200}/create\b(?=.{0,300}/ru\s+"?(?:nt authority\\)?system\b)(?=.{0,300}/tr\s.{0,120}(?:powershell|pwsh)(?:\.exe)?\b.{0,80}\s-(?:ep|ex\w*)\s+(?:bypass|unrestricted))'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'schtasks'
+        ScriptBlockText|re:
+            - '(?i)\bschtasks(?:\.exe)?"?\s.{0,200}/create\b(?=.{0,300}/ru\s+"?(?:nt authority\\)?system\b)(?=.{0,300}/tr\s.{0,120}(?:powershell|pwsh)(?:\.exe)?\b.{0,80}\s-(?:ep|ex\w*)\s+(?:bypass|unrestricted))'
+    condition: (start and command) or script
+falsepositives:
+    - A script of an administrator that sets up maintenance tasks

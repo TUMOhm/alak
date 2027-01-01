@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-In Program Of Windows Wrote A Script Or Program
+id: cf388a67-7119-558f-b848-02f81c5f58ea
+status: stable
+description: A program of Windows that only handles signing in wrote a script or program. It never does that by itself: foreign code runs inside it.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1055
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+    place:
+        Image|re: '(?i)\\Windows\\System32\\(?:winlogon|lsass|csrss|smss|wininit|LogonUI)\.exe$'
+        TargetFilename|re: '(?i)\.(?:bat|cmd|ps1|vbs|js|exe|dll|hta)$'
+    condition: event and place
+falsepositives:
+    - None known

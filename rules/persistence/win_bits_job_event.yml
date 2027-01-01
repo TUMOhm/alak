@@ -41,6 +41,10 @@ detection:
             - '.trycloudflare.com/'
             - '.serveo.net/'
             - '.loca.lt/'
-    condition: selection_event and (selection_local or selection_sharing)
+    selection_program:
+        # A job of a user that saves a program in a temporary folder. Updates use folders of their own.
+        EventID: 16403
+        LocalName|re: '(?i)\\(AppData\\Local\\Temp|Users\\Public|Windows\\Temp|PerfLogs)\\[^\\]{1,120}\.(exe|dll|ps1|bat|cmd|vbs|js|hta|scr)$'
+    condition: (selection_event and (selection_local or selection_sharing)) or selection_program
 falsepositives:
     - An administrator who copies a local file with bitsadmin

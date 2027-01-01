@@ -21,6 +21,7 @@ detection:
     command:
         CommandLine|re:
             - '(?i)\bnetworksetup\b.{0,20}-set(?:secure)?(?:web|socksfirewall)proxy\b.{0,80}\s(?:127\.0\.0\.1|localhost)\b'
+            - '(?i)\bnetworksetup\b.{0,20}-set(?:secure)?(?:web|socksfirewall)proxy\b.{0,80}\s(?!(?:10|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.)\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b'
             - '(?i)\bnetworksetup\b.{0,20}-setautoproxyurl\b.{0,80}\shttp://(?:127\.0\.0\.1|localhost|\d)'
     condition: mac and command
 falsepositives:

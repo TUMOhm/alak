@@ -32,6 +32,18 @@ detection:
             - 'auditd'
             - 'sysmon'
             - 'tetragon'
+    filter_account_program:
+        # The programs that manage accounts name the file in their own messages: 'user "x" does not exist in /etc/passwd'.
+        app_name:
+            - 'passwd'
+            - 'useradd'
+            - 'usermod'
+            - 'userdel'
+            - 'chsh'
+            - 'chfn'
+            - 'chage'
+            - 'vipw'
+            - 'pwck'
     filter_file_changed:
         # What a file integrity event says is that the file changed, not that somebody read or asked for it.
         EventName|startswith: 'FIM.FILE_'
@@ -57,6 +69,6 @@ detection:
             - 'HTTP.REQUEST'
             - 'IDS.HTTP'
         PayloadSanitized|re: '(?is)^(?!.*(?:%|\.\.|@fs/|(?<![\w-])/etc/(?:passwd|shadow)|/etc/(?:passwd|shadow)(?!(?:\.\d)?(?:\.html?|\.md|-[a-z][\w-]{1,60}(?:\.html?)?)[\s"/?#])|id_rsa|id_ed25519|credentials\.json|service-account\.json|appsettings|\.env)).*/etc/(?:passwd|shadow)'
-    condition: (selection or selection_encoded or (selection_passwd and not filter_passwd_apparmor)) and not filter_agent_program and not filter_file_changed and not filter_audit_record and not filter_command and not filter_page_about_file
+    condition: (selection or selection_encoded or (selection_passwd and not filter_passwd_apparmor)) and not filter_agent_program and not filter_account_program and not filter_file_changed and not filter_audit_record and not filter_command and not filter_page_about_file
 falsepositives:
     - Legitimate path queries in specialized file management tools

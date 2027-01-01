@@ -22,6 +22,8 @@ match:
   literals:
     - '|AUTHENTICATION_FAILED|'
   condition: any
+  exclude_literals:
+    - '] - <'
 
 parse:
   primitive: regex

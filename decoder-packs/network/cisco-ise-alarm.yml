@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?CISE_Alarm(?:\s+\d+ \d+ \d+)? ?(?<lvl>[A-Z]+)?:? ?(?<text>.*)$'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?CISE_Alarm(?:\s+\d+ \d+ \d+)? (?<lvl>[A-Z]+): ?(?<text>.*)$'
 
 mappings:
   keep_unmapped: false

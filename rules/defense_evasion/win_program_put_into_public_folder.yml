@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Command Window Wrote A Program Or Script Into The Public Folder
+id: 2c28cce0-e077-5e50-89d7-8a430f5cec51
+status: stable
+description: A shell or a download tool wrote a program or script into a folder where everybody may write. Intruders keep their tools there.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.command_and_control
+    - attack.t1105
+    - attack.t1036.005
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+    file:
+        Image|re: '(?i)\\(?:cmd|powershell|pwsh|curl|bitsadmin|certutil|wscript|cscript|mshta|rundll32|python\w*)\.exe$'
+        TargetFilename|re: '(?i)^[a-z]:\\(?:Users\\Public|PerfLogs|Windows\\(?:Temp|Tasks|Debug|Tracing))\\[^\\]{1,120}\.(?:exe|dll|bat|cmd|vbs|js|hta|scr|com)$'
+    condition: event and file
+falsepositives:
+    - Scripts that put programs into Windows\Temp

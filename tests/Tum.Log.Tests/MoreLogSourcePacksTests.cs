@@ -181,6 +181,8 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("esxi-login", "AUTH.LOGIN", "192.0.2.10", "root", "client_address=192.0.2.10")]
     [InlineData("esxi-auth-failed", "AUTH.FAILED", "192.0.2.10", "root", "client_address=192.0.2.10")]
     [InlineData("openssh-pam-failed", "AUTH.FAILED", "192.0.2.10", "test", "client_address=192.0.2.10;reason=Authentication failure")]
+    [InlineData("laurel-process-start", "PROCESS.START", null, "root", "Image=/usr/bin/tail;CommandLine=tail -n5 /var/log/app.log;ParentImage=/usr/bin/bash")]
+    [InlineData("samba-auth-failed", "AUTH.FAILED", "192.0.2.17", "nok", "reason=NT_STATUS_WRONG_PASSWORD")]
     [InlineData("cisco-ftd-connection", "FIREWALL.ACTION.BLOCK", "192.0.2.10", "somchai", "rule_name=No SMB out;device_action=Block")]
     [InlineData("cisco-ftd-intrusion", "FW.INTRUSION", "203.0.113.9", null, "signature_id=17279;alert_category=Web Application Attack")]
     [InlineData("cisco-ftd-file", "FW.FILE", "192.0.2.10", null, "file_name=setup.bin;device_action=Detect")]

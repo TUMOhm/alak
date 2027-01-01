@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Runs From A Hidden Folder Of A Mac
+id: b9607b4b-272c-59cb-874c-c92dd0c0acd3
+status: stable
+description: A program runs from a folder or file whose name starts with a dot, in the library of the Mac. The Finder does not show it.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1564.001
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    program:
+        Image|re: '^/Library/(?:[^/]+/){0,3}\.[^/]+/|^/(?:private/)?(?:tmp|var/tmp)/\.[^/]+|^/Users/[^/]+/(?:\.(?:agent|mainhelper|helper|service|update)$|Library/(?:[^/]+/){0,3}\.[^/]+/)|^/Users/Shared/\.[^/]+'
+    condition: mac and program
+falsepositives:
+    - A few protection and licence programs

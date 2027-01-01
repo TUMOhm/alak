@@ -46,9 +46,7 @@ detection:
             - 'ekrn'
             - 'SAVService'
             - 'SAVAdminService'
-            - 'Sophos Endpoint'
-            - 'SophosFileScanner'
-            - 'SophosHealth'
+            - 'Sophos'
             - 'McShield'
             - 'mfemms'
             - 'masvc'
@@ -64,6 +62,7 @@ detection:
             - 'AVGSvc'
             - 'MBAMService'
             - 'fortiedr'
+            - 'mpssvc'
             - 'alak-agent'
             - 'AlakAgent'
     sysmon:

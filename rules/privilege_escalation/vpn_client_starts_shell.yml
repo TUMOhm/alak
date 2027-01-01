@@ -28,7 +28,9 @@ detection:
             - '\pwsh.exe'
             - '\rundll32.exe'
     system:
-        User|contains: 'SYSTEM'
+        User|contains:
+            - 'SYSTEM'
+            - 'Système'
     condition: parent and shell and system
 falsepositives:
     - A script that the company runs when the VPN connects

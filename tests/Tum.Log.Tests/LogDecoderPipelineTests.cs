@@ -763,6 +763,14 @@ namespace Tum.Trust.Security.Tests
             Assert.Equal(line, result.RawLog);
         }
 
+        /// <summary>Each name left out reads the line once more, so a line made of thousands of them could exhaust the stack.</summary>
+        [Fact]
+        public void A_Line_Full_Of_Virtual_Devices_Is_Not_Opened_Again_And_Again()
+        {
+            string line = "<187>2026 Dec 31 10:01:02 core1 " + string.Concat(Enumerable.Repeat("%$ VDC-1 %$ ", 2_500)) + "%AUTHPRIV-3-SYSTEM_MSG: pam_aaa:Authentication failed for user somchai from 192.0.2.7 - sshd[4711]";
+            Assert.NotEqual("AUTH.FAILED", Tum.Log.Tests.MoreLogSourcePacksTests.Pipeline.Decode(line).EventName);
+        }
+
         /// <summary>Headers that network devices bend: a space after the priority and a task name in the brackets (Dell), the year after the
         /// time (Aruba controller), a second address after the host (Infoblox) and the MAC address with the version (UniFi).</summary>
         [Theory]

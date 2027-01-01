@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Switch Of Defender Called Past The Settings Window
+id: 337b4c7e-d57a-5be1-856d-cd55c706503b
+status: stable
+description: The helper with which the settings window of Windows switches parts of Defender off was called by something else. Malware uses it because it may change Defender without a question.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)\bSystemSettingsAdminFlows(?:\.exe)?"?\s+Defender\s+(?:RTP\s+1|DisableEnhancedNotifications\s+1|(?:SubmitSamplesConsent|SpynetReporting)\s+0)'
+    filter_window:
+        ParentImage|endswith: '\SystemSettings.exe'
+    condition: start and command and not filter_window
+falsepositives:
+    - None known

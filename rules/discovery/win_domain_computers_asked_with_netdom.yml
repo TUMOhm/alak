@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Members Of The Domain Listed With Netdom
+id: a5e55587-caac-5654-b1bb-a1c92c195466
+status: stable
+description: Somebody listed the servers, domain controllers or trusted domains with netdom. Administrators do it now and then; intruders do it on their first day.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1018
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)\bnetdom(?:\.exe)?"?\s+query\s+(?:/\S+\s+)*(?:server|workstation|dc|trust|fsmo|pdc|ou)\b'
+    condition: start and command
+falsepositives:
+    - Administrators

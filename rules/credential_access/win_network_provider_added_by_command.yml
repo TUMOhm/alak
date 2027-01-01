@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Library Added To The Windows Sign-in By Command
+id: 942cd4a3-8ef4-5f91-8e73-c5dcc7097647
+status: stable
+description: A command changed the list of network providers. Windows gives each library in that list the name and password of everybody who signs in, in plain text.
+level: high
+tags:
+    - attack.credential_access
+    - attack.persistence
+    - attack.t1556.008
+    - attack.t1112
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'NetworkProvider'
+        CommandLine|re:
+            - '(?i)(?:\breg(?:\.exe)?"?\s+add\b|(?:Set|New)-ItemProperty\b).{0,200}\\NetworkProvider(?:\\(?:Hw)?Order\b|"?\s.{0,80}\bProviderPath\b)'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'NetworkProvider'
+        ScriptBlockText|re:
+            - '(?i)(?:\breg(?:\.exe)?"?\s+add\b|(?:Set|New)-ItemProperty\b).{0,200}\\NetworkProvider(?:\\(?:Hw)?Order\b|"?\s.{0,80}\bProviderPath\b)'
+    condition: (start and command) or script
+falsepositives:
+    - Setup scripts of VPN and file sharing programs

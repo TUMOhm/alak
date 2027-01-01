@@ -26,7 +26,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?:\w{3} +\d+ [\d:]+|\d{4}-\d\d-\d\dT\S+) (?<host>\S+) )?(?:\[ *[A-Z]+ *\] )?(?<part>monolith|vftpd|httpd)(?:\[\d+\])?: (?<text>.*)$'
+  pattern: '^(?:<\d+>)?(?:(?:\w{3} +\d+ [\d:]+|\d{4}-\d\d-\d\dT\S+) (?<host>\S+) )?(?:\[ *[A-Z]+ *\] )?(?<part>monolith|vftpd|httpd)(?:\[\d+\])?: (?<text>\S{1,120}(?:\s.*)?)$'
 
 mappings:
   keep_unmapped: false

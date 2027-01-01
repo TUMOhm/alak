@@ -22,11 +22,12 @@ match:
     - ' ; COMMAND='
   condition: any
   exclude_literals:
-    - ' TTY='
+    # The usual form is read elsewhere; this reader takes what has no terminal or names the computer as well.
+    - ' : TTY='
 
 parse:
   primitive: regex
-  pattern: '^sudo: *(?<user>[^\s:;]+) *: *(?:(?<err>[^;=]+?) *; *)?PWD=(?<pwd>[^;]*) ; USER=(?<tgt>[^;]*) ; (?:(?:GROUP|TSID|ENV)=[^;]* ; )*COMMAND=(?<cmd>.+)$'
+  pattern: '^sudo: *(?<user>[^\s:;]+) *: *(?:(?<err>[^;=]+?) *; *)?(?:HOST=[^;]* ; )?(?:TTY=[^;]* ; )?(?:CHROOT=(?<root>[^;]*) ; )?PWD=(?<pwd>[^;]*) ; USER=(?<tgt>[^;]*) ; (?:(?:GROUP|TSID|ENV)=[^;]* ; )*COMMAND=(?<cmd>.+)$'
 
 mappings:
   keep_unmapped: false
@@ -36,3 +37,4 @@ mappings:
     target_user: tgt
     command: cmd
     sudo_error: err
+    sudo_chroot: root

@@ -23,7 +23,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?vcenter-server: (?<text>.+)'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?vcenter-server: (?<text>\S{1,120}(?:\s.*)?)$'
 
 mappings:
   keep_unmapped: false

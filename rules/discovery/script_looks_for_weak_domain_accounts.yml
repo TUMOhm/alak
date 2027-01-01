@@ -22,7 +22,8 @@ detection:
     question:
         ScriptBlockText|re: '(?i)\bGet-(ADUser|ADComputer|ADObject|DomainUser|DomainComputer|NetUser|NetComputer)\b.{0,200}(-TrustedToAuth|TrustedForDelegation|-Unconstrained|-SPN\b|-PreauthNotRequire|DoesNotRequirePreAuth|4194304|msDS-AllowedToDelegateTo)'
     ldap_bit:
-        ScriptBlockText|re: '1\.2\.840\.113556\.1\.4\.803:=(4194304|524288|4194336)\b'
+        # The long number between the colons can be masked as a phone number, so it is not asked for.
+        ScriptBlockText|re: '(?i)userAccountControl:[\w.-]{5,40}:=(4194304|524288|4194336)\b'
     # The source text of the modules themselves
     filter_module:
         ScriptBlockText|contains: '.EXTERNALHELP'

@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script From The Internet Given Straight To osascript
+id: fb21a29c-56b8-5610-a81a-12c99b1f58ca
+status: stable
+description: A text from the internet went straight into the script language of macOS without being saved. Programs that steal passwords on Macs start this way.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1059.002
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|re: '(?i)\b(?:curl|wget|nscurl)\b.{1,600}\|\s*(?:sudo\s+)?(?:/usr/bin/)?osascript\b|\bosascript\s.{0,40}<\(\s*curl\b'
+    condition: mac and command
+falsepositives:
+    - None known

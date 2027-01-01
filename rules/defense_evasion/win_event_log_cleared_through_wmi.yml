@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Event Log Emptied Through WMI
+id: ec18b0f8-444c-5a6a-b090-c578417bd774
+status: stable
+description: A log of Windows was emptied through WMI. That leaves no wevtutil or Clear-EventLog in the list of commands.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1070.001
+    - attack.t1047
+logsource:
+    product: windows
+detection:
+    event:
+        provider: 'Microsoft-Windows-WMI-Activity'
+        PayloadSanitized|re: '(?i)Win32_NTEventlogFile.{0,300}::\s?ClearEventlog'
+    command:
+        EventID:
+            - '1'
+            - '4688'
+            - '4104'
+        PayloadSanitized|re: '(?i)(?:\bnteventlog\b.{0,200}\bcall\s+ClearEventlog|Win32_NTEventlogFile\b.{0,300}ClearEventlog)'
+    condition: event or command
+falsepositives:
+    - None known

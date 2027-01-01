@@ -84,7 +84,7 @@ public sealed class AgentLogLineDecodingTests
         Assert.Equal("web-01", TumLogAttributes.Get(entry, TumLogAttributes.Hostname));
         Assert.Equal("/var/log/nginx/access.log", TumLogAttributes.Get(entry, "source_path"));
         Assert.NotNull(TumLogAttributes.Get(entry, "agent_id"));
-        Assert.Contains("sourcePath=/var/log/nginx/access.log", entry.PayloadSanitized, StringComparison.Ordinal);
+        Assert.Equal(NginxSqli, entry.PayloadSanitized);   // as from any other source: web rules read the path of the file as part of the request
         Assert.Equal("agent:web-01", entry.ApplicationName);
         Assert.Equal("nginx", TumLogAttributes.Get(entry, "source_app"));
     }

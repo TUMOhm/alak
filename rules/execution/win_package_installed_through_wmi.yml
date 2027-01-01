@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Installed Or Removed Through WMI
+id: 6a110d59-e46d-57b3-8328-3f8b38722d47
+status: stable
+description: A script installed or removed a program with the WMI class Win32_Product. So msiexec does not show in the list of started programs.
+level: medium
+tags:
+    - attack.execution
+    - attack.defense_evasion
+    - attack.t1047
+    - attack.t1218.007
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'Win32_Product'
+        CommandLine|re:
+            - '(?i)Win32_Product\b.{0,200}(?:-MethodName\s+["'']?(?:Install|Uninstall)|\)\.(?:Install|Uninstall)\()'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'Win32_Product'
+        ScriptBlockText|re:
+            - '(?i)Win32_Product\b.{0,200}(?:-MethodName\s+["'']?(?:Install|Uninstall)|\)\.(?:Install|Uninstall)\()'
+    condition: (start and command) or script
+falsepositives:
+    - Software distribution by script

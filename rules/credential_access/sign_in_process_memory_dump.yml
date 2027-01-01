@@ -24,7 +24,7 @@ detection:
         PayloadSanitized|contains: 'MiniDumpWriteDump'
     comsvcs:
         # By name or by number: comsvcs.dll,#24
-        PayloadSanitized|re: '(?i)comsvcs(\.dll)?["'']?[\s,]+["'']?(MiniDump|#[+\-]?0*24\b|#-?65560)'
+        PayloadSanitized|re: '(?i)comsvcs(\.dll)?["'']?[\s,]+["'']?(MiniDump|#\^?[+\-]?\^?0*\^?2\^?4\b|#-?65560)'
     dump_tool:
         PayloadSanitized|re: '(?i)((procdump|createdump|rdrleakdiag|sqldumper|dumpminitool|dump64|tttracer|dotnet-dump|minidump|processdump|adplus|cdb|windbg|ntsd)[a-z0-9_.]*"?\s.{0,160}\blsass|\blsass(\.exe)?\b.{0,80}\.dmp\b)'
     full_dump_option:

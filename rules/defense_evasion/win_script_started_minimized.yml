@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script In A User Folder Started In A Hidden Window
+id: b658fa6c-bbf3-5e2c-9060-01a6d8858150
+status: stable
+description: A command started a script or program from a user folder without a window. Links in phishing mails are written like this.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1564.003
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)\bcmd(?:\.exe)?"?\s.{0,40}/c\s.{0,10}\bstart\s(?=.{0,20}/b\b)(?=.{0,20}/min\b).{0,40}(?:[a-z]:\\(?:users\\public|programdata|temp|perflogs|windows\\(?:temp|tasks))\\|[a-z]:\\users\\[^\\"]+\\(?:appdata|downloads|desktop|documents|music|pictures|videos)\\|%(?:temp|tmp|public|appdata|localappdata|userprofile)%)[^"]{0,200}\.(?:vb[se]|jse?|wsf|ps1|bat|cmd|hta|exe)\b'
+    condition: start and command
+falsepositives:
+    - A sign-in script that wants no window

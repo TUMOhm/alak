@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Place Of The Windows Folder Changed Before A Program Starts
+id: aa5b41b6-fbf9-5357-b3fc-f4674be2a536
+status: stable
+description: A command changed where Windows looks for its own programs, or the list of the event viewer, so that a trusted program starts a foreign one.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1574.007
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re:
+            - '(?i)\bset\s+"?(?:windir|systemroot|comspec)=(?!%|c:\\windows(?:\\system32\\cmd\.exe)?"?\s*(?:&|$))[^&]{1,80}&'
+            - '(?i)\\Microsoft\\Event ?V(?:iewer|~1)\\RecentViews|\bcopy\s+RecentViews\b'
+    condition: start and command
+falsepositives:
+    - None known

@@ -39,7 +39,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?<app>rpd|mib2d|alarmd|craftd|chassisd|lacpd|/?kernel|jlaunchd|eswd|l2ald|dcd|RT_SYSTEM|mgd|l2cpd|jddosd|dfwd): +(?<text>.*)$'
+  pattern: '^(?<app>rpd|mib2d|alarmd|craftd|chassisd|lacpd|/?kernel|jlaunchd|eswd|l2ald|dcd|RT_SYSTEM|mgd|l2cpd|jddosd|dfwd): +(?<text>\S{1,120}(?:\s.*)?)$'
 
 mappings:
   keep_unmapped: false

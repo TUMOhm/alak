@@ -1,0 +1,20 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Hidden Program In A System Folder Of Linux Runs
+id: 5bce3a3d-e581-5325-9d3e-c8781e4b5822
+status: stable
+description: A program whose name starts with a dot runs from a folder of the system. The dot hides it from the normal list of files.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1564.001
+logsource:
+    product: tumlog
+detection:
+    program:
+        Image|re: '^/(?:usr/(?:local/)?)?(?:lib(?:32|64|exec)?|s?bin)/(?:[\w.-]+/){0,3}\.[^/]+$|^/dev/shm/\.[^/]+/|^/etc/\.[^/]+$'
+    condition: program
+falsepositives:
+    - None known

@@ -23,16 +23,20 @@ detection:
         CommandLine|contains:
             - 'dnscmd'
             - 'DnsServerResourceRecord'
+            - 'DnsServerZone'
         CommandLine|re:
             - '(?i)\bdnscmd(?:\.exe)?"?\s.{0,80}/(?:enumrecords|enumzones|zoneprint|zoneexport)\b'
+            - '(?i)\bExport-DnsServerZone\s'
             - '(?i)\bGet-DnsServerResourceRecord\s{1,3}(?:-ZoneName\s{1,3})?\S{1,100}\s{0,3}(?:\||$|>)'
     script:
         EventID: '4104'
         ScriptBlockText|contains:
             - 'dnscmd'
             - 'DnsServerResourceRecord'
+            - 'DnsServerZone'
         ScriptBlockText|re:
             - '(?i)\bdnscmd(?:\.exe)?"?\s.{0,80}/(?:enumrecords|enumzones|zoneprint|zoneexport)\b'
+            - '(?i)\bExport-DnsServerZone\s'
             - '(?i)\bGet-DnsServerResourceRecord\s{1,3}(?:-ZoneName\s{1,3})?\S{1,100}\s{0,3}(?:\||$|>)'
     condition: (start and command) or script
 falsepositives:

@@ -22,6 +22,8 @@ match:
   literals:
     - 'Operation = {Login Failed}'
   condition: any
+  exclude_literals:
+    - 'AuditTrail: '
 
 parse:
   primitive: regex

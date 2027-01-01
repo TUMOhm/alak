@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Fetched With A Windows Program That Is Not Made For It
+id: 4994d205-c1e6-5229-8673-d53d56bfcae4
+status: stable
+description: A program of Windows or Office that is made for something else fetched a program or script from a server. Attackers do that to avoid the watched download programs.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1105
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re:
+            - '(?i)\b(?:extrac32|diantz|makecab|esentutl|findstr|print|expand|replace|colorcpl|ldifde)(?:\.exe)?"?\s.{0,80}\\\\[\w.-]+\\[^"]{1,160}\.(?:exe|dll|ps1|bat|cmd|vbs|js|hta|msi|scr|cab)\b'
+            - '(?i)\b(?:winword|excel|powerpnt|msaccess|mspub|winproj|visio|outlook|protocolhandler|msoxmled|ecmangen|ngen|installutil|datasvcutil|squirrel|cmdl32|vslaunchbrowser)(?:\.exe)?"?\s.{0,60}https?://\S{1,300}\.(?:exe|dll|ps1|bat|cmd|vbs|hta|msi|scr|zip)\b'
+            - '(?i)\b(?:shimgvw|photoviewer)\.dll"?\s*,\s*ImageView_Fullscreen\s+https?://'
+            - '(?i)\bstart\s+"?ms-appinstaller:\S{0,10}\?source='
+            - '(?i)\bupdate\.exe"?\s+--(?:update|updateRollback|download)[= ]"?(?:\\\\[\w.-]+\\|https?://\d{1,3}\.)'
+            - '(?i)\bdfshim\.dll\s*,\s*ShOpenVerbApplication\s+https?://'
+    condition: start and command
+falsepositives:
+    - A software package that copies its files this way

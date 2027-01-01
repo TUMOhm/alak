@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PowerShell Command Picked By Number To Hide Its Name
+id: aadc4e7f-9820-53fd-8f19-94b30f42ee84
+status: stable
+description: A script took a command out of the list of all commands by its number, so that the name of the command never appears. Only malware and tests write this.
+level: critical
+tags:
+    - attack.execution
+    - attack.defense_evasion
+    - attack.t1059.001
+    - attack.t1027.010
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'ExportedCommands'
+        CommandLine|re:
+            - '(?i)\.ExportedCommands\.(?:Values|Keys).{0,200}&\s?\(?\$\w{1,40}(?:\.Name)?\['
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'ExportedCommands'
+        ScriptBlockText|re:
+            - '(?i)\.ExportedCommands\.(?:Values|Keys).{0,200}&\s?\(?\$\w{1,40}(?:\.Name)?\['
+    condition: (start and command) or script
+falsepositives:
+    - None known

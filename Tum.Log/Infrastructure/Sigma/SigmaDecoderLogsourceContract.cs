@@ -402,6 +402,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "antivirus",
             "officescan",
             "virusscan",
+            "samba",
+            "jamf_protect",
             "santa",
             "slapd",
             "scanlogd",

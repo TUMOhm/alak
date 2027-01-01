@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: linux-account-not-admitted
+version: "1.0.0"
+vendor: Linux
+name: Linux Account Not Admitted
+description: Decodes sign-ins that PAM or the directory refuse although the password was right: account expired, locked or not on the list.
+priority: 33
+format: Linux-Account-Not-Admitted
+event_name: AUTH.DENIED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: linux
+  service: sshd
+
+match:
+  literals:
+    - 'by PAM account configuration'
+    - ':account): Access denied for user '
+    - 'has expired (account expired)'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^[a-z-]+(?:\[\d+\])?: (?:(?:fatal: )?(?<why>Access denied) for user ''?(?<user>[^ '']+)''? by PAM account configuration(?: \[preauth\])?|pam_sss\([a-z-]+:account\): (?<why>Access denied) for user (?<user>[^ ]+): .*|pam_unix\([a-z-]+:account\): account (?<user>[^ ]+) has (?<why>expired) .*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    reason: why

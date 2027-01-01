@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:radiusd|freeradius): +(?:(?<lvl>Info|Error|Warning|Proxy): +)?(?:\(\d+\) +)?(?<text>.*)$'
+  pattern: '^(?:radiusd|freeradius): +(?:(?<lvl>Info|Error|Warning|Proxy): +)?(?:\(\d+\) +)?(?<text>\S{1,120}(?:\s.*)?)$'
 
 mappings:
   keep_unmapped: false

@@ -19,7 +19,13 @@ logsource:
 
 match:
   literals:
-    - '20'
+    - 'AU'
+    - 'BU'
+    - 'CU'
+    - 'DU'
+    - 'EU'
+    - 'FU'
+    - 'GU'
   condition: any
 
 parse:

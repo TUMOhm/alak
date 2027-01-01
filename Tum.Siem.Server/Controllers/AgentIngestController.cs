@@ -360,10 +360,7 @@ public sealed class AgentIngestController : ControllerBase
             }
 
             entry.Attributes = attributes;
-            var payload = new StringBuilder(entry.PayloadSanitized);
-            AppendMetadataField(payload, "agentId", agent.AgentId);
-            AppendMetadataField(payload, "sourcePath", submitted.SourcePath);
-            entry.PayloadSanitized = payload.ToString();
+            // The line stays as it was written: a path such as /var/log/nginx/access.log behind it looked like an attack in the request.
             return entry;
         }
 

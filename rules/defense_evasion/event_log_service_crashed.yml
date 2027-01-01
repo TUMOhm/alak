@@ -21,7 +21,12 @@ detection:
             - '7031'
             - '7034'
         provider: 'Service Control Manager'
-        param1: 'Windows Event Log'
+        param1:
+            - 'Windows Event Log'
+            - 'Windows-Ereignisprotokoll'
+            - 'Journal d''événements Windows'
+            - 'Journal d’événements Windows'
+            - 'Windows イベント ログ'
     condition: crash_reporter or service_manager
 falsepositives:
     - A damaged log file or a failing disk

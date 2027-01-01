@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Registry Changed Through WMI
+id: 52675bf9-6454-52b3-b763-e44c56239149
+status: stable
+description: wmic wrote to the registry through WMI. Nearly nobody does that; it gets around rules that watch reg.exe, and it works on other computers too.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1112
+    - attack.t1047
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)\bStdRegProv\b.{0,40}\bcall\s+(?:Create|Set|Delete)\w+'
+    condition: start and command
+falsepositives:
+    - Old management scripts

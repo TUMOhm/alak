@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^named: (?:\d\d-\w{3}-\d{4} [\d:.]+ )?(?<text>.*)$'
+  pattern: '^named: (?:\d\d-\w{3}-\d{4} [\d:.]+ )?(?<text>\S{1,120}(?:\s.*)?)$'
 
 mappings:
   keep_unmapped: false
