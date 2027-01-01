@@ -682,6 +682,7 @@ export const TAB_ORDER: readonly ActiveTab[] = [
   'fim',
   'ot',
   'ai',
+  'guardrails',
   'compliance',
   'audit',
   'deployment',
@@ -755,6 +756,8 @@ export function getRequiredPermissionForTab(tab: ActiveTab): PermissionCode | re
       return PERMISSIONS.OT_READ;
     case 'ai':
       return PERMISSIONS.AI_ANALYZE;
+    case 'guardrails':
+      return [PERMISSIONS.AI_CONFIGURE, PERMISSIONS.ALERTS_MANAGE];
     case 'compliance':
       return PERMISSIONS.COMPLIANCE_READ;
     case 'audit':
@@ -773,7 +776,8 @@ export function canAccessTab(user: UserProfile | null, tab: ActiveTab): boolean 
   if (typeof req === 'string') {
     return hasPermission(user, req);
   }
-  return hasAnyPermission(user, req);
+  // The API wants both for the guardrail rules; the other lists mean any one of them.
+  return tab === 'guardrails' ? req.every((p) => hasPermission(user, p)) : hasAnyPermission(user, req);
 }
 
 export function getFirstAllowedTab(user: UserProfile | null): ActiveTab | null {

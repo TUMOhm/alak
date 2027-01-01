@@ -169,6 +169,15 @@ public sealed class AiController : ControllerBase
                 $"events={response.EventsAnalyzedCount} piiSanitized={response.PiiSanitizedBeforeSend} promptSha256={response.PromptSha256}");
             return Ok(response);
         }
+        catch (AiDecisionNotRecordedException ex)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new ProblemDetails
+            {
+                Title = "Analysis Not Recorded",
+                Detail = ex.Message,
+                Status = StatusCodes.Status503ServiceUnavailable
+            });
+        }
         catch (AiProviderUnconfiguredException ex)
         {
             return StatusCode(StatusCodes.Status503ServiceUnavailable, new ProblemDetails

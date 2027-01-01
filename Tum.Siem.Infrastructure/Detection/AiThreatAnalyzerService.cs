@@ -32,6 +32,7 @@ using Tum.Siem.Application.Ports.Detection;
 using Tum.Siem.Application.Ports.Persistence;
 using Tum.Siem.Domain.Configuration;
 using Tum.Siem.Domain.Entities.Detection;
+using Tum.Siem.Domain.Entities.Identity;
 using Tum.Siem.Application.Contracts.Persistence;
 
 using Tum.Trust.Security.Infrastructure.Logging;
@@ -135,6 +136,7 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
     private readonly TumPiiSanitizer _egressPii;
     private readonly ILogger<AiThreatAnalyzerService> _logger;
     private readonly IAlertDispatcher? _alertDispatcher;
+    private readonly IGuardrailService? _guardrails;
     private readonly IControlPlaneStore? _controlPlaneStore;
     private readonly string _configFilePath;
     private readonly PersistedAiConfig _bootstrapConfig;
@@ -179,8 +181,10 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         ILogger<AiThreatAnalyzerService>? logger = null,
         IControlPlaneStore? controlPlaneStore = null,
         IAlertDispatcher? alertDispatcher = null,
-        IEnumerable<IJurisdictionPack>? jurisdictionPacks = null)
+        IEnumerable<IJurisdictionPack>? jurisdictionPacks = null,
+        IGuardrailService? guardrails = null)
     {
+        _guardrails = guardrails;
         _egressPii = AiEgressRedactor.WithPacks(jurisdictionPacks);
         _alertDispatcher = alertDispatcher;
         _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
@@ -474,6 +478,11 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
             ? null
             : GateAnalystQuestion(request.CustomQuestion, quarantinedFields);
 
+        var analysisId = Guid.NewGuid();
+        // Before pseudonyms: a rule names real hosts and users.
+        bool localOnly = await EnforceGuardrailsAsync(config, "analysis", actor,
+            sanitizedEvents.SelectMany(TextOf).Append(sanitizedQuestion), analysisId.ToString("N")).ConfigureAwait(false);
+
         var pseudonyms = config.PseudonymizeIdentifiers ? new AiPseudonymizer(_pseudonymKey) : null;
         var evidenceAsStored = sanitizedEvents;   // grounding checks the restored answer against the real values
         if (pseudonyms != null)
@@ -499,7 +508,8 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
             systemPrompt,
             userPrompt,
             maxTokensOverride: null,
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken,
+            localOnly).ConfigureAwait(false);
         sw.Stop();
 
         var parsed = ParseModelAnalysisOutput(
@@ -513,14 +523,16 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
             evidenceAsStored.Select(ToGroundingEvidence).ToList());
         var analysis = grounded with
         {
+            AnalysisId = analysisId.ToString("N"),
             PromptSha256 = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(systemPrompt + "\n" + userPrompt))).ToLowerInvariant()
         };
 
+        await RecordAnalysisAsync(analysis, actor).ConfigureAwait(false);
         if (_controlPlaneStore != null)
         {
             _controlPlaneStore.AppendAiHistory(new ControlPlaneAiHistoryRecord
             {
-                AnalysisId = Guid.NewGuid(),
+                AnalysisId = analysisId,
                 RequestedBy = string.IsNullOrWhiteSpace(actor) ? "system" : actor,
                 Mode = mode,
                 TargetLogId = string.IsNullOrWhiteSpace(request.LogId) ? null : request.LogId.Trim(),
@@ -540,6 +552,40 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         }
 
         return analysis;
+    }
+
+    /// <summary>
+    /// Seals who asked which model and which prompt, answer and events were involved. Hashes and ids only, never the text:
+    /// the ledger cannot be erased. An answer that cannot be recorded is not given.
+    /// </summary>
+    private async Task RecordAnalysisAsync(AiThreatAnalysisResponse analysis, string? actor)
+    {
+        var verified = analysis.EvidenceRefs.Where(r => r.Grounded).Select(r => r.LogId).Distinct().ToList();
+        // A sender chooses its log ids: one that is not a plain id is counted, not quoted.
+        var cited = verified.Where(id => id.Length <= 64 && id.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_')).ToList();
+        try
+        {
+            await _storage.AppendEntryAsync(new TumLogEntry
+            {
+                EventName = "AI.ANALYSIS",
+                StandardAction = "AI.ANALYSIS",
+                Category = LogCategory.AuditTrail,
+                Severity = "Information",
+                ApplicationName = "TUM-SIEM-AI",
+                UserId = string.IsNullOrWhiteSpace(actor) ? "system" : actor,
+                CorrelationId = AiDecisionTrailDto.CorrelationPrefix + analysis.AnalysisId,
+                PayloadSanitized =
+                    $"analysis={analysis.AnalysisId} provider={LogText.Sanitize(analysis.Provider)} model={LogText.Sanitize(analysis.Model)} " +
+                    $"destination={(analysis.IsLocalEndpoint ? "local" : "external")} events={analysis.EventsAnalyzedCount} " +
+                    $"promptSha256={analysis.PromptSha256} answerSha256={Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(analysis.RawModelOutput))).ToLowerInvariant()} " +
+                    $"citedVerified={verified.Count} citedUnverified={analysis.EvidenceRefs.Count(r => !r.Grounded)} citedLogIds={string.Join(',', cited)} " +
+                    $"recommendedContainment={analysis.ContainmentProposals.Count}"
+            }, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            throw new AiDecisionNotRecordedException(ex);
+        }
     }
 
     private async Task<List<SanitizedTelemetryEvent>> CollectAndSanitizeEventsAsync(
@@ -683,6 +729,48 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
             Hostname = Check(e.Hostname, "hostname")
         };
     }
+
+    /// <summary>Every text field of the event that goes into the prompt.</summary>
+    private static string?[] TextOf(SanitizedTelemetryEvent e)
+        => [e.LogId, e.EventName, e.Category, e.Severity, e.ClientIp, e.HttpMethod, e.RequestPath, e.PayloadSanitized, e.TamperProofHash, e.Hostname];
+
+    /// <summary>The tenant's own rules, after the built-in checks: throws when one of them denies the call.</summary>
+    /// <returns>True when the call must stay local: a rule would apply to it as an external one.</returns>
+    private async Task<bool> EnforceGuardrailsAsync(PersistedAiConfig config, string purpose, string? actor, IEnumerable<string?> text, string? analysisId = null)
+    {
+        if (_guardrails == null)
+        {
+            return false;
+        }
+
+        string tenant = (_storage as ILedgerStorageTargetProvider)?.CurrentTargetKey ?? TenantIds.Default;
+        string destination = IsLocal(config.BaseUrl) ? "local" : "external";
+        var fields = new Dictionary<string, IReadOnlyList<string>>
+        {
+            ["text"] = text.OfType<string>().Where(t => t.Length > 0).ToList(),
+            ["destination"] = [destination],
+            ["provider"] = [config.Provider],
+            ["model"] = [config.Model],
+            ["purpose"] = [purpose]
+        };
+        var verdict = _guardrails.Evaluate(tenant, GuardrailStages.PreLlm, fields);
+        // The name is resolved again when the connection opens. It may only turn out external when no rule applies to that,
+        // which this second answer settles by itself, also when the rules were replaced in between.
+        fields["destination"] = ["external"];
+        bool localOnly = destination == "local" && _guardrails.Evaluate(tenant, GuardrailStages.PreLlm, fields).Effect != GuardrailEffects.None;
+        // The same holds for a policy service: it is told "local", so the call stays local.
+        localOnly |= destination == "local" && _guardrails.AsksPolicyService(tenant, GuardrailStages.PreLlm);
+        fields["destination"] = [destination];
+        verdict = await _guardrails.RecordAsync(tenant, GuardrailStages.PreLlm, verdict, fields, actor, $"purpose={purpose} destination={destination}{(analysisId == null ? "" : $" analysis={analysisId}")}",
+            analysisId == null ? null : AiDecisionTrailDto.CorrelationPrefix + analysisId).ConfigureAwait(false);
+        if (verdict.Denied)
+        {
+            throw new AiProviderValidationException($"Nothing was sent to the AI provider: {verdict.Reason}.");
+        }
+
+        return localOnly;
+    }
+
     /// <summary>The event as the model saw it: every field it was sent, for indicator matching.</summary>
     private static GroundingEvidence ToGroundingEvidence(SanitizedTelemetryEvent e) => new(
         e.LogId,
@@ -801,13 +889,14 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         var huntPseudonyms = config.PseudonymizeIdentifiers ? new AiPseudonymizer(_pseudonymKey) : null;
 
         string sanitizedHuntQuestion = GateAnalystQuestion(question);
+        bool localOnly = await EnforceGuardrailsAsync(config, "hunt-query", actor: null, [sanitizedHuntQuestion]).ConfigureAwait(false);
         string userPrompt = BuildHuntQueryUserPrompt(huntPseudonyms?.Text(sanitizedHuntQuestion) ?? sanitizedHuntQuestion, nowUtc);
         if (AiEgressRedactor.ContainsSecret(userPrompt))
         {
             throw new AiProviderValidationException("Translation aborted: the question still contained a credential pattern after redaction.");
         }
 
-        string answer = await InvokeProviderAsync(config, HuntQuerySystemPrompt, userPrompt, maxTokensOverride: 400, cancellationToken).ConfigureAwait(false);
+        string answer = await InvokeProviderAsync(config, HuntQuerySystemPrompt, userPrompt, maxTokensOverride: 400, cancellationToken, localOnly).ConfigureAwait(false);
         return huntPseudonyms == null ? answer : ReidentifyJsonStrings(answer, huntPseudonyms);   // the query must search the real values
     }
 
@@ -1072,7 +1161,8 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         string systemPrompt,
         string userPrompt,
         int? maxTokensOverride,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool localOnly = false)
     {
         int maxTokens = maxTokensOverride ?? config.MaxTokens;
         ValidateBaseUrl(config.BaseUrl, !string.IsNullOrWhiteSpace(config.ApiKey));
@@ -1089,7 +1179,7 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
 
         try
         {
-            return await InvokeProviderCoreAsync(config, endpoint, systemPrompt, userPrompt, maxTokens, cancellationToken).ConfigureAwait(false);
+            return await InvokeProviderCoreAsync(config, endpoint, systemPrompt, userPrompt, maxTokens, localOnly, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -1103,10 +1193,11 @@ public sealed class AiThreatAnalyzerService : IAiThreatAnalyzerService
         string systemPrompt,
         string userPrompt,
         int maxTokens,
+        bool localOnly,
         CancellationToken cancellationToken)
     {
         using var request = BuildProviderHttpRequest(config, endpoint, systemPrompt, userPrompt, maxTokens);
-        bool localOnly = !PermitsPublicEgress(config);
+        localOnly |= !PermitsPublicEgress(config);
         if (localOnly)
         {
             request.Options.Set(LocalOnlyOption, true);   // enforced at connect time against the address actually used

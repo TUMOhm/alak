@@ -11,6 +11,7 @@ using Tum.Siem.Application.Contracts.Ingestion;
 using Tum.Siem.Application.Ports.Ingestion;
 using Tum.Siem.Application.Ports.Detection;
 using Tum.Siem.Application.Ports.Operations;
+using Tum.Siem.Domain.Entities.Detection;
 using Tum.Siem.Domain.Entities.Identity;
 using Tum.Trust.Security.Core.Models.Risk;
 using Tum.Siem.Domain.Configuration;
@@ -98,6 +99,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
         var otSnapshot = SnapshotOtIdentity(entry);
         // 1. Process log through TUMLog Core first (PII masking, Inbound threat detection, WORM Merkle chaining)
         // ISO-27001 guarantee: 100% of logs are committed to immutable WORM storage before downstream sampling.
+        KeepOutOfAiDecisions(entry);
         var processed = await _engine.LogAsync(entry, cancellationToken);
         _sourceTracker?.RecordEntry(_tenants?.TenantId ?? TenantIds.Default, processed);
         if (otSnapshot != null)
@@ -111,6 +113,15 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
 
         ObserveIoc(processed);
         return WithBehavior(processed, EvaluateSealed(processed));
+    }
+
+    /// <summary>A sender sets its own correlation id, but cannot add an event to the record of an AI decision.</summary>
+    private static void KeepOutOfAiDecisions(TumLogEntry entry)
+    {
+        if (entry.CorrelationId?.StartsWith(AiDecisionTrailDto.CorrelationPrefix, StringComparison.Ordinal) == true)
+        {
+            entry.CorrelationId = Guid.NewGuid().ToString("N");
+        }
     }
 
     /// <summary>Maximum number of events accepted in a single <see cref="IngestBatchAsync"/> call.</summary>
@@ -162,6 +173,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
 
             if (routed[i] == null)
             {
+                KeepOutOfAiDecisions(entry);
                 toSeal.Add(i);
             }
         }

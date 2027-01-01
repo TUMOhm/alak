@@ -39,6 +39,7 @@ import type { UserProfile } from '../../types/auth';
 import { fmt, tr, type Language } from '../../i18n/translations';
 import { getQueryParam, setQueryParam } from '../../utils/router';
 import { hasPermission, PERMISSIONS } from '../../utils/permissions';
+import { AiDecisionRecord } from './AiDecisionRecord';
 import { ContainmentProposalCards } from './ContainmentProposalCards';
 import { buildAnalyzeRequestFromEntries } from '../explorer/explorerState';
 
@@ -177,6 +178,7 @@ export const AiThreatAnalyzerView: React.FC<AiThreatAnalyzerViewProps> = ({
   const canConfigureAi = hasPermission(user, PERMISSIONS.AI_CONFIGURE);
   const canWriteRules = hasPermission(user, PERMISSIONS.RULES_WRITE);
   const canDecideContainment = hasPermission(user, PERMISSIONS.INCIDENTS_WRITE);
+  const canReadDecisions = hasPermission(user, PERMISSIONS.AUDIT_EXPORT);
 
   const [subMode, setSubMode] = useState<SubMode>(() => {
     if (preselectedEvent || !canConfigureAi) return 'analyze';
@@ -1223,6 +1225,12 @@ export const AiThreatAnalyzerView: React.FC<AiThreatAnalyzerViewProps> = ({
                   </div>
                 </div>
 
+                {(analysisResult.containmentWithheld ?? 0) > 0 && (
+                  <p className="text-xs text-[var(--ink-secondary)]">{fmt(tr(lang).aiContainmentWithheld, { count: analysisResult.containmentWithheld! })}</p>
+                )}
+                {analysisResult.incidentId && (
+                  <p className="text-xs text-[var(--ink-secondary)]">{fmt(tr(lang).aiIncident, { id: analysisResult.incidentId })}</p>
+                )}
                 {(analysisResult.containmentProposals?.length ?? 0) > 0 && (
                   <ContainmentProposalCards
                     proposals={analysisResult.containmentProposals!}
@@ -1236,6 +1244,10 @@ export const AiThreatAnalyzerView: React.FC<AiThreatAnalyzerViewProps> = ({
                       )
                     }
                   />
+                )}
+
+                {canReadDecisions && analysisResult.analysisId && (
+                  <AiDecisionRecord key={analysisResult.analysisId} lang={lang} analysisId={analysisResult.analysisId} />
                 )}
 
                 {/* Suggested Detection Rule YAML */}

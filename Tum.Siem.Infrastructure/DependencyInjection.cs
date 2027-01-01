@@ -80,6 +80,20 @@ public static class DependencyInjection
             .ConfigurePrimaryHttpMessageHandler(() => OutboundHttpSecurity.CreateSsrfProtectedHandler());
     }
 
+    /// <summary>The client that asks a tenant's policy service: public addresses only, except the hosts the operator lists.</summary>
+    internal static IHttpClientBuilder AddGuardrailWebhookHttpClient(this IServiceCollection services)
+    {
+        return services.AddHttpClient(GuardrailWebhook.HttpClientName)
+            .RemoveAllLoggers()   // the address may carry a secret in its query
+            .ConfigurePrimaryHttpMessageHandler(sp =>
+            {
+                var allowed = sp.GetRequiredService<IOptions<SiemServerOptions>>().Value.GuardrailWebhookAllowedHosts;
+                return OutboundHttpSecurity.CreateSsrfProtectedHandler((host, ip) => OutboundHttpSecurity.IsHostAllowlisted(host, allowed)
+                    ? !OutboundHttpSecurity.IsBlockedMetadataOrLinkLocalAddress(ip)
+                    : !OutboundHttpSecurity.IsPrivateOrLoopbackAddress(ip));
+            });
+    }
+
     public static IServiceCollection AddSiemInfrastructureLayer(
         this IServiceCollection services,
         IConfiguration configuration,
@@ -391,6 +405,8 @@ public static class DependencyInjection
         services.AddSingleton(otActuationLock);
         services.AddHttpClient(SoarPlaybookService.HttpClientName)
             .ConfigurePrimaryHttpMessageHandler(() => OutboundHttpSecurity.CreateSsrfProtectedHandler());
+        services.AddGuardrailWebhookHttpClient();
+        services.AddSingleton<IGuardrailService, GuardrailService>();
         services.AddSingleton<SoarPlaybookService>();
         services.AddSingleton<ISoarPlaybookService>(sp => sp.GetRequiredService<SoarPlaybookService>());
         services.AddHostedService<SoarSlaMonitor>();
@@ -500,7 +516,8 @@ public static class DependencyInjection
         services.AddSingleton<IContainmentApprovalService>(sp =>
         {
             ContainmentApprovalService Create() => new(
-                sp.GetRequiredService<ITamperProofLogStorage>(), sp.GetService<IContainmentExecutor>(), otLock: otActuationLock);
+                sp.GetRequiredService<ITamperProofLogStorage>(), sp.GetService<IContainmentExecutor>(), otLock: otActuationLock, guardrails: sp.GetRequiredService<IGuardrailService>(),
+                incidents: sp.GetRequiredService<IIncidentManagementService>());
             return Tenanted<IContainmentApprovalService>(sp, Create(), _ => Create());
         });
         // Run history per tenant: the platform keeps its file in StorageDirectory, others get tenants/{id}/.
@@ -657,7 +674,8 @@ public static class DependencyInjection
                 sp.GetRequiredService<ILogger<AiThreatAnalyzerService>>(),
                 sp.GetService<IControlPlaneStore>(),
                 sp.GetService<IAlertDispatcher>(),
-                sp.GetServices<IJurisdictionPack>()),
+                sp.GetServices<IJurisdictionPack>(),
+                sp.GetRequiredService<IGuardrailService>()),
             tenant => new AiThreatAnalyzerService(
                 sp.GetRequiredService<IHttpClientFactory>(),
                 sp.GetRequiredService<ITamperProofLogStorage>(),
@@ -667,7 +685,8 @@ public static class DependencyInjection
                 sp.GetRequiredService<ILogger<AiThreatAnalyzerService>>(),
                 TenantStore(sp, tenant),
                 sp.GetService<IAlertDispatcher>(),
-                sp.GetServices<IJurisdictionPack>())));
+                sp.GetServices<IJurisdictionPack>(),
+                sp.GetRequiredService<IGuardrailService>())));
         var decoderPacksSection = configuration.GetSection(DecoderPacksOptions.SectionName);
         services.Configure<DecoderPacksOptions>(decoderPacksSection);
         var decoderPacksOptions = decoderPacksSection.Get<DecoderPacksOptions>() ?? new DecoderPacksOptions();
