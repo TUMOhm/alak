@@ -17,6 +17,10 @@ logsource:
     category: firewall
     product: tumlog
 detection:
+    stormshield_user:
+        logsource.product: 'stormshield'
+        log_type: 'auth'
+        message_text|contains: 'User logged in'
     text:
         PayloadSanitized|contains:
             - 'VPN Tunneling: Session started'
@@ -61,6 +65,6 @@ detection:
     stormshield:
         logsource.product: 'stormshield'
         PayloadSanitized|contains: 'SSL tunnel created'
-    condition: named or text or sophos or unifi or (sonicwall and sonicwall_ok) or (checkpoint and not checkpoint_admin) or (checkpoint_access and checkpoint_in) or ppp or apm or stormshield
+    condition: named or stormshield_user or text or sophos or unifi or (sonicwall and sonicwall_ok) or (checkpoint and not checkpoint_admin) or (checkpoint_access and checkpoint_in) or ppp or apm or stormshield
 falsepositives:
     - Every ordinary VPN user

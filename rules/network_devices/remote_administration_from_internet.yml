@@ -35,6 +35,39 @@ detection:
     zeek_rdp:
         logsource.product: 'zeek'
         security_protocol|re: '\S'
+    traffic_log:
+        fortigate_type: 'traffic'
+        device_action:
+            - 'accept'
+            - 'close'
+            - 'client-rst'
+            - 'server-rst'
+            - 'timeout'
+    session:
+        EventName: 'FW.SESSION'
+    asa_built:
+        cisco_message_id:
+            - '302013'
+            - '302015'
+        direction: 'inbound'
+    sophos_rule:
+        logsource.product: 'sophos'
+        log_type: 'Firewall'
+        device_action: 'Allowed'
+    sonicwall_flow:
+        logsource.product: 'sonicwall'
+        message_id:
+            - '98'
+            - '537'
+    mikrotik_nat:
+        logsource.product: 'mikrotik'
+        PayloadSanitized|re: 'forward: .{0,120}\b(?:established|new)?,?dnat\b'
+    watchguard:
+        logsource.product: 'watchguard'
+        message_text|re: '^Allow \S*External\S* .{0,60}? (?:[2-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|17[013-9]|19[013-9]|2[01]\d|22[0-3])\.\d{1,3}\.\d{1,3}\.\d{1,3} (?:10|172|192)\.[\d.]+ \d+ (?:23|135|139|445|1433|3306|3389|5432|5900|5985|5986|6379)\b'
+    zeek_vnc:
+        logsource.product: 'zeek'
+        PayloadSanitized|contains: '"client_major_version"'
     zeek_ssh:
         EventName: 'SSH.SESSION'
         auth_success:
@@ -86,6 +119,6 @@ detection:
         ClientIp:
             - '0.0.0.0'
             - ''
-    condition: (((allowed or zeek_conn) and port) or zeek_rdp or zeek_ssh) and to_inside and not from_inside and not no_address
+    condition: ((((allowed or zeek_conn or traffic_log or session or asa_built or sophos_rule or sonicwall_flow or mikrotik_nat) and port) or zeek_rdp or zeek_ssh or zeek_vnc) and to_inside and not from_inside and not no_address) or watchguard
 falsepositives:
     - A service provider whose address the firewall allows; allow only that address

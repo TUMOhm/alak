@@ -53,7 +53,7 @@ detection:
             - 'infoblox'
             - 'fortimanager'
     key:
-        PayloadSanitized|re: '(?i)api[- _]?key (?:was )?(?:generated|created|added|regenerated)|(?:generate|create|new) (?:an? )?(?:rest )?api[- _]?(?:key|token)|generate-key|cfgpath="system\.api-user"|ssh (?:public )?key (?:was )?(?:added|imported)|ssh-(?:rsa|ed25519) |access token (?:was )?created'
+        PayloadSanitized|re: '(?i)api[- _]?key (?:was )?(?:generated|created|added|regenerated)|(?:generate|create|new) (?:an? )?(?:rest )?api[- _]?(?:key|token)|generate-key|cfgpath="system\.api-user"|ssh (?:public )?key (?:was )?(?:added|imported)|ssh-(?:rsa|ed25519) |access token (?:was )?created|PKCS12EXPORT_SUCCESS|crypto (?:key|pki) export '
     condition: device and key
 falsepositives:
     - A planned link to a monitoring or automation tool

@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: IRC Chat Protocol Seen On The Network
+id: 6d02e67b-3fb6-5d2d-9e06-8a76a9b6590e
+status: experimental
+description: Zeek saw the old chat protocol IRC. Few people still use it; simple bots take their orders from it.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.command_and_control
+    - attack.t1071
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    zeek:
+        logsource.product: 'zeek'
+        PayloadSanitized|re: '"nick":"[^"]*".{0,200}"command":"(?:JOIN|USER|NICK|PRIVMSG)"'
+    condition: zeek
+falsepositives:
+    - People who still chat by IRC

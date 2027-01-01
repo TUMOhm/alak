@@ -58,6 +58,7 @@ detection:
             - 'User root logged in via CLI'
             - 'AUDIT - user=root cmd='
             - ' run script '
+            - 'accessed Advanced Shell'
             - 'start shell'
             - 'request pfe execute'
             - 'entered expert mode'

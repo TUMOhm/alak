@@ -21,6 +21,9 @@ detection:
     netskope:
         logsource.product: 'netskope'
         alert_type: 'DLP'
+    checkpoint:
+        logsource.product: 'checkpoint'
+        data_type_name|re: '\S'
     paloalto:
         logsource.product: 'paloalto'
         log_type: 'THREAT'
@@ -36,6 +39,6 @@ detection:
             - '"dlpeng"'
     empty:
         PayloadSanitized|re: '(?i)"dlp(?:engine|eng)"\s*:\s*"(?:None|)"'
-    condition: (proxy and not empty) or fortinet or paloalto or netskope
+    condition: (proxy and not empty) or fortinet or paloalto or netskope or checkpoint
 falsepositives:
     - Numbers that only look like card numbers

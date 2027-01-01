@@ -20,11 +20,12 @@ logsource:
 match:
   literals:
     - 'WEBLOGIN_SUCCESS:'
+    - '-LOGIN_PASSED:'
   condition: any
 
 parse:
   primitive: regex
-  pattern: '%SEC_LOGIN-\d-WEBLOGIN_SUCCESS: Login Success \[user: (?<user>[^\]]*)\] \[Source: (?<src>[0-9a-fA-F:.]+)\]'
+  pattern: '%SEC_LOGIN-\d-WEBLOGIN_SUCCESS: Login Success \[user: (?<user>[^\]]*)\] \[Source: (?<src>[0-9a-fA-F:.]+)\]|%WEBSERVER-\d-LOGIN_PASSED: .*?[Ll]ogin [Ss]uccessful from host (?<src>[0-9a-fA-F:.]+) by user .(?<user>[\w.@-]+)'
 
 mappings:
   keep_unmapped: false

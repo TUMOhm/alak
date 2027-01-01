@@ -2,13 +2,13 @@
 # Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
-id: cisco-device-access
+id: cisco-device-message
 version: "1.0.0"
 vendor: Cisco
-name: Cisco IOS Access Message
-description: Decodes messages of Cisco IOS and IOS XE about sign-in servers, keys, certificates and port access that no other pack reads.
-priority: 60
-format: cisco-device-access
+name: Cisco IOS Message
+description: Decodes every message of Cisco IOS, IOS XE and NX-OS in the form %FACILITY-LEVEL-NAME that no other pack reads.
+priority: 900
+format: cisco-device-message
 event_name: DEVICE.MESSAGE
 category: AuditTrail
 
@@ -19,23 +19,20 @@ logsource:
 
 match:
   literals:
-    - '%RADIUS-'
-    - '%TACACS'
-    - '%AAA'
-    - '%DOT1X-'
-    - '%CRYPTO-'
-    - '%IKEV2-'
-    - '%PKI-'
-    - '%SSH-'
-    - '%SEC-'
-    - '%MAB-'
-    - '%AUTHMGR-'
-    - '%EPM-'
-    - '%PM-'
-    - '%EIGRP-'
-    - '%HSRP-'
-    - '%SNMP-'
+    - '-0-'
+    - '-1-'
+    - '-2-'
+    - '-3-'
+    - '-4-'
+    - '-5-'
+    - '-6-'
+    - '-7-'
   condition: any
+  exclude_literals:
+    - '%ASA-'
+    - '%FTD-'
+    - '%PIX-'
+    - '%FWSM-'
 
 parse:
   primitive: regex

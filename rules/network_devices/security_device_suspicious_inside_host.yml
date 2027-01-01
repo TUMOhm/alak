@@ -66,6 +66,8 @@ detection:
         catdesc:
             - 'Malicious Websites'
             - 'Spyware and Malware'
+            - 'Phishing'
+            - 'Dynamic DNS'
     fortigate_scan:
         logsource.product: 'fortigate'
         fortigate_subtype: 'anomaly'
