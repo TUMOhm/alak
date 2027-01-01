@@ -6,6 +6,8 @@ title: Old Equation Editor Opens A Network Connection
 id: b745b9c9-6cce-5e1d-852e-070c824187ac
 status: experimental
 description: The old equation editor of Office connected to another computer. It draws formulas and has no reason to. A prepared document makes it fetch a program (CVE-2017-11882, CVE-2018-0798, CVE-2018-0802).
+references:
+    - https://www.cisa.gov/news-events/cybersecurity-advisories/aa20-133a
 level: critical
 tags:
     - attack.command_and_control

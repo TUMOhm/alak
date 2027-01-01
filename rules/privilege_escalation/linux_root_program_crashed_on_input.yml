@@ -6,6 +6,8 @@ title: sudo Or Another Root Program Crashed In A User's Hands
 id: c47dad5a-e887-5f82-8a74-ea4bbffe87a0
 status: experimental
 description: sudo, sudoedit, su, pkexec, passwd or mount ended with a memory fault. These programs are old and stable and do not crash by themselves. Trying the faults in them (CVE-2021-3156, CVE-2021-4034) leaves many such lines before it works.
+references:
+    - https://blog.qualys.com/vulnerabilities-threat-research/2021/01/26/cve-2021-3156-heap-based-buffer-overflow-in-sudo-baron-samedit
 level: high
 tags:
     - attack.privilege_escalation

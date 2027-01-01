@@ -5,7 +5,7 @@
 title: Defender Misused To Plant A System Program
 id: bcd4f971-16df-52df-ab8c-85e43c3ba7e8
 status: experimental
-description: The helper program for storage tiers was written by Defender or by a user's program, started a shell, or the pipe or working folder of the public tool RedSun turned up. The tool lets Defender itself write a user's file into the system folder and then runs it as SYSTEM (CVE-2026-41091; CVE-2026-33825 is its forerunner). Seen in real break-ins since April 2026.
+description: The helper program for storage tiers was written by Defender or by a user's program, it or the scanner started a shell, or the pipe or working folder of the public tool RedSun turned up. The tool lets Defender itself write a user's file into the system folder and then runs it as SYSTEM (CVE-2026-41091; CVE-2026-33825 is its forerunner). Seen in real break-ins since April 2026.
 references:
     - https://www.huntress.com/blog/nightmare-eclipse-intrusion
 level: critical
@@ -45,14 +45,22 @@ detection:
         EventID:
             - '1'
             - '4688'
-        ParentImage|endswith: '\TieringEngineService.exe'
+        ParentImage|endswith:
+            - '\TieringEngineService.exe'
+            # Code inside the scanner itself (CVE-2021-1647).
+            - '\MsMpEng.exe'
         Image|endswith:
             - '\cmd.exe'
             - '\powershell.exe'
             - '\pwsh.exe'
-            - '\conhost.exe'
             - '\whoami.exe'
-    condition: (written and not filter_windows_setup) or folder or pipe or child
+    console:
+        EventID:
+            - '1'
+            - '4688'
+        ParentImage|endswith: '\TieringEngineService.exe'
+        Image|endswith: '\conhost.exe'
+    condition: (written and not filter_windows_setup) or folder or pipe or child or console
 
 falsepositives:
     - None known in ordinary work

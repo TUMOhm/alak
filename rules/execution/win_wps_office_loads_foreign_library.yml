@@ -6,6 +6,8 @@ title: WPS Office Loads A Library From A Document Or A Climbing Path
 id: f997f7e5-900b-58d8-be68-e566a5afb400
 status: experimental
 description: The add-in host of WPS Office was given a path that leads out of its folder, or loaded a library from its cache for documents. A link in a spreadsheet is enough for that (CVE-2024-7262). The group APT-C-60 put a back door on computers with it.
+references:
+    - https://www.eset.com/blog/en/research/analysis-of-two-arbitrary-code-execution-vulnerabilities-affecting-wps-office
 level: critical
 tags:
     - attack.execution

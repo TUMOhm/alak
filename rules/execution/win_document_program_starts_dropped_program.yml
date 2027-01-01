@@ -6,6 +6,8 @@ title: Document Program Starts A Program From A User's Folder
 id: f7a9962f-fa2d-565e-b44f-37c02c378181
 status: experimental
 description: Word, Excel, PowerPoint, Publisher, Project, a PDF reader or the old equation editor started a program that lies in a temporary, roaming or public folder, or the equation editor started anything at all. That is the program which a prepared document brought along, for example with the equation editor faults (CVE-2017-11882, CVE-2018-0798, CVE-2018-0802), older Office faults (CVE-2012-0158, CVE-2015-1641, CVE-2017-0261) and the faults of Adobe Reader.
+references:
+    - https://www.cisa.gov/news-events/cybersecurity-advisories/aa20-133a
 level: critical
 tags:
     - attack.execution

@@ -6,6 +6,8 @@ title: sudo Called With A Root Folder Of The User
 id: 2a361659-79f6-5ae7-9aee-0ea7f816260e
 status: experimental
 description: sudo was told to use a folder that the user can write as the root of the file system. It then loads a library from there as root before it checks any right, so even an account without rights becomes root, and the log may say that the user is not allowed (CVE-2025-32463).
+references:
+    - https://www.sudo.ws/security/advisories/chroot_bug/
 level: critical
 tags:
     - attack.privilege_escalation
