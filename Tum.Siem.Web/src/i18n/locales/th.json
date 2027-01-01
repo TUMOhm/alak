@@ -1667,5 +1667,18 @@
   "updatesResultDownloadFailed": "ไม่ได้อัปเดต เพราะดาวน์โหลดรุ่น {version} ไม่สำเร็จ",
   "updatesResultWrongDigest": "ไม่ได้อัปเดต เพราะ image ของ {version} ที่ดาวน์โหลดมาไม่ตรงกับตัวที่เผยแพร่",
   "updatesResultLocalChanges": "ไม่ได้อัปเดตเป็น {version} เพราะไฟล์ในโฟลเดอร์ติดตั้งถูกแก้ไว้ ดูวิธีแก้ที่ docs/UPGRADE.md",
-  "updatesResultOther": "การอัปเดตครั้งล่าสุดเป็น {version} จบด้วยผล: {code}"
+  "updatesResultOther": "การอัปเดตครั้งล่าสุดเป็น {version} จบด้วยผล: {code}",
+  "agentUpdateTitle": "อัปเดต agent",
+  "agentUpdateAllCurrent": "agent ทุกเครื่องใช้รุ่น {version} แล้ว",
+  "agentUpdateProgress": "agent {current} จาก {total} เครื่องใช้รุ่น {version} แล้ว",
+  "agentUpdateFirst": "กำลังอัปเดตกลุ่มแรกก่อน ({count} เครื่อง) ถ้าทำงานปกติครบ 10 นาที เครื่องที่เหลือจะอัปเดตตามเอง",
+  "agentUpdateOthers": "กลุ่มแรกทำงานปกติ กำลังอัปเดตเครื่องที่เหลือ",
+  "agentUpdateAutomatic": "อัปเดต agent อัตโนมัติ",
+  "agentUpdateStart": "อัปเดต agent {count} เครื่อง",
+  "agentUpdateStop": "หยุดอัปเดต",
+  "agentUpdateStopped": "หยุดอัปเดตแล้ว {reason}",
+  "agentUpdateByHand": "มี {count} เครื่องที่ต้องอัปเดตด้วยมือหนึ่งครั้ง",
+  "agentUpdateByHandWhy": "agent บนเครื่องเหล่านี้เก่าเกินกว่าจะอัปเดตเองได้ หรือไม่ได้รันเป็น service ให้รันคำสั่งนี้บนเครื่องละหนึ่งครั้ง ค่าตั้งและตัวตนของเครื่องยังอยู่ครบ ครั้งต่อไปกดอัปเดตจากหน้านี้ได้เลย",
+  "agentUpdateCopy": "คัดลอก",
+  "agentUpdateCopied": "คัดลอกแล้ว"
 }

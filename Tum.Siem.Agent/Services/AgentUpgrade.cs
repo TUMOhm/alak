@@ -51,8 +51,21 @@ public sealed class AgentUpgrade(
             return 1;
         }
 
-        return await new AgentUpgrade(AgentPlace.Old, AgentPlace.Current, Environment.ProcessPath!, AgentCliSupport.GetAgentVersion(),
-            Console.Out, host.RunCommandAsync, TimeSpan.FromSeconds(120)).RunAsync(!offline).ConfigureAwait(false);
+        // Started by the agent itself: nobody sees the console, and the agent reads the reason of a failure from this file.
+        string self = Environment.ProcessPath!;
+        string folder = AgentUpdate.FolderOf(AgentPlace.Current);
+        using StreamWriter? file = Path.GetDirectoryName(self) == folder ? new StreamWriter(Path.Combine(folder, "log")) { AutoFlush = true } : null;
+        TextWriter log = file ?? Console.Out;
+        try
+        {
+            return await new AgentUpgrade(AgentPlace.Old, AgentPlace.Current, self, AgentCliSupport.GetAgentVersion(),
+                log, host.RunCommandAsync, TimeSpan.FromSeconds(120)).RunAsync(!offline).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)   // before anything was changed
+        {
+            await log.WriteLineAsync($"[ERROR] {ex.Message}").ConfigureAwait(false);
+            return 1;
+        }
     }
 
     /// <param name="waitForServer">False while the installer runs, which checks the connection itself with a new identity.</param>

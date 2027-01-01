@@ -76,6 +76,8 @@ RUN userdel -r ubuntu 2>/dev/null; groupadd -r -g 1000 tumsiem && useradd -r -u 
 COPY --from=dotnet-builder --chown=tumsiem:tumsiem /app/publish .
 COPY --chown=tumsiem:tumsiem rules ./rules
 COPY --chown=tumsiem:tumsiem decoder-packs ./decoder-packs
+# The agent programs that the console hands out; only a release build has them.
+COPY agent-release ./agent-release
 
 USER tumsiem
 

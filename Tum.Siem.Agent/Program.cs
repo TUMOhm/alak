@@ -327,6 +327,18 @@ public static class Program
         return sentOk ? 0 : 1;
     }
 
+    private static AgentUpdateOffer? OfferIn(string? heartbeatResponse)
+    {
+        try
+        {
+            return string.IsNullOrEmpty(heartbeatResponse) ? null : JsonSerializer.Deserialize(heartbeatResponse, AgentJsonContext.Default.AgentHeartbeatResponse)?.Update;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     private static async Task<int> RunDaemonAsync(AgentOptions options, CancellationToken cancellationToken)
     {
         var telemetryCollector = new SystemTelemetryCollector();
@@ -395,6 +407,8 @@ public static class Program
         bool reachedServer = false;
         bool collectorsPolled = false;   // before the first poll nobody knows whether a collector works
 
+        AgentUpdate update = AgentUpdate.ForThisComputer(client);
+
         DateTimeOffset nextHeartbeatUtc = DateTimeOffset.MinValue;
         DateTimeOffset nextInventoryUtc = DateTimeOffset.MinValue;
         TimeSpan heartbeatInterval = TimeSpan.FromSeconds(options.HeartbeatIntervalSeconds);
@@ -410,7 +424,7 @@ public static class Program
                 if (now >= nextHeartbeatUtc)
                 {
                     AgentHeartbeatPayload telemetry = await telemetryCollector.CollectAsync(cancellationToken).ConfigureAwait(false);
-                    telemetry = telemetry with { Collectors = collectorsPolled ? CollectorStatuses() : null };
+                    telemetry = update.AddTo(telemetry with { Collectors = collectorsPolled ? CollectorStatuses() : null });
                     SiemPostResult hbResult = await client.SendHeartbeatAsync(telemetry, cancellationToken).ConfigureAwait(false);
                     if (hbResult.Success)
                     {
@@ -420,6 +434,9 @@ public static class Program
                             reachedServer = true;
                             AgentUpgrade.WriteContact(AgentCliSupport.GetAgentVersion());
                         }
+
+                        // Not awaited: the download must not hold back the log collection.
+                        _ = Task.Run(() => update.OnHeartbeatAsync(OfferIn(hbResult.ResponseBody), cancellationToken), cancellationToken);
                     }
                     else
                     {

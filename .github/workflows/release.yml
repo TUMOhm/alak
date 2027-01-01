@@ -263,6 +263,22 @@ jobs:
           name: tum-opensiem-windows-msi
           path: release-assets
 
+      - name: Sign the Agent Release and Put It into the Image
+        # Agents install an update only with this signature. The key is a secret of this repository and never on a server.
+        env:
+          AGENT_SIGNING_KEY: ${{ secrets.AGENT_SIGNING_KEY }}
+        run: |
+          [ -n "$AGENT_SIGNING_KEY" ] || { echo "::error::The secret AGENT_SIGNING_KEY is missing (scripts/new-agent-key.sh makes it)."; exit 1; }
+          KEY="$RUNNER_TEMP/agent-signing-key.pem"
+          trap 'rm -f "$KEY"' EXIT
+          (umask 077; printf '%s\n' "$AGENT_SIGNING_KEY" > "$KEY")
+          PUBLIC=$(openssl pkey -in "$KEY" -pubout -outform DER | base64 -w0)
+          grep -qF "$PUBLIC" Tum.Siem.Agent/Services/AgentUpdate.cs || { echo "::error::The agent does not know this key (AgentUpdate.ReleaseKeys)."; exit 1; }
+          openssl dgst -sha256 -sign "$KEY" -out release-assets/agent-manifest.json.sig release-assets/agent-manifest.json
+          cp release-assets/agent-manifest.json release-assets/agent-manifest.json.sig agent-release/
+          find release-assets -maxdepth 1 -name 'alak-agent-*' ! -name '*.tar.gz' ! -name '*.zip' ! -name '*.msi' -exec cp {} agent-release/ \;
+          ls -l agent-release
+
       - name: Build & Push Container Image to GHCR
         id: image
         env:

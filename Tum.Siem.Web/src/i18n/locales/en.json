@@ -1667,5 +1667,18 @@
   "updatesResultDownloadFailed": "Not updated: version {version} could not be downloaded.",
   "updatesResultWrongDigest": "Not updated: the downloaded image of {version} is not the one that the release published.",
   "updatesResultLocalChanges": "Not updated to {version}: files in the installation folder were changed. See docs/UPGRADE.md.",
-  "updatesResultOther": "The last update, to {version}, ended with: {code}"
+  "updatesResultOther": "The last update, to {version}, ended with: {code}",
+  "agentUpdateTitle": "Agent updates",
+  "agentUpdateAllCurrent": "Every agent runs version {version}.",
+  "agentUpdateProgress": "{current} of {total} agents run version {version}.",
+  "agentUpdateFirst": "A few computers go first ({count}). The others follow once those have run well for 10 minutes.",
+  "agentUpdateOthers": "The first computers run well. The others are updating.",
+  "agentUpdateAutomatic": "Update agents automatically",
+  "agentUpdateStart": "Update {count} agents",
+  "agentUpdateStop": "Stop the update",
+  "agentUpdateStopped": "The update has stopped. {reason}",
+  "agentUpdateByHand": "{count} computers need one update by hand",
+  "agentUpdateByHandWhy": "These agents are too old to update themselves, or do not run as a service. Run this command once on each computer. Settings and identity are kept, and later updates come from this page.",
+  "agentUpdateCopy": "Copy",
+  "agentUpdateCopied": "Copied"
 }
