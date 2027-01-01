@@ -21,7 +21,7 @@ RUN npm run build
 
 # STAGE 2: .NET 10.0 SDK Publish (Ubuntu glibc for native DuckDB + Npgsql compatibility)
 FROM mcr.microsoft.com/dotnet/sdk:10.0-noble AS dotnet-builder
-ARG SIEM_RELEASE_VERSION=2.2.0
+ARG SIEM_RELEASE_VERSION=3.0.0
 WORKDIR /src
 
 # Copy solution and project files for layer caching

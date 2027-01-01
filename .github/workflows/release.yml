@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version override (without leading v, e.g. 2.2.0)'
+        description: 'Release version override (without leading v, e.g. 3.0.0)'
         required: false
-        default: '2.2.0'
+        default: '3.0.0'
 
 permissions:
   contents: read
@@ -39,7 +39,7 @@ jobs:
           if [ "$REF_TYPE" = "tag" ]; then
             RAW_VER="${REF_NAME#v}"
           else
-            RAW_VER="${INPUT_VERSION:-2.2.0}"
+            RAW_VER="${INPUT_VERSION:-3.0.0}"
           fi
           if echo "$RAW_VER" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
             IS_PRE="false"
