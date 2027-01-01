@@ -30,7 +30,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?[^%"=]*%(?<mn>[A-Z0-9_-]+ACCESSLOG[A-Z]+) ?: (?:[\w/]+: \w+: )?(?:access-)?list (?<acl>\S+) (?<act>denied|permitted|deny|permit) (?<proto>\w+) (?<src>[0-9a-fA-F:.]+)(?:\((?<spt>\d+)\))?(?: \([^)]*\))? -> (?<dst>[0-9a-fA-F:.]+)(?:\((?<dpt>\d+)\))?'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z]\w\w +\d+ [\d:]+|2\S+) (?<host>[^\s:]+) )?[^%"=]*%(?<mn>[A-Z0-9_-]+ACCESSLOG[A-Z]+) ?: +(?:[\w/]+: +\w+: +)?(?:access-)?list (?<acl>\S+) (?<act>denied|permitted|deny|permit) (?<proto>\w+) (?<src>[0-9a-fA-F:.]+)(?:\((?<spt>\d+)\))?(?: \([^)]*\))? -> (?<dst>[0-9a-fA-F:.]+)(?:\((?<dpt>\d+)\))?'
 
 # No message on purpose: the rules read the whole line.
 mappings:
@@ -41,6 +41,7 @@ mappings:
   destination_port: dpt
   protocol: proto
   action: act
+  hostname: host
   attributes:
     rule_name: acl
     message_name: mn

@@ -35,7 +35,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?<hts>[A-Z]\w\w +\d+ [\d:]+) (?<host>\S+) )?(?:\S+ )?\d*,(?<ts>[\d/]+ [\d:]+),(?<sn>\w*),(?<type>[A-Z]+),(?<sub>[^,]*),\d*,[^,]*,(?:(?<src>\d+\.\d+\.\d+\.\d+),[^,]*,(?<cmd>[a-z][a-z-]+),(?<user>[^,]*),(?<how>[^,]*),(?<result>[^,]*),)?'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z]\w\w +\d+ [\d:]+|2\S+T\S+) )?(?:(?<host>[^ ,]+) )?\d*,(?<ts>[\d/]+ [\d:]+),(?<sn>\w*),(?:(?<type>CONFIG),(?<sub>[^,]*),\d*,[^,]*,(?<src>\d+\.\d+\.\d+\.\d+),[^,]*,(?<cmd>[^,]*),(?<user>[^,]*),(?<how>[^,]*),(?<result>[^,]*),|(?<type>[A-Z]+),(?<sub>[^,]*),)'
 
 # No message on purpose: the rules read the whole line.
 mappings:

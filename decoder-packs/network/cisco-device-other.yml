@@ -28,13 +28,13 @@ match:
     - '%DAEMON-'
     - '%AUTHPRIV-'
     - '%SNMP-SW'
-    - '%LOG_LOCAL'
+    - '%CDP-'
     - '%CLIENT_'
     - '%APMGR_'
     - '%CAPWAPAC_'
     - '%DOT11-'
     - '%PLATFORM-'
-    - '%CDP-'
+    - '%SESSION_MGR-'
   condition: any
 
 parse:

@@ -25,13 +25,14 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^[^\[\]()"]*?PulseSecure: - - - [\d-]+ [\d:]+ - (?<node>[^\[\]]*) - \[(?<src>[0-9a-fA-F:.]+)\] (?:[^()]*::)?(?<user>[^()]*)\((?<realm>[^()]*)\)\[(?<role>[^\]]*)\] - (?:Agent login|Login) succeeded for '
+  pattern: '^[^\[\]()"=]*?PulseSecure:+ (?:- - - )?[\d-]+ [\d:]+ - (?<node>[^\[\]]*) - \[(?<src>[0-9a-fA-F:.]+)\] (?:[^()]*::)?(?<user>[^()]*)\((?<realm>.*?)\)\[(?<role>[^\]]*)\](?:\[[^\]]*\])? - (?:Agent login|Login) succeeded for '
 
 # No message on purpose: the rules read the whole line.
 mappings:
   keep_unmapped: false
   client_ip: src
   user_id: user
+  hostname: node
   attributes:
     client_address: src
     realm: realm

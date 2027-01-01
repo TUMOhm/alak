@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?<hts>[A-Z]\w\w +\d+ [\d:]+) (?<host>\S+) )?CISE_(?<log>\w+) \d+ \d+ \d+ (?<ts>[\d-]+ [\d:.]+ [+-][\d:]+) \d+ (?<code>\d+) (?<lvl>\w+) (?<text>[^,]+),(?:.*?,? NetworkDeviceName=(?<nad>[^,]+))?(?:.*?, User-?Name=(?<user>[^,]+))?(?:.*?, Calling-Station-ID=(?<mac>[^,]+))?(?:.*?, FailureReason=(?<why>[^,]+))?'
+  pattern: '^(?:<\d+>)?(?:(?<hts>[A-Z]\w\w +\d+ [\d:]+|2\S+) (?<host>\S+) )?CISE_(?<log>\w+) \d+ \d+ \d+ (?<ts>[\d-]+ [\d:.]+ [+-][\d:]+) \d+ (?<code>\d+) (?<lvl>\w+) (?<text>[^,]+),(?:.*?,? NetworkDeviceName=(?<nad>[^,]+))?(?:.*?, User-?Name=(?<user>[^,]+))?(?:.*?, Calling-Station-ID=(?<mac>[^,]+))?(?:.*?, FailureReason=(?<why>[^,]+))?'
 
 # No message on purpose: the rules read the whole line.
 mappings:

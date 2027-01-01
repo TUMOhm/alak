@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:snort: |suricata: |\d\d/\d\d(?:/\d{2,4})?-[\d:.]+ +)?(?:\[Drop\] )?(?:\[\*\*\] )?\[(?<gid>\d+):(?<sid>\d+):\d+\] (?<rule>.*?)(?: \[\*\*\])? \[Classification: (?<class>[^\]]*)\] \[Priority: (?<prio>\d)\]:? (?:<\w+> )?\{(?<proto>[\w-]+)\} (?<src>[0-9a-fA-F:.]+?)(?::(?<spt>\d+))? -> (?<dst>[0-9a-fA-F:.]+?)(?::(?<dpt>\d+))?$'
+  pattern: '^(?:<\d+>)?(?:snort: |suricata: |\d\d/\d\d(?:/\d{2,4})?-[\d:.]+ +)?(?:\[Drop\] )?(?:\[\*\*\] )?\[(?<gid>\d+):(?<sid>\d+):\d+\] (?<rule>.*?)(?: \[\*\*\])?(?: \[Classification: (?<class>[^\]]*)\])? \[Priority: (?<prio>\d)\]:? (?:<\w+> )?\{(?<proto>[\w-]+)\} (?<src>[0-9a-fA-F:.]+?)(?::(?<spt>\d+))? -> (?<dst>[0-9a-fA-F:.]+?)(?::(?<dpt>\d+))?$'
 
 # No message on purpose: the rules read the whole line.
 mappings:

@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?<hts>[A-Z]\w\w +\d+ [\d:]+) (?<host>\S+) )? *id=\S+ sn=(?<sn>\w+) time="(?:(?<ts>[\d-]+ [\d:]+ UTC)|[^"]*)" fw=\S+ pri=(?<pri>\d) c=(?<cat>\d+)(?: gcat=\d+)? m=(?<mid>\d+) msg="[^"]*login allowed[^"]*"(?:(?: [\w.-]+=(?:"[^"]*"|[^ "]*))*? usr="(?<user>[^"]*)")?(?: [\w.-]+=(?:"[^"]*"|[^ "]*))*? src=(?<src>[\d.]+)(?::(?<spt>\d*))?(?::(?<sif>[^ :]*))?(?::\S*)?'
+  pattern: '^(?:<\d+>)?(?:(?<hts>[A-Z]\w\w +\d+ [\d:]+|2\S+) (?<host>\S+) )?(?:[\d.]+)? *id=\S+ sn=(?<sn>\w+) time="(?:(?<ts>[\d-]+ [\d:]+ UTC)|[^"]*)" fw=\S+ pri=(?<pri>\d) c=(?<cat>\d+)(?: gcat=\d+)? m=(?<mid>\d+) msg="[^"]*login allowed[^"]*"(?:(?: [\w.-]+=(?:"[^"]*"|[^ "]*))*? usr="(?<user>[^"]*)")?(?: [\w.-]+=(?:"[^"]*"|[^ "]*))*? src=(?<src>[\d.]+)(?::(?<spt>\d*))?(?::(?<sif>[^ :]*))?(?::\S*)?'
 
 # No message on purpose: the rules read the whole line.
 mappings:

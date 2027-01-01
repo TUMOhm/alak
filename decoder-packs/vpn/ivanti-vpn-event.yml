@@ -19,18 +19,19 @@ logsource:
 
 match:
   literals:
-    - 'PulseSecure: - - - '
+    - 'PulseSecure:'
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^[^\[\]()"]*?PulseSecure: - - - [\d-]+ [\d:]+ - (?<node>[^\[\]]*) - \[(?<src>[0-9a-fA-F:.]+)\] (?:[^()]*::)?(?<user>[^()]*)\((?<realm>[^()]*)\)\[(?<role>[^\]]*)\] - (?<text>.*)'
+  pattern: '^[^\[\]()"=]*?PulseSecure:+ (?:- - - )?[\d-]+ [\d:]+ - (?<node>[^\[\]]*) - \[(?<src>[0-9a-fA-F:.]+)\] (?:[^()]*::)?(?<user>[^()]*)\((?<realm>.*?)\)\[(?<role>[^\]]*)\](?:\[[^\]]*\])? - (?<text>.*)'
 
 # No message on purpose: the rules read the whole line.
 mappings:
   keep_unmapped: false
   client_ip: src
   user_id: user
+  hostname: node
   attributes:
     realm: realm
     role: role

@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Tum.Log.Core.Interfaces;
 using Tum.Log.Core.Models;
@@ -258,6 +259,29 @@ namespace Tum.Log.Infrastructure.Decoders
         [GeneratedRegex(@"^(\d{4}-\d\d-\d\dT[\d:.]{8,18}(?:Z|[+-]\d\d:\d\d)) (?:stdout|stderr) F ", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
         private static partial Regex PodLinePrefix();
 
+        /// <summary>A cloud log file posted as one text, {"Records":[...]}: one log for each record. Every other text stays as it is.</summary>
+        public static IReadOnlyList<string> SplitRecords(string? rawLog)
+        {
+            if (rawLog != null && rawLog.TrimStart().StartsWith('{') && rawLog.Contains("\"Records\"", StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    using JsonDocument document = JsonDocument.Parse(rawLog);
+                    if (document.RootElement.EnumerateObject().ToList() is [{ Value.ValueKind: JsonValueKind.Array } records] &&
+                        records.Name.Equals("Records", StringComparison.OrdinalIgnoreCase) && records.Value.GetArrayLength() > 0)
+                    {
+                        return records.Value.EnumerateArray().Select(r => r.GetRawText()).ToList();
+                    }
+                }
+                catch (JsonException)
+                {
+                    // not a batch: the decoders see the text as it came
+                }
+            }
+
+            return new[] { rawLog ?? string.Empty };
+        }
+
         /// <summary>"Dec 30 ..." or "2026-12-30T..."; keeps every other line from the attempt.</summary>
         private static bool StartsWithTime(string line) =>
             line.Length > 16 &&
@@ -353,7 +377,7 @@ namespace Tum.Log.Infrastructure.Decoders
             }
 
             if (!ReferenceEquals(innerPayload, syslogResult.Message) &&
-                innerPayload.StartsWith("[junos@", StringComparison.Ordinal) &&
+                (innerPayload.StartsWith("[junos@", StringComparison.Ordinal) || innerPayload.StartsWith("[source-address=", StringComparison.Ordinal)) &&
                 syslogResult.ExtractedFields.TryGetValue("msg_id", out string? messageId))
             {
                 // Junos names the event (RT_FLOW_SESSION_DENY) only in the header.

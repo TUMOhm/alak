@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: paloalto-panos-audit
+version: "1.0.0"
+vendor: Palo Alto Networks
+name: Palo Alto PAN-OS Administrator Audit
+description: Decodes the audit lines of PAN-OS: each command that an administrator runs.
+priority: 38
+format: paloalto-panos-audit
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: paloalto
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - ',audit,'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z]\w\w +\d+ [\d:]+|2\S+T\S+) )?(?:(?<host>[^ ,]+) )?(?<sn>\d+),[\d/]+ [\d:]+,audit,\d+,(?<how>[\w-]+),(?<user>[^,]*),"(?<cmd>.*)",(?<result>\w+)$'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  user_id: user
+  hostname: host
+  attributes:
+    serial_number: sn
+    method: how
+    command: cmd
+    result: result

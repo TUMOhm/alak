@@ -25,13 +25,15 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:[\d.]+ )?httpd: [\d-]+ [\d:.]+Z \[(?<user>[^\]]*)\]: (?<why>Login_Denied) - - to=\S+ ip=(?<src>[0-9a-fA-F:.]+)'
+  pattern: '^(?:<\d+>)?(?:(?<hts>[A-Z]\w\w +\d+ [\d:]+|2\S+) (?<host>\S+) )? ?(?:[\w.-]+ )?httpd(?:\[\d*\])?: [\d-]+ [\d:.]+Z \[(?<user>[^\]]*)\]: (?<why>Login_Denied) - - to=\S+ ip=(?<src>[0-9a-fA-F:.]+)'
 
 # No message on purpose: the rules read the whole line.
 mappings:
   keep_unmapped: false
   client_ip: src
   user_id: user
+  hostname: host
+  timestamp: hts
   attributes:
     client_address: src
     reason: why
