@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Filter Platform Saw A Flood
+id: 4e6caf85-d1f5-5f3f-811b-457ae655e21e
+status: stable
+description: Windows saw so many packets of one kind that it took them for an attack and threw them away.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1498
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '5148'
+        provider: 'Microsoft-Windows-Security-Auditing'
+    condition: event
+falsepositives:
+    - A load test

@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Ended By A Policy Of Carbon Black
+id: 45396f65-0acd-503f-9d6f-1357a36a024d
+status: stable
+description: Carbon Black ended or refused a program because of a policy, with a low rating.
+level: low
+tags:
+    - attack.execution
+    - attack.t1204.002
+logsource:
+    product: tumlog
+detection:
+    cb:
+        logsource.product: 'carbonblack'
+        logsource.service: 'alert'
+    p:
+        rule_name|re: '^T_POL_(?:TERM|DENY)'
+    high:
+        Severity:
+            - 'Error'
+            - 'Critical'
+    stopped:
+        logsource.service: 'carbon-black'
+        sensor_action:
+            - 'ACTION_BLOCK'
+            - 'ACTION_TERMINATE'
+    condition: (cb and p and not high) or stopped
+falsepositives:
+    - Unwanted but harmless programs

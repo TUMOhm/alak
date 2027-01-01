@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: vcenter-sso-text-login
+version: "1.0.0"
+vendor: VMware
+name: VMware vCenter Single Sign-on, Text Form
+description: Decodes accepted sign-ins that vCenter writes as an extended event or in the log of its sign-in page.
+priority: 30
+format: vcenter-sso-text-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: vmware
+  service: vcenter
+  category: authentication
+
+match:
+  literals:
+    - 'Successful login '
+    - 'com.vmware.sso.LoginSuccess'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w-]+(?:\[\d+\])?: )?(?:Event \[[^a-z]*\[vim\.event\.EventEx\] .*\[Successful login (?<user>.+) from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) at [\d/]+ [\d:]+ \w+ in SSO\]\s*$|\d{4}-[\d:.T+Z-]+ \w+ +[\w-]+\[[^\]]*\] (?:\[[^\]]*\] )*?\[auditlogger\] \{"user": ?"(?<user>[^"]*)", ?"client": ?"(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])[^"]*".*?"type": ?"com\.vmware\.sso\.LoginSuccess")'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    client_address: src

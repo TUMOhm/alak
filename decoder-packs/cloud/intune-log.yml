@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: intune-log
+version: "1.0.0"
+vendor: Microsoft
+name: Microsoft Intune operational and compliance log
+description: Decodes the operational log and the compliance report that Intune sends through Azure diagnostic settings.
+priority: 32
+format: intune-log
+category: AuditTrail
+
+logsource:
+  product: azure
+  service: intune
+  category: audit
+
+match:
+  literals:
+    - '"OperationalLogCategory"'
+    - '"DeviceComplianceOrg"'
+  condition: any
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: time
+  hostname: [properties.DeviceHostName, properties.DeviceName]
+  user_id: [properties.UserName, properties.UPN]
+  event_name: [properties.AlertType, operationName]
+  attributes:
+    operationName: operationName
+    log_category: [properties.OperationalLogCategory, category]
+    compliance_state: properties.ComplianceState

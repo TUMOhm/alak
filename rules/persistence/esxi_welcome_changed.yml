@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Welcome Text Of An ESXi Computer Changed
+id: 86c48875-95ee-5269-a74b-056970975425
+status: stable
+description: Somebody changed the text that ESXi shows at the sign-in. Ransomware groups put their note there.
+level: high
+tags:
+    - attack.impact
+    - attack.t1491.001
+
+logsource:
+    product: tumlog
+
+detection:
+    source:
+        logsource.service: 'esxi-shell'
+    command:
+        CommandLine|re: '(?i)\besxcli\s[^\n;|&]*system\s+welcomemsg\s+set|(?:>|cp\s.*|mv\s.*|tee\s.*)\s*/(?:etc/motd|usr/lib/vmware/hostd/docroot/(?:ui/)?index\.html|etc/issue)'
+    condition: source and command
+
+falsepositives:
+    - A legal notice that an administrator adds

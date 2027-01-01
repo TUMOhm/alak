@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: modsecurity-nginx-detected
-version: "1.0.0"
+version: "1.1.0"
 vendor: OWASP
 name: ModSecurity Rule Match in Nginx
 description: Decodes ModSecurity 3 rules that matched without refusing the request by themselves, where Nginx writes the address at the end.
@@ -20,6 +20,7 @@ logsource:
 match:
   literals:
     - 'ModSecurity: Warning. Matched'
+    - 'ModSecurity: Warning. detected '
   condition: any
 
 parse:

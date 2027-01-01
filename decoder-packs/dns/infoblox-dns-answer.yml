@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: infoblox-dns-answer
+version: "1.0.0"
+vendor: Infoblox
+name: Infoblox DNS Answer
+description: Decodes the answers in the response log of Infoblox NIOS.
+priority: 31
+format: infoblox-dns-answer
+event_name: DNS.QUERY
+category: AuditTrail
+
+logsource:
+  product: infoblox
+  service: nios
+  category: dns
+
+match:
+  literals:
+    - ' response: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^named: (?:infoblox-responses: )?(?:\d\d-\w{3}-\d{4} [\d:.]+ )?client (?:@0x[0-9a-f]+ )?(?<src>[0-9a-fA-F:.]+)#(?<spt>\d+):? (?:view [^:]+: )?(?<proto>UDP|TCP): query: (?<name>\S+) (?<cls>[A-Z]+) (?<type>[A-Z0-9]+) response: (?<rc>[A-Z]+) ?(?<ans>.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  source_port: spt
+  protocol: proto
+  attributes:
+    dns_query: name
+    dns_type: type
+    dns_rcode: rc
+    dns_answer: ans

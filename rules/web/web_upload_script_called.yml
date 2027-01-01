@@ -33,6 +33,8 @@ detection:
         PayloadSanitized|re:
             - '(?i)(?<=(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)))(?:uploads?|userfiles|attachments?|avatars?|wp-content(?:/|%(?:25)*2f)uploads)(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))[^?\s"]{0,120}?\.(?:php\d?|phtml|phar|pht|jspx?|aspx?|ashx|cfm)(?=[?\s"/;]|$)'
             - '(?i)(?<=(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)))(?:files?|media|images?|img|css|fonts?|tmp|temp|cache|pictures|photos)(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))[^?\s"]{0,120}?\.(?:php[3-8]|phtml|phar|pht|jspx?|ashx)(?=[?\s"/;]|$)'
+            # Folders of Joomla, WordPress and GLPI that hold only files which an extension saved, where exploits put their script.
+            - '(?i)(?:/media/com_\w{1,40}/(?:gfonts|assets)|/tmp|/wp-content/upgrade|/files/_plugins|/sites/[\w.-]{1,60}/files)/[^?\s"]{0,120}?\.php(?=[?\s"/;]|$)'
     filter_refused:
         # The server turned the request away or the address does not exist. web_attack_refused reports those, at a lower level.
         StatusCode:

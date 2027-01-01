@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Created Or Changed On A Storage Device
+id: 3d962f7b-1f00-5924-8045-4089103f0c3e
+status: stable
+description: Somebody created an account on a Synology or QNAP storage device.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1136.001
+
+logsource:
+    product: tumlog
+
+detection:
+    synology:
+        logsource.product: 'synology'
+        PayloadSanitized|re: '(?i)created (?:the )?user \[|user \[[^\]]*\] was (?:successfully )?created|enabled? .*\[(?:admin|guest)\]|user \[(?:admin|guest)\] was (?:\w+ )?enabled'
+    qnap:
+        logsource.product: 'qnap'
+        PayloadSanitized|re: '(?i)\[Users\] (?:Created|Enabled|Added) '
+    condition: synology or qnap
+
+falsepositives:
+    - An administrator who adds a colleague

@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Camera Or Recorder Was Wiped Or Reset
+id: 00d66621-705d-595e-b677-d556a602dfc1
+status: stable
+description: Somebody cleared the log, formatted the disk or reset the settings of a camera or recorder. Thieves do this before or after a break-in.
+level: high
+tags:
+    - attack.impact
+    - attack.t1485
+    - attack.defense_evasion
+    - attack.t1070
+
+logsource:
+    product: tumlog
+
+detection:
+    dahua:
+        EventName: 'CAMERA.EVENT'
+        event_type|re: '(?i)^(?:Clear\w*|Format\w*|Delete\w*(?:File|Record)\w*|\w*(?:Default|FactoryReset)\w*)$'
+    axis:
+        EventName: 'CAMERA.ACCESS'
+        PayloadSanitized|re: '(?i)/axis-cgi/(?:factorydefault|hardfactorydefault|disks/format|accesscontrol/clear)\.cgi'
+    condition: dahua or axis
+
+falsepositives:
+    - Planned work on the cameras

@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dropbox-team-event
+version: "1.0.0"
+vendor: Dropbox
+name: Dropbox team log
+description: Decodes events of the team log of Dropbox Business.
+priority: 32
+format: dropbox-team-event
+category: AuditTrail
+
+logsource:
+  product: dropbox
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"event_category"'
+    - '"event_type"'
+    - '"involve_non_team_member"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: timestamp
+  client_ip: origin.geo_location.ip_address
+  user_id: [actor.user.email, actor.admin.email, context.email]
+  event_name: [event_type._tag, event_type.description]
+  attributes:
+    audit_action: [event_type._tag, event_type.description]
+    non_team_member: involve_non_team_member

@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: keycloak-login-failed
+version: "1.0.0"
+vendor: Keycloak
+name: Keycloak Sign-in Failed
+description: Decodes refused sign-ins on Keycloak and Red Hat Single Sign-On.
+priority: 31
+format: keycloak-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: keycloak
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'LOGIN_ERROR'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:\d{4}-[\dT:.+Z-]+|[A-Z][a-z]{2} +\d+ [\d:]+) [\w.-]+ )?(?:[\w./-]+(?:\[[\w-]+\])?:? )?(?<ts>\d{4}-\d\d-\d\d [\d:,.]+) +\w+ +\[org\.key(?:cloak)?\.events\] \([^)]*\) type="?LOGIN_ERROR"?, realmId=[^,]*,(?: realmName="?(?<realm>[^",]*)"?,)? clientId="?(?<app>[^",]*)"?, userId=[^,]*,(?:[^,]*,)?? ?ipAddress="?(?<src>[0-9a-fA-F:.]+)"?, error="?(?<why>\w+)"?(?:.*? username="?(?<user>[^",]*))?'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    realm: realm
+    client_id: app
+    client_address: src

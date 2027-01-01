@@ -1636,7 +1636,10 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             }
 
             var lambda = Expression.Lambda<Func<TumLogEntry, bool>>(conditionNode.Expr, entryParam);
-            return (lambda.Compile(), conditionNode.RequiredMask, conditionNode.Cost, conditionNode.PrefilterFormula);
+            // Most rules are passed over by their log source and keywords for a long time. Making machine code is the slow part of
+            // loading, so each rule is made when the first event gets to it.
+            var evaluator = new Lazy<Func<TumLogEntry, bool>>(() => lambda.Compile());
+            return (entry => evaluator.Value(entry), conditionNode.RequiredMask, conditionNode.Cost, conditionNode.PrefilterFormula);
         }
 
         private static bool TryBuildConditionExpression(
@@ -1833,7 +1836,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             SigmaMatch.StartsWith or SigmaMatch.EndsWith => 2,
             SigmaMatch.Cidr => 3,
             SigmaMatch.Contains => normalized ? 5 : 4,
-            SigmaMatch.Regex => 5,
+            // Microseconds, where a comparison takes nanoseconds: also a long list of event names is looked at first.
+            SigmaMatch.Regex => 200,
             _ => 4
         };
 

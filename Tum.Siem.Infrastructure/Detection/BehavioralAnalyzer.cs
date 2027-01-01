@@ -409,6 +409,12 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
 
     private static void EvaluateCandidateToken(ReadOnlySpan<char> candidate, bool paths, ref (string Token, int Length, double Entropy, string Encoding)? best)
     {
+        // Before anything is cut at a slash: half of all fingerprints hold one.
+        if (candidate.Length <= 51 && KeyFingerprint.IsMatch(candidate))
+        {
+            return;
+        }
+
         if (paths && IsSystemdUnit(candidate))
         {
             // The unit of a mount is its path with '-' for '/': var-lib-docker-overlay2-<id>-merged.mount
@@ -451,11 +457,6 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
         }
 
         string token = candidate.ToString();
-        if (token.Length <= 51 && KeyFingerprint.IsMatch(token))
-        {
-            return;
-        }
-
         double h = ShannonEntropy(token);
         string encoding = EncodingOf(token);
         if ((h >= MinEntropy || encoding != "none") && (best is null || h > best.Value.Entropy))

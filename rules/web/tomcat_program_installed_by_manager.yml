@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Application Installed Through The Tomcat Manager
+id: 47fc90e3-f048-5fa2-9830-f637d995f0d4
+status: stable
+description: Somebody used the manager pages of Tomcat to install a web application. Attackers do so with a guessed password to put their own pages on the server.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1505.003
+    - attack.t1078
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.product: 'apache'
+        PayloadSanitized|re: '(?i)Manager: (?:install|deploy|upload|deployConfig|installContext)\b|FAIL - (?:Invalid|Failed to deploy)'
+    condition: event
+
+falsepositives:
+    - A release that is installed by hand

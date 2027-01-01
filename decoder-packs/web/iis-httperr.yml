@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: iis-httperr
+version: "1.0.0"
+vendor: Microsoft
+name: IIS HTTPERR log
+description: Reads the requests that the HTTP driver of Windows refused before IIS saw them.
+priority: 33
+format: iis-httperr
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: iis
+  service: access
+  category: webserver
+
+match:
+  literals:
+    - ' HTTP/1.1 '
+    - ' HTTP/1.0 '
+    - ' HTTP/0.9 '
+    - ' HTTP/2 '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d (?<src>[0-9a-fA-F:.]+)(?:%\d+)? \d+ (?<dst>[0-9a-fA-F:.]+)(?:%\d+)? (?<dpt>\d+) HTTP/\S+ (?<method>\S+) (?<path>\S+) (?<st>\d{3}|-) (?:\S+ )?(?<site>\S+) (?<why>[A-Z]\w+) \S+\s*$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  destination_port: dpt
+  http_method: method
+  request_path: path
+  status_code: st
+  attributes:
+    reason: why

@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: darktrace-incident
+version: "1.0.0"
+vendor: Darktrace
+name: Darktrace AI Analyst Incident
+description: Decodes incidents that the AI Analyst of Darktrace writes, title, class, score, device and summary.
+priority: 31
+format: darktrace-incident
+event_name: DARKTRACE.INCIDENT
+category: SecurityThreat
+
+logsource:
+  product: darktrace
+  service: incident
+  category: ids
+
+match:
+  literals:
+    - '"aiaScore"'
+    - '"summariser"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: breachDevices.0.ip
+  hostname: breachDevices.0.hostname
+  attributes:
+    finding_title: title
+    incident_class: category
+    incident_group: groupCategory
+    score: aiaScore
+    finding_description: summary

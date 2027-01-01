@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cloudflare-firewall-event
+version: "1.0.0"
+vendor: Cloudflare
+name: Cloudflare Firewall Event
+description: Decodes the firewall events that Cloudflare Logpush sends.
+priority: 32
+format: cloudflare-firewall-event
+category: SecurityThreat
+
+logsource:
+  product: cloudflare
+  service: waf
+  category: waf
+
+match:
+  literals:
+    - '"ClientRequestHost"'
+    - '"RuleID"'
+    - '"Action"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: Datetime
+  client_ip: ClientIP
+  http_method: ClientRequestMethod
+  request_path: ClientRequestPath
+  status_code: EdgeResponseStatus
+  action: Action
+  hostname: ClientRequestHost
+  attributes:
+    user_agent: ClientRequestUserAgent
+    waf_source: Source
+    rule_id: RuleID
+    rule_msg: [Metadata.rule_message, Description]
+    device_action: Action
+    query: ClientRequestQuery

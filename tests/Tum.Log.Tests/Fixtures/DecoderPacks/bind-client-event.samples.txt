@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<30>Dec 31 10:00:00 ns1 named[812]: client @0x7f1c 192.0.2.5#40112 (example.com): transfer of 'example.com/IN': AXFR ended: 2 messages, 40 records, 2100 bytes, 0.001 secs

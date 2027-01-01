@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"aggregateId": "a1", "processingId": "p1", "accountId": "C1", "timestamp": 1798700525000, "action": "Acc", "senderEnvelope": "anong@example.net", "messageId": "<1@example.net>", "subject": "Opening hours", "recipients": "malee@example.com", "senderIp": "198.51.100.1", "direction": "Inbound", "numberAttachments": "0", "type": "receipt", "subtype": "Acc"}

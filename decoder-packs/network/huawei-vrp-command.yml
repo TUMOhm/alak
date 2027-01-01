@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: huawei-vrp-command
+version: "1.0.0"
+vendor: Huawei
+name: Huawei VRP commands
+description: Decodes the commands that administrators type on Huawei switches, routers and firewalls.
+priority: 29
+format: huawei-vrp-command
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: huawei
+  service: vrp
+  category: audit
+
+match:
+  literals:
+    - '/CMDRECORD'
+    - '/CMDCONFIRM'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]+ |\d\d:|\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?%%\d\dSHELL/\d/(?<mn>CMDRECORD|CMDCONFIRM_\w+)\(\w+\)[^(]*\((?:[^"]*I[pP](?:Addr)?=(?<src>\d+\.\d+\.\d+\.\d+))?[^"]*User(?:Name)?=(?<user>[^,]*),.*Command="(?<cmd>.*)"[^"]*$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  user_id: user
+  client_ip: src
+  attributes:
+    command: cmd

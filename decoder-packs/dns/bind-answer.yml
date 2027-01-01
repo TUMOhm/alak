@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: bind-answer
+version: "1.0.0"
+vendor: ISC
+name: BIND Answer
+description: Decodes the answers that BIND and EfficientIP SOLIDserver write into the query log.
+priority: 31
+format: bind-answer
+event_name: DNS.QUERY
+category: AuditTrail
+
+logsource:
+  product: bind
+  service: dns
+  category: dns
+
+match:
+  literals:
+    - ': answer: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^named: client (?:@0x[0-9a-f]+ )?(?<src>[0-9a-fA-F:.]+)#(?<spt>\d+)(?: \([^)]*\))?: (?:view [^:]+: )?answer: (?<name>\S+?)\.? (?<cls>[A-Z]+) (?<type>[A-Z0-9]+)(?: \((?<dst>[0-9a-fA-F:.]+)\))? -> (?<rc>[A-Z]+) ?(?<ans>.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  source_port: spt
+  destination_ip: dst
+  attributes:
+    dns_query: name
+    dns_type: type
+    dns_rcode: rc
+    dns_answer: ans

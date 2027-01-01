@@ -1,0 +1,4 @@
+# In the form of lines that others published; names and addresses are made up.
+2026-12-31 15:13:23.504993 96.80% [WARNING] sofia_reg.c:3223 Can't find user [2501@192.0.2.10] from 203.0.113.77
+2026-12-31 15:13:23.504993 96.80% [WARNING] sofia_reg.c:3223 SIP auth failure (REGISTER) on sofia profile 'internal' for [1001@192.0.2.10] from ip 203.0.113.77
+2026-12-31 15:13:23.504993 96.80% [WARNING] sofia_reg.c:3223 IP 203.0.113.77 Rejected by register acl

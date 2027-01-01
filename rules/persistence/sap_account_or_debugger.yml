@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Made Or Value Changed In The Debugger Of SAP
+id: 01ff9e3f-87e7-572c-b82f-09e455d036aa
+status: stable
+description: A user or a right was made in SAP, or somebody changed the content of a field or the course of a program in the debugger, which goes around every check.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1136
+    - attack.t1098
+    - attack.defense_evasion
+    - attack.t1565
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'SAP.AUDIT'
+        event_id:
+            - 'AU7'
+            - 'AUB'
+            - 'CUL'
+            - 'CUM'
+            - 'CUN'
+    condition: event
+
+falsepositives:
+    - The team for accounts
+    - Developers on a test system

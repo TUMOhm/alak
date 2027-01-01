@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Password Reset Of GitLab Sent To Two Addresses
+id: 738cf42e-9690-56f7-a986-4651fc859fe5
+status: stable
+description: Somebody asked GitLab to send the link for a new password to two addresses at once. CVE-2023-7028 sends it to the second one, which belongs to the attacker.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.credential_access
+    - attack.t1190
+    - attack.t1078
+logsource:
+    product: tumlog
+detection:
+    text:
+        logsource.product: 'gitlab'
+        custom_message|contains: 'password reset'
+        target_details|re: '^\[.*[",]\s*"'
+    form:
+        logsource.product: 'gitlab'
+        PayloadSanitized|re: '"email"\s*:\s*\[\s*"[^"]+"\s*,'
+    path:
+        PayloadSanitized|contains: '/users/password'
+    condition: text or (form and path)
+falsepositives:
+    - None known

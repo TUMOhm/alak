@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Reports The Use Of A Known Hole
+id: aefa45d6-883d-5be8-933e-cc6d8e6fef37
+status: stable
+description: A program or the kernel of Windows noticed that somebody tried a hole that was closed by an update, and named it.
+level: high
+tags:
+    - attack.execution
+    - attack.privilege_escalation
+    - attack.t1203
+    - attack.t1068
+logsource:
+    product: windows
+detection:
+    event:
+        provider: 'Microsoft-Windows-Audit-CVE'
+        EventID:
+            - '1'
+            - '2'
+        PayloadSanitized|contains: 'CVE-'
+    condition: event
+falsepositives:
+    - Security testing

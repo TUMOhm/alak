@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+2022-04-05 14:40:34,644 1 INFO odoo odoo.addons.base.models.res_users: Login failed for db:odoo login:malee@example.com from 203.0.113.1

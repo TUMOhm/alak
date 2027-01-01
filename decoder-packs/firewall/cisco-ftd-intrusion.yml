@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?<ts>[A-Z]\w+ +\d+ \d{4} [\d:]+|\d+-[\w:.+-]+?):? )?[^%"=]*?(?<host>[\w.-]*)[: ]*%\w+-\d-(?<id>430001): (?:.*?, )??SrcIP: (?<src>[0-9a-fA-F:.]+), DstIP: (?<dst>[0-9a-fA-F:.]+),(?: SrcPort: (?<spt>\d+), \w+: (?<dpt>\d+),)?.*? Protocol: (?<proto>[^,]+)(?:.*?, Priority: (?<prio>\d+))?(?:.*?, SID: (?<sid>\d+))?(?:.*?, Message: (?<rule>.+?), Classification: (?<class>[^,]+))?(?:.*?, User: (?:No Auth[^,]*|(?<user>[^,]+)))?(?:.*?, InlineResult: (?<act>[^,]+))?'
+  pattern: '^(?:<\d+>)?(?:(?<ts>[A-Z]\w+ +\d+ \d{4} [\d:]+|\d+-[\w:.+-]+?):? )?(?:[A-Z\d*.][\w.:/[\]+-]*[: ]+)*(?<host>[\w.-]*)[: ]*%\w+-\d-(?<id>430001): (?:.*?, )??SrcIP: (?<src>[0-9a-fA-F:.]+), DstIP: (?<dst>[0-9a-fA-F:.]+),(?: \w+: (?<spt>\d+), \w+: (?<dpt>\d+),)?.*? Protocol: (?<proto>[^,]+)(?:.*?, Priority: (?<prio>\d+))?(?:.*?, SID: (?<sid>\d+))?(?:.*?, Message: (?<rule>.+?), \w+: (?<class>[^,]+))?(?:.*?, User: (?:No Auth[^,]*|(?<user>[^,]+)))?(?:.*?, InlineResult: (?<act>[^,]+))?'
 
 # No message on purpose: the rules read the whole line.
 mappings:

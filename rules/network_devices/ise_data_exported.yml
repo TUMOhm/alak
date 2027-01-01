@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Data Of Cisco ISE Exported Or Removed
+id: 42515a12-d618-5532-8eba-ce9ad81cb311
+status: stable
+description: An administrator exported or removed data of Cisco ISE. It holds accounts, devices and who was where.
+level: low
+tags:
+    - attack.collection
+    - attack.defense_evasion
+    - attack.t1005
+    - attack.t1070
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.service: 'ise'
+        message_text|re: '(?i)\b(?:export|purge|restore|reset)\w*\b'
+    condition: event
+
+falsepositives:
+    - A report for the management

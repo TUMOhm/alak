@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Clavister Firewall Names An Attack Or A Virus
+id: 263198df-ed92-5ddb-89cc-db16c31b99b0
+status: stable
+description: The intrusion detection or virus scanner of a Clavister firewall found an attack, a scan or a virus.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.discovery
+    - attack.t1046
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'CLAVISTER.EVENT'
+        event_type:
+            - 'intrusion_detected'
+            - 'scan_detected'
+            - 'virus_detected'
+            - 'virus_found'
+            - 'registration_hijack_detected'
+    condition: event
+
+falsepositives:
+    - A scan by the own security team

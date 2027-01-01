@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Desktop Moved To Another Port By Command
+id: db16bdd8-2dbf-5728-8fa4-70d121453da2
+status: stable
+description: A command moved Remote Desktop to another port or allowed remote assistance. Intruders do it to reach the computer past a firewall rule or to stay unnoticed.
+level: medium
+tags:
+    - attack.lateral_movement
+    - attack.defense_evasion
+    - attack.t1021.001
+    - attack.t1112
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'PortNumber'
+            - 'fAllowToGetHelp'
+        CommandLine|re:
+            - '(?i)(?:\breg(?:\.exe)?"?\s+add\b|(?:Set|New)-ItemProperty\b).{0,200}\\RDP-Tcp"?\s.{0,40}PortNumber\b(?!.{0,40}\b(?:3389|0xd3d)\b)'
+            - '(?i)(?:\breg(?:\.exe)?"?\s+add\b|(?:Set|New)-ItemProperty\b).{0,200}\bfAllowToGetHelp\b.{0,40}\b(?:0x)?1\b'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'PortNumber'
+            - 'fAllowToGetHelp'
+        ScriptBlockText|re:
+            - '(?i)(?:\breg(?:\.exe)?"?\s+add\b|(?:Set|New)-ItemProperty\b).{0,200}\\RDP-Tcp"?\s.{0,40}PortNumber\b(?!.{0,40}\b(?:3389|0xd3d)\b)'
+            - '(?i)(?:\breg(?:\.exe)?"?\s+add\b|(?:Set|New)-ItemProperty\b).{0,200}\bfAllowToGetHelp\b.{0,40}\b(?:0x)?1\b'
+    condition: (start and command) or script
+falsepositives:
+    - An administrator who hides Remote Desktop from scanners

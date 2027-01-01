@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: artifactory-access
+version: "1.0.0"
+vendor: JFrog
+name: Artifactory access log
+description: Reads the access log of Artifactory.
+priority: 31
+format: artifactory-access
+event_name: ARTIFACTORY.ACCESS
+category: AuditTrail
+
+logsource:
+  product: artifactory
+  service: access
+
+match:
+  literals:
+    - '] [ACCEPTED '
+    - '] [DENIED '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?[\dT:.,Z+ -]+ *\[[^\]]*\] \[(?<res>ACCEPTED|DENIED) (?<act>[A-Z_ ]+)\] (?<path>.*?)\s?for client ?: (?<user>\S+) ?/ ?(?<src>[0-9a-fA-F:.]+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    audit_action: act
+    result: res
+    object_name: path
+    client_address: src

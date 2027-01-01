@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<12>Dec 31 14:50:22 web1 phpMyAdmin[16358]: user denied: root (mysql-denied) from 192.0.2.5

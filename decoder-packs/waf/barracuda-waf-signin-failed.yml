@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: barracuda-waf-signin-failed
+version: "1.0.0"
+vendor: Barracuda
+name: Barracuda WAF Sign-in Failed
+description: Decodes refused sign-ins on Barracuda Web Application Firewall.
+priority: 30
+format: barracuda-waf-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: barracuda
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ' UNSUCCESSFUL_LOGIN '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[A-Z][a-z]{2} +\d+ [\d:]+ \S+ )?\d{4}-\d\d-\d\d [\d:.]+ [+-]\d{4}  (?<host>\S+) AUDIT (?<user>\S+) (?<app>\S+) (?<src>[0-9a-fA-F:.]+) \S+ LOGIN (?<why>UNSUCCESSFUL_LOGIN)[^A-Za-z]*$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  hostname: host
+  attributes:
+    client_address: src
+    reason: why

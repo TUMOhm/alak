@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Member, Team Or Warning Changed At GitHub
+id: c69b36bb-f484-522d-9dc1-ad73aaf89ba5
+status: stable
+description: Somebody was added to a repository or made moderator, a team was deleted, or a warning about a hole was put aside.
+level: low
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1098
+    - attack.t1562
+logsource:
+    product: tumlog
+detection:
+    gh:
+        logsource.product: 'github'
+    s:
+        PayloadSanitized|contains:
+            - '"organization_moderators.add_user"'
+            - '"organization_moderators.add_team"'
+            - '"repo.add_member"'
+            - '"team.destroy"'
+            - '"repository_vulnerability_alert.dismiss"'
+            - '"repository_vulnerability_alerts.disable"'
+    condition: gh and s
+falsepositives:
+    - Everyday work of a team

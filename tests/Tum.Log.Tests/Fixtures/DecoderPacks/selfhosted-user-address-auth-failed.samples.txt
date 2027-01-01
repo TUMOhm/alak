@@ -1,0 +1,11 @@
+# In the form of lines that others published; names and addresses are made up.
+[Nest] 7  - 12/31/2026, 7:32:47 PM    WARN [AuthService] Failed login attempt for user somchai@example.com from ip address 203.0.113.77
+[2026-12-31 12:16:05.729 +01:00] [INF] [79] Jellyfin.Server.Implementations.Users.UserManager: Authentication request for "backup2" has been denied (IP: "203.0.113.77").
+[2026-12-31 15:17:36,332] [INFO] [paperless.auth] Login failed for user `backup2` from IP `203.0.113.77`.
+2026-12-31T15:16:10.450Z [AUTH] WARN: Invalid token provided for user backup2. IP=203.0.113.77
+2026-12-31T04:31:44Z [AUTH] WARN: Incorrect username or password for user backup2. IP=203.0.113.77
+[2026-12-31 13:17:11,562]  WARN {cps.web:1475} Login failed for user "backup2" IP-address: 203.0.113.77
+[2026-12-31 12:34:56] local.WARNING: AUDIT: Login failed. Attempt for user "somchai@example.com" failed. (203.0.113.77 -> POST:https://money.example.com/login)
+Failed login for user 'backup2' from 203.0.113.77 at 2026-12-31 07:33:27
+{"timestamp":"2026-12-31 11:03:31.784","source":"Auth.js:888","message":"[Auth] Failed login attempt for username \"backup2\" from ip 203.0.113.77 (Invalid password)","levelName":"ERROR","level":4}
+2026.12.31 12:50:22:0000 [io-comp...] [INFO ] sharry.restserver.routes.LoginRoutes.makeResponse:232 - Authentication attempt failure for username backup2 from ip 203.0.113.77

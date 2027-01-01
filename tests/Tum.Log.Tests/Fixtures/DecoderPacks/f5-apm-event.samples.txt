@@ -1,0 +1,3 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<85>Jan  1 10:00:00 bigip-1 notice apmd[1234]: 01490010:5: /Common/vpn:Common:abcd1234: Username 'somchai'
+<85>Jan  1 10:00:00 bigip-1 notice apmd[1234]: 01490106:4: /Common/vpn:Common:abcd1234: AD module: authentication with 'somchai' failed: Preauthentication failed, principal name: somchai@EXAMPLE.COM. Invalid user credentials

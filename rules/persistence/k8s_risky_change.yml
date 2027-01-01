@@ -61,6 +61,11 @@ detection:
     node_command:
         k8s_resource: 'nodes'
         k8s_subresource: 'proxy'
-    condition: worked and creates and not filter_system and ((webhook and not service_account) or certificate or (system_workload and not service_account) or token or node_command)
+    # Programs that measure the nodes read /metrics and /stats this way; these paths show or run what is in the containers.
+    node_read:
+        k8s_resource: 'nodes'
+        k8s_subresource: 'proxy'
+        request_uri|re: '/proxy/(?:runningpods|run/|exec/|attach/|portForward/|containerLogs/|logs/)'
+    condition: worked and node_read and not filter_system or worked and creates and not filter_system and ((webhook and not service_account) or certificate or (system_workload and not service_account) or token or node_command)
 falsepositives:
     - Installation of cluster add-ons by an administrator

@@ -12,6 +12,7 @@ public sealed class DeviceLogLayoutTests
 {
     [Theory]
     [InlineData("2026-12-30T20:15:00.123456789+07:00 stdout F <38>Dec 30 20:15:00 gw sshd[1]: Failed password for root from 192.0.2.50 port 4000 ssh2", "AUTH.FAILED", "root")]
+    [InlineData("{\"log\":\"<38>Dec 30 20:15:00 gw sshd[1]: Failed password for root from 192.0.2.50 port 4000 ssh2\\n\",\"stream\":\"stdout\",\"time\":\"2026-12-30T20:15:00.123456789Z\"}", "AUTH.FAILED", "root")]
     [InlineData("<14>1 2026-12-30T20:15:00.184+07:00 srx-1 RT_FLOW - RT_FLOW_SESSION_DENY [junos@2636.1.1.1.2.40 source-address=\"192.0.2.50\" source-port=\"59028\" destination-address=\"198.51.100.30\" destination-port=\"445\" service-name=\"None\" protocol-id=\"6\" policy-name=\"deny\" source-zone-name=\"trust\" destination-zone-name=\"untrust\"]", "FIREWALL.ACTION.BLOCK", null)]
     [InlineData("<4>Dec 30 20:15:00 fw kernel: [1.5] IPTABLES-DROP: IN=eth0 OUT= SRC=192.0.2.50 DST=192.0.2.1 LEN=60 PROTO=TCP SPT=4000 DPT=22", "FIREWALL.BLOCK", null)]
     [InlineData("<4>Dec 30 20:15:00 UDM kernel: [WAN_LOCAL-D-4000] DESCR=\"[WAN_LOCAL]Block All\" IN=eth8 OUT= SRC=192.0.2.50 DST=192.0.2.1 LEN=60 PROTO=TCP SPT=4000 DPT=22", "FIREWALL.BLOCK", null)]

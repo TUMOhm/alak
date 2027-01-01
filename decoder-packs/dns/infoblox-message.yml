@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: infoblox-message
+version: "1.0.0"
+vendor: Infoblox
+name: Infoblox Audit Record
+description: Decodes the audit log of Infoblox NIOS: what a person changed, called or restarted.
+priority: 40
+format: infoblox-message
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: infoblox
+  service: nios
+  category: audit
+
+match:
+  literals:
+    - 'Z ['
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^-?(?:httpd|serial_console|sshd|python): [\d-]{10} [\d:.]+Z \[(?:USER\\040)?(?<user>[^\]]*)\]: (?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    message_text: text

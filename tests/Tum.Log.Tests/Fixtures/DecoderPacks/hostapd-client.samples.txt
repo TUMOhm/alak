@@ -3,3 +3,4 @@
 <30>Dec 30 20:20:27 lab-host hostapd: wlan0: STA 02:00:00:00:01:00 IEEE 802.11: associated (aid 1)
 <30>Dec 30 20:20:27 lab-host hostapd: wlan0: STA 02:00:00:00:01:00 WPA: pairwise key handshake completed (RSN)
 <30>Dec 30 20:20:48 lab-host hostapd: wlan0: STA 02:00:00:00:01:00 IEEE 802.11: deauthenticated due to local deauth request
+Thu Dec 31 06:53:21 2026 user.info hostapd[5134]: wifi0ap0: STA 02:00:00:00:01:7f IEEE 802.11: disassociated

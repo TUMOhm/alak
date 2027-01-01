@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Start Entries Of A Mac Reset Or A Library Replaced
+id: 6083db21-2932-53e7-a782-7792bc57309a
+status: stable
+description: The list of programs that start at sign-in was emptied, or a library of an installed program was replaced.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1547.015
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|re:
+            - '(?i)\bsfltool\s+resetbtm\b'
+            - '(?i)\b(?:ditto|cp|mv|install)\s(?:-\S+\s+)*\S+\.dylib\s+(?:/Applications/|/Library/|/usr/local/lib/|/\S{1,120}-library/)\S*\.dylib\b'
+    condition: mac and command
+falsepositives:
+    - Developers; a repair of the start list

@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: wincc-oa-login
+version: "1.0.0"
+vendor: Siemens
+name: WinCC OA Sign-in
+description: Decodes accepted sign-ins to the control room program WinCC OA.
+priority: 31
+format: wincc-oa-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: siemens
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Login successful, User: '
+    - 'Successful Login, User: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '(?:^|: )WCCOA\w+ +\(\d+\), [\d.]+ [\d:.]+, \w+, ?\w+, [^,]*, (?:Login successful|Successful Login), User: (?<user>[^,]*), Source: (?<how>.*)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    interface: how

@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cybereason-malop
+version: "1.0.0"
+vendor: Cybereason
+name: Cybereason Malop
+description: Decodes malicious operations (Malops) of Cybereason, name, kind, weight, computer and person.
+priority: 31
+format: cybereason-malop
+event_name: ENDPOINT.ALERT
+category: SecurityThreat
+
+logsource:
+  product: cybereason
+  service: malop
+  category: edr
+
+match:
+  literals:
+    - '.MalopInboxModel"'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  hostname: machines.0.displayName
+  user_id: users.0.displayName
+  attributes:
+    finding_title: displayName
+    finding_type: malopDetectionType
+    finding_severity: severity
+    alert_status: status
+    root_cause: primaryRootCauseName

@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: skyhigh-web-gateway-access
+version: "1.0.0"
+vendor: Skyhigh Security
+name: Skyhigh Web Gateway Access
+description: Decodes the access log of Skyhigh (McAfee) Secure Web Gateway, person, page, class, reputation and virus.
+priority: 31
+format: skyhigh-web-gateway-access
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: skyhigh
+  service: proxy
+  category: proxy
+
+match:
+  literals:
+    - 'http_request_first_line="'
+    - 'url_reputation_string="'
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w./-]+(?:\[[\w-]+\])?: )?date=.*? username="(?<user>[^"]*)" source_ip=(?<src>\S+) destination_ip=(?<dst>\S*) .*?_code=(?<status>\d+) .*?_line="(?<m>[A-Z]+) (?<url>[^" ]*)[^"]*" url_categories="(?<cat>[^"]*)" url_reputation_string="(?<rep>[^"]*)".*? block_reason="(?<why>[^"]*)" .*?virus_names="(?<virus>[^"]*)"'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  destination_ip: dst
+  status_code: status
+  http_method: m
+  request_path: url
+  attributes:
+    threat_category: cat
+    threat_name: virus
+    reputation: rep
+    reason: why
+    url: url

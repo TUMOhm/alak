@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Folder Of A Storage Device Opened For Everybody
+id: f1c8b977-6131-59b7-ad2b-e7ddad79394a
+status: stable
+description: Somebody let guests or everybody write in a shared folder of a Synology or QNAP storage device.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1222
+    - attack.t1530
+
+logsource:
+    product: tumlog
+
+detection:
+    product:
+        logsource.product:
+            - 'synology'
+            - 'qnap'
+    text:
+        PayloadSanitized|re: '(?i)(?:privilege|permission)s? .*(?:guest|everyone|anonymous).*(?:read/?write|rw|full)'
+    condition: product and text
+
+falsepositives:
+    - A folder for everybody in the house

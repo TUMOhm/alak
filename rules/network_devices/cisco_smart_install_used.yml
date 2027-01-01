@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Smart Install Used On A Cisco Switch
+id: aef3a0b7-963d-523c-987f-25a9ea83d2a4
+status: stable
+description: A Cisco switch got orders by Smart Install. Attackers use it to fetch the settings or to load other software; switch it off with the command no vstack.
+level: medium
+tags:
+    - attack.execution
+    - attack.persistence
+    - attack.t1601
+    - attack.t1190
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains: '%SMI-'
+    condition: event
+
+falsepositives:
+    - A network that installs its switches this way

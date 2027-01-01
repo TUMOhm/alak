@@ -1,0 +1,3 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+07/02/2026 14:19:26.01 <Info:nl.ClientAuthFailure> Authentication failed for Network Login MAC user 021122334455 Mac 02:11:22:33:44:55 port 1
+07/22/2026 16:58:08.98 <Warn:ELRP.Report.Message> [CLI:v3000:4] LOOP DETECTED : 3241 transmited, 177 received, ingress slot:port (3) egress slot:port (1)

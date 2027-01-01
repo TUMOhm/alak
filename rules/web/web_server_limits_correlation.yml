@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Server Slows An Address Again And Again
+id: 80c4530c-ddef-53f7-bc0a-4133b37f7829
+status: stable
+description: Nginx refused fifty requests of one address within five minutes because it asks too often.
+level: medium
+tags:
+    - attack.reconnaissance
+    - attack.impact
+    - attack.t1595
+    - attack.t1499.002
+
+correlation:
+    type: event_count
+    rules:
+        - 924eaf4c-0f60-5ff5-85b8-c29469e0ed8e # web_server_limits_address
+    group-by:
+        - ClientIp
+    timespan: 5m
+    condition:
+        gte: 50
+    generate: false
+
+falsepositives:
+    - An office with many people behind one address

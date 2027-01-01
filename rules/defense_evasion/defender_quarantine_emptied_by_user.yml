@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Found Threat Deleted From The Quarantine Of Defender
+id: b6c58a54-b365-5b7c-94ea-430723c3f44e
+status: stable
+description: A user deleted what Microsoft Defender had put away, or its list of found threats. Defender does this itself after some weeks under its own account.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1070
+logsource:
+    product: windows
+    service: windefend
+detection:
+    event:
+        provider: 'Microsoft-Windows-Windows Defender'
+        EventID:
+            - '1011'
+            - '1013'
+    filter_service:
+        PayloadSanitized|contains:
+            - 'SID=S-1-5-18'
+            - 'SID=S-1-5-19'
+            - 'SID=S-1-5-20'
+    condition: event and not filter_service
+falsepositives:
+    - An administrator who cleans up

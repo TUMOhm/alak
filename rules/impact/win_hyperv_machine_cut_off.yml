@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Virtual Computer Of Hyper-V Switched Off Like Pulling The Plug
+id: 486f9e4a-ed13-53cc-862c-138418d2d5b2
+status: stable
+description: A command switched a virtual computer off without shutting it down. Encryptors do that so that the disks are free.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1529
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re:
+            - '(?i)\bStop-VM\b.{0,160}-TurnOff\b'
+    condition: start and command
+falsepositives:
+    - An administrator with a machine that hangs

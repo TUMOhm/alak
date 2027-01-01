@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<189>2000: rt1: Dec 31 03:04:05.678: %DMI-5-AUTH_PASSED: R0/0: dmiauthd: User 'somchai' authenticated successfully from 192.0.2.6:51022 and was authorized for netconf over ssh. External groups: PRIV15

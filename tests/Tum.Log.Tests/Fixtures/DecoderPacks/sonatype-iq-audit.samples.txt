@@ -1,0 +1,4 @@
+# In the form of lines that others published; names and addresses are made up.
+{"timestamp":"2026-12-31T15:45:30.249+02:00","requestMethod":"POST","requestUri":"/rest/user/session","remoteIpAddress":"203.0.113.77","userAgent":"Mozilla/5.0","username":"somchai","domain":"authentication","type":"login"}
+{"timestamp":"2026-12-31T15:45:30.249+02:00","requestMethod":"POST","requestUri":"/rest/user/session","remoteIpAddress":"203.0.113.77","userAgent":"Mozilla/5.0","username":"somchai","domain":"governance.evaluation.application","type":"evaluate","data":{"applicationName":"shop"}}
+{"timestamp":"2026-12-31T15:45:30.249+02:00","requestMethod":"POST","requestUri":"/rest/user/session","remoteIpAddress":"203.0.113.77","userAgent":"Mozilla/5.0","username":"somchai","domain":"security.user","type":"create"}

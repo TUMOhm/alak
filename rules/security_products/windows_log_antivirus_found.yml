@@ -1,0 +1,75 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Antivirus Product Wrote Malware Into The Windows Log
+id: eae7331c-1c76-54c9-bb6e-dfbf9fc6bbc2
+status: stable
+description: The antivirus or sensor product of this computer found or blocked something and wrote it into the event log of Windows.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1204.002
+logsource:
+    product: windows
+detection:
+    sentinelone:
+        provider: 'SentinelOne'
+        EventID:
+            - '31'
+    crowdstrike:
+        provider: 'CrowdStrike-Falcon Sensor-CSFalconService'
+        EventID:
+            - '3'
+            - '4'
+    cisco:
+        provider: 'CiscoSecureEndpoint'
+        EventID:
+            - '100'
+            - '1300'
+    cylance:
+        provider: 'CylanceSvc'
+        EventID:
+            - '1'
+            - '2'
+    fsecure:
+        provider: 'FSecure-FSecure Application-F-Secure Anti-Virus'
+        EventID:
+            - '103'
+            - '207'
+            - '296'
+            - '722'
+    symantec:
+        provider: 'Symantec Endpoint Protection Client'
+        EventID:
+            - '51'
+    trellix:
+        provider:
+            - 'McAfee Endpoint Security'
+            - 'Trellix Endpoint Security'
+        EventID: '3'
+        PayloadSanitized|re: '(?i)(was detected and|detected the threat|blocked the threat)'
+    kaspersky:
+        provider: 'avp'
+        EventID:
+            - '302'
+            - '362'
+    sophos:
+        provider: 'Sophos Anti-Virus'
+        EventID:
+            - '32'
+    microsoft_old:
+        provider: 'Microsoft Antimalware'
+        EventID:
+            - '1116'
+    sophos_new:
+        provider: 'Sophos System Protection'
+        EventID:
+            - '42'
+    carbon_black:
+        provider: 'CbDefense'
+        EventID:
+            - '33'
+    condition: 1 of them
+falsepositives:
+    - Advertising software, and tools of administrators that the product rates as hacking tools

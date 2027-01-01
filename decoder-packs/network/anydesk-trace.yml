@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: anydesk-trace
+version: "1.0.0"
+vendor: AnyDesk
+name: AnyDesk Trace
+description: Decodes the log of AnyDesk (ad_svc.trace, ad.trace), from which address and number somebody connected, and which files were moved.
+priority: 31
+format: anydesk-trace
+event_name: REMOTE.SESSION
+category: AuditTrail
+
+logsource:
+  product: anydesk
+  service: application
+  category: application
+
+match:
+  literals:
+    - 'anynet.'
+    - 'app.backend_session'
+    - 'app.prepare_task'
+    - 'app.ctrl_clip_comp'
+    - 'app.ft_src_session'
+    - 'app.local_file_transfer'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)? *(?<lvl>info|warning|error) +\d{4}-\d\d-\d\d [\d:.]+ +(?<proc>\w+) +\d+ +\d+ +(?:\d+ +)?(?<part>[\w.]+) +- +(?<text>(?:Logged in from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]):\d+|Incoming session request: .*\((?<id>\d+)\)|External address: (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]):\d+)?.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    component: part
+    message_text: text
+    remote_id: id

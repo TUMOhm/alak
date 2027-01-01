@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<189>Jan  1 2027 10:00:00 USG6600 %%01WEB/4/WEBLOGINFAIL(s)[1]:User admin(IP:203.0.113.8 ID:1) login failed

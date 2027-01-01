@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"@class": ".MalopInboxModel","guid": "AAAA","displayName": "tool.exe","primaryRootCauseName": "tool.exe","malopDetectionType": "CUSTOM_RULE","priority": "LOW","status": "Active","severity": "Low","machines": [{"@class": ".MachineInboxModel","displayName": "pc7"}],"users": [{"displayName": "pc7\\malee"}]}

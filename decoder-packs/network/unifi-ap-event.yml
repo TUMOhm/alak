@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: unifi-ap-event
+version: "1.0.0"
+vendor: Ubiquiti
+name: UniFi Access Point Message
+description: What the station tracker and the radio driver of a UniFi access point write.
+priority: 39
+format: unifi-ap-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: unifi
+  service: unifi
+  category: network
+
+match:
+  literals:
+    - '[STA-TRACKER]'
+    - 'kernel: wlan: ['
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:\w{3} \w{3} +\d+ [\d:]{8} \d{4} \w+\.\w+ :? ?)?(?<app>stahtd|kernel)(?:\[\d+\])?: (?:\[STA-TRACKER\]\.?)?(?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  application_name: app
+  attributes:
+    message_text: text

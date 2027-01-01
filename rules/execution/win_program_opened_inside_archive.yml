@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Opened Straight From An Archive
+id: 504c482a-55a6-5d24-8abc-7fe62ffa2fdd
+status: experimental
+description: A user started a program inside an archive window without unpacking it first. People do this with small tools. It is also how prepared archives without the mark of the internet get started (CVE-2025-0411, CVE-2023-38831), so read it together with what the program does next.
+level: low
+tags:
+    - attack.execution
+    - attack.t1204.002
+
+logsource:
+    product: windows
+    category: process_creation
+
+detection:
+    event:
+        EventID:
+            - '1'
+            - '4688'
+        ParentImage|endswith:
+            - '\7zFM.exe'
+            - '\WinRAR.exe'
+        Image|re: '(?i)\\Temp\\(?:7zO[0-9A-F]{6,10}|7zO\w{1,10}|Rar\$\w{1,4}[\d.]{1,16}(?:\.rartemp)?)\\[^\\]{1,160}$'
+    condition: event
+
+falsepositives:
+    - Everyday use of small tools

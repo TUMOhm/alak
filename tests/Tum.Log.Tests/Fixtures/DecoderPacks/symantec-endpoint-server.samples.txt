@@ -1,0 +1,2 @@
+# Written by hand after the documented layout; not captured from a product.
+Site: TESTSITE,Server Name: SRV01,Domain Name: Default,The client has downloaded the content package successfully,host01.example.com,testuser,example.com

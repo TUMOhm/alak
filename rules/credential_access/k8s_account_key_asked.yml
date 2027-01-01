@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Person Asked For The Key Of A Kubernetes Service Account
+id: 8b6c14e1-f537-58c1-b7ac-b56062b530f0
+status: stable
+description: A person, not the cluster itself, made a key for a service account. With it the person can act as this account.
+level: low
+tags:
+    - attack.credential_access
+    - attack.persistence
+    - attack.t1528
+    - attack.t1134.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        k8s_resource: 'serviceaccounts'
+        k8s_subresource: 'token'
+        k8s_verb: 'create'
+    system:
+        user|startswith: 'system:'
+    condition: event and not system
+
+falsepositives:
+    - A developer who tests a program

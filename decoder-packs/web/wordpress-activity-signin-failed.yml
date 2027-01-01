@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: wordpress-activity-signin-failed
+version: "1.0.0"
+vendor: WordPress
+name: WP Activity Log Sign-in Failed
+description: Decodes refused sign-ins from the log of the WordPress plug-in WP Activity Log.
+priority: 30
+format: wordpress-activity-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: wordpress
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"AlertID":1002'
+    - '"AlertID":1003'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: [Username, Login]
+  client_ip: ClientIP
+  attributes:
+    reason: EventType
+    client_address: ClientIP

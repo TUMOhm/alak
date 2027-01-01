@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: symantec-endpoint-sonar
+version: "1.0.0"
+vendor: Broadcom
+name: Symantec Endpoint Protection SONAR
+description: Decodes findings of the behaviour check of Symantec Endpoint Protection, program, risk and what was done.
+priority: 30
+format: symantec-endpoint-sonar
+event_name: SEP.BEHAVIOR.RISK
+category: SecurityThreat
+
+logsource:
+  product: symantec
+  service: endpoint_protection
+  category: antivirus
+
+match:
+  literals:
+    - 'Detection type: Heuristic'
+    - ',Risk Level: '
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\d{4}-\d\d-\d\d [\d:]+,\w+,)?(?<kind>[A-Za-z ]+),Computer name: (?<host>[^,]*),(?:IP Address: (?<src>[^,]*),)?Detection type: [^,]*,.*?Risk Level: (?<lvl>[^,]*),.*?Risk name: (?<risk>[^,]*),Occurrences: \d+,(?<file>[^,]*),.*?Actual action: (?<act>[^,]*),.*?User(?: Name)?: (?<user>[^,]*),'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  action: act
+  attributes:
+    finding_name: kind
+    threat_name: risk
+    risk_level: lvl
+    TargetFilename: file
+    device_action: act

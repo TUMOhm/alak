@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: juniper-login
+version: "1.0.0"
+vendor: Juniper
+name: Juniper Junos Sign-in
+description: Decodes accepted sign-ins of administrators on Juniper Junos devices.
+priority: 31
+format: juniper-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: juniper
+  service: junos
+  category: authentication
+
+match:
+  literals:
+    - ''' login, class '''
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^mgd: (?:UI_LOGIN_EVENT: )?User ''(?<user>[^'']*)'' login, class ''(?<role>[^'']*)'' \[\d+\](?:, ssh-connection ''(?:(?<src>[0-9a-fA-F:.]+) (?<spt>\d+) [^'']*)?'')?(?:, client-mode ''(?<how>[^'']*)'')?'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  source_port: spt
+  attributes:
+    role: role
+    method: how
+    client_address: src

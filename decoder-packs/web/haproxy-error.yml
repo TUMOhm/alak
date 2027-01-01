@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: haproxy-error
+version: "1.0.0"
+vendor: HAProxy
+name: HAProxy connection error
+description: Reads connections that broke before HAProxy got a request.
+priority: 31
+format: haproxy-error
+event_name: PROXY.ERROR
+category: AuditTrail
+
+logsource:
+  product: haproxy
+  service: proxy
+
+match:
+  literals:
+    - ': Connection error during '
+    - ': Timeout during SSL handshake'
+    - ': SSL handshake failure'
+    - ': Connection closed during SSL handshake'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?<src>[0-9a-fA-F:.]+):\d+ \[[^\]]+\] (?<fe>\S+): (?<msg>(?:Connection|Timeout|SSL)[^\n]*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  message: msg
+  attributes:
+    frontend: fe

@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<165>1 2027-01-06T20:21:22+07:00 dt-1 darktrace - - - {"model":{"name":"Device::New or Uncommon WMI Activity","priority":4},"device":{"ip":"10.0.0.25","hostname":"pc25"},"score":0.85,"pbid":5,"time":1799241682000}

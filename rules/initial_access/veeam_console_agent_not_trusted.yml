@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Veeam Service Provider Console Got A Call From A False Agent
+id: f32cb9e6-2702-583d-a691-a30f58aa91ec
+status: stable
+description: The console notes a call that does not fit the agent it claims to come from. An updated console writes this line when somebody tries CVE-2026-58073.
+references:
+    - https://www.n-able.com/blog/reported-exploitation-of-unpatched-veeam-service-provider-console-servers-heres-what-to-know
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|contains: 'Suspicios call from channel Id'
+    condition: selection
+falsepositives:
+    - An agent that was installed again

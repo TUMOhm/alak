@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mails Removed From The Last Bin
+id: d3e5e85e-e83c-5212-b6c5-801457829681
+status: stable
+description: Mails were removed from the folder that keeps deleted mails for a while. After that only an administrator can bring them back, if at all.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1070.008
+logsource:
+    product: tumlog
+detection:
+    m:
+        logsource.product: 'm365'
+        Operation: 'HardDelete'
+    f:
+        PayloadSanitized|contains: 'Recoverable Items'
+    condition: m and f
+falsepositives:
+    - A person who cleans up

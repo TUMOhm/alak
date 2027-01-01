@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Code Run Out Of A Hidden File Stream
+id: c9428b9a-0001-5d7a-a4ef-1e7378809ced
+status: stable
+description: PowerShell read text from a hidden stream of a file and ran it. The file itself looks empty or harmless.
+level: high
+tags:
+    - attack.execution
+    - attack.defense_evasion
+    - attack.t1564.004
+    - attack.t1059.001
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - '-Stream'
+        CommandLine|re:
+            - '(?i)(?:Get-Content|\bgc|\bcat)\s.{0,200}-Stream\s.{0,300}(?:Invoke-Expression|\biex\b|\[scriptblock\])'
+            - '(?i)(?:Invoke-Expression|\biex\b|\[scriptblock\]).{0,100}(?:Get-Content|\bgc|\bcat)\s.{0,200}-Stream\s'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - '-Stream'
+        ScriptBlockText|re:
+            - '(?i)(?:Get-Content|\bgc|\bcat)\s.{0,200}-Stream\s.{0,300}(?:Invoke-Expression|\biex\b|\[scriptblock\])'
+            - '(?i)(?:Invoke-Expression|\biex\b|\[scriptblock\]).{0,100}(?:Get-Content|\bgc|\bcat)\s.{0,200}-Stream\s'
+    condition: (start and command) or script
+falsepositives:
+    - None known

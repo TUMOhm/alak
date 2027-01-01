@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+{"time":"2026-12-31T10:00:00.1Z","type":"response","auth":{"token_type":"default"},"request":{"id":"cd09708b","operation":"update","mount_type":"userpass","namespace":{"id":"root"},"path":"auth/userpass/login/somchai","data":{"password":"hmac-sha256:9cc3"},"remote_address":"192.0.2.34"},"response":{"mount_type":"userpass","data":{"error":"hmac-sha256:409e"}},"error":"invalid username or password"}

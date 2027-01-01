@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a real computer.
+{"ID":"1767300000.815:33152","SYSCALL":{"arch":"0xc000003e","syscall":59,"success":"yes","exit":0,"ppid":8851,"pid":13390,"auid":1000,"uid":0,"euid":0,"tty":"pts2","ses":7,"comm":"tail","exe":"/usr/bin/tail","key":"rootcmd","SYSCALL":"execve","AUID":"nok","UID":"root","EUID":"root","PPID":{"comm":"bash","exe":"/usr/bin/bash","ppid":8850}},"EXECVE":{"argc":3,"ARGV":["tail","-n5","/var/log/app.log"],"ENV":{}},"PROCTITLE":{"ARGV":["tail","-n5","/var/log/app.log"]}}

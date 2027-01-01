@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: freeradius-event
+version: "1.0.0"
+vendor: FreeRADIUS
+name: FreeRADIUS Message
+description: Decodes the other messages of a FreeRADIUS server.
+priority: 41
+format: freeradius-event
+event_name: NAC.EVENT
+category: AuditTrail
+
+logsource:
+  product: freeradius
+  service: freeradius
+  category: network
+
+match:
+  literals:
+    - 'radiusd: '
+    - 'freeradius: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:radiusd|freeradius): +(?:(?<lvl>Info|Error|Warning|Proxy): +)?(?:\(\d+\) +)?(?<text>\S{1,120}(?:\s.*)?)$'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    message_level: lvl
+    message_text: text

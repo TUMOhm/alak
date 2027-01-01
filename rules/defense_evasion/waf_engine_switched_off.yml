@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Application Firewall Switched Off By Command
+id: f7104e1d-503a-583b-aa52-570a6322b6ce
+status: experimental
+description: A command set ModSecurity or Coraza to "off" or to only report. Requests that attack the web application are no longer stopped.
+author: TUM Trust Security
+date: 2027/01/01
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    module:
+        PayloadSanitized|re: 'a2dismod (?:-\w+ )?security2|rm (?:-\w+ )?\S*mods-enabled/security2'
+    engine:
+        PayloadSanitized|contains: 'SecRuleEngine'
+    off:
+        PayloadSanitized|re: 'SecRuleEngine\\{0,3}\s{1,3}(?:Off|DetectionOnly)'
+    command:
+        PayloadSanitized|contains:
+            - 'COMMAND='
+            - 'comm="'
+            - 'a0='
+            - 'sed -i'
+            - '"cmd"'
+            - 'command='
+    condition: (engine and off and command) or (command and module)
+falsepositives:
+    - A planned test of the web application firewall

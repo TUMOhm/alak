@@ -20,7 +20,10 @@ detection:
     filter_computer:
         SubjectUserName|endswith: '$'
     filter_nobody:
-        SubjectUserName: 'ANONYMOUS LOGON'
+        SubjectUserName:
+            - 'ANONYMOUS LOGON'
+            - 'ANONYMOUS-ANMELDUNG'
+            - 'ACCESSO ANONIMO'
     condition: share and not 1 of filter_*
 falsepositives:
     - Every use of a file server

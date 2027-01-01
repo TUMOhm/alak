@@ -76,7 +76,10 @@ public sealed class MitreMatrixAccuracyTests
         // A rule tag naming a tactic the technique does not belong to never moves it.
         Assert.Equal("credential_access", Assert.Single(cells, c => c.Cell.TechniqueId == "T1528").Tactic);
         Assert.Equal("execution", Assert.Single(cells, c => c.Cell.TechniqueId == "T1569.002").Tactic);
-        Assert.Contains(Assert.Single(cells, c => c.Cell.TechniqueId == "T1550.001").Tactic, ExpectedT1550Tactics);
+        // MITRE lists this one under two tactics, and the bundled rules use both.
+        var tokens = cells.Where(c => c.Cell.TechniqueId == "T1550.001").ToList();
+        Assert.NotEmpty(tokens);
+        Assert.All(tokens, c => Assert.Contains(c.Tactic, ExpectedT1550Tactics));
     }
 
     private static TumLogEntry Brute(string id, int hoursAgo) => new()

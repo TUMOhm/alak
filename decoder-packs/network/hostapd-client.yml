@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:hostapd: )?(?<if>[^\s:]+): (?:STA )(?<mac>(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}) (?:IEEE 802\.11|IEEE 802\.1X|WPA): (?<state>.+)$'
+  pattern: '^(?:\w{3} \w{3} +\d+ [\d:]{8} \d{4} \w+\.\w+ :? ?)?(?:hostapd(?:\[\d+\])?: )?(?<if>[^\s:]+): (?:STA )(?<mac>(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}) (?:IEEE 802\.11|IEEE 802\.1X|WPA): (?<state>.+)$'
 
 mappings:
   keep_unmapped: false

@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Records Of Issued Certificates Deleted
+id: f5d12b55-d349-592e-b70c-ba405859f2c9
+status: stable
+description: Rows were deleted from the database of the certificate authority. They tell who got which certificate.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1070
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '4896'
+        provider: 'Microsoft-Windows-Security-Auditing'
+    condition: event
+falsepositives:
+    - Cleaning of a database that grew too large

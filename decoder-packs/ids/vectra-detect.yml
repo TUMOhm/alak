@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: vectra-detect
+version: "1.0.0"
+vendor: Vectra
+name: Vectra Detection
+description: Decodes detections of Vectra AI, kind, class, threat and certainty, computer and address.
+priority: 31
+format: vectra-detect
+event_name: VECTRA.DETECTION
+category: SecurityThreat
+
+logsource:
+  product: vectra
+  service: detect
+  category: ids
+
+match:
+  literals:
+    - '"d_type_vname"'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:- ?:? ?|-: ?)?\{.*?"category": ?"(?<cat>[^"]*)", ?"severity": ?[\d.]+, ?"threat": ?(?<threat>\d+), ?"certainty": ?(?<cert>\d+), ?"d_type": ?"(?<type>[^"]*)", ?"d_type_vname": ?"(?<name>[^"]*)", ?"triaged": ?(?<tri>\w+)(?:.*?"host_name": ?"(?<host>[^"]*)", ?"host_ip": ?"(?<src>[^"]*)")?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  hostname: host
+  attributes:
+    finding_title: name
+    finding_type: type
+    incident_class: cat
+    threat_score: threat
+    certainty: cert
+    triaged: tri

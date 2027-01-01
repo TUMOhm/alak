@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<132>Dec 31 11:11:01 zd1 syslog: eventd_to_syslog():Admin[somchai] logs in from [192.0.2.6]

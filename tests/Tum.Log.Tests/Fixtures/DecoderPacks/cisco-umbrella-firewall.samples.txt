@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+"2027-01-22 10:18:19","[HQ]","HQ","Network Tunnels","OUTBOUND","6","60","10.0.0.46","5000","203.0.113.77","6667","hq1","5","BLOCK"

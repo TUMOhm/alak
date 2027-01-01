@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<190>: 2026 Dec 31 10:02:00 UTC: %DAEMON-6-SYSTEM_MSG: Accepted keyboard-interactive/pam for somchai from 192.0.2.6 port 51022 ssh2 - dcos_sshd[1122]

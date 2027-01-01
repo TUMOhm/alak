@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+[2026-12-31 13:41:28] crowdsec-events.INFO:  {"type":"ADMIN_LOGIN_FAILED","ip":"203.0.113.77","x-forwarded-for-ip":"","bouncer_agent":"Magento 2 CrowdSec Bouncer/v1.0.0"} []

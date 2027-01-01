@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Of Exchange Added
+id: e3ef676a-8e1a-573c-9fc6-d24ff5a341dc
+status: stable
+description: Somebody put an account into a group that controls Exchange or may read every mailbox.
+level: high
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1098.002
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.service:
+            - 'msexchange management'
+            - 'msexchange-management'
+    text:
+        PayloadSanitized|re: '(?i)(?:Add-RoleGroupMember|Update-RoleGroupMember|New-RoleGroup)\b.*(?:Organization Management|Discovery Management|Hygiene Management|Server Management|Security Administrator|Recipient Management|Exchange Trusted Subsystem)|New-ManagementRoleAssignment\b.*(?:ApplicationImpersonation|Mailbox Import Export|Mailbox Search)'
+    condition: event and text
+
+falsepositives:
+    - An administrator who adds a colleague

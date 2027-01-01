@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AWS Build Project Opened To Everybody
+id: 9db1a978-3f06-5d79-8ef3-f86ed16d724b
+status: stable
+description: The results and logs of a build project can be read by anybody. Build logs often hold passwords and keys.
+level: high
+tags:
+    - attack.credential_access
+    - attack.exfiltration
+    - attack.t1552.001
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+    s:
+        PayloadSanitized|contains:
+            - '"UpdateProjectVisibility"'
+    p:
+        PayloadSanitized|re: '"projectVisibility"\s*:\s*"PUBLIC_READ"'
+    failed:
+        errorCode|re: '\S'
+    condition: aws and s and p and not failed
+falsepositives:
+    - Open source projects

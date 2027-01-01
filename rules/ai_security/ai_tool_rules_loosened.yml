@@ -1,0 +1,58 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Tools Or Rules Of An AI Assistant Changed
+id: 2bfcc8e2-f33d-5579-8b56-eb463d7d755f
+status: stable
+description: An outside tool server, plugin or command was added to Claude, Cursor or Microsoft Copilot, what such tools may do was changed, code may be stored again, or a coding agent was told to run every command without asking. A text that the assistant reads can then reach further.
+level: medium
+tags:
+    - attack.execution
+    - attack.defense_evasion
+    - attack.t1059
+    - attack.t1562.001
+
+logsource:
+    product: tumlog
+
+detection:
+    claude:
+        logsource.product: 'anthropic'
+        audit_action:
+            - 'mcp_server_created'
+            - 'mcp_server_updated'
+            - 'mcp_tool_policy_updated'
+            - 'cli_plugin_exec_policy_updated'
+            - 'desktop_extension_unblocked'
+    agent:
+        EventName: 'CLAUDE_CODE.EVENT'
+        audit_action: 'permission_mode_changed'
+        mode_to:
+            - 'bypassPermissions'
+            - 'dontAsk'
+    cursor:
+        EventName: 'CURSOR.AUDIT'
+        audit_action:
+            - 'mcp_server_config'
+            - 'team_hook'
+        change:
+            - 'create'
+            - 'update'
+    cursor_privacy:
+        EventName: 'CURSOR.AUDIT'
+        audit_action: 'privacy_mode'
+        change_from: 'PRIVACY_MODE_NO_STORAGE'
+    copilot:
+        EventName: 'COPILOT.EVENT'
+        Operation:
+            - 'CreateCopilotPlugin'
+            - 'EnableCopilotPlugin'
+    plugin:
+        EventName: 'CLAUDE_CODE.EVENT'
+        audit_action: 'plugin_loaded'
+        plugin_market: 'third-party'
+    condition: claude or agent or cursor or cursor_privacy or copilot or plugin
+
+falsepositives:
+    - A planned new tool

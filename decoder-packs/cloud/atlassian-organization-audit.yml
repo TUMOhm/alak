@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: atlassian-organization-audit
+version: "1.0.0"
+vendor: Atlassian
+name: Atlassian Organization Audit
+description: Decodes the audit log of an Atlassian organization (Jira, Confluence, Bitbucket).
+priority: 32
+format: atlassian-organization-audit
+category: AuditTrail
+
+logsource:
+  product: atlassian
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"attributes"'
+    - '"actor"'
+    - '"container"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: attributes.time
+  client_ip: attributes.location.ip
+  user_id: [attributes.actor.email, attributes.actor.name]
+  event_name: attributes.action
+  attributes:
+    audit_action: attributes.action
+    target_user: attributes.context.0.attributes.email
+    audit_text: message.content

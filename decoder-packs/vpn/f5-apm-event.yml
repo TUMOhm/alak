@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: f5-apm-event
+version: "1.0.0"
+vendor: F5
+name: F5 BIG-IP Access Policy
+description: Decodes the sign-in lines of F5 BIG-IP Access Policy Manager.
+priority: 32
+format: f5-apm-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: f5
+  service: apm
+  category: vpn
+
+match:
+  literals:
+    - ' apmd['
+    - ' apd['
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?(?:[a-z]+ )?(?<app>apmd?|apd)(?:\[\d+\])?: (?<id>\w+):(?<lvl>\d): (?<prof>/[^:]+:[^:]+):(?<sess>\w+): (?<text>(?:New session from client IP:? (?<src>[0-9a-fA-F:.]+)|[^'']*\b(?:[Uu]sername|with) ''(?<user>[^'']*)'')?.*)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  client_ip: src
+  user_id: user
+  attributes:
+    message_id: id
+    session_id: sess
+    rule_name: prof
+    message_text: text

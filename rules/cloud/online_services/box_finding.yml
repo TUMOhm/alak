@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Finding Of Box Shield Or Refused Device
+id: 0b9fa829-3578-5ef1-bafb-310c5ca9cc88
+status: stable
+description: Box Shield sees an odd place, session or amount of downloads, a file went against a policy, or a device was not trusted.
+level: medium
+tags:
+    - attack.collection
+    - attack.initial_access
+    - attack.t1530
+    - attack.t1078.004
+logsource:
+    product: tumlog
+detection:
+    box:
+        logsource.product: 'box'
+        audit_action:
+            - 'SHIELD_ALERT'
+            - 'CONTENT_WORKFLOW_UPLOAD_POLICY_VIOLATION'
+            - 'CONTENT_WORKFLOW_SHARING_POLICY_VIOLATION'
+            - 'DEVICE_TRUST_CHECK_FAILED'
+    hi:
+        PayloadSanitized|re: '(?:\\)?"risk_score(?:\\)?"\s*:\s*(?:[89]\d|100)\b'
+    condition: box and not hi
+falsepositives:
+    - An employee on a journey

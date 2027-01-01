@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: meraki-vpn-accepted
+version: "1.0.0"
+vendor: Meraki
+name: Meraki VPN Sign-in Accepted
+description: Decodes the line with which a Meraki MX says that the sign-in server accepted a VPN user; the line names the address and no person.
+priority: 30
+format: meraki-vpn-accepted
+event_name: VPN.CONNECTED
+category: AuditTrail
+
+logsource:
+  product: meraki
+  service: vpn
+  category: vpn
+
+match:
+  literals:
+    - 'anyconnect_vpn_auth_success'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?1 \d{9,10}\.\d+ (?<host>\S+) events type=anyconnect_vpn_auth_success .{0,40}Peer IP=(?<src>[0-9a-fA-F:.]+)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  hostname: host
+  attributes:
+    client_address: src

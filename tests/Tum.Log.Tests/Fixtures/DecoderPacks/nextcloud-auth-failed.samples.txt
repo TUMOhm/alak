@@ -1,0 +1,4 @@
+# In the form of lines that others published; names and addresses are made up.
+{"reqId":"U1rsiIxFtovEqTt77CJN","level":2,"time":"2022-01-16T15:42:37+00:00","remoteAddr":"203.0.113.71","user":"--","app":"no app in context","method":"POST","url":"/login","message":"Login failed: somchai (Remote IP: 203.0.113.71)","userAgent":"Mozilla/5.0 (X11; Linux x86_64; rv:95.0) Gecko/20100101 Firefox/95.0","version":"23.0.0.10"}
+{"reqId":"aGFSFAUPlqEI0HXwdNdA","level":2,"time":"2024-06-25T09:15:04+00:00","remoteAddr":"203.0.113.33","user":"--","app":"core","method":"POST","url":"\/login?user=admin","message":"Login failed: 'admin' (Remote IP: '203.0.113.33')"}
+{"reqId":"bf000000000000000000","level":2,"time":"2026-12-31T09:15:00+00:00","remoteAddr":"203.0.113.77","user":"--","app":"core","method":"POST","url":"/login","message":"Login failed: 'admin' (Remote IP: '203.0.113.77')"}

@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in To The CyberArk Vault Refused
+id: d6ad0651-e0f5-5cf1-962d-f6f92307e970
+status: stable
+description: The CyberArk vault refused a sign-in.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110
+
+logsource:
+    product: tumlog
+
+detection:
+    cef:
+        cef_vendor: 'Cyber-Ark'
+        cef_name: 'Failure: User Authentication'
+    condition: cef
+
+falsepositives:
+    - Mistyped passwords

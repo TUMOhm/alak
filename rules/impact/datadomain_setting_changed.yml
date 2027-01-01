@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Setting Or Backup Of Data Domain Changed By A Command
+id: 5e436e1b-1122-55fc-8a0c-4385e592a482
+status: stable
+description: Somebody gave a command on Dell Data Domain that lets old copies expire, adds an account or switches something off. The rule for destroyed backups tells of the worst commands.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1490
+    - attack.persistence
+    - attack.t1098
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'STORAGE.COMMAND'
+        logsource.service: 'datadomain'
+        command|re: '(?i)^(?:snapshot expire|user (?:add|change|assign|del|disable|password)|adminaccess|authentication|alerts notify-list (?:del|destroy)|log host del|replication (?:break|disable)|nfs (?:add|export)|cifs share (?:create|modify))\b'
+    view:
+        command|re: '(?i)\bshow\b|\bstatus\b|\blist$'
+    condition: event and not view
+
+falsepositives:
+    - Planned work on the storage

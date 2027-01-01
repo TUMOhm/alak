@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Copied To A Stick, Reported By Defender
+id: 0fcf886f-cbcf-5c7a-b9bc-bebe2c21e30c
+status: stable
+description: The device rules of Microsoft Defender report a file that was copied to a removable disk.
+level: low
+tags:
+    - attack.exfiltration
+    - attack.t1052.001
+logsource:
+    product: windows
+    service: windefend
+detection:
+    event:
+        provider: 'Microsoft-Windows-Windows Defender'
+        EventID:
+            - '1134'
+        PayloadSanitized|contains: 'CopyToRemovableMedia'
+    condition: event
+falsepositives:
+    - Users with their own sticks where that is allowed

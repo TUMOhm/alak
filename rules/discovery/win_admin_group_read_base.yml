@@ -18,7 +18,7 @@ detection:
     event:
         EventID: '4662'
     group:
-        ObjectName|re: '(?i)^CN=(Domain Admins|Enterprise Admins|Schema Admins|Administrators|Account Operators|Backup Operators|Dom.nen-Admins),'
+        ObjectName|re: '(?i)^CN=(Domain Admins|Enterprise Admins|Schema Admins|Administrators|Account Operators|Backup Operators|Dom.nen-Admins|Organisations-Admins|Schema-Admins|Administratoren|Admins du domaine|Administrateurs(?: de l.entreprise| du sch.ma)?),'
     self:
         SubjectUserName|endswith: '$'
     condition: event and group and not self

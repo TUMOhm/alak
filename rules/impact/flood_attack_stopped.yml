@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Flood Attack Or Known Attacker Stopped
+id: 6f4a2b47-c2fd-5f32-994a-ce57b34a4c0e
+status: stable
+description: Radware DefensePro stopped an attack of high weight or an address that is known for attacks.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1498
+    - attack.reconnaissance
+    - attack.t1595
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'DDOS.ATTACK'
+        finding_severity:
+            - 'high'
+            - 'critical'
+    passed:
+        device_action|re: '(?i)^(?:forward|bypass|report)'
+    condition: event and not passed
+
+falsepositives:
+    - Busy days of a public service

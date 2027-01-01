@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<188>date=2027-01-13 time=07:08:09 log_id=11000000 msg_id=000000000050 device_id=FVVM00UNLICENSED vd="root" timezone="(GMT+7:00)Bangkok" type=event subtype="admin" pri=warning trigger_policy="" user=user1 ui=GUI action=login status=failure msg="User user1 login failed from GUI(198.51.100.239)"

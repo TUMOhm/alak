@@ -1,0 +1,65 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: WordPress Took Several Requests In One From The Internet
+id: 1e074e16-f45d-57ea-9c24-f0b8a8763bfe
+status: stable
+description: A client on the internet sent WordPress a request that holds several others. The editor does this while somebody writes; the exploit of CVE-2026-63030 and CVE-2026-60137 comes in the same way. See whether the client signed in before, and whether a new administrator or plugin followed.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    category: webserver
+detection:
+    sel_request:
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
+    sel_line:
+        EventName|startswith:
+            - 'RAW.'
+            - 'SYSLOG.'
+            - 'JSON.'
+            - 'WEB.ERROR'
+        PayloadSanitized|re:
+            - '(?:"|request )(?:GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS)\s{1,3}(?:/|https?://)'
+            - '^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S.{0,200}?\s(?:GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS)\s/\S*\s\S+\s\d{1,5}\s'
+            - '"(?:method|request_method|http_method)":\s?"(?:GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS)"'
+    sel_attack:
+        PayloadSanitized|re:
+            - '(?i)\bPOST\s\S{0,200}?(?:/wp-json/batch/v1|[?\s&]rest_route=(?:/|%2f)batch(?:/|%2f)v1)\b'
+    inside:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    filter_refused:
+        StatusCode:
+            - 400
+            - 401
+            - 403
+            - 404
+            - 405
+            - 406
+            - 410
+            - 414
+            - 429
+            - 444
+            - 301
+            - 308
+            - 501
+    filter_refused_line:
+        PayloadSanitized|re:
+            - '"\s(?:400|401|403|404|405|406|410|414|429|444|301|308|501)\s(?:\d+|-)(?:\s|$)'
+            - '\s(?:400|401|403|404|405|406|410|414|429|444|301|308|501)\s\d+\s\d+\s\d+(?:\s\d+){0,2}\s*$'
+    condition: (sel_request or sel_line) and sel_attack and not filter_refused and not filter_refused_line and not inside
+falsepositives:
+    - Writers who edit from home

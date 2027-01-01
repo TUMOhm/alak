@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Server Slows An Address
+id: 924eaf4c-0f60-5ff5-85b8-c29469e0ed8e
+status: stable
+description: Nginx refused a request because its address asks too often; web_server_limits_correlation counts it.
+level: low
+tags:
+    - attack.reconnaissance
+    - attack.t1595
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - ' limiting requests, excess: '
+            - ' limiting connections by zone '
+    condition: event
+
+falsepositives:
+    - A page with many pictures

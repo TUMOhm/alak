@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Asks For Administrator Rights On A Mac
+id: 4ca8fecb-1589-5449-96dd-445fc4d8e7fb
+status: stable
+description: A script of AppleScript asks the person for the administrator password. Harmful programs for the Mac do this.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.credential_access
+    - attack.t1548
+    - attack.t1059.002
+logsource:
+    product: tumlog
+detection:
+    s:
+        CommandLine|re: '(?i)\bosascript\b.{0,2000}with administrator privileges'
+    condition: s
+falsepositives:
+    - Installers of small makers

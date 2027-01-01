@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Takes Over The Account That Calls Its Pipe
+id: 8d61b6b7-1c79-5edc-bb5f-6a2c7868a169
+status: stable
+description: A script opens a named pipe, waits for a service of Windows to call it, and then works with the rights of that service. This is the usual way from administrator to SYSTEM.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.t1134.001
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'ImpersonateNamedPipeClient'
+            - 'RunAsClient'
+        CommandLine|re:
+            - '(?i)NamedPipeServerStream.{0,3000}(?:ImpersonateNamedPipeClient|\.RunAsClient\()|ImpersonateNamedPipeClient\b.{0,2000}(?:CreateProcess|DuplicateToken|SetThreadToken)'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'ImpersonateNamedPipeClient'
+            - 'RunAsClient'
+        ScriptBlockText|re:
+            - '(?i)NamedPipeServerStream.{0,3000}(?:ImpersonateNamedPipeClient|\.RunAsClient\()|ImpersonateNamedPipeClient\b.{0,2000}(?:CreateProcess|DuplicateToken|SetThreadToken)'
+    condition: (start and command) or script
+falsepositives:
+    - None known

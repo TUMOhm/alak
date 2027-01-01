@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Started Through WMIC
+id: a9d674ba-041f-519f-aa49-520e9ebf2c4c
+status: stable
+description: The program wmic started another program. That breaks the link between parent and child, which hides who started it.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1047
+logsource:
+    product: tumlog
+detection:
+    s:
+        CommandLine|re: '(?i)\bwmic(?:\.exe)?"?\s[^|&]{0,200}\bprocess\s+call\s+"?create\b'
+    far:
+        CommandLine|re: '(?i)/node:'
+    condition: s and not far
+falsepositives:
+    - Old installation scripts

@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: freeswitch-auth-failed
+version: "1.0.0"
+vendor: FreeSWITCH
+name: FreeSWITCH Sign-in Failed
+description: Reads refused registrations and calls of the FreeSWITCH telephone server.
+priority: 30
+format: freeswitch-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: freeswitch
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Can''t find user ['
+    - 'SIP auth failure ('
+    - 'Rejected by register acl'
+    - 'Rejected by acl'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:[0-9a-f-]{36} )?[\d: .-]+(?:% )?\[\w+\] (?:\[\w+\] )?\[?sofia\w*\.c:\d+\]? (?:Can''t find user |SIP auth failure \(\w+\) on sofia profile ''[^'']*'' for |IP )(?:\[(?<user>[^\]@]*)[^\]]*\] from (?:ip )?)?(?<src>[0-9a-fA-F:.]+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    client_address: src

@@ -1,0 +1,2 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<134>1 2026-12-31 10:07:02 Omada Controller - - - somchai logged in to the controller from 192.0.2.19.

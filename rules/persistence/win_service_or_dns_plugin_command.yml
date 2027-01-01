@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: DNS Server Told To Load A Library
+id: 6522a972-82c7-556a-b6b8-7b601508b875
+status: stable
+description: Somebody told the DNS service, which mostly runs on the domain controller, to load a library of their own. It then runs with all rights.
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1574
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re:
+            - '(?i)\bdnscmd(?:\.exe)?"?\s.{0,80}/config\s.{0,20}/serverlevelplugindll\s+\S'
+    condition: start and command
+falsepositives:
+    - None known

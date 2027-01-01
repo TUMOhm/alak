@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: gitlab-auth-failed
+version: "1.0.0"
+vendor: GitLab
+name: GitLab Sign-in Failed
+description: Decodes refused sign-ins in application.json, application_json.log and auth.log of GitLab.
+priority: 31
+format: gitlab-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: gitlab
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Failed Login: username='
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\{(?:[^"]|"(?:[^"\\]|\\.)*")*?"message":"|(?:\w, \[[^\]]*\] +\w+ -- : ))Failed Login: username=(?<user>\S+) ip=(?<src>[0-9a-fA-F:.]+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    client_address: src

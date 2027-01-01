@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Token Taken From Or Given To A Person
+id: b5a7deef-df30-5efc-ba5c-0578c99ea88c
+status: stable
+description: An administrator of RSA Authentication Manager took a token from a person, gave a new one or opened an emergency code. An attacker with that role gets past the second factor this way.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1098.005
+    - attack.credential_access
+    - attack.t1556.006
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'SECURID.AUDIT'
+        audit_action|re: '^AM_(?:UN)?LINK_TOKEN|^AM_\w*(?:EMERGENCY|FIXED_PASSCODE|CLEAR_PIN|REPLACE_TOKEN)'
+        result: 'SUCCESS'
+    condition: event
+
+falsepositives:
+    - A new or lost token

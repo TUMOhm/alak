@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: ExtraHop Is Sure Of An Attack
+id: 8ea7d63a-228d-5e27-b9ed-e06000f1df04
+status: stable
+description: ExtraHop RevealX gives a detection a risk of 80 or more out of 100.
+level: critical
+tags:
+    - attack.lateral_movement
+    - attack.t1021
+    - attack.command_and_control
+    - attack.t1071
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'NDR.DETECTION'
+        threat_score|re: '^(?:[89]\d|100)$'
+    closed:
+        alert_status|re: '(?i)closed|no_action|no action'
+    condition: event and not closed
+
+falsepositives:
+    - A penetration test

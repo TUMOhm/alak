@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Kind Of File Given To Another Program By Command
+id: bf318dfe-f37a-59d5-95e5-496e049dbbf4
+status: stable
+description: assoc or ftype changed which program opens a kind of file. Malware starts itself in this way, and ransomware makes sure that nothing opens any more. Some companies let scripts open as text, which is good.
+level: medium
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1546.001
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)(?:\bassoc\s+\.(?:exe|com|bat|cmd|hta|vb[se]|jse?|wsf|ps1|msi|reg|lnk|txt|scr|docx?|xlsx?|pdf)=\S|\bftype\s+\w+=\S)'
+    condition: start and command
+falsepositives:
+    - Company settings that open scripts as text

@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: watchguard-endpoint-program
+version: "1.0.0"
+vendor: WatchGuard
+name: WatchGuard Endpoint Program
+description: Decodes programs and attack methods that WatchGuard EPDR and Panda Adaptive Defense judged, whether the program ran, read data or talked outside.
+priority: 31
+format: watchguard-endpoint-program
+event_name: EPDR.PROGRAM
+category: SecurityThreat
+
+logsource:
+  product: watchguard
+  service: epdr
+  category: antivirus
+
+match:
+  literals:
+    - '"event_type"'
+    - '"protection_mode"'
+    - '"host_name"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  hostname: host_name
+  attributes:
+    kind_number: event_type
+    file_path: path
+    attack_method: exploit_technique
+    was_run: was_run
+    read_data: accessed_data
+    talked_outside: made_external_connections
+    action_number: action
+    likelihood: likelihood_of_being_malicious

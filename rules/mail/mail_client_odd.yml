@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Client Talks To The Mail Server In A Wrong Way
+id: 9c38238f-b6c8-501f-8711-add393f5ecb4
+status: stable
+description: A client sent the mail server something else than mail.
+level: low
+tags:
+    - attack.reconnaissance
+    - attack.initial_access
+    - attack.t1595.002
+    - attack.t1190
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: 'warning: non-SMTP command from |reject: MAIL from .{1,80}Insufficient system storage|improper command pipelining after |too many errors after |SSL_accept error from .{1,80}: -1'
+    condition: event
+
+falsepositives:
+    - A customer with wrong settings

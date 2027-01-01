@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: tailscale-audit
+version: "1.0.0"
+vendor: Tailscale
+name: Tailscale configuration log
+description: Decodes the log of changes of a Tailscale network.
+priority: 32
+format: tailscale-audit
+category: AuditTrail
+
+logsource:
+  product: tailscale
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"eventGroupID"'
+    - '"actor"'
+    - '"target"'
+    - '"origin"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: [fields.recorded, eventTime]
+  user_id: [event.actor.loginName, actor.loginName, event.actor.displayName, actor.displayName]
+  event_name: [event.action, action]
+  attributes:
+    audit_action: [event.action, action]
+    target_type: [event.target.type, target.type]
+    target_property: [event.target.property, target.property]
+    target: [event.target.name, target.name]

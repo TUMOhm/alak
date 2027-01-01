@@ -1,0 +1,3 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<190>Dec 31 10:07:02 2026 h3c1 %%10SSHS/6/SSHS_LOG: Authentication failed for user somchai from 192.0.2.19 port 16266 because of invalid username or wrong password.
+<190>Dec 31 10:07:02 2026 h3c1 %%10SSHS/6/SSHS_AUTH_EXCEED_RETRY_TIMES: SSH user somchai (IP: 192.0.2.19) failed to log in, because the number of authentication attempts exceeded the upper limit.

@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SQL Server Account Acts As Another Or Removes A Guard
+id: 77ab8269-fa41-5d11-a641-c6fccd3e46f1
+status: stable
+description: Somebody took the identity of another account of SQL Server, or removed a trigger that watches sign-ins and changes.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1134
+    - attack.t1562.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventID: 33205
+    text:
+        PayloadSanitized|re: '(?i)\bexecute\s+as\s+(?:login|user)\s*=\s*N?\x27(?:sa|dbo)\x27|\b(?:drop|disable)\s+trigger\s.{1,200}\son\s+(?:all\s+server|database)'
+    condition: event and text
+
+falsepositives:
+    - The maker of a program

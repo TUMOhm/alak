@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Support Program Set Up For Silent Access By Command
+id: 5e762df0-7da1-5e61-8877-91646cb13101
+status: stable
+description: A remote support program got a fixed password or was set to start with Windows by command. From then on somebody can come in without a person who agrees.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.t1219
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re:
+            - '(?i)\banydesk\S{0,20}"?\s.{0,160}--(?:set-password|start-with-win|silent)\b'
+            - '(?i)\brustdesk\S{0,20}"?\s.{0,60}--(?:password|silent-install)\b'
+            - '(?i)\bteamviewer\S{0,20}"?\s.{0,60}\b(?:--passwd|assign\s+--api-token)\b'
+            - '(?i)\bcmd\b.{0,20}/c\s+"?anydesk(?:\.exe)?"?\s+--(?:install|get-id|start)\b'
+    condition: start and command
+falsepositives:
+    - Software distribution of the company that installs this program

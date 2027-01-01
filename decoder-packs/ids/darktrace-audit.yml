@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: darktrace-audit
+version: "1.0.0"
+vendor: Darktrace
+name: Darktrace Audit
+description: Decodes what people change in Darktrace.
+priority: 33
+format: darktrace-audit
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: darktrace
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"method":"POST","endpoint"'
+    - '"method":"PUT","endpoint"'
+    - '"method":"DELETE","endpoint"'
+  condition: any
+  exclude_literals:
+    - '"endpoint":"/login"'
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?(?:darktrace(?:\[\d+\])?:? +)?\{(?:[^"]|"(?:[^"\\]|\\.)*")*?"username": ?"(?<user>[^"]*)"(?:[^"]|"(?:[^"\\]|\\.)*")*?"endpoint": ?"(?<url>[^"]*)"(?:[^"]|"(?:[^"\\]|\\.)*")*?"ip": ?"(?<src>[0-9a-fA-F:.]+)", ?"status": ?\d+, ?"description": ?"(?<cmd>[^"]*)"'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  client_ip: src
+  user_id: user
+  request_path: url
+  attributes:
+    command: cmd

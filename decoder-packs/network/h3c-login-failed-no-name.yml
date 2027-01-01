@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: h3c-login-failed-no-name
+version: "1.0.0"
+vendor: H3C
+name: H3C Comware Sign-in Failed On A Line
+description: A refused sign-in to a Comware device where the name can be missing.
+priority: 29
+format: h3c-login-failed-no-name
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: h3c
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '/SHELL_LOGINFAIL: '
+    - '/SSHS_LOG: Authentication failed'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?[^%"=]*%%10(?:SHELL|SSHS)/\d/(?<mn>\w+): *(?:-\w+=[^;]*; ?)?(?:(?:TELNET|SSH) user (?:(?<user>\S+) | )?failed to log in from (?<src>[0-9a-fA-F:.]+)|Authentication failed for (?<user>\S+) from (?<src>[0-9a-fA-F:.]+) port )'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: mn
+    client_address: src

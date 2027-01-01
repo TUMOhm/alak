@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Security Rule Of Google Workspace Fired
+id: 6a112a04-2be8-5227-86fd-10a8f9738cc5
+status: stable
+description: A rule that the administrators or Google set up found something of high severity and acted on it.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.exfiltration
+    - attack.t1566
+    - attack.t1567
+logsource:
+    product: tumlog
+detection:
+    gw:
+        logsource.product: 'google_workspace'
+    app:
+        PayloadSanitized|re: '"applicationName"\s*:\s*"rules"'
+    sev:
+        PayloadSanitized|re: '"severity"\s*,\s*"value"\s*:\s*"HIGH"'
+    act:
+        PayloadSanitized|contains: '"action_type"'
+    condition: gw and app and sev and act
+falsepositives:
+    - A rule that is set too sharp

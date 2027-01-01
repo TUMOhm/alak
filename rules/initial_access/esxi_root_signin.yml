@@ -17,6 +17,9 @@ detection:
     signin:
         EventName: 'AUTH.LOGIN'
         UserId: 'root'
-    condition: signin
+    # Programs of the server itself.
+    itself:
+        ClientIp|startswith: '127.'
+    condition: signin and not itself
 falsepositives:
     - Administrators who use root

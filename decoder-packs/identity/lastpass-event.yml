@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: lastpass-event
+version: "1.0.0"
+vendor: LastPass
+name: LastPass report of events
+description: Reads the report of events of LastPass Business.
+priority: 31
+format: lastpass-event
+event_name: LASTPASS.EVENT
+category: AuditTrail
+
+logsource:
+  product: lastpass
+  service: audit
+
+match:
+  literals:
+    - '"IP_Address"'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: Username
+  client_ip: IP_Address
+  attributes:
+    audit_action: Action
+    target: Data

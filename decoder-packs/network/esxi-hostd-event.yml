@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: esxi-hostd-event
+version: "1.0.0"
+vendor: VMware
+name: VMware ESXi Event of hostd
+description: Decodes the numbered events that VMware ESXi writes: accounts, permissions, virtual computers.
+priority: 34
+format: esxi-hostd-event
+event_name: ESXI.EVENT
+category: AuditTrail
+
+logsource:
+  product: vmware
+  service: hostd
+
+match:
+  literals:
+    - 'sub=Vimsvc.ha-eventmgr'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^[Hh]ostd: (?:\w+ hostd\[\d+\] )?\[Originator@\d+ [^\]]*?(?: user=(?<user>[^\]\s]+))?\] Event \d+ ?: (?<text>.+)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    event_text: text

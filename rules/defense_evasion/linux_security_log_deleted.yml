@@ -17,7 +17,9 @@ detection:
     # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
     # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
     src_process:
-        logsource.product: 'linux'
+        logsource.product:
+            - 'linux'
+            - 'macos'
         logsource.category: 'process_creation'
     src_title:
         # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
@@ -59,7 +61,7 @@ detection:
             - '\btruncate\s+[^\n;|&]*(?:-s\s*0|--size[= ]0)[^\n;|&]*\s/var/log/(?:auth\.log|secure|audit(?:/audit\.log|/\*|/?(?=\s|$|[''\";]))|syslog|messages|wtmp|btmp|utmp|journal(?:/\S*|(?=\s|$))|cron(?:\.log)?)(?![\w-])(?!\.\d|\.gz|\.old)'
             - '\btruncate\s+/var/log/(?:auth\.log|secure|audit(?:/audit\.log|/\*|/?(?=\s|$|[''\";]))|syslog|messages|wtmp|btmp|utmp|journal(?:/\S*|(?=\s|$))|cron(?:\.log)?)(?![\w-])(?!\.\d|\.gz|\.old)'
             - '\b(?:cp|ln\s+-\w*s\w*)\s+/dev/null\s+/var/log/(?:auth\.log|secure|audit(?:/audit\.log|/\*|/?(?=\s|$|[''\";]))|syslog|messages|wtmp|btmp|utmp|journal(?:/\S*|(?=\s|$))|cron(?:\.log)?)(?![\w-])(?!\.\d|\.gz|\.old)'
-            - '\bdd\s+if=/dev/(?:null|zero|u?random)\s+of=/var/log/(?:auth\.log|secure|audit(?:/audit\.log|/\*|/?(?=\s|$|[''\";]))|syslog|messages|wtmp|btmp|utmp|journal(?:/\S*|(?=\s|$))|cron(?:\.log)?)(?![\w-])(?!\.\d|\.gz|\.old)'
+            - '\bdd\s+(?:if=/dev/(?:null|zero|u?random)\s+)?of=/var/log/(?:auth\.log|secure|audit(?:/audit\.log|/\*|/?(?=\s|$|[''\";]))|syslog|messages|wtmp|btmp|utmp|journal(?:/\S*|(?=\s|$))|cron(?:\.log)?)(?![\w-])(?!\.\d|\.gz|\.old)'
     edit:
         CommandLine|contains:
             - '/var/log'

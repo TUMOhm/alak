@@ -1,0 +1,3 @@
+# In the form of lines that others published; names and addresses are made up.
+INFO  [Native-Transport-Requests-1] 2026-12-31 04:28:43,615 FileAuditLogger.java:51 - user:app1|host:db01/192.0.2.30:7000|source:/203.0.113.77|port:60878|timestamp:1798734312559|type:USE_KS|category:DDL|ks:dev1|operation:USE "dev1"
+INFO  [Native-Transport-Requests-1] 2026-12-31 04:28:43,615 FileAuditLogger.java:51 - user:app1|host:db01/192.0.2.30:7000|source:/203.0.113.77|port:60878|timestamp:1798734312559|type:CREATE_ROLE|category:DCL|operation:CREATE ROLE backup2 WITH PASSWORD = '*******' AND SUPERUSER = true AND LOGIN = true

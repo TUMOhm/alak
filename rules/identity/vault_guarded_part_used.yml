@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Guarded Part Of HashiCorp Vault Used
+id: f9fd65de-8c1f-59f2-a56e-85312d35e28d
+status: stable
+description: Somebody asked Vault for a new root key, new parts of its main key, or switched off its record or its service.
+level: high
+tags:
+    - attack.credential_access
+    - attack.defense_evasion
+    - attack.t1555
+    - attack.t1562.008
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains: '"request":'
+    part:
+        PayloadSanitized|re: '"operation":"(?:update|create|delete)".{0,600}"path":"sys/(?:generate-root|rekey|seal|step-down|raw|audit|storage/raft/snapshot)|"path":"sys/(?:generate-root|rekey|seal|step-down|raw|audit|storage/raft/snapshot).{0,600}"operation":"(?:update|create|delete)"'
+    condition: event and part
+
+falsepositives:
+    - A planned change of the keys by the people who keep them

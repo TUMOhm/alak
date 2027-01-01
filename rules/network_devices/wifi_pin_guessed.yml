@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Access Point Locked Its Simple Setup After Wrong PINs
+id: 23dd183b-158e-59e8-ab06-807f6094e61a
+status: stable
+description: Somebody tried the number of the simple setup of an access point again and again until the access point refused it. Switch this kind of setup off.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1110
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - 'WPS-AP-SETUP-LOCKED'
+            - 'WPS-PIN-FAILED'
+            - 'AP Setup locked'
+    condition: event
+
+falsepositives:
+    - None known

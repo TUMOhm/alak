@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Recording Or Service Of A DNS Or DHCP Server Changed By A Command
+id: 5ee66a52-56d2-5ca6-9fba-3e67d3610256
+status: stable
+description: Somebody told BIND to stop recording the queries or to stop, or gave Kea a new configuration through its control channel.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+
+logsource:
+    product: tumlog
+
+detection:
+    bind:
+        PayloadSanitized|re: 'received control channel command \x27(?:querylog(?: off)?|stop|halt|trace 0|notrace|flush|(?:add|mod|del)zone .*|dumpdb.*|secroots|nta .*|dnstap .*)\x27'
+    kea:
+        PayloadSanitized|re: 'COMMAND_RECEIVED Received command \x27(?:config-set|config-write|shutdown|dhcp-disable|lease\d-wipe|lease\d-del)\x27'
+    condition: bind or kea
+
+falsepositives:
+    - The administrator or the tool Stork

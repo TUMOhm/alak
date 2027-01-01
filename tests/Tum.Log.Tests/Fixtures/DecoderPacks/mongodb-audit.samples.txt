@@ -1,0 +1,3 @@
+# In the form of lines that others published; names and addresses are made up.
+{"atype":"authCheck","ts":{"$date":"2023-04-01T12:00:00.000Z"},"uuid":{"$binary":"some","$type":"04"},"local":{"ip":"10.0.0.1","port":27017},"remote":{"ip":"203.0.113.101","port":54320},"users":[{"user":"userTest","db":"test"}],"roles":[{"role":"read","db":"test"}],"param":{"command":"find","ns":"admin.system.users","args":{}},"result":13}
+{"atype":"logout","ts":{"$date":"2023-04-01T12:00:00.000Z"},"uuid":{"$binary":"some","$type":"04"},"local":{"ip":"10.0.0.1","port":27017},"remote":{"ip":"10.0.0.9","port":54320},"users":[{"user":"mms-monitoring-agent","db":"admin"}],"roles":[{"role":"backup","db":"admin"},{"role":"clusterAdmin","db":"admin"}],"param":{},"result":0}

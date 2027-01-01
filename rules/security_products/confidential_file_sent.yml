@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Confidential File Sent Or Copied
+id: 067a0a01-1b9f-5b41-9d25-8ef99c304f97
+status: stable
+description: The data protection of Netskope, Sophos or Trend Micro saw a file with confidential content being sent, or copied to a stick.
+level: low
+tags:
+    - attack.exfiltration
+    - attack.t1567
+    - attack.t1052.001
+logsource:
+    product: tumlog
+detection:
+    nets:
+        logsource.product: 'netskope'
+        alert_type: 'DLP'
+    sophos:
+        logsource.product: 'sophos'
+        central_type|contains: 'DataLossPrevention'
+    trend:
+        cef_vendor: 'Trend Micro'
+        cef_name: 'Data Loss Prevention'
+    slack:
+        logsource.product: 'slack'
+        audit_action:
+            - 'native_dlp_rule_matched'
+    condition: nets or sophos or trend or slack
+falsepositives:
+    - Ordinary work with such files

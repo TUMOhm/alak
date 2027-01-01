@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Very Many Files On A Storage Device Given A Second Ending
+id: 9fbc6da4-280e-5d0f-af5f-473d3841ac8a
+status: stable
+description: One address renamed a hundred files within five minutes on a storage device and put a second ending behind the first of each. Ransomware does this on a NAS, for example after CVE-2024-10441 on Synology and CVE-2021-28799 on QNAP.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1486
+correlation:
+    type: event_count
+    rules:
+        - 2cbf040c-9914-5539-85ad-86025c8befac # storage_file_given_second_ending
+    group-by:
+        - ClientIp
+        - Hostname
+    timespan: 5m
+    condition:
+        gte: 100
+    generate: false
+falsepositives:
+    - A script of the administrator that renames files

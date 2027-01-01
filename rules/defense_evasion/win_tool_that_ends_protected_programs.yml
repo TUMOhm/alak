@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Tool That Ends Or Unlocks Protected Programs Started
+id: c6c2060b-5ab2-5eca-ab24-448f56c76427
+status: stable
+description: A tool was started that can end, unlock or remove programs that protect themselves. Ransomware groups use these tools to get rid of the antivirus.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    program:
+        Image|re: '(?i)\\(?:ProcessHacker|SystemInformer|IObitUnlocker|IObitUninstal\w*|PCHunter(?:64)?|PowerTool(?:64)?|GMER|xuetr|YDArk|WinArk|dControl|Defender ?Control|Unlocker|LockHunter|Revo\w{0,12}Un\w*|GeekUninstaller|geek|kavremvr|HRSword|WKTools)\.exe$'
+    condition: start and program
+falsepositives:
+    - Support technicians

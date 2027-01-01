@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Made Or Password Set Through The Message Bus By Hand
+id: fb874fee-276c-5afe-975f-40371084abe9
+status: experimental
+description: Somebody asked the account service of the desktop to make a user or set a password with a command for the message bus. The settings program does this with its own code, never with dbus-send. If the command is ended at the right moment, polkit lets it pass without a password (CVE-2021-3560).
+references:
+    - https://blog.github.com/security/vulnerability-research/privilege-escalation-polkit-root-on-linux-with-bug/
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+    - attack.persistence
+    - attack.t1136.001
+
+logsource:
+    product: linux
+    category: process_creation
+
+detection:
+    command:
+        Image|endswith:
+            - '/dbus-send'
+            - '/gdbus'
+            - '/busctl'
+        CommandLine|re: '(?i)Accounts(?:\.User)?\b.{0,60}\b(?:CreateUser|SetPassword|SetAccountType)\b'
+    condition: command
+
+falsepositives:
+    - A setup script that makes its first user this way

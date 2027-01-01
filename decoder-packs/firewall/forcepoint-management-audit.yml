@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: forcepoint-management-audit
+version: "1.0.0"
+vendor: Forcepoint
+name: Forcepoint Management Audit
+description: Decodes the audit of the Forcepoint (Stonesoft) security management center, who signed in and what rules, objects and policies were changed.
+priority: 31
+format: forcepoint-management-audit
+event_name: FIREWALL.ADMIN
+category: AuditTrail
+
+logsource:
+  product: forcepoint
+  service: management
+  category: audit
+
+match:
+  literals:
+    - ',TypeDescription="stonegate.'
+    - ',TypeDescription="audit.'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:\w{3} +\d+ [\d:]+|\d{4}-\d\d-\d\dT\S+) (?<host>\S+) )?(?:[\w.-]+: )?Timestamp="[^"]*",.*?CompId="(?<host>[^"]*)"(?:,InfoMsg="(?<text>[^"]*)")?,.*?UserOriginator="(?<user>[^"]*)",ClientIpAddress="(?<src>[^"]*)",TypeDescription="(?<act>[^"]*)",Result="(?<ok>[^"]*)"(?:,ObjectName="(?<obj>[^"]*)")?'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  action: act
+  attributes:
+    audit_action: act
+    result: ok
+    target: obj
+    event_text: text

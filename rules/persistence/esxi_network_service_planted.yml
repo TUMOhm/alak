@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Service Of ESXi Changed In The Shell
+id: c9a1fb6d-0793-57ea-ab3a-e0d21b6e197a
+status: experimental
+description: A command in the shell of ESXi wrote or changed the file that says which programs answer on network ports. The tools that break out of a virtual computer put a back door there (CVE-2025-22224, CVE-2025-22225, CVE-2025-22226). The computer writes the file itself at its start, without a command in the shell.
+references:
+    - https://www.huntress.com/blog/esxi-vm-escape-exploit
+level: high
+tags:
+    - attack.persistence
+    - attack.t1543
+    - attack.privilege_escalation
+    - attack.t1611
+
+logsource:
+    product: linux
+    service: esxi-shell
+
+detection:
+    command:
+        CommandLine|re: '(?:>{1,2}\s*|\b(?:sed\s+-i|tee|cp|mv|vi)\s.{0,120})/(?:var/run|etc)/inetd\.conf'
+    condition: command
+
+falsepositives:
+    - An administrator who switches an old service on by hand

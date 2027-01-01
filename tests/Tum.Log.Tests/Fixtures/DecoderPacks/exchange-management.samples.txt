@@ -1,0 +1,3 @@
+# In the form of lines that others published; names and addresses are made up.
+12/31/2026 08:03:51 PM LogName=MSExchange Management EventCode=1 EventType=4 ComputerName=ex01.example.com SourceName=MSExchange CmdletLogs Type=Information RecordNumber=1892 Keywords=Classic TaskCategory=General OpCode=None Message=Cmdlet suceeded. Cmdlet New-ManagementRoleAssignment, parameters -Role "Mailbox Import Export" -User "somchai@example.com".
+12/31/2026 08:03:51 PM LogName=MSExchange Management EventCode=1 EventType=4 ComputerName=ex01.example.com SourceName=MSExchange CmdletLogs Type=Information RecordNumber=1892 Keywords=Classic TaskCategory=General OpCode=None Message=Cmdlet suceeded. Cmdlet Get-Mailbox, parameters -Identity "somchai@example.com".

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Record Of Oracle Database Emptied
+id: c84be5d0-5c08-5281-ba9d-28fb7e1df55e
+status: stable
+description: Somebody emptied the record of what people did in an Oracle database, or switched its rules off.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1070
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'DATABASE.STATEMENT'
+    text:
+        PayloadSanitized|re: '(?i)dbms_audit_mgmt\.(?:clean_audit_trail|drop_purge_job|deinit_cleanup)|\bdrop\s+audit\s+policy|dbms_fga\.(?:drop|disable)_policy|\bnoaudit\s+policy'
+    condition: event and text
+
+falsepositives:
+    - A cleaning that is planned after the record was copied

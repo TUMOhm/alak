@@ -18,7 +18,8 @@ detection:
         EventID:
             - '1'
             - '4688'
-        PayloadSanitized|re: '(?i)(vssadmin(\.exe)?"?\s+create\s+shadow|diskshadow(\.exe)?"?\s+[-/]s\s|wmic(\.exe)?"?\s+shadowcopy\s+call\s+create)'
+            - '4104'
+        PayloadSanitized|re: '(?i)(vssadmin(\.exe)?"?\s+create\s+shadow|diskshadow(\.exe)?"?\s+[-/]s\s|wmic(\.exe)?"?\s+shadowcopy\s+call\s+create|Win32_ShadowCopy["''\])]{0,3}\s{0,3}\.Create\()'
     condition: start
 falsepositives:
     - Backup scripts

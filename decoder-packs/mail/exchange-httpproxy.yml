@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: exchange-httpproxy
+version: "1.0.0"
+vendor: Microsoft
+name: Exchange HTTP Proxy
+description: Decodes the HttpProxy log of Exchange (Outlook on the web, EWS, MAPI, Autodiscover, PowerShell).
+priority: 32
+format: exchange-httpproxy
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: exchange
+  service: httpproxy
+  category: webserver
+
+match:
+  literals:
+    - ',CafeV1'
+    - ',Proxy,'
+    - 'Negotiate,'
+    - 'FBA,'
+    - ',Basic,'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<ts>\d{4}-\d\d-\d\dT[\d:.]+Z),[0-9a-fA-F-]{36},\d+,\d+,\d+,\d*,[^,]*,(?<proto>\w*),(?<host>[^,]*),(?<path>/[^,]*),[^,]*,(?<auth>[^,]*),(?<ok>\w*),(?<user>[^,]*),[^,]*,[^,]*,(?:"(?<ua>[^"]*)"|(?<ua2>[^,]*)),(?<src>[0-9a-fA-F:.]*)[^,]*,[^,]*,(?<st>\d*),(?<bst>\d*),[^,]*,(?<m>[A-Z]*),'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  http_method: m
+  request_path: path
+  status_code: st
+  attributes:
+    user_agent: [ua, ua2]
+    http_host: host
+    auth_method: auth
+    protocol_name: proto

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Lesser Alert Of Microsoft Defender
+id: c970a875-75c0-5969-a9d1-d9c5944be1e9
+status: stable
+description: Microsoft Defender reports something that it rates low or informational itself. One alone is seldom an attack, but it tells where to look when other signs come from the same computer.
+level: low
+tags:
+    - attack.execution
+    - attack.t1204
+logsource:
+    product: tumlog
+detection:
+    m:
+        logsource.product: 'm365'
+        logsource.service: 'threat_detection'
+        Severity: 'Information'
+    done:
+        status: 'resolved'
+    condition: m and not done
+falsepositives:
+    - Unwanted but harmless programs
+    - Mails that people report

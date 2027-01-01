@@ -30,6 +30,11 @@ detection:
             - '\cscript.exe'
     value:
         TargetObject|contains: '\SOFTWARE\Policies\Microsoft\FVE\'
-    condition: event and tool and value
+    start:
+        EventID:
+            - '1'
+            - '4688'
+        CommandLine|re: '(?i)(\breg(\.exe)?"?\s+add\b|(Set|New)-ItemProperty\b).{0,40}\\Policies\\Microsoft\\FVE\b'
+    condition: (event and tool and value) or start
 falsepositives:
     - Scripts that set up new computers without group policy

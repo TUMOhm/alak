@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Key Of A Keycloak Session Used Twice
+id: 88252b8d-c711-5aed-80f3-d815498ea9ed
+status: stable
+description: Somebody used a refresh token of Keycloak a second time. Either a program has a fault or the key was stolen.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.defense_evasion
+    - attack.t1539
+    - attack.t1550.001
+
+logsource:
+    product: keycloak
+
+detection:
+    event:
+        event_type: 'REFRESH_TOKEN_ERROR'
+    text:
+        PayloadSanitized|contains: 'token reuse'
+    condition: event and text
+
+falsepositives:
+    - A program that sends two requests at the same time

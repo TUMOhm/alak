@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+Dec 31 17:12:41 mail01 sm-mta[2539]: n6T9Cf9q002539: ruleset=check_rcpt, arg1=<somchai@example.com>, relay=host1.example.org [203.0.113.77], reject=550 5.7.1 <somchai@example.com>... Relaying denied

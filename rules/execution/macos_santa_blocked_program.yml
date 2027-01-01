@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Blocked On A Mac By Santa
+id: 08162c27-323b-5917-bb0b-7c93c7256e6e
+status: stable
+description: Santa, which lets only known programs start on a Mac, stopped a program.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1204.002
+logsource:
+    product: macos
+    service: santa
+detection:
+    event:
+        EventName: 'PROCESS.START'
+        decision: 'DENY'
+    condition: event
+falsepositives:
+    - A new program that nobody has approved yet

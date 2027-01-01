@@ -20,6 +20,9 @@ detection:
             - 'NET.FLOW'
             - 'FW.CONNECTION'
             - 'IDS.FLOW'
+            - 'CEF.ACTION.ALLOW'
+            - 'LEEF.ACTION.ALLOW'
+            - 'FIREWALL.ACTION.ALLOW'
     sel_paloalto:
         logsource.product: 'paloalto'
         logsource.service: 'traffic'

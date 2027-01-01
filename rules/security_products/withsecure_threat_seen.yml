@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: WithSecure Stopped Malware Or Opened An Incident
+id: d7fee7b8-4e02-5c62-894e-8aa82221d189
+status: stable
+description: WithSecure (F-Secure) Elements stopped malware, blocked a harmful page or a program that the rules forbid, opened an incident or found a suspicious rule in a mailbox.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1204.002
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'WITHSECURE.EVENT'
+    incident:
+        engine: 'edr'
+        device_action: 'created'
+    big:
+        risk|re: '(?i)^(?:high|severe|critical)$'
+    malware:
+        threat_name|re: '^\w+[:/]\w'
+        device_action|re: '(?i)^(?:blocked|trashed|quarantined|removed|deleted|disinfected)$'
+    program:
+        engine: 'applicationControl'
+        finding_severity: 'critical'
+    page:
+        reason: 'BP_Harmful'
+    mailbox:
+        engine: 'inboxRuleScan'
+        finding_type|re: '(?i)suspicious'
+    condition: event and ((incident and not big) or malware or program or page or mailbox)
+
+falsepositives:
+    - Programs that the company uses but that are rated as dangerous

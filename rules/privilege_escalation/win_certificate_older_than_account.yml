@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Certificate That Is Older Than Its Account Used To Sign In
+id: 18016ec0-3b52-5eaa-864a-71c5b64dcd94
+status: stable
+description: Somebody signed in with a certificate that is older than the account, or whose number does not belong to it. That happens when a name was taken over, or when a certificate was forged for another person.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.credential_access
+    - attack.t1649
+logsource:
+    product: windows
+    service: system
+detection:
+    event:
+        provider:
+            - 'Microsoft-Windows-Kerberos-Key-Distribution-Center'
+            - 'Kdcsvc'
+        EventID:
+            - '40'
+            - '48'
+    condition: event
+falsepositives:
+    - Accounts that were made new under the old name, and certificates from before the update of May 2022

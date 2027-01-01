@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Of An Industrial Controller Read Out
+id: c93773f1-e660-5a9e-a157-e8e34ba60785
+status: stable
+description: Somebody read the program of a controller. An engineer does this seldom; whoever plans an attack on the plant needs it first.
+level: high
+tags:
+    - attack.collection
+    - ics.t0845
+    - ics.t0882
+
+logsource:
+    product: tumlog
+    category: ot
+
+detection:
+    s7:
+        ot_protocol: 's7comm'
+        function_code:
+            - 'startUpload'
+            - 'upload'
+            - 'endUpload'
+            - '29'
+            - '30'
+            - '31'
+    condition: s7
+
+falsepositives:
+    - Engineering software of the supplier

@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Audit Of The Windows Certificate Authority Switched Off
+id: 075cc0cb-fb8f-5d09-9207-68bae1711bcc
+status: stable
+description: The certificate authority was told to write no more entries about its work into the security log.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.002
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '4885'
+        provider: 'Microsoft-Windows-Security-Auditing'
+        AuditFilter: '0'
+    condition: event
+falsepositives:
+    - A new setting of the audit by the owner of the authority

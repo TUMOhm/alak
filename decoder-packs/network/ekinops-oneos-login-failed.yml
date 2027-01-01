@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: ekinops-oneos-login-failed
+version: "1.0.0"
+vendor: Ekinops
+name: Ekinops OneOS Sign-in Failed
+description: Decodes refused sign-ins on routers with Ekinops OneOS (formerly OneAccess).
+priority: 31
+format: ekinops-oneos-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: ekinops
+  service: oneos
+  category: authentication
+
+match:
+  literals:
+    - '# LOGIN_FAILURE for VTY user '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:\w{3} +\d+ [\d:]+|\d{4}-\d\d-\d\dT\S+) (?<host>\S+) )?(?:: )?#\w+# +LOGIN_FAILURE for VTY user ''(?<user>.*)'' from (?<way>Local Console|[0-9a-fA-F:.]+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  hostname: host
+  attributes:
+    way: way

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Domain Controllers Looked Up In DNS By Command
+id: 22b62e12-2724-59e0-8e5b-64708187743c
+status: stable
+description: A command asked the name server for all domain controllers. It needs no rights and works from any computer in the network.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1018
+    - attack.t1016
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)\b(?:nslookup|Resolve-DnsName|dig)(?:\.exe)?"?\s.{0,120}_(?:ldap|kerberos|gc|kpasswd)\._(?:tcp|udp)'
+    condition: start and command
+falsepositives:
+    - An administrator who checks the domain

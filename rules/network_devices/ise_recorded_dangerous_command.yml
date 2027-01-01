@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Dangerous Command Recorded By Cisco ISE
+id: bde06e07-7616-5d1e-95ef-29e26c20286c
+status: stable
+description: Cisco ISE recorded a command that takes away the sign-in rules or the log of a switch or router, or erases it.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.impact
+    - attack.t1562.001
+    - attack.t1070
+    - attack.t1485
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: 'CmdSet=\[ ?CmdAV=(?:no CmdArgAV=(?:aaa|logging|archive|access-list|tacacs|radius)\b|(?:erase|format)\b|write CmdArgAV=erase\b|clear CmdArgAV=(?:logging|log)\b)'
+    condition: event
+
+falsepositives:
+    - A planned change of the sign-in

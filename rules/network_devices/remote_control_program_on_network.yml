@@ -1,0 +1,65 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Control Program Seen On The Network
+id: 45946708-da9b-5df5-a614-12ab7ce21dd5
+status: experimental
+description: A sensor or firewall recognised the traffic of a program for remote control, for example RustDesk, AnyDesk or ScreenConnect. Support uses them; so do swindlers on the telephone and attackers who want to stay.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.command_and_control
+    - attack.t1219
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    suricata:
+        logsource.product: 'suricata'
+        rule_name|startswith:
+            - 'ET REMOTE_ACCESS'
+            - 'ET RMM'
+    app:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+            - 'snort'
+            - 'suricata'
+        PayloadSanitized|re: '(?i)\b(?:rustdesk|anydesk|screenconnect|teamviewer|splashtop|atera|meshagent|ultraviewer|ammyy|supremo|remoteutilities|netsupport)'
+    condition: suricata or app
+falsepositives:
+    - The support program of your own company

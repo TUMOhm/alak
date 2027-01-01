@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: paloalto-globalprotect-system-failed
+version: "1.0.0"
+vendor: Palo Alto Networks
+name: GlobalProtect Sign-in Failed In The System Log
+description: Decodes refused sign-ins at a GlobalProtect portal or gateway as the system log of PAN-OS writes them.
+priority: 28
+format: paloalto-globalprotect-system-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: paloalto
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'user authentication failed. Login from: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?:[\w.-]+ )?)?\d*,[\d/: ]*,[^,]*,SYSTEM,globalprotect,(?:[^,]*,)*?"?GlobalProtect (?<kind>portal|gateway) user authentication failed\. Login from: (?<src>[0-9a-fA-F:.]+)(?:, Source region: (?<country>[^,]*))?, User name: (?<user>[^,]*)(?:,.*?Reason: (?<why>[^",]*))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    client_address: src
+    reason: why
+    country: country
+    method: kind

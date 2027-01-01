@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Unknown Device Asks The RADIUS Server
+id: 00a2df52-96b2-5271-9a53-0a3ee0f2e969
+status: stable
+description: A device that is not in the list asked FreeRADIUS to check a sign-in, or used a wrong shared key.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1078
+    - attack.t1046
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - 'Ignoring request to auth address'
+            - 'Ignoring request to authentication address'
+            - 'Shared secret is incorrect'
+            - 'invalid Message-Authenticator'
+            - 'invalid Response Authenticator'
+    condition: event
+
+falsepositives:
+    - A new access point that nobody entered yet

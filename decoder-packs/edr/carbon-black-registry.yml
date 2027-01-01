@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: carbon-black-registry
+version: "1.0.0"
+vendor: Broadcom
+name: Carbon Black registry events
+description: Decodes changes of the registry on Windows from the Carbon Black event forwarder.
+priority: 31
+format: carbon-black-registry
+category: SecurityThreat
+
+logsource:
+  product: windows
+  service: carbon-black
+  category: registry_event
+
+match:
+  literals:
+    - '"endpoint.event.regmod'
+    - '"device_os":"WINDOWS"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: [device_timestamp, backend_timestamp]
+  hostname: device_name
+  user_id: process_username
+  attributes:
+    event_type: type
+    action: action
+    Image: process_path
+    process_command: process_cmdline
+    TargetObject: regmod_name
+    sensor_action: sensor_action

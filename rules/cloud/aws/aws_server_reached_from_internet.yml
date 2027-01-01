@@ -1,0 +1,52 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Control Or Database Port Of A Cloud Server Used From The Internet
+id: 17dd9831-34f7-5f41-a37c-3bbcd1251018
+status: stable
+description: A computer on the internet exchanged data with a port of an AWS server that should only be reached from inside: remote desktop, file shares, remote administration, a database or Docker.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.lateral_movement
+    - attack.t1133
+    - attack.t1021.001
+logsource:
+    product: tumlog
+detection:
+    flow:
+        logsource.product: 'aws'
+        logsource.service: 'vpcflow'
+        flow_action: 'ACCEPT'
+        DestinationPort:
+            - '445'
+            - '1433'
+            - '2375'
+            - '3306'
+            - '3389'
+            - '5432'
+            - '5900'
+            - '5985'
+            - '5986'
+            - '6379'
+            - '9200'
+            - '11211'
+            - '27017'
+        BytesSent|re: '^\d{5,}$'
+    inside:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - 'fc00::/7'
+    server:
+        DestinationIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+    condition: flow and server and not inside
+falsepositives:
+    - A partner whose address is allowed

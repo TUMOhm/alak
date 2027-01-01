@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail With A Virus Stopped By The Mail Gateway
+id: cef512ad-0d5d-5914-8c60-853435d56c2e
+status: stable
+description: FortiMail found a virus in a mail. Low on its own; look at the mail when one person gets many.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1566.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'MAIL.EVENT'
+        log_type: 'virus'
+    condition: event
+
+falsepositives:
+    - A harmless file that the scanner takes for a virus

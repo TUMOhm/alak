@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Library Or Search File Of The Explorer Comes From Outside
+id: 5813a3fe-8ab7-52b4-9787-603667277311
+status: experimental
+description: A file of the kind library-ms, search-ms or searchConnector-ms was written to a download or temporary folder. Windows keeps its own in another place, and nobody sends them. The Explorer contacts the server named inside as soon as it shows the folder and hands over the password hash (CVE-2024-43451, CVE-2025-24054), or shows a foreign folder as if it were yours (CVE-2023-36884).
+references:
+    - https://research.checkpoint.com/2025/cve-2025-24054-ntlm-exploit-in-the-wild/
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1187
+    - attack.initial_access
+    - attack.t1566.001
+
+logsource:
+    product: windows
+    category: file_event
+
+detection:
+    written:
+        EventID:
+            - '11'
+            - '15'
+        provider: 'Microsoft-Windows-Sysmon'
+        TargetFilename|re: '(?i)\\(?:Downloads|Desktop|Temp|INetCache|Content\.Outlook)\\(?:[^\\]{1,160}\\){0,6}[^\\]{1,160}\.(?:library-ms|search-ms|searchConnector-ms)(?::\w[\w.]{0,40})?$'
+    condition: written
+
+falsepositives:
+    - Somebody who saves a search of their own to the desktop

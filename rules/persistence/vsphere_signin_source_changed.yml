@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in Source Or Policy Of vCenter Changed
+id: a19fe91f-d931-51b4-b916-cfbd659cb0bd
+status: stable
+description: Somebody added or changed a directory, certificate or provider that vCenter trusts for sign-ins, or changed its password or lockout policy.
+level: high
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1556
+    - attack.t1484.002
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        event_type:
+            - 'com.vmware.sso.IdentitySourceManagement'
+            - 'com.vmware.sso.ConfigurationManagement'
+            - 'com.vmware.sso.CertificateManager'
+            - 'com.vmware.sso.LockoutPolicy'
+            - 'com.vmware.sso.PasswordPolicy'
+            - 'com.vmware.sso.Provisioning'
+            - 'com.vmware.sso.SystemManagement'
+            - 'com.vmware.sso.RoleManagement'
+    condition: event
+
+falsepositives:
+    - Setup of the directory by an administrator

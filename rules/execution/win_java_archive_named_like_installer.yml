@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Java Archive Named Like A Signed Installer
+id: fe21112b-1847-59b8-b678-8b85d96ef6e0
+status: experimental
+description: Java was started with a file that ends in .msi.jar or the like. Windows shows such a file as signed by the maker of the installer although it holds foreign Java code (CVE-2020-1464).
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1553.002
+    - attack.execution
+    - attack.t1204.002
+
+logsource:
+    product: windows
+    category: process_creation
+
+detection:
+    event:
+        EventID:
+            - '1'
+            - '4688'
+        Image|endswith:
+            - '\java.exe'
+            - '\javaw.exe'
+        CommandLine|re: '(?i)\.(?:msi|exe|cab|pdf|docx?)\.jar\b'
+    condition: event
+
+falsepositives:
+    - None known in ordinary work

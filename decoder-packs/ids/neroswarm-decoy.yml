@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: neroswarm-decoy
+version: "1.0.0"
+vendor: NeroSwarm
+name: NeroSwarm Decoy
+description: Decodes what happens on decoys of NeroSwarm, service, kind, name tried and the address that touched it.
+priority: 30
+format: neroswarm-decoy
+event_name: CANARY.INCIDENT
+category: SecurityThreat
+
+logsource:
+  product: neroswarm
+  service: decoy
+  category: ids
+
+match:
+  literals:
+    - '"tracking_id"'
+    - '"logtype"'
+    - '"sourcetype"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: event.client.ip
+  destination_ip: event.server.ip
+  user_id: event.user.name
+  attributes:
+    finding_title: source
+    audit_action: event.action
+    result: event.status
+    decoy_name: host

@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Anonymous User Got An Access Token From Artifactory
+id: 91103ef2-f83e-519a-a944-a593bf57c086
+status: stable
+description: The request log of JFrog Artifactory shows that the anonymous user made an access token and got it. With CVE-2026-42016 such a token gives the rights of an administrator.
+references:
+    - https://www.wiz.io/blog/artifactory-under-attack-in-the-wild-exploitation-of-cve-2026-42016-cve-2026-4201
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.credential_access
+    - attack.t1528
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|re: '\|(?:token:)?anonymous\|POST\|/(?:access/api/v1/tokens|artifactory/api/security/token|api/security/token)/?\|20[01]\|'
+    condition: selection
+falsepositives:
+    - None known

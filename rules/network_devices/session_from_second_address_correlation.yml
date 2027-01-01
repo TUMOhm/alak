@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: VPN Session Used From A Second Address
+id: 5d0c1d0e-4d0b-4b52-9d64-7f1c0b7a6f21
+status: experimental
+description: The same session of a Citrix NetScaler Gateway was used from two different addresses within an hour. A stolen session, for example by CitrixBleed, looks like this; so does a telephone that changes from Wi-Fi to the mobile network.
+author: TUM Trust Security
+date: 2027/01/01
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1539
+    - attack.lateral_movement
+    - attack.t1550.004
+correlation:
+    type: value_count
+    rules:
+        - c8409569-be47-573c-8eba-15de7a67bc04 # vpn_session_seen
+    group-by:
+        - session_id
+    field: ClientIp
+    timespan: 1h
+    condition:
+        gte: 2
+    generate: false
+falsepositives:
+    - A telephone that changes from Wi-Fi to the mobile network

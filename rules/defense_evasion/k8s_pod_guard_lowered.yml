@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Guard For Pods Switched Off In A Kubernetes Namespace
+id: c6380491-968c-532e-be79-307ac4567c6b
+status: stable
+description: Somebody marked a namespace so that pods with every right may run in it.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        k8s_resource: 'namespaces'
+        k8s_pod_guard: 'privileged'
+    system:
+        user|startswith: 'system:'
+    condition: event and not system
+
+falsepositives:
+    - A namespace for the network or the storage of the cluster

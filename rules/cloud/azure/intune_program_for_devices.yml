@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Given To Computers Through Intune
+id: a05a21e3-20cc-508e-b4f7-5db41b99d351
+status: stable
+description: An administrator added or changed a program in Intune. It is installed with the highest rights on every computer that gets it.
+level: low
+tags:
+    - attack.lateral_movement
+    - attack.execution
+    - attack.t1072
+logsource:
+    product: tumlog
+detection:
+    az:
+        logsource.product: 'azure'
+    s:
+        operationName|re: '(?i)^(?:create|patch|assign)\s?(?:MobileApp|MobileAppAssignment)\b'
+    condition: az and s
+falsepositives:
+    - Everyday work of administrators

@@ -1,0 +1,49 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Protection Of A Computer Reduced
+id: 73421f58-a494-5600-8780-95a2bde45ae8
+status: stable
+description: Symantec, Sophos or ESET says that a part of the protection of a computer is off, was attacked, or that something it had stopped is now allowed.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: tumlog
+detection:
+    sep:
+        logsource.product: 'symantec'
+        finding_name|contains:
+            - 'now allowed'
+            - 'protection disabled'
+            - 'Tamper Protection'
+            - 'has been disabled'
+            - 'Protect client files'
+    sophos:
+        logsource.product: 'sophos'
+        logsource.service: 'central'
+        central_type|contains:
+            - 'EncryptionSuspended'
+            - 'RealTimeProtection'
+            - 'SavDisabled'
+            - 'TamperProtection'
+            - 'ServiceNotRunning'
+            - 'OutOfDate'
+    eset:
+        logsource.product: 'eset'
+        finding_name|contains:
+            - 'protection is disabled'
+            - 'protection is paused'
+            - 'non-functional'
+    sophos_on:
+        finding_name|contains:
+            - 'enabled'
+            - 'resumed'
+            - 're-enabled'
+            - 'restored'
+    condition: sep or (sophos and not sophos_on) or eset
+falsepositives:
+    - Maintenance
+    - An exception that the administrators made

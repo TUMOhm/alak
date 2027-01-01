@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Guard Of A PostgreSQL Table Switched Off
+id: 082decaf-df10-5a1f-9bba-a9191373a8fe
+status: stable
+description: A statement switched off the rules for rows, or the triggers, of a table. Recording by triggers ends with it.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+
+logsource:
+    product: tumlog
+
+detection:
+    log:
+        PayloadSanitized|contains:
+            - 'LOG:  statement:'
+            - ',"statement: '
+            - ',"execute '
+            - 'LOG:  execute '
+            - 'AUDIT: SESSION,'
+    text:
+        PayloadSanitized|re: '(?i)\balter\s+table\s.{1,200}\b(?:disable\s+(?:row\s+level\s+security|trigger\s+(?:all|user|\w*audit\w*))|no\s+force\s+row\s+level\s+security)|\bset\s+session_replication_role\s*(?:=|to)\s*\x27?replica'
+    condition: log and text
+
+falsepositives:
+    - Loading of much data

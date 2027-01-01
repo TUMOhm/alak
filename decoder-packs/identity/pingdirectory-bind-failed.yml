@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: pingdirectory-bind-failed
+version: "1.0.0"
+vendor: Ping Identity
+name: Ping Identity Sign-in Failed
+description: Decodes refused sign-ins on PingDirectory.
+priority: 30
+format: pingdirectory-bind-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: pingdirectory
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'BIND RESULT '
+    - 'resultCode=49 '
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?\[[^\]]*\] BIND RESULT .*?requesterIP="(?<src>[0-9a-fA-F:.]+)".*? dn="(?<user>[^"]*)".*? resultCode=49 resultCodeName="(?<why>[^"]*)"'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

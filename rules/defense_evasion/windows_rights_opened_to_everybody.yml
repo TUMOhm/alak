@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Full Control Of A File, Key Or Service Given To Everybody
+id: 520ba22f-2bd3-5ec8-bc5a-e6ffe526e3f0
+status: stable
+description: The rights of an object were changed so that everybody has full control of it. Programs for ransom do this before they write, and attackers do it to keep a way back.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1222.001
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '4670'
+        provider: 'Microsoft-Windows-Security-Auditing'
+        ObjectType:
+            - 'File'
+            - 'Key'
+            - 'SERVICE OBJECT'
+        # Everyone, anonymous, guests
+        NewSd|re: '\(A;[A-Z]*;(?:FA|KA|GA|0x1f01ff|0xf003f|0xf01ff);;;(?:WD|AN|BG)\)'
+    before:
+        OldSd|re: '\(A;[A-Z]*;(?:FA|KA|GA|0x1f01ff|0xf003f|0xf01ff);;;(?:WD|AN|BG)\)'
+    condition: event and not before
+falsepositives:
+    - Old programs whose setup opens their own folder

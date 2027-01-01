@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mimecast Found A Virus Or A Dangerous Link
+id: 0636e52b-ccbf-5c01-b9cc-d369b6fbc85c
+status: stable
+description: Mimecast names a virus in a mail, stopped a dangerous link that somebody clicked, or refused a mail with phishing.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1566
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'MAIL.GATEWAY'
+    virus:
+        event_type|re: '(?i)^(?:av|attachment protect)$'
+    link:
+        event_type|re: '(?i)^(?:url protect|internal email protect)$'
+        url_category|re: '(?i)phish|malware|malicious|botnet|dangerous|compromised|ransom'
+    refused:
+        event_type: 'receipt'
+        reason|re: '(?i)malicious|virus|phish|impersonation'
+    condition: event and (virus or link or refused)
+
+falsepositives:
+    - Advertising that looks like phishing

@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account, Right Or Firewall Changed On Proxmox
+id: b46f951f-f2e6-5965-9eaf-b509e220a110
+status: stable
+description: Somebody created or changed an account, a role, a right, a key, a source of accounts or the settings of the firewall on Proxmox.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1136.001
+    - attack.t1098
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: '"(?:POST|PUT|DELETE) /api2/\w+/(?:access/(?:acl|users|roles|groups|domains|password|tfa|openid)|(?:cluster|nodes/[^/"]+(?:/(?:qemu|lxc)/\d+)?)/firewall/options)\b[^"]*" 200\b'
+    condition: event
+
+falsepositives:
+    - An administrator who adds a colleague

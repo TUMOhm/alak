@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: mongodb-audit
+version: "1.0.0"
+vendor: MongoDB
+name: MongoDB Audit
+description: Decodes the audit log of MongoDB Enterprise and Atlas.
+priority: 33
+format: mongodb-audit
+event_name: MONGODB.AUDIT
+category: AuditTrail
+
+logsource:
+  product: mongodb
+  service: audit
+
+match:
+  literals:
+    - '"atype"'
+    - '"remote"'
+    - '"users"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: true
+  client_ip: remote.ip
+  user_id: [users.0.user, param.user]
+  attributes:
+    atype: atype
+    result: result
+    role: roles.0.role

@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Share Of Another Computer Opened By Script
+id: dce6e204-018d-5188-91c4-36bf81e7703c
+status: stable
+description: A PowerShell script connected the whole disk of another computer through its administrator share.
+level: medium
+tags:
+    - attack.lateral_movement
+    - attack.t1021.002
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'New-PSDrive'
+            - 'New-SmbMapping'
+        CommandLine|re:
+            - '(?i)\bNew-PSDrive\b.{0,200}-Root\s+["'']?\\\\[^\\\s]{1,100}\\(?:[a-z]|admin)\$'
+            - '(?i)\bNew-SmbMapping\b.{0,200}\\\\[^\\\s]{1,100}\\(?:[a-z]|admin)\$'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'New-PSDrive'
+            - 'New-SmbMapping'
+        ScriptBlockText|re:
+            - '(?i)\bNew-PSDrive\b.{0,200}-Root\s+["'']?\\\\[^\\\s]{1,100}\\(?:[a-z]|admin)\$'
+            - '(?i)\bNew-SmbMapping\b.{0,200}\\\\[^\\\s]{1,100}\\(?:[a-z]|admin)\$'
+    condition: (start and command) or script
+falsepositives:
+    - Scripts of administrators

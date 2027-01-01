@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<54>Dec 31 10:51:33 sepm1 SymantecServer: pc7,Category: 0,Smc,Event Description: Received a new policy with serial number 1A2B from Symantec Endpoint Protection Manager.,Event time: 2026-12-31 10:50:00,Group Name: HQ

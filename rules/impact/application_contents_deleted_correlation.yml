@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: One Person Deletes Many Projects, Queues Or Accounts
+id: 34191287-d41a-5d6d-bcff-85155d3df5db
+status: stable
+description: One person deleted ten projects, queues, spaces or accounts of an application within ten minutes.
+level: high
+tags:
+    - attack.impact
+    - attack.t1485
+
+correlation:
+    type: event_count
+    rules:
+        - 3e23f3b3-f62a-5537-811c-a5e8d21ed2ff # application_content_deleted
+    group-by:
+        - UserId
+    timespan: 10m
+    condition:
+        gte: 10
+    generate: true
+
+falsepositives:
+    - A planned move to another product

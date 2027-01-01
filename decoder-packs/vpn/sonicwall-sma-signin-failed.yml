@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sonicwall-sma-signin-failed
+version: "1.0.0"
+vendor: SonicWall
+name: SonicWall SMA Sign-in Failed
+description: Decodes refused sign-ins of SonicWall Secure Mobile Access 100.
+priority: 30
+format: sonicwall-sma-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: sonicwall
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'msg="User login failed'
+    - 'msg="Login failed'
+    - 'msg="User login denied'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w./-]+(?:\[[\w-]+\])?: )?id=sslvpn sn=\S+ time="[^"]*".*? src=(?<src>\S+) dst=.*? usr="(?<user>[^"]*)" msg="(?<why>(?:User )?[Ll]ogin (?:failed|denied)[^"]*)"'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

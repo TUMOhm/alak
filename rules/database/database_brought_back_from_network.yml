@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Database Brought Back From A File In The Network
+id: 6fef3df7-bebb-5326-b215-74c5eb53f16d
+status: stable
+description: SQL Server read a backup from another computer over one of its databases.
+level: medium
+tags:
+    - attack.persistence
+    - attack.impact
+    - attack.t1565.001
+    - attack.t1105
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: 'Database was restored: .{1,600}TYPE=(?:DISK|URL): \{''(?:\\\\|https?:)'
+    condition: event
+
+falsepositives:
+    - A test of the backup

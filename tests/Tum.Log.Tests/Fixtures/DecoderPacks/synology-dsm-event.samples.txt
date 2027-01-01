@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<14>Dec 31 10:01:08 nas1 System: somchai: Package [Hyper Backup] has been successfully updated.

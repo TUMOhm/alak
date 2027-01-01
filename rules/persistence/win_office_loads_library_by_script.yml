@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Makes Excel Load A Library
+id: e5c89e13-1876-54f5-ae60-a29ab98cdf30
+status: stable
+description: A script made Excel load a library (XLL). The code then runs inside Excel, which most lists allow.
+level: high
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1137.006
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'RegisterXLL'
+        CommandLine|re:
+            - '(?i)\.RegisterXLL\s?\('
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'RegisterXLL'
+        ScriptBlockText|re:
+            - '(?i)\.RegisterXLL\s?\('
+    condition: (start and command) or script
+falsepositives:
+    - Setup of a calculation add-in by script

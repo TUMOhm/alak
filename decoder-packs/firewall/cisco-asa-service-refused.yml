@@ -23,11 +23,12 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^[^%"=]*%(?:ASA|FTD)-(?:[a-z]+-)?(?<lvl>\d)-(?<id>710003): (?<proto>\w+) access (?<act>denied) by ACL from (?<src>[0-9a-fA-F:.]+)/(?<spt>\d+) to (?<iif>[^/]+?):(?<dst>[\d.]+)/(?<dpt>\d+)'
+  pattern: '^(?:(?:<\d+>)?(?:[A-Z][a-z]+ [\d ]+|\d+-[\dT-]+)[\d:.Z+-]+(?: UTC)?:?(?: +(?<host>[^\s:%]+))?[ :]+)?%(?:ASA|FTD)-(?:[a-z]+-)?(?<lvl>\d)-(?<id>710003): (?<proto>\w+) access (?<act>denied) by ACL from (?<src>[0-9a-fA-F:.]+)/(?<spt>\d+) to (?<iif>[^/]+?):(?<dst>[\d.]+)/(?<dpt>\d+)'
 
 # No message on purpose: the rules read the whole line.
 mappings:
   keep_unmapped: false
+  hostname: host
   client_ip: src
   destination_ip: dst
   source_port: spt

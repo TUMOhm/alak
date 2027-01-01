@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<13>Dec 31 16:25:23 aix1 auditpr: CRON_Finish cron root root OK 31 dec 2026 23:00:00.861158 No associated roles user = root pid = 3932756

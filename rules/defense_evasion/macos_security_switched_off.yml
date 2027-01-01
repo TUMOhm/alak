@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Protection Of macOS Switched Off
+id: b09e4c82-3b73-5c76-90be-351e1191853c
+status: stable
+description: A command switched off a protection of the Mac: the system protection, the firewall, the disk encryption, the check of programs or the password rules.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|re:
+            - '(?i)\bcsrutil\s+(?:authenticated-root\s+)?disable\b'
+            - '(?i)\bdefaults\s+write\s.{0,80}com\.apple\.security\S{0,8}\s+GKAutoRearm\s.{0,10}(?:no|false|0)\b'
+            - '(?i)\bdefaults\s+write\s.{0,80}com\.apple\.alf\S{0,8}\s+globalstate\s.{0,10}\b0\b'
+            - '(?i)\bsocketfilterfw\s.{0,40}--setglobalstate\s+off\b'
+            - '(?i)\bfdesetup\s+(?:disable|authrestart\s.{0,40}-delayminutes\s+-1)\b'
+            - '(?i)\bpwpolicy\s.{0,80}-clearaccountpolicies\b'
+            - '(?i)\bpmset\s.{0,40}\bdestroyfvkeyonstandby\s+0\b'
+            - '(?i)\bsystemextensionsctl\s+developer\s+on\b'
+    condition: mac and command
+falsepositives:
+    - An administrator who looks for an error

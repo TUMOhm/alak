@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SQL Server Refused A Command Of The Operating System
+id: 231a763e-0e4b-5f33-8fbc-d2bd2663275b
+status: stable
+description: Somebody asked SQL Server to run a program through xp_cmdshell, OLE automation or a script, and the server refused because the feature is off.
+level: high
+tags:
+    - attack.execution
+    - attack.t1059.003
+    - attack.t1505.001
+
+logsource:
+    product: tumlog
+
+detection:
+    text:
+        PayloadSanitized|contains: 'SQL Server blocked access to '
+    name:
+        PayloadSanitized|contains:
+            - 'xp_cmdshell'
+            - 'sp_OACreate'
+            - 'sp_OAMethod'
+            - 'Ole Automation Procedures'
+            - 'Ad Hoc Distributed Queries'
+    condition: text and name
+
+falsepositives:
+    - An old maintenance job

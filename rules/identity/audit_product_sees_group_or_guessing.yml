@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Audit Product Sees A New Administrator Or Guessing
+id: bb2e5597-476e-54b7-ac59-581c21850709
+status: stable
+description: ManageEngine ADAudit Plus raises an alert for a new member of a group of administrators or for unusually many wrong passwords.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1098
+    - attack.credential_access
+    - attack.t1110
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        cef_vendor: 'ManageEngine'
+        cef_product: 'ADAuditPlus'
+        PayloadSanitized|contains: 'ADAPAlerts'
+    group:
+        PayloadSanitized|re: '(?i)was added to .{0,60}(?:admin|operators|creator owners)'
+    guess:
+        PayloadSanitized|re: '(?i)cs4=Unusual Activity.{0,30}(?:Logon Failure|Lockout)'
+    condition: event and (group or guess)
+
+falsepositives:
+    - Planned work

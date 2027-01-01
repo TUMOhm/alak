@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Stranger Or New Person Let Into A Team Service
+id: 808e9175-3fb6-5246-b463-de68f95690c8
+status: stable
+description: A guest, a stranger or a new person got access to content of Notion, MongoDB Atlas, Box or Dropbox.
+level: low
+tags:
+    - attack.exfiltration
+    - attack.persistence
+    - attack.t1567.002
+    - attack.t1136.003
+logsource:
+    product: tumlog
+detection:
+    notion:
+        logsource.product: 'notion'
+        audit_action:
+            - 'page.permissions.guest_role_added'
+    mongo:
+        logsource.product: 'mongodb'
+        audit_action:
+            - 'INVITED_TO_ORG'
+            - 'JOINED_ORG'
+    box_t:
+        logsource.product: 'box'
+    box_s:
+        PayloadSanitized|re: '"created_by"\s*:\s*\{[^}]{0,200}"Unknown User"'
+    box_g:
+        logsource.product: 'box'
+        audit_action:
+            - 'ACCESS_GRANTED'
+            - 'CHANGE_FOLDER_PERMISSION'
+    dropbox:
+        logsource.product: 'dropbox'
+        non_team_member: 'true'
+        PayloadSanitized|contains:
+            - '"shared_content_add_member"'
+            - '"shared_folder_transfer_ownership"'
+            - '"shared_link_create"'
+    condition: notion or mongo or (box_t and box_s) or box_g or dropbox
+falsepositives:
+    - Everyday work with partners

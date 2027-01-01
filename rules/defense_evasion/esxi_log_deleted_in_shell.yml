@@ -20,9 +20,11 @@ detection:
             - '/var/log/'
             - '/var/run/log/'
             - '/scratch/log'
+            - '*.log'
         CommandLine|re:
             - '\brm\s[^\n;|&]*/(?:var/(?:run/)?log|scratch/log)/(?:shell|auth|hostd|vobd|vmkernel|vmkwarning|syslog|hostd-probe|vpxa|esxcli|audit|\*)'
             - '(?:^|[;&|]\s*|\becho(?:\s+-n)?\s*(?:[''"]{2})?\s*|\bcat\s+/dev/null\s*)(?<!>)>\s*/(?:var/(?:run/)?log|scratch/log)/\w+\.log'
+            - '\bfind\s+/\S*\s[^\n;|]{0,60}-name\s+\S?\*\.log\S?\s[^\n;|]{0,20}-(?:exec\s+(?:/bin/)?rm|delete)\b'
             - '\btruncate\s[^\n;|&]*/(?:var/(?:run/)?log|scratch/log)/'
     condition: command
 falsepositives:

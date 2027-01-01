@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Management Card Or Power Supply Sees Many Wrong Sign-ins
+id: f2a96456-d7e6-5abe-8b3c-2c8389d3d474
+status: stable
+description: The management card of a server, a power supply or a power strip says that somebody tried to get in again and again, or that it blocked an address.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1110
+
+logsource:
+    product: tumlog
+
+detection:
+    product:
+        logsource.product:
+            - 'dell'
+            - 'hpe'
+            - 'apc'
+            - 'raritan'
+            - 'lenovo'
+    text:
+        PayloadSanitized|re: '(?i)had (?:[3-9]|\d{2,}) login failures|ip will be blocked|detected \w+ unauthorized login attempts|unauthorized user attempting to access|(?:address|ip|user|account).{0,40}(?:blocked|locked out)'
+    condition: product and text
+
+falsepositives:
+    - A monitoring program with an old password or community name

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SSH Of A Network Device Switched Off Or Without A Key
+id: 6921f8d4-ba30-5d16-946d-b059de3dea36
+status: stable
+description: A switch or router no longer offers SSH, mostly because somebody deleted its key. What is left for its administration may be Telnet.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562
+    - attack.t1600
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - '%SSH-5-DISABLED'
+            - '%SSH-3-NO_KEY'
+    condition: event
+
+falsepositives:
+    - A new key for the device

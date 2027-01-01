@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<14>Jan  2 18:30:02 nas1 Connection EXAMPLE\somchai:	CIFS client [EXAMPLE\somchai] from [192.0.2.138(IP:192.0.2.138)] accessed the shared folder [backup].

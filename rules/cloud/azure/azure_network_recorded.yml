@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Traffic Recorded In Azure
+id: c4030134-ac3a-5034-8ca3-c2030e66a5db
+status: stable
+description: A recording of network traffic was started. Whoever reads the file sees everything that is not encrypted.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.discovery
+    - attack.t1040
+logsource:
+    product: tumlog
+detection:
+    s:
+        PayloadSanitized|contains:
+            - 'networkWatchers/startPacketCapture/action'
+            - 'vpnConnections/startPacketCapture/action'
+            - 'networkWatchers/packetCaptures/write'
+            - 'virtualNetworkGateways/startPacketCapture/action'
+    step:
+        resultType:
+            - 'Start'
+            - 'Started'
+            - 'Accept'
+            - 'Accepted'
+            - 'Failure'
+            - 'Failed'
+    condition: s and not step
+falsepositives:
+    - Search for a network fault

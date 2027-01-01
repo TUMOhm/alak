@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"time": "2026-12-31T14:03:10Z", "category": "AuditEvent", "operationName": "SecretGet", "resultType": "Success", "correlationId": "1216", "callerIpAddress": "192.0.2.1", "identity": {"claim": {"oid": "d4ba", "appid": "3686", "upn": "malee@example.com"}}, "properties": {"clientInfo": "Mozilla/5.0", "id": "https://vault1.vault.azure.net/secrets/s1", "httpStatusCode": 200}, "resourceId": "/SUBSCRIPTIONS/1/VAULTS/VAULT1", "resultSignature": "OK"}

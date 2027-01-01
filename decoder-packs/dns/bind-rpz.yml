@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: bind-rpz
+version: "1.0.0"
+vendor: ISC
+name: BIND Policy Zone Answer
+description: Decodes the line with which BIND and the devices built on it say that a name stood on a policy list, and what was answered.
+priority: 30
+format: bind-rpz
+event_name: DNS.POLICY
+category: AuditTrail
+
+logsource:
+  product: bind
+  service: named
+  category: dns
+
+match:
+  literals:
+    - ': rpz '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:named(?:\[\d+\])?: )?(?:\d\d-[A-Z][a-z]{2}-\d{4} [\d:.]+ )?(?:rpz: )?(?:info: )?client (?:@0x\w+ )?(?<src>[0-9a-fA-F:.]+)#(?<spt>\d+) \((?<name>[^)]*)\): (?:view \S+: )?rpz (?<kind>\w+) (?<act>[\w-]+) rewrite (?<rule>.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  source_port: spt
+  attributes:
+    query_name: name
+    dns_query: name
+    device_action: act
+    policy_type: kind
+    rule_name: rule

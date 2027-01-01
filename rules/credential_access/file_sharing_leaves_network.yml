@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Sharing Goes To The Internet
+id: a95bc4fa-6a2d-527e-a7b6-b7766a927f58
+status: experimental
+description: A computer opened a connection for Windows file sharing to an address on the internet, or Windows reports that it tried to. Each such connection hands the password hash of the user to the other side. Close port 445 to the internet; the cloud files of Azure are the one ordinary reason for it.
+references:
+    - https://research.checkpoint.com/2025/cve-2025-24054-ntlm-exploit-in-the-wild/
+    - https://www.microsoft.com/en-us/security/blog/2023/03/24/guidance-for-investigating-attacks-using-cve-2023-23397/
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1187
+
+logsource:
+    product: windows
+
+detection:
+    system:
+        EventID: '3'
+        provider: 'Microsoft-Windows-Sysmon'
+        Image: 'System'
+        Initiated: 'true'
+    port:
+        DestinationPort: '445'
+    refused_client:
+        EventID:
+            - '30800'
+            - '30803'
+            - '30804'
+            - '30806'
+        ServerName|re: '^\\{0,2}(?!(?:10|127|169\.254|192\.168|172\.(?:1[6-9]|2\d|3[01])|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.)\d{1,3}(?:\.\d{1,3}){3}$'
+    filter_inside:
+        DestinationIp|re: '(?i)^(?:10\.|127\.|169\.254\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|2(?:2[4-9]|[345]\d)\.|0\.|::1|f[cdef])'
+    filter_cloud_name:
+        DestinationHostname|endswith: '.file.core.windows.net'
+    condition: (port and system and not filter_inside and not filter_cloud_name) or refused_client
+
+falsepositives:
+    - File shares in Azure

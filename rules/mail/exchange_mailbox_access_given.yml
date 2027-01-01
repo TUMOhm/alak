@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Access To A Mailbox Given On Exchange
+id: b1d66a20-c109-5ca8-be87-b5001822328b
+status: stable
+description: Somebody gave a person full access to the mailbox of another one, or the right to send in that name.
+level: medium
+tags:
+    - attack.persistence
+    - attack.collection
+    - attack.t1098.002
+    - attack.t1114.002
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.service:
+            - 'msexchange management'
+            - 'msexchange-management'
+    text:
+        PayloadSanitized|re: '(?i)Add-MailboxPermission\b.*FullAccess|Add-ADPermission\b.*Send.?As|Add-MailboxFolderPermission\b'
+    condition: event and text
+
+falsepositives:
+    - A mailbox that several people share

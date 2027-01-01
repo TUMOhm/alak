@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-message-plain
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Message Behind A Plain Header
+description: Decodes messages of Cisco devices that have a name or an address instead of a colon before the percent sign, and those of Small Business switches with a letter as the level.
+priority: 44
+format: cisco-message-plain
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: ios
+  category: network
+
+match:
+  literals:
+    - ' %'
+    - '>%'
+    - 'CPU0:'
+  condition: any
+  exclude_literals:
+    - '%ASA-'
+    - '%FTD-'
+    - '%PIX-'
+    - '%%'
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d+: )?(?:(?:\d{4} )?[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+(?: \d{4})? +|\d{4}-\d\d-\d\dT\S+ +)?(?:(?<host>[A-Za-z0-9][\w.-]*)(?: ?:)? +)?[^%"=]*%(?<fac>[A-Z]\w*(?:-[A-Za-z]\w*){0,3}?)-(?<lvl>[0-7A-Z])-(?<mn>[A-Za-z0-9_]+) ?:? (?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    facility: fac
+    message_level: lvl
+    message_name: mn
+    message_text: text

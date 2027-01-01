@@ -31,13 +31,34 @@ namespace Tum.Log.Infrastructure.Decoders
         /// <summary>Maximum raw log character length permitted before failing closed.</summary>
         public const int MaxRawLogLength = 8 * 1024;
 
-        private static readonly string[] Formats = ["OT-Modbus", "OT-BACnet", "OT-MQTT"];
+        private static readonly Dictionary<string, string> FormatByProtocol = new(StringComparer.Ordinal)
+        {
+            ["modbus"] = "OT-Modbus", ["bacnet"] = "OT-BACnet", ["mqtt"] = "OT-MQTT", ["s7comm"] = "OT-S7comm",
+            ["dnp3"] = "OT-DNP3", ["opcua"] = "OT-OPCUA", ["iec104"] = "OT-IEC104", ["enip"] = "OT-EtherNetIP"
+        };
+
+        private static readonly string[] Formats = [.. FormatByProtocol.Values];
 
         private static readonly HashSet<int> ModbusReads = [1, 2, 3, 4];
 
         private static readonly HashSet<string> BacnetReads = new(StringComparer.OrdinalIgnoreCase)
         {
             "readProperty", "readPropertyMultiple", "readRange", "confirmedCOVNotification", "unconfirmedCOVNotification"
+        };
+
+        // What only reads, per protocol: names of S7comm, OPC UA and EtherNet/IP services, numbers of DNP3 functions and
+        // IEC 60870-5-104 types (monitor direction and interrogation). Everything else counts as a write.
+        private static readonly Dictionary<string, HashSet<string>> OtherReads = new(StringComparer.Ordinal)
+        {
+            ["s7comm"] = new(StringComparer.OrdinalIgnoreCase) { "readVar", "setupCommunication", "readSzl", "4", "240" },
+            ["opcua"] = new(StringComparer.OrdinalIgnoreCase)
+            {
+                "Read", "Browse", "BrowseNext", "Publish", "CreateSubscription", "CreateMonitoredItems", "GetEndpoints",
+                "OpenSecureChannel", "CreateSession", "ActivateSession", "CloseSession", "TranslateBrowsePathsToNodeIds"
+            },
+            ["dnp3"] = new(StringComparer.Ordinal) { "0", "1", "129", "130" },
+            ["iec104"] = new(StringComparer.Ordinal) { "1", "3", "5", "7", "9", "11", "13", "15", "30", "31", "32", "33", "34", "35", "36", "37", "70", "100" },
+            ["enip"] = new(StringComparer.OrdinalIgnoreCase) { "ListIdentity", "RegisterSession", "ReadTag", "ReadTagFragmented", "GetAttributeSingle", "GetAttributeAll", "GetAttributeList" }
         };
 
         private static readonly HashSet<string> MqttCommandSegments = new(StringComparer.OrdinalIgnoreCase)
@@ -52,7 +73,7 @@ namespace Tum.Log.Infrastructure.Decoders
         public int Priority => 12;
 
         /// <inheritdoc />
-        public string Description => "OT collector records (Modbus/TCP, BACnet/IP, MQTT): telemetry samples, writes, setpoints, door state.";
+        public string Description => "OT collector records (Modbus/TCP, BACnet/IP, MQTT, S7comm, DNP3, OPC UA, IEC 104, EtherNet/IP): telemetry samples, writes, setpoints, door state.";
 
         /// <inheritdoc />
         public IReadOnlyList<string> SupportedFormats => Formats;
@@ -98,7 +119,7 @@ namespace Tum.Log.Infrastructure.Decoders
 
                 string? protocol = Text(root, "ot_protocol")?.ToLowerInvariant();
                 string? deviceId = Text(root, "device_id");
-                if (protocol is not ("modbus" or "bacnet" or "mqtt") || string.IsNullOrWhiteSpace(deviceId))
+                if (protocol is null || !FormatByProtocol.TryGetValue(protocol, out string? format) || string.IsNullOrWhiteSpace(deviceId))
                 {
                     return false;
                 }
@@ -110,7 +131,8 @@ namespace Tum.Log.Infrastructure.Decoders
                 {
                     "modbus" => !(int.TryParse(function, NumberStyles.None, CultureInfo.InvariantCulture, out int fc) && ModbusReads.Contains(fc)),
                     "bacnet" => !BacnetReads.Contains(function),
-                    _ => !string.Equals(function, "PUBLISH", StringComparison.OrdinalIgnoreCase) || IsMqttCommandTopic(target)
+                    "mqtt" => !string.Equals(function, "PUBLISH", StringComparison.OrdinalIgnoreCase) || IsMqttCommandTopic(target),
+                    _ => !OtherReads[protocol].Contains(function)
                 };
                 bool isSetpoint = isWrite && (metric.Contains("setpoint", StringComparison.OrdinalIgnoreCase) ||
                                               (protocol == "mqtt" && IsMqttCommandTopic(target)));
@@ -150,7 +172,7 @@ namespace Tum.Log.Infrastructure.Decoders
                 {
                     Success = true,
                     DecoderName = nameof(OtProtocolLogDecoder),
-                    Format = protocol switch { "modbus" => "OT-Modbus", "bacnet" => "OT-BACnet", _ => "OT-MQTT" },
+                    Format = format,
                     LogSourceProduct = "tumlog",
                     LogSourceService = $"ot-{protocol}",
                     LogSourceCategory = "ot",
@@ -247,7 +269,7 @@ namespace Tum.Log.Infrastructure.Decoders
     /// <summary>Attribute keys the OT decoder sets.</summary>
     public static class OtFields
     {
-        /// <summary>modbus, bacnet or mqtt.</summary>
+        /// <summary>modbus, bacnet, mqtt, s7comm, dnp3, opcua, iec104 or enip.</summary>
         public const string Protocol = "ot_protocol";
 
         /// <summary>Facility zone the device sits in.</summary>

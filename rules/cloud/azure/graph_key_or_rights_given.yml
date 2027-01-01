@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Key Or Rights Given Through Microsoft Graph
+id: b353a725-a904-5b87-8735-4a55f2398356
+status: stable
+description: A program or person used Microsoft Graph to give an application a key or rights, to put somebody into an administrator role, or to change who vouches for the people of a domain.
+level: medium
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1098.001
+    - attack.t1098.003
+logsource:
+    product: tumlog
+detection:
+    g:
+        logsource.product: 'azure'
+        EventName: 'MICROSOFT_GRAPH_ACTIVITY'
+    m:
+        PayloadSanitized|re: '"requestMethod"\s*:\s*"(?:POST|PATCH|PUT)"'
+    ok:
+        StatusCode:
+            - '200'
+            - '201'
+            - '202'
+            - '204'
+    p:
+        request_path|re: '(?i)/(?:addPassword|addKey|appRoleAssignments|appRoleAssignedTo|oauth2PermissionGrants|federatedIdentityCredentials|federationConfiguration|roleAssignments|directoryRoles/[^?]{1,120}/members)\b'
+    condition: g and m and ok and p
+falsepositives:
+    - Roll-out of applications by the administrators

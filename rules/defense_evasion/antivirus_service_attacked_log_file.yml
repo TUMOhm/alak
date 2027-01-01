@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Tried To End Or Change The Antivirus Product
+id: 2925520a-3e2f-5799-aa99-fd59384b27ba
+status: stable
+description: A program wanted to end the antivirus product or to change its files. The product refused it.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: tumlog
+    category: edr
+detection:
+    event:
+        EventName: 'AV.ACCESS.REFUSED'
+        block_mode: 'Blocked'
+        rule_name|contains:
+            - 'termination of McAfee'
+            - 'modification of McAfee'
+    condition: event
+falsepositives:
+    - Tools that show processes, and programs that clean up a computer

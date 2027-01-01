@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+{"process_kprobe":{"process":{"exec_id":"bjE6MQ==","pid":4455,"uid":0,"cwd":"/","binary":"/usr/bin/cat","arguments":"/etc/hosts","pod":{"namespace":"default","name":"web-1","container":{"name":"web"}}},"parent":{"exec_id":"bjE6Mg==","pid":4400,"binary":"/bin/bash"},"function_name":"security_file_permission","args":[{"file_arg":{"path":"/etc/hosts"}},{"int_arg":4}],"action":"KPROBE_ACTION_POST","policy_name":"file-monitoring"},"node_name":"n1","time":"2026-12-31T03:10:04Z"}

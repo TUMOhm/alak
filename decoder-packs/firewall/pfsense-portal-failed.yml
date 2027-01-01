@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: pfsense-portal-failed
+version: "1.0.0"
+vendor: Netgate
+name: pfSense Captive Portal Sign-in Failed
+description: Decodes refused sign-ins on the captive portal of pfSense and OPNsense.
+priority: 30
+format: pfsense-portal-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: pfsense
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ' - FAILURE: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:logportalauth)(?:\[\d+\])?: Zone: (?<zone>\S+) - FAILURE: (?<user>.*), (?<mac>[0-9a-fA-F:]*), (?<src>[0-9a-fA-F:.]+)(?:, (?<why>[^,]*))?$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    client_address: src
+    reason: why

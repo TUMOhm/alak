@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: No Free Addresses Left On A DHCP Server
+id: 680aa3a7-cf08-59f3-a13c-bf113faafeec
+status: stable
+description: A DHCP server has no address left to give. A flood of forged requests does this, and then a false server can answer.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1499
+    - attack.t1557.003
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - ': no free leases'
+            - 'ALLOC_ENGINE_V4_ALLOC_FAIL'
+            - 'ALLOC_ENGINE_V6_ALLOC_FAIL'
+            - 'no address available'
+            - '%DHCPD-4-PING_CONFLICT'
+            - '%DHCPD-4-DECLINE_CONFLICT'
+            - '/DHCPS_EXHAUST'
+            - '/IPPOOL_ADDRESS_EXHAUSTED'
+    windows:
+        logsource.product: 'windows'
+        logsource.service: 'dhcp'
+        message_code:
+            - '14'
+            - '22'
+    condition: event or windows
+
+falsepositives:
+    - A network that is too small for its guests

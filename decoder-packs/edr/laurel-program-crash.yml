@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: laurel-program-crash
+version: "1.0.0"
+vendor: Laurel
+name: Laurel Program Crash
+description: Decodes crashes of programs that the audit system of Linux reports through Laurel.
+priority: 33
+format: Laurel-Program-Crash
+event_name: AUDIT.ANOM_ABEND
+category: AuditTrail
+
+logsource:
+  product: linux
+  service: auditd
+
+match:
+  literals:
+    - '{"ID":"'
+    - '"ANOM_ABEND":['
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: [ANOM_ABEND.0.UID, ANOM_ABEND.0.uid]
+  attributes:
+    Image: ANOM_ABEND.0.exe
+    exe: ANOM_ABEND.0.exe
+    ProcessId: ANOM_ABEND.0.pid
+    User: [ANOM_ABEND.0.UID, ANOM_ABEND.0.uid]
+    sig: ANOM_ABEND.0.sig

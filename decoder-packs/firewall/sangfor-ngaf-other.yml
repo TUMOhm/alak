@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sangfor-ngaf-other
+version: "1.0.0"
+vendor: Sangfor
+name: Sangfor NGAF Other
+description: Decodes the other records of Sangfor NGAF, such as floods.
+priority: 90
+format: sangfor-ngaf-other
+event_name: FIREWALL.EVENT
+category: AuditTrail
+
+logsource:
+  product: sangfor
+  service: ngaf
+  category: firewall
+
+match:
+  literals:
+    - 'Log type: '
+    - 'Log type:'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:fwlog(?:\[\d+\])?: )?Log type: ?(?<type>[^,]+),(?: ?policy name: ?(?<rule>[^,]*),)?(?:.*?attack type: ?(?<name>[^,]+))?(?:.*?src IP: ?(?<src>[\d.]+))?(?:.*?dst IP: ?(?<dst>[\d.]+))?(?:.*?action: ?(?<act>\w+))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  action: act
+  attributes:
+    log_type: type
+    rule_name: rule
+    attack_name: name
+    device_action: act

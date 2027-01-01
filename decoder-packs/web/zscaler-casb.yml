@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: zscaler-casb
+version: "1.0.0"
+vendor: Zscaler
+name: Zscaler Cloud Application Control
+description: Decodes the log of Zscaler about files that lie in cloud programs, with the data loss policy and the malware it found.
+priority: 30
+format: zscaler-casb
+event_name: CASB.EVENT
+category: AuditTrail
+
+logsource:
+  product: zscaler
+  service: casb
+  category: cloud
+
+match:
+  literals:
+    - '"dlpenginenames"'
+    - '"applicationname"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: ['event.login', 'login']
+  attributes:
+    dlp_engine: ['event.dlpenginenames', 'dlpenginenames']
+    malware_name: ['event.threatname', 'threatname']
+    file_name: ['event.filename', 'filename']
+    application: ['event.applicationname', 'applicationname']

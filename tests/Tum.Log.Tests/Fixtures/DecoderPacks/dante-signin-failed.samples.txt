@@ -1,0 +1,2 @@
+# Rewritten from lines published by users of the product or its maker; names and addresses are made up.
+<30>Dec 31 14:35:29 px1 danted[1792]: info: block(1): tcp/accept ]: 192.0.2.7.41434 192.0.2.10.1080: error after reading 9 bytes in 0 seconds: system password authentication failed for user "malee"

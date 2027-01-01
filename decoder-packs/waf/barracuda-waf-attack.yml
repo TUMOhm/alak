@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: barracuda-waf-attack
+version: "1.1.0"
+vendor: Barracuda
+name: Barracuda WAF Attack
+description: Decodes the web firewall log of Barracuda Web Application Firewall.
+priority: 31
+format: barracuda-waf-attack
+event_name: WAF.ATTACK
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: barracuda
+  service: waf
+  category: waf
+
+match:
+  literals:
+    - ' WF '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?\S+ [\d:.]+ \S+ +(?<host>\S+) WF (?<sev>[A-Z]+) (?<name>[A-Z0-9_]+) (?<src>[0-9a-fA-F:.]+) (?<spt>\d+) (?:(?<dst>[0-9a-fA-F:.]+) (?<dpt>\d+) )?\S+ \S+ (?<act>[A-Z]+) \S+ \x22?\[(?<detail>.*?)\]\x22? (?:[0-9a-fA-F:.]+ \d+ [0-9a-fA-F:.]+ \d+ )?(?<m>[A-Z]+) (?:TLSv[\d.]+ )?(?<url>\S+) '
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  source_port: spt
+  destination_ip: dst
+  destination_port: dpt
+  hostname: host
+  http_method: m
+  request_path: url
+  action: act
+  attributes:
+    device_action: act
+    attack_name: name
+    detail: detail

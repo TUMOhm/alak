@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Traffic Rule Of Cisco ACI Changed
+id: 97ac16fb-c86f-5a61-aff7-8b1458348b72
+status: stable
+description: A contract, a filter or an outside connection of Cisco ACI was made, changed or deleted. These say which servers may talk to each other.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1562.007
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'ACI.EVENT'
+        event_type:
+            - 'creation'
+            - 'modification'
+            - 'deletion'
+    object:
+        target|re: '(?i)uni/tn-[^/\]]+/(?:brc|flt|out|instP)-'
+    condition: event and object
+
+falsepositives:
+    - Planned work on the network

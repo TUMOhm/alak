@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<30>Dec 31 10:00:00 bastion1 wabengine: [wabaudit] action="list" type="Device" object="srv7" user="somchai" client_ip="192.0.2.6" infos=""

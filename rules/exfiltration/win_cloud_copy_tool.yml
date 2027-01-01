@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Files Copied To Cloud Storage With A Command Line Tool
+id: 681ce4d4-bb4b-5c8c-bce0-107d3159d9a2
+status: stable
+description: A command line tool copied files of this computer to a storage in the internet. Ransomware groups take the files out before they encrypt.
+level: medium
+tags:
+    - attack.exfiltration
+    - attack.t1567.002
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re:
+            - '(?i)\bs5cmd(?:\.exe)?"?\s.{0,200}\b(?:cp|mv|sync)\s.{0,300}\bs3://'
+            - '(?i)\b(?:b2|mc|azcopy|gsutil|megacmd|mega-put|s3browser-con|winscp(?:\.com)?)(?:\.exe)?"?\s.{0,120}\b(?:upload[-_]file|sync|cp|copy|put|upload)\b.{0,300}(?:b2://|s3://|https://\S+\.blob\.core|gs://|mega)'
+    condition: start and command
+falsepositives:
+    - Backup and build jobs

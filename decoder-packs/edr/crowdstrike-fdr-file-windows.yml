@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: crowdstrike-fdr-file-windows
+version: "1.0.0"
+vendor: CrowdStrike
+name: CrowdStrike Falcon File Events Of Windows
+description: Decodes file events that Falcon Data Replicator sends for Windows computers, under the names the Windows rules read.
+priority: 35
+format: crowdstrike-fdr-file-windows
+event_name: FILE.CREATE
+category: AuditTrail
+
+logsource:
+  product: windows
+  service: falcon-sensor
+  category: file_event
+
+match:
+  literals:
+    - '"event_simpleName"'
+    - '"Win"'
+    - '"TargetFileName"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: timestamp
+  hostname: [ComputerName, aid]
+  user_id: [UserName, UserSid]
+  attributes:
+    TargetFilename: TargetFileName
+    Image: [ContextImageFileName, ImageFileName, ContextBaseFileName]
+    agent_id: aid
+    event_type: event_simpleName

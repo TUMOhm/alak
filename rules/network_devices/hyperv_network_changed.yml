@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Of Hyper-V Changed
+id: d9538417-ac9a-55fa-b83e-9ad1d1c4b09f
+status: stable
+description: Somebody made, changed or removed a virtual switch of Hyper-V.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1562
+
+logsource:
+    product: windows
+
+detection:
+    event:
+        logsource.service|contains: 'hyper-v-vmms-networking'
+    condition: event
+
+falsepositives:
+    - A new server

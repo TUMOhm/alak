@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Okta Administrator Page Asked For From A New Device And Address
+id: a87a761f-c91b-55c8-8eb2-a36bcca56cd4
+status: stable
+description: Somebody went to the administrator page of Okta from a device and an address that Okta had not seen for this account.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.privilege_escalation
+    - attack.t1078.004
+logsource:
+    product: tumlog
+detection:
+    ok:
+        logsource.product: 'okta'
+        PayloadSanitized|contains: '"policy.evaluate_sign_on"'
+    t:
+        PayloadSanitized|contains: '"Okta Admin Console"'
+    d:
+        PayloadSanitized|re: 'New Device=POSITIVE'
+    i:
+        PayloadSanitized|re: 'New IP=POSITIVE'
+    condition: ok and t and d and i
+falsepositives:
+    - An administrator with a new computer

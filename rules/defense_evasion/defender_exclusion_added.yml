@@ -25,7 +25,7 @@ detection:
         provider: 'Microsoft-Windows-Windows Defender'
         PayloadSanitized|contains: 'New Value=HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\'
     command:
-        PayloadSanitized|re: '(?i)(Add|Set)-MpPreference\s.{0,400}-Exclusion(Path|Extension|Process|IpAddress)'
+        PayloadSanitized|re: '(?i)((Add|Set)-MpPreference\s.{0,400}-Exclusion(Path|Extension|Process|IpAddress)|MSFT_MpPreference\s.{0,20}\bcall\s+(Add|Set)\s.{0,20}Exclusion(Path|Extension|Process))'
     condition: registry or event or command
 falsepositives:
     - Database, mail, backup and development software whose maker recommends an exclusion

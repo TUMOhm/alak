@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: broadcom-cloud-swg
+version: "1.0.0"
+vendor: Broadcom
+name: Broadcom Cloud Secure Web Gateway
+description: Decodes the access log of the cloud web gateway of Broadcom (Symantec WSS).
+priority: 32
+format: broadcom-cloud-swg
+category: AuditTrail
+
+logsource:
+  product: bluecoat
+  service: proxy
+  category: proxy
+
+match:
+  literals:
+    - '"sc-filter-result"'
+    - '"x-bluecoat-'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  client_ip: c-ip
+  user_id: [cs-username, cs-userdn]
+  action: sc-filter-result
+  status_code: sc-status
+  http_method: cs-method
+  request_path: [c-url, cs-uri, cs-uri-path]
+  attributes:
+    device_action: sc-filter-result
+    threat_name: x-virus-id
+    threat_category: cs-categories
+    proxy_host: cs-host
+    threat_risk: cs-threat-risk
+    user_agent: [cs-user-agent, 'cs(User-Agent)']

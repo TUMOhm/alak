@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Backup Product Sees Ransomware In Its Copies
+id: b913e5e7-2a60-57b3-a1ce-3fe8d4028d36
+status: stable
+description: Rubrik finds signs of ransomware or malware in the snapshot of a system. The files of that system were probably changed by an attacker.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1486
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'BACKUP.EVENT'
+        logsource.product: 'rubrik'
+    class:
+        event_class|re: '(?i)^(?:anomaly|ransomware\w*|threat\w*|quarantine)$'
+    name:
+        event_type|re: '(?i)ransomware|anomal|ThreatHunt|ThreatMonitoring'
+    done:
+        event_text|re: '(?i)\b(?:no (?:anomal|ransom|threat|match)|completed|successfully|started|scheduled|resolved)'
+    condition: event and (class or name) and not done
+
+falsepositives:
+    - A program that packs or encrypts very many files

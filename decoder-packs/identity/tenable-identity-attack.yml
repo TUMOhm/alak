@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: tenable-identity-attack
+version: "1.0.0"
+vendor: Tenable
+name: Tenable Identity Exposure Attack
+description: Decodes attacks on Active Directory that Tenable Identity Exposure (Tenable.ad, Alsid) recognised.
+priority: 31
+format: tenable-identity-attack
+event_name: AD.ATTACK
+category: SecurityThreat
+
+logsource:
+  product: tenable
+  service: attack
+  category: ids
+
+match:
+  literals:
+    - '"2" "'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w./-]+(?:\[[\w-]+\])?: )?"2" "\d+" "(?<forest>[^"]*)" "(?<dom>[^"]*)" "(?<name>[^"]*)" "(?<lvl>\w+)" "(?<host>[^"]*)" "(?<src>[^"]*)" "(?<target>[^"]*)" "[^"]*"(?<rest>.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  hostname: host
+  attributes:
+    finding_title: name
+    finding_severity: lvl
+    target: target
+    domain: dom
+    message_text: rest

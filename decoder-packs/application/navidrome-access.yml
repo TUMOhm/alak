@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: navidrome-access
+version: "1.0.0"
+vendor: Navidrome
+name: Navidrome Access Log
+description: Decodes the web requests of Navidrome.
+priority: 33
+format: navidrome-access
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: golang
+  service: access
+  category: webserver
+
+match:
+  literals:
+    - 'msg="HTTP: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:[\w.]+=(?:"(?:[^"\\]|\\.)*"|[^" ]*) )*?msg="HTTP: (?<m>[A-Z]+) (?:https?://[^/"\s]+)?(?<path>[^"\s]+)" (?:[\w.]+=(?:"(?:[^"\\]|\\.)*"|[^" ]*) )*?httpStatus=(?<st>\d{3}) remoteAddr="?(?<src>[0-9a-fA-F:.]+)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  http_method: m
+  request_path: path
+  status_code: st

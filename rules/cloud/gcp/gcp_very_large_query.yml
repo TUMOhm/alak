@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Very Large Search In BigQuery By A Person
+id: 7909e7c3-aa10-583d-a169-fa20d510dc25
+status: stable
+description: One search of a person read a terabyte or more. That is costly, and it can be the theft of a whole data set.
+level: low
+tags:
+    - attack.collection
+    - attack.exfiltration
+    - attack.t1213
+    - attack.t1530
+logsource:
+    product: tumlog
+detection:
+    gcp:
+        logsource.product: 'gcp'
+    robot:
+        protoPayload.authenticationInfo.principalEmail|endswith:
+            - 'gserviceaccount.com'
+    bad:
+        protoPayload.status.code|re: '^[1-9]'
+    b:
+        PayloadSanitized|re: '"(?:totalBilledBytes|totalProcessedBytes)"\s*:\s*"?[1-9]\d{12,}'
+    condition: gcp and b and not robot and not bad
+falsepositives:
+    - Reports over all data

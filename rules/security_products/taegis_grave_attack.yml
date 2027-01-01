@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sophos Taegis Reports A Grave Attack
+id: cb4d20a0-1fbe-5409-98a9-4e77ed2b1d06
+status: stable
+description: Sophos Taegis (Secureworks) gives what it saw a score of 7 or more out of 10.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1059
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'TAEGIS.ALERT'
+        threat_score|re: '^(?:[7-9](?:\.\d+)?|10(?:\.0+)?)$'
+    closed:
+        alert_status|re: '(?i)resolved|suppressed|closed|benign|false'
+    condition: event and not closed
+
+falsepositives:
+    - A penetration test

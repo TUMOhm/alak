@@ -53,7 +53,7 @@ detection:
             - '\explorer.exe'
             - '\taskmgr.exe'
     selection_overwrite:
-        CommandLine|re: '(?i)\b(copy|xcopy|robocopy|move|ren|rename|takeown|icacls|Copy-Item|Move-Item)\b.*\\(sethc|utilman|osk|magnify|narrator|displayswitch|atbroker)\.exe'
+        CommandLine|re: '(?i)\b(copy|xcopy|robocopy|mklink|move|ren|rename|takeown|icacls|Copy-Item|Move-Item)\b.*\\(sethc|utilman|osk|magnify|narrator|displayswitch|atbroker)\.exe'
     filter_script_log:
         EventID:
             - 400

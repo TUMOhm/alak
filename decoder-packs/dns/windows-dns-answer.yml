@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: windows-dns-answer
+version: "1.0.0"
+vendor: Microsoft
+name: Windows DNS Server Answer
+description: An answer in the debug log of the Windows DNS server.
+priority: 32
+format: windows-dns-answer
+event_name: DNS.ANSWER
+category: AuditTrail
+
+logsource:
+  product: windows
+  service: dns
+  category: dns
+
+match:
+  literals:
+    - ' PACKET '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w.-]+(?:\[\d+\])?: )?\d[\d/.-]+ [\d:.]+ (?:[AP]M )?[0-9A-Fa-f]{1,5} PACKET +[0-9A-Fa-f]{8,16} (?<proto>UDP|TCP) (?<dir>Rcv|Snd) (?<dst>[0-9a-fA-F:.]+) +[0-9a-f]{4} R +[QNU] \[[0-9a-f]{4} [^\]]*?(?<rc>[A-Z]+)\] (?<type>\w+) +\.?(?<name>\S*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: dst
+  protocol: proto
+  attributes:
+    name: name
+    dns_type: type
+    dns_rcode: rc
+    direction: dir

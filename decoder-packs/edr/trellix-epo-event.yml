@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: trellix-epo-event
+version: "1.0.0"
+vendor: Trellix
+name: Trellix ePO Event
+description: Decodes events that Trellix (McAfee) ePolicy Orchestrator sends to a syslog server as XML, computer, user, threat, file and what was done.
+priority: 31
+format: trellix-epo-event
+event_name: EPO.EVENT
+category: SecurityThreat
+
+logsource:
+  product: mcafee
+  service: epo
+  category: antivirus
+
+match:
+  literals:
+    - '<EPOEvent>'
+    - '<EPOevent>'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:1 \S+ \S+ \S+ \S+ \S+ (?:- )?)?\W{0,3}(?:<\?[^>]*>)?\s*<EPO[Ee]vent>[\s\S]*?<MachineName>(?<host>[^<]*)<[\s\S]*?<IPAddress>(?<src>[^<]*)<[\s\S]*?<UserName>(?<user>[^<]*)<[\s\S]*?<EventID>(?<id>\d+)<(?<rest>[\s\S]*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    event_id: id
+    finding_text: rest

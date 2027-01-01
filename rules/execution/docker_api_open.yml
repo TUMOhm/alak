@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Docker Listens On The Network Without A Password
+id: 273de9ae-946c-5936-9c13-358e1204a6ec
+status: stable
+description: The Docker daemon says that everybody who reaches its port has full control of the computer. Miners look for this all day.
+level: high
+tags:
+    - attack.initial_access
+    - attack.persistence
+    - attack.t1133
+    - attack.t1610
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - 'without --tlsverify is insecure and gives root access'
+            - 'Binding to an IP address without --tlsverify is deprecated'
+            - 'API is accessible on http://0.0.0.0'
+            - 'without TLS is not recommended'
+    condition: event
+
+falsepositives:
+    - A closed laboratory

@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: openvpn-user-refused
+version: "1.0.0"
+vendor: OpenVPN
+name: OpenVPN User Refused
+description: Decodes users whom the sign-in script of an OpenVPN server refused, as pfSense and OPNsense write it. The line names no address.
+priority: 33
+format: openvpn-user-refused
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: openvpn
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ''' could not authenticate'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:openvpn|ovpn-[\w.-]+)(?:\[\d+\])?: user ''(?<user>[^'']*)'' (?<why>could not authenticate)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    reason: why

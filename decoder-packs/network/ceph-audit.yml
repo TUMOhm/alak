@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: ceph-audit
+version: "1.0.0"
+vendor: Ceph
+name: Ceph Audit
+description: Decodes the commands that people and services give to a Ceph storage cluster: key, command, arguments and result.
+priority: 31
+format: ceph-audit
+event_name: CEPH.COMMAND
+category: AuditTrail
+
+logsource:
+  product: ceph
+  service: mon
+  category: audit
+
+match:
+  literals:
+    - 'entity='''
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:ceph[\w.@-]*(?:\[\d+\])?: )?\d{4}-[\d:.T+-]+ (?:[0-9a-f]+ +-?\d+ log_channel\(audit\) log|\S+ \(\S+\) \d+ : audit) \[\w+\] (?:: )?from=''[^'' ]*(?: (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]):\d+/\d+)?'' entity=''(?<user>[^'']*)'' cmd=''?\[?\{"prefix": ?"(?<cmd>[^"]+)"(?<args>.*?)\}?\]?''?: (?<res>dispatch|finished|access denied)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    command: cmd
+    arguments: args
+    result: res

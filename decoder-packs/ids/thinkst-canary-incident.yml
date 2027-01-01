@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: thinkst-canary-incident
+version: "1.0.0"
+vendor: Thinkst
+name: Thinkst Canary Incident
+description: Decodes incidents of Thinkst Canary and of its tokens, kind, decoy and the address that touched it.
+priority: 32
+format: thinkst-canary-incident
+event_name: CANARY.INCIDENT
+category: SecurityThreat
+
+logsource:
+  product: thinkst
+  service: canary
+  category: ids
+
+match:
+  literals:
+    - '"incident_id"'
+    - '"description"'
+    - '"src_host"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: src_host
+  destination_ip: dst_host
+  attributes:
+    finding_title: description
+    event_id: logtype
+    decoy_name: name
+    target_user: USERNAME
+    destination: dst_host

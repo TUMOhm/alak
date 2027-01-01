@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Apache Refused A Page
+id: 96086b35-ad61-5bae-acee-ff1bc1204ffa
+status: stable
+description: A client asked Apache for a page that its settings forbid; web_forbidden_pages_correlation counts it for one address.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1083
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        error_code:
+            - 'AH01630'
+            - 'AH01797'
+            - 'AH01276'
+    condition: event
+
+falsepositives:
+    - A search engine

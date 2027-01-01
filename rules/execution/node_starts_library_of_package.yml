@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: JavaScript Package Runs A Windows Library
+id: e4070ea1-b32e-5981-a80a-fcb2768c2572
+status: stable
+description: Node.js starts rundll32 with a library inside the folder of an installed package, as the poisoned eslint-config-prettier did (CVE-2025-54313).
+level: critical
+tags:
+    - attack.execution
+    - attack.t1218.011
+    - attack.initial_access
+    - attack.t1195.002
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    selection:
+        Image|endswith: '\rundll32.exe'
+        CommandLine|re: '(?i)\x5cnode_modules\x5c[^"]{1,200}?\.(?:dll|node)\b'
+    condition: selection
+falsepositives:
+    - None known

@@ -21,11 +21,14 @@ logsource:
 match:
   literals:
     - 'session has failed'
+    - 'session failed during'
+    - 'public key validation'
+    - 'request failed for SSH session'
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^[\w-]+: Event\|(?<id>\d+)\|LOG_\w+\|[^|]*\|[^|]*\|User (?<user>\S+) (?<why>login from (?<src>[0-9a-fA-F:.]+) for \w+ session has failed)'
+  pattern: '^[\w-]+: Event\|(?<id>\d+)\|LOG_\w+\|[^|]*\|[^|]*\|(?:User (?<user>\S+) )?(?<why>login from (?:(?<src>[0-9a-fA-F:.]+)|\S+) for [\w-]+ session (?:has )?failed|SSH session from (?<src>[0-9a-fA-F:.]+) for user (?<user>\S+) rejected|RADIUS authorize-only request failed for SSH session from (?<src>[0-9a-fA-F:.]+) for user (?<user>[^\s.]+))'
 
 # No message on purpose: the rules read the whole line.
 mappings:

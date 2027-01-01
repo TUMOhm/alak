@@ -38,6 +38,12 @@ namespace Tum.Log.Infrastructure.Decoders
             "IpAddress", "LogonType", "NewProcessName", "CommandLine", "FailureReason", "Status", "PrivilegeList"
         };
 
+        /// <summary>Names that the System part of an event owns.</summary>
+        private static readonly HashSet<string> SystemFields = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "EventID", "event_id", "provider", "Provider_Name", "channel", "computer", "event_record_id", "windows_level"
+        };
+
         private static readonly XmlReaderSettings SecureXmlSettings = new()
         {
             DtdProcessing = DtdProcessing.Prohibit,
@@ -256,7 +262,9 @@ namespace Tum.Log.Infrastructure.Decoders
                             if (!string.IsNullOrWhiteSpace(dataName) && !string.IsNullOrEmpty(value))
                             {
                                 // Defender writes names with spaces ("Threat Name"), which no attribute or rule field can have.
-                                extracted[dataName.Replace(" ", string.Empty, StringComparison.Ordinal)] = value;
+                                // Event 4618 carries an EventId and a ComputerName of other events, which must not replace its own.
+                                string key = dataName.Replace(" ", string.Empty, StringComparison.Ordinal);
+                                extracted[SystemFields.Contains(key) ? "Data" + key : key] = value;
                             }
 
                             // The rest of the event, so text rules and searches see what the summary leaves out.

@@ -249,7 +249,11 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "ShareName", "RelativeTargetName", "PipeName", "ServiceName", "TargetFilename", "TargetObject", "ObjectDN", "OperationType", "EventID", "TaskName", "param1", "param2",
             "AuthenticationPackageName",
             // Fields of security products and cloud sign-ins.
-            "rule_name", "risk_object", "country", "session_id"
+            "rule_name", "risk_object", "country", "session_id",
+            // Of DNS servers.
+            "dns_query",
+            // who was at the other end, when the record names it but the log line has no address of its own (RADIUS, auditd)
+            "CallingStationID", "remote_address"
         };
 
         private static bool IsKnownField(string field) =>

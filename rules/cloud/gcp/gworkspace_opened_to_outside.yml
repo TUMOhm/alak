@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Google Workspace Opened To The Outside
+id: 2d16021e-6044-5c92-b0ff-acc8fd0d4887
+status: stable
+description: Calendars may now be shared in full with people outside, or people may install any application of the marketplace.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.collection
+    - attack.t1562.001
+    - attack.t1213
+logsource:
+    product: tumlog
+detection:
+    gw:
+        logsource.product: 'google_workspace'
+    cal:
+        PayloadSanitized|contains:
+            - '"SHARING_OUTSIDE_DOMAIN"'
+    calv:
+        PayloadSanitized|re: '"NEW_VALUE"\s*,\s*"value"\s*:\s*"(?:READ_ONLY_ACCESS|READ_WRITE_ACCESS|MANAGE_ACCESS)"'
+    m:
+        PayloadSanitized|contains:
+            - '"ENABLE_G_SUITE_MARKETPLACE"'
+    mv:
+        PayloadSanitized|re: '"NEW_VALUE"\s*,\s*"value"\s*:\s*"(?:1|3)"'
+    everybody:
+        PayloadSanitized|contains: '__public_principal__@'
+    condition: gw and ((cal and calv) or (m and mv) or everybody)
+falsepositives:
+    - Planned changes by an administrator

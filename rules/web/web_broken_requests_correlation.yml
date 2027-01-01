@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Broken Requests To A Proxy
+id: f061d0eb-7a25-5933-9949-b0c1dbbd9ead
+status: stable
+description: HAProxy got a hundred broken requests within five minutes.
+level: medium
+tags:
+    - attack.reconnaissance
+    - attack.t1595.002
+
+correlation:
+    type: event_count
+    rules:
+        - 511f184d-0375-57fe-92ed-18038f228665 # web_broken_request
+    group-by:
+        - Hostname
+    timespan: 5m
+    condition:
+        gte: 100
+    generate: false
+
+falsepositives:
+    - A check of the proxy by another device that only opens the port

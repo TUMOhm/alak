@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: exchange-management
+version: "1.0.0"
+vendor: Microsoft
+name: Exchange management log
+description: Reads the record of commands of Exchange from a text export of the Windows event log.
+priority: 31
+format: exchange-management
+event_name: EXCHANGE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: windows
+  service: msexchange-management
+
+match:
+  literals:
+    - 'SourceName=MSExchange CmdletLogs'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:[\d/]+ [\d:]+ [AP]M\s+)?LogName=[\s\S]*?Message=(?<msg>Cmdlet \w+\. Cmdlet (?<act>[\w-]+)[\s\S]*)$'
+
+mappings:
+  keep_unmapped: false
+  message: msg
+  attributes:
+    audit_action: act

@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Firewall Opened For A Program In An Unusual Folder
+id: 82f6aec3-17c1-57be-9392-f0646786f6f0
+status: stable
+description: Windows Firewall got a rule for a program in the public folder, a temporary folder or directly below ProgramData.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.command_and_control
+    - attack.t1562.004
+
+logsource:
+    product: windows
+
+detection:
+    event:
+        EventID:
+            - 2004
+            - 2071
+            - 2097
+    folder:
+        ApplicationPath|re: '(?i)^[a-z]:\\(?:users\\public\\|windows\\temp\\|temp\\|perflogs\\|programdata\\[^\\]+$|users\\[^\\]+\\(?:appdata\\local\\temp|downloads)\\|\$recycle)'
+    condition: event and folder
+
+falsepositives:
+    - Setup programs that run from the temporary folder

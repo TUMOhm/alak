@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Driver Added From A Folder Open To Everybody
+id: b6c9943c-b9b0-5c56-a401-077d3c3d887f
+status: stable
+description: A driver was added to Windows from a folder in which every user may write.
+level: medium
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1547
+    - attack.t1068
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'pnputil'
+        CommandLine|re:
+            - '(?i)\bpnputil(?:\.exe)?"?\s.{0,40}(?:[-/]a\b|/add-driver\b).{0,20}\s"?(?:[a-z]:\\(?:users\\public|programdata|perflogs|windows\\temp)\\|[a-z]:\\users\\[^\\]+\\(?:appdata|downloads)\\)'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'pnputil'
+        ScriptBlockText|re:
+            - '(?i)\bpnputil(?:\.exe)?"?\s.{0,40}(?:[-/]a\b|/add-driver\b).{0,20}\s"?(?:[a-z]:\\(?:users\\public|programdata|perflogs|windows\\temp)\\|[a-z]:\\users\\[^\\]+\\(?:appdata|downloads)\\)'
+    condition: (start and command) or script
+falsepositives:
+    - Installers that unpack a driver first

@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Computer Asked For A Bad Site And Was Stopped
+id: 5cbbc611-79d5-5ca2-b10f-41336f17fcac
+status: stable
+description: The content filter of Cisco Meraki or the name filter of Infoblox stopped a computer on its way to a site with malware. Look at the computer.
+level: low
+tags:
+    - attack.command_and_control
+    - attack.t1071.001
+    - attack.t1071.004
+
+logsource:
+    product: tumlog
+
+detection:
+    meraki:
+        PayloadSanitized|contains: ' type=cf_block '
+        PayloadSanitized|re: 'category\d=\x27[^\x27]*(?i:malware|phish|botnet|spyware|command and control|hacking|proxy avoidance|compromised)'
+    bind:
+        PayloadSanitized|re: '\brpz (?:QNAME|IP|NSDNAME|NSIP|CLIENT-IP) (?!PASSTHRU)[\w-]+ rewrite '
+    infoblox:
+        cef_vendor: 'Infoblox'
+        PayloadSanitized|contains:
+            - 'cat="RPZ"'
+            - 'cat=RPZ'
+            - '|RPZ-'
+            - 'Blacklist:'
+    unbound:
+        PayloadSanitized|re: 'info: \S+ (?:always_nxdomain|always_refuse|always_null|redirect|inform_deny|deny|refuse) \S+@\d+ '
+    condition: meraki or unbound or bind or infoblox
+
+falsepositives:
+    - A site that the maker rates wrongly

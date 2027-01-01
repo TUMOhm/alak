@@ -1,0 +1,5 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<189>Dec 31 10:07:02 2026 h3c1 %%10SHELL/5/SHELL_LOGINFAIL:  TELNET user failed to log in from 198.51.100.95 on VTY0 due to IP restriction..
+<189>Dec 31 10:07:02 2026 h3c1 %%10SHELL/5/SHELL_LOGINFAIL: SSH user  failed to log in from 198.51.100.137 on VTY0..
+<189>Dec 31 10:07:02 2026 h3c1 %%10SHELL/5/SHELL_LOGINFAIL: SSH user somchai@example failed to log in from 192.0.2.19 on VTY1..
+<190>Dec 31 10:07:02 2026 h3c1 %%10SSHS/6/SSHS_LOG: Authentication failed for root from 198.51.100.66 port 53176 because of invalid username or wrong password .

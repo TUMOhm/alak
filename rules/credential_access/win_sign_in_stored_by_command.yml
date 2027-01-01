@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Password For Another Computer Stored By Command
+id: 715f8a69-22e4-585f-bde0-16ca0a441026
+status: stable
+description: cmdkey stored a name and a password for another computer, often for Remote Desktop. Intruders do this to sign in there without a question. The password stands in the command line.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.lateral_movement
+    - attack.t1021.001
+    - attack.t1555.004
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)\bcmdkey(?:\.exe)?"?\s+(?=.{0,200}/(?:add|generic):"?\S)(?=.{0,200}/pass:?\s?"?\S)'
+    condition: start and command
+falsepositives:
+    - A script that connects network drives

@@ -1,0 +1,20 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: ActiveMQ Was Sent A Class That Loads Settings From Elsewhere
+id: a2c7e41a-44f6-5af0-8e19-16265387a429
+status: stable
+description: The log of Apache ActiveMQ names a class of Spring that loads settings from an address. Nobody sends this in a message except the exploit of CVE-2023-46604. The words "is not assignable to Throwable" mean that an updated server refused it.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|re: '(?:ActiveMQ|activemq).{0,2000}?(?:ClassPath|FileSystem)XmlApplicationContext|(?:ClassPath|FileSystem)XmlApplicationContext.{0,2000}?(?:ActiveMQ|activemq)'
+    condition: selection
+falsepositives:
+    - A fault in the settings of ActiveMQ while it starts

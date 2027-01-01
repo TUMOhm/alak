@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+{"ei":0,"event":"session.start","uid":"a1","code":"T2000I","time":"2026-12-31T07:16:25.133Z","cluster_name":"teleport.example.com","user":"somchai","login":"deploy","addr.remote":"10.0.0.7:34204","server_hostname":"web1"}

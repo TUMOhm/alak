@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Of An Open Folder Started Without A Window
+id: fb6c1ca2-6a9d-5bc5-bcf6-684bfa7b448f
+status: stable
+description: PowerShell started a script from a folder in which every user may write and hid its window.
+level: medium
+tags:
+    - attack.execution
+    - attack.defense_evasion
+    - attack.t1564.003
+    - attack.t1059.003
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'start'
+        CommandLine|re:
+            - '(?i)\bstart(?:-process)?\s(?=.{0,300}-w(?:indowstyle|in)?\s{1,3}hidden).{0,200}(?:[a-z]:\\(?:users\\public|programdata|perflogs|windows\\temp)\\|%(?:temp|tmp|programdata|public)%\\|[a-z]:\\users\\[^\\\s]+\\appdata\\local\\temp\\)[^"]{1,160}\.(?:bat|cmd|vbs|js|ps1|hta)\b'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'start'
+        ScriptBlockText|re:
+            - '(?i)\bstart(?:-process)?\s(?=.{0,300}-w(?:indowstyle|in)?\s{1,3}hidden).{0,200}(?:[a-z]:\\(?:users\\public|programdata|perflogs|windows\\temp)\\|%(?:temp|tmp|programdata|public)%\\|[a-z]:\\users\\[^\\\s]+\\appdata\\local\\temp\\)[^"]{1,160}\.(?:bat|cmd|vbs|js|ps1|hta)\b'
+    condition: (start and command) or script
+falsepositives:
+    - Scripts for software distribution

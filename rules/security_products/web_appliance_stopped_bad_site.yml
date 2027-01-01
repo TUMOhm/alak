@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Appliance Stopped A Dangerous Site
+id: 1262eddc-bdb3-524b-8e78-cb4c12e6c80f
+status: stable
+description: Cisco Secure Web Appliance stopped a site with a very bad reputation, or Skyhigh Secure Web Gateway stopped a malicious site or a virus.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1071.001
+    - attack.initial_access
+    - attack.t1566.002
+
+logsource:
+    product: tumlog
+
+detection:
+    cisco:
+        logsource.product: 'cisco'
+        logsource.service: 'wsa'
+        device_action|re: '^BLOCK_(?:WBRS|AMW|AMP)'
+    skyhigh:
+        logsource.product: 'skyhigh'
+        StatusCode:
+            - '403'
+            - '502'
+    named:
+        threat_name|re: '\w{3}'
+    class:
+        threat_category|re: '(?i)malicious|phishing|botnet|spyware|ransom|command and control'
+    condition: cisco or (skyhigh and (named or class))
+
+falsepositives:
+    - Advertising on harmless pages

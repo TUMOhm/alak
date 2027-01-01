@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Of The Linux Subsystem Changed By A Command
+id: 7efb20d3-e01e-586d-9658-f1940cda15c5
+status: stable
+description: A command or a program in a user folder wrote wsl.exe or one of its helpers. They belong to Windows, and everybody who starts Linux then starts the new file.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1554
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+    name:
+        TargetFilename|re: '(?i)\\(?:Program Files\\WSL|Windows\\System32)\\(?:wsl|wslservice|wslhost|wslrelay)\.exe$'
+    tool:
+        Image|re: '(?i)(?:\\(?:cmd|powershell|pwsh|wscript|cscript|python\w*|mshta|rundll32)\.exe$|\\(?:Users|ProgramData|Temp)\\)'
+    condition: event and name and tool
+falsepositives:
+    - None known

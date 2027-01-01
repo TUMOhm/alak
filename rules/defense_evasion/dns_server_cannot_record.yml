@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: DNS Server Cannot Write Its Records
+id: 1ab2b228-05c2-515f-9374-607f0380663f
+status: stable
+description: BIND could not open the file for its records. Nobody sees the questions from then on.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+    - attack.t1562.006
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: 'logging channel \x27.{1,200}: (?:permission denied|file not found|no space left)|isc_log_open \x27.{1,200}(?:denied|not found)'
+    condition: event
+
+falsepositives:
+    - A wrong setting after an update

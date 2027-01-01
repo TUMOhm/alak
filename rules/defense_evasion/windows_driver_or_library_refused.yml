@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Refused A Weak Driver Or A Library For The Sign-In Service
+id: 4296c9fc-2616-5190-a5b1-423b4120afda
+status: stable
+description: Windows kept a driver from its list of weak drivers away, or a library that wanted into the service which checks passwords.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.privilege_escalation
+    - attack.t1068
+    - attack.t1547.008
+    - attack.t1553.006
+logsource:
+    product: windows
+detection:
+    event:
+        provider:
+            - 'Microsoft-Windows-CodeIntegrity'
+        EventID:
+            - '3033'
+            - '3077'
+    weak_driver:
+        EventID: '3077'
+        PayloadSanitized|contains: '.sys'
+    sign_in_service:
+        EventID: '3033'
+        PayloadSanitized|re: '(?i)\\lsass\.exe'
+    condition: event and (weak_driver or sign_in_service)
+falsepositives:
+    - Old drivers of monitoring tools, and old sign-in programs

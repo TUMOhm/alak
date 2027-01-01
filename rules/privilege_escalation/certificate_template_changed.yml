@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Certificate Template Changed
+id: 9b795e28-1bf9-5abc-9eaa-fc2efd4f71ca
+status: stable
+description: A template of the Windows certificate authority was changed. If the applicant may choose the name, every user can get a certificate of an administrator.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1649
+
+logsource:
+    product: windows
+
+detection:
+    event:
+        provider: 'Microsoft-Windows-Security-Auditing'
+        EventID: '4899'
+    condition: event
+
+falsepositives:
+    - Work on the certificate templates

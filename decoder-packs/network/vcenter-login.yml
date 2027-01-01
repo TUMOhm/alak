@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: vcenter-login
+version: "1.0.0"
+vendor: VMware
+name: VMware vCenter Sign-in
+description: Decodes accepted sign-ins on VMware vCenter.
+priority: 31
+format: vcenter-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: vmware
+  service: vcenter
+  category: authentication
+
+match:
+  literals:
+    - '[vim.event.UserLoginSessionEvent]'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^vpxd: +Event \[\d+\] \[[^\]]*\] \[(?<ts>[^\]]*)\] \[vim\.event\.UserLoginSessionEvent\] .*?\[User (?<user>\S+)@(?<src>[0-9a-fA-F:.]+) logged in as (?<agent>.*?)\]?\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    user_agent: agent
+    client_address: src

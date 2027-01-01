@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Screen Recorded With The Steps Recorder Without A Window
+id: 47f4ff29-291e-58b9-9894-f066355fc31f
+status: stable
+description: The steps recorder of Windows took pictures of the screen and showed nothing.
+level: medium
+tags:
+    - attack.collection
+    - attack.t1113
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'psr'
+        CommandLine|re:
+            - '(?i)\bpsr(?:\.exe)?"?\s.{0,160}/gui\s{1,3}0\b'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'psr'
+        ScriptBlockText|re:
+            - '(?i)\bpsr(?:\.exe)?"?\s.{0,160}/gui\s{1,3}0\b'
+    condition: (start and command) or script
+falsepositives:
+    - A help desk script

@@ -1,0 +1,2 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<190>Dec 31 10:34:47 2026 msr1 %%10FILTER/6/FLT_EXECUTION_LOG: GigabitEthernet1/0 inbound ACL 3010 deny tcp (198.51.100.76 26330) to (203.0.113.99 22) 2 packets received  from GigabitEthernet1/0.

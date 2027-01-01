@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-umbrella-dns
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Umbrella DNS
+description: Decodes the DNS log of Cisco Umbrella, exported as CSV.
+priority: 32
+format: cisco-umbrella-dns
+event_name: DNS.QUERY
+category: AuditTrail
+
+logsource:
+  product: umbrella
+  service: dns
+  category: dns
+
+match:
+  literals:
+    - '","Allowed","'
+    - '","Blocked","'
+    - '","Proxied","'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^"(?<ts>\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)","(?<id>[^"]*)","[^"]*","(?<src>[0-9a-fA-F:.]*)","(?<ext>[0-9a-fA-F:.]*)","(?<act>Allowed|Blocked|Proxied)","(?<type>\d+ \([\w-]+\))","(?<rc>[^"]*)","(?<q>[^"]*?)\.?","(?<cat>[^"]*)"(?:,"[^"]*","[^"]*","(?<bc>[^"]*)")?'
+
+mappings:
+  keep_unmapped: false
+  timestamp: ts
+  client_ip: [src, ext]
+  user_id: id
+  action: act
+  attributes:
+    device_action: act
+    dns_query: q
+    QueryName: q
+    dns_type: type
+    dns_rcode: rc
+    url_category: cat
+    threat_category: cat
+    dns_decision: act
+    external_ip: ext
+    blocked_category: bc

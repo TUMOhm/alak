@@ -24,10 +24,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:.*(?:\sdoas(?:\[\d+\])?|\s(?:auth|authpriv)\.\w+\s*): |doas(?:\[\d+\])?: )?(?<user>[\w.\-]+) ran command (?<cmd>.+) as (?<target>[\w.\-]+) from (?<cwd>/.*)$'
+  pattern: '^(?:(?:<\d+>)?(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) (?:auth|authpriv)\.\w+ *: |doas(?:\[\d+\])?: )(?<user>[\w.\-]+) ran command (?<cmd>.+) as (?<target>[\w.\-]+) from (?<cwd>/.*)$'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   user_id: user
   attributes:
     CommandLine: cmd

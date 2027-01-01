@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Application Refused To An Account Of An Online Service
+id: c974b5cd-9a9a-5cfb-9a46-7b33bf7ca470
+status: stable
+description: OneLogin refused an application to an account, or Salesforce refused the token of an app.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1526
+    - attack.t1078.004
+logsource:
+    product: tumlog
+detection:
+    ol:
+        logsource.product: 'onelogin'
+        event_type_id: '90'
+    sf:
+        logsource.product: 'salesforce'
+        audit_action:
+            - 'OAuthTokenRefreshFailed'
+    condition: ol or sf
+falsepositives:
+    - A wrong link
+    - An app whose connection ended

@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: acronis-login
+version: "1.0.0"
+vendor: Acronis
+name: Acronis Cyber Protect Sign-in
+description: Decodes accepted sign-ins to the console of Acronis Cyber Protect in its CEF audit log.
+priority: 31
+format: acronis-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: acronis
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '|user.login|'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?CEF:0\|Acronis audit\|.*?"initiator_ip":"(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])"(?:.*?"initiator_user_name":"(?<user>[^"]*)")?'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    client_address: src

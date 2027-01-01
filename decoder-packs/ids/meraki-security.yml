@@ -26,7 +26,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?1 (?<ts>\d{9,10}\.\d{1,3})\d* (?<host>\S+) (?:security_event )?(?<type>[\w-]+) (?:signature=(?<sid>\S+) )?(?:priority=(?<prio>\d+) )?(?:url=(?<url>\S+) )?(?:[tds]\w{4,}=\S* )*(?:protocol=(?<proto>\w+)\S* )?(?:src=(?<src>[\d.]+)(?::(?<spt>\d+))?)?(?: dst=(?<dst>[\d.]+)(?::(?<dpt>\d+))?)?(?:.*? sha256=(?<sha>\w+))?(?: disposition=(?<disp>\w+))?(?:.*? (?:decision|action)=(?<act>\w+))?(?: message: (?<rule>.*))?'
+  pattern: '^(?:<\d+> ?)?(?:1 )?(?<ts>\d{9,10}\.\d{1,3})\d* (?<host>\S+) (?:security_event )?(?<type>[\w-]+) (?:signature=(?<sid>\S+) )?(?:priority=(?<prio>\d+) )?(?:url=(?<url>\S+) )?(?:[tds]\w{4,}=\S* )*(?:protocol=(?<proto>\w+)\S* )?(?:src=(?<src>[\d.]+)(?::(?<spt>\d+))?)?(?: dst=(?<dst>[\d.]+)(?::(?<dpt>\d+))?)?(?:.*? sha256=(?<sha>\w+))?(?: disposition=(?<disp>\w+))?(?:.*? (?:decision|action)=(?<act>\w+))?(?: message: (?<rule>.*))?'
 
 # No message on purpose: the rules read the whole line.
 mappings:

@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: clavister-event
+version: "1.0.0"
+vendor: Clavister
+name: Clavister Firewall Event
+description: Decodes events of Clavister NetWall firewalls, name of the event, what was done, message, person and addresses.
+priority: 31
+format: clavister-event
+event_name: CLAVISTER.EVENT
+category: AuditTrail
+
+logsource:
+  product: clavister
+  service: ngfw
+  category: firewall
+
+match:
+  literals:
+    - ' event='
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w.-]+(?:\[\d+\])?: )?(?:\[[^\]]*\] )?id=\d{6,8} event=(?<name>\w+)(?: action=(?<act>\w+))? \[?message=(?<text>[^\]]*).*?(?:\[conn connsrcip=(?<src>[0-9a-fA-F:.]+) conndestip=(?<dst>[0-9a-fA-F:.]+)|$)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  action: act
+  destination_ip: dst
+  attributes:
+    event_type: name
+    event_text: text
+    device_action: act

@@ -27,6 +27,8 @@ detection:
         CommandLine|re: '(?i)\*\.(txt|pdf|docx?|doc\*|xlsx?|xls\*|pptx?|csv|kdbx|rtf|odt|eml|pst|jpe?g|png)'
     target:
         CommandLine|re: '(?i)[" ]([a-z]:\\(ProgramData|Users\\Public|Temp|Windows\\Temp|PerfLogs)\\|%(programdata|public|temp|tmp)%)'
-    condition: start and tool and files and target
+    loop:
+        CommandLine|re: '(?i)\bfor\s+/r\s.{0,60}\(\*\.(txt|pdf|docx?|xlsx?|pptx?|kdbx|rtf|eml|pst)\)\s{0,3}do\s.{0,12}(copy|xcopy|move)\b'
+    condition: start and ((tool and files and target) or loop)
 falsepositives:
     - Scripts that gather files for a move to a new computer

@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Cloud Web Filter Stopped An Attack
+id: 0dcac952-01d3-59ff-8a25-0822f0ce79ee
+status: stable
+description: AWS WAF or Cloudflare recognised an attack on a web site and refused it. Low on its own, since every site on the internet is attacked all day.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'waf'
+        attack_kind|re: '\S'
+    cf:
+        logsource.product: 'cloudflare'
+        logsource.service: 'waf'
+        waf_source:
+            - 'waf'
+            - 'firewallManaged'
+            - 'owasp'
+        rule_msg|re: '\S'
+    open:
+        device_action|re: '(?i)^(?:allow|count|log|simulate|skip|bypass)'
+    condition: (aws or cf) and not open
+falsepositives:
+    - Forms with text that looks like a command

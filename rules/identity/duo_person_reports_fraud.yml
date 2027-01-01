@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Person Reports A Sign-in Question As Fraud
+id: 61e2b10f-8e9c-5e14-950b-da45ec730b6b
+status: stable
+description: Somebody pressed "fraud" on a question of Duo that they did not expect. The password of that person is known to somebody else.
+level: high
+tags:
+    - attack.credential_access
+    - attack.initial_access
+    - attack.t1621
+    - attack.t1078
+logsource:
+    product: tumlog
+detection:
+    d:
+        logsource.product: 'duo'
+    a:
+        result: 'fraud'
+    b:
+        reason: 'user_marked_fraud'
+    condition: d and (a or b)
+falsepositives:
+    - A person who presses the wrong button

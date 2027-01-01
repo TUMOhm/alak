@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<30>Jan  2 10:00:01 mq1 mosquitto[812]: 1798862401: New connection from 192.0.2.77:38320 on port 1883.

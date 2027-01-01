@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: box-event
+version: "1.0.0"
+vendor: Box
+name: Box enterprise event
+description: Decodes enterprise events of Box, with the findings of Box Shield.
+priority: 32
+format: box-event
+category: AuditTrail
+
+logsource:
+  product: box
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"event_type"'
+    - '"created_by"'
+    - '"source"'
+    - '"additional_details"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: created_at
+  client_ip: ip_address
+  user_id: [created_by.login, created_by.name]
+  event_name: event_type
+  attributes:
+    audit_action: event_type
+    target_user: source.login
+    file_name: [source.name, source.item_name]

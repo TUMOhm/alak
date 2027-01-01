@@ -1,0 +1,3 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<189>31175681: Dec 31 10:09:03: %SSH-5-SSH2_USERAUTH: User 'somchai' authentication for SSH2 Session from 192.0.2.10 (tty = 0) using crypto cipher 'aes128-ctr', hmac 'hmac-sha1' Failed
+<190>RP/0/RSP0/CPU0:Dec 31 10:09:03: ssh_syslog_proxy[1214]: %SECURITY-SSHD_SYSLOG_PRX-6-INFO_GENERAL : sshd[39770]: Failed authentication/pam for <unknown> from 192.0.2.10 port 48906 ssh2

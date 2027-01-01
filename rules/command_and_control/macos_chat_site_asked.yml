@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Chat Or Paste Site Asked By A Command On A Mac
+id: b1db9b63-6aea-596e-a768-e52324cf5baa
+status: stable
+description: A command read a page of a chat or paste site. Malicious programs find the address of their server there.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1102
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        Image|re: '/(?:curl|wget|nscurl|osascript|python[\d.]*|sh|bash|zsh)$'
+        CommandLine|re: '(?i)\bhttps?://(?:t\.me|telegra\.ph|api\.telegram\.org|steamcommunity\.com/(?:profiles|id)|pastebin\.com|rentry\.(?:co|org)|paste\.ee)/'
+    condition: mac and command
+falsepositives:
+    - A bot or script of the user

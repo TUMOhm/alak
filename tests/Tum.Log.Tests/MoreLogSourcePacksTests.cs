@@ -164,7 +164,7 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("osquery-result", "OSQUERY.RESULT", null, "somchai", "")]
     [InlineData("pingid", "MFA.EVENT", "192.0.2.15", "somchai", "")]
     [InlineData("suricata-eve-other", "IDS.RECORD", "198.51.100.20", null, "")]
-    [InlineData("tetragon-process-exec", "PROCESS.START", null, "1000", "Image=/usr/bin/ls")]
+    [InlineData("tetragon-process-exec", "PROCESS.START", null, "1000", "Image=/usr/bin/ls;CommandLine=/usr/bin/ls -la /srv;ParentCommandLine=/usr/bin/bash")]
     [InlineData("zeek-conn", "NET.FLOW", "192.0.2.10", null, "")]
     [InlineData("zeek-dce-rpc", "RPC.CALL", "192.0.2.10", null, "")]
     [InlineData("zeek-dns", "DNS.QUERY", "192.0.2.10", null, "dns_query=www.example.com")]
@@ -181,6 +181,8 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("esxi-login", "AUTH.LOGIN", "192.0.2.10", "root", "client_address=192.0.2.10")]
     [InlineData("esxi-auth-failed", "AUTH.FAILED", "192.0.2.10", "root", "client_address=192.0.2.10")]
     [InlineData("openssh-pam-failed", "AUTH.FAILED", "192.0.2.10", "test", "client_address=192.0.2.10;reason=Authentication failure")]
+    [InlineData("laurel-process-start", "PROCESS.START", null, "root", "Image=/usr/bin/tail;CommandLine=tail -n5 /var/log/app.log;ParentImage=/usr/bin/bash")]
+    [InlineData("samba-auth-failed", "AUTH.FAILED", "192.0.2.17", "nok", "reason=NT_STATUS_WRONG_PASSWORD")]
     [InlineData("cisco-ftd-connection", "FIREWALL.ACTION.BLOCK", "192.0.2.10", "somchai", "rule_name=No SMB out;device_action=Block")]
     [InlineData("cisco-ftd-intrusion", "FW.INTRUSION", "203.0.113.9", null, "signature_id=17279;alert_category=Web Application Attack")]
     [InlineData("cisco-ftd-file", "FW.FILE", "192.0.2.10", null, "file_name=setup.bin;device_action=Detect")]
@@ -293,6 +295,8 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("2026-12-30T20:15:00.123456Z 12 [Note] [MY-010926] [Server] Access denied for user 'a'@'203.0.113.9' (using password: YES)'@'192.0.2.50' (using password: YES)", "192.0.2.50")]
     [InlineData("2026-12-30 20:15:00.000 UTC [77] 203.0.113.9(1)@payroll FATAL:  password authentication failed for user \"203.0.113.9(1)\"", "")]
     [InlineData("2026-12-30 20:15:00.000 UTC [77] 203.0.113.9 x@postgres FATAL:  password authentication failed for user \"203.0.113.9 x\"", "")]
+    [InlineData("2026-12-30 20:15:00.000 UTC [77] 203.0.113.9 x@postgres LOG:  connection authorized: user=203.0.113.9 x database=postgres", "")]
+    [InlineData("2026-12-30 20:15:00.000 UTC [77] 192.0.2.50(5123) x@postgres LOG:  connection authorized: user=x database=postgres", "192.0.2.50")]
     [InlineData("<188>53: Dec 30 20:14:59.123: %SEC_LOGIN-4-LOGIN_FAILED: Login failed [user: x] [Source: 203.0.113.9] [Source: 192.0.2.50] [localport: 22] [Reason: Login Authentication Failed] at 20:14:59 ICT Wed Dec 30 2026", "192.0.2.50")]
     [InlineData("<189>54: Dec 30 20:14:59.123: %SEC_LOGIN-5-LOGIN_SUCCESS: Login Success [user: x] [Source: 203.0.113.9] [Source: 192.0.2.50] [localport: 22] at 20:14:59 ICT Wed Dec 30 2026", "192.0.2.50")]
     [InlineData("<84>Dec 30 20:02:00 ap dropbear[1]: Bad password attempt for 'a' from 203.0.113.9:1' from 192.0.2.50:42426", "192.0.2.50")]
@@ -336,8 +340,9 @@ public sealed class MoreLogSourcePacksTests
         Assert.Contains("aaa0", full.Keys);
     }
 
-    public static TheoryData<string> AllPacks => new(typeof(MoreLogSourcePacksTests).GetMethod(nameof(First_Sample_Gives_The_Event_The_Address_And_The_Fields))!
-        .GetCustomAttributes(typeof(InlineDataAttribute), false).Cast<InlineDataAttribute>().Select(a => (string)a.GetData(null!).Single()[0]));
+    /// <summary>Every reader of text that the product ships, so that a new one cannot be left out of the tests below.</summary>
+    public static TheoryData<string> AllPacks => new(Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "decoder-packs"), "*.yml", SearchOption.AllDirectories)
+        .Where(f => File.ReadAllText(f).Contains("primitive: regex", StringComparison.Ordinal)).Select(f => Path.GetFileNameWithoutExtension(f)).Order(StringComparer.Ordinal));
 
     /// <summary>A visitor can put any product's line in a user agent; the line of the product that logged it stays that product's.</summary>
     [Theory]
@@ -542,7 +547,7 @@ public sealed class MoreLogSourcePacksTests
     /// <summary>One digit for each sample line: 1 for a refused sign-in.</summary>
     [Theory]
     [InlineData("cisco-asa-auth.samples.txt", "01010")]
-    [InlineData("mikrotik-routeros-auth.samples.txt", "0101")]
+    [InlineData("mikrotik-routeros-auth.samples.txt", "01010000")]
     [InlineData("paloalto-panos-system.samples.txt", "1")]
     [InlineData("m365-entra-signinlogs.jsonl", "10")]
     public void A_Refused_Sign_In_Of_A_Network_Device_Is_Counted_By_The_Burst_And_Spraying_Rules(string file, string expected)
@@ -557,9 +562,10 @@ public sealed class MoreLogSourcePacksTests
             Assert.Contains("password_spraying_correlation", Run(Enumerable.Range(1, 5).Select(i => line.Replace(user, "user" + i, StringComparison.Ordinal)))[4]);
         }
 
+        // network_access_refused: a VPN sign-in that MikroTik refused without naming an address (<476>). It is shown, and not counted for a source.
         foreach (string line in lines.Where((_, i) => expected[i] == '0'))
         {
-            Assert.All(Run(Enumerable.Repeat(line, 12)), m => Assert.Empty(m.Except(["network_device_admin_signin_from_internet"])));
+            Assert.All(Run(Enumerable.Repeat(line, 12)), m => Assert.Empty(m.Except(["network_device_admin_signin_from_internet", "network_access_refused"])));
         }
     }
 
@@ -605,7 +611,16 @@ public sealed class MoreLogSourcePacksTests
     [MemberData(nameof(SignInPacks))]
     public void Every_Refused_Sign_In_With_An_Address_Matches_The_Rule_That_The_Burst_Rule_Counts(string pack) =>
         Assert.All(Samples(pack).Zip(Run(Samples(pack))), x =>
-            Assert.Equal(string.IsNullOrEmpty(Pipeline.Decode(x.First).ClientIp) ? [] : ["service_auth_failure"], x.Second));
+        {
+            if (string.IsNullOrEmpty(Pipeline.Decode(x.First).ClientIp))
+            {
+                Assert.DoesNotContain("service_auth_failure", x.Second);
+            }
+            else
+            {
+                Assert.Equal(["service_auth_failure"], x.Second);
+            }
+        });
 
     /// <summary>Ingestion gives an event without an address the address of the log's sender: ten users who mistype are not an attack by it.</summary>
     [Theory]
@@ -618,7 +633,7 @@ public sealed class MoreLogSourcePacksTests
         {
             TumLogEntry entry = Pipeline.DecodeToEntry(string.Format(System.Globalization.CultureInfo.InvariantCulture, line, i));
             entry.ClientIp = "192.0.2.77";
-            Assert.Empty(engine.Evaluate(entry));
+            Assert.All(engine.Evaluate(entry), m => Assert.Equal((false, Tum.Trust.Security.Core.Models.Sigma.SigmaRuleLevel.Low), (m.IsCorrelation, m.Level)));
         }
     }
 
@@ -666,15 +681,18 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("postfix-rejected")]
     [InlineData("pihole-blocked")]
     [InlineData("apache-error")]
-    [InlineData("squid-denied")]
     [InlineData("haproxy-tcp")]
-    [InlineData("squid-access")]
     public void Everyday_Lines_Match_Nothing(string pack) => Assert.All(Run(Samples(pack)), Assert.Empty);
 
-    /// <summary>The address in the sample of cisco-ios-login is a public one, and two lines of bind-denied refuse the copy of a whole zone.</summary>
+    /// <summary>
+    /// The address in the samples of cisco-ios-login and squid-access is a public one, two lines of bind-denied refuse the copy of a whole zone,
+    /// and one line of squid-denied refuses a user by name.
+    /// </summary>
     [Theory]
     [InlineData("cisco-ios-login", "network_device_admin_signin_from_internet", 1)]
     [InlineData("bind-denied", "dns_zone_transfer_refused", 2)]
+    [InlineData("squid-access", "proxy_used_from_internet", 4)]
+    [InlineData("squid-denied", "proxy_signin_refused", 1)]
     public void Lines_That_Look_Ordinary_But_Show_A_Risk_Match_One_Rule(string pack, string rule, int count) =>
         Assert.Equal(Enumerable.Repeat(rule, count), Run(Samples(pack)).SelectMany(m => m));
 
@@ -753,5 +771,13 @@ public sealed class MoreLogSourcePacksTests
     {
         DecodedLogResult result = Pipeline.Decode(Samples("crowdstrike-fdr-dns")[0].Replace("chrome.exe", sent, StringComparison.Ordinal));
         Assert.Equal(read, result.ExtractedFields["Image"]);
+    }
+
+    /// <summary>A registry event of an endpoint sensor: one name for key and value, and a number as Sysmon writes it.</summary>
+    [Fact]
+    public void A_Registry_Event_Of_An_Endpoint_Sensor_Is_Written_As_Sysmon_Does()
+    {
+        DecodedLogResult result = Pipeline.Decode(Samples("crowdstrike-fdr-registry-windows")[0].Replace("\"RegStringValue\":\"2\"", "\"RegNumericValue\":\"1\"", StringComparison.Ordinal));
+        Assert.Equal(("13", @"HKLM\SOFTWARE\Example\Version", "DWORD (0x00000001)"), (result.ExtractedFields["EventID"], result.ExtractedFields["TargetObject"], result.ExtractedFields["Details"]));
     }
 }

@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+{"timestamp":"2021-12-04 23:19:32.051 Z","event":"login","status":"success","user_id":"","session_id":"pjh4","ip_address":"203.0.113.156","api_path":"/api/v4/users/login","device_id":"","login_id":"admin","user":{"id":"ag99yu4i1if63jrui63tsmq57y","name":"admin","roles":"system_admin system_user"},"cluster_id":"jq3u","client":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/96.0.4664.45"}

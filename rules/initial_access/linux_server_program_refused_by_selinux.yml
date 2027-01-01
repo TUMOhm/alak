@@ -1,0 +1,50 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SELinux Stopped A Server Program From Starting Something
+id: 5261ea85-7807-5f32-8b33-27aee4f77f50
+status: stable
+description: A web, database or other server program wanted to start a program or read a file with secrets, which SELinux does not let it do. The program may have a hole that somebody uses.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.execution
+    - attack.t1190
+    - attack.t1059.004
+logsource:
+    product: linux
+    service: auditd
+detection:
+    event:
+        EventName: 'AUDIT.AVC'
+        source_context|contains:
+            - ':httpd_t:'
+            - ':httpd_sys_script_t:'
+            - ':mysqld_t:'
+            - ':postgresql_t:'
+            - ':named_t:'
+            - ':ftpd_t:'
+            - ':smbd_t:'
+            - ':redis_t:'
+            - ':tomcat_t:'
+    starts:
+        permission|re: '\b(?:execute|execute_no_trans|entrypoint|transition)\b'
+        target_context|contains:
+            - ':shell_exec_t:'
+            - ':bin_t:'
+            - ':tmp_t:'
+            - ':user_tmp_t:'
+            - ':httpd_tmp_t:'
+            - ':ssh_exec_t:'
+            - ':su_exec_t:'
+            - ':sudo_exec_t:'
+    reads:
+        target_class: 'file'
+        target_context|contains:
+            - ':shadow_t:'
+            - ':ssh_home_t:'
+            - ':admin_home_t:'
+    condition: event and (starts or reads)
+falsepositives:
+    - A server program that is set up in a place SELinux does not expect

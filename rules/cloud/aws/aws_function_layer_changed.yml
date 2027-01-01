@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Layer Put Under An AWS Function From The Command Line
+id: 524bdf1e-6f8a-5454-89b1-f30c7ca0f664
+status: stable
+description: The layers of a function were changed with a program and not at the console. A foreign layer sees all that the function sees.
+level: low
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1648
+    - attack.t1525
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+    s:
+        PayloadSanitized|contains: '"UpdateFunctionConfiguration'
+    l:
+        PayloadSanitized|re: '"layers"\s*:\s*\[\s*[\{"]'
+    ua:
+        userAgent|contains:
+            - 'aws-cli'
+            - 'boto'
+            - 'Boto'
+            - 'python-requests'
+    failed:
+        errorCode|re: '\S'
+    condition: aws and s and l and ua and not failed
+falsepositives:
+    - Deployment scripts

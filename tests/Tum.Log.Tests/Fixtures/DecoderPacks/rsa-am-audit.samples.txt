@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<14>Dec 31 11:21:58 11:21:58,165, am1.example.com, audit.admin.com.rsa.ims.admin.impl.PrincipalAdministrationImpl, INFO, f620,0e34,192.0.2.6,192.0.2.2,LOOKUP_PRINCIPAL,10055,SUCCESS,,e7ec,,somchai,0000,0000,somchai,Somchai,S

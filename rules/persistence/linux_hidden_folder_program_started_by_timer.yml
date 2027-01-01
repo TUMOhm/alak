@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program In A Hidden Folder Started By Cron
+id: 7d7d21eb-f97b-57a8-bdaa-92e195f124e4
+status: stable
+description: Cron started a program from a folder that is hidden in a home folder. Miners and bots keep themselves alive like this.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1053.003
+logsource:
+    product: tumlog
+detection:
+    program:
+        Image|re: '^/(?:root|home/[^/]+|var/www|opt)/(?:[^/]+/)?\.[^/]+/'
+        ParentImage|re: '/(?:cron|crond|anacron|atd)$'
+    usual:
+        Image|re: '/\.(?:local|cargo|nvm|cache|npm|pyenv|rbenv|rustup|dotnet|asdf|bun|deno|go|docker|krew|sdkman|linuxbrew|volta|fnm|composer|conda|venv|virtualenvs|acme\.sh|yarn|jenkins|config|claude|git|vscode\S{0,10})/'
+    condition: program and not usual
+falsepositives:
+    - Tools that a user installed in the home folder

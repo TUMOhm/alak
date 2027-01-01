@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Analysis Suspects An Attack
+id: e756b73c-0cf0-51fb-8d6c-cf0ed886d1d5
+status: stable
+description: Darktrace or Vectra rates what a device or account does as suspicious, below its highest class.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.t1071
+    - attack.discovery
+    - attack.t1046
+
+logsource:
+    product: tumlog
+
+detection:
+    darktrace:
+        EventName: 'DARKTRACE.INCIDENT'
+        incident_class|re: '(?i)^(?:critical|suspicious)$'
+    darktrace_sure:
+        incident_group|re: '(?i)^critical$'
+    model:
+        EventName: 'DARKTRACE.BREACH'
+        finding_category|re: '(?i)^suspicious$'
+    vectra:
+        EventName: 'VECTRA.DETECTION'
+        triaged: 'false'
+        threat_score|re: '^(?:[2-9]\d|100)$'
+    vectra_sure:
+        threat_score|re: '^(?:[5-9]\d|100)$'
+        certainty|re: '^(?:[5-9]\d|100)$'
+        incident_class|re: '(?i)command|lateral|exfil'
+    condition: (darktrace and not darktrace_sure) or model or (vectra and not vectra_sure)
+
+falsepositives:
+    - Backup, scanning and administration programs

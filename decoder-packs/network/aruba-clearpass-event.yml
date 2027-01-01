@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: aruba-clearpass-event
+version: "1.0.0"
+vendor: Aruba
+name: Aruba ClearPass Export
+description: Decodes the sessions, audit records and system events that ClearPass Policy Manager exports in its own layout.
+priority: 36
+format: aruba-clearpass-event
+event_name: NAC.EVENT
+category: AuditTrail
+
+logsource:
+  product: aruba
+  service: arubaos
+  category: network
+
+match:
+  literals:
+    - ' CPPM_'
+    - ' ClearPass '
+    - 'Common.'
+    - 'RADIUS.'
+    - 'TACACS.'
+    - ',Category='
+    - ',category='
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:1 )?(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\d\d-\d\dT\S+) +(?<host>[\w.-]+) (?<log>\w+(?: \w+){0,4}) \d+ [\d-]+ (?:\d+ )?(?<text>(?:\[|[\w.-]+=).*)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    event_log: log
+    message_text: text

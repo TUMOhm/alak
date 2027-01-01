@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Second Sign-in Step Or Password Changed On Keycloak
+id: 247bc68e-25e8-53ca-8de8-f4e1bf0eb1bf
+status: stable
+description: A person removed or replaced the second step or the password of an account on Keycloak.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1556.006
+    - attack.t1098
+
+logsource:
+    product: keycloak
+
+detection:
+    event:
+        event_type:
+            - 'REMOVE_TOTP'
+            - 'UPDATE_TOTP'
+            - 'REMOVE_CREDENTIAL'
+            - 'UPDATE_CREDENTIAL'
+            - 'UPDATE_PASSWORD'
+            - 'RESET_PASSWORD'
+            - 'UPDATE_EMAIL'
+            - 'FEDERATED_IDENTITY_LINK'
+            - 'REMOVE_FEDERATED_IDENTITY'
+    condition: event
+
+falsepositives:
+    - A new telephone, a forgotten password

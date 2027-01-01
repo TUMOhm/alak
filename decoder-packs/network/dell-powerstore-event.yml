@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dell-powerstore-event
+version: "1.0.0"
+vendor: Dell
+name: Dell PowerStore Audit
+description: Decodes what people change on Dell PowerStore: user, object, action and text.
+priority: 33
+format: dell-powerstore-event
+event_name: STORAGE.EVENT
+category: AuditTrail
+
+logsource:
+  product: dell
+  service: powerstore
+  category: storage
+
+match:
+  literals:
+    - 'PowerStore_audit_event'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?\[\d+\]: \S+ \S+ \S+ \S+ (?<log>\w+) \[PowerStore_audit_event@\d+ (?:\w+="[^"]*" )*?user="(?<user>[^"]*)" resource_type="(?<obj>[^"]*)" action="(?<act2>[^"]*)" client_ip="(?:(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])|[^"]*)" (?:\w+="[^"]*" )*?status="(?<res>[^"]*)"\] (?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  user_id: user
+  client_ip: src
+  attributes:
+    event_log: log
+    event_type: act2
+    event_object: obj
+    outcome: res
+    event_text: text

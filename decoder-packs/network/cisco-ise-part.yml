@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-ise-part
+version: "1.0.0"
+vendor: Cisco
+name: Cisco ISE Alarm Or Further Part
+description: Decodes alarms of Cisco ISE, and the second and later parts of a message that ISE cut because it was too long.
+priority: 34
+format: cisco-ise-part
+event_name: NAC.EVENT
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: ise
+  category: network
+
+match:
+  literals:
+    - 'CISE_'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\S+ +\d+ [\d:]+ \S+ |\d{4}\S+ \S+ )*(?:(?:\S+ +\d+ [\d:]+|\d{4}\S+) (?<host>\S+) )?CISE_(?<log>\w+) (?:(?<lvl>[A-Z]+) ?: +|\d+ \d+ \d+ )(?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    event_log: log
+    message_level: lvl
+    message_text: text

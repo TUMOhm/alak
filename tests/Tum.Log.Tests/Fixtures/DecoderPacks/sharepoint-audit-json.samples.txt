@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"UserID":18,"EventName":null,"Event":4,"UserName":"i:0#.w|example\\malee","SiteURL":"http://portal","EventTime":"2026-12-31 02:12:12","Message":"The audited object is deleted.","DocLocation":"Shared Documents/document.txt","MachineIP":"192.0.2.44"}

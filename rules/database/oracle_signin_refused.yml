@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Oracle Database Refused A Sign-in
+id: 660f1670-d79e-53cf-9319-a909135cb64c
+status: stable
+description: One refused sign-in in the audit trail of an Oracle database. oracle_password_guessing_correlation counts them.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.product: 'oracle'
+        EventName: 'AUTH.FAILED'
+    condition: event
+
+falsepositives:
+    - A program with an old password

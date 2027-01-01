@@ -1,0 +1,46 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: canva-audit
+version: "1.0.0"
+vendor: Canva
+name: Canva Audit Log
+description: Decodes the audit log of Canva, who did what to which design, member or setting, and from which address.
+priority: 31
+format: canva-audit
+category: AuditTrail
+
+logsource:
+  product: canva
+  service: audit
+  category: cloud
+
+match:
+  literals:
+    - '"action"'
+    - '"actor"'
+    - '"outcome"'
+    - '"context"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  event_name: action.type
+  user_id: [actor.user.email, actor.user.id]
+  client_ip: context.ip_address
+  action: action.type
+  attributes:
+    audit_action: action.type
+    result: outcome.result
+    target_type: target.target_type
+    resource_type: target.resource_type
+    target: [target.name, target.user.email, target.id]
+    actor_type: actor.type
+    old_role: action.old_role
+    new_role: action.new_role
+    role: action.role
+    login_type: action.login_type

@@ -1,0 +1,12 @@
+# In the form of lines that others published; names and addresses are made up.
+2026-12-31 13:06:35.295 -05:00 [WRN] Failed login attempt. 203.0.113.77
+2026-12-31 21:53:37.311 -05:00 [WRN] Failed login attempt, 2FA invalid. 203.0.113.77
+2026-12-31 12:32:19 WARNING (MainThread) [homeassistant.components.http.ban] Login attempt or request with invalid authentication from host.example.net (203.0.113.77). (Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36)
+2026/12/31 08:05:56.233208 [error] POST 203.0.113.77 /control/login: invalid username or password
+2026/12/31 08:05:56.233208 [error] POST dns.example.com /control/login: from ip 203.0.113.77: invalid username or password
+2026-12-31 18:01:07.092 Warn Server: AUTH-ERROR: 203.0.113.77 - Invalid username or password entered.
+ERROR    2026-12-31T19:42:45 - Incorrect username or password from 203.0.113.77
+2026-12-31 14:07:54.110 +02:00 [Warning] Failed login attempt by IP: 203.0.113.77
+2026-12-31 12:59:53,237 ERROR s.s.S.c.s.CustomAuthenticationFailureHandler [qtp877788296-102] Failed login attempt from IP: 203.0.113.77
+2026-12-31 12:27:52,797::WARNING::[interface:657] Unsuccessful login attempt from 203.0.113.77 [Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0]
+[2026-12-31 03:09:25,112] WARNING in limiter: Authentication attempt from 203.0.113.77 has been rate-limited.

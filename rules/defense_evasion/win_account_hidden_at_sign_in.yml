@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Hidden From The Sign-in Screen
+id: a0c86e46-24c2-5a6c-87b0-1f1088706a1b
+status: stable
+description: An account was taken off the sign-in screen and the user list. Intruders hide the account that they made for themselves.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1564.002
+    - attack.t1112
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+    key:
+        TargetObject|re: '(?i)\\Winlogon\\SpecialAccounts\\UserList\\[^\\]{1,120}$'
+        Details: 'DWORD (0x00000000)'
+    filter_known:
+        # Accounts of services whose setup hides them
+        TargetObject|re: '(?i)\\(?:postgres|ASPNET|HomeGroupUser\$?|WDAGUtilityAccount|cyg_server|sshd|vmware\w*|__vmware_user__|NVIDIA\w*|UpdatusUser)$'
+    condition: event and key and not filter_known
+falsepositives:
+    - Programs that make an own account for a service

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Java Web Server Tried To Start A Shell
+id: f011dfb2-6d87-5ead-83ce-8575ea355e52
+status: stable
+description: Tomcat writes that a page or servlet tried to start the command line of the system. Web applications do not do that; a page that an attacker uploaded does.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1059
+    - attack.persistence
+    - attack.t1505.003
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.product: 'apache'
+        PayloadSanitized|re: '(?i)Cannot run program \\?"(?:[^"]{0,80}[/\\])?(?:cmd|powershell|pwsh|sh|bash|dash|ash|zsh|whoami|id|nc|ncat|wget|curl|certutil|net|ipconfig)(?:\.exe)?\\?"'
+    condition: event
+
+falsepositives:
+    - An application of your own that calls the shell

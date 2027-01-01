@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: nozomi-vantage-alert
+version: "1.0.0"
+vendor: Nozomi Networks
+name: Nozomi Vantage Alert
+description: Decodes alerts of Nozomi Networks Vantage about machines in plants, kind, weight, protocol and both addresses.
+priority: 31
+format: nozomi-vantage-alert
+event_name: PLANT.ALERT
+category: SecurityThreat
+
+logsource:
+  product: nozomi
+  service: vantage
+  category: ids
+
+match:
+  literals:
+    - '"event_type":"alerts"'
+    - '"event_type": "alerts"'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: ip_src
+  destination_ip: ip_dst
+  attributes:
+    finding_title: [type_name, name]
+    finding_severity: severity
+    alert_status: status
+    protocol: protocol
+    raised_by: properties.raised_by

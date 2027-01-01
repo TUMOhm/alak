@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program At Sign-In Or By A Task From A Folder Open To Everybody
+id: 47f141d5-2149-527f-9273-5d046585b012
+status: stable
+description: Windows started a program from a folder in which every user may write, because of an entry for the sign-in or a task.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1547.001
+    - attack.t1053.005
+logsource:
+    product: windows
+detection:
+    sign_in:
+        provider: 'Microsoft-Windows-Shell-Core'
+        EventID: '9707'
+        Command|re: '(?i)^"?(?:[a-z]:|\\device\\harddiskvolume\d+|%osdrive%)\\(?:users\\public|perflogs|windows\\temp|users\\[^\\]+\\appdata\\local\\temp)\\[^"]*\.(?:exe|com|scr|bat|cmd|vbs|js|ps1|hta)\b'
+    task:
+        provider: 'Microsoft-Windows-TaskScheduler'
+        EventID: '200'
+        ActionName|re: '(?i)^"?(?:[a-z]:|\\device\\harddiskvolume\d+|%osdrive%)\\(?:users\\public|perflogs|windows\\temp|users\\[^\\]+\\appdata\\local\\temp)\\[^"]*\.(?:exe|com|scr|bat|cmd|vbs|js|ps1|hta)\b'
+    condition: sign_in or task
+falsepositives:
+    - Updaters that unpack themselves into the temporary folder

@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: proofpoint-tap-message
+version: "1.0.0"
+vendor: Proofpoint
+name: Proofpoint TAP Message
+description: Decodes mails with a threat from Proofpoint Targeted Attack Protection, class, sender, receiver and whether the mail was delivered.
+priority: 31
+format: proofpoint-tap-message
+event_name: MAIL.THREAT
+category: AuditTrail
+
+logsource:
+  product: proofpoint
+  service: tap
+  category: email
+
+match:
+  literals:
+    - '"threatsInfoMap"'
+    - '"phishScore"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: senderIP
+  user_id: recipient.0
+  action: status
+  attributes:
+    finding_type: threatsInfoMap.0.classification
+    threat_status: threatsInfoMap.0.threatStatus
+    threat_name: threatsInfoMap.0.threat
+    result: status
+    mail_from: sender
+    mail_to: recipient.0
+    subject: subject

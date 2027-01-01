@@ -1,0 +1,2 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<30>Dec 31 10:09:03 ns1 named[7092]: client 192.0.2.75#60720 (host1.example.net.): answer: host1.example.net. IN A (192.0.2.1) -> NXDOMAIN 

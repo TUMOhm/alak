@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Drupal Got A New Administrator Or A Module That Runs Code
+id: 42639399-fd4b-5c96-8c19-11db980cb9bf
+status: stable
+description: The log of Drupal tells that an account got the role of an administrator, or that the module that runs PHP text in pages was switched on.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1136
+    - attack.t1505.003
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'CMS.EVENT'
+        logsource.product: 'drupal'
+    role:
+        message_text|re: '(?i)Added role\(s\) [^|]*admin\w* to user|^(?:php|php filter|php_filter) module (?:installed|enabled)|(?:php|devel_php) module enabled'
+    condition: event and role
+
+falsepositives:
+    - Planned work on the site

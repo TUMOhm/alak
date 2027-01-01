@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+12/31/26 16:22:17.359785 web_php[118919].ERR [192.0.2.5] [Login denied for user "malee"] at /usr/share/zoneminder/www/includes/auth.php line 313

@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-secure-web-appliance-access
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Secure Web Appliance Access
+description: Decodes the access log of Cisco Secure Web Appliance (WSA), address, page, decision and score of the site.
+priority: 31
+format: cisco-secure-web-appliance-access
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: wsa
+  category: proxy
+
+match:
+  literals:
+    - '-NONE '
+    - '-NONE-'
+    - ' TCP_'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w.-]+: )?(?:Info: )?\d{10}\.\d+ \d+ (?<src>[0-9a-fA-F:.]+) (?<sact>[A-Z_]+)/(?<status>\d+) (?<in>\d+) (?<m>[A-Z]+) (?<url>\S+) (?<user>"[^"]*"|\S+) \S+ \S+ (?:\w+:\S+ )*(?<act>[A-Z]+(?:_[A-Z]+)*)(?:_\d+)?(?:-[\w.]+){4,8} <"?(?<cat>[^",]*)"?,(?<score>[^,]*),'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  action: act
+  status_code: status
+  http_method: m
+  request_path: url
+  attributes:
+    device_action: act
+    url_category: cat
+    reputation: score
+    url: url

@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Operating System Shell Opened On A Switch Or Router
+id: 7efe2f21-319e-5bfe-849f-4c398d2acc8e
+status: stable
+description: A command opens the shell below the command line of a switch or router, where the command log sees nothing. Support engineers do this seldom; the groups UNC3886 and Salt Typhoon work there.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1059.008
+    - attack.t1059.004
+
+logsource:
+    product: tumlog
+
+detection:
+    typed:
+        EventName: 'DEVICE.COMMAND'
+    command:
+        command|re:
+            - '(?i)^start shell\b'
+            - '(?i)(?:^|; ?)(?:run bash|feature bash-shell|run guestshell|guestshell|bash(?: sudo)?)(?:\s|$)'
+            - '(?i)(?:^|; ?)(?:system shell|python3?)(?:\s|$)'
+            - '^run(?:$| (?:bash|sh|python|vi|cat|cp|rm|/))'
+            - '(?i)^(?:start-shell|_hidecmd|debug system shell|diagnose shell)'
+    root:
+        PayloadSanitized|contains|all:
+            - '-SYSTEM_MSG: pam_unix(su'
+            - 'session opened for user root by '
+    bsd_su:
+        PayloadSanitized|re: '(?:^|su(?:\[\d+\])?: )[\w.-]+ to root on /dev/'
+    guestshell:
+        PayloadSanitized|contains|all:
+            - '%VMAN-5-VIRT_INST'
+            - 'guestshell'
+    condition: (typed and command) or root or bsd_su or guestshell
+
+falsepositives:
+    - A support engineer of the maker
+    - Automation that runs scripts on the device

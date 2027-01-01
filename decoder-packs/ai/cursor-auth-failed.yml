@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cursor-auth-failed
+version: "1.0.0"
+vendor: Cursor
+name: Cursor Sign-in Failed
+description: Decodes refused sign-ins in the audit log of Cursor.
+priority: 30
+format: cursor-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: cursor
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"event_type":"login"'
+    - '"success":false'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: ip_address
+  user_id: user_email
+  attributes:
+    client_address: ip_address

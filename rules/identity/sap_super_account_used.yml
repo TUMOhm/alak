@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Built-in Super Account Signed In To SAP
+id: ac57fba5-3540-51d5-80df-6b8b47b1f3f6
+status: stable
+description: Somebody signed in to SAP with an account that SAP brings along and that should be locked, such as SAP* or DDIC.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.t1078.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'SAP.AUDIT'
+        event_id:
+            - 'AU1'
+            - 'AU5'
+    user:
+        PayloadSanitized|re: '"Username": ?"(?:SAP\*|DDIC|EARLYWATCH|TMSADM)"|\d{8}(?:SAP\*|EARLYWATCH) *0000'
+    system:
+        PayloadSanitized|re: '"Username": ?"(?:DDIC|TMSADM)".{0,600}"ProcessType": ?"B'
+    condition: event and user and not system
+
+falsepositives:
+    - An update of SAP with the account DDIC

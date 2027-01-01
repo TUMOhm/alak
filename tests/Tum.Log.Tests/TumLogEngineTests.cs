@@ -65,6 +65,17 @@ namespace Tum.Trust.Security.Tests
             Assert.DoesNotContain("4111-1111-1111-1111", sanitized);
         }
 
+        /// <summary>The name of a comparison in LDAP filters passes the check of card numbers, and rules look for it.</summary>
+        [Theory]
+        [InlineData("(userAccountControl:1.2.840.113556.1.4.803:=524288)")]
+        [InlineData("(member:1.2.840.113556.1.4.1941:=CN=Domain Admins)")]
+        public void An_Object_Number_Of_Ldap_Is_Not_A_Card(string filter)
+        {
+            var (sanitized, detections) = _sanitizer.SanitizeText(filter);
+            Assert.Empty(detections);
+            Assert.Equal(filter, sanitized);
+        }
+
         [Fact]
         public void BearerJwtAndSecrets_RedactedFromLog()
         {

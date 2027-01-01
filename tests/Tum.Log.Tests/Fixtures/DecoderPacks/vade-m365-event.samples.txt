@@ -1,0 +1,2 @@
+# Rewritten from lines published by users of the product or its maker; names and addresses are made up.
+{"id": "zekf", "date": "2026-12-31T13:00:05.454Z", "sender_ip": "198.51.100.1", "from": "anong@example.net", "from_header": "<anong@example.net>", "to": "malee@example.com", "to_header": "<malee@example.com>", "subject": "Opening hours", "message_id": "<1@example.net>", "status": "LEGIT", "action": "NOTHING"}

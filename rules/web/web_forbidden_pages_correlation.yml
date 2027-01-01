@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: One Address Asks For Many Forbidden Pages
+id: d18b3a84-2282-5202-a6b2-5b116232a781
+status: stable
+description: One address asked Apache thirty times within five minutes for pages that its settings forbid.
+level: medium
+tags:
+    - attack.reconnaissance
+    - attack.discovery
+    - attack.t1595.003
+    - attack.t1083
+
+correlation:
+    type: event_count
+    rules:
+        - 96086b35-ad61-5bae-acee-ff1bc1204ffa # web_forbidden_page_asked
+    group-by:
+        - ClientIp
+    timespan: 5m
+    condition:
+        gte: 30
+    generate: false
+
+falsepositives:
+    - A program with a wrong address

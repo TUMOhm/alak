@@ -27,6 +27,7 @@ detection:
             - '(?i)(?:each union query|union types) (?:must have|[^\r\n]{0,60}cannot be matched)'
             - '(?i)(?:xpath syntax error|extractvalue\(\))'
             - '(?i)badsqlgrammarexception|sqlsyntaxerrorexception'
+            - '(?i)(?:psycopg[23]?\.errors\.syntaxerror|psqlexception|pg::syntaxerror)[^\r\n]{0,40}syntax error at or near'
     condition: selection
 falsepositives:
     - Mistakes in the application itself

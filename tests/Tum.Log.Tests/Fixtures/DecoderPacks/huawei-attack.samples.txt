@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<189>Jan  1 2027 10:00:00 USG6600 %%01ATK/4/FIREWALLATCK(l)[1]:AttackType="Port scan attack", slot="1", cpu="0", receive interface="GE1/0/1 ", proto="TCP", src="203.0.113.8:0 ", dst="192.0.2.5:0 ", begin time="2027-1-1 9:59:0", end time="2027-1-1 9:59:30", total packets="100", max speed="10", User="", Action="alert"
