@@ -371,14 +371,15 @@ public sealed class KernelSensor : IDisposable
             if (!IsRepeat(pid, path, at))
             {
                 // A decoy first: what is left of the limits is for the processes above it.
-                string exe = Clean(ReadImage(pid) ?? string.Empty);
+                // The command before the name: a short program that ends in between then has no name, instead of a name without its script.
                 byte[] running = _scripts.ContainsKey(pid) ? [] : ReadCommandLine(pid) ?? [];
+                string exe = Clean(ReadImage(pid) ?? string.Empty);
                 if (running.Length > 0)
                 {
                     SetScript(pid, exe, Encoding.UTF8.GetString(running));   // started before the agent
                 }
 
-                if (running.AsSpan().StartsWith("/usr/bin/mandb\0"u8) && ReadStat(pid) is { } stat && IsManDbScript(stat.Ppid))
+                if ((exe == "/usr/bin/mandb" || running.AsSpan().StartsWith("/usr/bin/mandb\0"u8)) && ReadStat(pid) is { } stat && IsManDbScript(stat.Ppid))
                 {
                     // That perl has become mandb before this could look. mandb itself never opens such a file.
                     exe = "/usr/bin/perl";
