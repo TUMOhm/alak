@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: mikrotik-routeros-message
-version: "1.1.0"
+version: "1.0.0"
 vendor: MikroTik
 name: MikroTik RouterOS Message
 description: Decodes the messages of MikroTik RouterOS of the topics that no other pack reads.
@@ -35,13 +35,11 @@ match:
     - ' sntp,'
     - ' upnp,'
     - ' wireguard,'
-    - ' ovpn,'
-    - ' sstp,'
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:[A-Z]\w\w +\d+ [\d:]+|2\S+) (?<host>\S+) (?<topic>(?:fetch|certificate|container|hotspot|radius|manager|wireless|caps|web-proxy|smb|ftp|tftp|ssh|sntp|upnp|wireguard|ovpn|sstp),[\w,!-]+):? (?<text>.*?(?:\bfrom (?<src>\d+\.\d+\.\d+\.\d+))?.*)$'
+  pattern: '^(?:<\d+>)?(?:[A-Z]\w\w +\d+ [\d:]+|2\S+) (?<host>\S+) (?<topic>(?:fetch|certificate|container|hotspot|radius|manager|wireless|caps|web-proxy|smb|ftp|tftp|ssh|sntp|upnp|wireguard),[\w,!-]+):? (?<text>.*?(?:\bfrom (?<src>\d+\.\d+\.\d+\.\d+))?.*)$'
 
 mappings:
   keep_unmapped: false
