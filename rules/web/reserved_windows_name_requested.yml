@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Address With A Name That Windows Reserves For Devices
+id: cae2252c-0ec7-5c61-b530-48c2bcce1a00
+status: stable
+description: A request asks for an address such as /con or /aux. Windows keeps these names for devices, no site has such a page, and some web servers stop reading the request there, which lets an attacker smuggle a second one.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.defense_evasion
+    - attack.t1211
+logsource:
+    category: webserver
+detection:
+    request:
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
+    name:
+        RequestPath|re: '(?i)/(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.\w{1,5})?/?(?:\?|$)'
+    condition: request and name
+falsepositives:
+    - A site with a page of that name on Linux

@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Microsoft 365 Sign-ins From One Address Fail
+id: ac5ca2a4-cf11-55e8-8df1-1b3de7c50599
+status: stable
+description: Twenty sign-ins from the same address fail within half an hour. Read from the unified audit log, for tenants that do not send the Entra ID logs.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1110
+correlation:
+    type: event_count
+    rules:
+        - bc2677dc-11b7-5e81-ba40-3ffa10dc420a # m365_signin_failed_step
+    group-by:
+        - ClientIp
+    timespan: 30m
+    condition:
+        gte: 20
+    generate: false
+falsepositives:
+    - An office behind one address after everybody had to change the password

@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: moveit-sftp
+version: "1.0.0"
+vendor: Progress
+name: MOVEit Transfer SFTP server log
+description: Decodes the log of the SFTP server of MOVEit Transfer.
+priority: 34
+format: moveit-sftp
+event_name: SFTP.EVENT
+category: AuditTrail
+
+logsource:
+  product: moveit
+  service: application
+  category: application
+
+match:
+  literals:
+    - ' <0> ('
+    - ') '
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?<ts>\d{4}-\d\d-\d\d [\d:.]+) #\w+ z(?<lvl>\d+) <\d+> \((?<session>\d*)\) (?<cls>[\w.]+): (?<msg>[\s\S]*)$'
+
+mappings:
+  keep_unmapped: false
+  timestamp: ts
+  message: msg
+  attributes:
+    logger: cls
+    session: session

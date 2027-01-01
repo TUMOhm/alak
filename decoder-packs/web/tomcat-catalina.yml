@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: tomcat-catalina
+version: "1.0.0"
+vendor: Apache
+name: Apache Tomcat server log
+description: Decodes the lines of catalina.out and localhost.log of Apache Tomcat and the products built on it.
+priority: 38
+format: tomcat-catalina
+event_name: WEB.SERVER
+category: SystemDiagnostic
+
+logsource:
+  product: apache
+  service: webserver
+  category: application
+
+match:
+  literals:
+    - '] '
+    - '-20'
+  condition: all
+  exclude_literals:
+    - '] [client '
+    - '] [pid '
+
+parse:
+  primitive: regex
+  pattern: '^(?<ts>\d\d-[A-Z][a-z]{2}-\d{4} [\d:.]+) (?<sev>[A-Z]+) \[(?<thread>[^\]]*)\] (?<cls>[\w.$]+(?:<init>)?) (?<msg>[\s\S]*)$'
+
+mappings:
+  keep_unmapped: false
+  severity: sev
+  message: msg
+  attributes:
+    logger: cls
+    thread: thread

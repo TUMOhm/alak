@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Falcon Sees An Account Gain Rights
+id: eb81ab7a-b586-52f3-832a-ad0592ec6750
+status: stable
+description: CrowdStrike Falcon Identity Protection reports that an account received more rights than it had. The product gives this only as information, because an administrator does it too.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.t1078
+logsource:
+    product: crowdstrike
+    category: edr
+    service: falcon
+detection:
+    selection:
+        EventName: 'IDENTITY.ALERT'
+        PayloadSanitized|contains: 'Privilege escalation'
+    condition: selection
+falsepositives:
+    - An administrator who gives a colleague new rights

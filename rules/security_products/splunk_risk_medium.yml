@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Notable Risk Event From Splunk
+id: 90d38ede-a425-5536-a957-ac15626efb62
+status: stable
+description: A rule of Splunk Enterprise Security adds 40 to 79 points of risk to a computer or an account.
+level: medium
+tags:
+    - attack.execution
+logsource:
+    product: tumlog
+    category: security_product
+detection:
+    selection:
+        EventName: 'SIEM.RISK'
+    from:
+        risk_score|re: '^[4-7]\d(?:\.|$)'
+    condition: selection and from
+falsepositives:
+    - Every rule of the other SIEM that fires on ordinary work

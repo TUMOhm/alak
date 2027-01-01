@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Console Of An Attack Agent In Use On The Network
+id: fe2cca5f-977a-57e3-8dfd-73f461c857b9
+status: stable
+description: A browser works with the console of a program that intercepts web traffic and lets a language model look for holes in other systems. It runs on a computer of your network, so somebody attacks or tests from there.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.t1071.001
+    - attack.discovery
+    - attack.t1046
+logsource:
+    product: zeek
+    category: webserver
+    service: http
+detection:
+    console:
+        RequestPath|re: '^/api/(?:intercept/(?:pending|task/)|exploration/(?:findings|intents|nodes))'
+    condition: console
+falsepositives:
+    - An authorised test

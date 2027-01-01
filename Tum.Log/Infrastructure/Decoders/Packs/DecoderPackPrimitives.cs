@@ -91,7 +91,6 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
 
             int pos = 0;
             int len = span.Length;
-            int extractedCount = 0;
 
             // Past the field cap nothing more is stored, but the rest of the record is still syntax-checked.
             while (pos < len)
@@ -144,10 +143,10 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
                     return false;
                 }
 
-                if (!string.IsNullOrEmpty(value) && extractedCount < DecoderPackLimits.MaxExtractedFields)
+                // A name that is repeated (Splunk writes a list so) takes no second place.
+                if (!string.IsNullOrEmpty(value) && (fields.Count < DecoderPackLimits.MaxExtractedFields || fields.ContainsKey(keySpan.ToString())))
                 {
                     fields[keySpan.ToString()] = GenericJsonDecoder.TruncateValue(value, TumLogAttributes.MaxValueLength);
-                    extractedCount++;
                 }
             }
 
@@ -211,7 +210,9 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
                 pos++;
             }
 
-            value = span.Slice(valStart, pos - valStart).Trim().ToString();
+            // "status=200, client=...": between pairs split at blanks the comma belongs to the separator, not to the value.
+            ReadOnlySpan<char> bare = span.Slice(valStart, pos - valStart).Trim();
+            value = (_pairDelimiter.HasValue ? bare : bare.TrimEnd(',')).ToString();
             return true;
         }
 

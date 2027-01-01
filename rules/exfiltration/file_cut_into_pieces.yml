@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Cut Into Small Pieces On The Command Line
+id: 14ae2c80-f54b-552b-b6ea-0d55be0bd4aa
+status: stable
+description: Somebody cuts data into pieces of a few kilobytes in a temporary folder, or copies only the first blocks of a file. Small pieces pass the limits that watch for large uploads.
+level: medium
+tags:
+    - attack.exfiltration
+    - attack.t1030
+logsource:
+    category: process_creation
+detection:
+    split:
+        Image|endswith: '/split'
+        CommandLine|re: '(?i)\s-b\s{0,2}\d{1,4}k?\s.{0,200}/(?:private/)?(?:tmp|var/tmp|dev/shm)/'
+    part:
+        Image|endswith: '/dd'
+        CommandLine|re: '\bif=/(?:Users|home|root)/\S{1,300}\sbs=(?:\d{1,4}|\dk)\s.{0,40}count=\d+'
+    condition: split or part
+falsepositives:
+    - Scripts that send backups in parts

@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Coding Agent Started So That It Asks Nobody
+id: 18d87109-3679-535f-8f8d-cefd1f4bc83e
+status: stable
+description: An AI coding agent was started with the option that lets it run every command without asking. A text that it reads, such as a web page or a ticket, can then make it run commands with the rights of the user.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1059
+logsource:
+    product: tumlog
+detection:
+    selection:
+        CommandLine|re:
+            - '(?i)(?:^|[\s/\\])gemini(?:\.(?:js|cmd|exe))?["'']?\s(?:.{0,300}\s)?--?(?:yolo|y)(?:\s|$|")'
+            - '(?i)(?:^|[\s/\\])gemini(?:\.(?:js|cmd|exe))?["'']?\s(?:.{0,300}\s)?--approval-mode[= ]yolo'
+            - '(?i)--dangerously-(?:skip-permissions|bypass-approvals-and-sandbox)'
+    condition: selection
+falsepositives:
+    - Developers who do this on a computer set aside for it

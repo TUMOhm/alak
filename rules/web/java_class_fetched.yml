@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Java Class Fetched From A Web Server
+id: edf226c5-4e38-5951-9249-0faded5dbc49
+status: stable
+description: A program fetches a single compiled Java class from the top folder of a web server. Java programs load their classes from archives; a lone class is what a victim of Log4j or a similar hole fetches from the attacker.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.command_and_control
+    - attack.t1105
+logsource:
+    category: webserver
+detection:
+    request:
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
+    class:
+        RequestPath|re: '^/[\w$-]{1,80}\.class$'
+    refused:
+        sc-status|re: '^[45]'
+    condition: request and class and not refused
+falsepositives:
+    - A very old page with a Java applet

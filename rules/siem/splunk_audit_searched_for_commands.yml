@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Somebody Searches The Audit Trail Of Splunk
+id: dc9db6d2-2c15-5096-8056-fce9849cd0e2
+status: stable
+description: Somebody types a search in the audit trail of Splunk itself, for example to see which risky commands were used. Administrators do this, and so does an intruder who wants to know what is watched.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1654
+logsource:
+    product: tumlog
+detection:
+    selection:
+        EventName: 'SIEM.AUDIT'
+        audit_action: 'search'
+        result: 'granted'
+    audit:
+        search|contains: 'index=_audit'
+    scheduled:
+        provenance|re: '(?i)^(?:scheduler|N/A)'
+    condition: selection and audit and not scheduled
+falsepositives:
+    - Administrators of Splunk

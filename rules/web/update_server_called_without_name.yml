@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Update Server Called By A Program That Gives No Name
+id: 94312cbc-5fb8-5241-be8e-6af03e5afcde
+status: stable
+description: A program sends a report to the reporting or sync service of a Windows update server and does not say which program it is. Windows always does. The exploit of the hole of October 2025 (CVE-2025-59287) is written in a script that often leaves the name out.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    category: webserver
+detection:
+    request:
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
+    path:
+        RequestPath|re: '(?i)/(?:ReportingWebService/ReportingWebService|ClientWebService/Client|SimpleAuthWebService/SimpleAuth|ServerSyncWebService/ServerSyncWebService)\.asmx'
+    method:
+        http_method: 'POST'
+    named:
+        cs-user-agent|re: '[A-Za-z]{3}'
+    condition: request and path and method and not named
+falsepositives:
+    - A monitoring script

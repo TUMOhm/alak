@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Search Engine Asked Directly By An Unknown Program
+id: 3c1a6a82-7172-562d-8e70-0e4c37a7a6f8
+status: stable
+description: A program that is not a library of Elasticsearch sends a search to port 9200 over the network. Applications do that from the server they run on; anybody else reads or attacks the data.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.discovery
+    - attack.t1046
+logsource:
+    product: zeek
+    category: webserver
+    service: http
+detection:
+    port:
+        DestinationPort: '9200'
+    search:
+        RequestPath|re: '/(?:_search|_scripts|_msearch|_all)\b'
+    known:
+        cs-user-agent|re: '(?i)(?:elastic|opensearch|kibana|logstash|beat|curator|grafana|fluent|vector)'
+    condition: port and search and not known
+falsepositives:
+    - An application of your own

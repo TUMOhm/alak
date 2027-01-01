@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Screen Of A Mac Captured From The Command Line
+id: 1e59b9d8-7735-5499-b4c5-3e14e32576bd
+status: stable
+description: The screen was captured by a command and written to a file, not by the keys that people use for it.
+level: low
+tags:
+    - attack.collection
+    - attack.t1113
+logsource:
+    product: macos
+    category: process_creation
+detection:
+    selection:
+        CommandLine|re: '(?i)\bscreencapture\s.{0,120}\.(?:png|jpe?g|tiff?|pdf|mov)\b'
+    system_ui:
+        ParentImage|endswith:
+            - '/SystemUIServer'
+            - '/screencaptureui'
+    condition: selection and not system_ui
+falsepositives:
+    - Scripts for documentation and tests

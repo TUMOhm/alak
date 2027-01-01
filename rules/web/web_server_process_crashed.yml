@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Process Of A Web Server Crashed
+id: b0d15747-484b-5b27-8d4f-e8df21219210
+status: stable
+description: A process of a web server or of the language behind it ends with a memory error. Ordinary requests do not do that; an exploit that is not yet tuned, or one that fails, does, often many times in a row.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.impact
+    - attack.t1499.004
+logsource:
+    product: tumlog
+detection:
+    apache:
+        EventName: 'WEB.SERVER'
+        PayloadSanitized|re: 'exit signal (?:Segmentation fault|Bus error|Abort|Illegal instruction)'
+    audit:
+        EventName: 'AUDIT.ANOM_ABEND'
+        signal:
+            - '4'
+            - '6'
+            - '7'
+            - '11'
+        Image|re: '/(?:node|nodejs|php[\d.]*|php-fpm[\d.]*|php-cgi|apache2|httpd|nginx|java|ruby[\d.]*|python[\d.]*|sshd|sshd-session|smbd|exim4?|dovecot|named|puma|unicorn|gunicorn)$'
+    condition: apache or audit
+falsepositives:
+    - A fault in the program or one of its extensions

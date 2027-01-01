@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Splunk Search With A Command That Changes Or Sends Data
+id: 026300c5-443a-5a2b-b220-35f418f03f7c
+status: stable
+description: Somebody types a Splunk search with a command that deletes events, starts a script or sends results out of the system. An attacker with a Splunk account uses these to remove evidence, to run code on the server or to carry data away.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1070
+    - attack.exfiltration
+    - attack.t1020
+logsource:
+    product: tumlog
+detection:
+    selection:
+        EventName: 'SIEM.AUDIT'
+        audit_action: 'search'
+        result: 'granted'
+    command:
+        search|re: '(?i)\|\s*(?:delete|runshellscript|script|sendemail|sendalert|outputcsv|dump|map|crawl)\b'
+    scheduled:
+        provenance|re: '(?i)^(?:scheduler|N/A)'
+    condition: selection and command and not scheduled
+falsepositives:
+    - Administrators who clean up test data
+    - Reports sent by e-mail

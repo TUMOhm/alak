@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: crowdstrike-fdr-network
+version: "1.0.0"
+vendor: CrowdStrike
+name: CrowdStrike Falcon Data Replicator, connections on Windows
+description: Decodes connections of Windows programs from the Falcon Data Replicator.
+priority: 32
+format: crowdstrike-fdr-network
+event_name: NET.CONNECT
+category: AuditTrail
+
+logsource:
+  product: windows
+  service: falcon-sensor
+  category: network_connection
+
+match:
+  literals:
+    - '"event_simpleName"'
+    - '"NetworkConnectIP4"'
+    - '"Win"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: timestamp
+  hostname: [ComputerName, aid]
+  user_id: [UserName, UserSid]
+  client_ip: LocalAddressIP4
+  destination_ip: RemoteAddressIP4
+  source_port: LocalPort
+  destination_port: RemotePort
+  attributes:
+    Image: [ImageFileName, ContextBaseFileName]
+    agent_id: aid
+    external_ip: aip
+    event_type: event_simpleName
