@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Command Run Over Windows Remote Management
+id: 331aa29f-bc56-4a5e-be02-f01c949fe934
+status: stable
+description: A program was started by a remote PowerShell or winrs session, or a remote shell was opened. Normal where servers are managed this way, so it only adds context.
+level: low
+tags:
+    - attack.lateral_movement
+    - attack.t1021.006
+logsource:
+    product: windows
+detection:
+    sel_child:
+        ParentImage|endswith:
+            - '\wsmprovhost.exe'
+            - '\winrshost.exe'
+    filter_conhost:
+        Image|endswith: '\conhost.exe'
+    sel_shell_opened:
+        EventID: 91
+        channel: 'Microsoft-Windows-WinRM/Operational'
+    condition: (sel_child and not filter_conhost) or sel_shell_opened
+falsepositives:
+    - Administrators, Ansible, Exchange and server management tools

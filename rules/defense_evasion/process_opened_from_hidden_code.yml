@@ -1,0 +1,58 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Process Opened By Code That Belongs To No File
+id: efb3d6c6-be4d-494c-89c3-e603f4d9a4ba
+status: stable
+description: A program opened another process with a direct call to the Windows kernel, made from memory that no file on disk explains, or a simple Windows program without a script engine did it from such memory. This is how injected code and tools that avoid antivirus hooks work.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1055
+    - attack.t1106
+logsource:
+    product: windows
+    category: process_access
+detection:
+    direct_call:
+        # The newest entry of the call list is normally ntdll.dll.
+        CallTrace|startswith: 'UNKNOWN('
+    unknown_code:
+        CallTrace|contains: '|UNKNOWN('
+    simple_program:
+        SourceImage|endswith:
+            - '\System32\conhost.exe'
+            - '\System32\spoolsv.exe'
+            - '\System32\notepad.exe'
+            - '\System32\calc.exe'
+            - '\System32\write.exe'
+            - '\System32\wordpad.exe'
+            - '\System32\dwm.exe'
+            - '\System32\fontdrvhost.exe'
+            - '\System32\ctfmon.exe'
+            - '\System32\sihost.exe'
+            - '\System32\userinit.exe'
+            - '\System32\werfault.exe'
+            - '\System32\fxssvc.exe'
+            - '\System32\gpupdate.exe'
+            - '\SysWOW64\notepad.exe'
+            - '\SysWOW64\werfault.exe'
+            - '\SysWOW64\gpupdate.exe'
+    strong_rights:
+        GrantedAccess:
+            - '0x1fffff'
+            - '0x1f3fff'
+            - '0x1f1fff'
+            - '0x1f0fff'
+            - '0x1478'
+            - '0x147a'
+            - '0x143a'
+            - '0x43a'
+            - '0x3a'
+            - '0x2a'
+            - '0x28'
+            - '0x38'
+    condition: direct_call or (unknown_code and simple_program and strong_rights)
+falsepositives:
+    - Protection software that hooks programs, and copy protection of games

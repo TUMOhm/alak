@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Computer Account Renamed Without Its Dollar Sign
+id: c03bf980-5fe2-4c61-a1b7-67e4affc8de2
+status: stable
+description: A computer account lost the dollar sign at the end of its name. Windows always gives computer accounts that sign. Without it the account can take the name of a domain controller and receive a ticket as one (CVE-2021-42278 and CVE-2021-42287, "noPac").
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.credential_access
+    - attack.t1068
+    - attack.t1078.002
+logsource:
+    product: windows
+    service: security
+detection:
+    renamed:
+        EventID: '4781'
+        OldTargetUserName|endswith: '$'
+    still_computer:
+        NewTargetUserName|endswith: '$'
+    condition: renamed and not still_computer
+falsepositives:
+    - Unknown

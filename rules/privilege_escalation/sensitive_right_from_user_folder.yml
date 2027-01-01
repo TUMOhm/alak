@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program In A User's Folder Took A Powerful Right
+id: 4846b997-faa0-4790-a544-9e5c01cf48d5
+status: stable
+description: A program started from a user's folder or a temporary folder switched on or used a right that gives control of the whole computer, such as debugging other processes, loading a driver, acting as part of Windows or making a token. Reads Security events 4703, 4673 and 4674. Setup programs and process viewers do it too.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1134
+logsource:
+    product: windows
+    service: security
+detection:
+    enabled:
+        EventID: '4703'
+    enabled_right:
+        EnabledPrivilegeList|contains:
+            - 'SeDebugPrivilege'
+            - 'SeTcbPrivilege'
+            - 'SeLoadDriverPrivilege'
+            - 'SeCreateTokenPrivilege'
+            - 'SeAssignPrimaryTokenPrivilege'
+    used:
+        EventID:
+            - '4673'
+            - '4674'
+        PrivilegeList|contains:
+            - 'SeLoadDriverPrivilege'
+            - 'SeCreateTokenPrivilege'
+            - 'SeDebugPrivilege'
+    # The decoder keeps ProcessName of these events only under that name, which Sigma rules read as Image.
+    folder:
+        PayloadSanitized|contains:
+            - 'ProcessName=C:\Users\'
+            - 'ProcessName=C:\Temp\'
+            - 'ProcessName=C:\Windows\Temp\'
+            - 'ProcessName=C:\ProgramData\Temp\'
+            - 'ProcessName=C:\PerfLogs\'
+    condition: folder and ((enabled and enabled_right) or used)
+falsepositives:
+    - Setup programs, process viewers and hardware tools that an administrator starts from the download folder

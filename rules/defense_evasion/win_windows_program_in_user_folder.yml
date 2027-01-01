@@ -1,0 +1,51 @@
+title: Windows Program With A Different Place Or Name Run From A User Folder
+id: a55db948-a357-44c7-9836-57a558aa25a0
+status: stable
+description: Detects a file in a user, shared or temporary folder whose version data says it is a program of Windows, such as Calculator, the command prompt or rundll32. Attackers copy such programs to get past name checks, and some malware carries the version data of a Windows program as a disguise. Only Sysmon records the version data.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1036.003
+    - attack.t1036.005
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_name:
+        OriginalFileName:
+            - 'CALC.EXE'
+            - 'NOTEPAD.EXE'
+            - 'Cmd.Exe'
+            - 'PowerShell.EXE'
+            - 'RUNDLL32.EXE'
+            - 'REGSVR32.EXE'
+            - 'MSHTA.EXE'
+            - 'wscript.exe'
+            - 'cscript.exe'
+            - 'CertUtil.exe'
+            - 'bitsadmin.exe'
+            - 'svchost.exe'
+            - 'EXPLORER.EXE'
+            - 'wmic.exe'
+            - 'schtasks.exe'
+            - 'reg.exe'
+            - 'net.exe'
+            - 'net1.exe'
+    selection_folder:
+        Image|contains:
+            - ':\Users\'
+            - ':\ProgramData\'
+            - ':\Windows\Temp\'
+            - ':\Temp\'
+            - ':\PerfLogs\'
+    filter_script_log:
+        EventID:
+            - 400
+            - 403
+            - 600
+            - 800
+            - 4103
+            - 4104
+    condition: (selection_name and selection_folder) and not filter_script_log
+falsepositives:
+    - Programs that bring their own copy of a Windows tool

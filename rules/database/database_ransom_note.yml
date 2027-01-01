@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Ransom Note In A Database
+id: 1ab56d18-9512-42a2-b384-b73733f24455
+status: stable
+description: Somebody created a table or database whose name tells the owner to read or pay, as the gangs do that empty open databases.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1485
+    - attack.t1486
+logsource:
+    product: tumlog
+detection:
+    note:
+        PayloadSanitized|contains:
+            - 'readme_to_recover'
+            - 'read_me_to_recover'
+            - 'recover_your_data'
+            - 'please_read_me'
+            - 'how_to_restore'
+            - 'your_data_is'
+            - 'pleaseread'
+            - 'readme_for_decrypt'
+            - 'warning_read'
+            - 'how_to_recover'
+    create:
+        PayloadSanitized|re: '(?i)\b(create\s+(table|database)|insert\s+into|"create(Collection|Database)?"|createCollection)\b.{0,120}(readme_to_recover|read_me_to_recover|recover_your_data|please_read_me|how_to_restore|your_data_is|pleaseread|readme_for_decrypt|warning_read|how_to_recover)'
+    condition: note and create
+falsepositives:
+    - None known

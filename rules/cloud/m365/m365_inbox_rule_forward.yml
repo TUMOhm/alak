@@ -1,0 +1,59 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mailbox Rule Forwards Or Hides Mail
+id: bd4f7db0-73d7-40e4-91d7-20d40b322563
+status: stable
+description: A mailbox rule forwards or redirects mail, or deletes it.
+level: high
+tags:
+    - attack.collection
+    - attack.defense_evasion
+    - attack.t1114.003
+    - attack.t1564.008
+logsource:
+    product: tumlog
+detection:
+    selection:
+        Operation:
+            - 'New-InboxRule'
+            - 'Set-InboxRule'
+            - 'Enable-InboxRule'
+            - 'UpdateInboxRules'
+    forward:
+        PayloadSanitized|contains:
+            - '"ForwardTo"'
+            - '"RedirectTo"'
+            - '"ForwardAsAttachmentTo"'
+            - '"RuleActions"'
+    hide:
+        PayloadSanitized|contains:
+            - '"DeleteMessage"'
+            - '"SoftDeleteMessage"'
+            - 'RSS Feeds'
+            - 'RSS Subscriptions'
+            - 'Conversation History'
+            - 'Junk Email'
+            - ':\\Archive'
+    words:
+        PayloadSanitized|contains:
+            - 'invoice'
+            - 'payment'
+            - 'bank'
+            - 'wire transfer'
+            - 'password'
+            - 'security'
+            - 'phish'
+            - 'hacked'
+            - 'fraud'
+            - 'docusign'
+            - 'mfa'
+            - 'helpdesk'
+            - 'payroll'
+            - 'ใบแจ้งหนี้'
+            - 'โอนเงิน'
+            - 'รหัสผ่าน'
+    condition: selection and (forward or hide) and not (hide and words)
+falsepositives:
+    - A user who forwards mail to a colleague

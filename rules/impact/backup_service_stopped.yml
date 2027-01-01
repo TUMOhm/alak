@@ -1,0 +1,49 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Backup, Database Or Mail Service Stopped Or Disabled
+id: 9af492b8-1c6a-48e5-ab53-d92e413f927e
+status: stable
+description: A command stopped, disabled or killed a backup, database, mail or virtual machine service. Done for maintenance. Ransomware does it to free the files it wants to encrypt.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1489
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process_event:
+        EventID:
+            - 1
+            - 4688
+    stop:
+        CommandLine|re: '(?i)(\bnet1?(\.exe)?"?\s+stop\s|\bsc(\.exe)?"?\s+(\\\\\S+\s+)?(stop|delete)\s|\bsc(\.exe)?"?\s+(\\\\\S+\s+)?config\s.*start=\s*"?disabled|\bstop-service\b|\bset-service\b.*disabled|\btaskkill(\.exe)?"?\s.*/im\s)'
+    target:
+        CommandLine|contains:
+            - 'veeam'
+            - 'backup'
+            - 'vss'
+            - 'sql'
+            - 'oracle'
+            - 'msexchange'
+            - 'acronis'
+            - 'acrsch'
+            - 'arcserve'
+            - 'bkup'
+            - 'SDRSVC'
+            - 'wbengine'
+            - 'vmms'
+            - 'vmcompute'
+            - 'vmware'
+            - 'quickbooks'
+            - 'QBCFMonitor'
+            - 'firebird'
+            - 'postgres'
+            - 'outlook.exe'
+            - 'winword.exe'
+            - 'excel.exe'
+    condition: process_event and (stop and target)
+falsepositives:
+    - Database and mail maintenance, updates and backup scripts

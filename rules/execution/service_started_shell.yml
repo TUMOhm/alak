@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Service Control Manager Started A Shell
+id: 9829cdc7-8e14-4e26-8e44-38d7e9caa6fe
+status: stable
+description: The service control manager itself started a command shell or script host. That is a service whose program is a shell command, as remote execution tools and attack frameworks create.
+level: high
+tags:
+    - attack.execution
+    - attack.t1569.002
+    - attack.t1059.003
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process_event:
+        EventID:
+            - 1
+            - 4688
+    selection:
+        ParentImage|endswith: '\services.exe'
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\mshta.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\regsvr32.exe'
+    condition: process_event and (selection)
+falsepositives:
+    - Home-made services that point at a batch file or PowerShell script

@@ -1,0 +1,49 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program That Takes The Place Of A Path With Spaces
+id: ca5bed91-be07-4faa-b188-af61409f3911
+status: stable
+description: A program named like the first words of a path with spaces, such as C:\Program.exe or C:\Program Files\Common.exe, was written or started. Windows runs it in place of a service whose path is not in quotation marks, with the rights of that service.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.t1574.009
+logsource:
+    product: windows
+detection:
+    file:
+        EventID: '11'
+        TargetFilename|endswith:
+            - ':\Program.exe'
+            - ':\Documents.exe'
+            - ':\Program Files.exe'
+            - ':\Program Files\Common.exe'
+            - ':\Program Files (x86)\Common.exe'
+            - ':\Program Files\Microsoft.exe'
+            - ':\Program Files (x86)\Microsoft.exe'
+            - ':\Program Files\Windows.exe'
+            - ':\Program Files (x86)\Windows.exe'
+            - ':\Program Files\Internet.exe'
+            - ':\Program Files (x86)\Internet.exe'
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        Image|endswith:
+            - ':\Program.exe'
+            - ':\Documents.exe'
+            - ':\Program Files.exe'
+            - ':\Program Files\Common.exe'
+            - ':\Program Files (x86)\Common.exe'
+            - ':\Program Files\Microsoft.exe'
+            - ':\Program Files (x86)\Microsoft.exe'
+            - ':\Program Files\Windows.exe'
+            - ':\Program Files (x86)\Windows.exe'
+            - ':\Program Files\Internet.exe'
+            - ':\Program Files (x86)\Internet.exe'
+    condition: file or process
+falsepositives:
+    - A broken installer

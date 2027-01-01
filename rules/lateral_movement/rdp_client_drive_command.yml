@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Run Dialog Started A Script Host With A File From The Drive Of A Remote Desktop Client
+id: 72a11084-fc3e-47bf-abc6-3bc73950bd9a
+status: stable
+description: The Run dialog was used to start a shell or script host with a file from \\tsclient, the drive that a remote desktop client shares. Tools that type commands into a remote desktop session do this.
+level: critical
+tags:
+    - attack.lateral_movement
+    - attack.t1021.001
+    - attack.t1570
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    selection:
+        EventID: 13
+        TargetObject|contains: '\Explorer\RunMRU\'
+        Details|contains: '\tsclient\'
+        Details|re: '(?i)^"?([^"]*\\)?(powershell|pwsh|mshta|rundll32|regsvr32|wscript|cscript|msbuild|installutil|cmd)(\.exe)?"?\s'
+    condition: selection
+falsepositives:
+    - None known

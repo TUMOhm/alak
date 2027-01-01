@@ -1,0 +1,52 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PAM Changed To Let Anyone In Or To Copy Passwords
+id: c4cb95cc-9503-43b5-baf2-35c8c83ab76d
+status: stable
+description: A command writes a line into the settings of PAM that accepts every sign-in (pam_permit, or pam_unix no longer required) or runs a program of its own at each sign-in (pam_exec), which is how a back door or a password catcher is put in.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1556.003
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName: 'RAW.LOG'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    write:
+        CommandLine|contains:
+            - '/etc/pam.d/'
+        CommandLine|re:
+            - '(?:>>?\s*|\btee\s+(?:-a\s+)?|sed\s+-\w*i[^\n]*)[''\"]?\S*/etc/pam\.d/'
+    content:
+        CommandLine|contains:
+            - 'pam_permit.so'
+            - 'pam_exec.so'
+            - 'pam_succeed_if.so'
+            - 'pam_python.so'
+    auth:
+        CommandLine|contains:
+            - 'auth'
+            - 'session'
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (write and content and auth)
+falsepositives:
+    - Setup scripts of products that use pam_exec for a second factor

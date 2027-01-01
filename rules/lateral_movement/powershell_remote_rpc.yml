@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Host Connects To The Remote Procedure Service Of Another Computer
+id: bb5ae43b-d0ca-4303-a64a-15b3b1b0cbb1
+status: stable
+description: PowerShell or a script host connects to port 135 of another computer, the start of remote WMI, DCOM or task control. Administrators who use Get-WmiObject with a computer name cause it too.
+level: medium
+tags:
+    - attack.lateral_movement
+    - attack.t1021.003
+    - attack.execution
+    - attack.t1047
+logsource:
+    product: windows
+    category: network_connection
+detection:
+    selection:
+        EventID: 3
+        Initiated: 'true'
+        DestinationPort: 135
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\cscript.exe'
+            - '\wscript.exe'
+            - '\mshta.exe'
+            - '\rundll32.exe'
+            - '\wmic.exe'
+    filter_local:
+        DestinationIp|startswith:
+            - '127.'
+            - '::1'
+            - '0:0:0:0:0:0:0:1'
+    condition: selection and not filter_local
+falsepositives:
+    - Administration scripts that query other computers

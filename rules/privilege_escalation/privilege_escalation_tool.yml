@@ -1,0 +1,81 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Known Privilege Escalation Tool
+id: bb91dcab-1b86-4955-b102-dc81980341ae
+status: stable
+description: The name of a public tool for gaining administrator or SYSTEM rights, as a program or on a command line. Such a name is easily changed, so the other rules look for what the tools do.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+    - attack.t1134.001
+    - attack.t1548.002
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+    program:
+        Image|endswith:
+            - '\JuicyPotato.exe'
+            - '\JuicyPotatoNG.exe'
+            - '\RoguePotato.exe'
+            - '\GodPotato.exe'
+            - '\SweetPotato.exe'
+            - '\EfsPotato.exe'
+            - '\SharpEfsPotato.exe'
+            - '\BadPotato.exe'
+            - '\DCOMPotato.exe'
+            - '\CoercedPotato.exe'
+            - '\SigmaPotato.exe'
+            - '\LocalPotato.exe'
+            - '\GenericPotato.exe'
+            - '\RottenPotato.exe'
+            - '\PetitPotato.exe'
+            - '\RemotePotato0.exe'
+            - '\PrintSpoofer.exe'
+            - '\PrintSpoofer64.exe'
+            - '\PrintSpoofer32.exe'
+            - '\RogueWinRM.exe'
+            - '\SpoolFool.exe'
+            - '\FullPowers.exe'
+            - '\KrbRelay.exe'
+            - '\KrbRelayUp.exe'
+            - '\Akagi.exe'
+            - '\Akagi64.exe'
+            - '\Akagi32.exe'
+            - '\Akagi_64.exe'
+            - '\winPEAS.exe'
+            - '\winPEASx64.exe'
+            - '\winPEASx86.exe'
+            - '\winPEASany.exe'
+            - '\winPEASany_ofs.exe'
+            - '\SharpUp.exe'
+            - '\RunasCs.exe'
+    command:
+        CommandLine|contains:
+            - 'Invoke-PrivescCheck'
+            - 'Invoke-AllChecks'
+            - 'Invoke-PrivescAudit'
+            - 'Write-ServiceBinary'
+            - 'Invoke-ServiceAbuse'
+            - 'Write-HijackDll'
+            - 'Invoke-TokenManipulation'
+            - 'Invoke-PsUACme'
+            - 'Invoke-FodHelperBypass'
+            - 'Invoke-EventVwrBypass'
+            - 'Invoke-WScriptUACBypass'
+            - 'Invoke-BypassUAC'
+            - 'Invoke-BadPotato'
+            - 'Invoke-PrintSpoofer'
+            - 'Invoke-Nightmare'
+            - 'Add-ServiceDacl'
+            - 'winpwnage'
+    condition: process and (program or command)
+falsepositives:
+    - An approved security test

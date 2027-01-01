@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Allows Unsigned Drivers
+id: 16181eff-926d-4a89-884a-657ef7b9345e
+status: stable
+description: Windows started without checks of driver signatures, or was told to start without them or with test signing. Any program with administrator rights can then load its own code into the kernel.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1553.006
+logsource:
+    product: windows
+detection:
+    boot_event:
+        EventID: '4826'
+        provider: 'Microsoft-Windows-Security-Auditing'
+        # %%1842 means yes
+        DisableIntegrityChecks: '%%1842'
+    command:
+        PayloadSanitized|re: '(?i)bcdedit(\.exe)?"?\s.{0,80}(testsigning|nointegritychecks)\s+"?(on|yes|true|1)\b'
+    command_options:
+        PayloadSanitized|re: '(?i)bcdedit(\.exe)?"?\s.{0,80}loadoptions\s+"?D?DISABLE_INTEGRITY_CHECKS'
+    condition: boot_event or command or command_options
+falsepositives:
+    - Computers of driver developers

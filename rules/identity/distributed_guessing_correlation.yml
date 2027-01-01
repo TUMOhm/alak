@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: One Account Attacked From Many Addresses
+id: 0b25885e-9ef0-4f2a-a8b0-9ef2feb8f8bd
+status: stable
+description: The password of one account on a mail server, database, VPN, network device or Entra ID was refused from ten different addresses within an hour. Each address stays below the limit of the burst rule.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+correlation:
+    type: value_count
+    rules:
+        - 7cdf5c19-015e-4f6b-bbf4-3ee9f4d1ac7a # service_auth_failure
+        - 0e5a7c1d-9b34-4f7e-8a26-6d1c3e5f7b90 # network_device_auth_failure
+    group-by:
+        - UserId
+    field: ClientIp
+    timespan: 1h
+    condition:
+        gte: 10
+    generate: true
+falsepositives:
+    - An account whose old password is stored on many devices

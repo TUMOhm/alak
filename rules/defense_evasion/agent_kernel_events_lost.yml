@@ -1,0 +1,21 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Linux Agent Lost Kernel Events
+id: 2442c06e-5731-41f0-af96-a2526a28bc2b
+status: stable
+description: So many programs started or connected in one second that the agent left some out. A busy build computer does that; so does someone who hides one program start behind thousands.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.006
+logsource:
+    product: linux
+    service: kernel-sensor
+detection:
+    event:
+        EventName: 'AGENT.KERNEL_EVENTS_LOST'
+    condition: event
+falsepositives:
+    - Busy computers; raise kernelSensorMaxEventsPerSecond there

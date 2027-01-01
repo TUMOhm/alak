@@ -1,0 +1,49 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Powerful Google Cloud Role Given
+id: 7703d663-029c-4a36-8823-a0c67cb02fbe
+status: stable
+description: An account received owner, editor or a role that can give itself more rights.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.t1098.003
+logsource:
+    product: tumlog
+detection:
+    gcp:
+        PayloadSanitized|contains:
+            - 'cloudaudit.googleapis.com'
+            - 'type.googleapis.com/google.cloud.audit.AuditLog'
+            - '"protoPayload"'
+    selection:
+        protoPayload.methodName|contains:
+            - 'SetIamPolicy'
+            - 'setIamPermissions'
+            - 'setIamPolicy'
+            - 'InsertProjectOwnershipInvite'
+    role:
+        PayloadSanitized|contains:
+            - 'roles/owner'
+            - 'roles/editor'
+            - 'roles/iam.securityAdmin'
+            - 'roles/iam.serviceAccountTokenCreator'
+            - 'roles/iam.serviceAccountKeyAdmin'
+            - 'roles/iam.serviceAccountAdmin'
+            - 'roles/iam.organizationRoleAdmin'
+            - 'roles/resourcemanager.organizationAdmin'
+            - 'roles/resourcemanager.projectIamAdmin'
+            - 'roles/resourcemanager.folderAdmin'
+            - 'roles/iam.workloadIdentityPoolAdmin'
+    added:
+        PayloadSanitized|re: '(?i)"bindingDeltas"\s*:\s*\[[^\]]*"ADD"'
+    invite:
+        protoPayload.methodName|contains: 'InsertProjectOwnershipInvite'
+    failed:
+        protoPayload.status.code|re: '^[1-9]'
+    condition: gcp and (invite or (selection and role and added)) and not failed
+falsepositives:
+    - New administrators and deployments

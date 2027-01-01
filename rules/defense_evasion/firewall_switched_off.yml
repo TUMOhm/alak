@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Firewall Switched Off
+id: 61843057-ed62-413e-88ac-aef80178037e
+status: stable
+description: A command or registry change turned the Windows firewall off for a network profile.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1562.004
+logsource:
+    product: windows
+detection:
+    command:
+        PayloadSanitized|re: '(?i)(advfirewall\s+set\s+\w+\s+state\s+"?off\b|netsh(\.exe)?"?\s+firewall\s+set\s+opmode\s+.{0,20}(disable|off)|Set-NetFirewallProfile\s.{0,160}-Enabled[\s:]+"?(\$?false|0)\b)'
+    registry:
+        TargetObject|contains:
+            - '\FirewallPolicy\'
+            - '\Policies\Microsoft\WindowsFirewall\'
+        TargetObject|endswith: '\EnableFirewall'
+        Details: 'DWORD (0x00000000)'
+    service:
+        TargetObject|endswith:
+            - '\Services\mpssvc\Start'
+            - '\Services\BFE\Start'
+        Details: 'DWORD (0x00000004)'
+    condition: command or registry or service
+falsepositives:
+    - An administrator who looks for a network problem, and a policy of a company with another firewall product

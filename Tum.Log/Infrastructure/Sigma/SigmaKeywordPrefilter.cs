@@ -36,6 +36,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         public const int ProcessId = 17;
         public const int CommandLine = 18;
 
+        /// <summary>Not a field of its own: the other attributes of the entry, each as one <see cref="SigmaAttributeToken"/>.</summary>
+        public const int OtherAttributes = 19;
+
         /// <summary>Fields with low cardinality across large rule sets (deprioritized when higher-entropy clauses exist).</summary>
         public const ulong LowEntropyFieldsMask =
             (1UL << HttpMethod) |
@@ -79,6 +82,55 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
     }
 
     /// <summary>
+    /// How "the entry has this attribute" and "the attribute has this value" become words for the keyword scan, so that a
+    /// rule on a registry value or an event number is not evaluated for every event without one.
+    /// </summary>
+    internal static class SigmaAttributeToken
+    {
+        internal const int MaxValueLength = 64;
+        private const char Edge = '\u0001';
+        private const char Separator = '\u0002';
+
+        /// <summary>The attribute that a field reads directly; null for a field with a fallback or a home of its own.</summary>
+        internal static string? AttributeOf(string fieldName)
+        {
+            if (!SigmaFieldMap.TryResolve(fieldName, out string mapped) ||
+                !mapped.StartsWith(SigmaFieldMap.AttributePrefix, StringComparison.Ordinal) ||
+                mapped is SigmaFieldMap.CommandLineProperty or SigmaFieldMap.UserProperty or SigmaFieldMap.ProcessNameProperty)
+            {
+                return null;
+            }
+
+            string key = mapped[SigmaFieldMap.AttributePrefix.Length..];
+            return key is "status" or "provider" || key.Length > TumLogAttributes.MaxKeyLength || SigmaFieldMap.IsWebField(key) ? null : key;
+        }
+
+        internal static string Present(string key) => AhoCorasickAutomaton<int>.FoldStringOrdinalIgnoreCase($"{Edge}{key}{Separator}");
+
+        internal static string WithValue(string key, string value) => AhoCorasickAutomaton<int>.FoldStringOrdinalIgnoreCase($"{Edge}{key}{Separator}{value}{Edge}");
+
+        /// <summary>The attribute that a word asks for; null for an ordinary word.</summary>
+        internal static string? KeyOf(string word) => word[0] == Edge && word.IndexOf(Separator) is > 0 and var end ? word[1..end] : null;
+
+        /// <summary>Writes the text that both words are looked for in; a long value is cut, as no word holds one.</summary>
+        internal static ReadOnlySpan<char> Write(string key, string value, Span<char> buffer)
+        {
+            buffer[0] = Edge;
+            key.CopyTo(buffer[1..]);
+            buffer[key.Length + 1] = Separator;
+            int length = Math.Min(value.Length, MaxValueLength);
+            value.AsSpan(0, length).CopyTo(buffer[(key.Length + 2)..]);
+            int end = key.Length + 2 + length;
+            if (length == value.Length)
+            {
+                buffer[end++] = Edge;
+            }
+
+            return buffer[..end];
+        }
+    }
+
+    /// <summary>
     /// Stack-allocated capture of an entry's present-field bitmask and attribute string references so
     /// <see cref="TumLogAttributes.Get"/> is never called twice per field during one evaluation.
     /// </summary>
@@ -103,6 +155,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         public string? Hostname;
         public string? ProcessId;
         public string? CommandLine;
+        public Dictionary<string, string>? Attributes;
 
         public static SigmaEntryFieldSnapshot Capture(TumLogEntry entry)
         {
@@ -137,6 +190,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
             if (entry.Attributes is { Count: > 0 })
             {
+                snap.Attributes = entry.Attributes;
+                mask |= 1UL << SigmaFieldBits.OtherAttributes;
                 snap.ParentImage = TumLogAttributes.Get(entry, TumLogAttributes.ParentImage);
                 if (snap.ParentImage != null) mask |= 1UL << SigmaFieldBits.ParentImage;
 
@@ -255,7 +310,18 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 return Unconstrained;
             }
 
-            if (modifiers.Match is not (SigmaMatch.Exact or SigmaMatch.Contains or SigmaMatch.StartsWith or SigmaMatch.EndsWith))
+            if (SigmaFieldBits.GetFieldBitMask(fieldName) == 0UL && SigmaAttributeToken.AttributeOf(fieldName) is { } attribute)
+            {
+                bool plain = modifiers.Match == SigmaMatch.Exact && values.Count <= MaxClauseLiterals &&
+                    values.TrueForAll(v => v.Length <= SigmaAttributeToken.MaxValueLength && !ContainsSurrogate(v) &&
+                        !SigmaModifiers.ContainsWildcardOrEscape(v) && modifiers.ExpandValue(v).SequenceEqual([v]));
+                string[] tokens = plain
+                    ? values.Select(v => SigmaAttributeToken.WithValue(attribute, v)).Distinct(StringComparer.Ordinal).ToArray()
+                    : [SigmaAttributeToken.Present(attribute)];
+                return new SigmaPreFilterFormula([new SigmaKeywordClause(tokens, 1UL << SigmaFieldBits.OtherAttributes, 0UL)]);
+            }
+
+            if (modifiers.Match is not (SigmaMatch.Exact or SigmaMatch.Contains or SigmaMatch.StartsWith or SigmaMatch.EndsWith or SigmaMatch.Regex))
             {
                 return Unconstrained;
             }
@@ -264,6 +330,15 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             if (fieldBit == 0UL)
             {
                 return Unconstrained;
+            }
+
+            if (modifiers.Match == SigmaMatch.Regex)
+            {
+                // The canonical text is searched as well: it has a plain K where the regex accepts the Kelvin sign.
+                var perValue = values.Select(v => new SigmaPreFilterFormula(SigmaRegexLiterals.Required(v)
+                    .Select(words => new SigmaKeywordClause(words.Select(AhoCorasickAutomaton<int>.FoldStringOrdinalIgnoreCase).ToArray(), fieldBit, fieldBit))
+                    .Take(MaxClausesPerFormula).ToArray()));
+                return modifiers.All ? perValue.Aggregate(And) : perValue.Aggregate(Or);
             }
 
             bool isContainsEvasion = evasionAware && modifiers.Match == SigmaMatch.Contains;
@@ -513,7 +588,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             Array.Empty<int>(),
             indexedRuleCount: 0,
             scannedFieldsMask: 0UL,
-            normalizedFieldsMask: 0UL);
+            normalizedFieldsMask: 0UL,
+            attributeKeys: []);
 
         private const int MaxSelectedClausesPerRule = 4; // bits 0..3; bit 7 (0x80) is EmittedBit
         private const int SecondaryClauseMaxDf = 32;
@@ -631,6 +707,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         private readonly int _indexedRuleCount;
         private readonly ulong _scannedFieldsMask;
         private readonly ulong _normalizedFieldsMask;
+        private readonly HashSet<string> _attributeKeys;
 
         private SigmaKeywordPrefilter(
             AhoCorasickAutomaton<RuleClauseOutput> automaton,
@@ -638,8 +715,10 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             int[] keywordlessRuleIndices,
             int indexedRuleCount,
             ulong scannedFieldsMask,
-            ulong normalizedFieldsMask)
+            ulong normalizedFieldsMask,
+            HashSet<string> attributeKeys)
         {
+            _attributeKeys = attributeKeys;
             _automaton = automaton;
             _requiredClauseMask = requiredClauseMask;
             _keywordlessRuleIndices = keywordlessRuleIndices;
@@ -705,6 +784,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             int indexedCount = 0;
             ulong scannedFieldsMask = 0UL;
             ulong normalizedFieldsMask = 0UL;
+            var attributeKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             var scoredClauses = new List<(SigmaKeywordClause Clause, long Score, int SumDf)>();
             var selectedClauses = new List<SigmaKeywordClause>(MaxSelectedClausesPerRule);
@@ -769,6 +849,10 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                     for (int l = 0; l < clause.Literals.Length; l++)
                     {
                         builder.Add(clause.Literals[l], new RuleClauseOutput(r, clauseBit));
+                        if (SigmaAttributeToken.KeyOf(clause.Literals[l]) is { } attribute)
+                        {
+                            attributeKeys.Add(attribute);
+                        }
                     }
 
                     scannedFieldsMask |= clause.FieldMask;
@@ -786,7 +870,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 keywordless.ToArray(),
                 indexedCount,
                 scannedFieldsMask,
-                normalizedFieldsMask);
+                normalizedFieldsMask,
+                attributeKeys);
         }
 
         private const ulong PayloadBit = 1UL << SigmaFieldBits.PayloadSanitized;
@@ -819,6 +904,11 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             {
                 int bit = BitOperations.TrailingZeroCount(remaining);
                 remaining &= remaining - 1UL;
+                if (bit == SigmaFieldBits.OtherAttributes)
+                {
+                    ScanAttributes(fields.Attributes!, scratch.OutputGen, generation, ref visitor);
+                    continue;
+                }
 
                 string? value = fields.GetStringFieldByBit(bit);
                 if (string.IsNullOrEmpty(value))
@@ -854,6 +944,18 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
             candidateBuffer = scratch.CandidateRules;
             return count;
+        }
+
+        private void ScanAttributes(Dictionary<string, string> attributes, uint[] outputGen, uint generation, ref RuleCandidateVisitor visitor)
+        {
+            Span<char> buffer = stackalloc char[256];
+            foreach (var (key, value) in attributes)
+            {
+                if (value != null && _attributeKeys.Contains(key) && key.Length + SigmaAttributeToken.MaxValueLength + 3 <= buffer.Length)
+                {
+                    _automaton.Scan(SigmaAttributeToken.Write(key, value, buffer), outputGen, generation, ref visitor);
+                }
+            }
         }
 
         private static long ComputeClauseScore(SigmaKeywordClause clause, int sumDf)

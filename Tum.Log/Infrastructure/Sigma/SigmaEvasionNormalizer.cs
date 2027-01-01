@@ -23,6 +23,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         internal static readonly MethodInfo NormalizeMethod = typeof(SigmaEvasionNormalizer).GetMethod(nameof(Normalize))!;
 
         private static readonly Regex SqlComment = new(@"/\*.*?\*/", RegexOptions.Singleline | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
+        // MySQL runs what such a comment holds: /*!50000UNION*/ is UNION.
+        private static readonly Regex SqlRunComment = new(@"/\*!\d*(.*?)\*/", RegexOptions.Singleline | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
+        private const int MaxUrlDecodes = 3;   // text encoded twice or three times passes a filter that decodes once
         private static readonly Regex Whitespace = new(@"\s+", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
 
         private static readonly Dictionary<char, char> Confusables = new()
@@ -61,6 +64,11 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             }
 
             string result = NeedsWork(input) ? Canonicalize(input) : input;
+            if (string.Equals(result, input, StringComparison.Ordinal))
+            {
+                result = input;
+            }
+
             int slot = _cacheCursor;
             _cacheCursor = (slot + 1) & (CacheSlots - 1);
             cache[slot] = (input, result);
@@ -98,9 +106,15 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                     s = WebUtility.HtmlDecode(s);
                 }
 
-                if (s.Contains('%') || s.Contains('+'))
+                for (int i = 0; i < MaxUrlDecodes && (s.Contains('%') || (i == 0 && s.Contains('+'))); i++)
                 {
-                    s = WebUtility.UrlDecode(s);
+                    string decoded = WebUtility.UrlDecode(i == 0 ? s : s.Replace("+", "%2B", StringComparison.Ordinal));
+                    if (decoded == s)
+                    {
+                        break;
+                    }
+
+                    s = decoded;
                 }
 
                 s = s.Normalize(NormalizationForm.FormKC);
@@ -115,7 +129,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                     sb.Append(Confusables.TryGetValue(c, out char latin) ? latin : c);
                 }
 
-                s = RegexRetry.Once(sb.ToString(), static x => SqlComment.Replace(x, " "));
+                s = RegexRetry.Once(sb.ToString(), static x => SqlComment.Replace(SqlRunComment.Replace(x, " $1 "), " "));
                 return RegexRetry.Once(s, static x => Whitespace.Replace(x, " "));
             }
             catch (Exception ex) when (ex is RegexMatchTimeoutException or ArgumentException)

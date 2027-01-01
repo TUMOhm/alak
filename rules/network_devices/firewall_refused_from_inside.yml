@@ -1,0 +1,72 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Connection From Inside Refused By A Firewall
+id: c5e48663-3e9a-4496-be85-10adb0c3b8c2
+status: stable
+description: One refused connection from an inside address. Counted by the port scan rules and not reported on its own.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1046
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    # Each decoder has its own name for a refused connection.
+    refused_named:
+        EventName:
+            - 'FIREWALL.ACTION.BLOCK'
+            - 'FIREWALL.BLOCK'
+            - 'CEF.ACTION.BLOCK'
+            - 'LEEF.ACTION.BLOCK'
+    refused_sophos:
+        logsource.product: 'sophos'
+        log_type: 'Firewall'
+        log_subtype: 'Denied'
+    # MikroTik and iptables write only the prefix that the administrator chose.
+    refused_mikrotik:
+        logsource.product: 'mikrotik'
+        logsource.service: 'firewall'
+        rule_name|contains:
+            - 'drop'
+            - 'deny'
+            - 'block'
+            - 'reject'
+    refused_iptables:
+        EventName: 'FIREWALL.TRAFFIC'
+        PayloadSanitized|contains:
+            - 'drop'
+            - 'deny'
+            - 'block'
+            - 'reject'
+    # Late answers of a server to a connection that the firewall has already forgotten, and web filter records.
+    late_answer:
+        SourcePort:
+            - '53'
+            - '80'
+            - '123'
+            - '443'
+            - '993'
+            - '3389'
+            - '8080'
+            - '8443'
+        DestinationPort|re: '^\d{4,5}$'
+    web_filter:
+        fortigate_type: 'utm'
+
+    from_inside:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    condition: 1 of refused_* and from_inside and not late_answer and not web_filter
+falsepositives:
+    - Ordinary traffic that the policy refuses

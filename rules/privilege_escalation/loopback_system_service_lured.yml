@@ -1,0 +1,67 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: System Service Lured To A Local Trap
+id: 4beb00d4-0275-4e8f-95d2-ad2f500d41ae
+status: stable
+description: Traces of a system service that connected back to its own computer. An anonymous NTLM sign-in from the loopback address, or the computer account opening a pipe over the loopback share that is none of Windows' own. The "potato" tools and service token theft cause both. Other software can too, so this is context for other alerts.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.t1134.001
+    - attack.t1557
+logsource:
+    product: windows
+    service: security
+detection:
+    anonymous:
+        EventID: '4624'
+        LogonType: '3'
+        TargetUserSid: 'S-1-5-7'
+        IpAddress:
+            - '127.0.0.1'
+            - '::1'
+    pipe:
+        EventID: '5145'
+        ShareName|endswith: '\IPC$'
+        SubjectUserName|endswith: '$'
+        IpAddress:
+            - '127.0.0.1'
+            - '::1'
+    windows_pipe:
+        RelativeTargetName:
+            - 'srvsvc'
+            - 'wkssvc'
+            - 'spoolss'
+            - 'lsarpc'
+            - 'lsass'
+            - 'samr'
+            - 'netlogon'
+            - 'winreg'
+            - 'svcctl'
+            - 'atsvc'
+            - 'eventlog'
+            - 'epmapper'
+            - 'efsrpc'
+            - 'netdfs'
+            - 'browser'
+            - 'initshutdown'
+            - 'lsm_api_service'
+            - 'ntsvcs'
+            - 'scerpc'
+            - 'trkwks'
+            - 'w32time'
+            - 'tapsrv'
+            - 'cert'
+            - 'router'
+            - 'protected_storage'
+            - 'ctx_winstation_api_service'
+            - 'sql\query'
+    named_sql:
+        RelativeTargetName|contains:
+            - 'MSSQL'
+            - 'MICROSOFT##'
+    condition: anonymous or (pipe and not windows_pipe and not named_sql)
+falsepositives:
+    - Server software that opens its own pipe by the computer's name

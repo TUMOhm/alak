@@ -1,0 +1,51 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Registry Link Created By A Program Outside Windows
+id: c3dd8a09-fc58-4820-b864-41b7c24972ca
+status: stable
+description: A registry key was turned into a link to another key (SymbolicLinkValue) by a program that is not part of Windows, or by a script host. An attacker uses such a link to make a service with system rights write into a key that the user may not change. Windows makes the few links it needs by itself.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1068
+    - attack.t1112
+logsource:
+    product: windows
+detection:
+    sysmon:
+        EventID: '13'
+        TargetObject|endswith: '\SymbolicLinkValue'
+    audit:
+        EventID: '4657'
+        ObjectValueName: 'SymbolicLinkValue'
+    trusted_folder:
+        Image|contains:
+            - ':\Windows\'
+            - ':\Program Files\'
+            - ':\Program Files (x86)\'
+    system:
+        Image: 'System'
+    # Security events keep ProcessName apart from Image, so it is read from the message.
+    audit_trusted:
+        PayloadSanitized|contains:
+            - 'ProcessName=C:\Windows\'
+            - 'ProcessName=C:\Program Files'
+    script_host:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\powershell_ise.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\rundll32.exe'
+            - '\mshta.exe'
+            - '\InstallUtil.exe'
+            - '\MSBuild.exe'
+    user_temp:
+        Image|contains: ':\Windows\Temp\'
+    condition: (sysmon and ((not trusted_folder and not system) or script_host or user_temp)) or (audit and not audit_trusted)
+falsepositives:
+    - Programs that make application packages

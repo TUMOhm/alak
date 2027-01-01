@@ -1,0 +1,86 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Domain Mapping Or Remote Execution Tool Of Attackers
+id: 41a172e1-a668-4d12-81af-cc6938b30821
+status: stable
+description: A command line or script block has the arguments or function names of tools that map a Windows domain for an attack or run commands with stolen password hashes, such as SharpHound, PowerView and Invoke-TheHash.
+level: critical
+tags:
+    - attack.discovery
+    - attack.t1087.002
+    - attack.t1482
+    - attack.t1069.002
+logsource:
+    product: windows
+detection:
+    process:
+        EventID:
+            - 1
+            - 4688
+    process_names:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|contains:
+            - 'Invoke-BloodHound'
+            - 'Get-BloodHoundData'
+            - 'SharpHound'
+            - 'Invoke-UserHunter'
+            - 'Invoke-StealthUserHunter'
+            - 'Invoke-ShareFinder'
+            - 'Invoke-EnumerateLocalAdmin'
+            - 'Find-LocalAdminAccess'
+            - 'Find-DomainUserLocation'
+            - 'Find-DomainShare'
+            - 'Find-InterestingDomainAcl'
+            - 'Get-DomainGPOLocalGroup'
+            - 'Get-NetLoggedon'
+            - 'Invoke-MapDomainTrust'
+            - 'Invoke-ADRecon'
+            - 'Invoke-Portscan'
+            - 'Invoke-SMBExec'
+            - 'Invoke-WMIExec'
+            - 'Invoke-TheHash'
+            - 'Invoke-DCOM '
+            - 'SpoolSample.exe'
+    process_collection:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|contains:
+            - ' --collectionmethod'
+            - ' -collectionmethod'
+    process_collection_short:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|re: '(?i)\s-c\s+"?(all|dconly)\b.*\s--?(zipfilename|outputdirectory|ldapusername|domaincontroller|stealth|loop|nosavecache|zippassword)\b'
+    script:
+        EventID: 4104
+        ScriptBlockText|contains:
+            - 'Invoke-BloodHound'
+            - 'Get-BloodHoundData'
+            - 'SharpHound'
+            - 'Invoke-UserHunter'
+            - 'Invoke-StealthUserHunter'
+            - 'Invoke-ShareFinder'
+            - 'Invoke-EnumerateLocalAdmin'
+            - 'Find-LocalAdminAccess'
+            - 'Find-DomainUserLocation'
+            - 'Find-DomainShare'
+            - 'Find-InterestingDomainAcl'
+            - 'Get-DomainGPOLocalGroup'
+            - 'Get-NetLoggedon'
+            - 'Invoke-MapDomainTrust'
+            - 'Invoke-ADRecon'
+            - 'Invoke-Portscan'
+            - 'Invoke-SMBExec'
+            - 'Invoke-WMIExec'
+            - 'Invoke-TheHash'
+            - 'Invoke-DCOM '
+            - 'SpoolSample.exe'
+    condition: (process and 1 of process_*) or script
+falsepositives:
+    - An ordered security test

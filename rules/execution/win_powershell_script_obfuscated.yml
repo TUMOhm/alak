@@ -1,0 +1,45 @@
+title: Obfuscated Or Remote Control PowerShell Script
+id: 10e5f967-fddc-4070-91ac-b362b376bf6c
+status: stable
+description: Detects PowerShell scripts, in the script block log or the classic PowerShell log, whose words are cut into pieces and joined again, whose method names are broken up with backticks, or that run what they read from a network socket.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1059.001
+    - attack.t1027
+logsource:
+    product: windows
+detection:
+    selection_event:
+        EventID:
+            - 4104
+            - 800
+            - 4103
+    selection_pieces_sign:
+        PayloadSanitized|contains: "'+'"
+    # Eight or more pieces of at most twelve characters, one after the other, joined with "+".
+    selection_pieces:
+        PayloadSanitized|re: '(?:''[^''\r\n]{1,12}''\)?\+\(?){8}'
+    selection_backtick_sign:
+        PayloadSanitized|contains: '`'
+    # A method or property name with two or more backticks inside.
+    selection_backtick:
+        PayloadSanitized|re: '[.:]["'']?[A-Za-z]+`[A-Za-z]+`[A-Za-z`]+["'']?\s*[(=]'
+    selection_socket:
+        PayloadSanitized|contains|all:
+            - 'Net.Sockets.TCPClient'
+            - 'GetStream'
+    selection_socket_run:
+        PayloadSanitized|contains:
+            - 'iex '
+            - 'iex('
+            - 'Invoke-Expression'
+            - 'cmd.exe'
+            - 'StandardInput'
+    selection_memory:
+        PayloadSanitized|contains|all:
+            - 'VirtualAlloc'
+            - 'GetDelegateForFunctionPointer'
+    condition: selection_event and ((selection_pieces_sign and selection_pieces) or (selection_backtick_sign and selection_backtick) or (selection_socket and selection_socket_run) or selection_memory)
+falsepositives:
+    - Commercial scripts that are obfuscated to protect their source

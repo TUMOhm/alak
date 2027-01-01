@@ -336,8 +336,7 @@ Access the Web Console at `http://localhost:{c.HttpPort}`.
                 PeakConcurrencyUsers = "1,000 Concurrent Users"
             },
             Files = files,
-            QuickStartCommand = "docker compose up -d",
-            OneLineInstallScript = $"curl -fsSL https://{c.DomainName}/api/deployment/install.sh | bash"
+            QuickStartCommand = "docker compose up -d"
         };
     }
 
@@ -613,8 +612,7 @@ echo ""[+] Clustered Fleet successfully initiated!""
                 PeakConcurrencyUsers = "25,000 Concurrent Users"
             },
             Files = files,
-            QuickStartCommand = "docker compose -f docker-compose.enterprise.yml up -d",
-            OneLineInstallScript = $"curl -fsSL https://{c.DomainName}/api/deployment/install.sh | bash"
+            QuickStartCommand = "docker compose -f docker-compose.enterprise.yml up -d"
         };
     }
 
@@ -887,8 +885,7 @@ kubectl get pods -n security -l app.kubernetes.io/name=tum-opensiem
                 PeakConcurrencyUsers = "100,000 - 300,000 Concurrent Users"
             },
             Files = files,
-            QuickStartCommand = "helm upgrade --install tum-opensiem ./tum-opensiem -f helm-values.yaml",
-            OneLineInstallScript = $"curl -fsSL https://{c.DomainName}/api/deployment/install-k8s.sh | bash"
+            QuickStartCommand = "helm upgrade --install tum-opensiem ./tum-opensiem -f helm-values.yaml"
         };
     }
 }

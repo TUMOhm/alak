@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Password Of The AWS Root Account Refused Or Reset
+id: 5773f3a0-9c09-426f-b33f-5de96313c82c
+status: stable
+description: Somebody tried to sign in as root with a wrong password, or asked for a new one.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+    - attack.t1078.004
+logsource:
+    product: tumlog
+detection:
+    aws:
+        PayloadSanitized|contains:
+            - 'amazonaws.com"'
+            - '"awsRegion"'
+    root:
+        PayloadSanitized|re: '"type"\s*:\s*"Root"'
+    refused:
+        PayloadSanitized|re: '"ConsoleLogin"\s*:\s*"Failure"'
+    reset:
+        PayloadSanitized|contains:
+            - '"PasswordRecoveryRequested"'
+            - '"PasswordRecoveryCompleted"'
+    condition: aws and ((root and refused) or reset)
+falsepositives:
+    - The owner mistyped the password

@@ -1,0 +1,49 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Host Opens A Windows Process With Full Rights
+id: f374cbd4-902b-442d-b011-a5e790578ac2
+status: stable
+description: PowerShell or another script host opened a basic Windows process with full rights. Attackers need this to inject code or to start a program that seems to come from that process.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1055
+    - attack.t1134.004
+logsource:
+    product: windows
+    category: process_access
+detection:
+    selection:
+        SourceImage|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\mshta.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+            - '\msbuild.exe'
+            - '\winword.exe'
+            - '\excel.exe'
+        TargetImage|endswith:
+            - '\explorer.exe'
+            - '\winlogon.exe'
+            - '\services.exe'
+            - '\spoolsv.exe'
+            - '\svchost.exe'
+            - '\smss.exe'
+            - '\csrss.exe'
+            - '\wininit.exe'
+            - '\notepad.exe'
+        GrantedAccess:
+            - '0x1fffff'
+            - '0x1f3fff'
+            - '0x1f1fff'
+            - '0x1f0fff'
+            - '0x143a'
+            - '0x147a'
+    condition: selection
+falsepositives:
+    - Scripts that read the Handle of every process

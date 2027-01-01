@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Command Run On An Azure Machine From Outside
+id: a5f85413-4427-45cf-a97b-bf04648e7727
+status: stable
+description: Somebody ran a command on a virtual machine, a scale set or a cluster through Azure instead of signing in to it.
+level: high
+tags:
+    - attack.execution
+    - attack.t1651
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|contains:
+            - 'Microsoft.Compute/virtualMachines/runCommand/action'
+            - 'Microsoft.Compute/virtualMachines/runCommands/write'
+            - 'Microsoft.Compute/virtualMachineScaleSets/virtualMachines/runCommand/action'
+            - 'Microsoft.ContainerService/managedClusters/runCommand/action'
+            - 'Microsoft.HybridCompute/machines/runCommands/write'
+            - 'Microsoft.SerialConsole/serialPorts/connect/action'
+    filter_steps:
+        resultType:
+            - 'Start'
+            - 'Started'
+            - 'Accept'
+            - 'Accepted'
+            - 'Failure'
+            - 'Failed'
+    filter_steps_api:
+        status.value:
+            - 'Started'
+            - 'Accepted'
+            - 'Failed'
+    condition: (selection) and not filter_steps and not filter_steps_api
+falsepositives:
+    - Automation that uses Run Command

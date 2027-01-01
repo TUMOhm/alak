@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Falco Reports A Suspicious Event
+id: 39517cfe-ab31-4461-b06f-6c2d6c3878ba
+status: stable
+description: Falco on a Linux computer reports an event and rates it as an error or a warning.
+level: high
+tags:
+    - attack.execution
+    - attack.t1059
+logsource:
+    category: security_product
+    product: tumlog
+detection:
+    event:
+        EventName: 'FALCO.ALERT'
+    rated:
+        PayloadSanitized|re: '^\[falco\] .{1,300}? \((?:Error|Warning)\)(?::|$| \|)'
+    condition: event and rated
+falsepositives:
+    - Falco rules that do not fit the computer

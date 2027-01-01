@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Port Forwarding Or Tunnel Set Up
+id: 5e2c52e4-2ae4-4478-8aa7-0b350983558b
+status: stable
+description: Windows was told to pass a port on to another computer, or a tool was started that opens a tunnel back through a remote computer.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.t1090.001
+    - attack.t1572
+logsource:
+    product: windows
+detection:
+    sel_netsh:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|re: '(?i)\bportproxy\s+(add|set)\s+v[46]tov[46]\b'
+    sel_registry:
+        EventID: 13
+        TargetObject|contains: '\Services\PortProxy\v'
+    sel_reverse:
+        EventID:
+            - 1
+            - 4688
+        # ssh and plink, also under another name
+        CommandLine|re: '\s-[a-zA-Z]*R\s*([\w.\[\]:*]+:)?\d{1,5}:[\w.\[\]-]+:\d{1,5}\b'
+    sel_reverse_socks:
+        EventID:
+            - 1
+            - 4688
+        Image|endswith:
+            - '\ssh.exe'
+            - '\plink.exe'
+        CommandLine|re: '\s-[a-zA-Z]*R\s*([\w.]+:)?\d{1,5}(\s|$)'
+    sel_tunnel_tool:
+        EventID:
+            - 1
+            - 4688
+        # chisel, ligolo-ng, ngrok
+        CommandLine|re: '(?i)(\sR:(\d{1,5}:)?socks\b|\sR:(\d{1,5}:)?[\w.-]+:\d{1,5}\b|\s-connect\s+\S+:\d+\s.*-ignore-cert\b|\btcp\s+(--\S+\s+)*([\w.]+:)?(3389|445|5985)\s*$)'
+    condition: 1 of sel_*
+falsepositives:
+    - Developers and administrators who use reverse SSH tunnels or port proxies, for example for WSL

@@ -1,0 +1,75 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Server Account Fetches, Builds Or Becomes Someone Else
+id: bd3b5c62-c408-4873-b4d0-a9a55b0de020
+status: stable
+description: The account of a web server starts a download program, a compiler, an interpreter, ssh, sudo, crontab or a database dump. Web applications with many plug-ins do some of this; an intruder does all of it.
+level: high
+tags:
+    - attack.execution
+    - attack.t1059
+    - attack.command_and_control
+    - attack.t1105
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    web_account:
+        User:
+            - 'www-data'
+            - 'apache'
+            - 'nginx'
+            - 'tomcat'
+            - 'http'
+            - 'wwwrun'
+            - 'caddy'
+            - 'lighttpd'
+            - 'httpd'
+            - '33'
+            - '48'
+    tool:
+        Image|endswith:
+            - '/wget'
+            - '/curl'
+            - '/gcc'
+            - '/cc'
+            - '/cc1'
+            - '/make'
+            - '/tcc'
+            - '/go'
+            - '/python'
+            - '/python2'
+            - '/python3'
+            - '/python3.9'
+            - '/python3.10'
+            - '/python3.11'
+            - '/python3.12'
+            - '/python3.13'
+            - '/perl'
+            - '/ruby'
+            - '/ssh'
+            - '/scp'
+            - '/sftp'
+            - '/sudo'
+            - '/crontab'
+            - '/at'
+            - '/mysqldump'
+            - '/mariadb-dump'
+            - '/pg_dump'
+            - '/pg_dumpall'
+            - '/mongodump'
+            - '/base64'
+            - '/xxd'
+            - '/openssl'
+            - '/chmod'
+    filter_update:
+        ParentImage|endswith:
+            - '/git'
+            - '/git-remote-https'
+    condition: web_account and tool and not filter_update
+falsepositives:
+    - Backup plug-ins that call mysqldump
+    - A cron job of the web account that calls its own page with curl
+    - Monitoring pages that use sudo

@@ -15,7 +15,9 @@ detection:
             - '/etc/shadow'
             - '..\..\windows\system32'
             - '..\..\windows\win.ini'
-            - '%2e%2e%2f'
+    selection_encoded:
+        # An expression, because "contains" also sees the decoded text, and "../" alone is in many ordinary addresses.
+        PayloadSanitized|re: '(?i)%2e%2e(%2f|%5c|/)'
     selection_passwd:
         PayloadSanitized|contains: '/etc/passwd'
     filter_passwd_apparmor:
@@ -29,6 +31,6 @@ detection:
             - 'FILE.OPEN'
             - 'FILE.DECOY.OPEN'
         PayloadSanitized|re: '^pid=\d+ (ppid=\d+ )?exe="'
-    condition: (selection or (selection_passwd and not filter_passwd_apparmor)) and not filter_agent_program
+    condition: (selection or selection_encoded or (selection_passwd and not filter_passwd_apparmor)) and not filter_agent_program
 falsepositives:
     - Legitimate path queries in specialized file management tools

@@ -270,11 +270,12 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                if (i >= ruleCap)
+                // Past the cap a rule that matches takes the place of one that does not: an answer that hides a match would be wrong.
+                bool overCap = i >= ruleCap;
+                if (overCap)
                 {
                     truncated = true;
                     truncatedReason = "max_rules_cap";
-                    break;
                 }
 
                 if (sw.Elapsed >= budget)
@@ -378,6 +379,17 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                     {
                         matchedCount++;
                     }
+                }
+
+                if (overCap)
+                {
+                    int other = ruleTrace.Matched ? ruleTraces.FindLastIndex(t => !t.Matched) : -1;
+                    if (other < 0)
+                    {
+                        continue;
+                    }
+
+                    ruleTraces.RemoveAt(other);
                 }
 
                 ruleTraces.Add(ruleTrace);

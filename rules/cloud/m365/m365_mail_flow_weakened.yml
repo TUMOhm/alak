@@ -1,0 +1,60 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail Flow Rule, Connector Or Mail Protection Changed
+id: 2aaec535-8f1f-4cc8-a676-3a29d5bd57cf
+status: stable
+description: A rule or connector that handles the mail of the whole organisation was added or changed, or a protection against phishing and malware was removed.
+level: high
+tags:
+    - attack.collection
+    - attack.defense_evasion
+    - attack.t1114.003
+    - attack.t1562.001
+logsource:
+    product: tumlog
+detection:
+    copy:
+        Operation:
+            - 'New-TransportRule'
+            - 'Set-TransportRule'
+    copy_to:
+        PayloadSanitized|contains:
+            - '"BlindCopyTo"'
+            - '"CopyTo"'
+            - '"RedirectMessageTo"'
+            - '"AddToRecipients"'
+            - '"SetSCL"'
+            - '"DeleteMessage"'
+            - '"SetHeaderName"'
+    connector:
+        Operation:
+            - 'New-InboundConnector'
+            - 'Set-InboundConnector'
+            - 'New-OutboundConnector'
+            - 'Set-RemoteDomain'
+            - 'New-RemoteDomain'
+    removed:
+        Operation:
+            - 'Remove-AntiPhishPolicy'
+            - 'Remove-AntiPhishRule'
+            - 'Disable-AntiPhishRule'
+            - 'Remove-SafeLinksPolicy'
+            - 'Remove-SafeLinksRule'
+            - 'Disable-SafeLinksRule'
+            - 'Remove-SafeAttachmentPolicy'
+            - 'Remove-SafeAttachmentRule'
+            - 'Disable-SafeAttachmentRule'
+            - 'Remove-MalwareFilterPolicy'
+            - 'Disable-MalwareFilterRule'
+            - 'Remove-MalwareFilterRule'
+            - 'Set-HostedConnectionFilterPolicy'
+            - 'Remove-DlpPolicy'
+            - 'Remove-DlpCompliancePolicy'
+            - 'Remove-TransportRule'
+            - 'Disable-TransportRule'
+            - 'Set-DkimSigningConfig'
+    condition: (copy and copy_to) or connector or removed
+falsepositives:
+    - Work of the mail administrator

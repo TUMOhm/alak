@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Domain Controller Saw An Insecure Computer Sign-in
+id: a1dd2b74-d3c6-4db4-8911-b5f44a02cb8e
+status: stable
+description: A domain controller refused, or allowed by an exception, a computer sign-in over Netlogon without protection. Very old devices do this, and so does the Zerologon attack.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1210
+logsource:
+    product: windows
+    service: system
+detection:
+    selection:
+        EventID:
+            - '5827'
+            - '5828'
+            - '5829'
+            - '5830'
+            - '5831'
+        provider: 'NETLOGON'
+    condition: selection
+falsepositives:
+    - Old network storage and old Windows versions

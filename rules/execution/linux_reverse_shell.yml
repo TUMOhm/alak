@@ -1,0 +1,208 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Linux Reverse Shell Command
+id: 8990d7bf-2c2f-4859-b47a-f440c017f2e4
+status: stable
+description: A command that connects a shell to another computer, in the forms known for bash, netcat, socat, openssl, telnet, Python, Perl, Ruby, PHP, Node.js, Lua, awk, zsh and Go, also when it is wrapped in base64. Whoever runs the other end can type commands on this one.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1059.004
+    - attack.command_and_control
+    - attack.t1095
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName: 'RAW.LOG'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    bash_tcp:
+        CommandLine|contains|all:
+            - '/dev/tcp/'
+        CommandLine|contains:
+            - 'sh -i'
+            - '0>&1'
+            - '0<&'
+            - '<&1'
+            - '/bin/sh'
+            - 'while read'
+            - '| sh'
+            - '|sh'
+            - '| bash'
+            - '|bash'
+            - 'sh <'
+    bash_udp:
+        CommandLine|contains|all:
+            - '/dev/udp/'
+        CommandLine|contains:
+            - 'sh -i'
+            - '0>&1'
+            - '0<&'
+            - '<&1'
+            - '/bin/sh'
+            - 'while read'
+            - '| sh'
+            - '| bash'
+    netcat_exec:
+        CommandLine|contains:
+            - 'nc '
+            - 'ncat '
+            - 'netcat '
+            - 'nc.traditional '
+            - 'nc.openbsd '
+        CommandLine|re:
+            - '(?:^|[\s/;|&(`''"])(?:nc|ncat|netcat|nc\.traditional|nc\.openbsd)\s(?:[^;|&]*\s)?-\w*[ec]\s*[''"]?(?:/\S*/)?(?:ba|da|z|k|a|)sh(?![\w.-])'
+            - '(?:^|[\s/;|&(`''\"])(?:nc|ncat|netcat)\s[^;|&]*--(?:sh-)?exec[= ]'
+            - '(?:^|[\s/;|&(`''\"])(?:nc|ncat|netcat)\s[^;|&]*\|\s*(?:/\S*/)?(?:ba|da|z|k|a|)sh(?:\s+-i)?\s*(?:2>&1\s*)?\|\s*(?:\S*/)?(?:nc|ncat|netcat)\s'
+    pipe_file:
+        CommandLine|contains:
+            - 'mkfifo '
+            - 'mknod '
+        CommandLine|re: '(?:/|\s|\|\s*)(?:ba|da|z|k|a|)sh(?:\s|$)'
+    pipe_net:
+        CommandLine|contains:
+            - 'nc '
+            - 'ncat '
+            - 'netcat '
+            - 'telnet '
+            - 's_client'
+            - '/dev/tcp/'
+            - 'socat '
+    telnet_twice:
+        CommandLine|contains:
+            - 'telnet '
+        CommandLine|re:
+            - 'telnet\s[^|;]+\|\s*(?:/\S*/)?(?:ba|da|z|k|a|)sh\s*\|\s*(?:\S*/)?telnet\s'
+    socat_shell:
+        CommandLine|contains:
+            - 'socat'
+        CommandLine|re:
+            - '(?i)socat\s.*(?:exec|system):\s*[''\"]?(?:/\S*/)?(?:ba|da|z|k|a|)sh(?![\w.-])'
+    openssl_shell:
+        CommandLine|contains|all:
+            - 's_client'
+            - '-connect'
+        CommandLine|contains:
+            - '| sh'
+            - '|sh'
+            - '| bash'
+            - '|bash'
+            - '| /bin/sh'
+            - '|/bin/sh'
+            - '| /bin/bash'
+            - '|/bin/bash'
+            - 'sh -i'
+    awk:
+        CommandLine|contains|all:
+            - '/inet/tcp/'
+        CommandLine|contains:
+            - 'getline'
+            - '|&'
+    zsh:
+        CommandLine|contains:
+            - 'zsh/net/tcp'
+            - 'ztcp '
+    xterm:
+        CommandLine|contains:
+            - 'xterm -display '
+    wrapped:
+        CommandLine|base64offset|contains:
+            - '/dev/tcp/'
+            - 'bash -i'
+            - 'sh -i >'
+            - 'socket.socket('
+            - 'pty.spawn('
+    # The program code is looked for only where a command was run: a service that logs its own error shows such code too.
+    cron_line:
+        CommandLine|contains:
+            - ') CMD ('
+    python:
+        CommandLine|contains|all:
+            - 'connect(('
+        CommandLine|contains:
+            - 'dup2('
+            - 'pty.spawn('
+            - 'subprocess.call('
+            - 'subprocess.Popen('
+            - 'subprocess.run('
+            - 'check_output('
+            - 'os.system('
+            - 'os.popen('
+            - 'getoutput('
+    python_pty:
+        CommandLine|contains:
+            - 'pty.spawn('
+    perl:
+        CommandLine|contains|all:
+            - 'socket'
+        CommandLine|contains:
+            - 'exec{'
+            - 'exec "/bin'
+            - 'exec ''/bin'
+            - 'exec("/bin'
+            - 'exec(''/bin'
+            - 'exec /bin/'
+            - 'exec(/bin/'
+            - 'STDIN->fdopen'
+            - 'STDIN-'
+    ruby:
+        CommandLine|contains|all:
+            - 'TCPSocket'
+        CommandLine|contains:
+            - 'exec'
+            - 'popen'
+            - 'spawn'
+            - '$stdin'
+            - 'fork'
+    php:
+        CommandLine|contains|all:
+            - 'fsockopen('
+        CommandLine|contains:
+            - 'exec('
+            - 'proc_open('
+            - 'popen('
+            - 'system('
+            - 'passthru('
+            - 'sh -i'
+            - '`'
+    node:
+        CommandLine|contains|all:
+            - 'child_process'
+        CommandLine|contains:
+            - 'net.connect'
+            - '.connect('
+            - 'net.Socket'
+            - 'createConnection'
+    lua:
+        CommandLine|contains|all:
+            - 'socket'
+        CommandLine|contains:
+            - 'os.execute('
+            - 'io.popen('
+    go:
+        CommandLine|contains|all:
+            - 'net.Dial('
+            - 'exec.Command('
+    powershell:
+        CommandLine|contains:
+            - 'Net.Sockets.TCPClient'
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (bash_tcp or bash_udp or netcat_exec or (pipe_file and pipe_net) or telnet_twice or socat_shell or openssl_shell or awk or zsh or xterm or wrapped or ((src_process or src_sudo or cron_line) and (python or python_pty or perl or ruby or php or node or lua or go or powershell)))
+falsepositives:
+    - A test that an administrator announced
+    - An administrator who opens a terminal in a container with Python's pty module

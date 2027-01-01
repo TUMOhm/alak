@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Kernel Debugging Or Safe Mode Turned On
+id: ded951de-cf4d-4d39-bdab-d7a1635bc4ef
+status: stable
+description: Windows started with kernel debugging, or a command turns on kernel debugging or a start in safe mode, where most protection programs do not run.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.009
+logsource:
+    product: windows
+detection:
+    boot_event:
+        EventID: '4826'
+        provider: 'Microsoft-Windows-Security-Auditing'
+        KernelDebug: '%%1842'
+    command:
+        PayloadSanitized|re: '(?i)bcdedit(\.exe)?"?\s.{0,80}(\bdebug\s+"?(on|yes|true|1)\b|safeboot\s+"?(minimal|network|alternateshell))'
+    condition: boot_event or command
+falsepositives:
+    - Developers of drivers, and an administrator who repairs a computer

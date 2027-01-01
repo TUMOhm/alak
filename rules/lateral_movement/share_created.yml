@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Share Created
+id: 6a57a7fd-0939-4795-a970-5146d48dc38b
+status: stable
+description: A new network share was created on this computer. Normal on a file server, worth knowing elsewhere.
+level: low
+tags:
+    - attack.lateral_movement
+    - attack.t1021.002
+logsource:
+    product: windows
+detection:
+    sel_event:
+        EventID: 5142
+    sel_registry:
+        EventID: 13
+        TargetObject|contains: '\Services\LanmanServer\Shares\'
+    filter_registry_rights:
+        TargetObject|contains: '\Shares\Security\'
+    condition: sel_event or (sel_registry and not filter_registry_rights)
+falsepositives:
+    - Administrators and users who share a folder

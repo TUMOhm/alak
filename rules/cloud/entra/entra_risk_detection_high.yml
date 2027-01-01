@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Entra ID Protection Reports A Compromised Identity
+id: a7f784ca-5148-44d9-9ac9-7d35bb0fc9da
+status: stable
+description: Entra ID Protection rates a user, a sign-in or an application as high risk, or names an attack that has hardly any innocent cause.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.initial_access
+    - attack.t1078.004
+logsource:
+    product: tumlog
+detection:
+    source:
+        PayloadSanitized|contains:
+            - '"UserRiskEvents"'
+            - '"RiskyUsers"'
+            - '"ServicePrincipalRiskEvents"'
+            - '"RiskyServicePrincipals"'
+    high:
+        properties.riskLevel: 'high'
+    kind:
+        properties.riskEventType:
+            - 'attackerinTheMiddle'
+            - 'adminConfirmedUserCompromised'
+            - 'adminConfirmedServicePrincipalCompromised'
+            - 'investigationsThreatIntelligence'
+            - 'nationStateIP'
+            - 'attemptedPrtAccess'
+            - 'suspiciousAuthAppApproval'
+            - 'userReportedSuspiciousActivity'
+            - 'maliciousIPAddressValidCredentialsBlockedIP'
+            - 'suspiciousInboxForwarding'
+            - 'mcasSuspiciousInboxManipulationRules'
+    filter_settled:
+        properties.riskState:
+            - 'remediated'
+            - 'dismissed'
+            - 'confirmedSafe'
+    condition: source and (high or kind) and not filter_settled
+falsepositives:
+    - A traveller or a new VPN service that Entra ID rates as high risk

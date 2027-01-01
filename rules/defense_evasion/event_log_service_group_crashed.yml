@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Service Group With The Event Log Crashed
+id: 52ff7d91-1288-4beb-b336-82959491b7ed
+status: stable
+description: The group of Windows services that holds the event log on older servers stopped with an error. The event log or another service of the group can be the reason.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.002
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    selection:
+        Image|endswith: '\WerFault.exe'
+        ParentCommandLine|endswith: '-k LocalServiceNetworkRestricted'
+    condition: start and selection
+falsepositives:
+    - A crash of another service in the same group

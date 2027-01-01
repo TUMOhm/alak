@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AWS Console Sign-in Without A Second Factor
+id: 01659542-0e6b-4f6c-8c6f-316456d35637
+status: stable
+description: An IAM user signed in to the console with the password alone.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1078.004
+logsource:
+    product: tumlog
+detection:
+    aws:
+        PayloadSanitized|contains:
+            - 'amazonaws.com"'
+            - '"awsRegion"'
+    selection:
+        PayloadSanitized|contains:
+            - '"ConsoleLogin"'
+    good:
+        PayloadSanitized|re: '"ConsoleLogin"\s*:\s*"Success"'
+    nomfa:
+        PayloadSanitized|re: '"MFAUsed"\s*:\s*"No"'
+    iamuser:
+        PayloadSanitized|re: '"type"\s*:\s*"IAMUser"'
+    failed:
+        errorCode|re: '\S'
+    failed_bus:
+        detail.errorCode|re: '\S'
+    condition: aws and (selection and good and nomfa and iamuser) and not failed and not failed_bus
+falsepositives:
+    - An account that does not ask for a second factor yet

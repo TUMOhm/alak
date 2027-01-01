@@ -1,0 +1,43 @@
+title: Remote Desktop Or File Sharing Reached Through The Computer Itself
+id: 159a7088-3bb6-48de-89b2-f09d6592ef50
+status: stable
+description: Detects a program other than the remote desktop client connecting to the remote desktop or file sharing port of its own computer. The connection really comes from elsewhere, through a tunnel or a web shell.
+level: critical
+tags:
+    - attack.command_and_control
+    - attack.lateral_movement
+    - attack.t1572
+    - attack.t1021.001
+logsource:
+    product: windows
+detection:
+    selection_sysmon:
+        EventID: 3
+        Initiated: 'true'
+        DestinationIp|startswith: '127.'
+        DestinationPort: 3389
+    selection_sysmon_v6:
+        EventID: 3
+        Initiated: 'true'
+        DestinationIp: '0:0:0:0:0:0:0:1'
+        DestinationPort: 3389
+    selection_web_server:
+        EventID: 3
+        Initiated: 'true'
+        Image|endswith:
+            - '\w3wp.exe'
+            - '\httpd.exe'
+            - '\nginx.exe'
+            - '\php-cgi.exe'
+        DestinationPort:
+            - 445
+            - 3389
+            - 5985
+    filter_client:
+        Image:
+            - 'C:\Windows\System32\mstsc.exe'
+            - 'C:\Windows\System32\svchost.exe'
+    condition: (selection_sysmon or selection_sysmon_v6 or selection_web_server) and not filter_client
+falsepositives:
+    - Remote desktop gateways written for a web server, which connect to other computers
+    - Third-party remote desktop clients used through an SSH tunnel

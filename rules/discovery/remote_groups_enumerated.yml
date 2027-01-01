@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Several Local Groups Of A Computer Read Over The Network
+id: c726fae7-712a-455f-b7c4-c19a9b2086db
+status: stable
+description: The members of three or more local groups of a computer were read over the network within five minutes, as tools do that look for a way from computer to computer.
+level: high
+tags:
+    - attack.discovery
+    - attack.t1069.001
+    - attack.t1087.001
+correlation:
+    type: value_count
+    rules:
+        - c888dc3e-4df3-4987-8d47-63f701cff5dc # remote_group_read_base
+    group-by:
+        - Hostname
+    timespan: 5m
+    condition:
+        # In event 4799 the user field holds the group that was read.
+        field: UserId
+        gte: 3
+    generate: false
+falsepositives:
+    - Inventory and compliance tools that read local groups over the network

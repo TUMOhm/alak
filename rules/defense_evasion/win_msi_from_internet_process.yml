@@ -1,0 +1,40 @@
+title: Installer Package Installed Straight From A Web Address
+id: 3e2b1de9-2771-4969-923b-7492d5c7452b
+status: stable
+description: Detects msiexec told to install a package, or to load a library, from a web address or a shared folder, and a bare command shell started by a program inside an installer package.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1218.007
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_image:
+        Image|endswith: '\msiexec.exe'
+    selection_address:
+        CommandLine|contains:
+            - 'http:'
+            - 'https:'
+            - '\DavWWWRoot\'
+            - '@ssl\'
+    selection_library:
+        CommandLine|re: '(?i)\s[/-][yz]\s*"?[^"]*(\\Users\\|\\ProgramData\\|\\Temp\\)'
+    selection_package_program:
+        ParentImage|re: '(?i)\\Windows\\Installer\\MSI[0-9A-F]+\.tmp$'
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+        CommandLine|re: '(?i)^"?([a-z]:\\windows\\(system32|syswow64)\\)?(windowspowershell\\v1\.0\\)?(cmd|powershell|pwsh)(\.exe)?"?\s*$'
+    filter_script_log:
+        EventID:
+            - 400
+            - 403
+            - 600
+            - 800
+            - 4103
+            - 4104
+    condition: ((selection_image and (selection_address or selection_library)) or selection_package_program) and not filter_script_log
+falsepositives:
+    - Administrators who install a vendor package directly from its web address

@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Refused Sign-in, Step 4 Of 5
+id: 4bc0e92e-5fdd-44b0-a450-f16b2d32ac67
+status: stable
+description: Part of the rule "Sign-in Accepted After Repeated Failures" and never reported on its own. A correlation counts steps only when each is a rule of its own, so there are five equal ones.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+logsource:
+    category: authentication
+    product: tumlog
+detection:
+    # The names that the decoders give a refused sign-in.
+    failed_named:
+        EventName:
+            - 'AUTH.FAILED'
+            - 'AUTHENTICATION.ACTION.BLOCK'
+            - 'LOGIN_FAILURE'
+            - 'AUTHENTICATION_FAILED'
+            - 'AUTH_FAIL'
+            - 'ADMIN_LOGIN_FAILED'
+            - 'SSL_VPN_LOGIN_FAIL'
+    failed_sophos:
+        logsource.product: 'sophos'
+        log_type: 'Event'
+        log_subtype:
+            - 'Admin'
+            - 'Authentication'
+        status: 'Failed'
+    failed_checkpoint:
+        logsource.product: 'checkpoint'
+        operation: 'Failed Log In'
+
+    no_address:
+        ClientIp:
+            - '0.0.0.0'
+            - ''
+
+    condition: 1 of failed_* and not no_address
+falsepositives:
+    - Mistyped passwords

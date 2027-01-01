@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Data Carried In DNS Queries
+id: fdaa0857-34d1-4daa-84b6-99989d322571
+status: stable
+description: One computer sent fifty or more DNS queries within five minutes that carry data in their names. Attackers use this to get data and commands through a firewall.
+# Critical so that one tunnel alerts; a tunnel needs hundreds of such queries.
+level: critical
+tags:
+    - attack.command_and_control
+    - attack.t1071.004
+    - attack.exfiltration
+    - attack.t1048
+correlation:
+    type: event_count
+    rules:
+        - 5170d9e9-1d4c-4b83-aed4-6fc33c64f276 # dns_tunnel_like_query
+    group-by:
+        - ClientIp
+    timespan: 5m
+    condition:
+        gte: 50
+    generate: false
+falsepositives:
+    - A security product that asks its maker through DNS; add its domain to the rule "DNS Query That Looks Like Carried Data"

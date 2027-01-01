@@ -1,0 +1,24 @@
+title: Installer Package From A Web Address That Does Not Look Like A Package
+id: ed07d519-3490-48c3-837c-a5451acbb897
+status: stable
+description: Detects Windows Installer starting a package from a web address whose name does not end in .msi or .msp, in the Application log. Attackers hide packages behind such addresses; software vendors use the real file name.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1218.007
+logsource:
+    product: windows
+    service: application
+detection:
+    selection:
+        EventID:
+            - 1040
+            - 1042
+        PayloadSanitized|contains:
+            - 'Data=http://'
+            - 'Data=https://'
+    filter_package:
+        PayloadSanitized|re: '(?i) Data=https?://[^ ]+\.(msi|msp|mst)([?#][^ ]*)?( |$)'
+    condition: selection and not filter_package
+falsepositives:
+    - Deployment servers that hand out packages through a script address

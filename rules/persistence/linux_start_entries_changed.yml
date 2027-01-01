@@ -1,0 +1,59 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Start Entry Of A Linux System Changed
+id: 6d20fc1b-5b9e-45fb-8027-2f03537f2428
+status: stable
+description: File integrity monitoring sees a new or changed cron job, systemd unit, timer, shell profile, udev rule, kernel module setting or PAM module. Packages and administrators do this every week; it gives context to other alerts on the same computer.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1053.003
+    - attack.t1543.002
+    - attack.t1546.004
+    - attack.t1037
+logsource:
+    product: tumlog
+    category: file_event
+detection:
+    changed:
+        EventName:
+            - 'FIM.FILE_CREATED'
+            - 'FIM.FILE_MODIFIED'
+            - 'FIM.FILE_RENAMED'
+    place:
+        RequestPath|startswith:
+            - '/etc/cron'
+            - '/var/spool/cron'
+            - '/etc/systemd/system/'
+            - '/usr/lib/systemd/system/'
+            - '/lib/systemd/system/'
+            - '/etc/profile'
+            - '/etc/bash.bashrc'
+            - '/etc/rc.local'
+            - '/etc/init.d/'
+            - '/etc/udev/rules.d/'
+            - '/etc/modules'
+            - '/etc/modprobe.d/'
+            - '/etc/update-motd.d/'
+            - '/etc/pam.d/'
+            - '/etc/security/'
+            - '/etc/apt/apt.conf.d/'
+            - '/etc/environment'
+            - '/etc/NetworkManager/dispatcher.d/'
+    name:
+        RequestPath|endswith:
+            - '/.bashrc'
+            - '/.profile'
+            - '/.bash_profile'
+            - '/.zshrc'
+            - '/.ssh/authorized_keys'
+            - '/.ssh/rc'
+            - '.desktop'
+    pam_module:
+        RequestPath|re: '/security/pam_\w+\.so$'
+    condition: changed and (place or name or pam_module)
+falsepositives:
+    - Package installations and upgrades
+    - Administrators and configuration management

@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Trust Of An AWS Role Or Identity Provider Changed
+id: ecdd1a1c-1e29-43b6-8d81-f932a9d79ed6
+status: stable
+description: Who may take a role was changed, or an identity provider that can sign in to the account was added or changed.
+level: high
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1484.002
+    - attack.t1098.003
+logsource:
+    product: tumlog
+detection:
+    aws:
+        PayloadSanitized|contains:
+            - 'amazonaws.com"'
+            - '"awsRegion"'
+    selection:
+        PayloadSanitized|contains:
+            - '"UpdateAssumeRolePolicy"'
+            - '"CreateSAMLProvider"'
+            - '"UpdateSAMLProvider"'
+            - '"CreateOpenIDConnectProvider"'
+            - '"UpdateOpenIDConnectProviderThumbprint"'
+            - '"AddClientIDToOpenIDConnectProvider"'
+            - '"DeleteAccountPermissionsBoundary"'
+            - '"DeleteRolePermissionsBoundary"'
+            - '"DeleteUserPermissionsBoundary"'
+            - '"InviteAccountToOrganization"'
+            - '"CreateTrustAnchor"'
+    anyone:
+        PayloadSanitized|re: '(?i)\\*"(AWS|Principal)\\*"\s*:\s*\[?\s*\\*"\*\\*"'
+    limited:
+        PayloadSanitized|re: '(?i)\\*"Condition\\*"\s*:'
+    failed:
+        errorCode|re: '\S'
+    failed_bus:
+        detail.errorCode|re: '\S'
+    condition: aws and (selection and not (anyone and not limited)) and not failed and not failed_bus
+falsepositives:
+    - Infrastructure as code

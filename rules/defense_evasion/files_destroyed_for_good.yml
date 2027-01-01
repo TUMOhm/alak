@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Deleted Files Overwritten
+id: 4f28bd90-8027-478e-949f-51e499a696e8
+status: stable
+description: A command overwrites files or free disk space so that nothing can be recovered. Intruders use it on their tools, and destructive malware on data.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1070.004
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    cipher:
+        CommandLine|re: '(?i)cipher(\.exe)?"?\s+/w'
+    sdelete:
+        CommandLine|re: '(?i)sdelete(64)?a?(\.exe)?"?\s+(-|/|[a-z]:|\S)'
+    del_with_wait:
+        # A program that deletes its own file after a short wait.
+        CommandLine|re: '(?i)(ping|timeout|choice)(\.exe)?"?\s.{0,80}(&|&&)\s*(del|erase)\s.{0,40}\.(exe|dll|scr)'
+    condition: start and (cipher or sdelete or del_with_wait)
+falsepositives:
+    - Disposal of old computers, and uninstallers that remove themselves

@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Kubernetes Answers Someone Who Did Not Sign In
+id: 7e0e2bc8-6599-44bb-8a67-6370c94ea08e
+status: stable
+description: The API server answered a request for objects of the cluster from an unknown caller (system:anonymous). The cluster is open to anyone who reaches it. Health pages, the version and the public cluster information for new nodes are left out.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.t1078
+logsource:
+    product: kubernetes
+    service: audit
+detection:
+    worked:
+        http_status|startswith: '2'
+    anonymous:
+        user:
+            - 'system:anonymous'
+            - 'system:unauthenticated'
+    object:
+        k8s_resource|re: '\S'
+    filter_join:
+        k8s_resource: 'configmaps'
+        k8s_object: 'cluster-info'
+        k8s_verb: 'get'
+    filter_review:
+        k8s_resource: 'selfsubjectreviews'
+    condition: worked and anonymous and object and not filter_join and not filter_review
+falsepositives:
+    - None known; fix the binding that allows it

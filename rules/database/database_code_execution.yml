@@ -1,0 +1,52 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Database Runs Programs Or Writes Files On Its Server
+id: a22949a0-cf88-4701-b5ed-96abfb274d09
+status: stable
+description: A statement runs a program of the operating system, loads foreign code or writes a script file. That turns access to the database into control of the server.
+level: critical
+tags:
+    - attack.execution
+    - attack.persistence
+    - attack.t1059
+    - attack.t1505.001
+logsource:
+    product: tumlog
+detection:
+    log:
+        PayloadSanitized|contains:
+            - 'LOG:  statement:'
+            - 'LOG:  execute '
+            - 'STATEMENT:  '
+            - 'AUDIT: SESSION,'
+            - 'AUDIT: OBJECT,'
+            - ' Query	'
+            - ' Query '
+            - ' Execute	'
+            - '"sqltext"'
+            - '"sql_text"'
+            - '"statement"'
+            - '"query"'
+    program:
+        PayloadSanitized|re: '(?i)\bcopy\b.{1,400}\b(from|to)\s+program\s*(e?\x27|\$)'
+    udf:
+        PayloadSanitized|re: '(?i)create\s+(aggregate\s+)?function\s.{1,200}\s(soname\s|returns\s.{1,80}\s(as\s+\W*(/lib|/tmp|/usr/lib/[^ ]*libc)))'
+    sys:
+        PayloadSanitized|contains:
+            - 'sys_exec('
+            - 'sys_eval('
+            - 'xp_cmdshell'
+            - 'sp_OACreate'
+            - 'lib_mysqludf_sys'
+            - 'dbms_scheduler.create_job'
+    outfile:
+        PayloadSanitized|re: '(?i)into\s+(outfile|dumpfile)\s.{0,200}\.(php|phtml|jsp|jspx|asp|aspx|so|dll|sh|cnf)\b'
+    extension:
+        PayloadSanitized|re: '(?i)create\s+(extension|language)\s.{0,60}pl(python|perl|sh)[23]?u?\b'
+    filter_option:
+        PayloadSanitized|contains: 'plperl;'
+    condition: log and (program or udf or sys or outfile or extension) and not filter_option
+falsepositives:
+    - An administrator who installs such an extension on purpose

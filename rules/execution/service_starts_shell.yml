@@ -1,0 +1,57 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Database Or Network Service Starts A Shell
+id: e75985f6-c708-4651-baff-05afdaaa2686
+status: stable
+description: A shell starts directly below a database, a name server, a directory server or a file transfer server. These never need one; it means that somebody runs commands through the service, for example over a fault or an added database function.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1059.004
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    shell:
+        Image|endswith:
+            - '/sh'
+            - '/bash'
+            - '/dash'
+            - '/ash'
+            - '/zsh'
+            - '/ksh'
+            - '/busybox'
+    service:
+        ParentImage|endswith:
+            - '/redis-server'
+            - '/valkey-server'
+            - '/mysqld'
+            - '/mariadbd'
+            - '/mongod'
+            - '/memcached'
+            - '/named'
+            - '/slapd'
+            - '/vsftpd'
+            - '/proftpd'
+            - '/distccd'
+            - '/clickhouse-server'
+            - '/influxd'
+            - '/rsync'
+            - '/etcd'
+            - '/couchdb'
+    filter_cluster:
+        CommandLine|contains:
+            - 'wsrep_sst_'
+            - 'mysqld_safe'
+        CommandLine|re:
+            - '^(?:/\S*/)?(?:sh|bash|dash)\s+-c\s+(?:/usr/s?bin/)?wsrep_sst_\w+\s[^;|&$`<>]*$'
+            - '^(?:/\S*/)?(?:sh|bash|dash)\s+(?:-e\s+)?/usr/s?bin/wsrep_sst_\w+\s[^;|&$`<>]*$'
+    filter_rsync:
+        ParentImage|endswith: '/rsync'
+    condition: shell and service and not filter_cluster and not filter_rsync
+falsepositives:
+    - A database function that an application added on purpose

@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Disk Snapshot Made By Command
+id: 79a93b04-c462-4a4a-8f59-c2126b390739
+status: stable
+description: A command made a snapshot of a whole disk. Backups do this, and so does everybody who wants to copy the locked password files of Windows.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1003.003
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+        PayloadSanitized|re: '(?i)(vssadmin(\.exe)?"?\s+create\s+shadow|diskshadow(\.exe)?"?\s+[-/]s\s|wmic(\.exe)?"?\s+shadowcopy\s+call\s+create)'
+    condition: start
+falsepositives:
+    - Backup scripts

@@ -1,0 +1,98 @@
+title: Windows Program Made To Run A Script Or Library From The Internet
+id: 0b8566c4-e653-4b47-a1b1-b5b22725f091
+status: stable
+description: Detects regsvr32, mshta, rundll32, wmic, msxsl, cmstp, odbcconf, msdt and similar Windows programs that are told to load a script or library from a web address, a network share or the command line itself. For regsvr32 and wmic the options are checked and not only the program name, so a renamed copy is seen as well.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.execution
+    - attack.t1218.005
+    - attack.t1218.010
+    - attack.t1218.011
+    - attack.t1220
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    # regsvr32 /i:<address> <library>. msiexec writes "/i <address>", with a space.
+    selection_scriptlet_remote:
+        CommandLine|contains:
+            - '/i:http'
+            - '-i:http'
+            - '/i:"http'
+            - '-i:"http'
+            - '/i:ftp'
+            - '-i:ftp'
+            - '/i:\\\\'
+            - '-i:\\\\'
+    selection_scriptlet_library:
+        CommandLine|contains: '.dll'
+    selection_scrobj_name:
+        CommandLine|contains: 'scrobj'
+    selection_scrobj_option:
+        CommandLine|contains:
+            - '/i:'
+            - '-i:'
+    selection_regsvr32:
+        Image|endswith: '\regsvr32.exe'
+        CommandLine|contains:
+            - 'http://'
+            - 'https://'
+            - '.sct'
+    selection_mshta:
+        Image|endswith: '\mshta.exe'
+        CommandLine|contains:
+            - 'http:'
+            - 'https:'
+            - 'ftp:'
+            - 'script:'
+            - 'about:'
+            - ' \\\\'
+            - '"\\\\'
+    selection_inline_script:
+        CommandLine|contains:
+            - 'RunHTMLApplication'
+            - 'mshtml,#135'
+            - 'mshtml.dll,#135'
+    selection_rundll32_script:
+        Image|endswith: '\rundll32.exe'
+        CommandLine|contains:
+            - 'javascript:'
+            - 'vbscript:'
+            - 'script:http'
+    selection_wmic_format:
+        CommandLine|re: '(?i)[/-]format:\s*["'']?(https?:|ftp:|\\\\)'
+    selection_address_image:
+        Image|endswith:
+            - '\msxsl.exe'
+            - '\cmstp.exe'
+            - '\odbcconf.exe'
+        CommandLine|contains:
+            - 'http:'
+            - 'https:'
+            - ' \\\\'
+    selection_pubprn:
+        CommandLine|contains|all:
+            - 'pubprn'
+            - 'script:'
+    selection_msdt:
+        CommandLine|contains:
+            - 'IT_BrowseForFile'
+            - 'IT_RebrowseForFile'
+    selection_appv:
+        CommandLine|contains: 'SyncAppvPublishingServer'
+    selection_appv_script:
+        CommandLine|contains:
+            - ';'
+            - 'http'
+    filter_script_log:
+        EventID:
+            - 400
+            - 403
+            - 600
+            - 800
+            - 4103
+            - 4104
+    condition: ((selection_scriptlet_remote and selection_scriptlet_library) or (selection_scrobj_name and selection_scrobj_option) or selection_regsvr32 or selection_mshta or selection_inline_script or selection_rundll32_script or selection_wmic_format or selection_address_image or selection_pubprn or selection_msdt or (selection_appv and selection_appv_script)) and not filter_script_log
+falsepositives:
+    - Old in-house tools that open an HTA page from an intranet web address

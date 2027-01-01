@@ -1,0 +1,20 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mailbox Opened
+id: bd57289c-92c4-43f4-abee-17f1234b8e18
+status: stable
+description: One accepted sign-in to a mailbox. Only used by the rule that counts addresses.
+level: low
+tags:
+    - attack.collection
+    - attack.t1114.002
+logsource:
+    product: dovecot
+detection:
+    selection:
+        EventName: 'AUTH.LOGIN'
+    condition: selection
+falsepositives:
+    - Every ordinary sign-in

@@ -1,0 +1,56 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Identity Added To The SID History Of An Account
+id: 2dcf71c9-9a9d-449e-82ef-243bb5d76c52
+status: stable
+description: The identity of a privileged group or of the built-in Administrator was added to the SID history of an account. The account then has those rights without being a member of any group. A domain migration copies SID history too, but never that of these built-in groups.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1134.005
+logsource:
+    product: windows
+    service: security
+detection:
+    added:
+        EventID: '4765'
+        SourceSid|endswith:
+            - '-500'
+            - '-502'
+            - '-512'
+            - '-516'
+            - '-518'
+            - '-519'
+            - '-520'
+            - '-521'
+            - '-526'
+            - '-527'
+            - 'S-1-5-18'
+            - 'S-1-5-32-544'
+    changed:
+        EventID:
+            - '4738'
+            - '4742'
+        SidHistory|contains:
+            - '-500}'
+            - '-512}'
+            - '-518}'
+            - '-519}'
+            - 'S-1-5-32-544}'
+    changed_plain:
+        EventID:
+            - '4738'
+            - '4742'
+        SidHistory|endswith:
+            - '-500'
+            - '-512'
+            - '-518'
+            - '-519'
+            - 'S-1-5-32-544'
+    condition: added or changed or changed_plain
+falsepositives:
+    - Unknown

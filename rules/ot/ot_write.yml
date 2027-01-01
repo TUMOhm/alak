@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Write To An Industrial Controller
+id: d4d3b576-e7b5-4b17-89f9-44eb378d886f
+status: stable
+description: One write to a controller. Ordinary in a running plant; counted by the burst rules.
+level: low
+tags:
+    - attack.impact
+    - ics.t0855
+logsource:
+    product: tumlog
+    category: ot
+detection:
+    selection:
+        EventName:
+            - 'OT.COMMAND.WRITE'
+            - 'OT.SETPOINT.CHANGE'
+    condition: selection
+falsepositives:
+    - Every command of the control system

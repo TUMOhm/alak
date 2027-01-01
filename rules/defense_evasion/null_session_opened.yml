@@ -1,0 +1,51 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Pipes Or Shares Opened To Users Without A Password
+id: c2a86a31-268d-482b-ba56-457d25538390
+status: stable
+description: The list of pipes or shares that can be used without signing in was changed, or the protection against anonymous access was switched off. Attackers use this to leave a way back in.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1112
+logsource:
+    product: windows
+detection:
+    registry_list:
+        EventID: 13
+        TargetObject|endswith:
+            - '\LanmanServer\Parameters\NullSessionPipes'
+            - '\LanmanServer\Parameters\NullSessionShares'
+    registry_off:
+        EventID: 13
+        TargetObject|endswith:
+            - '\LanmanServer\Parameters\RestrictNullSessAccess'
+            - '\Control\Lsa\RestrictAnonymousSAM'
+        Details: 'DWORD (0x00000000)'
+    registry_everyone:
+        EventID: 13
+        TargetObject|endswith: '\Control\Lsa\EveryoneIncludesAnonymous'
+        Details: 'DWORD (0x00000001)'
+    filter_windows:
+        # Group policy and the Windows role installer.
+        Image:
+            - 'C:\Windows\System32\services.exe'
+            - 'C:\Windows\servicing\TrustedInstaller.exe'
+            - 'C:\Windows\System32\poqexec.exe'
+    filter_setup:
+        Image|startswith: 'C:\Windows\WinSxS\'
+    command_list:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|re: '(?i)(\badd\b|set-itemproperty|new-itemproperty).*NullSession(Pipes|Shares)'
+    command_off:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|re: '(?i)RestrictNullSessAccess\b.*(/d\s+"?(0x)?0\b|-value\s+"?0\b)'
+    condition: (1 of registry_* and not 1 of filter_*) or 1 of command_*
+falsepositives:
+    - Installation of old server software that needs anonymous pipes

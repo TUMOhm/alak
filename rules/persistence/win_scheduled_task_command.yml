@@ -1,0 +1,50 @@
+title: Scheduled Task Created For A Script Host, Web Address Or Hidden Place
+id: 068be8a9-fea3-4bff-a1c4-1d78c6b4f12c
+status: stable
+description: Detects schtasks, at or PowerShell creating a task that runs a script host with a web address or encoded text, or a program from a shared, temporary or hidden folder.
+level: critical
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1053.005
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_create:
+        CommandLine|contains:
+            - 'New-ScheduledTaskAction'
+            - 'Register-ScheduledTask'
+    selection_schtasks:
+        CommandLine|re: '(?i)schtasks(\.exe)?"?\s.*[/-](create|change)\b'
+    selection_action:
+        CommandLine|contains:
+            - 'mshta'
+            - 'javascript:'
+            - 'vbscript:'
+            - 'FromBase64String'
+            - '-enc '
+            - '-EncodedCommand'
+            - ' http:'
+            - ' https:'
+            - '(http:'
+            - '''http'
+            - 'scrobj'
+            - ':\Users\Public\'
+            - ':\Windows\Temp\'
+            - ':\Windows\Tasks\'
+            - ':\PerfLogs\'
+            - ':\$Recycle.Bin\'
+            - '%public%'
+            - 'GLOBALROOT'
+    filter_script_log:
+        EventID:
+            - 400
+            - 403
+            - 600
+            - 800
+            - 4103
+            - 4104
+    condition: ((selection_create or selection_schtasks) and selection_action) and not filter_script_log
+falsepositives:
+    - Scripts of an administrator that are kept in a shared folder

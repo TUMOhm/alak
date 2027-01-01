@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Started On Another Computer From The Command Line
+id: 7034b4e2-10ce-4bc6-9c60-ce10cbd2761e
+status: stable
+description: A command line starts a program, service or task on another computer. Administrators do this. It is also the last step before the next computer is taken over.
+level: medium
+tags:
+    - attack.lateral_movement
+    - attack.t1021
+    - attack.execution
+    - attack.t1047
+    - attack.t1053.005
+    - attack.t1569.002
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process_event:
+        EventID:
+            - 1
+            - 4688
+    sel_wmic:
+        Image|endswith: '\wmic.exe'
+        CommandLine|contains|all:
+            - '/node:'
+            - 'call'
+            - 'create'
+    sel_schtasks:
+        Image|endswith: '\schtasks.exe'
+        CommandLine|re: '(?i)^(?=.*\s[/-]s\s+\S).*\s[/-](create|change|run)\b'
+    sel_sc:
+        Image|endswith: '\sc.exe'
+        CommandLine|re: '(?i)\s\\\\[^\s]+\s+(create|config|start)\s'
+    sel_winrs:
+        Image|endswith: '\winrs.exe'
+        CommandLine|re: '(?i)\s[/-]r(emote)?:'
+    sel_powershell:
+        CommandLine|re: '(?i)(Win32_Process\b.*\bcreate\b.*-(computername|cn)\s|-(computername|cn)\s.*Win32_Process\b.*\bcreate\b|GetTypeFrom(CLSID|ProgID)\([^)]*,)'
+    condition: process_event and (1 of sel_*)
+falsepositives:
+    - Administrators who manage several computers from a command line

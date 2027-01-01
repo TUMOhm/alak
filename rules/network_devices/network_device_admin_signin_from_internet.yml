@@ -1,0 +1,123 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Signed In To A Network Device From The Internet
+id: 92b5b017-92aa-4d7b-a3aa-b50c3e878aec
+status: stable
+description: A firewall, router or switch accepted an administrator from an address outside the private networks. Its administration is open to the internet, and attackers use stolen or guessed passwords there.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1078
+    - attack.t1133
+logsource:
+    category: authentication
+    product: tumlog
+detection:
+    fortigate:
+        logsource.product: 'fortigate'
+        log_id|endswith: '032001'
+    sophos:
+        logsource.product: 'sophos'
+        log_type: 'Event'
+        log_subtype: 'Admin'
+        status: 'Successful'
+        PayloadSanitized|contains: 'logged in'
+    cisco_ios:
+        logsource.product: 'cisco'
+        EventName: 'AUTH.LOGIN'
+    # A decoder pack may read the system log of PAN-OS as a sign-in.
+    paloalto:
+        logsource.product: 'paloalto'
+        EventName: 'AUTH.LOGIN'
+    cisco_asa:
+        logsource.product: 'cisco'
+        cisco_message_id: '605005'
+    mikrotik:
+        logsource.product: 'mikrotik'
+        EventName: 'LOGGED_IN'
+        topic|startswith: 'system'
+    checkpoint:
+        logsource.product: 'checkpoint'
+        operation: 'Log In'
+        subject: 'Administrator Login'
+    private_address:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+
+    no_address:
+        ClientIp:
+            - '0.0.0.0'
+            - ''
+
+    # The address is only in the text: PAN-OS, and pfSense and OPNsense behind a syslog header.
+    text_paloalto_system:
+        logsource.product: 'paloalto'
+        log_type: 'SYSTEM'
+        PayloadSanitized|contains: ' logged in via '
+    text_pfsense:
+        PayloadSanitized|contains: 'Successful login for user '''
+    text_private:
+        PayloadSanitized|contains:
+            - 'from 10.'
+            - 'from 192.168.'
+            - 'from 127.'
+            - 'from 169.254.'
+            - 'from 172.16.'
+            - 'from 172.17.'
+            - 'from 172.18.'
+            - 'from 172.19.'
+            - 'from 172.20.'
+            - 'from 172.21.'
+            - 'from 172.22.'
+            - 'from 172.23.'
+            - 'from 172.24.'
+            - 'from 172.25.'
+            - 'from 172.26.'
+            - 'from 172.27.'
+            - 'from 172.28.'
+            - 'from 172.29.'
+            - 'from 172.30.'
+            - 'from 172.31.'
+            - 'from: 10.'
+            - 'from: 192.168.'
+            - 'from: 127.'
+            - 'from: 169.254.'
+            - 'from: 172.16.'
+            - 'from: 172.17.'
+            - 'from: 172.18.'
+            - 'from: 172.19.'
+            - 'from: 172.20.'
+            - 'from: 172.21.'
+            - 'from: 172.22.'
+            - 'from: 172.23.'
+            - 'from: 172.24.'
+            - 'from: 172.25.'
+            - 'from: 172.26.'
+            - 'from: 172.27.'
+            - 'from: 172.28.'
+            - 'from: 172.29.'
+            - 'from: 172.30.'
+            - 'from: 172.31.'
+    text_address:
+        PayloadSanitized|contains:
+            - ' from '
+            - ' from: '
+    text_console:
+        PayloadSanitized|contains:
+            - 'via CLI from Console'
+            - 'from Console'
+            - 'from: ::1'
+            - 'from: fe80:'
+    condition: ((fortigate or sophos or 1 of cisco_* or paloalto or mikrotik or checkpoint) and not private_address and not no_address) or ((text_paloalto_system or text_pfsense) and text_address and not text_private and not text_console)
+falsepositives:
+    - A service provider who manages the device over the internet; allow only its address on the device

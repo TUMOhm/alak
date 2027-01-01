@@ -1,0 +1,63 @@
+title: Shell Started Directly By A Windows System Process
+id: 369fbf29-30be-478b-8ac3-bb5793b1926f
+status: stable
+description: Detects a command shell or script host started by the service manager, the session manager, the WMI script host, or a service host other than the task scheduler. It covers malicious services, programs put into BootExecute, WMI script consumers, BITS jobs with a notify command, and reverse shells running inside a service.
+level: critical
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1543.003
+    - attack.t1546.003
+    - attack.t1197
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_shell:
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+            - '\regsvr32.exe'
+            - '\bitsadmin.exe'
+            - '\certutil.exe'
+    selection_system_parent:
+        ParentImage|endswith:
+            - '\System32\services.exe'
+            - '\System32\smss.exe'
+            - '\wbem\scrcons.exe'
+            - '\System32\csrss.exe'
+            - '\System32\wininit.exe'
+    selection_service_host:
+        ParentImage|endswith: '\svchost.exe'
+        ParentCommandLine|contains:
+            - ' -s BITS'
+            - ' -s PlugPlay'
+            - ' -s TermService'
+            - ' -s Dnscache'
+            - ' -s LanmanServer'
+            - ' -s EventLog'
+            - '-k LocalService'
+            - '-k NetworkService'
+            - '-k termsvcs'
+            - '-k RPCSS'
+    # BITS passes only the arguments of its notify command, so the command line starts without a program name.
+    selection_bits_notify:
+        ParentImage|endswith: '\svchost.exe'
+        CommandLine|startswith:
+            - '/'
+            - '-'
+    filter_script_log:
+        EventID:
+            - 400
+            - 403
+            - 600
+            - 800
+            - 4103
+            - 4104
+    condition: (selection_shell and (selection_system_parent or selection_service_host or selection_bits_notify)) and not filter_script_log
+falsepositives:
+    - A service that an administrator set up with cmd.exe or powershell.exe as its program

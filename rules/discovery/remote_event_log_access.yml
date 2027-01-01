@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Event Log Opened From Another Computer
+id: 75e414f9-6e91-48cf-b1c4-1815e4c31aa5
+status: stable
+description: Somebody read or managed the event log of this computer over the network. Administrators do it with Event Viewer; attacks use the same way in to clear the log or crash its service.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1654
+logsource:
+    product: windows
+detection:
+    share:
+        EventID: '5145'
+        provider: 'Microsoft-Windows-Security-Auditing'
+        RelativeTargetName: 'eventlog'
+    pipe:
+        EventID: '18'
+        provider: 'Microsoft-Windows-Sysmon'
+        PipeName: '\eventlog'
+        Image: 'System'
+    condition: share or pipe
+falsepositives:
+    - Event Viewer and monitoring software on an administrator's computer

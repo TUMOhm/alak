@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Desktop Switched On By A Command Or Another Computer
+id: 9975abbf-b21d-40d1-b2ec-baabc1c20865
+status: stable
+description: Remote desktop was allowed with a command, a script or through WMI or the remote registry instead of the Windows settings. Server set-up scripts do this, and so do attackers who want to come back.
+level: medium
+tags:
+    - attack.lateral_movement
+    - attack.t1021.001
+    - attack.defense_evasion
+    - attack.t1112
+logsource:
+    product: windows
+detection:
+    sel_registry:
+        EventID: 13
+        TargetObject|endswith: '\fDenyTSConnections'
+        Details: 'DWORD (0x00000000)'
+    filter_settings:
+        Image:
+            - 'C:\Windows\System32\SystemPropertiesRemote.exe'
+            - 'C:\Windows\ImmersiveControlPanel\SystemSettings.exe'
+            - 'C:\Windows\System32\SystemSettingsAdminFlows.exe'
+    sel_command:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|re: '(?i)fDenyTSConnections\b.*(/d\s+"?(0x)?0\b|-value\s+"?0\b)'
+    sel_wmi:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|contains: 'SetAllowTSConnections'
+    condition: (sel_registry and not filter_settings) or sel_command or sel_wmi
+falsepositives:
+    - Server set-up scripts and group policy

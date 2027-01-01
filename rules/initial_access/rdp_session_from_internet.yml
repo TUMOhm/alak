@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Desktop Session From An Internet Address
+id: f4631f80-269e-4012-98a9-038e055514ab
+status: stable
+description: A user signed in or reconnected to this computer with Remote Desktop straight from a public address. Ransomware groups look for such computers; Remote Desktop should be behind a VPN or a gateway.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1133
+    - attack.t1021.001
+logsource:
+    product: windows
+detection:
+    session:
+        EventID:
+            - '21'
+            - '25'
+        channel: 'Microsoft-Windows-TerminalServices-LocalSessionManager/Operational'
+        Address|re: '^(\d{1,3}(\.\d{1,3}){3}|[23][0-9a-fA-F]{3}:[0-9a-fA-F:]+)$'
+    filter_inside:
+        Address|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - '0.0.0.0/8'
+    condition: session and not filter_inside
+falsepositives:
+    - Cloud computers that are managed with Remote Desktop over the internet on purpose

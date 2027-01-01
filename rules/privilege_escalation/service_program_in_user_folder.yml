@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Service Runs A Program From A Folder Every User Can Write To
+id: 37707c56-df29-40cf-b9a3-7a64ee4f1023
+status: stable
+description: A service was installed with its program in a user's folder, the public folder or a temporary folder. Services run with high rights, so this is a common way from administrator to SYSTEM and a weak place for everyone else. Some remote support tools do it for the time of a session.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.t1543.003
+logsource:
+    product: windows
+detection:
+    system_log:
+        EventID: '7045'
+        ImagePath|contains:
+            - ':\Users\'
+            - ':\Temp\'
+            - ':\PerfLogs\'
+            - '\AppData\'
+            - '%temp%'
+            - '%appdata%'
+            - '%public%'
+    security_log:
+        EventID: '4697'
+        ServiceFileName|contains:
+            - ':\Users\'
+            - ':\Temp\'
+            - ':\PerfLogs\'
+            - '\AppData\'
+            - '%temp%'
+            - '%appdata%'
+            - '%public%'
+    condition: system_log or security_log
+falsepositives:
+    - Remote support tools, hardware monitors and development services that run from the user's profile

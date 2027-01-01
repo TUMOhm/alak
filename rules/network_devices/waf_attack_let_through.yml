@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Application Firewall Let An Attack Through
+id: b60bd938-381e-4b8c-a4df-a11f864fac12
+status: stable
+description: The firewall rated a request as an attack but only reported it, because it runs in detection mode, or it saw a database or program error in the answer.
+# Medium: every web server on the internet is attacked all day, and most requests fail. The burst rule counts them.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    category: waf
+detection:
+    only_reported:
+        EventName: 'WAF.DETECT'
+        rule_id:
+            - '949110'
+            - '949111'
+            - '959100'
+            - '959101'
+    # Rules of the OWASP rule set that read the answer of the server: an error of the database.
+    error_in_answer:
+        EventName: 'WAF.DETECT'
+        rule_id|startswith: '951'
+    condition: only_reported or error_in_answer
+falsepositives:
+    - A firewall that is still being tuned
+    - An application with badly handled errors

@@ -1,0 +1,66 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Added To An Entra ID Role
+id: 0c0de55b-7419-4946-a844-a29871e33f33
+status: stable
+description: An account or application received a directory role. The record may not name the role, so look it up.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.t1098.003
+logsource:
+    product: azure
+    service: auditlogs
+detection:
+    selection:
+        EventName:
+            - 'ADD_MEMBER_TO_ROLE'
+            - 'ADD_ELIGIBLE_MEMBER_TO_ROLE'
+            - 'ADD_SCOPED_MEMBER_TO_ROLE'
+            - 'ADD_MEMBER_TO_ROLE_OUTSIDE_OF_PIM_PERMANENT'
+            - 'ADD_MEMBER_TO_ROLE_OUTSIDE_OF_PI'
+            - 'ADD_MEMBER_TO_ROLE_IN_PIM_COMPLETED_PERMANENT'
+            - 'ADD_MEMBER_TO_ROLE_IN_PIM_COMPLE'
+            - 'ADD_MEMBER_TO_ROLE_IN_PIM_COMPLETED_TIMEBOUND'
+            - 'ADD_ELIGIBLE_MEMBER_TO_ROLE_IN_PIM_COMPLETED_PERMANENT'
+            - 'ADD_ELIGIBLE_MEMBER_TO_ROLE_IN_P'
+            - 'ADD_ELIGIBLE_MEMBER_TO_ROLE_IN_PIM_COMPLETED_TIMEBOUND'
+            - 'ADD_ROLE_ASSIGNMENT_TO_ROLE_DEFINITION'
+            - 'ADD_ROLE_ASSIGNMENT_TO_ROLE_DEFI'
+            - 'ADD_ROLE_FROM_TEMPLATE'
+    top_target:
+        target_resource|contains:
+            - 'Global Administrator'
+            - 'Company Administrator'
+            - 'Privileged Role Administrator'
+            - 'Privileged Authentication Administrator'
+            - 'Hybrid Identity Administrator'
+            - 'Partner Tier2 Support'
+            - 'Security Administrator'
+            - 'Conditional Access Administrator'
+            - 'Application Administrator'
+            - 'Domain Name Administrator'
+            - 'External Identity Provider Administrator'
+    top_name:
+        PayloadSanitized|contains:
+            - 'Global Administrator'
+            - 'Company Administrator'
+            - 'Privileged Role Administrator'
+            - 'Privileged Authentication Administrator'
+            - 'Hybrid Identity Administrator'
+            - 'Partner Tier2 Support'
+            - 'Security Administrator'
+            - 'Conditional Access Administrator'
+            - 'Application Administrator'
+            - 'Domain Name Administrator'
+            - 'External Identity Provider Administrator'
+    filter_pim:
+        user_id: 'MS-PIM'
+    filter_failed:
+        properties.result|contains: 'fail'
+    condition: selection and not ((top_target or top_name) and not filter_pim) and not filter_failed
+falsepositives:
+    - Ordinary administration, and activations through Privileged Identity Management

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Services Or Programs Stopped Within A Minute
+id: c2fa0158-278e-47b9-8efe-f42d5d64144a
+status: stable
+description: Ten or more different commands that stop or disable services or end programs ran on one computer within a minute, as ransomware does before it encrypts.
+level: high
+tags:
+    - attack.impact
+    - attack.t1489
+correlation:
+    type: value_count
+    rules:
+        - 8aeb2195-ed71-4e55-8fbe-3ddfaa3356d8 # service_stop_base
+    group-by:
+        - Hostname
+    timespan: 1m
+    condition:
+        field: CommandLine
+        gte: 10
+    generate: false
+falsepositives:
+    - A shutdown script for a large application

@@ -1,0 +1,40 @@
+title: Service Created Or Changed To Run A Shell Or A Hidden Program
+id: ce399e82-5988-467e-b0dc-69d109b30524
+status: stable
+description: Detects sc or PowerShell creating a service, or changing its program or failure action, so that it runs a shell, a script host or a file from a shared folder, and service permissions that hide a service from administrators.
+level: critical
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1543.003
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_sc:
+        CommandLine|re: '(?i)\bsc(\.exe)?"?\s+(\\\\\S+\s+)?(create|config|failure)\s.*(binpath|command)\s*=.*(\bcmd(\.exe)?"?\s+[/-][ckqv]|%comspec%|powershell|pwsh|mshta|rundll32|regsvr32|wscript|cscript|\\Users\\Public\\|\\Windows\\Temp\\|\\Windows\\Tasks\\|\\AppData\\|\\PerfLogs\\)'
+    selection_new_service:
+        CommandLine|contains: 'New-Service'
+    selection_new_service_program:
+        CommandLine|contains:
+            - 'cmd.exe'
+            - 'cmd /c'
+            - 'mshta'
+            - 'rundll32'
+            - ':\Users\Public\'
+            - ':\Windows\Temp\'
+            - '\AppData\'
+    # A deny entry for interactive users, services or administrators makes the service invisible.
+    selection_hide:
+        CommandLine|re: '(?i)\bsc(\.exe)?"?\s+(\\\\\S+\s+)?sdset\s.*\(D;;[A-Z]*(LC|RP|WP|DC)[A-Z]*;;;(IU|SU|BA|WD|AU)\)'
+    filter_script_log:
+        EventID:
+            - 400
+            - 403
+            - 600
+            - 800
+            - 4103
+            - 4104
+    condition: (selection_sc or (selection_new_service and selection_new_service_program) or selection_hide) and not filter_script_log
+falsepositives:
+    - Administrators who run a script as a service without a service wrapper

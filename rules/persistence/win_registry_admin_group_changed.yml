@@ -1,0 +1,18 @@
+title: Local Administrators Group Changed In The Registry
+id: 51a965cd-0688-4c1d-81f1-d80f53af4407
+status: stable
+description: Detects a change of the member list of the local Administrators group in the account database. It also happens when an administrator changes the group on purpose, so it gives context and no alert.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1098.007
+logsource:
+    category: registry_event
+    product: windows
+detection:
+    selection:
+        EventType: 'SetValue'
+        TargetObject|endswith: '\SAM\Domains\Builtin\Aliases\00000220\C'
+    condition: selection
+falsepositives:
+    - Planned changes of the group

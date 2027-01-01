@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Firewall Opened For Remote Access By Command
+id: 7e5e9006-4482-4fd7-a8ee-c568c6725787
+status: stable
+description: A command adds a firewall rule that lets other computers in on a remote control port.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.004
+logsource:
+    product: windows
+detection:
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4103'
+            - '4104'
+    netsh:
+        PayloadSanitized|re: '(?i)firewall\s+add\s.{0,300}\b(3389|5985|5986|4444|22|23|5900)\b'
+    powershell:
+        PayloadSanitized|re: '(?i)New-NetFirewallRule\s.{0,300}-LocalPort[\s:]+"?(3389|5985|5986|4444|22|23|5900)\b'
+    condition: source and (netsh or powershell)
+falsepositives:
+    - Setup of Remote Desktop, WinRM or OpenSSH

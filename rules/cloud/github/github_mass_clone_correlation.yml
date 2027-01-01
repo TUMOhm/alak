@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mass Download Of GitHub Repositories
+id: 541b36c8-4275-4507-9319-820631591b8d
+status: stable
+description: One account downloaded repositories 40 times within ten minutes, as happens with a stolen token.
+level: high
+tags:
+    - attack.collection
+    - attack.exfiltration
+    - attack.t1213.003
+correlation:
+    type: event_count
+    rules:
+        - 8dcfbfe1-bef6-410c-b7d2-80da3014cdca # github_clone
+    group-by:
+        - UserId
+    timespan: 10m
+    condition:
+        gte: 40
+    generate: false
+falsepositives:
+    - Build machines and backups of the code

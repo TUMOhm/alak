@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Disk Read Around The File System
+id: 3431746e-c7d6-4216-881e-caabe519900e
+status: stable
+description: A program from a user folder, or a script, read the disk directly instead of through files. Tools do that to copy the locked password database.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1006
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    selection:
+        EventID: '9'
+        provider: 'Microsoft-Windows-Sysmon'
+    place:
+        Image|contains:
+            - '\Users\'
+            - '\ProgramData\'
+            - '\Temp\'
+    script_host:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\cscript.exe'
+            - '\wscript.exe'
+            - '\rundll32.exe'
+    condition: selection and (place or script_host)
+falsepositives:
+    - Disk tools such as Rufus or CrystalDiskInfo started from a download folder

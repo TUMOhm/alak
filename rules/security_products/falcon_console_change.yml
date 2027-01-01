@@ -1,0 +1,51 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Protection Changed In The CrowdStrike Console
+id: 88fbb6a2-2691-4ccb-ae53-4f2a39e1dfb9
+status: stable
+description: Somebody revealed the uninstall password, switched a policy off, added an exclusion, released a file, or opened a remote session to a computer.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: tumlog
+detection:
+    source:
+        metadata.eventType:
+            - 'UserActivityAuditEvent'
+            - 'AuthActivityAuditEvent'
+            - 'RemoteResponseSessionStartEvent'
+    name:
+        event.OperationName:
+            - 'revealUninstallToken'
+            - 'reveal_uninstall_token'
+            - 'revealMaintenanceToken'
+            - 'disable_policy'
+            - 'delete_policy'
+            - 'policy_disabled'
+            - 'policy_delete'
+            - 'update_policy'
+            - 'ioa_exclusion_created'
+            - 'ml_exclusion_created'
+            - 'sv_exclusion_created'
+            - 'createExclusion'
+            - 'quarantined_file_update'
+            - 'createAPIClient'
+            - 'grantUserRoles'
+            - 'deactivateUser'
+            - 'resetAuthSecret'
+            - 'hide_host_requested'
+            - 'updateDetectStatus'
+    rtr:
+        metadata.eventType: 'RemoteResponseSessionStartEvent'
+    harmless:
+        event.OperationName:
+            - 'updateDetectStatus'
+            - 'deactivateUser'
+            - 'update_policy'
+    condition: (source and name and not harmless) or rtr
+falsepositives:
+    - Work of the security team

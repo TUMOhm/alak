@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program In A Temporary Folder Connects To The Internet
+id: 8f4e6569-457f-48d4-aef7-64d62589e107
+status: stable
+description: A program that lies in /tmp, /var/tmp or a hidden folder there opened a connection to a public address on a web port. Malware that was just loaded does so; so do some installers and programs that developers try out.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.t1071
+    - attack.t1105
+logsource:
+    product: linux
+    category: network_connection
+detection:
+    program:
+        Image|startswith:
+            - '/tmp/'
+            - '/var/tmp/'
+    filter_tools:
+        Image|startswith:
+            - '/tmp/.mount_'
+            - '/tmp/go-build'
+            - '/tmp/appimage_'
+    web_port:
+        DestinationPort:
+            - '80'
+            - '443'
+    inside:
+        DestinationIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    condition: program and web_port and not inside and not filter_tools
+falsepositives:
+    - Installers that fetch their parts

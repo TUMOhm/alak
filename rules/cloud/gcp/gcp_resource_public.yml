@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Google Cloud Resource Made Public
+id: 4417d782-dc13-4ca8-b12b-f631523650c9
+status: stable
+description: A bucket, function, service, image or project was opened to everyone on the internet.
+level: critical
+tags:
+    - attack.exfiltration
+    - attack.collection
+    - attack.t1530
+logsource:
+    product: tumlog
+detection:
+    gcp:
+        PayloadSanitized|contains:
+            - 'cloudaudit.googleapis.com'
+            - 'type.googleapis.com/google.cloud.audit.AuditLog'
+            - '"protoPayload"'
+    selection:
+        protoPayload.methodName|contains:
+            - 'SetIamPolicy'
+            - 'setIamPermissions'
+            - 'setIamPolicy'
+    everyone:
+        PayloadSanitized|contains:
+            - '"allUsers"'
+            - '"allAuthenticatedUsers"'
+    added:
+        PayloadSanitized|re: '(?i)"bindingDeltas"\s*:\s*\[[^\]]*"ADD"'
+    removed:
+        PayloadSanitized|re: '(?i)"bindingDeltas"\s*:\s*\[[^\]]*"REMOVE"'
+    failed:
+        protoPayload.status.code|re: '^[1-9]'
+    condition: gcp and (selection and everyone and (added or not removed)) and not failed
+falsepositives:
+    - A bucket or service for a public website

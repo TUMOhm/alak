@@ -1,0 +1,28 @@
+title: Remote Desktop Sign-In From The Computer Itself
+id: 28222a2d-1239-43f3-a576-6939fa8418f9
+status: stable
+description: Detects a successful remote desktop sign-in whose source address is the computer itself. Nobody opens remote desktop to the computer in front of them, so the session comes through a tunnel.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.lateral_movement
+    - attack.t1572
+    - attack.t1021.001
+logsource:
+    product: windows
+    service: security
+detection:
+    selection_logon:
+        EventID: 4624
+        LogonType: 10
+        IpAddress|startswith:
+            - '127.'
+            - '::1'
+    selection_filter_platform:
+        EventID: 5156
+        SourceAddress|startswith: '127.'
+        DestAddress|startswith: '127.'
+        DestPort: 3389
+    condition: selection_logon or selection_filter_platform
+falsepositives:
+    - Cloud services that pass remote desktop through an agent on the computer

@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in Key Or Delegation Added To An Account
+id: f4a687a5-959a-4b65-9dbd-5cf44b17de24
+status: stable
+description: A person wrote a sign-in key (shadow credentials) or the right to act for others into an account in Active Directory. Whoever wrote it can then sign in as that account without its password.
+level: high
+tags:
+    - attack.credential_access
+    - attack.persistence
+    - attack.t1556
+    - attack.t1098
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: '5136'
+        provider: 'Microsoft-Windows-Security-Auditing'
+        AttributeLDAPDisplayName:
+            - 'msDS-KeyCredentialLink'
+            - 'msDS-AllowedToActOnBehalfOfOtherIdentity'
+        # %%14674 value added
+        OperationType: '%%14674'
+    filter_computer:
+        SubjectUserName|endswith: '$'
+    filter_directory_sync:
+        SubjectUserName|startswith: 'MSOL_'
+    condition: selection and not filter_computer and not filter_directory_sync
+falsepositives:
+    - Setup of Windows Hello for Business and of delegation by an administrator

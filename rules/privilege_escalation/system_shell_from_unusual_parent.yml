@@ -1,0 +1,123 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Shell With System Rights From An Unusual Program
+id: afbd614e-717b-4a46-b4d5-8f13fc5043e6
+status: stable
+description: A shell running as the SYSTEM account in a way that only a stolen token, a stolen handle or an exploited service explains. lsass, winlogon, consent or the error reporting programs started a shell, a program in a user's folder started one as SYSTEM, a Windows service process started a shell without any command for it, or an ordinary or service account created a process with the token of SYSTEM. Works with Sysmon event 1 and Windows event 4688.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1134.001
+    - attack.t1134.002
+    - attack.t1068
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+    shell:
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\powershell_ise.exe'
+            - '\pwsh.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+    core_parent:
+        ParentImage|endswith:
+            - '\Windows\System32\lsass.exe'
+            - '\Windows\System32\winlogon.exe'
+            - '\Windows\System32\wininit.exe'
+            - '\Windows\System32\csrss.exe'
+            - '\Windows\System32\smss.exe'
+            - '\Windows\System32\consent.exe'
+            - '\Windows\System32\LogonUI.exe'
+            - '\Windows\System32\wermgr.exe'
+            - '\Windows\System32\WerFault.exe'
+            - '\Windows\SysWOW64\WerFault.exe'
+            - '\Windows\System32\utilman.exe'
+            - '\Windows\System32\sethc.exe'
+            - '\Windows\System32\fontdrvhost.exe'
+            - '\Windows\System32\dwm.exe'
+    # 0x3e7 is the sign-in session of SYSTEM. In 4688 a zero target means "the same as the subject".
+    system_sysmon:
+        EventID: '1'
+        LogonId: '0x3e7'
+    system_audit:
+        EventID: '4688'
+        SubjectLogonId: '0x3e7'
+        TargetLogonId: '0x0'
+    system_audit_other:
+        EventID: '4688'
+        TargetLogonId: '0x3e7'
+    user_parent:
+        ParentImage|contains: ':\Users\'
+    look_around:
+        Image|endswith: '\whoami.exe'
+    writable_parent:
+        ParentImage|contains:
+            - ':\Users\'
+            - ':\Temp\'
+            - ':\Tmp\'
+            - ':\ProgramData\'
+            - ':\Windows\Temp\'
+            - ':\PerfLogs\'
+            - ':\inetpub\'
+    service_parent:
+        ParentImage|endswith:
+            - '\Windows\System32\services.exe'
+            - '\Windows\System32\svchost.exe'
+            - '\Windows\System32\taskeng.exe'
+            - '\Windows\System32\taskhostw.exe'
+            - '\Windows\System32\spoolsv.exe'
+            - '\Windows\System32\dllhost.exe'
+            - '\Windows\System32\msdtc.exe'
+            - '\Windows\System32\SearchIndexer.exe'
+    bare_shell:
+        CommandLine|endswith:
+            - '\cmd.exe'
+            - '\cmd.exe"'
+            - '\cmd.exe" '
+            - '\powershell.exe'
+            - '\powershell.exe"'
+            - '\powershell.exe" '
+            - '\pwsh.exe'
+            - '\pwsh.exe"'
+            - '\pwsh.exe" '
+    bare_name:
+        CommandLine:
+            - 'cmd'
+            - 'cmd.exe'
+            - 'powershell'
+            - 'powershell.exe'
+            - 'pwsh'
+            - 'pwsh.exe'
+    # Everything SYSTEM starts for others has SYSTEM as its subject, so another subject means a stolen token.
+    other_subject:
+        EventID: '4688'
+        TargetLogonId: '0x3e7'
+        SubjectUserSid|startswith:
+            - 'S-1-5-19'
+            - 'S-1-5-20'
+            - 'S-1-5-21-'
+            - 'S-1-5-80-'
+            - 'S-1-5-82-'
+            - 'S-1-12-1-'
+    service_account_parent:
+        EventID: '1'
+        LogonId: '0x3e7'
+        ParentUser|contains:
+            - 'IIS APPPOOL\'
+            - 'NT SERVICE\'
+            - 'NETWORK SERVICE'
+            - 'LOCAL SERVICE'
+    condition: process and ((shell and core_parent) or other_subject or (shell and service_account_parent) or ((system_sysmon or system_audit or system_audit_other) and ((shell and user_parent) or (look_around and writable_parent) or (shell and service_parent and (bare_shell or bare_name)))))
+falsepositives:
+    - A build or support agent that runs as SYSTEM from a user's folder

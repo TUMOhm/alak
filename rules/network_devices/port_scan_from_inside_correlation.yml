@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Port Scan From Inside
+id: 8117f66b-b3ea-476f-92ea-cafd772472a8
+status: stable
+description: A firewall refused an inside address at twenty or more different ports of one computer within five minutes.
+level: high
+tags:
+    - attack.discovery
+    - attack.t1046
+correlation:
+    type: value_count
+    rules:
+        - c5e48663-3e9a-4496-be85-10adb0c3b8c2 # firewall_refused_from_inside
+    group-by:
+        - ClientIp
+        - DestinationIp
+    field: DestinationPort
+    timespan: 5m
+    condition:
+        gte: 20
+    generate: false
+falsepositives:
+    - A vulnerability scanner or network monitoring

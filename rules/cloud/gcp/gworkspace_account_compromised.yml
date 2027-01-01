@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Google Reports A Hijacked Or Attacked Account
+id: 35156f97-6427-4658-b610-05296f5cb211
+status: stable
+description: Google disabled an account as hijacked, saw a leaked password, or warns of an attack by a government.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.credential_access
+    - attack.t1078.004
+logsource:
+    product: tumlog
+detection:
+    method:
+        protoPayload.methodName|contains:
+            - 'LoginService.govAttackWarning'
+            - 'LoginService.accountDisabledHijacked'
+            - 'LoginService.accountDisabledPasswordLeak'
+            - 'LoginService.accountDisabledSpamming'
+    report:
+        PayloadSanitized|contains:
+            - '"gov_attack_warning"'
+            - '"account_disabled_hijacked"'
+            - '"account_disabled_password_leak"'
+            - '"account_disabled_spamming"'
+            - '"suspicious_login"'
+    workspace:
+        PayloadSanitized|contains:
+            - '"admin#reports#activity"'
+            - 'google.login'
+    condition: method or (report and workspace)
+falsepositives:
+    - Travel, for a suspicious sign-in

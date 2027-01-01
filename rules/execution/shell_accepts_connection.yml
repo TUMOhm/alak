@@ -1,0 +1,56 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Shell Waits For And Accepts A Network Connection
+id: a72e0cca-70d4-43cf-b4fc-01bb7058ba99
+status: stable
+description: Another computer connected to a command shell or script host on this one. Shells do not offer network services, so this is a listening remote shell or a relay.
+level: high
+tags:
+    - attack.execution
+    - attack.t1059
+    - attack.command_and_control
+    - attack.t1095
+logsource:
+    product: windows
+detection:
+    sel_sysmon:
+        EventID: 3
+        Initiated: 'false'
+        Protocol: 'tcp'
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\cmd.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\notepad.exe'
+    filter_sysmon:
+        SourceIp|startswith:
+            - '127.'
+            - '::1'
+            - '0:0:0:0:0:0:0:1'
+    sel_wfp:
+        EventID: 5156
+        Direction: '%%14592'
+        Protocol: '6'
+        Application|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\cmd.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\notepad.exe'
+    filter_wfp:
+        SourceAddress|startswith:
+            - '127.'
+            - '::1'
+            - '0:0:0:0:0:0:0:1'
+    condition: (sel_sysmon and not filter_sysmon) or (sel_wfp and not filter_wfp)
+falsepositives:
+    - A small web server written in PowerShell for a test

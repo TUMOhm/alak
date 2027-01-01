@@ -1,0 +1,83 @@
+title: Rare Windows Autostart Setting Changed To Run A Program
+id: d382605e-b851-4a67-a724-178f5c9f9f12
+status: stable
+description: Detects registry values that make Windows run a program or load a library at sign-in, at start-up or when another program starts or ends, and that ordinary software does not use. Examples are the Winlogon shell, silent process exit monitors, logon scripts, moved startup folders, pending group policy files and time providers.
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1547.001
+    - attack.t1547.004
+    - attack.t1546.012
+    - attack.t1037.001
+    - attack.t1547.003
+logsource:
+    category: registry_event
+    product: windows
+detection:
+    selection_set:
+        EventType: 'SetValue'
+    selection_shell:
+        TargetObject|endswith:
+            - '\CurrentVersion\Winlogon\Shell'
+            - '\CurrentVersion\Policies\System\Shell'
+    filter_shell:
+        Details:
+            - 'explorer.exe'
+            - 'C:\Windows\explorer.exe'
+            - '(Empty)'
+    selection_userinit:
+        TargetObject|endswith: '\CurrentVersion\Winlogon\Userinit'
+    filter_userinit:
+        Details|re: '(?i)^"?(([a-z]:\\windows|%systemroot%|%windir%)\\system32\\)?userinit(\.exe)?"?\s*,?\s*$'
+    selection_winlogon_other:
+        TargetObject|endswith:
+            - '\CurrentVersion\Winlogon\Taskman'
+            - '\CurrentVersion\Winlogon\mpnotify'
+            - '\CurrentVersion\Winlogon\System'
+    selection_program_value:
+        TargetObject|contains:
+            - '\SilentProcessExit\'
+            - '\Environment\UserInitMprLogonScript'
+            - '\IEAK\GroupPolicy\PendingGPOs\Path'
+            - '\Office test\Special\Perf'
+            - '\Session Manager\AppCertDlls\'
+    filter_silent_exit_option:
+        TargetObject|endswith:
+            - '\ReportingMode'
+            - '\LocalDumpFolder'
+            - '\DumpType'
+            - '\IgnoreSelfExits'
+            - '\DumpFolder'
+            - '\MaxNumberOfDumps'
+    selection_startup_folder:
+        TargetObject|endswith:
+            - '\Explorer\User Shell Folders\Startup'
+            - '\Explorer\Shell Folders\Startup'
+            - '\Explorer\User Shell Folders\Common Startup'
+            - '\Explorer\Shell Folders\Common Startup'
+    filter_startup_folder:
+        Details|re: '(?i)(\\Microsoft\\Windows\\Start Menu\\Programs\\Startup|\\Start Menu\\Programs\\StartUp)\\?$'
+    selection_time_provider:
+        TargetObject|contains: '\W32Time\TimeProviders\'
+        TargetObject|endswith: '\DllName'
+    filter_time_provider:
+        Details|re: '(?i)^(([a-z]:\\windows|%systemroot%|%windir%)\\system32\\)?(w32time|vmictimeprovider|ptpprov)\.dll$'
+    selection_remote_desktop:
+        TargetObject|endswith: '\Services\TermService\Parameters\ServiceDll'
+    filter_remote_desktop:
+        Details|re: '(?i)^([a-z]:\\windows|%+systemroot%+|%+windir%+)\\system32\\termsrv\.dll$'
+    selection_active_setup:
+        TargetObject|contains: '\Active Setup\Installed Components\'
+        TargetObject|endswith: '\StubPath'
+        Details|contains:
+            - 'powershell'
+            - 'mshta'
+            - 'wscript'
+            - 'cscript'
+            - '\Users\'
+            - '\ProgramData\'
+            - '\Temp\'
+    condition: selection_set and ((selection_shell and not filter_shell) or (selection_userinit and not filter_userinit) or selection_winlogon_other or (selection_program_value and not filter_silent_exit_option) or (selection_startup_folder and not filter_startup_folder) or (selection_time_provider and not filter_time_provider) or (selection_remote_desktop and not filter_remote_desktop) or selection_active_setup)
+falsepositives:
+    - Kiosk computers with their own shell
+    - Folder redirection that moves the startup folder to a server

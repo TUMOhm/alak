@@ -1,0 +1,71 @@
+title: Command Line Writes A Hidden Windows Autostart Setting
+id: 20f30a9c-6454-4a26-9503-c97d88275dca
+status: stable
+description: Detects reg, PowerShell or another program writing, on its command line, a registry value that runs a program at sign-in or in place of another one. It sees on computers without Sysmon what the registry rules see with it.
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1112
+    - attack.t1547.004
+    - attack.t1546.012
+    - attack.t1546.008
+    - attack.t1037.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_write:
+        CommandLine|contains:
+            - ' add '
+            - 'Set-ItemProperty'
+            - 'New-ItemProperty'
+            - 'RegWrite'
+            - 'SetValue('
+    selection_winlogon:
+        CommandLine|contains: '\Winlogon'
+    selection_winlogon_value:
+        CommandLine|contains:
+            - 'Shell'
+            - 'Userinit'
+            - 'Taskman'
+            - 'mpnotify'
+    selection_image_options:
+        CommandLine|contains: 'Image File Execution Options'
+    selection_image_options_value:
+        CommandLine|contains:
+            - 'Debugger'
+            - 'GlobalFlag'
+            - 'VerifierDlls'
+    selection_value:
+        CommandLine|contains:
+            - 'SilentProcessExit'
+            - 'UserInitMprLogonScript'
+            - 'COR_PROFILER'
+            - 'AppInit_DLLs'
+            - 'AppCertDlls'
+            - 'PendingGPOs'
+            - 'Office test\Special\Perf'
+            - 'TimeProviders'
+            - 'TermService\Parameters'
+    selection_command_processor:
+        CommandLine|contains|all:
+            - 'Command Processor'
+            - 'AutoRun'
+    selection_startup_folder:
+        CommandLine|contains|all:
+            - 'Shell Folders'
+            - 'Startup'
+    selection_class:
+        CommandLine|re: '(?i)(HKCU|HKEY_CURRENT_USER|HKU)[:\\].*\\CLSID\\.*(InprocServer32|LocalServer32|TreatAs|ScriptletURL)'
+    filter_script_log:
+        EventID:
+            - 400
+            - 403
+            - 600
+            - 800
+            - 4103
+            - 4104
+    condition: (selection_write and ((selection_winlogon and selection_winlogon_value) or (selection_image_options and selection_image_options_value) or selection_value or selection_command_processor or selection_startup_folder or selection_class)) and not filter_script_log
+falsepositives:
+    - Set-up scripts for kiosk computers
+    - Installers of .NET performance monitoring agents

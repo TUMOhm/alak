@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: One Computer Asks Another For Accounts, Names And Sessions Within A Minute
+id: a62d7a0b-0974-4f71-a553-0167d58beec8
+status: stable
+description: One address asked a computer for accounts or the registry, for security identifiers and for sessions or shares within a minute. Domain mapping tools and tools that look for signed-in administrators ask for all of this in one go.
+level: high
+tags:
+    - attack.discovery
+    - attack.t1087.002
+    - attack.t1049
+    - attack.t1033
+correlation:
+    type: temporal
+    rules:
+        - 3df543be-be55-4efe-89a2-28d27329c009 # pipe_opened_accounts
+        - f97b8683-3880-457a-80ba-45e031f4ed61 # pipe_opened_policy
+        - c9b62bb5-bce8-44a9-865d-b8f3f527ecf8 # pipe_opened_sessions
+    group-by:
+        - ClientIp
+        - Hostname
+    timespan: 1m
+    generate: false
+falsepositives:
+    - The computer management console pointed at another computer, inventory tools and vulnerability scanners

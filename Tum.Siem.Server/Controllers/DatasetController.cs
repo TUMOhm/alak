@@ -61,6 +61,7 @@ public sealed class DatasetController : ControllerBase
     [Authorize(Policy = SiemPermissions.LogsIngest)]
     [HttpPost("load")]
     [ProducesResponseType(typeof(DatasetOperationResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> LoadDataset([FromBody] LoadDatasetRequest? request, CancellationToken cancellationToken)
     {
         if (!_enabled)
@@ -68,7 +69,19 @@ public sealed class DatasetController : ControllerBase
             return Disabled();
         }
 
-        var result = await _datasetService.LoadDatasetAsync(request ?? new LoadDatasetRequest(), cancellationToken);
+        request ??= new LoadDatasetRequest();
+        if (!string.Equals(request.DatasetId, "all", StringComparison.OrdinalIgnoreCase) &&
+            !_datasetService.GetCatalog().Datasets.Any(d => string.Equals(d.Id, request.DatasetId, StringComparison.OrdinalIgnoreCase)))
+        {
+            return NotFound(new ProblemDetails
+            {
+                Title = "Unknown dataset",
+                Detail = "GET /api/dataset/catalog lists the datasets; 'all' loads every one.",
+                Status = StatusCodes.Status404NotFound
+            });
+        }
+
+        var result = await _datasetService.LoadDatasetAsync(request, cancellationToken);
         return Ok(result);
     }
 }

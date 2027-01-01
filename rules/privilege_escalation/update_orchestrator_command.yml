@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Shell Registered In The Windows Update Orchestrator
+id: af2a61b9-aefc-4eb9-984e-5c368d0d2b1f
+status: stable
+description: The schedule of the Windows Update Orchestrator service received a shell, a script host or a program from a user's folder as its command. The service runs it as SYSTEM and, without the 2020 fix, accepts it from any user (CVE-2020-1313).
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.t1068
+logsource:
+    product: windows
+detection:
+    value:
+        EventID: '13'
+        TargetObject|contains: '\WindowsUpdate\Orchestrator\UScheduler'
+        TargetObject|endswith:
+            - '\cmdLine'
+            - '\startArg'
+            - '\pauseArg'
+    target:
+        Details|contains:
+            - '\cmd.exe'
+            - 'cmd '
+            - '/c '
+            - 'powershell'
+            - 'pwsh'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+            - '\rundll32.exe'
+            - ':\Users\'
+            - ':\ProgramData\'
+            - ':\Temp\'
+    condition: value and target
+falsepositives:
+    - Unknown

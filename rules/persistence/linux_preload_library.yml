@@ -1,0 +1,55 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Library Forced Into Other Programs
+id: 3710b239-1e0f-4c4f-b1b3-c1f00e546db9
+status: stable
+description: A command writes /etc/ld.so.preload, or starts a program with LD_PRELOAD or LD_AUDIT pointing to a library in a folder that everyone may write. The library then runs inside other programs, which is how user-mode rootkits hide and how passwords are caught.
+level: critical
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1574.006
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName: 'RAW.LOG'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    write:
+        CommandLine|contains:
+            - '/etc/ld.so.preload'
+        CommandLine|re:
+            - '(?:>>?|\btee\s(?:-a\s)?|\bcp\s[^\n]*\s|\bmv\s[^\n]*\s|\bln\s[^\n]*\s|sed\s+-\w*i[^\n]*\s|\binstall\s[^\n]*\s|\bchattr\s[^\n]*\s|\bdd\s[^\n]*of=)\s*[''\"]?/etc/ld\.so\.preload'
+    variable:
+        CommandLine|contains:
+            - 'LD_PRELOAD='
+            - 'LD_AUDIT='
+        CommandLine|re:
+            - 'LD_(?:PRELOAD|AUDIT)=[''\"]?[^\s''\"]*(?:(?:/var)?/tmp/|/dev/shm/|/run/shm/|/\.[^/\s]+/)'
+    gconv:
+        CommandLine|contains:
+            - 'GCONV_PATH=/tmp'
+            - 'GCONV_PATH=./'
+            - 'GCONV_PATH=.'
+            - 'GCONV_PATH=/dev/shm'
+            - 'GCONV_PATH=/var/tmp'
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (write or variable or gconv)
+falsepositives:
+    - Performance tools that install themselves into /etc/ld.so.preload

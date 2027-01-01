@@ -1,0 +1,79 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Security Program Stopped Or Disabled By Command
+id: ddec62ed-569f-4a9a-afdf-cf543f47a3ea
+status: stable
+description: A command stops, disables, deletes or kills the service or process of an antivirus, an endpoint protection product, Sysmon or the log agent. Ransomware and intruders run such commands before the rest of the attack.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: windows
+detection:
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4103'
+            - '4104'
+            - '800'
+    stop:
+        PayloadSanitized|re: '(?i)(\bsc(\.exe)?"?\s+(\\\\\S+\s+)?(stop|delete|config|pause|sdset|failure)\s|\bnet1?(\.exe)?"?\s+stop\s|(Stop|Remove|Suspend)-Service\s|Set-Service\s.{0,120}Disabled|taskkill(\.exe)?"?\s|Stop-Process\s|\bprocess\s.{0,120}(delete|terminate)|\bservice\s.{0,120}(stopservice|changestartmode))'
+    sc_enable:
+        # Installers set the start type back to automatic.
+        PayloadSanitized|re: '(?i)\bsc(\.exe)?"?\s+(\\\\\S+\s+)?(config|failure)\s.{0,60}(start=\s*"?(auto|demand|delayed|boot|system)|reset=|actions=)'
+    product_names:
+        PayloadSanitized|contains:
+            - 'WinDefend'
+            - 'WdNisSvc'
+            - 'WdFilter'
+            - 'MsMpEng'
+            - 'MsSense'
+            - 'SecurityHealthService'
+            - 'SentinelAgent'
+            - 'SentinelOne'
+            - 'CSFalconService'
+            - 'CSAgent'
+            - 'CylanceSvc'
+            - 'CbDefense'
+            - 'CarbonBlack'
+            - 'cyserver'
+            - 'elastic-endpoint'
+            - 'ElasticEndpoint'
+            - 'ekrn'
+            - 'SAVService'
+            - 'SAVAdminService'
+            - 'Sophos Endpoint'
+            - 'SophosFileScanner'
+            - 'SophosHealth'
+            - 'McShield'
+            - 'mfemms'
+            - 'masvc'
+            - 'bdredline'
+            - 'EPSecurityService'
+            - 'EPProtectedService'
+            - 'klnagent'
+            - 'avp.exe'
+            - 'ntrtscan'
+            - 'tmlisten'
+            - 'ds_agent'
+            - 'AvastSvc'
+            - 'AVGSvc'
+            - 'MBAMService'
+            - 'fortiedr'
+            - 'alak-agent'
+            - 'AlakAgent'
+    sysmon:
+        # The word is also the name of the log, so it must follow the command.
+        PayloadSanitized|re: '(?i)((stop|delete|config|pause)\s+"?sysmon|-Service\s+(-Name\s+)?[''"]?sysmon|/im\s+"?sysmon|Stop-Process\s+(-Name\s+)?[''"]?sysmon)'
+    filter_defender_itself:
+        # Defender ends its own helper programs at an update.
+        ParentImage|startswith:
+            - 'C:\ProgramData\Microsoft\Windows Defender\Platform\'
+            - 'C:\Program Files\Windows Defender\'
+    condition: source and ((stop and product_names) or sysmon) and not sc_enable and not filter_defender_itself
+falsepositives:
+    - An administrator who removes or updates the product with a script

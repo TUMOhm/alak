@@ -1,0 +1,58 @@
+title: Script Run From A Browser Cache, Mail Attachment Or Archive
+id: 50e9e4dc-2827-4bc3-b6e6-bfe8cbbb8b2a
+status: stable
+description: Detects a script host that runs a file from the browser cache, from the folder for opened mail attachments or from inside an archive, an HTA page from a shared folder, and a script hidden behind a false file extension or an unusual script engine.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1204.002
+    - attack.t1059.005
+    - attack.t1059.007
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_host:
+        Image|endswith:
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+    selection_place:
+        CommandLine|contains:
+            - '\Temporary Internet Files\'
+            - '\INetCache\'
+            - '\Content.Outlook\'
+            - '\AppData\Local\Temp\Temp1_'
+            - '\AppData\Local\Temp\Temp2_'
+            - '\AppData\Local\Temp\Temp3_'
+            - '\AppData\Local\Temp\Rar$'
+            - '\AppData\Local\Temp\7zO'
+            - '\AppData\Local\Temp\BNZ.'
+    selection_hta_place:
+        Image|endswith: '\mshta.exe'
+        CommandLine|contains:
+            - ':\Users\Public\'
+            - ':\ProgramData\'
+            - ':/ProgramData/'
+            - '\AppData\'
+            - '\Downloads\'
+            - ':\Windows\Temp\'
+            - ':\Windows\Tasks\'
+            - ':\Temp\'
+    # The engine is named on the command line because the file does not look like a script.
+    selection_engine:
+        CommandLine|re: '(?i)\s//?e:"?(vbs|vbscript|jscript|javascript|ecmascript)(\.encode)?"?\s.*\.(txt|ico|png|jpe?g|gif|bmp|dat|tmp|log|bin|ini|xml|pdf|docx?|csv|cfg|db)\b'
+    selection_engine_class_id:
+        CommandLine|re: '(?i)\s//?e:"?\{[0-9a-f]{8}-'
+    filter_script_log:
+        EventID:
+            - 400
+            - 403
+            - 600
+            - 800
+            - 4103
+            - 4104
+    condition: ((selection_host and selection_place) or selection_hta_place or selection_engine or selection_engine_class_id) and not filter_script_log
+falsepositives:
+    - Users who open a script inside a ZIP file that a colleague sent
+    - Administrators who download an HTA tool and run it

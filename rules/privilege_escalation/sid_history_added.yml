@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Old Identity Added To An Account
+id: c02b2d3f-9172-4ff5-9e9b-03126a92f4f4
+status: stable
+description: The list of former identities (SID history) of an account was changed. With the identity of an administrator in that list, a plain account has all rights and is in no group that shows it.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1134.005
+logsource:
+    product: windows
+detection:
+    event:
+        EventID:
+            - '4765'
+            - '4766'
+        provider: 'Microsoft-Windows-Security-Auditing'
+    account_changed:
+        EventID:
+            - '4720'
+            - '4738'
+            - '4742'
+        provider: 'Microsoft-Windows-Security-Auditing'
+        SidHistory|contains: 'S-1-5-'
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4104'
+    script:
+        PayloadSanitized|contains:
+            - 'Add-ADDBSidHistory'
+            - 'sid::add'
+            - 'sid::patch'
+            - 'misc::addsid'
+    condition: event or account_changed or (source and script)
+falsepositives:
+    - Migration of accounts from another domain

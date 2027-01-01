@@ -1,0 +1,51 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Protection Of Passwords And Sign-in Weakened
+id: e5c0fac3-28e7-4c59-8e44-220e4106ab02
+status: stable
+description: A setting was changed so that Windows keeps passwords in clear text, no longer protects the process that holds them, or accepts a stolen password hash or the recovery password of a domain controller.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.credential_access
+    - attack.t1112
+    - attack.t1003.001
+logsource:
+    product: windows
+detection:
+    on:
+        TargetObject|endswith:
+            - '\SecurityProviders\WDigest\UseLogonCredential'
+            - '\Control\Lsa\DsrmAdminLogonBehavior'
+        Details:
+            - 'DWORD (0x00000001)'
+            - 'DWORD (0x00000002)'
+    off:
+        TargetObject|endswith:
+            - '\Control\Lsa\RunAsPPL'
+            - '\Control\Lsa\RunAsPPLBoot'
+            - '\Control\Lsa\DisableRestrictedAdmin'
+            - '\Control\Lsa\NoLMHash'
+        Details: 'DWORD (0x00000000)'
+    removed:
+        EventType: 'DeleteValue'
+        TargetObject|endswith:
+            - '\Control\Lsa\RunAsPPL'
+            - '\Control\Lsa\RunAsPPLBoot'
+    command_on_name:
+        PayloadSanitized|contains:
+            - 'UseLogonCredential'
+            - 'DsrmAdminLogonBehavior'
+    command_on_value:
+        PayloadSanitized|re: '(?i)(/d\s+"?(0x)?0*[12]\b|-Value\s+[''"]?[12]\b)'
+    command_off_name:
+        PayloadSanitized|contains:
+            - 'RunAsPPL'
+            - 'DisableRestrictedAdmin'
+    command_off_value:
+        PayloadSanitized|re: '(?i)(/d\s+"?(0x)?0+\b|-Value\s+[''"]?0\b|\breg(\.exe)?"?\s+delete\s|Remove-ItemProperty\s)'
+    condition: on or off or removed or (command_on_name and command_on_value) or (command_off_name and command_off_value)
+falsepositives:
+    - An administrator who allows Restricted Admin mode for Remote Desktop on purpose

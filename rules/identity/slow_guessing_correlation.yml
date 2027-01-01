@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Slow Password Guessing From One Address
+id: 2f1aefc6-d470-478a-8877-293608c219d5
+status: stable
+description: One address was refused 40 times within six hours by mail, a database, a VPN, a network device or Entra ID, too slowly for the burst rule.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+correlation:
+    type: event_count
+    rules:
+        - 7cdf5c19-015e-4f6b-bbf4-3ee9f4d1ac7a # service_auth_failure
+        - 0e5a7c1d-9b34-4f7e-8a26-6d1c3e5f7b90 # network_device_auth_failure
+    group-by:
+        - ClientIp
+    timespan: 6h
+    condition:
+        gte: 40
+    generate: true
+falsepositives:
+    - A program that keeps an old password

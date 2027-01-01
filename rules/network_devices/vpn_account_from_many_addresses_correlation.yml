@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: One VPN Or Administrator Account Used From Many Addresses
+id: 8eeaab44-fbd4-46da-8ea5-f70be4a69703
+status: stable
+description: The same account signed in on a VPN or network device from four or more different addresses within an hour.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1078
+correlation:
+    type: value_count
+    rules:
+        - 0def8153-b226-4f29-9103-13f9dcc4a141 # network_device_signin_accepted
+    group-by:
+        - UserId
+    field: ClientIp
+    timespan: 1h
+    condition:
+        gte: 4
+    generate: false
+falsepositives:
+    - A user on a mobile network whose address changes
+    - An account that several people or scripts share

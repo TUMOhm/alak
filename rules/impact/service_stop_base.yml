@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Service Or Program Stopped By A Command
+id: 8aeb2195-ed71-4e55-8fbe-3ddfaa3356d8
+status: stable
+description: One command that stops or disables a service or ends a program. Counted by many_services_stopped.
+level: low
+tags:
+    - attack.impact
+    - attack.t1489
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process_event:
+        EventID:
+            - 1
+            - 4688
+    sel_net:
+        # net.exe starts net1.exe with the same words, so only net.exe is counted.
+        Image|endswith: '\net.exe'
+        CommandLine|re: '(?i)\sstop\s'
+    sel_sc:
+        Image|endswith: '\sc.exe'
+        CommandLine|re: '(?i)\s(stop\s|delete\s|config\s.*start=\s*"?disabled)'
+    sel_kill:
+        Image|endswith: '\taskkill.exe'
+        CommandLine|contains: '/im'
+    condition: process_event and (1 of sel_*)
+falsepositives:
+    - Administrators and installers

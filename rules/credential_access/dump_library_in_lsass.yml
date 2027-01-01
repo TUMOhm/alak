@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Memory Dump Library In The Windows Sign-in Process
+id: 6c80506a-3d83-414e-ac9b-174e3aa2b7ee
+status: stable
+description: The process that holds passwords loaded the Windows library that writes memory dumps, as happens when an attacker makes it dump itself.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1003.001
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    selection:
+        EventID: '7'
+        provider: 'Microsoft-Windows-Sysmon'
+        Image|endswith: '\System32\lsass.exe'
+        ImageLoaded|endswith:
+            - '\dbghelp.dll'
+            - '\dbgcore.dll'
+    condition: selection
+falsepositives:
+    - A real crash of the process, and some endpoint protection products

@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PowerShell Started In Version 2
+id: 1446ec21-3ddd-4fb9-95a9-c607723dcf2a
+status: stable
+description: PowerShell was started in its old version 2, which has no script logging and no malware check.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.010
+    - attack.t1059.001
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    image:
+        EventID:
+            - '1'
+            - '4688'
+        Image|endswith: '\powershell.exe'
+    command:
+        CommandLine|re: '(?i)\s[-/]v(e|er|ers|ersi|ersio|ersion)?\s+"?2(\.0)?\b'
+    condition: image and command
+falsepositives:
+    - Very old management scripts

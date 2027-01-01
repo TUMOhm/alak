@@ -1,0 +1,86 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Server Account Runs A Tool To Look Around Or Connect Out
+id: fe162eda-a48d-4eb6-9e0c-e724c0d5f9c7
+status: stable
+description: The account of a web server, or a web server itself, starts a program that only a person uses: whoami, id, netstat, nc, nmap, a password or file attribute tool and so on. A web application has no need for them; someone runs commands through it.
+level: critical
+tags:
+    - attack.execution
+    - attack.discovery
+    - attack.t1033
+    - attack.t1082
+    - attack.t1505.003
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    web_account:
+        User:
+            - 'www-data'
+            - 'apache'
+            - 'nginx'
+            - 'tomcat'
+            - 'http'
+            - 'wwwrun'
+            - 'caddy'
+            - 'lighttpd'
+            - 'httpd'
+            - '33'
+            - '48'
+    web_parent:
+        ParentImage|contains:
+            - '/nginx'
+            - '/httpd'
+            - '/apache2'
+            - '/php-fpm'
+            - '/lighttpd'
+            - '/caddy'
+            - '/php-cgi'
+            - '/tomcat'
+    tool:
+        Image|endswith:
+            - '/whoami'
+            - '/id'
+            - '/w'
+            - '/who'
+            - '/last'
+            - '/lastlog'
+            - '/groups'
+            - '/netstat'
+            - '/ss'
+            - '/ifconfig'
+            - '/ip'
+            - '/arp'
+            - '/nc'
+            - '/ncat'
+            - '/netcat'
+            - '/nc.traditional'
+            - '/nc.openbsd'
+            - '/socat'
+            - '/telnet'
+            - '/nmap'
+            - '/masscan'
+            - '/tcpdump'
+            - '/getcap'
+            - '/capsh'
+            - '/lsattr'
+            - '/chattr'
+            - '/su'
+            - '/pkexec'
+            - '/passwd'
+            - '/useradd'
+            - '/usermod'
+            - '/gdb'
+            - '/strace'
+            - '/nsenter'
+            - '/unshare'
+            - '/docker'
+            - '/kubectl'
+            - '/insmod'
+            - '/script'
+    condition: tool and (web_account or web_parent)
+falsepositives:
+    - A web console for administrators, such as a monitoring or router page, that shows the output of these programs

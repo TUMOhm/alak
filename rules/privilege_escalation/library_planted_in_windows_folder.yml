@@ -1,0 +1,67 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Library Or Event Viewer File Planted For Elevation
+id: e50229ce-bffe-4626-a5d1-9432469b100c
+status: stable
+description: A file was written that Windows loads with system or administrator rights and that nothing ordinary creates there. Either a library name that Windows looks for but does not ship, in a Windows folder, a library in the folder of sysprep, migwiz or Media Center, or the RecentViews file of the event viewer, written by another program, which the event viewer then reads in an unsafe way. Also finds an update file unpacked straight into a Windows folder with wusa /extract.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.t1548.002
+    - attack.t1574.001
+logsource:
+    product: windows
+detection:
+    written:
+        EventID: '11'
+    missing_library:
+        TargetFilename|contains: '\Windows\Sys'
+        TargetFilename|endswith:
+            - '\wow64log.dll'
+            - '\WptsExtensions.dll'
+            - '\cdpsgshims.dll'
+            - '\phoneinfo.dll'
+            - '\SprintCSP.dll'
+            - '\edgegdi.dll'
+            - '\ShellChromeAPI.dll'
+    planted_folder:
+        TargetFilename|contains:
+            - '\System32\sysprep\'
+            - '\System32\migwiz\'
+            - '\Windows\ehome\'
+            - '\System32\consent.exe.local\'
+        TargetFilename|endswith: '.dll'
+    installer:
+        Image|contains:
+            - '\Windows\WinSxS\'
+            - '\Windows\servicing\'
+            - '\$WINDOWS.~BT\'
+            - '\Windows\System32\poqexec.exe'
+            - '\Windows\SoftwareDistribution\'
+    recent_views:
+        TargetFilename|endswith: '\Microsoft\Event Viewer\RecentViews'
+    console:
+        Image|endswith:
+            - '\Windows\System32\mmc.exe'
+            - '\Windows\SysWOW64\mmc.exe'
+    process:
+        EventID:
+            - '1'
+            - '4688'
+    wusa:
+        Image|endswith: '\wusa.exe'
+        CommandLine|contains|windash: '/extract:'
+    windows_target:
+        CommandLine|contains:
+            - 'extract:C:\Windows'
+            - 'extract:"C:\Windows'
+            - 'extract:%windir%'
+            - 'extract:"%windir%'
+            - 'extract:%systemroot%'
+            - 'extract:"%systemroot%'
+    condition: (written and (missing_library or (planted_folder and not installer) or (recent_views and not console))) or (process and wusa and windows_target)
+falsepositives:
+    - Unknown

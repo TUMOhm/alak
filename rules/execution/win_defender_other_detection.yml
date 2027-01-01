@@ -1,0 +1,21 @@
+title: Microsoft Defender Found Other Unwanted Software
+id: cadb7d23-6814-49e2-b3b6-166aa962d15f
+status: stable
+description: Detects any other Microsoft Defender finding, such as an ordinary trojan that was stopped or unwanted software.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1204.002
+logsource:
+    product: windows
+    service: windefend
+detection:
+    selection:
+        EventID:
+            - 1006
+            - 1015
+            - 1116
+            - 1117
+    condition: selection
+falsepositives:
+    - Advertising software

@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in Refused By Mail, A Database Or The Cloud (2)
+id: 4e1da7fd-9433-401d-bcb0-ecf07bcb266d
+status: stable
+description: One refused sign-in. The correlation rule asks for five of them in order, and the rule language needs one reference for each, so this file exists five times.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+logsource:
+    category: authentication
+    product: tumlog
+detection:
+    service:
+        EventName: 'AUTH.FAILED'
+        logsource.product:
+            - 'dovecot'
+            - 'postfix'
+            - 'mysql'
+            - 'mssql'
+            - 'postgresql'
+    entra:
+        logsource.service: 'signinlogs'
+        error_code:
+            - '50126'
+            - '50053'
+    aws:
+        logsource.product: 'aws'
+        EventName: 'CONSOLELOGIN'
+        PayloadSanitized|contains: '"Failed authentication"'
+    named_address:
+        client_address|contains:
+            - '.'
+            - ':'
+    condition: named_address and (service or entra or aws)
+falsepositives:
+    - Mistyped passwords

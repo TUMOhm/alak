@@ -1,0 +1,54 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Or VPN Sign-in Accepted By A Network Device
+id: 0def8153-b226-4f29-9103-13f9dcc4a141
+status: stable
+description: One accepted sign-in on a VPN or for the administration of a network device. Used by other rules and not reported on its own.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1078
+logsource:
+    category: authentication
+    product: tumlog
+detection:
+    named:
+        EventName:
+            - 'VPN.CONNECTED'
+            - 'SSL_VPN_TUNNEL_UP'
+            - 'ADMIN_LOGIN_SUCCESSFUL'
+    login_named:
+        logsource.product:
+            - 'cisco'
+            - 'paloalto'
+            - 'pfsense'
+            - 'opnsense'
+        EventName: 'AUTH.LOGIN'
+    cisco_asa:
+        logsource.product: 'cisco'
+        EventName: 'AUTHENTICATION.ACTION.ALLOW'
+    mikrotik:
+        logsource.product: 'mikrotik'
+        EventName: 'LOGGED_IN'
+    sophos:
+        logsource.product: 'sophos'
+        log_type: 'Event'
+        log_subtype:
+            - 'Admin'
+            - 'Authentication'
+        status: 'Successful'
+        PayloadSanitized|contains: 'logged in'
+    checkpoint:
+        logsource.product: 'checkpoint'
+        operation: 'Log In'
+
+    no_address:
+        ClientIp:
+            - '0.0.0.0'
+            - ''
+
+    condition: (named or login_named or cisco_asa or mikrotik or sophos or checkpoint) and not no_address
+falsepositives:
+    - Every ordinary sign-in
