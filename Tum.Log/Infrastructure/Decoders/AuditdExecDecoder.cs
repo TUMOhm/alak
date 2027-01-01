@@ -143,6 +143,11 @@ namespace Tum.Log.Infrastructure.Decoders
                     fields.TryAdd(key, value);
                 }
 
+                if (fields.Count == 0)
+                {
+                    return false;   // EOE only marks the end of an event
+                }
+
                 if (readable)
                 {
                     ReadWholeText(type, body, fields);
@@ -254,7 +259,7 @@ namespace Tum.Log.Infrastructure.Decoders
         {
             foreach (var (from, to) in names)
             {
-                if (f.TryGetValue(from, out string? value) && value is not ("" or "?" or "(none)" or "(null)"))
+                if (f.TryGetValue(from, out string? value) && value is not ("" or "?" or "(none)"))
                 {
                     extracted[to] = value;
                 }

@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Clock Of An ESXi Computer Moved By Days
+id: 64e21371-d5fe-57ae-8256-3acad5cc28a8
+status: stable
+description: The clock of a VMware ESXi computer jumped further than its time service allows. Somebody may have moved it to spoil the times in the logs or to let something expire.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1070.006
+logsource:
+    product: tumlog
+detection:
+    clock:
+        PayloadSanitized|contains|all:
+            - 'NTPClock'
+            - 'system clock stepped to'
+            - 'but delta'
+    condition: clock
+falsepositives:
+    - A computer that was off for long or whose battery is empty

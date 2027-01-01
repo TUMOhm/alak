@@ -50,7 +50,7 @@ detection:
             - '/etc/xdg/autostart/'
             - '/.config/autostart/'
         CommandLine|re:
-            - '(?:>>?\s*|\btee\s+(?:-a\s+|--append\s+)?|\bsed\s+(?:-\S+\s+)*-\w*i[^\n;|&]*\s)[''\"]?(?:/etc/(?:cron|systemd/system/|modules|ld\.so\.conf|rc\.local|profile|xdg/autostart/)|/var/spool/cron/|(?:/usr)?/lib/systemd/system/|(?:~|/root|/home/[^/\s]+)/\.config/(?:systemd/user|autostart)/)'
+            - '(?:\b(?:cp|mv|install)\s[^\n;|&]*\s(?=[''"]?/(?:etc/cron|var/spool/cron))|>>?\s*|\btee\s+(?:-a\s+|--append\s+)?|\bsed\s+(?:-\S+\s+)*-\w*i[^\n;|&]*\s)[''\"]?(?:/etc/(?:cron|systemd/system/|modules|ld\.so\.conf|rc\.local|profile|xdg/autostart/)|/var/spool/cron/|(?:/usr)?/lib/systemd/system/|(?:~|/root|/home/[^/\s]+)/\.config/(?:systemd/user|autostart)/)'
     condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
 falsepositives:
     - Administrators, installation scripts and configuration management

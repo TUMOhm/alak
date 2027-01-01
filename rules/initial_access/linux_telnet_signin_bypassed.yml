@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Telnet Server Lets root In Without A Password
+id: c812800c-0972-557b-bc7b-56fea793ba80
+status: stable
+description: The telnet server starts the sign-in program with "-f root", which means that root is signed in already. A client can send that text as its user name to a server with a known hole and is root without a password.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.privilege_escalation
+    - attack.t1068
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    login:
+        CommandLine|contains: 'login'
+        CommandLine|re: '^(?:/\S*/)?login\s[^\n]*(?:^|\s)-f\s*root(?:\s|$)'
+    telnet:
+        ParentImage|endswith:
+            - '/telnetd'
+            - '/in.telnetd'
+            - '/inetutils-telnetd'
+            - '/utelnetd'
+    remote:
+        CommandLine|re: '\s-h\s*\S'
+    condition: login and (telnet or remote)
+falsepositives:
+    - A telnet or rlogin server that checks Kerberos tickets and lets root in with them

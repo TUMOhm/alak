@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a real computer.
+Dec 30 09:14:03 192.0.2.40 2026-12-30T02:14:02.500Z esx01.example.com Hostd[263201]: [Originator@6876 sub=Vimsvc.ha-eventmgr opID=esxui-1a2b-3c4d sid=52743bc3] Event 41 : User root@192.0.2.10 logged in as Mozilla/5.0 (X11; Linux x86_64)

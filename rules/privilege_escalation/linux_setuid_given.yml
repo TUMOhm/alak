@@ -5,7 +5,7 @@
 title: Program Given The Rights Of Its Owner
 id: f2e3017f-c9d7-4359-8ca6-c10267294872
 status: stable
-description: A command sets the setuid or setgid bit on a program outside the folders of the system's packages. Whoever starts it afterwards has the rights of its owner, often root.
+description: A command sets the setuid or setgid bit, or a capability that is as good as root, on a program outside the folders of the system's packages. Whoever starts it afterwards has the rights of its owner, often root.
 level: medium
 tags:
     - attack.privilege_escalation
@@ -41,6 +41,13 @@ detection:
             - 'chmod '
         CommandLine|re:
             - '\bchmod\s+(?:-\w+\s+)*(?:[ugoa]*\+[rwx]*s[rwxst]*|[2467][0-7]{3})\s+(?:[^\n;|&]*\s)?/(?:opt|home|root|srv|media|mnt|usr/local|var/(?!lib/dpkg))/[^\s;|&]*[^/\s;|&]\s*(?:$|[;|&''\"])'
+    relative:
+        # A file named without its folder. Packages name the whole path.
+        CommandLine|contains: 'chmod '
+        CommandLine|re: '\bchmod\s+(?:-\w+\s+)*(?:[uoa]*\+[rwx]*s[rwxst]*|[46][0-7]{3})\s+(?:\./)?[^\s/;|&''"$-][^\s/;|&]*\s*(?:$|[;|&])'
+    capability:
+        CommandLine|contains: 'setcap '
+        CommandLine|re: '\bsetcap\s+(?:-\w+\s+)*[''"]?[^\n;|&]*cap_(?:setuid|setgid|dac_override|dac_read_search|sys_admin|sys_ptrace|sys_module|chown|fowner)'
     folder:
         # On a folder the bit only hands the group on to new files.
         CommandLine|contains:
@@ -50,6 +57,6 @@ detection:
             - 'chmod 2770 '
             - 'chmod 2755 '
             - 'chmod 2750 '
-    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command and not folder)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and ((command and not folder) or relative or capability)
 falsepositives:
     - Installation scripts of programs with a helper that needs root, such as the sandbox of Chrome

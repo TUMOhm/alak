@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Or Role Of An ESXi Computer Changed
+id: 07d220b0-f64c-510b-bda4-783f2d96a692
+status: stable
+description: A command on a VMware ESXi computer adds, changes or removes a local account or gives one the role of administrator. Such computers are managed through vCenter and seldom get local accounts.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1136.001
+    - attack.t1098
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    command:
+        CommandLine|contains:
+            - 'esxcli'
+            - 'vim-cmd'
+        CommandLine|re:
+            - '\besxcli\s[^\n;|&]*system\s+account\s+(?:add|set|remove)\s'
+            - '\besxcli\s[^\n;|&]*system\s+permission\s+set\s[^\n;|&]*(?:-r|--role)[= ]\s*Admin'
+            - '\bvim-cmd\s+vimsvc/auth/(?:entity_permission_add|role_add)'
+    condition: command
+falsepositives:
+    - Administrators who set up a computer

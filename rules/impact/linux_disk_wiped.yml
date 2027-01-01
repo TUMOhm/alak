@@ -40,7 +40,7 @@ detection:
         CommandLine|contains:
             - 'dd '
         CommandLine|re:
-            - '\bdd\s[^\n;|&]*if=/dev/(?:zero|u?random)\s[^\n;|&]*of=/dev/(?:sd[a-z]|nvme\d+n\d+|vd[a-z]|xvd[a-z]|mapper/\S+|md\d+)(?:\s|$)(?![^\n;|&]*\bcount=[1-9]\d?(?:\s|$))'
+            - '\bdd\s(?=[^\n;|&]*\bif=/dev/(?:zero|u?random)\b)[^\n;|&]*\bof=/dev/(?:sd[a-z]|nvme\d+n\d+|vd[a-z]|xvd[a-z]|mapper/\S+|md\d+)(?:\s|$)(?![^\n;|&]*\bcount=[1-9]\d?(?:\s|$))'
     shred:
         CommandLine|contains:
             - 'shred '

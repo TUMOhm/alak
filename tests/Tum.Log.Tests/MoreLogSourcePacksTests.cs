@@ -111,6 +111,11 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("nginx-json-access", "HTTP.REQUEST", "203.0.113.8", null, "user_agent=curl/8")]
     [InlineData("nginx-proxy-manager", "HTTP.REQUEST", "203.0.113.8", null, "http_host=www.example.com")]
     [InlineData("traefik-access", "HTTP.REQUEST", "203.0.113.8", "-", "http_host=www.example.com")]
+    [InlineData("esxi-shell-command", "PROCESS.CREATE", null, "root", "CommandLine=esxcli software vib list")]
+    [InlineData("esxi-event", "ESXI.EVENT", null, null, "event_type=vob.user.ssh.enabled")]
+    [InlineData("esxi-login", "AUTH.LOGIN", "192.0.2.10", "root", "client_address=192.0.2.10")]
+    [InlineData("esxi-auth-failed", "AUTH.FAILED", "192.0.2.10", "root", "client_address=192.0.2.10")]
+    [InlineData("openssh-pam-failed", "AUTH.FAILED", "192.0.2.10", "test", "client_address=192.0.2.10;reason=Authentication failure")]
     public void First_Sample_Gives_The_Event_The_Address_And_The_Fields(string pack, string eventName, string? ip, string? user, string fields)
     {
         DecodedLogResult result = Pipeline.Decode(Samples(pack)[0]);

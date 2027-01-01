@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Logging Of An ESXi Computer Changed
+id: fc9c20fa-78aa-57de-87b3-bfc63bceaf5d
+status: stable
+description: A command on a VMware ESXi computer changes where its logs go or how much of them is kept, or stops the log service.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.003
+    - attack.t1562.001
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    command:
+        CommandLine|contains:
+            - 'esxcli'
+            - '/etc/init.d/vmsyslogd'
+        CommandLine|re:
+            - '\besxcli\s[^\n;|&]*system\s+syslog\s+config\s+(?:logger\s+)?set\s'
+            - '/etc/init\.d/vmsyslogd\s+stop'
+    condition: command
+falsepositives:
+    - Administrators who set up a log server
