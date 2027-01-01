@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<190>1 2027-01-01T10:00:00.184+07:00 srx-1 mgd 1234 UI_LOGIN_EVENT [junos@2636.1.1.1.2.40 username="admin" class-name="super-user" local-peer="" pid="1234" ssh-connection="203.0.113.8 50000 192.0.2.1 22" client-mode="cli"] User 'admin' login, class 'super-user' [1234], ssh-connection '203.0.113.8 50000 192.0.2.1 22', client-mode 'cli'

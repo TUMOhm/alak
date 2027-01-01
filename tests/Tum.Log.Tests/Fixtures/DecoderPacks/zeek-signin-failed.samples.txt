@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+{"ts":1798855811.5,"uid":"C3","id.orig_h":"10.0.0.22","id.orig_p":50000,"id.resp_h":"10.0.0.5","id.resp_p":445,"username":"user1","hostname":"PC22","domainname":"EXAMPLE","success":false,"status":"LOGON_FAILURE"}

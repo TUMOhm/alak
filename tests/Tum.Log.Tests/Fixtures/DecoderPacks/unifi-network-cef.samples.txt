@@ -1,0 +1,4 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<134>Jan  3 11:12:13 UDM-SE CEF:0|Ubiquiti|UniFi Network|9.4.19|201|Threat Detected|7|proto=TCP src=198.51.100.44 spt=4000 dst=10.0.0.5 dpt=443 UNIFIcategory=Security UNIFIsubCategory=Intrusion Prevention UNIFIhost=UDM-SE UNIFIrisk=high UNIFIpolicyType=IPS act=detected UNIFIipsSignature=ET EXPLOIT Apache log4j RCE Attempt msg=A network intrusion attempt has been detected
+<134>Jan  3 11:12:13 UDM-SE CEF:0|Ubiquiti|UniFi Network|9.4.19|545|Admin Created|3|UNIFIcategory=System UNIFIsubCategory=Admin UNIFIhost=UDM-SE UNIFIadmin=admin src=198.51.100.44 msg=admin created a new admin support4
+<134>Jan  3 11:12:13 UDM-SE CEF:0|Ubiquiti|UniFi Network|9.4.19|401|WiFi Client Roamed|1|UNIFIcategory=Monitoring UNIFIsubCategory=WiFi UNIFIhost=UDM-SE UNIFIclientAlias=phone msg=phone roamed

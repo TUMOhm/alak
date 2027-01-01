@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: hillstone-threat
+version: "1.0.0"
+vendor: Hillstone
+name: Hillstone Threat Log
+description: Decodes the threat log of Hillstone firewalls.
+priority: 31
+format: hillstone-threat
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: hillstone
+  service: stoneos
+  category: ids
+
+match:
+  literals:
+    - ' Threat@'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: 'Threat@(?<lvl>\w+): From (?<src>[0-9a-fA-F:.]+):(?<spt>\d+)\([^)]*\) to (?<dst>[0-9a-fA-F:.]+):(?<dpt>\d+)\([^)]*\), threat name: (?<name>[^,]*), threat type: (?<type>[^,]*),.*?action: (?<act>[^,]*), defender: (?<def>[^,]*), severity: (?<sev>\w+)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  source_port: spt
+  destination_ip: dst
+  destination_port: dpt
+  action: act
+  severity: sev
+  attributes:
+    device_action: act
+    attack_name: name
+    attack_type: type
+    log_type: def

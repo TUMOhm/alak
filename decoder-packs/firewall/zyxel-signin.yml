@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: zyxel-signin
+version: "1.0.0"
+vendor: Zyxel
+name: Zyxel Firewall Sign-in
+description: Decodes accepted sign-ins on Zyxel USG FLEX, ATP and VPN firewalls.
+priority: 31
+format: zyxel-signin
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: zyxel
+  service: usg
+  category: authentication
+
+match:
+  literals:
+    - 'has logged in Device'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: 'src="(?<src>[\d.]+)(?::(?<spt>\d+))?" dst="(?<dst>[\d.]+)(?::(?<dpt>\d+))?" msg="(?<role>\w+) (?<user>[^( ]+)(?:\([^)]*\))? from (?<how>[\w/]+) has logged in Device'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    client_address: src
+    role: role
+    method: how

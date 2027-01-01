@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<134>Jan  1 10:00:00 ngaf-1 fwlog: Log type: IPS, policy name:dmz, vulnerability ID:12020, vulnerability name: Apache Log4j Remote Code Execution, src IP: 203.0.113.8, src port:4000, dst IP: 10.0.0.5, dst port: 443, protocol:TCP, attack type:web, threat level:High, action:Allow

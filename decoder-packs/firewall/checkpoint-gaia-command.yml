@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: checkpoint-gaia-command
+version: "1.0.0"
+vendor: Check Point
+name: Check Point Gaia Command
+description: Decodes the commands that the shell of Check Point Gaia records.
+priority: 31
+format: checkpoint-gaia-command
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: checkpoint
+  service: gaia
+  category: audit
+
+match:
+  literals:
+    - 'cmd by '
+    - 'entered expert mode'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '(?:cmd by (?<user>\S+): (?:Start executing|Processing) ?: (?<cmd>.*?)(?: \(cmd md5: \w+\))?|(?<user>\S+): (?<cmd>entered expert mode).*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    command: cmd

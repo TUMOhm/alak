@@ -53,6 +53,7 @@ detection:
             - '\bip6?tables(?:-legacy|-nft)?\s+(?:-F|--flush)(?:\s+INPUT)?\s*(?:$|[;&|''\"])'
             - '\bip6?tables(?:-legacy|-nft)?\s+(?:-P|--policy)\s+INPUT\s+ACCEPT\b'
             - '\bnft\s+flush\s+ruleset\b'
+            - '\bnft\s+(?:add\s+)?chain\s+\w+\s+\S+\s+input\s+\W{0,3}policy\s+accept\b'
     condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (service or empty)
 falsepositives:
     - Set-up of Kubernetes and some databases, whose guides tell people to do this

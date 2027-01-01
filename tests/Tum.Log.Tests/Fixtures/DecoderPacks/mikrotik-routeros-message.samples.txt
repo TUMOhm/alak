@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<134>Jan 19 14:15:16 mt-kk fetch,info Download from 203.0.113.9 to u.rsc FINISHED

@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<134>Jan  4 14:15:16 bigip-3 notice tmm1[3333]: 01010252:5: A Enforced Device DOS attack start for vector TCP SYN flood, Attack ID 1.

@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: hillstone-configuration
+version: "1.0.0"
+vendor: Hillstone
+name: Hillstone Configuration Changed
+description: Decodes changes of the settings of Hillstone firewalls.
+priority: 31
+format: hillstone-configuration
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: hillstone
+  service: stoneos
+  category: audit
+
+match:
+  literals:
+    - ' Configuration@'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: 'Configuration@\w+: (?:[Aa]dmin )?(?:user )?"?(?<user>[^"@ ]+)"?@(?<src>[\d.]+)(?: \((?<how>\w+)\))?:? (?<cmd>.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    command: cmd
+    method: how

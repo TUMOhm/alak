@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: zscaler-tunnel
+version: "1.0.0"
+vendor: Zscaler
+name: Zscaler Tunnel
+description: Decodes the tunnels from sites to Zscaler.
+priority: 32
+format: zscaler-tunnel
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: zscaler
+  service: tunnel
+  category: vpn
+
+match:
+  literals:
+    - '"tunneltype"'
+    - '"Recordtype"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: event.datetime
+  client_ip: event.sourceip
+  user_id: event.user
+  attributes:
+    message_text: event.reason
+    result: event.status
+    record_type: event.Recordtype
+    location: event.location

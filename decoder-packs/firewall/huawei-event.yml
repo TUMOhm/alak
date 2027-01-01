@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: huawei-event
+version: "1.0.0"
+vendor: Huawei
+name: Huawei Event
+description: Decodes the other lines of Huawei firewalls, routers and switches, among them the commands of administrators.
+priority: 39
+format: huawei-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: huawei
+  service: vrp
+  category: firewall
+
+match:
+  literals:
+    - '%%01'
+    - '%%10'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '%%\d\d(?<mod>\w+)/(?<lvl>\d)/(?<ev>\w+)\(\w+\)(?:\[\d+\])?: ?(?<text>(?:.*?Ip=(?<src>[0-9a-fA-F:.]+),)?(?:.*?User=(?<user>[^,)]*),)?(?:.*?Command="(?<cmd>.*?)")?.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    command: cmd
+    module: mod
+    event_type: ev
+    message_level: lvl
+    message_text: text

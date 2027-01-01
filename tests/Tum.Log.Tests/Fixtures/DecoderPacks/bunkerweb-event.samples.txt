@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+2027/01/23 18:19:20 [warn] 36#36: *120 [ACCESS] denied access from dnsbl : IP is in DNSBL (info : bl.example.net), client: 198.51.100.23, server: www.example.com, request: "GET /x HTTP/1.1", host: "www.example.com"

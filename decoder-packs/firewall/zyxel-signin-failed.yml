@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: zyxel-signin-failed
+version: "1.0.0"
+vendor: Zyxel
+name: Zyxel Firewall Sign-in Failed
+description: Decodes refused sign-ins on Zyxel USG FLEX, ATP and VPN firewalls.
+priority: 31
+format: zyxel-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: zyxel
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'msg="Failed login attempt to Device'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: 'src="(?<src>[\d.]+)(?::(?<spt>\d+))?" dst="(?<dst>[\d.]+)(?::(?<dpt>\d+))?" msg="(?<why>Failed login attempt) to Device from (?<how>\w+)[^"]*" note="(?:Account: (?<user>[^"]*))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    client_address: src
+    reason: why
+    method: how

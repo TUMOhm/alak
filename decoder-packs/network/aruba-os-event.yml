@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: aruba-os-event
+version: "1.1.0"
+vendor: HPE
+name: HPE Aruba Event
+description: Decodes the other lines of HPE Aruba controllers and access points, among them commands and wireless attacks.
+priority: 38
+format: aruba-os-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: aruba
+  service: arubaos
+  category: network
+
+match:
+  literals:
+    - '<NOTI> '
+    - '<WARN> '
+    - '<ERRS> |'
+    - '<INFO> |'
+    - '<CRIT> |'
+    - '<ALRT> |'
+    - '<EMRG> |'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '(?<app>[\w-]+)(?:\[\d+\])?: <(?<id>\d{6})> <(?<lvl>\w+)> (?:\|(?<mod>[^|]*)\| *)?(?<text>(?:USER: ?(?<user>\S+) (?:connected from (?<src>[0-9a-fA-F:.]+) )?has logged|USER:(?<user>[^@\s]+)@(?<src>[0-9a-fA-F:.]+) .*?COMMAND:<(?<cmd>[^>]*)>)?.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  application_name: app
+  attributes:
+    message_id: id
+    message_level: lvl
+    module: mod
+    command: cmd
+    message_text: text

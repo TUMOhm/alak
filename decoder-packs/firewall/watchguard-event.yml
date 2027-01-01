@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: watchguard-event
+version: "1.0.0"
+vendor: WatchGuard
+name: WatchGuard Event
+description: Decodes the other event lines of WatchGuard Firebox.
+priority: 39
+format: watchguard-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: watchguard
+  service: fireware
+  category: firewall
+
+match:
+  literals:
+    - 'msg_id="'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '(?:^|[ :])(?<app>[\w-]+)(?:\[\d+\])?: msg_id="(?<id>[\w-]+)" (?<text>(?:(?:Management )?[Uu]ser (?<user>[^@ ]+)(?:@\S+)? from (?<src>[0-9a-fA-F:.]+) )?.*?(?: from (?<src>\d+\.\d+\.\d+\.\d+)(?: .*)?)?)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  application_name: app
+  attributes:
+    message_id: id
+    message_text: text

@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<189>Jan 20 15:16:17 srx-17 authd[1616]: AUTHD_AUTH_SUCCESS: user 'somchai' from 203.0.113.201 authenticated for remote access VPN

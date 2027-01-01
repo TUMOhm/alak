@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: proxmox-mail-filter
+version: "1.0.0"
+vendor: Proxmox
+name: Proxmox Mail Gateway Filter
+description: Decodes the findings of the mail filter of Proxmox Mail Gateway.
+priority: 32
+format: proxmox-mail-filter
+event_name: MAIL.EVENT
+category: AuditTrail
+
+logsource:
+  product: proxmox
+  service: pmg
+  category: mail
+
+match:
+  literals:
+    - 'pmg-smtp-filter['
+    - ': virus detected: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '(?:pmg-smtp-filter\[\d+\]: |^)(?:(?<id>\w+): )?(?:virus detected: (?<virus>[^ ]+)(?: \((?<eng>[^)]*)\))?|(?<text>(?:moved|block|SA score|accept|attach).*))'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    message_id: id
+    malware_name: virus
+    engine: eng
+    message_text: text

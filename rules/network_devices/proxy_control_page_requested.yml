@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Control Page Of The Web Proxy Requested
+id: 53553ebd-fe8e-5965-8b80-b55d31320188
+status: experimental
+description: Somebody asked the proxy for its own control page. Monitoring does it from the computer itself; from elsewhere it is a search for open proxies.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.reconnaissance
+    - attack.t1595
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    page:
+        PayloadSanitized|contains:
+            - 'cache_object://'
+            - '/squid-internal-mgr/'
+    local:
+        ClientIp|cidr:
+            - '127.0.0.0/8'
+            - '::1/128'
+    condition: page and not local
+falsepositives:
+    - Monitoring from another computer

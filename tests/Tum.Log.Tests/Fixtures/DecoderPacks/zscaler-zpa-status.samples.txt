@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+{"LogTimestamp":"Sat Feb  6 09:33:34 2027","Customer":"Example","Username":"administrator@example.com","SessionID":"x","SessionType":"ZPN_ASSISTANT_BROKER_CONTROL","SessionStatus":"ZPN_STATUS_AUTH_FAILED","Version":"1","ZEN":"x","PublicIP":"198.51.100.221","PrivateIP":"10.0.0.61","CountryCode":"TH","TimestampAuthentication":"x","PosturesMiss":["AV"],"Hostname":"pc61","Platform":"windows"}

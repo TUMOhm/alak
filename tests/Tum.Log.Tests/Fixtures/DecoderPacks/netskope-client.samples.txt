@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+{"timestamp":1800613099,"type":"infrastructure","alarm_name":"Client disabled by user","user":"somchai@example.com","severity":"medium"}

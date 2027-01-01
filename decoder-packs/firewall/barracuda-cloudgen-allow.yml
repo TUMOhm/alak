@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: barracuda-cloudgen-allow
+version: "1.0.0"
+vendor: Barracuda
+name: Barracuda CloudGen Firewall Allowed
+description: Decodes the connections that Barracuda CloudGen Firewall let through.
+priority: 31
+format: barracuda-cloudgen-allow
+event_name: FIREWALL.ACTION.ALLOW
+category: AuditTrail
+
+logsource:
+  product: barracuda
+  service: cloudgen
+  category: firewall
+
+match:
+  literals:
+    - 'box_Firewall_Activity: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '(?:^|[ /])box_Firewall_Activity: +\w+ +(?<host>\S+) +(?<act>Allow|LocalAllow|Remove|LocalRemove): type=(?<type>[^|]*)\|proto=(?<proto>[^|]*)\|(?:[^|]*\|)*?srcIP=(?<src>[0-9a-fA-F:.]+)\|srcPort=(?<spt>\d+)\|(?:[^|]*\|)*?dstIP=(?<dst>[0-9a-fA-F:.]+)\|dstPort=(?<dpt>\d+)\|(?:[^|]*\|)*?rule=(?<rule>[^|]*)\|info=(?<info>[^|]*)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  hostname: host
+  action: act
+  attributes:
+    device_action: act
+    log_type: type
+    rule_name: rule
+    reason: info

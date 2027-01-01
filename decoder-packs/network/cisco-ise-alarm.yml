@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-ise-alarm
+version: "1.0.0"
+vendor: Cisco
+name: Cisco ISE Alarm
+description: Decodes the alarms of Cisco Identity Services Engine.
+priority: 31
+format: cisco-ise-alarm
+event_name: DEVICE.ALARM
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: ise
+  category: network
+
+match:
+  literals:
+    - 'CISE_Alarm'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: 'CISE_Alarm(?:\s+\d+ \d+ \d+)? ?(?<lvl>[A-Z]+)?:? ?(?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    event_log: lvl
+    message_level: lvl
+    message_text: text

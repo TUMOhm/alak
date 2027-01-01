@@ -1,0 +1,4 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<30>Jan  1 10:00:00 gw charon: 07[IKE] no IKE config found for 192.0.2.1...203.0.113.8, sending NO_PROPOSAL_CHOSEN
+<30>Jan  1 10:00:00 gw charon: 07[CFG] certificate was revoked on Jan 01 03:00:00 UTC 2027, reason: key compromise
+<30>Jan  1 10:00:00 gw charon: 07[IKE] Aggressive Mode PSK disabled for security reasons

@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: fortimail-event
+version: "1.1.0"
+vendor: Fortinet
+name: FortiMail Administration
+description: Decodes the event lines of FortiMail: changes of administrators and messages of the system.
+priority: 32
+format: fortimail-event
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: fortimail
+  service: event
+  category: audit
+
+match:
+  literals:
+    - 'type=event'
+  condition: any
+  exclude_literals:
+    - 'login successfully'
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?date=(?<d>[\d-]+),time=(?<t>[\d:.]+),device_id=(?<dev>FE\w+),log_id=(?<id>\d+),type=\w+,subtype=[\w-]+,pri=\w+,user="?(?<user>[^,"]+)"?,ui="?[^,(]*(?:\((?<src>[0-9a-fA-F:.]+)\))?"?(?:,module=[^,]*)?(?:,submodule=[^,]*)?,action="?(?<act>[^,"]*)"?,status="?(?<st>[^,"]*)"?(?:,.*?msg="(?<msg>[^"]*)")?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    command: msg
+    operation: act
+    result: st
+    log_id: id

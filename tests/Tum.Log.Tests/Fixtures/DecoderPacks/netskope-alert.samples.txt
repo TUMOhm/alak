@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+{"timestamp":1799241682,"alert":"yes","alert_type":"DLP","alert_name":"PII upload","policy":"PII","action":"alert","user":"somchai@example.com","srcip":"10.0.0.25","app":"Personal Drive","activity":"Upload","object":"list.xlsx"}

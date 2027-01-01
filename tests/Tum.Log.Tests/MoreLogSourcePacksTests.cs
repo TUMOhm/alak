@@ -338,8 +338,9 @@ public sealed class MoreLogSourcePacksTests
         Assert.Contains("aaa0", full.Keys);
     }
 
-    public static TheoryData<string> AllPacks => new(typeof(MoreLogSourcePacksTests).GetMethod(nameof(First_Sample_Gives_The_Event_The_Address_And_The_Fields))!
-        .GetCustomAttributes(typeof(InlineDataAttribute), false).Cast<InlineDataAttribute>().Select(a => (string)a.GetData(null!).Single()[0]));
+    /// <summary>Every reader of text that the product ships, so that a new one cannot be left out of the tests below.</summary>
+    public static TheoryData<string> AllPacks => new(Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "decoder-packs"), "*.yml", SearchOption.AllDirectories)
+        .Where(f => File.ReadAllText(f).Contains("primitive: regex", StringComparison.Ordinal)).Select(f => Path.GetFileNameWithoutExtension(f)).Order(StringComparer.Ordinal));
 
     /// <summary>A visitor can put any product's line in a user agent; the line of the product that logged it stays that product's.</summary>
     [Theory]

@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: openwrt-luci-login
+version: "1.0.0"
+vendor: OpenWrt
+name: OpenWrt Sign-in
+description: Decodes accepted sign-ins on the web page (LuCI) of OpenWrt.
+priority: 30
+format: openwrt-luci-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: openwrt
+  service: luci
+  category: authentication
+
+match:
+  literals:
+    - 'luci: accepted login'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: 'luci: accepted login on (?<page>\S+) for (?<user>\S*) from (?<src>[0-9a-fA-F:.]+)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    client_address: src
+    page: page

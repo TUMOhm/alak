@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: f5-asm-event
+version: "1.0.0"
+vendor: F5
+name: F5 BIG-IP ASM and Advanced WAF
+description: Decodes the security events of F5 ASM and Advanced WAF, written as name and value.
+priority: 31
+format: f5-asm-event
+event_name: WAF.ATTACK
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: f5
+  service: asm
+  category: waf
+
+match:
+  literals:
+    - 'attack_type="'
+    - 'request_status="'
+  condition: all
+
+parse:
+  primitive: kv
+  delimiter: ","
+
+mappings:
+  keep_unmapped: false
+  client_ip: ip_client
+  http_method: method
+  request_path: uri
+  action: request_status
+  status_code: response_code
+  severity: severity
+  attributes:
+    device_action: request_status
+    attack_name: [sig_names, attack_type, violations]
+    attack_type: attack_type
+    rule_name: policy_name
+    violations: violations

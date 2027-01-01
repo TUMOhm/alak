@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<14>Feb 10 20:37:38 pa-20 1,2027/02/10 20:37:38,001801000020,SYSTEM,globalprotect,2561,2027/02/10 20:37:38,,globalprotectgateway-auth-fail,gw,0,0,general,informational,"GlobalProtect gateway user authentication failed. Login from: 198.51.100.211, Source region: RU, User name: u1, Auth type: profile, Reason: Authentication failed: Invalid username or password",7,0x0,0,0,0,0,,pa-20

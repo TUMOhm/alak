@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<190>date=2027-01-01,time=10:00:00.825,device_id=FEVM00TM00000001,log_id=0700003065,type=event,subtype=admin,pri=information,user=admin,ui=HTTPS(203.0.113.8),action=login,status=success,msg="User admin login successfully from HTTPS(203.0.113.8)"

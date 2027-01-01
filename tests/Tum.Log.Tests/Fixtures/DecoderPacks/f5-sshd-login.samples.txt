@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<38>Jan 20 15:16:17 bigip-17 info sshd[1616]: Accepted password for root from 203.0.113.201 port 5000 ssh2

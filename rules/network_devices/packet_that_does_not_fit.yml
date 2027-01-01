@@ -1,0 +1,87 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Forged Or Malformed Packet Reported By A Firewall
+id: b6c52b4a-d7f3-561c-b6bc-0f58a6716519
+status: experimental
+description: A firewall saw a packet with a false sender address or one that breaks the protocol. Mostly a wrong route or a faulty network card; also a part of floods and of attempts to take over a connection.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1036
+    - attack.impact
+    - attack.t1498.001
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    sophos:
+        logsource.product: 'sophos'
+        log_component:
+            - 'MAC Filter'
+            - 'ICMP Redirection'
+            - 'Source Routed'
+            - 'Fragmented Traffic'
+    device:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+    words:
+        PayloadSanitized|contains:
+            - 'Duplicate TCP SYN'
+            - 'IP spoofing'
+            - 'IP spoof detected'
+            - 'Deny IP spoof'
+            - 'Land Attack'
+            - 'land attack'
+            - 'Teardrop'
+            - 'teardrop'
+            - 'Invalid TCP flags'
+            - 'Xmas Tree'
+            - 'Source routed IP packet'
+            - 'Ping of Death'
+            - 'ping of death'
+    setting:
+        PayloadSanitized|contains:
+            - 'profile'
+            - 'CMDRECORD'
+            - 'edited'
+            - 'changed by'
+    condition: (device and words and not setting) or sophos
+falsepositives:
+    - A wrong route or two network cards in one computer

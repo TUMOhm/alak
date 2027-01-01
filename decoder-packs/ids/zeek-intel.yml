@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: zeek-intel
+version: "1.0.0"
+vendor: Zeek
+name: Zeek Intelligence Hit
+description: Decodes the intel log of Zeek: an address or name from a list of bad ones was seen.
+priority: 32
+format: zeek-intel
+event_name: IDS.INTEL
+severity: high
+category: SecurityThreat
+
+logsource:
+  product: zeek
+  service: intel
+  category: ids
+
+match:
+  literals:
+    - '"seen.indicator"'
+    - '"sources"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: ts
+  client_ip: id.orig_h
+  destination_ip: id.resp_h
+  source_port: id.orig_p
+  destination_port: id.resp_p
+  attributes:
+    indicator: seen.indicator
+    indicator_type: seen.indicator_type
+    seen_where: seen.where
+    feed_name: sources

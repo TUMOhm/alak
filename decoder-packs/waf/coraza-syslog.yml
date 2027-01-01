@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: coraza-syslog
+version: "1.0.0"
+vendor: Coraza
+name: Coraza Over Syslog
+description: Decodes the lines of the Coraza web application firewall that come through syslog.
+priority: 12
+format: coraza-syslog
+event_name: WAF.BLOCK
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: coraza
+  service: waf
+  category: waf
+
+match:
+  literals:
+    - 'Coraza: Access denied'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '\[client "(?<src>[0-9a-fA-F:.]+)"\] Coraza: Access denied .*?\[id "(?<id>\d+)"\].*?\[msg "(?<msg>[^"]*)"\](?:.*?\[severity "(?<sev>[^"]*)"\])?(?:.*?\[uri "(?<uri>[^"]*)"\])?(?:.*?\[unique_id "(?<uid>[^"]*)"\])?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  request_path: uri
+  message: msg
+  attributes:
+    rule_id: id
+    rule_msg: msg
+    waf_severity: sev
+    transaction_id: uid

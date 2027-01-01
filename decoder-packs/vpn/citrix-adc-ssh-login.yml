@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: citrix-adc-ssh-login
+version: "1.0.0"
+vendor: Citrix
+name: Citrix ADC SSH Sign-in
+description: Decodes accepted sign-ins by SSH on Citrix ADC and NetScaler Gateway.
+priority: 28
+format: citrix-adc-ssh-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: citrix
+  service: adc
+  category: authentication
+
+match:
+  literals:
+    - 'SSHD Message'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: 'SSHD Message \d+ \d+ : +"?Accepted (?<how>\S+) for (?<user>\S+) from (?<src>[0-9a-fA-F:.]+) port (?<spt>\d+)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  source_port: spt
+  user_id: user
+  attributes:
+    client_address: src
+    method: how

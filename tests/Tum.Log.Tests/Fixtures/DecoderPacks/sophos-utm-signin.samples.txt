@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<30>2027:01:15-10:11:12 utm-3 aua[1]: id="3004" severity="info" sys="System" sub="auth" name="Authentication successful" srcip="198.51.100.77" host="" user="admin" caller="webadmin" engine="local"

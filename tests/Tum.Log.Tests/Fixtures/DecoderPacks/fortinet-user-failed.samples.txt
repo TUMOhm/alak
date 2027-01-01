@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<189>date=2027-01-22 time=17:18:19 devname="fpx-4" devid="FPXVM00000004" eventtime=1800613099841267391 tz="+0700" logid="0102043009" type="event" subtype="user" level="notice" vd="root" logdesc="Authentication failed" srcip=203.0.113.77 dstip=192.0.2.8 user="user1" group="N/A" authproto="HTTP" action="authentication" status="failure" reason="N/A" msg="User user1 failed in authentication"

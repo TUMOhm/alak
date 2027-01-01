@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: f5-httpd-access
+version: "1.0.0"
+vendor: F5
+name: F5 BIG-IP Management Web Access
+description: Decodes the access log of the web server that carries the management page of F5 BIG-IP.
+priority: 30
+format: f5-httpd-access
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: f5
+  service: bigip
+  category: webserver
+
+match:
+  literals:
+    - ' httpd['
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '(?<host>[\w.-]+) \w+ httpd\[\d+\]: \[ssl_(?:acc|req)\] (?<src>[0-9a-fA-F:.]+) .{0,80}\[[^\]]+\] .{0,80}?"(?:(?<verb>[A-Z]{3,7}) )?(?<path>/[^" ]*)(?: HTTP/[\d.]+)?" (?<st>\d{3}|-)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  hostname: host
+  request_path: path
+  http_method: verb
+  status_code: st

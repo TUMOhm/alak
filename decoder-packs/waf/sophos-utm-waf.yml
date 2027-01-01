@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sophos-utm-waf
+version: "1.0.0"
+vendor: Sophos
+name: Sophos UTM Web Application Firewall
+description: Decodes what the web application firewall of Sophos UTM found.
+priority: 10
+format: sophos-utm-waf
+event_name: WAF.DETECT
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: modsecurity
+  service: waf
+  category: waf
+
+match:
+  literals:
+    - ' reverseproxy: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?\d{4}:\d\d:\d\d-[\d:]+ (?<host>\S+) reverseproxy: .*?\[client (?<src>[0-9a-fA-F:.]+)\] ModSecurity: (?<act>Warning|Access denied).*?\[id "(?<id>[^"]*)"\].*?\[msg "(?<msg>[^"]*)"\](?:.*?\[severity "(?<sev>[^"]*)"\])?(?:.*?\[uri "(?<uri>[^"]*)"\])?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  hostname: host
+  request_path: uri
+  message: msg
+  action: act
+  attributes:
+    rule_id: id
+    rule_msg: msg
+    waf_severity: sev

@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: stormshield-command
+version: "1.0.0"
+vendor: Stormshield
+name: Stormshield Administration
+description: Decodes the commands of administrators on Stormshield Network Security firewalls.
+priority: 31
+format: stormshield-command
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: stormshield
+  service: sns
+  category: audit
+
+match:
+  literals:
+    - 'id=firewall time='
+    - 'logtype="server"'
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^id=firewall time=.* fw="(?<host>[^"]*)".*? error=(?<err>\d+) user="(?<user>[^"]*)" address=(?<src>[0-9a-fA-F:.]+) .*?msg="(?<cmd>[^"]*)"'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  hostname: host
+  attributes:
+    command: cmd
+    client_address: src
+    error_code: err

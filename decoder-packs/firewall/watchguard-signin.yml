@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: watchguard-signin
+version: "1.0.0"
+vendor: WatchGuard
+name: WatchGuard Administrator Sign-in
+description: Decodes accepted sign-ins of administrators on WatchGuard Firebox.
+priority: 31
+format: watchguard-signin
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: watchguard
+  service: fireware
+  category: authentication
+
+match:
+  literals:
+    - 'Management user '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: 'msg_id="(?<id>[\w-]+)" Management user (?<user>[^@ ]+)(?:@\S+)? from (?<src>[0-9a-fA-F:.]+) logged in'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    client_address: src
+    message_id: id

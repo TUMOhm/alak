@@ -18,6 +18,18 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
     {
         private static readonly HashSet<string> ProductSet = new(StringComparer.OrdinalIgnoreCase)
         {
+            "zyxel",
+            "wireguard",
+            "umbrella",
+            "ubiquiti",
+            "rspamd",
+            "openwrt",
+            "netskope",
+            "hillstone",
+            "fortimail",
+            "forcepoint",
+            "darktrace",
+            "crowdsec",
             "docker",
             "veeam",
             "mongodb",
@@ -114,6 +126,36 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
         private static readonly HashSet<string> ServiceSet = new(StringComparer.OrdinalIgnoreCase)
         {
+            "virus",
+            "unifi",
+            "tunnel",
+            "stoneos",
+            "rspamd",
+            "private-access",
+            "pmg",
+            "passwd",
+            "ngfw",
+            "named",
+            "luci",
+            "ips",
+            "intel",
+            "infrastructure",
+            "gaia",
+            "fortiweb",
+            "fmc",
+            "event",
+            "esg",
+            "dashboard",
+            "crowdsec",
+            "config",
+            "cloudgen",
+            "casb",
+            "breach",
+            "asm",
+            "as",
+            "appfw",
+            "apm",
+            "api",
             "dockerd",
             "backup",
             "mongod",
@@ -256,6 +298,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
         private static readonly HashSet<string> CategorySet = new(StringComparer.OrdinalIgnoreCase)
         {
+            "cloud",
             "process_creation",
             "network_connection",
             "process_access",

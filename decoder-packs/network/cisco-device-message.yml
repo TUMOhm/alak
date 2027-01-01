@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-device-message
+version: "1.0.0"
+vendor: Cisco
+name: Cisco IOS Message
+description: Decodes every message of Cisco IOS, IOS XE and NX-OS in the form %FACILITY-LEVEL-NAME that no other pack reads.
+priority: 900
+format: cisco-device-message
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: ios
+  category: network
+
+match:
+  literals:
+    - '-0-'
+    - '-1-'
+    - '-2-'
+    - '-3-'
+    - '-4-'
+    - '-5-'
+    - '-6-'
+    - '-7-'
+  condition: any
+  exclude_literals:
+    - '%ASA-'
+    - '%FTD-'
+    - '%PIX-'
+    - '%FWSM-'
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?<host>[\w.-]*[A-Za-z][\w.-]*)?: +)?[^%"=]*%(?<fac>[A-Z][A-Z0-9_]+)-(?<lvl>[0-7])-(?<mn>[A-Z0-9_]+) ?: (?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    facility: fac
+    message_level: lvl
+    mnemonic: mn
+    message_text: text

@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: hillstone-session
+version: "1.0.0"
+vendor: Hillstone
+name: Hillstone Session
+description: Decodes the connections that a Hillstone firewall let through.
+priority: 41
+format: hillstone-session
+event_name: FIREWALL.ACTION.ALLOW
+category: AuditTrail
+
+logsource:
+  product: hillstone
+  service: stoneos
+  category: firewall
+
+match:
+  literals:
+    - ' Traffic@FLOW: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: 'Traffic@FLOW: SESSION: (?<src>[\d.]+):(?<spt>\d+)->(?<dst>[\d.]+):(?<dpt>\d+)\((?<proto>\w+)\)(?:, application (?<app>[^,]*))?(?:.*?, policy (?<rule>\w+))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  application_name: app
+  attributes:
+    rule_name: rule

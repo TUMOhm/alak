@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<29>Jan 15 10:11:12 pmg-6 pmgdaemon[555]: authentication failure; rhost=::ffff:198.51.100.77 user=root@pam msg=Authentication failure

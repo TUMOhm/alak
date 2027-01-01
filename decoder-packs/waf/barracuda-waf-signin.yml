@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: barracuda-waf-signin
+version: "1.0.0"
+vendor: Barracuda
+name: Barracuda WAF Sign-in
+description: Decodes accepted sign-ins on Barracuda Web Application Firewall.
+priority: 30
+format: barracuda-waf-signin
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: barracuda
+  service: waf
+  category: authentication
+
+match:
+  literals:
+    - ' SUCCESSFUL_LOGIN '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: ' (?<host>\S+) AUDIT (?<user>\S+) (?<app>\S+) (?<src>[0-9a-fA-F:.]+) \S+ LOGIN SUCCESSFUL_LOGIN'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  hostname: host
+  attributes:
+    client_address: src

@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Traffic Redirected Or Tunnel Started On Linux
+id: 969db322-296e-5e0f-91c0-08ca94747ac2
+status: experimental
+description: A command passed the traffic of a port on to another computer, or started a VPN tunnel from a folder for temporary files. Administrators of gateways do the first; attackers use both to reach the inside network.
+author: TUM Trust Security
+date: 2027/01/01
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1090.001
+    - attack.t1572
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    command:
+        PayloadSanitized|contains:
+            - 'COMMAND='
+            - 'a0='
+            - 'sudo: '
+            - 'command='
+    redirect:
+        PayloadSanitized|re: '(?:iptables|nft|ip6tables|firewall-cmd)\b.{0,200}?(?:-j (?:DNAT|REDIRECT|TEE|MASQUERADE|SNAT)|\bmasquerade\b|dnat to|dup to|--add-forward-port)'
+    peer:
+        PayloadSanitized|re: '\bwg set \S+ peer \S+ .{0,80}allowed-ips'
+    forwarding:
+        PayloadSanitized|re: 'sysctl .{0,40}net\.ipv[46]\.(?:ip_forward|conf\.\w+\.forwarding) ?= ?1\b'
+    tunnel:
+        PayloadSanitized|re: '(?:wg-quick up|wg setconf \S+|openvpn (?:--config )?) ?/(?:tmp|var/tmp|dev/shm)/'
+    condition: command and (redirect or forwarding or tunnel or peer)
+falsepositives:
+    - An administrator of a gateway or a container host

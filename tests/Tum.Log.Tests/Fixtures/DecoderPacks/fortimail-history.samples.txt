@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<188>date=2027-02-04,time=14:31:32.825,device_id=FEVM020000000003,log_id=0300000001,type=statistics,subtype=,pri=information,session_id="x",client_name="x",client_ip="198.51.100.201",from="ceo@example.net",to="a@example.com",subject="Payment",mailer="mta",resolved="OK",direction="in",virus="",disposition="Accept",classifier="Impersonation Analysis",message_length=99

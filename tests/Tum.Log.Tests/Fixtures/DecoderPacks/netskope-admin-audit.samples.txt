@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+{"timestamp":1799982672,"type":"admin_audit_logs","user":"admin@example.com","severity_level":2,"audit_log_event":"Created new admin","supporting_data":{"data_type":"admin","data_values":["support12@example.net"]},"organization_unit":"","ur_normalized":"admin@example.com","ccl":"unknown","count":1,"_insertion_epoch_timestamp":1799982672}

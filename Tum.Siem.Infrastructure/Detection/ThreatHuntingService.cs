@@ -439,6 +439,8 @@ public sealed class ThreatHuntingService : IThreatHuntingService
             ["T1553.005"] = ("Mark-of-the-Web Bypass", ["defense_evasion"]),
             ["T1564.003"] = ("Hidden Window", ["defense_evasion"]),
             ["T1564.004"] = ("NTFS File Attributes", ["defense_evasion"]),
+            ["T1565"] = ("Data Manipulation", ["impact"]),
+            ["T1573.002"] = ("Asymmetric Cryptography", ["command_and_control"]),
             ["T1565.001"] = ("Stored Data Manipulation", ["impact"]),
             ["T1567"] = ("Exfiltration Over Web Service", ["exfiltration"]),
             ["T1574"] = ("Hijack Execution Flow", ["persistence", "privilege_escalation", "defense_evasion"]),

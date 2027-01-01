@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: fortiweb-traffic
+version: "1.0.0"
+vendor: Fortinet
+name: FortiWeb Traffic
+description: Decodes the requests that FortiWeb passed on.
+priority: 31
+format: fortiweb-traffic
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: fortinet
+  service: fortiweb
+  category: webserver
+
+match:
+  literals:
+    - 'type=traffic'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: 'device_id=F[VA]\w+ .*?type=traffic .*?src="?(?<src>[0-9a-fA-F:.]+)"? src_port=(?<spt>\d+) dst="?(?<dst>[0-9a-fA-F:.]+)"? dst_port=(?<dpt>\d+) .*?http_method=(?<m>\w+) http_url="(?<url>[^"]*)"(?: http_host="(?<h>[^"]*)")?(?:.*? http_retcode=(?<st>\d+))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  source_port: spt
+  destination_ip: dst
+  destination_port: dpt
+  http_method: m
+  request_path: url
+  status_code: st
+  attributes:
+    http_host: h

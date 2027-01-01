@@ -1,0 +1,108 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Device Erased Or Set Back To Factory Settings
+id: c00ab968-f433-5096-aa48-2403ec1b0e47
+status: experimental
+description: Somebody gave the command that erases the configuration, the logs or the whole system of a firewall, router, switch or gateway. Attackers do this to stop a company and to remove their traces.
+author: TUM Trust Security
+date: 2027/01/01
+level: critical
+tags:
+    - attack.impact
+    - attack.t1485
+    - attack.t1495
+    - attack.defense_evasion
+    - attack.t1070
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    device:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+    erased:
+        PayloadSanitized|contains:
+            - 'factory-reset'
+            - 'factoryreset'
+            - 'factory reset'
+            - 'Factory settings reset'
+            - 'to factory default'
+            - 'factory defaults'
+            - 'Private data reset'
+            - 'request system zeroize'
+            - 'request system private-data-reset'
+            - 'the ''write erase'
+            - 'the ''erase '
+            - 'executed ''write erase'
+            - 'executed ''erase '
+            - 'command:write erase'
+            - 'command:erase startup'
+            - 'Command="reset saved-configuration'
+            - 'Command="reset factory'
+            - 'configuration reset by'
+            - 'system reset-configuration'
+            - 'clear ns config'
+            - 'clear config -force'
+            - 'load sys config default'
+            - 'cmd_data=delete sys ucs'
+            - 'SYSTEM DEFAULTCONFIG'
+            - ' Erase configuration'
+            - 'load factory-default'
+            - 'restore default settings'
+            - 'reset to default settings'
+            - 'Restored factory defaults'
+    read_only:
+        PayloadSanitized|contains:
+            - 'command ''show '
+            - 'cmd_data=show '
+            - 'cmd_data=list '
+            - 'Command "show '
+            - 'Command "sh '
+            - 'Command="display '
+            - 'the ''show '
+            - 'executed ''show '
+            - '-command=show '
+            - 'help '
+    other_use:
+        PayloadSanitized|contains:
+            - 'certificate'
+            - 'dashboard'
+            - 'column'
+    condition: device and erased and not read_only and not other_use
+falsepositives:
+    - A device that is taken out of service or returned; the change should be announced

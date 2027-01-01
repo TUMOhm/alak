@@ -1,0 +1,96 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: System Shell Opened On A Network Device
+id: 1586e540-3360-55aa-ac07-2de5d25ee70f
+status: experimental
+description: Somebody left the ordinary administration of a firewall, router, switch or gateway and opened the shell of the system below it, or ran a system command through its web page. Support does it during a fault; attackers use it to place programs that the device does not show.
+author: TUM Trust Security
+date: 2027/01/01
+level: medium
+tags:
+    - attack.execution
+    - attack.t1059.004
+    - attack.t1059.008
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    device:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+    shell:
+        PayloadSanitized|contains:
+            - 'User root logged in via CLI'
+            - 'AUDIT - user=root cmd='
+            - ' run script '
+            - 'accessed Advanced Shell'
+            - 'start shell'
+            - 'request pfe execute'
+            - 'entered expert mode'
+            - 'Command "shell'
+            - 'cmd_data=run util bash'
+            - 'cmd_data=run /util bash'
+            - 'system.shell.run'
+            - 'debug system shell'
+            - 'fnsysctl'
+            - 'diagnose sys shell'
+            - 'Command="_h'
+            - 'request system shell'
+            - 'the ''system support diagnostic-cli'
+            - 'command:guestshell'
+            - 'platform shell'
+            - 'bash-5'
+            - 'SYSTEM SHELL'
+            - 'shell access has been enabled'
+            - 'shell access enabled'
+    expert:
+        PayloadSanitized|contains:
+            - 'expert: '
+            - 'Expert mode'
+    expert_word:
+        PayloadSanitized|contains:
+            - 'entered expert'
+            - 'Expert mode entered'
+    web_page:
+        EventName: 'HTTP.REQUEST'
+        PayloadSanitized|contains:
+            - '"POST /diag_command.php'
+            - '"POST /exec.php'
+    condition: (device and shell) or (expert and expert_word) or web_page
+falsepositives:
+    - Support staff who search a fault

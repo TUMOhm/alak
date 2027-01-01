@@ -1,0 +1,63 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Traffic Recorded On A Network Device
+id: bc9953e1-6eaa-5450-9d74-83ada5d9e757
+status: experimental
+description: Somebody recorded the traffic that passes a firewall, router, switch or gateway. Ordinary while a fault is searched; attackers read passwords this way.
+author: TUM Trust Security
+date: 2027/01/01
+level: medium
+tags:
+    - attack.credential_access
+    - attack.discovery
+    - attack.t1040
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    device:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+    words:
+        PayloadSanitized|re:
+            - '(?i)monitor traffic .{0,80}write-file|tcpdump\b.{0,80} -w|diag\w* sniffer packet|fw monitor .{0,80}-o |\bnstrace\b|monitor capture \S+ |%BUFCAP-6-(?:ENABLE|CREATE)|tool[/ ]sniffer|debug packet.capture|packet.capture (?:was )?(?:start|enabl|creat)'
+            - '(?i)(?:command:|executed (?:the )?.|Command=.)capture \S+ (?:type|interface|access-list|match)'
+            - '(?i)started (?:a )?packet capture|cfgpath="firewall\.sniffer"'
+    condition: device and words
+falsepositives:
+    - Support staff who search a fault
