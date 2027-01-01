@@ -40,6 +40,8 @@ detection:
             - 'touch'
         CommandLine|re:
             - '\btouch\s+(?:-\S+\s+)*(?:-\w*[rtd]\s*|--reference=|--date=)[^\n;|&]*\s(?:/usr)?(?:/(?:bin|sbin|lib|lib64)/|/etc/|/var/www/|/root/\.ssh/)'
+            # An age in words: nobody dates a file of his own this way.
+            - '\btouch\s+(?:-\S+\s+)*(?:-\w*d\s*|--date=)[''"]?-?\d+\s+(?:year|month|week|day)s?\s+ago'
     condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
 falsepositives:
     - Scripts that build system images with fixed times

@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File In The Current Folder Given To root
+id: 8f46a4ab-42d4-4105-ba85-e54ca44c0beb
+status: stable
+description: A command makes root the owner of a file in the current folder. Together with the setuid bit the file then runs with the rights of root. Administrators do this before they move a file to its place; it gives context to other alerts on the same computer.
+level: low
+tags:
+    - attack.privilege_escalation
+    - attack.t1548.001
+    - attack.defense_evasion
+    - attack.t1222.002
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    command:
+        CommandLine|contains:
+            - 'chown '
+        CommandLine|re:
+            - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?chown\s+(?:-[a-zA-Z]+\s+)*(?:root|0)(?::(?:root|0)?)?\s+(?:\./)?[^\s/\-;|&][^\s/;|&]*\s*$'
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and command
+falsepositives:
+    - Administrators and build scripts

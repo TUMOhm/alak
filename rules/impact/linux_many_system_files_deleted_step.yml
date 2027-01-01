@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File In A System Folder Deleted
+id: 0ad38d51-a5b9-4e2d-b404-67a5cee6bf94
+status: stable
+description: Sysmon for Linux or the file watch of the agent saw a file vanish from a folder for settings, start files or programs. Alone it means nothing; linux_many_system_files_deleted counts them.
+level: low
+tags:
+    - attack.impact
+    - attack.t1485
+logsource:
+    product: tumlog
+detection:
+    deleted:
+        EventName:
+            - 'FILE.DELETE'
+            - 'FIM.FILE_DELETED'
+    place:
+        TargetFilename|re: '^/(?:etc|boot|root|home|(?:usr/)?(?:bin|sbin|lib/systemd|lib/modules))/'
+    watched_place:
+        RequestPath|re: '^/(?:etc|boot|root|home|(?:usr/)?(?:bin|sbin|lib/systemd|lib/modules))/'
+    work:
+        # Files that programs make and remove all day
+        TargetFilename|re: '(?:/\.(?:cache|config|local|mozilla|git|npm|vscode\S*)/|/node_modules/|\.(?:swp|tmp|lock|dpkg-\w+)$|/(?:tmp|build|obj|target)/)'
+    work_watched:
+        RequestPath|re: '(?:/\.(?:cache|config|local|mozilla|git|npm|vscode\S*)/|/node_modules/|\.(?:swp|tmp|lock|dpkg-\w+)$|/(?:tmp|build|obj|target)/)'
+    package:
+        Image|re: '/(?:dpkg\S*|rpm|dnf5?|yum|apt\S*|apk|pacman|zypper|snapd|git|python[\d.]*|perl|update-initramfs|splunkd)$'
+    condition: deleted and (place or watched_place) and not work and not work_watched and not package
+falsepositives:
+    - Every removal of a file

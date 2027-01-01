@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Signed-In User Loads A Kernel Module By Name
+id: 39a4380a-496a-4a2a-8eff-54dbb628e14c
+status: stable
+description: A signed-in user ran modprobe or insmod. The system loads its own modules without a signed-in user. Administrators do this for a VPN or a driver; a rootkit is loaded the same way.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1547.006
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    audit:
+        EventName: 'PROCESS.CREATE'
+        login_user|re: '\S'
+        comm:
+            - 'modprobe'
+            - 'insmod'
+    shell:
+        ParentImage|endswith:
+            - '/bash'
+            - '/zsh'
+            - '/sudo'
+        Image|endswith:
+            - '/modprobe'
+            - '/insmod'
+            - '/kmod'
+        CommandLine|re: '^(?:/\S*/)?(?:modprobe|insmod)\s+(?:-[afqsv]+\s+)*[^-\s]'
+    condition: (audit or shell)
+falsepositives:
+    - Administrators who start a VPN or a driver

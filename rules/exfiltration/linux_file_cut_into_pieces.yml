@@ -1,0 +1,51 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Cut Into Pieces
+id: a319ee2a-26fe-4f71-9370-26de0eef916f
+status: stable
+description: A command cuts a file into pieces. Large files are cut for many reasons, one of them to send stolen data out below the limit that a guard watches. It gives context to other alerts on the same computer.
+level: low
+tags:
+    - attack.exfiltration
+    - attack.t1030
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    command:
+        CommandLine|contains:
+            - 'split '
+        CommandLine|re:
+            - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?split\s+(?:-\S+\s+)*(?:-b|-C|-n|--bytes|--number)[= ]?\s*\d'
+    audit:
+        # The record of the start alone does not say how.
+        EventName: 'PROCESS.CREATE'
+        Image|endswith: '/bin/split'
+    by_someone:
+        login_user|re: '\S'
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command or (audit and by_someone))
+falsepositives:
+    - Scripts that cut large files for a transfer or for work in parallel

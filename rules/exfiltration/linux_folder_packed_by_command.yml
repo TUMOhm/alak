@@ -1,0 +1,55 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Home, Settings Or Root Folder Packed Or Encrypted By A Command
+id: ad32cf4c-e444-4c7e-bdb9-409461bda209
+status: stable
+description: A command packs the folders with the files of users, the settings of the computer or the home of root, or packs or encrypts files with a password. Backups do this; so does whoever takes the data away. It gives context to other alerts on the same computer.
+level: low
+tags:
+    - attack.collection
+    - attack.t1560.001
+    - attack.exfiltration
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    command:
+        CommandLine|contains:
+            - 'tar '
+            - 'zip '
+            - '7z'
+            - 'gpg'
+            - 'openssl enc'
+            - 'rar '
+        CommandLine|re:
+            - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?tar\s+(?:-?\w*c\w*|--create)\s[^\n;|&]*\s/(?:root|home|etc|var/www)(?:/\S*)?(?:\s|$)'
+            - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?zip\s[^\n;|&]*(?:-\w*[Pe]\s|--password|--encrypt)'
+            - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?(?:7za?|rar)\s+a\s[^\n;|&]*-h?p\S'
+            - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?gpg2?\s[^\n;|&]*(?:\s-c\s|--symmetric)'
+            - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?openssl\s+enc\s+(?![^\n;|&]*\s-d\s)[^\n;|&]*-aes'
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and command
+falsepositives:
+    - Backup scripts and administrators

@@ -1,0 +1,50 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: User Who Became root Looks Around
+id: adec55ca-c879-4cb7-8b28-1f391e5b4537
+status: stable
+description: A signed-in user who has the rights of root, or a shell of root, ran a command that shows the own account, the hardware, the loaded kernel modules or the last sign-ins. An intruder checks this way whether the step to root worked. Alone it means little; it gives context to other alerts on the same computer.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1033
+    - attack.t1082
+    - attack.t1087
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    audit:
+        EventName: 'PROCESS.CREATE'
+        login_user|re: '\S'
+    as_root:
+        euid:
+            - 'root'
+            - '0'
+    audit_tool:
+        comm:
+            - 'whoami'
+            - 'lsmod'
+            - 'dmidecode'
+            - 'lastlog'
+            - 'getcap'
+            - 'systemd-detect-v'
+    shell:
+        ParentImage|endswith:
+            - '/bash'
+            - '/zsh'
+    root_shell:
+        User: 'root'
+    tool:
+        Image|endswith:
+            - '/whoami'
+            - '/lsmod'
+            - '/dmidecode'
+            - '/lastlog'
+            - '/getcap'
+            - '/systemd-detect-virt'
+    condition: ((audit and as_root and audit_tool) or (shell and root_shell and tool))
+falsepositives:
+    - Administrators, and scripts for support
