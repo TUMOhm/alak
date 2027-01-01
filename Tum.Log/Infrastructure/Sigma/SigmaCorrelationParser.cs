@@ -251,7 +251,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             // Fields of security products and cloud sign-ins.
             "rule_name", "risk_object", "country", "session_id",
             // Of DNS servers.
-            "dns_query"
+            "dns_query",
+            // who was at the other end, when the record names it but the log line has no address of its own (RADIUS, auditd)
+            "CallingStationID", "remote_address"
         };
 
         private static bool IsKnownField(string field) =>
