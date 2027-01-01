@@ -110,7 +110,9 @@ public sealed class AgentReleaseManifestTests : IDisposable
         Assert.Contains($"ALAK_AGENT_SHA256='{LinuxSha}'", linux);
         Assert.Contains("sha256sum -c", linux); // the downloaded binary is still verified
 
-        Assert.Contains("$BinaryUrl = $env:ALAK_AGENT_BINARY_URL", windows);
+        Assert.Contains("foreach ($Prefix in 'ALAK_', 'TUM_') {", windows); // the new name first, then the one of 2.x
+        Assert.Contains("$BinaryUrl = Get-AlakSetting AGENT_BINARY_URL", windows);
+        Assert.Contains("$BinarySha256 = Get-AlakSetting AGENT_SHA256", windows);
         Assert.Contains("if (-not $BinaryUrl) {", windows);
         Assert.Contains($"$BinarySha256 = '{WinSha}'", windows);
         // Defaults stay in script variables: writing $env would leak into the next install in the same session.

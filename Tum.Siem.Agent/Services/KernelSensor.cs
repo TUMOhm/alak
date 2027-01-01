@@ -378,9 +378,7 @@ public sealed class KernelSensor : IDisposable
                     SetScript(pid, exe, Encoding.UTF8.GetString(running));   // started before the agent
                 }
 
-                // Without a name, or a perl that ended before its script could be read.
-                bool unknown = exe.Length == 0 || (running.Length == 0 && exe.StartsWith("/usr/bin/perl", StringComparison.Ordinal) && !_scripts.ContainsKey(pid));
-                string blind = unknown && !_probe.IsAttached ? NoProbes : string.Empty;
+                string blind = exe.Length == 0 && !_probe.IsAttached ? NoProbes : string.Empty;
                 bool reported = Report(decoy ? DecoyOpen : FileOpen, "open", at, pid, $"pid={pid} exe=\"{exe}\"{blind} path=\"{Clean(path)}\"", decoy ? Share.Decoy : Share.Secret);
                 AnnounceWithParents(pid, at, Share.Secret);
                 if (reported)
@@ -501,11 +499,28 @@ public sealed class KernelSensor : IDisposable
         }
     }
 
+    /// <summary>
+    /// What Debian 11, Ubuntu 20.04 and 22.04 run after every package installation: perl looks up the account "man", which opens
+    /// /etc/shadow, and becomes mandb under that account. Only this exact text, so code of somebody else is never taken for it.
+    /// </summary>
+    private const string ManDbCode = "@pwd = getpwnam(\"man\"); $) = $( = $pwd[3]; $> = $< = $pwd[2];\n\t     exec \"/usr/bin/mandb\", @ARGV";
+
+    private const string ManDbScript = "/var/lib/dpkg/info/man-db.postinst";
+
     /// <summary>Only a script named by its whole path, and only after options that bring no code or library of their own (-e, -I, -M).</summary>
     private void SetScript(int pid, string image, string arguments)
     {
-        if (image[(image.LastIndexOf('/') + 1)..].StartsWith("perl", StringComparison.Ordinal) &&
-            arguments.Split('\0').Skip(1).SkipWhile(a => a.Length > 1 && a[0] == '-' && a.AsSpan(1).TrimStart("wWtTuU").IsEmpty).FirstOrDefault() is { } script && script.StartsWith('/'))
+        if (!image[(image.LastIndexOf('/') + 1)..].StartsWith("perl", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        string[] args = arguments.Split('\0');
+        if (args is [_, "-e", ManDbCode, "--", ..])
+        {
+            _scripts[pid] = ManDbScript;
+        }
+        else if (args.Skip(1).SkipWhile(a => a.Length > 1 && a[0] == '-' && a.AsSpan(1).TrimStart("wWtTuU").IsEmpty).FirstOrDefault() is { } script && script.StartsWith('/'))
         {
             _scripts[pid] = script;
         }
