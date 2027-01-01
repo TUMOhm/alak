@@ -51,6 +51,12 @@ detection:
             - 1
             - 4688
         CommandLine|re: '(?i)EveryoneIncludesAnonymous\b.*(/d\s+"?(0x)?1\b|-value\s+"?1\b)|\bRestrictAnonymous(?:SAM)?\b.*(/d\s+"?(0x)?0\b|-value\s+"?0\b)'
+    command_everybody:
+        # Everyone in English, German, French, Spanish and Italian: full rights on a whole drive or a folder right below it
+        EventID:
+            - 1
+            - 4688
+        CommandLine|re: '(?i)\bicacls(?:\.exe)?"?\s+"?[a-z]:\\[^\\\s"]{0,40}\\?"?\s.*/grant\S*\s+"?(?:Everyone|Jeder|Tout le monde|Todos|Tutti|\*?S-1-1-0)"?:\(?(?:OI\)|CI\)|\(|F)'
     command_rights:
         EventID:
             - 1

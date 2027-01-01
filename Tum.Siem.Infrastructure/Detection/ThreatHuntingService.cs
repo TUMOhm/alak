@@ -309,6 +309,7 @@ public sealed class ThreatHuntingService : IThreatHuntingService
             ["T1552.006"] = ("Group Policy Preferences", ["credential_access"]),
             ["T1552.007"] = ("Container API", ["credential_access"]),
             ["T1553.006"] = ("Code Signing Policy Modification", ["defense_evasion"]),
+            ["T1614.001"] = ("System Language Discovery", ["discovery"]),
             ["T1546.014"] = ("Emond", ["privilege_escalation", "persistence"]),
             ["T1518.001"] = ("Security Software Discovery", ["discovery"]),
             ["T1216"] = ("System Script Proxy Execution", ["defense_evasion"]),

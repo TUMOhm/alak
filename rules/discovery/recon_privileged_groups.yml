@@ -26,7 +26,7 @@ detection:
             - '\net.exe'
             - '\net1.exe'
     net_list:
-        CommandLine|re: '(?i)\s(localgroup\s+"?admin|group\s+"?(domain admins|enterprise admins|schema admins|domain controllers|domain computers)|view\s+/(all|domain)|(user|group|accounts)\s+/do|session\b)'
+        CommandLine|re: '(?i)\s(localgroup\s+"?admin|group\s+"?(domain admins|domänen-admins|organisations-admins|admins du domaine|administrateurs de l.entreprise|admins\. del dominio|enterprise admins|schema admins|domain controllers|domain computers)|view\s+/(all|domain)|(user|group|accounts)\s+/do|session\b)'
     filter_change:
         CommandLine|contains:
             - ' /add'

@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Rundll32 Runs A Library From The Folder Of A User
+id: 8f39e16e-a45e-56d9-b34c-7e10cf144a08
+status: stable
+description: Rundll32 ran a library from the program data of a user. Loaders such as IcedID stay on the computer like this.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1218.011
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re:
+            - '(?i)\brundll32(?:\.exe)?"?\s+"?[a-z]:\\users\\[^\\]+\\appdata\\(?:roaming|local)\\(?!microsoft\\|programs\\|packages\\|temp\\)[^",]{1,160}\.(?:dll|dat|ocx|tmp|db|bin)"?\s*,\s*#?\w+'
+            - '(?i)\brundll32(?:\.exe)?"?\s.{1,200},\s*\w+\s+--\w{1,8}="?[^"]{1,120}\.dat\b'
+    condition: start and command
+falsepositives:
+    - Small programs without an installer

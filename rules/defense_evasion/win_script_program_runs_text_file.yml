@@ -2,10 +2,10 @@
 # Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
-title: Node Runs A File That Does Not Look Like A Script
+title: Node Or PHP Runs A File That Does Not Look Like A Script
 id: ef2721cb-86c0-5d40-a244-b33c5a11bb91
 status: stable
-description: The JavaScript program Node ran a file whose ending says that it holds settings or text. Loaders hide their code like this.
+description: The script program Node or PHP ran a file whose ending says that it holds settings or text. Loaders hide their code like this.
 level: high
 tags:
     - attack.defense_evasion
@@ -19,7 +19,7 @@ detection:
             - '1'
             - '4688'
     command:
-        CommandLine|re: '(?i)\\node(?:\.exe)?"?\s+"?[a-z]:\\[^"]{1,200}\.(?:ini|dat|log|txt|tmp|cfg|bin|xml|db|png|jpg)"?(?:\s|$)'
+        CommandLine|re: '(?i)\\(?:node|php|deno|bun)(?:\.exe)?"?\s+(?:-d\s+\S+\s+){0,6}"?[a-z]:\\[^"]{1,200}\.(?:ini|dat|log|txt|tmp|cfg|bin|xml|db|png|jpg)"?(?:\s|$)'
     condition: start and command
 falsepositives:
     - None known

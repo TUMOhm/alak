@@ -24,6 +24,9 @@ detection:
             - 'CN=Domain Admins,CN=Users,'
             - 'CN=Enterprise Admins,CN=Users,'
             - 'CN=Schema Admins,CN=Users,'
+            - 'CN=Domänen-Admins,CN=Users,'
+            - 'CN=Organisations-Admins,CN=Users,'
+            - 'CN=Admins du domaine,CN=Users,'
     condition: event
 
 falsepositives:

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Keyboard Language Checked By A Script On A Mac
+id: 01049e70-894f-593e-aeda-5674021b43df
+status: stable
+description: A script looked whether the keyboard is Russian or of a neighbouring country. Password thieves do that so that they do not work at home.
+level: high
+tags:
+    - attack.discovery
+    - attack.t1614.001
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|re:
+            - '(?i)\bcom\.apple\.HIToolbox\b.{0,120}\bgrep\b.{0,20}\b(?:russian|ukrain|belarus|kazakh|armenian)'
+    condition: mac and command
+falsepositives:
+    - None known

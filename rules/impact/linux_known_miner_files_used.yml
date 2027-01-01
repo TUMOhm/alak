@@ -41,12 +41,14 @@ detection:
         CommandLine|contains:
             - 'configrc'
             - 'dota'
+            - 'lockr'
             - '.systemcache'
             - 'kswapd0'
             - '.X2'
             - '.X1'
         CommandLine|re:
             - '/\.configrc\d*/'
+            - '\blockr\s+-\w*[ia]\w*\s+\S*\.ssh'
             - '\bdota\d?\.tar\.gz\b'
             - '/var/tmp/\.systemcache'
             - '(?:^|[\s;/])\./kswapd0\d?\b'

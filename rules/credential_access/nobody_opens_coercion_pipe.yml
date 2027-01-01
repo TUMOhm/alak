@@ -28,7 +28,10 @@ detection:
             - 'spoolss'
     nobody:
         - SubjectUserSid: 'S-1-5-7'
-        - SubjectUserName: 'ANONYMOUS LOGON'
+        - SubjectUserName:
+              - 'ANONYMOUS LOGON'
+              - 'ANONYMOUS-ANMELDUNG'
+              - 'ACCESSO ANONIMO'
     condition: event and nobody
 
 falsepositives:

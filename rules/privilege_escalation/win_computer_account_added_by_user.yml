@@ -21,7 +21,10 @@ detection:
     self:
         SubjectUserName|endswith: '$'
     nobody:
-        SubjectUserName: 'ANONYMOUS LOGON'
+        SubjectUserName:
+            - 'ANONYMOUS LOGON'
+            - 'ANONYMOUS-ANMELDUNG'
+            - 'ACCESSO ANONIMO'
     condition: event and not self and not nobody
 falsepositives:
     - Administrators who join new computers

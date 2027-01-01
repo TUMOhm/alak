@@ -20,7 +20,10 @@ detection:
     machine:
         TargetUserName|endswith: '$'
     nobody:
-        TargetUserName: 'ANONYMOUS LOGON'
+        TargetUserName:
+            - 'ANONYMOUS LOGON'
+            - 'ANONYMOUS-ANMELDUNG'
+            - 'ACCESSO ANONIMO'
     condition: selection and not machine and not nobody
 falsepositives:
     - Every file server
