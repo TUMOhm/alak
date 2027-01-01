@@ -49,6 +49,15 @@ detection:
             - 'Domain Observed Used for C2 Detected'
             - 'Malware Command and Control Activity Detected'
             - 'Device Retrieving External IP Address Detected'
+            - 'Detection of a Denial of Service Attack'
+            - 'Detection of a Non-Standard Protocol or Event'
+            - 'Decode of an RPC Query'
+            - 'A system call was detected'
+            - 'A client was using an unusual port'
+            - 'Crypto Currency Mining Activity Detected'
+            - 'Successful Credential Theft Detected'
+            - 'A suspicious filename was detected'
+            - 'access to a potentially vulnerable web application'
     generic:
         EventName:
             - 'CEF.ACTION.ALLOW'
@@ -143,12 +152,18 @@ detection:
         log_type: 'alarm'
         alarm_level: '1'
         device_action: 'pass'
+    scan_class:
+        logsource.product: 'suricata'
+        alert_category: 'Detection of a Network Scan'
+    scan_class_snort:
+        logsource.product: 'snort'
+        PayloadSanitized|contains: '[Classification: Detection of a Network Scan]'
     zyxel_ips:
         logsource.product: 'zyxel'
         event_category:
             - 'IPS'
             - 'IDP'
             - 'ADP'
-    condition: suricata or (generic and generic_attack) or (vendor and 1 of vendor_attack_*) or snort or stormshield_passed or zyxel_ips
+    condition: suricata or (generic and generic_attack) or (vendor and 1 of vendor_attack_*) or snort or stormshield_passed or scan_class or scan_class_snort or zyxel_ips
 falsepositives:
     - Vulnerability scanners

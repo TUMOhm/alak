@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: citrix-appfw
-version: "1.0.0"
+version: "1.1.0"
 vendor: Citrix
 name: Citrix NetScaler Web App Firewall
 description: Decodes the lines of the web firewall of Citrix NetScaler ADC.
@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: ' (?<host>\S+) +\d+-PPE-\d+ : (?:default )?APPFW (?<name>\w+) \d+ \d+ : +(?<src>[0-9a-fA-F:.]+) \S+ - (?<rule>\S+) (?<url>\S+) (?<text>.*?) ?(?:<(?<act>[\w ]+)>)?$'
+  pattern: ' (?<host>\S+) +\d+-PPE-\d+ : (?:default )?APPFW (?<name>\w+) \d+ \d+ : +(?<src>[0-9a-fA-F:.]+) \S+ \S+ (?<rule>\S+) (?<url>\S+) (?<text>.*?) ?(?:<(?<act>[\w ]+)>)?$'
 
 mappings:
   keep_unmapped: false
