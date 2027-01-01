@@ -19,6 +19,10 @@ public static partial class CommandLineMasker
     public const string Mask = "***";
     private const int MaxDepth = 3;
     private const int RegexTimeoutMs = 100;
+    private const int MaxTries = 5;
+
+    /// <summary>For patterns that read an argument once from its start, so only a computer that stands still is this slow.</summary>
+    private const int OnePassTimeoutMs = 30_000;
 
     /// <summary>A name that holds one of these is a secret's name.</summary>
     private static readonly string[] SecretParts =
@@ -459,7 +463,24 @@ public static partial class CommandLineMasker
     private static bool InAddress(string script, int start, int at)
         => at + 1 < script.Length && script[at + 1] != '&' && !char.IsWhiteSpace(script[at + 1]) && script.AsSpan(start, at - start).Contains("://", StringComparison.Ordinal);
 
+    /// <summary>
+    /// The limit is measured by the clock, so a busy computer can exceed it on a short text. One pause must not hide a whole
+    /// command from the server, so the text is tried again; only one that is slow each time is replaced.
+    /// </summary>
     private static string MaskPatterns(string text)
+    {
+        for (int i = 0; i < MaxTries; i++)
+        {
+            if (TryMaskPatterns(text) is { } masked)
+            {
+                return masked;
+            }
+        }
+
+        return Mask;   // better an unreadable command than a password
+    }
+
+    private static string? TryMaskPatterns(string text)
     {
         try
         {
@@ -483,7 +504,7 @@ public static partial class CommandLineMasker
         }
         catch (RegexMatchTimeoutException)
         {
-            return Mask;   // better an unreadable command than a password
+            return null;
         }
     }
 
@@ -581,14 +602,14 @@ public static partial class CommandLineMasker
     private static partial Regex SqlPassword();
 
     /// <summary>sqlplus name/password@db</summary>
-    [GeneratedRegex("""^(?<head>[^/\s@]+/)[^@\s]+(?<tail>@.*)?\z""", RegexOptions.CultureInvariant, RegexTimeoutMs)]
+    [GeneratedRegex("""^(?<head>[^/\s@]+/)[^@\s]+(?<tail>@.*)?\z""", RegexOptions.CultureInvariant, OnePassTimeoutMs)]
     private static partial Regex OracleLogin();
 
     [GeneratedRegex("""(?<head>\b(?:authorization\s*[:=]\s*(?:[a-z]+\s+)?|(?:set-)?cookie\s*:\s*|bearer\s+))[^"'\n;|&]+""", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, RegexTimeoutMs)]
     private static partial Regex Header();
 
     /// <summary>An argument that is one header as a whole, so its value may hold semicolons.</summary>
-    [GeneratedRegex("""^(?:(?:proxy-)?authorization\s*:\s*(?:[a-z]+\s+)?|(?:set-)?cookie\s*:\s*)""", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, RegexTimeoutMs)]
+    [GeneratedRegex("""^(?:(?:proxy-)?authorization\s*:\s*(?:[a-z]+\s+)?|(?:set-)?cookie\s*:\s*)""", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, OnePassTimeoutMs)]
     private static partial Regex WholeHeader();
 
     /// <summary>echo x | sudo -S, echo x | passwd --stdin, echo x | docker login --password-stdin</summary>
