@@ -67,6 +67,10 @@ detection:
             - 'update_user_role'
             - 'add_user'
         role|re: '(?i)^(?:admin|owner|unpaid_admin)$'
+    nexus:
+        EventName: 'NEXUS.AUDIT'
+        target_type: 'security.user'
+        PayloadSanitized|re: '"roles": ?"[^"]*nx-admin'
     lastpass:
         EventName: 'LASTPASS.EVENT'
         audit_action:
@@ -89,7 +93,10 @@ detection:
             - 'C'
             - 'U'
         PayloadSanitized|re: '(?i)"(?:admin|isAdmin|customData\.artifactory_admin|[^"]*\.admin)": ?"?true|"added":\{[^}]*groups\.[\w-]*admin'
-    condition: (cursor or (atlassian and atlassian_group) or atlassian_right or teleport or ai or owner) or lastpass or pingone or cyberark or artifactory
+    zimbra:
+        EventName: 'ZIMBRA.EVENT'
+        PayloadSanitized|contains: 'zimbraIsAdminAccount=TRUE'
+    condition: (cursor or (atlassian and atlassian_group) or atlassian_right or teleport or ai or owner) or nexus or lastpass or pingone or cyberark or artifactory or zimbra
 
 falsepositives:
     - A new administrator

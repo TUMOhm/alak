@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: keycloak-impersonation
+version: "1.0.0"
+vendor: Keycloak
+name: Keycloak work as somebody else
+description: Reads from Keycloak that an administrator took the place of a user.
+priority: 30
+format: keycloak-impersonation
+event_name: KEYCLOAK.IMPERSONATE
+category: AuditTrail
+
+logsource:
+  product: keycloak
+  service: keycloak
+
+match:
+  literals:
+    - 'type="IMPERSONATE"'
+    - 'type=IMPERSONATE'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: 'type="?IMPERSONATE"?, .*userId="?(?<t>[^",]*)"?, .*ipAddress="?(?<src>[0-9a-fA-F:.]*)"?, .*impersonator="?(?<user>[^",]*)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    target: t

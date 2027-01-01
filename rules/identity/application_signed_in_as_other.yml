@@ -23,7 +23,9 @@ detection:
     gitlab:
         EventName: 'GITLAB.EVENT'
         PayloadSanitized|re: '"message": ?"User [^"]{1,80} has (?:started|stopped) impersonating |"custom_message": ?"Started Impersonation"'
-    condition: authentik or gitlab
+    keycloak:
+        EventName: 'KEYCLOAK.IMPERSONATE'
+    condition: authentik or gitlab or keycloak
 
 falsepositives:
     - Support work

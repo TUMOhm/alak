@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+Dec 31 16:15:10 mail01 sm-mta[57825]: AUTH=server, relay=host1.example.org [203.0.113.77], authid=somchai, mech=PLAIN, bits=0

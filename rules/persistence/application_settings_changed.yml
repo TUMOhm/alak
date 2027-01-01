@@ -44,7 +44,15 @@ detection:
             - 'C'
             - 'U'
             - 'D'
-    condition: mattermost or claude or jenkins or artifactory
+    forgerock:
+        EventName: 'FORGEROCK.AUDIT'
+        record_type: 'config'
+        audit_action:
+            - 'CREATE'
+            - 'UPDATE'
+            - 'DELETE'
+            - 'PATCH'
+    condition: mattermost or claude or jenkins or artifactory or forgerock
 
 falsepositives:
     - Daily administration

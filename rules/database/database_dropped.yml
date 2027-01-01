@@ -45,6 +45,12 @@ detection:
         PayloadSanitized|re: '(?i)statement:drop\s+database\s'
     mongodb:
         msg: 'dropDatabase - starting'
-    condition: (log and (drop or audit or oracle_audit)) or mssql or mongodb
+    cassandra:
+        EventName: 'CASSANDRA.AUDIT'
+        audit_action: 'DROP_KEYSPACE'
+    cassandra_log:
+        EventName: 'CASSANDRA.EVENT'
+        PayloadSanitized|contains: "Drop Keyspace '"
+    condition: (log and (drop or audit or oracle_audit)) or mssql or mongodb or cassandra or cassandra_log
 falsepositives:
     - Removal of a test database

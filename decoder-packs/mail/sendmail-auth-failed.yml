@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sendmail-auth-failed
+version: "1.0.0"
+vendor: Sendmail
+name: Sendmail Sign-in Failed
+description: Reads refused sign-ins of Sendmail.
+priority: 30
+format: sendmail-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: sendmail
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'AUTH failure ('
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: 'AUTH failure \((?<mech>[\w-]+)\).*relay=[^\[]*\[(?<src>[0-9a-fA-F:.]+)\]'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    client_address: src
+    mechanism: mech

@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sendmail-rejected
+version: "1.0.0"
+vendor: Sendmail
+name: Sendmail refusals
+description: Reads mail that Sendmail refused.
+priority: 31
+format: sendmail-rejected
+event_name: MAIL.REJECTED
+category: AuditTrail
+
+logsource:
+  product: sendmail
+  service: mail
+  category: mail
+
+match:
+  literals:
+    - 'ruleset=check_'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: 'ruleset=(?<stage>check_\w+), arg1=<?(?<to>[^>,]*)>?,(?: arg2=[^,]*,)? relay=[^\[]*\[(?<src>[0-9a-fA-F:.]+)\][^,]*, (?<act>reject)=(?<st>\d{3}) (?<why>.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  action: act
+  attributes:
+    reason: why
+    mail_to: to
+    smtp_status: st
+    smtp_stage: stage

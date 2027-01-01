@@ -5,7 +5,7 @@
 title: Right In An Application Given To Somebody
 id: d6b8c195-99bc-5c1f-8793-df51fba0ba87
 status: stable
-description: A person, group or program got a further right: a role in Auth0, an application grant, a permission in Artifactory, or a safe or group in CyberArk. Normal work of administrators; an attacker does it to reach more.
+description: A person, group or program got a further right: a role in Auth0, an application grant, a permission in Artifactory, a role in Nexus or ForgeRock, or a safe or group in CyberArk. Normal work of administrators; an attacker does it to reach more.
 level: low
 tags:
     - attack.persistence
@@ -37,7 +37,23 @@ detection:
         change:
             - 'C'
             - 'U'
-    condition: auth0 or cyberark or artifactory
+    nexus:
+        EventName: 'NEXUS.AUDIT'
+        target_type: 'security.role'
+        audit_action:
+            - 'created'
+            - 'updated'
+    forgerock:
+        EventName: 'FORGEROCK.AUDIT'
+        target|startswith: 'internal/role/'
+        audit_action:
+            - 'CREATE'
+            - 'UPDATE'
+            - 'PATCH'
+    sonatype:
+        EventName: 'NEXUS_IQ.AUDIT'
+        PayloadSanitized|contains: '"domain":"security.role.membership"'
+    condition: auth0 or cyberark or artifactory or nexus or forgerock or sonatype
 
 falsepositives:
     - Daily administration

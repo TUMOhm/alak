@@ -40,7 +40,15 @@ detection:
             - 'createUser'
             - 'grantRolesToUser'
             - 'updateUser'
-    condition: (log and statement) or mssql or mongodb
+    mongodb_hand:
+        atype: 'directAuthMutation'
+    cassandra:
+        EventName: 'CASSANDRA.AUDIT'
+        audit_action:
+            - 'CREATE_ROLE'
+            - 'ALTER_ROLE'
+            - 'GRANT'
+    condition: (log and statement) or mssql or mongodb or mongodb_hand or cassandra
 
 falsepositives:
     - Setup of a new program

@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?<ts>\d{4}-\d\d-\d\d [\d:,.]+) +\w+ +\[org\.keycloak\.events\] \([^)]*\) operationType="?(?<type>\w+)"?, .*userId="?(?<user>[^",]*)"?, .*ipAddress="?(?<src>[0-9a-fA-F:.]+)"?, .*resourceType="?(?<obj>\w+)"?, resourcePath="?(?<path>[^",]*)'
+  pattern: '(?<ts>\d{4}-\d\d-\d\d [\d:,.]+) +\w+ +\[org\.keycloak\.events\] \([^)]*\) operationType="?(?<type>\w+)"?, .*userId="?(?<user>[^",]*)"?, .*ipAddress="?(?<src>[0-9a-fA-F:.]+)"?, .*resourceType="?(?<obj>\w+)"?, resourcePath="?(?<path>[^",]*)'
 
 mappings:
   keep_unmapped: false

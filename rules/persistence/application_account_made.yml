@@ -80,12 +80,28 @@ detection:
     jenkins:
         EventName: 'JENKINS.AUDIT'
         audit_path|re: '(?i)/securityRealm/createAccount'
+    nexus:
+        EventName: 'NEXUS.AUDIT'
+        audit_action: 'created'
+        target_type: 'security.user'
     sailpoint:
         EventName: 'SAILPOINT.EVENT'
         audit_action:
             - 'MACHINE_IDENTITY_CREATED'
             - 'USER_CREATE_PASSED'
-    condition: gitlab or gitlab_audit or cursor or atlassian or authentik or teleport or ai or lastpass or pingone or auth0 or cyberark or teamcity or artifactory or jenkins or sailpoint
+    sonatype:
+        EventName: 'NEXUS_IQ.AUDIT'
+        PayloadSanitized|contains|all:
+            - '"domain":"security.user"'
+            - '"type":"create"'
+    webmin:
+        EventName: 'WEBMIN.ACTION'
+        target_type: 'user'
+        PayloadSanitized|contains: ' "create" "user" '
+    zimbra:
+        EventName: 'ZIMBRA.EVENT'
+        PayloadSanitized|contains: 'cmd=CreateAccount;'
+    condition: gitlab or gitlab_audit or cursor or atlassian or authentik or teleport or ai or lastpass or pingone or auth0 or cyberark or teamcity or artifactory or jenkins or nexus or sailpoint or sonatype or webmin or zimbra
 
 falsepositives:
     - A new employee

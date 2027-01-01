@@ -63,6 +63,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "thehive",
             "tinyauth",
             "artifactory", "auth0", "crushftp", "cyberark", "jenkins", "lastpass", "pingone", "sailpoint",
+            "beyondtrust", "cyrus-sasl", "freeswitch", "mailcow", "nexus", "sendmail", "weblogic",
             "docker",
             "veeam",
             "mongodb",

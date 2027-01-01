@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: mongodb-slow-query
+version: "1.0.0"
+vendor: MongoDB
+name: MongoDB slow query
+description: Reads questions that took long from the log of MongoDB.
+priority: 32
+format: mongodb-slow-query
+event_name: MONGODB.QUERY
+category: AuditTrail
+
+logsource:
+  product: mongodb
+  service: mongod
+
+match:
+  literals:
+    - '"msg":"Slow query"'
+    - '"msg": "Slow query"'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '"msg": ?"Slow query".*?"ns": ?"(?<ns>[^"]*)".*"remote": ?"\[?(?<src>[0-9a-fA-F:.]+)\]?:\d+"'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    namespace: ns

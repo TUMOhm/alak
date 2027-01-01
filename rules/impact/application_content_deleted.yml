@@ -76,7 +76,16 @@ detection:
     jenkins:
         EventName: 'JENKINS.AUDIT'
         audit_path|re: '(?i)/doDelete$'
-    condition: gitlab or gitlab_audit or activemq or atlassian or ai or lastpass or pingone or auth0 or cyberark or artifactory or artifactory_file or jenkins
+    sonatype:
+        EventName: 'NEXUS_IQ.AUDIT'
+        PayloadSanitized|contains: '"type":"delete"'
+    kibana:
+        EventName: 'KIBANA.AUDIT'
+        audit_action: 'space_delete'
+    zimbra:
+        EventName: 'ZIMBRA.EVENT'
+        PayloadSanitized|contains: 'cmd=DeleteAccount;'
+    condition: gitlab or gitlab_audit or activemq or atlassian or ai or lastpass or pingone or auth0 or cyberark or artifactory or artifactory_file or jenkins or sonatype or kibana or zimbra
 
 falsepositives:
     - Tidying

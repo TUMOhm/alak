@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?<ts>\d{4}-\d\d-\d\d [\d:,.]+) +\w+ +\[org\.key(?:cloak)?\.events\] \([^)]*\) type="?LOGIN_ERROR"?, realmId=[^,]*,(?: realmName="?(?<realm>[^",]*)"?,)? clientId="?(?<app>[^",]*)"?, userId=[^,]*,(?:[^,]*,)?? ?ipAddress="?(?<src>[0-9a-fA-F:.]+)"?, error="?(?<why>\w+)"?(?:.*? username="?(?<user>[^",]*))?'
+  pattern: '(?<ts>\d{4}-\d\d-\d\d [\d:,.]+) +\w+ +\[org\.key(?:cloak)?\.events\] \([^)]*\) type="?LOGIN_ERROR"?, realmId=[^,]*,(?: realmName="?(?<realm>[^",]*)"?,)? clientId="?(?<app>[^",]*)"?, userId=[^,]*,(?:[^,]*,)?? ?ipAddress="?(?<src>[0-9a-fA-F:.]+)"?, error="?(?<why>\w+)"?(?:.*? username="?(?<user>[^",]*))?'
 
 mappings:
   keep_unmapped: false

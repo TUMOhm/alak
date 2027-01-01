@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+2026-12-31T08:49:18.495105+00:00 node1 service[keycloak-abc] 2026-12-31 09:49:17,971 INFO [org.keycloak.events] (executor-thread-399) type="IMPERSONATE", realmId="realm1", clientId="null", userId="aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", sessionId="aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", ipAddress="", impersonator_realm="master", impersonator="admin"

@@ -71,7 +71,12 @@ detection:
             - 'Delete multi-factor authentication provider'
             - 'Delete a multi-factor authentication provider'
         record_type: 'sapi'
-    condition: teleport or authentik or authentik_model or claude or claude_switch or gitlab or nextcloud or lastpass or pingone or auth0
+    keycloak:
+        EventName: 'KEYCLOAK.EVENT'
+        event_type:
+            - 'REMOVE_TOTP'
+            - 'REMOVE_CREDENTIAL'
+    condition: teleport or authentik or authentik_model or claude or claude_switch or gitlab or nextcloud or lastpass or pingone or auth0 or keycloak
 
 falsepositives:
     - A lost telephone
