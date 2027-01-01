@@ -272,11 +272,11 @@ public sealed partial class AgentConfigMergeTests : IDisposable
             }
             """;
 
-        string? prevHeartbeatEnv = Environment.GetEnvironmentVariable("TUM_HEARTBEAT_INTERVAL_SEC");
+        string? prevHeartbeatEnv = Environment.GetEnvironmentVariable("ALAK_HEARTBEAT_INTERVAL_SEC");
         try
         {
             // Merge validation must ignore caller TUM_* environment overrides.
-            Environment.SetEnvironmentVariable("TUM_HEARTBEAT_INTERVAL_SEC", "30");
+            Environment.SetEnvironmentVariable("ALAK_HEARTBEAT_INTERVAL_SEC", "30");
             bool ok = AgentProgram.TryMergeConfigJson(badExisting, templateJson, out string mergedJson, out string? error);
 
             Assert.False(ok);
@@ -285,7 +285,7 @@ public sealed partial class AgentConfigMergeTests : IDisposable
         }
         finally
         {
-            Environment.SetEnvironmentVariable("TUM_HEARTBEAT_INTERVAL_SEC", prevHeartbeatEnv);
+            Environment.SetEnvironmentVariable("ALAK_HEARTBEAT_INTERVAL_SEC", prevHeartbeatEnv);
         }
     }
 

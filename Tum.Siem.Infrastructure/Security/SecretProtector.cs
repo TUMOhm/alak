@@ -5,6 +5,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Configuration;
+using Tum.Siem.Domain.Configuration;
 
 namespace Tum.Siem.Infrastructure.Security;
 
@@ -16,7 +17,7 @@ namespace Tum.Siem.Infrastructure.Security;
 public sealed class SecretProtector
 {
     public const string Prefix = "v1:";
-    public const string KeyEnvironmentVariable = "TUM_AI_KEY_ENCRYPTION_KEY";
+    public const string KeyEnvironmentVariable = "ALAK_AI_KEY_ENCRYPTION_KEY";
     public const string KeyConfigKey = "Siem:Ai:KeyEncryptionKey";
     public const string KeyFileName = "ai_key_encryption.key";
 
@@ -33,14 +34,14 @@ public sealed class SecretProtector
     }
 
     /// <summary>
-    /// Key from <c>TUM_AI_KEY_ENCRYPTION_KEY</c> / <c>Siem:Ai:KeyEncryptionKey</c> (base64, 32 bytes). Without one, a
+    /// Key from <c>ALAK_AI_KEY_ENCRYPTION_KEY</c> / <c>Siem:Ai:KeyEncryptionKey</c> (base64, 32 bytes). Without one, a
     /// random key is generated once into <c>ai_key_encryption.key</c> (owner-only) in the appliance storage directory:
     /// a Postgres dump or backup then never holds both the ciphertext and its key.
     /// </summary>
     public static SecretProtector Create(IConfiguration configuration, string storageDirectory)
     {
-        // An empty variable (compose passes TUM_AI_KEY_ENCRYPTION_KEY="" by default) counts as unset.
-        string? configured = NonEmpty(configuration[KeyEnvironmentVariable]) ?? NonEmpty(configuration[KeyConfigKey]);
+        // An empty variable (compose passes ALAK_AI_KEY_ENCRYPTION_KEY="" by default) counts as unset.
+        string? configured = NonEmpty(AlakSettings.Read(k => configuration[k], KeyEnvironmentVariable)) ?? NonEmpty(configuration[KeyConfigKey]);
         if (!string.IsNullOrWhiteSpace(configured))
         {
             byte[] key;

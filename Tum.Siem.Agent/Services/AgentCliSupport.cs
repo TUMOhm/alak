@@ -9,6 +9,7 @@ using System.Runtime.Versioning;
 using System.Security.Principal;
 using System.Text;
 using Tum.Siem.Agent.Configuration;
+using Tum.Siem.Domain.Configuration;
 
 namespace Tum.Siem.Agent.Services;
 
@@ -59,8 +60,8 @@ public static class AgentCliSupport
 
     public static bool HasConfiguredCredentials(string? workingDirectory = null)
     {
-        string? envId = Environment.GetEnvironmentVariable("TUM_AGENT_ID");
-        string? envToken = Environment.GetEnvironmentVariable("TUM_AGENT_TOKEN");
+        string? envId = AlakSettings.Env("ALAK_AGENT_ID");
+        string? envToken = AlakSettings.Env("ALAK_AGENT_TOKEN");
         if (!string.IsNullOrWhiteSpace(envId) && !string.IsNullOrWhiteSpace(envToken))
         {
             return true;

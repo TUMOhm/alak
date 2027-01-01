@@ -99,7 +99,7 @@ spec:
                   name: {{ .Values.clickhouse.existingSecret | default (printf "%s-secrets" (include "tum-opensiem.fullname" .)) }}
                   key: {{ .Values.clickhouse.existingSecretKey | default "clickhouse-password" }}
                   optional: {{ not .Values.clickhouse.enabled }}
-            - name: TUM_RISK_THRESHOLD
+            - name: ALAK_RISK_THRESHOLD
               value: {{ .Values.siemConfig.alertRiskThreshold | quote }}
             {{- range $i, $cidr := .Values.ot.protectedCidrs }}
             - name: Siem__Ot__ProtectedCidrs__{{ $i }}
@@ -115,14 +115,14 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.auth.existingSecret | quote }}
                   key: {{ .Values.auth.signingKeyKey | default "signing-key" | quote }}
-            - name: TUM_ADMIN_PASSWORD
+            - name: ALAK_ADMIN_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.auth.existingSecret | quote }}
                   key: {{ .Values.auth.adminPasswordKey | default "admin-password" | quote }}
                   optional: true
             {{- else }}
-            - name: TUM_ADMIN_PASSWORD
+            - name: ALAK_ADMIN_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: {{ printf "%s-secrets" (include "tum-opensiem.fullname" .) }}

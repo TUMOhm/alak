@@ -5,13 +5,14 @@
 using System.Net;
 using System.Net.Sockets;
 using Microsoft.Extensions.Configuration;
+using Tum.Siem.Domain.Configuration;
 
 namespace Tum.Siem.Infrastructure.Detection;
 
 /// <summary>
 /// Which private-network AI endpoints may be reached (CWE-918). Loopback and public addresses are always allowed
 /// (metadata/link-local stay blocked by the SSRF handler). Private ranges (RFC 1918, CGNAT 100.64/10, IPv6 ULA)
-/// are refused unless the host is listed in <c>Ai:AllowedPrivateHosts</c> / <c>TUM_AI_ALLOWED_PRIVATE_HOSTS</c>
+/// are refused unless the host is listed in <c>Ai:AllowedPrivateHosts</c> / <c>ALAK_AI_ALLOWED_PRIVATE_HOSTS</c>
 /// (comma-separated names or IPs) or <c>Ai:AllowPrivateNetworkEndpoints=true</c>. Enforced on every connection on
 /// the resolved address, so a public-looking name that resolves to an internal IP is refused too.
 /// </summary>
@@ -30,7 +31,7 @@ public sealed class AiNetworkPolicy
 
     public static AiNetworkPolicy FromConfiguration(IConfiguration configuration)
     {
-        string raw = configuration["TUM_AI_ALLOWED_PRIVATE_HOSTS"] ?? configuration["Ai:AllowedPrivateHosts"] ?? string.Empty;
+        string raw = AlakSettings.Read(k => configuration[k], "ALAK_AI_ALLOWED_PRIVATE_HOSTS") ?? configuration["Ai:AllowedPrivateHosts"] ?? string.Empty;
         bool allowAll = bool.TryParse(configuration["Ai:AllowPrivateNetworkEndpoints"], out bool flag) && flag;
         return new AiNetworkPolicy(raw.Split(',', StringSplitOptions.RemoveEmptyEntries), allowAll);
     }

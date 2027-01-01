@@ -38,6 +38,8 @@ import {
 } from '../../api/endpointDepthApi';
 import type { UserProfile } from '../../types/auth';
 import { AiRuntimesPanel } from './AiRuntimesPanel';
+import { AgentCollectorsPanel, FailedCollectorsStamp } from './AgentCollectorsPanel';
+import { countCollectors } from './agentCollectors';
 import { fmt, tr, type Language } from '../../i18n/translations';
 import { hasPermission, PERMISSIONS } from '../../utils/permissions';
 
@@ -121,7 +123,7 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
   const [exploreAgentId, setExploreAgentId] = useState<string | null>(null);
   const [exploreDetail, setExploreDetail] = useState<AgentExploreDetailResponse | null>(null);
   const [exploreLoading, setExploreLoading] = useState<boolean>(false);
-  const [exploreTab, setExploreTab] = useState<'packages' | 'ports' | 'processes' | 'nics' | 'fim' | 'logs'>('packages');
+  const [exploreTab, setExploreTab] = useState<'collectors' | 'packages' | 'ports' | 'processes' | 'nics' | 'fim' | 'logs'>('collectors');
   const [scanningCve, setScanningCve] = useState<boolean>(false);
   const [cveNotice, setCveNotice] = useState<string | null>(null);
 
@@ -187,8 +189,11 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
     return undefined;
   }, [subView, wizardOs, wizardGroup, loadWizard]);
 
+  const exploreCounts = countCollectors(exploreDetail?.agent.collectors);
+
   const handleOpenExplore = async (agentId: string) => {
     setExploreAgentId(agentId);
+    setExploreTab('collectors');
     setExploreLoading(true);
     setCveNotice(null);
     try {
@@ -930,6 +935,7 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
 
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="stamp stamp-info">{agent.agentGroup}</span>
+                    <FailedCollectorsStamp lang={lang} failed={countCollectors(agent.collectors)?.failed ?? 0} />
                     <span className="font-tabular text-[10px] text-[var(--ink-muted)] break-all">
                       {agent.agentId}
                     </span>
@@ -1028,7 +1034,10 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
                         <span className="stamp stamp-info">{agent.agentGroup}</span>
                       </td>
                       <td className="py-2.5 px-3.5 whitespace-nowrap">
-                        <span className={`stamp ${badge.cls}`}>{badge.label}</span>
+                        <div className="flex flex-col items-start gap-1">
+                          <span className={`stamp ${badge.cls}`}>{badge.label}</span>
+                          <FailedCollectorsStamp lang={lang} failed={countCollectors(agent.collectors)?.failed ?? 0} />
+                        </div>
                       </td>
                       <td className="py-2.5 px-3.5">
                         <div className="grid grid-cols-3 gap-2.5 min-w-[220px] max-w-[260px]">
@@ -1147,6 +1156,7 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
             <div className="p-4 space-y-4">
               <div className="flex flex-wrap items-center gap-1.5 border-b border-[var(--border-hairline)] pb-2.5 text-xs">
                 {[
+                  { id: 'collectors', label: exploreCounts ? fmt(tr(lang).agentsCollectorsCount, exploreCounts) : tr(lang).agentsCollectors, icon: Eye },
                   { id: 'packages', label: `Packages (${exploreDetail.inventory?.packages.length ?? 0})`, icon: Package },
                   { id: 'ports', label: `Listening Ports (${exploreDetail.inventory?.listeningPorts.length ?? 0})`, icon: Network },
                   { id: 'processes', label: `Processes (${exploreDetail.inventory?.processes.length ?? 0})`, icon: Cpu },
@@ -1172,6 +1182,14 @@ export const AgentsView: React.FC<AgentsViewProps> = ({ lang, user }) => {
                   );
                 })}
               </div>
+
+              {exploreTab === 'collectors' && (
+                <AgentCollectorsPanel
+                  lang={lang}
+                  collectors={exploreDetail.agent.collectors}
+                  reporting={exploreDetail.agent.status.toLowerCase() === 'active'}
+                />
+              )}
 
               {exploreTab === 'packages' && (
                 <div className="overflow-x-auto max-h-72">

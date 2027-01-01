@@ -217,6 +217,8 @@ jobs:
           printf 'services:\n  tum-siem-appliance:\n    image: tum-opensiem:upgrade-test\n' > "$RUNNER_TEMP/new-image.yml"
           docker build -q -t tum-opensiem:upgrade-test .
           git checkout -q "$OLD_VERSION"
+          echo "TUM_ADMIN_PASSWORD='$TUM_ADMIN_PASSWORD'" > .env   # as a user of 2.x has it
+          cp .env "$RUNNER_TEMP/env-before"
           docker compose pull -q
           docker compose up -d --no-build --wait --wait-timeout 300
           echo "LOGS=$(python3 "$RUNNER_TEMP/upgrade_data.py" create)" >> "$GITHUB_ENV"
@@ -228,8 +230,9 @@ jobs:
           # Every ledger entry has to reach ClickHouse, also those written just before the upgrade.
           BEFORE="$(rows)"
           git checkout -q "$GITHUB_SHA"
-          COMPOSE_FILE="$COMPOSE_FILE:$RUNNER_TEMP/new-image.yml" ./scripts/upgrade.sh
+          COMPOSE_FILE="$COMPOSE_FILE:$RUNNER_TEMP/new-image.yml" env -u TUM_ADMIN_PASSWORD ./scripts/upgrade.sh
           docker compose ps --format '{{.Image}}' tum-siem-appliance | grep -x 'tum-opensiem:upgrade-test'
+          grep -q '^ALAK_ADMIN_PASSWORD=' .env && ! grep -q TUM_ADMIN_PASSWORD .env
           python3 "$RUNNER_TEMP/upgrade_data.py" check "$LOGS"
           for _ in $(seq 30); do AFTER="$(rows)"; [ "$AFTER" -ge "$LOGS" ] && break; sleep 2; done
           echo "Ledger entries: $LOGS. ClickHouse rows: $BEFORE before, $AFTER after"
@@ -239,6 +242,8 @@ jobs:
         run: |
           set -euo pipefail
           ./scripts/upgrade.sh --restore upgrade-backups/* --yes
+          # From 2.1.0 the names of the volumes follow: the script adds them before the backup.
+          head -n 1 .env | cmp - "$RUNNER_TEMP/env-before"
           git checkout -q "$OLD_VERSION"
           docker compose up -d --no-build --wait --wait-timeout 300
           docker compose ps --format '{{.Image}}' tum-siem-appliance | grep -x "ghcr.io/tumohm/tum-opensiem:${OLD_VERSION#v}"

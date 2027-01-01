@@ -163,14 +163,14 @@ public class DeploymentGeneratorTests
         Assert.Contains("Siem__Storage__ClickHouse__Password=UnitTestClickHousePass2026", compose, StringComparison.Ordinal);
         Assert.Contains("Siem__Storage__ClickHouse__AllowInsecureTransport=true", compose, StringComparison.Ordinal);
         Assert.Contains("Siem__WormRetentionDays=120", compose, StringComparison.Ordinal);
-        Assert.Contains("TUM_ADMIN_PASSWORD=", compose, StringComparison.Ordinal);
+        Assert.Contains("ALAK_ADMIN_PASSWORD=", compose, StringComparison.Ordinal);
         Assert.Contains("ledger-permissions:", compose, StringComparison.Ordinal);
         Assert.Contains("condition: service_completed_successfully", compose, StringComparison.Ordinal);
 
         if (tier == ArchitectureTier.SingleNodeLab)
         {
             var envFile = Assert.Single(bundle.Files, f => f.Path == ".env").Content;
-            Assert.Contains("TUM_ADMIN_PASSWORD=", envFile, StringComparison.Ordinal);
+            Assert.Contains("ALAK_ADMIN_PASSWORD=", envFile, StringComparison.Ordinal);
         }
     }
 

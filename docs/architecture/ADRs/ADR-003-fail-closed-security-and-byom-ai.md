@@ -10,7 +10,7 @@ Enterprise SIEM deployments operate across both air-gapped on-premises networks 
 ## Decision
 
 1. **Strict Fail-Closed Boundaries:**
-   - Auth/RBAC (`AuthService`, `SiemPermissions`, `OidcProviderService`), WORM integrity verification (`TamperProofLogChain`), agent authentication (`X-Agent-Token`), ClickHouse **credentialed** transport (`ClickHouseStorageOptions` & `ClickHouseSinkAdapter` CWE-319 TLS checks), and Production TLS (`TUM_REQUIRE_TLS`) reject invalid or unauthenticated configurations rather than falling back silently. *(Note: credential-free `http://` ClickHouse endpoints are permitted by validation, so unauthenticated deployments still rely on network isolation or operator TLS.)*
+   - Auth/RBAC (`AuthService`, `SiemPermissions`, `OidcProviderService`), WORM integrity verification (`TamperProofLogChain`), agent authentication (`X-Agent-Token`), ClickHouse **credentialed** transport (`ClickHouseStorageOptions` & `ClickHouseSinkAdapter` CWE-319 TLS checks), and Production TLS (`ALAK_REQUIRE_TLS`) reject invalid or unauthenticated configurations rather than falling back silently. *(Note: credential-free `http://` ClickHouse endpoints are permitted by validation, so unauthenticated deployments still rely on network isolation or operator TLS.)*
 2. **Hybrid Local + Cloud BYOM AI (`AiThreatAnalyzerService`):**
    - Support local inference (`Ollama`) alongside cloud APIs (`OpenAiCompatible`, `Gemini`, `Anthropic`).
    - Re-sanitize telemetry via `ITumPiiSanitizer`, block cloud metadata IPs (`169.254.169.254`, etc.) via SSRF validation, isolate untrusted evidence inside `<untrusted_telemetry_evidence>` delimiters, and mask API keys in all API responses.

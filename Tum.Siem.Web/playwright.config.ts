@@ -54,11 +54,11 @@ export default defineConfig({
         env: {
           ...process.env,
           ASPNETCORE_ENVIRONMENT: 'Production',
-          TUM_ADMIN_PASSWORD: e2eAdminCred,
-          TUM_ANALYST_PASSWORD: e2eAnalystCred,
+          ALAK_ADMIN_PASSWORD: e2eAdminCred,
+          ALAK_ANALYST_PASSWORD: e2eAnalystCred,
           // One browser from one IP: keep the per-IP /api/status limiter (default 60/min) from failing fast runs.
           Status__RateLimitPerMinute: process.env.Status__RateLimitPerMinute || '6000',
-          TUM_AUTH_SECRET: e2eEnv('TUM_AUTH_SECRET', () => crypto.randomBytes(32).toString('hex')),
+          ALAK_AUTH_SECRET: e2eEnv('ALAK_AUTH_SECRET', () => crypto.randomBytes(32).toString('hex')),
           Siem__StorageDirectory: e2eEnv('Siem__StorageDirectory', () => fs.mkdtempSync(path.join(os.tmpdir(), 'tum-opensiem-e2e-'))),
         },
       },

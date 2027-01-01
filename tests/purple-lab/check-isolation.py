@@ -59,7 +59,7 @@ def problems(compose: dict) -> list[str]:
             if key.endswith("ClickHouse__Database") or key == "CLICKHOUSE_DB":
                 if text != LAB_DB:
                     out.append(f"{name}: {key}={text} (must be {LAB_DB})")
-            if "DefenseMode" in key or key == "TUM_DEFENSE_MODE":
+            if "DefenseMode" in key or key == "ALAK_DEFENSE_MODE":
                 if text != "AuditOnly":
                     out.append(f"{name}: {key}={text} (lab must stay AuditOnly)")
         if any(n in str(svc) for n in PRODUCTION_NAMES):

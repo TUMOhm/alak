@@ -336,8 +336,8 @@ public sealed class PostureAndCveService : IPostureAndCveService
 
         if (string.IsNullOrWhiteSpace(effectiveSecret))
         {
-            effectiveSecret = _environmentReader("TUM_AUTH_SECRET");
-            source = "TUM_AUTH_SECRET";
+            effectiveSecret = AlakSettings.Read(_environmentReader, "ALAK_AUTH_SECRET");
+            source = "ALAK_AUTH_SECRET";
         }
 
         if (string.IsNullOrWhiteSpace(effectiveSecret))
@@ -349,8 +349,8 @@ public sealed class PostureAndCveService : IPostureAndCveService
                 Category = "Authentication",
                 StandardReference = "EI-VS Sec. 1.3 / OWASP ASVS V3",
                 Status = ScaControlStatus.Fail,
-                Evidence = "Neither Auth:SigningKey nor TUM_AUTH_SECRET is configured; AuthService falls back to an ephemeral per-process key.",
-                Remediation = "Provision a high-entropy >= 32-byte signing key via Auth:SigningKey or TUM_AUTH_SECRET."
+                Evidence = "Neither Auth:SigningKey nor ALAK_AUTH_SECRET is configured; AuthService falls back to an ephemeral per-process key.",
+                Remediation = "Provision a high-entropy >= 32-byte signing key via Auth:SigningKey or ALAK_AUTH_SECRET."
             };
         }
 
@@ -693,7 +693,7 @@ public sealed class PostureAndCveService : IPostureAndCveService
             StandardReference = "CIS Docker / ISO 27001 A.13.2 / NIST SP 800-52r2",
             Status = isProduction ? ScaControlStatus.Fail : ScaControlStatus.Warning,
             Evidence = $"Plaintext or unverified HTTP binding detected (ASPNETCORE_URLS='{(string.IsNullOrWhiteSpace(urls) ? "(default)" : urls)}', CertConfigured={hasCertFile}).",
-            Remediation = "Run 'docker compose -f generate-certs.yml run --rm cert-generator', mount X.509 cert/key, set ASPNETCORE_URLS=https://+:5200 and TUM_REQUIRE_TLS=true."
+            Remediation = "Run 'docker compose -f generate-certs.yml run --rm cert-generator', mount X.509 cert/key, set ASPNETCORE_URLS=https://+:5200 and ALAK_REQUIRE_TLS=true."
         };
     }
 
