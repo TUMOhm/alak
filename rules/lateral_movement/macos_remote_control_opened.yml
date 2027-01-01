@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Control Of A Mac Switched On By A Command
+id: 958d5307-199a-525c-bca0-89bf3ed78912
+status: stable
+description: A command let other computers see and use the screen of this Mac, or sign in to it over SSH.
+level: medium
+tags:
+    - attack.lateral_movement
+    - attack.t1021.005
+    - attack.t1021.004
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|re:
+            - '(?i)/kickstart\b.{0,80}-activate\b'
+            - '(?i)\blaunchctl\s{1,3}(?:load|enable|bootstrap|kickstart)\b.{0,80}com\.apple\.screensharing'
+            - '(?i)\bsystemsetup\b.{0,40}-setremotelogin\s{1,3}on\b'
+    condition: mac and command
+falsepositives:
+    - Setting up a Mac that is looked after from afar

@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: openssh-account-refused
+version: "1.0.0"
+vendor: OpenSSH
+name: OpenSSH Account Refused
+description: Decodes sign-ins that the settings of the SSH server refuse, whatever the password.
+priority: 33
+format: OpenSSH-Account-Refused
+event_name: AUTH.DENIED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: linux
+  service: sshd
+
+match:
+  literals:
+    - 'not allowed because'
+    - 'ROOT LOGIN REFUSED FROM '
+    - 'refused connect from '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:.*\s)?sshd(?:-session|-auth)?(?:\[\d+\]|\])?:? (?:fatal: |error: )?(?:User (?<user>\S+) from (?:(?:::ffff:)?(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:.]+)|(?<from>\S+)) (?<why>not allowed because .+)|(?<why>ROOT LOGIN REFUSED) FROM (?:::ffff:)?(?<src>[0-9a-fA-F:.]+)(?: port (?<spt>\d+).*)?|(?<why>refused connect) from \S+ \((?:::ffff:)?(?<src>[0-9a-fA-F:.]+)\))\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  source_port: spt
+  attributes:
+    reason: why
+    remote_host: from

@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a real computer.
+9/27/2026	2:42:39 PM	Blocked by Access Protection rule 	CONTOSO\dana	C:\Tools\procexp64.exe	C:\Program Files (x86)\McAfee\Common Framework\FrameworkService.exe	Common Standard Protection:Prevent termination of McAfee processes	Action blocked : Terminate

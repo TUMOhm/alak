@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Behind The Windows Sign-In Screen Replaced
+id: ae80ca0f-96bc-5511-8344-f5fc7949ed0a
+status: stable
+description: One of the help programs that anybody can start at the sign-in screen was changed. Put in its place, a command window gives the rights of the system without a password.
+level: high
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1546.008
+logsource:
+    product: tumlog
+    category: file_event
+detection:
+    event:
+        EventName:
+            - 'FIM.FILE_CREATED'
+            - 'FIM.FILE_MODIFIED'
+            - 'FIM.FILE_RENAMED'
+        RequestPath|re: '(?i)[/\x5c]System32[/\x5c](?:sethc|utilman|osk|narrator|magnify|displayswitch|atbroker)\.exe$'
+    condition: event
+falsepositives:
+    - Updates of Windows

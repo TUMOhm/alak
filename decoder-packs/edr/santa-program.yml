@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: santa-program
+version: "1.0.0"
+vendor: Santa
+name: Santa Program Start
+description: Decodes the program starts that Santa, a program for macOS that lets only known programs run, writes down.
+priority: 32
+format: Santa-Program-Start
+event_name: PROCESS.START
+category: AuditTrail
+
+logsource:
+  product: macos
+  service: santa
+  category: process_creation
+
+match:
+  literals:
+    - 'santad: action=EXEC|'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^\[(?<time>[^\]]+)\] \w santad: action=EXEC\|decision=(?<decision>\w+)\|reason=(?<why>\w+)\|.*?sha256=(?<sha>\w+)\|(?:cert_sha256=\w+\|cert_cn=(?<cert>[^|]*)\|)?.*?pid=(?<pid>\d+)\|.*?ppid=(?<ppid>\d+)\|uid=\d+\|user=(?<user>[^|]*)\|gid=\d+\|.*?path=(?<image>[^|]+)(?:\|args=(?<cmd>.*))?$'
+
+mappings:
+  keep_unmapped: false
+  timestamp: time
+  user_id: user
+  attributes:
+    Image: image
+    CommandLine: cmd
+    User: user
+    ProcessId: pid
+    ParentProcessId: ppid
+    sha256: sha
+    signer: cert
+    decision: decision
+    reason: why

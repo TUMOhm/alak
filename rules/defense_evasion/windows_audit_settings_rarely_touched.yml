@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Rare Audit Setting Of Windows Changed
+id: 7da39e3e-daa7-53e7-8629-641f9a9158c5
+status: stable
+description: A setting of the audit or recovery policy that hardly ever changes was changed on this computer.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1562.002
+logsource:
+    product: windows
+    service: security
+detection:
+    # 4714 recovery policy for encrypted files, 4817 auditing of all files or keys, 4906 stop when the log is full, 4908 watched groups
+    event:
+        EventID:
+            - '4714'
+            - '4817'
+            - '4906'
+            - '4908'
+        provider: 'Microsoft-Windows-Security-Auditing'
+    condition: event
+falsepositives:
+    - A new group policy

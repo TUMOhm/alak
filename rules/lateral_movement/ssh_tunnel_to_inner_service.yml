@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SSH Server Tried To Reach An Inner Service For Its Client
+id: 6fe8483f-5db9-5282-badf-53f5df9c4577
+status: stable
+description: The SSH server could not open a connection that its client asked for, to file sharing, remote desktop, a database or a directory of another computer. Somebody uses the server as a tunnel into the network.
+level: medium
+tags:
+    - attack.lateral_movement
+    - attack.command_and_control
+    - attack.t1572
+    - attack.t1021.004
+logsource:
+    product: tumlog
+detection:
+    text:
+        PayloadSanitized|re: '\bconnect(?:_| )to \S{1,80} port (?:22|88|135|139|389|445|636|1433|3306|3389|5432|5985|5986)(?:: | )failed'
+    condition: text
+falsepositives:
+    - An administrator who works through a jump host while the target is switched off

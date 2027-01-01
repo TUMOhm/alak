@@ -1,0 +1,4 @@
+# Written by hand after the layout of the product; not captured from a real computer.
+Dec 30 01:11:58 web-01 sshd[8783]: Bad protocol version identification 'GET / HTTP/1.1' from 192.0.2.115 port 31778
+Dec 30 18:59:33 web-01 sshd[1189575]: banner exchange: Connection from 192.0.2.12 port 44105: invalid format
+Dec 30 13:03:30 web-01 sshd[45]: fatal: Unable to negotiate with 192.0.2.2 port 55419: no matching key exchange method found. Their offer: diffie-hellman-group1-sha1

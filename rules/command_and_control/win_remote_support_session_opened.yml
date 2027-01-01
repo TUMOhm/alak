@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Support Session Opened On This Computer
+id: 741d5a72-2286-5778-8796-8ff16c0cd8dd
+status: stable
+description: Somebody connected to this computer with ScreenConnect or Splashtop.
+level: low
+tags:
+    - attack.command_and_control
+    - attack.t1219
+logsource:
+    product: windows
+detection:
+    screenconnect:
+        provider: 'ScreenConnect'
+        EventID:
+            - '100'
+    splashtop:
+        provider: 'Splashtop-Splashtop Streamer-Remote Session'
+        EventID:
+            - '1000'
+    condition: 1 of them
+falsepositives:
+    - The help desk of your own company

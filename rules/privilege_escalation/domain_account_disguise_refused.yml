@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Domain Controller Refused An Account That Poses As A Computer
+id: 4f3019aa-59f4-590f-8fa9-ee4e9c35c2eb
+status: stable
+description: A user without administrator rights tried to make or rename an account so that it passes for a domain controller (CVE-2021-42278). The domain controller refused.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.t1136.002
+    - attack.t1068
+logsource:
+    product: windows
+detection:
+    event:
+        provider:
+            - 'Microsoft-Windows-Directory-Services-SAM'
+        EventID:
+            - '16990'
+            - '16991'
+    condition: event
+falsepositives:
+    - Old software that makes computer accounts in its own way

@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Library Of An Open Folder Started With rundll32
+id: 41c0eaab-f2b1-580a-aaaa-ccd3e495c72d
+status: stable
+description: rundll32 started a library from a folder in which every user may write.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1218.011
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'rundll32'
+        CommandLine|re:
+            - '(?i)\brundll32(?:\.exe)?"?\s{1,4}"?(?:[a-z]:\\(?:users\\public|programdata|perflogs|windows\\temp)\\|%(?:temp|tmp|programdata|public)%\\|[a-z]:\\users\\[^\\\s]+\\appdata\\local\\temp\\)[^"]{1,160}\.\w{1,6}"?\s{0,2},'
+    condition: (start and command)
+falsepositives:
+    - Drivers of printers and graphics cards that keep libraries in ProgramData

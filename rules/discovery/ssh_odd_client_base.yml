@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SSH Connection That Is No Ordinary Client
+id: 49f31e40-0189-5071-a051-bc6613ca3d48
+status: stable
+description: Something connected to the SSH port and did not speak like an SSH client, or only with old ciphers, or asked for an account that may not sign in here. Counted by the rule for many.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1046
+logsource:
+    product: linux
+    service: sshd
+detection:
+    event:
+        EventName:
+            - 'SSH.PROBE'
+            - 'AUTH.DENIED'
+    condition: event
+falsepositives:
+    - A monitoring program or an old client

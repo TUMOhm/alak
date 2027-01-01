@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in To File Sharing Meant For Another Computer
+id: 20ffe9bb-bd45-5cd1-bcb9-085517d25dba
+status: stable
+description: Windows refused a sign-in to file sharing because it was made for another computer name. That is what the protection against passed-on sign-ins catches.
+level: medium
+tags:
+    - attack.lateral_movement
+    - attack.credential_access
+    - attack.t1557.001
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '5168'
+        provider: 'Microsoft-Windows-Security-Auditing'
+    condition: event
+falsepositives:
+    - A second name of the server (CNAME) that is missing in its settings

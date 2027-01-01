@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Created By A Command On A Mac
+id: 7440d9f8-9c6b-5b08-a866-1f51831219dd
+status: stable
+description: A command created an account on a Mac.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1136.001
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|re:
+            - '(?i)\bsysadminctl\b.{0,200}-addUser\b'
+            - '(?i)\bdscl\b.{0,80}-create\s{1,3}/Users/[^_\s/][^\s/]*(?:\s{1,3}(?:UniqueID|UserShell)\b|\s*$)'
+    condition: mac and command
+falsepositives:
+    - Setting up a Mac

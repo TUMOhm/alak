@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Antivirus Log File Names Malware
+id: 2829049d-f448-5d92-99e8-b27cc312038f
+status: stable
+description: The log file of an antivirus product on this computer names malware that it found, or a web page of malware that it refused.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1204.002
+logsource:
+    product: tumlog
+    category: edr
+detection:
+    event:
+        EventName:
+            - 'AV.MALWARE.FOUND'
+            - 'AV.WEB.REFUSED'
+    condition: event
+falsepositives:
+    - Advertising software, and tools of administrators that the product rates as hacking tools

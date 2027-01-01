@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: scanlogd-scan
+version: "1.0.0"
+vendor: Openwall
+name: scanlogd Port Scan
+description: Decodes the port scans that scanlogd reports on Linux.
+priority: 32
+format: scanlogd-Port-Scan
+event_name: SCAN.PORTS
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: linux
+  service: scanlogd
+
+match:
+  literals:
+    - ' ports '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:.*\s)?scanlogd(?:\[\d+\])?: (?<src>[0-9a-fA-F:.]+?)(?::(?<spt>\d+))? to (?<dst>[0-9a-fA-F:.]+) ports (?<ports>[\d, .]+), .*@\d\d:\d\d:\d\d\s*$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    DestinationIp: dst
+    ports: ports
+    client_address: src

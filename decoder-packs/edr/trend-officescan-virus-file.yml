@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: trend-officescan-virus-file
+version: "1.0.0"
+vendor: Trend Micro
+name: OfficeScan Virus Log
+description: Decodes the log file in which Trend Micro OfficeScan and Apex One write the malware they found.
+priority: 33
+format: OfficeScan-Virus-Log
+event_name: AV.MALWARE.FOUND
+category: SecurityThreat
+
+logsource:
+  product: trendmicro
+  service: officescan
+  category: edr
+
+match:
+  literals:
+    - '<;>'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<day>\d+)<;>(?<clock>\d+)<;>(?<threat>[^<]+)<;>(?<result>\d+)<;>(?<scan>\d+)<;>\d+<;>(?<folder>[a-zA-Z\\][^<]*)<;>(?<file>[^<]+)<;>'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    threat_name: threat
+    scan_type: scan
+    result_code: result
+    folder: folder
+    file_name: file

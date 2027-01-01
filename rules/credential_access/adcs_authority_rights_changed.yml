@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Rights Or Settings Of The Windows Certificate Authority Changed
+id: b48ce9d2-a0db-577a-80bc-d68b7f33c65e
+status: stable
+description: Somebody changed who may manage the certificate authority or who may approve certificates. Who controls the authority can make a certificate for every account.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.persistence
+    - attack.t1649
+    - attack.t1222
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '4882'
+            - '4890'
+        provider: 'Microsoft-Windows-Security-Auditing'
+    condition: event
+falsepositives:
+    - Work on the certificate authority

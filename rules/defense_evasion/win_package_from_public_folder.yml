@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Package Installed Silently From The Public Folder
+id: 6463064a-afeb-58f0-b34c-52ada53f3f74
+status: stable
+description: msiexec installed a package without a window from a folder in which every user may write and from which nobody installs programs.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1218.007
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'msi'
+        CommandLine|re:
+            - '(?i)\bmsiexec(?:\.exe)?"?\s(?=.{0,200}[-/]q).{0,200}"?[a-z]:\\(?:users\\public|perflogs|windows\\tasks)\\[^"]{1,160}\.\w{2,4}\b'
+    condition: (start and command)
+falsepositives:
+    - A hurried administrator

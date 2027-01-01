@@ -85,12 +85,14 @@ detection:
         PayloadSanitized|re: '(?i)auditpol(\.exe)?"?\s+(/clear|/remove\s|/set\s.{0,200}/(success|failure):disable)'
     command_channel:
         PayloadSanitized|re: '(?i)wevtutil(\.exe)?"?\s+(sl|set-log)\s.{0,200}/(e|enabled):"?false'
+    command_channel_key:
+        PayloadSanitized|re: '(?i)\\WINEVT\\Channels\\(?:Security|Microsoft-Windows-(?:Sysmon|PowerShell|Windows Defender|WMI-Activity|TaskScheduler)/Operational)"?\s.{0,40}\bEnabled\b.{0,40}(?:/d\s+"?(?:0x)?0+\b|-Value\s+[''"]?0\b)'
     command_trace:
         PayloadSanitized|re: '(?i)(logman(\.exe)?"?\s+(stop|delete|update)\s.{0,60}(EventLog-|Defender|Sysmon|PowerShell)|(Stop|Remove)-EtwTraceSession\s.{0,80}(EventLog-|Defender|Sysmon|PowerShell)|Remove-EtwTraceProvider\s|fltmc(\.exe)?"?\s+unload\s+"?(SysmonDrv|WdFilter))'
     script_trick:
         PayloadSanitized|contains:
             - 'Tracing.PSEtwLogProvider'
             - 'cachedGroupPolicySettings'
-    condition: registry_zero or (registry_removed and not filter_group_policy) or registry_service or registry_mininit or (command_registry_name and command_registry_value) or command_mininit or command_audit_policy or command_channel or command_trace or script_trick
+    condition: registry_zero or (registry_removed and not filter_group_policy) or registry_service or registry_mininit or (command_registry_name and command_registry_value) or command_mininit or command_audit_policy or command_channel or command_channel_key or command_trace or script_trick
 falsepositives:
     - An administrator who turns off a noisy analytic log, and uninstalling the log agent, which puts the audit policy back

@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Reports A Watched Security Pattern
+id: 33f97ca8-fc2e-5f68-a7c5-7216d6db8776
+status: stable
+description: A monitoring program wrote into the security log that a pattern of events it watches for has happened.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1059
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '4618'
+        provider: 'Microsoft-Windows-Security-Auditing'
+    condition: event
+falsepositives:
+    - A monitoring program with a wide pattern

@@ -1,0 +1,3 @@
+# Written by hand after the layout of the product; not captured from a real computer.
+Dec 30 09:18:31 web-01 monit[5731]: HttpRequest: access denied -- client 192.0.2.4: unknown user 'foo'
+[UTC Dec 30 20:59:33] error    : Warning: Client '192.0.2.4' supplied wrong password for user 'admin' accessing monit httpd

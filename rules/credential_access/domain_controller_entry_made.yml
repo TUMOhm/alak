@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Entry Of A Domain Controller Made In The Directory
+id: 1af5240d-af75-5e60-9046-f54a4d31442c
+status: stable
+description: A new domain controller was entered into the directory. An intruder enters an own computer for a moment to write changes that no log shows.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.credential_access
+    - attack.t1207
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '5137'
+        provider: 'Microsoft-Windows-Security-Auditing'
+        ObjectClass: 'nTDSDSA'
+    condition: event
+falsepositives:
+    - Setting up a real domain controller

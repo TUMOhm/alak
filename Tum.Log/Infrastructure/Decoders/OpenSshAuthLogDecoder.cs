@@ -42,13 +42,15 @@ namespace Tum.Log.Infrastructure.Decoders
         private static partial Regex BareProcessPrefixRegex();
 
         [GeneratedRegex(
-            @"^Failed\s+(?<method>password|publickey|keyboard-interactive(?:\/pam)?|none)\s+for\s+(?:(?<invalid>invalid user)\s+)?(?<user>\S+)\s+from\s+(?<ip>[0-9A-Fa-f:\.]+)\s+port\s+(?<port>\d{1,5})(?:\s+(?<proto>\S+))?",
+            // The client chooses the name, which may itself say "from 10.0.0.1 port 22": the last address is the real one. Solaris puts
+            // "[ID 800047 auth.info]" first and writes "<invalid username>".
+            @"^(?:\[ID \d+ \w+\.\w+\]\s+)?Failed\s+(?<method>password|publickey|keyboard-interactive(?:\/pam)?|hostbased|gssapi-with-mic|none)\s+for\s+(?:(?<invalid>invalid user)\s)?(?<user>.{0,512})\s+from\s+(?<ip>[0-9A-Fa-f:\.]+)\s+port\s+(?<port>\d{1,5})(?:\s+(?<proto>[^\s:]+))?",
             RegexOptions.CultureInvariant,
             matchTimeoutMilliseconds: 100)]
         private static partial Regex FailedAuthRegex();
 
         [GeneratedRegex(
-            @"^Invalid user\s+(?<user>\S+)\s+from\s+(?<ip>[0-9A-Fa-f:\.]+)(?:\s+port\s+(?<port>\d{1,5}))?",
+            @"^Invalid user\s(?<user>.{0,512})\s+from\s+(?<ip>[0-9A-Fa-f:\.]+)(?:\s+port\s+(?<port>\d{1,5}))?",
             RegexOptions.CultureInvariant,
             matchTimeoutMilliseconds: 100)]
         private static partial Regex InvalidUserRegex();
@@ -106,6 +108,9 @@ namespace Tum.Log.Infrastructure.Decoders
 
             return span.IndexOf("Failed password for ", StringComparison.Ordinal) >= 0 ||
                    span.IndexOf("Failed publickey for ", StringComparison.Ordinal) >= 0 ||
+                   span.IndexOf("Failed keyboard-interactive", StringComparison.Ordinal) >= 0 ||
+                   span.IndexOf("Failed hostbased for ", StringComparison.Ordinal) >= 0 ||
+                   span.IndexOf("Failed gssapi-with-mic for ", StringComparison.Ordinal) >= 0 ||
                    span.IndexOf("Invalid user ", StringComparison.Ordinal) >= 0 ||
                    span.IndexOf("Accepted ", StringComparison.Ordinal) >= 0 ||
                    span.IndexOf(" penalty: failed authentication", StringComparison.Ordinal) >= 0 ||
@@ -163,7 +168,7 @@ namespace Tum.Log.Infrastructure.Decoders
                 {
                     string method = failedMatch.Groups["method"].Value;
                     bool isInvalidUser = failedMatch.Groups["invalid"].Success;
-                    string user = failedMatch.Groups["user"].Value;
+                    string user = failedMatch.Groups["user"].Value.Trim();
                     string ip = failedMatch.Groups["ip"].Value;
                     int? port = ParsePort(failedMatch.Groups["port"].Value);
                     string? proto = failedMatch.Groups["proto"].Success ? failedMatch.Groups["proto"].Value : null;
@@ -208,7 +213,7 @@ namespace Tum.Log.Infrastructure.Decoders
                 var invalidMatch = InvalidUserRegex().MatchRetrying(body);
                 if (invalidMatch.Success)
                 {
-                    string user = invalidMatch.Groups["user"].Value;
+                    string user = invalidMatch.Groups["user"].Value.Trim();
                     string ip = invalidMatch.Groups["ip"].Value;
                     int? port = invalidMatch.Groups["port"].Success ? ParsePort(invalidMatch.Groups["port"].Value) : null;
 

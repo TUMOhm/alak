@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Rights Of A Certificate Template Changed
+id: fabfc026-74ef-5982-b432-54d12a7f81b4
+status: stable
+description: Somebody changed who may use or change a certificate template. With a wrong right every user can get a certificate of an administrator.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.credential_access
+    - attack.t1649
+    - attack.t1222.001
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '4900'
+        provider: 'Microsoft-Windows-Security-Auditing'
+    condition: event
+falsepositives:
+    - Work on the certificate templates

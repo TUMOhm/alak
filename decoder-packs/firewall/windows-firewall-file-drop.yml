@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: windows-firewall-file-drop
+version: "1.0.0"
+vendor: Microsoft
+name: Windows Firewall Log File
+description: Decodes the refused connections in the file pfirewall.log of the Windows firewall.
+priority: 33
+format: Windows-Firewall-Log-File
+event_name: FIREWALL.ACTION.BLOCK
+category: SecurityThreat
+
+logsource:
+  product: windows
+  service: firewall
+  category: firewall
+
+match:
+  literals:
+    - ' DROP TCP '
+    - ' DROP UDP '
+    - ' DROP ICMP '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<time>\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) DROP (?<proto>\w+) (?<src>[0-9a-fA-F.:]+) (?<dst>[0-9a-fA-F.:]+) (?<sport>[\d-]+) (?<dport>[\d-]+) '
+
+mappings:
+  keep_unmapped: false
+  timestamp: time
+  client_ip: src
+  attributes:
+    SourceIp: src
+    SourcePort: sport
+    DestinationIp: dst
+    DestinationPort: dport
+    protocol: proto

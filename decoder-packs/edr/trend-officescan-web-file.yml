@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: trend-officescan-web-file
+version: "1.0.0"
+vendor: Trend Micro
+name: OfficeScan Web Log
+description: Decodes the log file in which Trend Micro OfficeScan and Apex One write the web pages they refused.
+priority: 33
+format: OfficeScan-Web-Log
+event_name: AV.WEB.REFUSED
+category: SecurityThreat
+
+logsource:
+  product: trendmicro
+  service: officescan
+  category: edr
+
+match:
+  literals:
+    - '<;>http'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<day>\d+)<;>(?<clock>\d+)<;>\d+<;>(?<url>https?://[^<]+)<;>\w*<;>(?<kind>[^<]*)<;>\d+<;>\d+<;>(?<image>[^<]*)<;>'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    url: url
+    threat_name: kind
+    Image: image

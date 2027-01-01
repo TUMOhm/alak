@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Antivirus Product Could Not Stop Malware On Windows
+id: a6668b7b-36fe-5a2c-9e25-8292e6c3bcad
+status: stable
+description: The antivirus product found malware and could not remove it, or stopped another computer that was encrypting files here.
+level: critical
+tags:
+    - attack.execution
+    - attack.impact
+    - attack.t1204.002
+    - attack.t1486
+logsource:
+    product: windows
+detection:
+    product:
+        provider:
+            - 'Symantec Endpoint Protection Client'
+            - 'McAfee Endpoint Security'
+            - 'Trellix Endpoint Security'
+            - 'avp'
+            - 'Sophos Anti-Virus'
+    left:
+        PayloadSanitized|re: '(?i)(Delete failed : Quarantine failed|(?:threat|trojan|virus|ransom\w*|backdoor)\b.{0,300}can.t be deleted)'
+    encrypting:
+        provider: 'HitmanPro.Alert'
+        EventID:
+            - '911'
+        PayloadSanitized|contains: 'CryptoGuard'
+    condition: (product and left) or encrypting
+falsepositives:
+    - A file in an archive or on a read-only disk

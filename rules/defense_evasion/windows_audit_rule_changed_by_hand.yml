@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Auditing Of A File Or Registry Key Changed By Hand
+id: 90ba3214-25ac-59d5-9362-060adc806f83
+status: stable
+description: A person changed which accesses to a file or registry key Windows writes into the security log.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.002
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '4907'
+        provider: 'Microsoft-Windows-Security-Auditing'
+    by_hand:
+        ProcessName|endswith:
+            - '\regedit.exe'
+            - '\reg.exe'
+            - '\regini.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+    place:
+        ObjectName|contains:
+            - '\Services\EventLog'
+            - '\Control\Lsa'
+            - '\Windows\NTDS'
+            - '\System32\config'
+            - '\System32\winevt'
+    filter_system:
+        SubjectUserSid: 'S-1-5-18'
+    condition: event and (by_hand or place) and not filter_system
+falsepositives:
+    - An administrator who sets up auditing

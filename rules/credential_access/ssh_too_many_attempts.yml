@@ -16,7 +16,7 @@ logsource:
 
 detection:
     event:
-        PayloadSanitized|re: '(?:maximum authentication attempts exceeded for |Disconnecting .{1,200}Too many authentication failures|Too many authentication failures for )'
+        PayloadSanitized|re: '(?:maximum authentication attempts exceeded for |Disconnecting .{1,200}Too many authentication failures|Too many authentication failures for |Exit before auth \(user .{1,80} fails\): Max auth tries reached)'
     condition: event
 
 falsepositives:

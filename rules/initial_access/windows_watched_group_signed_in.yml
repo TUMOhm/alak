@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Member Of A Watched Group Signed In
+id: 2d7721e4-13b4-5fcf-9880-750bce846637
+status: stable
+description: An account of a group that an administrator put on the list of watched groups signed in to this computer.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1078.002
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '4964'
+        provider: 'Microsoft-Windows-Security-Auditing'
+    condition: event
+falsepositives:
+    - Every ordinary sign-in of that group

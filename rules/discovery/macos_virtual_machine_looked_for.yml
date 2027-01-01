@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Command Checks Whether A Mac Is A Virtual Machine
+id: 8e65ac63-d5db-5854-a416-9d0536d0c6f9
+status: stable
+description: A command looked for the makers of virtual machines in the description of the hardware.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.discovery
+    - attack.t1497.001
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|re:
+            - '(?i)\b(?:ioreg|system_profiler|sysctl)\b.{0,160}\|.{0,120}\bgrep\b.{0,80}(?:VirtualBox|VMware|Parallels|QEMU)'
+    condition: mac and command
+falsepositives:
+    - Installers and inventory scripts

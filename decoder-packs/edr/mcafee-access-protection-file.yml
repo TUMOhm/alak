@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: mcafee-access-protection-file
+version: "1.0.0"
+vendor: McAfee
+name: McAfee Access Protection Log
+description: Decodes the log file in which McAfee VirusScan Enterprise writes what its access protection refused.
+priority: 33
+format: McAfee-Access-Protection-Log
+event_name: AV.ACCESS.REFUSED
+category: SecurityThreat
+
+logsource:
+  product: mcafee
+  service: virusscan
+  category: edr
+
+match:
+  literals:
+    - 'locked by Access Protection rule'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<day>\d+/\d+/\d{4})\t(?<clock>\d+:\d\d:\d\d [AP]M)\t(?<how>Blocked|Would be blocked) by Access Protection rule[^\t]*\t(?<user>[^\t]*)\t(?<image>[^\t]*)\t(?<target>[^\t]*)\t(?<rule>[^\t]*)\tAction blocked : (?<what>[^\r\n]*)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    Image: image
+    User: user
+    target: target
+    rule_name: rule
+    block_mode: how
+    blocked_action: what

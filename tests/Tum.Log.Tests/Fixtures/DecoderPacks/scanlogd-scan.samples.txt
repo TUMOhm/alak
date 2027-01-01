@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a real computer.
+Dec 30 21:44:43 web-01 scanlogd: 192.0.2.123 to 192.0.2.1 ports 80, 81, 83, 88, 99, 443, 1080, 3128, ..., f????uxy, TOS 00, TTL 49 @20:44:43

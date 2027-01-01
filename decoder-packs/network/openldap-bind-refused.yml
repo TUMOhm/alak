@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: openldap-bind-refused
+version: "1.0.0"
+vendor: OpenLDAP
+name: OpenLDAP Sign-in Refused
+description: Decodes the answer of OpenLDAP to a wrong name or password. The address is in an earlier line of the same connection.
+priority: 33
+format: OpenLDAP-Sign-in-Refused
+event_name: LDAP.BIND_REFUSED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: linux
+  service: slapd
+
+match:
+  literals:
+    - 'RESULT tag=97 err=49'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:.*\s)?slapd(?:\[\d+\])?: conn=(?<conn>\d+) op=\d+ RESULT tag=97 err=(?<err>49)\b.*$'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    connection_id: conn
+    error_code: err
