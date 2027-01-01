@@ -20,6 +20,7 @@ detection:
         EventID:
             - '4882'
             - '4890'
+            - '4892'
         provider: 'Microsoft-Windows-Security-Auditing'
     condition: event
 falsepositives:
