@@ -91,4 +91,7 @@ public sealed class SiemServerOptions
     /// Empty by default, which blocks all loopback, link-local, metadata, and private-network connector endpoints.
     /// </summary>
     public System.Collections.Generic.List<string> CloudConnectorAllowedHosts { get; set; } = new();
+
+    /// <summary>Minutes between two automatic syncs of the enabled cloud connectors (1..1440, default 5). 0 switches them off.</summary>
+    public int CloudConnectorSyncIntervalMinutes { get; set; } = 5;
 }

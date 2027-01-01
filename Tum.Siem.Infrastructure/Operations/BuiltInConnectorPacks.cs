@@ -48,6 +48,7 @@ internal sealed record BuiltInConnectorPack(
             "Queries Microsoft Graph /security/alerts_v2 and Defender incidents.",
             "https://graph.microsoft.com/v1.0/security/alerts_v2", "alerts_v2")
         {
+            ConfigSchema = ConnectorConfigSchema.Standard().WithMicrosoftSignIn(),
             LogSource = ("m365", "threat_detection")
         },
         new BuiltInConnectorPack(CloudConnectorIds.AwsCloudTrail, "AWS CloudTrail Log Relay", "Public Cloud",
@@ -80,7 +81,7 @@ internal sealed record BuiltInConnectorPack(
             "Reads changes to users, roles, applications and policies from Microsoft Graph /auditLogs/directoryAudits. Needs AuditLog.Read.All.",
             "https://graph.microsoft.com/v1.0/auditLogs/directoryAudits", string.Empty)
         {
-            ConfigSchema = TokenSchema,
+            ConfigSchema = TokenSchema.WithMicrosoftSignIn(),
             RequestUrl = (endpoint, _) => WithoutQuery(endpoint),
             Window = (from, until) => GraphWindow("activityDateTime", from, until),
             Key = item => Text(item, "id"),
@@ -91,7 +92,7 @@ internal sealed record BuiltInConnectorPack(
             "Reads interactive sign-ins from Microsoft Graph /auditLogs/signIns. Needs AuditLog.Read.All and Entra ID P1 or P2. Only the beta address returns the fields that show device codes and attack tools.",
             "https://graph.microsoft.com/beta/auditLogs/signIns", string.Empty)
         {
-            ConfigSchema = TokenSchema,
+            ConfigSchema = TokenSchema.WithMicrosoftSignIn(),
             RequestUrl = (endpoint, _) => WithoutQuery(endpoint),
             Window = (from, until) => GraphWindow("createdDateTime", from, until),
             Key = item => Text(item, "id"),
