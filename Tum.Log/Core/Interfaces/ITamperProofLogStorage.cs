@@ -105,6 +105,15 @@ namespace Tum.Trust.Security.Core.Interfaces.Logging
             => VerifyChainWithRecentEntriesAsync(recentCount, cancellationToken);
 
         /// <summary>
+        /// Verifies the whole chain and returns, oldest first, the entries that <paramref name="match"/> selects, with the
+        /// verdict on the chain they were read from. Reads the full history, so it takes as long as a verification.
+        /// </summary>
+        /// <param name="match">Selects the entries to return.</param>
+        /// <param name="cancellationToken">A cancellation token.</param>
+        async Task<(bool ChainIntact, IReadOnlyList<TumLogEntry> Entries)> FindSealedEntriesAsync(Func<TumLogEntry, bool> match, CancellationToken cancellationToken = default)
+            => (await VerifyChainIntegrityAsync(cancellationToken).ConfigureAwait(false), ReadSealedEntries().Where(match).ToList());
+
+        /// <summary>
         /// Generates a standardized audit report export for regulatory submission to the Thai Ministry of Digital Economy and Society (MDES).
         /// <para>
         /// Contract: the export contains each entry exactly as it was sealed into the ledger at append time.

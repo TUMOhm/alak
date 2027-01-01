@@ -32,15 +32,17 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
     private const int BlastRadiusSample = 2_000;
 
     private readonly Dictionary<string, ContainmentProposalDto> _proposals = new(StringComparer.Ordinal);
-    private readonly List<TumLogEntry> _auditBacklog = new();
+    private readonly List<(string TenantId, TumLogEntry Entry)> _auditBacklog = new();
     private readonly object _lock = new();
     private readonly ITamperProofLogStorage _storage;
     private readonly IContainmentExecutor? _executor;
     private readonly TimeProvider _time;
     private readonly OtActuationLock _otLock;
+    private readonly IGuardrailService? _guardrails;
 
-    public ContainmentApprovalService(ITamperProofLogStorage storage, IContainmentExecutor? executor = null, TimeProvider? timeProvider = null, OtActuationLock? otLock = null)
+    public ContainmentApprovalService(ITamperProofLogStorage storage, IContainmentExecutor? executor = null, TimeProvider? timeProvider = null, OtActuationLock? otLock = null, IGuardrailService? guardrails = null)
     {
+        _guardrails = guardrails;
         _otLock = otLock ?? new OtActuationLock();
         _storage = storage ?? throw new ArgumentNullException(nameof(storage));
         _executor = executor;
@@ -58,6 +60,7 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
         var recent = await _storage.GetRecentEntriesAsync(BlastRadiusSample, cancellationToken).ConfigureAwait(false);
         string tenantId = (_storage as ILedgerStorageTargetProvider)?.CurrentTargetKey ?? TenantIds.Default;
         DateTimeOffset now = _time.GetUtcNow();
+        string analysisId = analysis.AnalysisId.Length > 0 ? analysis.AnalysisId : Guid.NewGuid().ToString("N");   // a hunt has none
         var registered = analysis.ContainmentProposals.Select(p =>
         {
             int touched = recent.Count(e => Touches(p.Action, p.Target, e));
@@ -68,8 +71,10 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
                 Status = otLocked ? ContainmentStatuses.OtSafetyLocked : ContainmentStatuses.Pending,
                 ProposedBy = "ai",
                 RequestedBy = requestedBy,
+                TenantId = tenantId,
                 ProposedAtUtc = now,
                 AnalysisPromptSha256 = analysis.PromptSha256,
+                AnalysisId = analysisId,
                 // Structured (JSON) input, so field boundaries are unambiguous ("ops|svc" + "review" != "ops" + "svc|review").
                 RecommendationDigest = Sha256(AotJson.Serialize(new[] { p.Action, p.Target, p.Reason, analysis.PromptSha256 }, DigestJson)),
                 BlastRadiusEventCount = touched,
@@ -85,6 +90,27 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
                 Outcome = otLocked ? OtActuationLock.HandoffNotice : null
             };
         }).ToList();
+
+        // Durable before anyone can see or decide them; one entry, so either all are proposed or none.
+        try
+        {
+            await _storage.AppendEntryAsync(new TumLogEntry
+            {
+                EventName = "CONTAINMENT.PROPOSED",
+                StandardAction = "CONTAINMENT.PROPOSED",
+                Category = LogCategory.AuditTrail,
+                Severity = "Information",
+                ApplicationName = "TUM-SIEM-Containment",
+                UserId = requestedBy,
+                TimestampUtc = now,
+                CorrelationId = AiDecisionTrailDto.CorrelationPrefix + analysisId,
+                PayloadSanitized = $"analysis={analysisId} proposals=" + string.Join(';', registered.Select(p => $"{p.Id}:{p.Action}:{p.Status}:{p.RecommendationDigest}"))
+            }, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            throw new AiDecisionNotRecordedException(ex);
+        }
 
         lock (_lock)
         {
@@ -123,6 +149,36 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
     public Task<ContainmentProposalDto> RejectAsync(string id, string actor, string justification, CancellationToken cancellationToken = default)
         => DecideAsync(id, actor, justification, approve: false, cancellationToken);
 
+    /// <summary>
+    /// The rules of the tenant that the proposal came from may deny an action that an analyst approves; "needs approval" is
+    /// answered by the approval. Checked in every status: a rejection that is still being recorded may yet be taken back.
+    /// </summary>
+    private async Task EnforceGuardrailsAsync(string id, string actor)
+    {
+        ContainmentProposalDto? proposal;
+        lock (_lock)
+        {
+            proposal = _proposals.GetValueOrDefault(id);
+        }
+
+        if (_guardrails == null || proposal == null)
+        {
+            return;   // unknown: the decision itself reports that
+        }
+
+        var verdict = _guardrails.Evaluate(proposal.TenantId, GuardrailStages.PreAction, new Dictionary<string, IReadOnlyList<string>>
+        {
+            ["action"] = [proposal.Action], ["target"] = [proposal.Target], ["source"] = ["ai"]
+        });
+        verdict = await _guardrails.RecordAsync(proposal.TenantId, GuardrailStages.PreAction, verdict, actor,
+            $"proposal={id} action={proposal.Action} target={LogText.Sanitize(proposal.Target)}",
+            AiDecisionTrailDto.CorrelationPrefix + proposal.AnalysisId).ConfigureAwait(false);
+        if (verdict.Denied)
+        {
+            throw new InvalidOperationException($"Not approved: {verdict.Reason}.");
+        }
+    }
+
     private async Task<ContainmentProposalDto> DecideAsync(string id, string actor, string justification, bool approve, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(actor))
@@ -141,6 +197,11 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
         // OT telemetry that arrived after the proposal can make its target an OT asset: re-read it for an approval.
         var recent = approve ? await _storage.GetRecentEntriesAsync(BlastRadiusSample, cancellationToken).ConfigureAwait(false) : null;
         string tenantId = (_storage as ILedgerStorageTargetProvider)?.CurrentTargetKey ?? TenantIds.Default;
+
+        if (approve)
+        {
+            await EnforceGuardrailsAsync(id, actor).ConfigureAwait(false);
+        }
 
         ContainmentProposalDto pending;
         ContainmentProposalDto proposal;
@@ -185,7 +246,7 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
         //    the operator can retry; nothing has been executed. Not bound to the request token.
         try
         {
-            await _storage.AppendEntryAsync(AuditEntry(proposal, approve ? "CONTAINMENT.APPROVED" : "CONTAINMENT.REJECTED", "decision recorded"), CancellationToken.None).ConfigureAwait(false);
+            await LedgerOf(proposal.TenantId).AppendEntryAsync(AuditEntry(proposal, approve ? "CONTAINMENT.APPROVED" : "CONTAINMENT.REJECTED", "decision recorded"), CancellationToken.None).ConfigureAwait(false);
         }
         catch
         {
@@ -244,13 +305,13 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
         var outcome = AuditEntry(proposal, "CONTAINMENT.OUTCOME", proposal.Outcome ?? string.Empty);
         try
         {
-            await _storage.AppendEntryAsync(outcome, CancellationToken.None).ConfigureAwait(false);
+            await LedgerOf(proposal.TenantId).AppendEntryAsync(outcome, CancellationToken.None).ConfigureAwait(false);
         }
         catch
         {
             lock (_lock)
             {
-                _auditBacklog.Add(outcome);
+                _auditBacklog.Add((proposal.TenantId, outcome));
             }
         }
 
@@ -271,7 +332,7 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
 
     private async Task FlushAuditBacklogAsync()
     {
-        List<TumLogEntry> backlog;
+        List<(string TenantId, TumLogEntry Entry)> backlog;
         lock (_lock)
         {
             backlog = _auditBacklog.ToList();
@@ -282,7 +343,7 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
         {
             try
             {
-                await _storage.AppendEntryAsync(backlog[i], CancellationToken.None).ConfigureAwait(false);
+                await LedgerOf(backlog[i].TenantId).AppendEntryAsync(backlog[i].Entry, CancellationToken.None).ConfigureAwait(false);
             }
             catch
             {
@@ -296,6 +357,9 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
         }
     }
 
+    /// <summary>The ledger of the tenant a proposal came from, whoever decides on it.</summary>
+    private ITamperProofLogStorage LedgerOf(string tenantId) => (_storage as ILedgerStorageTargetProvider)?.ResolveStorageForTarget(tenantId) ?? _storage;
+
     private TumLogEntry AuditEntry(ContainmentProposalDto p, string eventName, string note) => new()
     {
         EventName = eventName,
@@ -304,6 +368,7 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
         Severity = "Warning",
         ApplicationName = "TUM-SIEM-Containment",
         UserId = p.DecidedBy,
+        CorrelationId = AiDecisionTrailDto.CorrelationPrefix + p.AnalysisId,
         TimestampUtc = _time.GetUtcNow(),
         PayloadSanitized =
             $"proposal={p.Id} action={p.Action} target={LogText.Sanitize(p.Target)} status={p.Status} " +
