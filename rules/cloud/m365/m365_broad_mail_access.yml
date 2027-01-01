@@ -1,0 +1,49 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Access To Other Mailboxes Given Or Mail Exported
+id: 655afefa-841d-4f05-986e-2c3032231e94
+status: stable
+description: Somebody received the right to act as every mailbox, full access to a mailbox, or exported mail through a compliance search.
+level: high
+tags:
+    - attack.collection
+    - attack.persistence
+    - attack.t1098.002
+    - attack.t1114.002
+logsource:
+    product: tumlog
+detection:
+    impersonate:
+        Operation:
+            - 'New-ManagementRoleAssignment'
+            - 'Add-RoleGroupMember'
+    roles:
+        PayloadSanitized|contains:
+            - 'ApplicationImpersonation'
+            - 'Organization Management'
+            - 'Mailbox Import Export'
+            - 'eDiscovery'
+            - 'Role Management'
+    permission:
+        Operation:
+            - 'Add-MailboxPermission'
+            - 'Add-RecipientPermission'
+            - 'Add-MailboxFolderPermission'
+    wide:
+        PayloadSanitized|contains:
+            - '"FullAccess"'
+            - '"SendAs"'
+            - '"Anonymous"'
+            - '"Default"'
+    export:
+        Operation:
+            - 'New-ComplianceSearchAction'
+            - 'New-MailboxExportRequest'
+            - 'SearchExportDownloaded'
+            - 'SearchExported'
+            - 'ViewedSearchExported'
+    condition: (impersonate and roles) or (permission and wide) or export
+falsepositives:
+    - Shared mailboxes and legal requests

@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Started From The Drive Of A Remote Desktop Client
+id: 2ea71f49-4871-4728-aedd-08dad9954476
+status: stable
+description: A program runs from \\tsclient, the drive that a remote desktop client shares, or a shell loads something from there. Administrators sometimes start an installer this way. Attackers bring their tools along like this without leaving them on the disk.
+level: high
+tags:
+    - attack.lateral_movement
+    - attack.t1021.001
+    - attack.t1570
+logsource:
+    product: windows
+detection:
+    sel_image:
+        Image|contains: '\tsclient\'
+    sel_loaded:
+        EventID:
+            - 1
+            - 4688
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+            - '\mshta.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\msbuild.exe'
+            - '\installutil.exe'
+        CommandLine|contains: '\tsclient\'
+    sel_run_dialog:
+        EventID: 13
+        TargetObject|contains: '\Explorer\RunMRU\'
+        Details|re: '(?i)^"?\\\\tsclient\\.*\.(exe|scr|com|bat|cmd|ps1|vbs|js|hta|msi)\b'
+    condition: 1 of sel_*
+falsepositives:
+    - Administrators who run an installer from their own drive

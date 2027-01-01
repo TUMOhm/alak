@@ -1,0 +1,46 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Management Session Started A Program That Attackers Use To Run Code
+id: 40d0b020-64e3-4dfb-be97-ca3efa41d120
+status: stable
+description: A remote PowerShell or winrs session started a Windows tool that can run or fetch code, or a program from a shared or temporary folder.
+level: high
+tags:
+    - attack.lateral_movement
+    - attack.t1021.006
+    - attack.defense_evasion
+    - attack.t1218
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process_event:
+        EventID:
+            - 1
+            - 4688
+    parent:
+        ParentImage|endswith:
+            - '\wsmprovhost.exe'
+            - '\winrshost.exe'
+    sel_tool:
+        Image|endswith:
+            - '\mshta.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+            - '\certutil.exe'
+            - '\bitsadmin.exe'
+            - '\installutil.exe'
+            - '\vssadmin.exe'
+            - '\ntdsutil.exe'
+            - '\nltest.exe'
+    sel_folder:
+        Image|contains:
+            - ':\Users\Public\'
+            - ':\PerfLogs\'
+            - ':\Windows\Temp\'
+            - ':\Windows\Tasks\'
+    condition: process_event and (parent and 1 of sel_*)
+falsepositives:
+    - Administrators who import certificates or register a library over a remote session

@@ -1,0 +1,96 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: UAC Bypass By Changing A Per-User Registry Value
+id: f2c3a558-d7c5-4a04-a3c3-62448e2ddc1a
+status: stable
+description: A user's own registry changed so that a Windows program which gets administrator rights without a question starts something else. Covers the file types that fodhelper, computerdefaults, eventvwr, sdclt, slui, changepk and wsreset open, the CurVer detour to another name, the control.exe entry of App Paths, and the windir and SystemRoot values of the user's environment. Windows and ordinary software keep these values for the whole computer, not for one user.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1548.002
+    - attack.t1112
+logsource:
+    product: windows
+detection:
+    # Sysmon 13 (value set), 14 (key renamed) and Security 4657 (value changed, when registry auditing is on).
+    sysmon:
+        EventID:
+            - '13'
+            - '14'
+        TargetObject|startswith: 'HKU\'
+    audit:
+        EventID: '4657'
+        ObjectName|startswith: '\REGISTRY\USER\'
+    sysmon_class:
+        TargetObject|contains:
+            - '\ms-settings\shell\'
+            - '\ms-settings\CurVer'
+            - '\mscfile\shell\'
+            - '\mscfile\CurVer'
+            - '\exefile\shell\open\command'
+            - '\exefile\shell\runas\command'
+            - '\exefile\CurVer'
+            - '\Launcher.SystemSettings\shell\'
+            - '\Launcher.SystemSettings\CurVer'
+            - '\AppX82a6gwre4fdg3bt635tn5ctqjf8msdd2\CurVer'
+            - '\Folder\CurVer'
+    audit_class:
+        ObjectName|contains:
+            - '\ms-settings\shell\'
+            - '\ms-settings\CurVer'
+            - '\mscfile\shell\'
+            - '\mscfile\CurVer'
+            - '\exefile\shell\open\command'
+            - '\exefile\shell\runas\command'
+            - '\exefile\CurVer'
+            - '\Launcher.SystemSettings\shell\'
+            - '\Launcher.SystemSettings\CurVer'
+            - '\AppX82a6gwre4fdg3bt635tn5ctqjf8msdd2\CurVer'
+            - '\Folder\CurVer'
+    # Another file manager may open folders (its value ends with the folder, %1 or %V); Windows itself writes only
+    # DelegateExecute for the Store's AppX type. A command that ignores the folder is a bypass.
+    folder_or_store:
+        TargetObject|contains:
+            - '\Folder\shell\open\command\(Default)'
+            - '\AppX82a6gwre4fdg3bt635tn5ctqjf8msdd2\Shell\open\command\(Default)'
+    folder_or_store_audit:
+        ObjectName|endswith:
+            - '\Folder\shell\open\command'
+            - '\AppX82a6gwre4fdg3bt635tn5ctqjf8msdd2\Shell\open\command'
+        ObjectValueName:
+            - '(Default)'
+            - ''
+            - '-'
+    takes_folder:
+        Details|contains:
+            - '%1'
+            - '%V'
+            - '%L'
+            - '%I'
+            - '(Empty)'
+    takes_folder_audit:
+        NewValue|contains:
+            - '%1'
+            - '%V'
+            - '%L'
+            - '%I'
+    app_path:
+        TargetObject|contains: '\App Paths\control.exe\'
+    app_path_audit:
+        ObjectName|endswith: '\App Paths\control.exe'
+    environment:
+        TargetObject|endswith:
+            - '\Environment\windir'
+            - '\Environment\SystemRoot'
+    environment_audit:
+        ObjectName|endswith:
+            - '\Environment'
+        ObjectValueName:
+            - 'windir'
+            - 'SystemRoot'
+    condition: (sysmon and (sysmon_class or app_path or environment or (folder_or_store and not takes_folder))) or (audit and (audit_class or app_path_audit or environment_audit or (folder_or_store_audit and not takes_folder_audit)))
+falsepositives:
+    - Software that wrongly registers its own file types over the ones of Windows

@@ -1,0 +1,2 @@
+# Written by hand after the documented layout; not captured from a product.
+<14>Jan  1 10:00:00 pa-fw01 1,2027/01/01 10:00:00,001801000001,GLOBALPROTECT,0,2561,2027/01/01 10:00:00,vsys1,gateway-auth,login,LDAP,,somchai,TH,PC1,192.0.2.50,0.0.0.0,0.0.0.0,0.0.0.0,hid,sn,6.1,Windows,"Microsoft Windows 11",1,,,"Authentication failed: Invalid username or password",failure,,0,,0,GP-GW,1,0x0

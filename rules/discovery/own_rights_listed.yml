@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Own Rights Listed From The Command Line
+id: 524915dd-b23a-42e4-b465-a0cd104fa5b5
+status: stable
+description: Somebody listed the groups or privileges of their own account. Usually the first command after a break-in, and also a normal step in support and build scripts.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1033
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process_event:
+        EventID:
+            - 1
+            - 4688
+    selection:
+        Image|endswith: '\whoami.exe'
+        CommandLine|contains:
+            - '/all'
+            - '/priv'
+            - '/groups'
+    condition: process_event and (selection)
+falsepositives:
+    - Support, build and sign-in scripts

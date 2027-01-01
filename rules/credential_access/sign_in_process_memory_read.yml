@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Memory Of The Sign-in Process Read
+id: f5e14a07-c2e4-479d-bf56-39cd5d1ef5c4
+status: stable
+description: Windows recorded that a program read the memory of lsass.exe, the process that holds passwords. Only antivirus and a few parts of Windows do that.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1003.001
+logsource:
+    product: windows
+    service: security
+detection:
+    object:
+        EventID:
+            - '4656'
+            - '4663'
+        provider: 'Microsoft-Windows-Security-Auditing'
+        ObjectType: 'Process'
+        ObjectName|endswith: '\lsass.exe'
+        # %%4484 is the right to read memory
+        AccessList|contains: '%%4484'
+    filter_known:
+        # Task Manager opens every process that it shows.
+        PayloadSanitized|re: '(?i) ProcessName=(C:\\Program Files( \(x86\))?\\|C:\\ProgramData\\Microsoft\\Windows Defender\\|C:\\Windows\\System32\\((lsass|csrss|wininit|services|svchost|MRT|Taskmgr)|wbem\\WmiPrvSE)\.exe( |$))'
+    condition: object and not filter_known
+falsepositives:
+    - Process Explorer when an administrator looks at the process, and protection products in unusual folders

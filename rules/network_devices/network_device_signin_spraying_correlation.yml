@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Refused Sign-ins For Many Accounts On A Network Device From One Source
+id: 04a5d9f4-077d-407c-be4f-7fff627e0510
+status: stable
+description: Refused administrator or VPN sign-ins for five or more different accounts from the same address within ten minutes.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1110.003
+correlation:
+    type: value_count
+    rules:
+        - a1e1a152-f9a5-4836-98fa-8123dba3a400 # network_device_signin_refused
+    group-by:
+        - ClientIp
+    field: UserId
+    timespan: 10m
+    condition:
+        gte: 5
+    generate: true
+falsepositives:
+    - One office address in front of many users

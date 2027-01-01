@@ -363,6 +363,7 @@ public static class DependencyInjection
             sp.GetService<TimeProvider>()));
         services.AddSingleton<ISigmaEngineConfigService>(sp => sp.GetRequiredService<SigmaEngineConfigService>());
         services.AddHostedService<SigmaEngineConfigSyncWorker>();
+        services.AddHostedService<OwnAuditEventWorker>();
         services.AddSingleton<IPurpleRuleSynthesisService, PurpleRuleSynthesisService>();
         services.AddSingleton<ISigmaBacktestService, SigmaBacktestService>();
         services.AddSingleton<ISigmaExplainService>(sp => new SigmaExplainService(

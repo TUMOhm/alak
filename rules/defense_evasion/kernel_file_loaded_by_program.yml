@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Loads The Windows Kernel File
+id: bcb2b11d-6756-45a5-a8b3-0aad84c2eff6
+status: stable
+description: An ordinary program in a user folder loaded the file of the Windows kernel as if it were a library. Attack tools do this to find the places in the kernel that they want to change.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.privilege_escalation
+    - attack.t1068
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    selection:
+        EventID: '7'
+        provider: 'Microsoft-Windows-Sysmon'
+        ImageLoaded|endswith:
+            - '\ntoskrnl.exe'
+            - '\ntkrnlpa.exe'
+            - '\ntkrnlmp.exe'
+            - '\win32kfull.sys'
+            - '\win32kbase.sys'
+            - '\System32\ci.dll'
+        Image|contains:
+            - '\Users\'
+            - '\ProgramData\'
+            - '\Temp\'
+            - '\PerfLogs\'
+    condition: selection
+falsepositives:
+    - Tools for kernel developers that run from a download folder

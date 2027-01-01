@@ -26,6 +26,14 @@ namespace Tum.Log.Infrastructure.Decoders
 
         private static readonly string[] Formats = ["Nginx-Combined", "Apache-Combined", "Apache-Common"];
 
+        // Apache writes a quote inside a field as \" and a backslash as \\; "vhost_combined" puts host:port first.
+        [GeneratedRegex(
+            @"^(?:(?<vhost>[\w.-]+(?::\d{1,5})?)\s+)?(?<ip>[0-9A-Fa-f:\.]+)\s+(?<ident>\S+)\s+(?<user>\S+)\s+\[(?<timestamp>[^\]]{1,64})\]\s+""(?<request>(?:[^""\\]|\\.)*)""\s+(?<status>\d{3})\s+(?<bytes>\d+|-)(?:\s+""(?<referer>(?:[^""\\]|\\.)*)""\s+""(?<ua>(?:[^""\\]|\\.)*)"")?(?<tail>\s+.*)?$",
+            RegexOptions.CultureInvariant,
+            matchTimeoutMilliseconds: 100)]
+        private static partial Regex EscapedAccessLogRegex();
+
+        // For a server that writes a backslash as it is.
         [GeneratedRegex(
             @"^(?<ip>[0-9A-Fa-f:\.]+)\s+(?<ident>\S+)\s+(?<user>\S+)\s+\[(?<timestamp>[^\]]{1,64})\]\s+""(?<request>[^""]*)""\s+(?<status>\d{3})\s+(?<bytes>\d+|-)(?:\s+""(?<referer>[^""]*)""\s+""(?<ua>[^""]*)"")?(?<tail>\s+.*)?$",
             RegexOptions.CultureInvariant,
@@ -82,7 +90,11 @@ namespace Tum.Log.Infrastructure.Decoders
             Match match;
             try
             {
-                match = AccessLogRegex().MatchRetrying(trimmed);
+                match = EscapedAccessLogRegex().MatchRetrying(trimmed);
+                if (!match.Success)
+                {
+                    match = AccessLogRegex().MatchRetrying(trimmed);
+                }
             }
             catch (RegexMatchTimeoutException)
             {

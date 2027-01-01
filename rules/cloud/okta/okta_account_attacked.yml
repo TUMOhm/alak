@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Okta Reports An Attack Or A New Identity Provider
+id: 72553105-c47a-448a-9627-a5b8cfef3486
+status: stable
+description: A user reported activity that was not theirs, Okta saw a phishing attempt or a known attacker, or somebody added an identity provider that can sign in any user.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.persistence
+    - attack.t1078.004
+    - attack.t1484.002
+logsource:
+    product: tumlog
+detection:
+    report:
+        PayloadSanitized|contains:
+            - '"user.account.report_suspicious_activity_by_enduser"'
+    idp:
+        PayloadSanitized|contains:
+            - '"system.idp.lifecycle.create"'
+        outcome.result:
+            - 'SUCCESS'
+            - 'ALLOW'
+            - 'CHALLENGE'
+            - 'UNANSWERED'
+    phish:
+        PayloadSanitized|contains:
+            - '"user.authentication.auth_via_mfa"'
+        outcome.reason|contains: 'phishing'
+    condition: report or idp or phish
+falsepositives:
+    - A planned new identity provider

@@ -1,0 +1,2 @@
+# Written by hand after the documented layout; not captured from a product.
+{"time":"2026-12-30T08:11:45Z","resourceId":"/SUBSCRIPTIONS/1/RESOURCEGROUPS/RG","operationName":"MICROSOFT.KEYVAULT/VAULTS/DELETE","category":"Administrative","resultType":"Success","callerIpAddress":"192.0.2.50","correlationId":"c","identity":{"claims":{"name":"somchai"}},"level":"Information","properties":{}}

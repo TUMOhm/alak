@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Second Factor Of An Account Removed Or Replaced By An Administrator
+id: 81a8b689-312a-4731-98ad-ce14dec9db6c
+status: stable
+description: Strong authentication was switched off for an account, or an administrator deleted or added its sign-in methods, or issued a temporary access pass.
+level: high
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1556.006
+    - attack.t1098.005
+logsource:
+    product: azure
+    service: auditlogs
+detection:
+    selection:
+        EventName:
+            - 'DISABLE_STRONG_AUTHENTICATION'
+            - 'ADMIN_DELETED_SECURITY_INFO'
+            - 'ADMIN_UPDATED_SECURITY_INFO'
+            - 'ADMIN_REGISTERED_SECURITY_INFO'
+            - 'DELETE_STRONG_AUTHENTICATION_METHOD'
+            - 'DELETE_STRONG_AUTHENTICATION_MET'
+            - 'DELETE_AUTHENTICATION_METHOD'
+            - 'CREATE_TEMPORARY_ACCESS_PASS_METHOD_FOR_USER'
+            - 'CREATE_TEMPORARY_ACCESS_PASS_MET'
+    filter_failed:
+        properties.result|contains: 'fail'
+    condition: selection and not filter_failed
+falsepositives:
+    - Help desk work for a user with a new phone

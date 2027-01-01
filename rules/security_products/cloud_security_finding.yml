@@ -1,0 +1,89 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Cloud Security Service Reports A Serious Finding
+id: d5308a0d-44cc-4070-9b73-d6858ed70c7a
+status: stable
+description: GuardDuty, Security Hub, Google Security Command Center, Defender for Cloud, a CrowdStrike identity or cross-product detection, or any product that writes OCSF findings reports an attack and rates it high or critical.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1078.004
+logsource:
+    product: tumlog
+detection:
+    gd:
+        PayloadSanitized|contains:
+            - '"aws.guardduty"'
+            - '"serviceName":"guardduty"'
+            - '"serviceName": "guardduty"'
+    gd_high:
+        detail.severity|re: '^([7-9]|10)(\.|$)'
+    gd_high_file:
+        severity|re: '^([7-9]|10)(\.|$)'
+    gd_archived:
+        PayloadSanitized|re: '"archived"\s*:\s*true'
+    hub:
+        PayloadSanitized|contains:
+            - '"aws.securityhub"'
+            - '"Security Hub Findings - Imported"'
+    hub_high:
+        PayloadSanitized|re: '"Label"\s*:\s*"(HIGH|CRITICAL)"'
+    hub_threat:
+        PayloadSanitized|contains:
+            - '"TTPs/'
+            - '"Effects/'
+            - '"Unusual Behaviors/'
+            - '/aws/guardduty'
+    hub_done:
+        PayloadSanitized|re: '"Status"\s*:\s*"(RESOLVED|SUPPRESSED)"|"RecordState"\s*:\s*"ARCHIVED"'
+    scc:
+        finding.findingClass:
+            - 'THREAT'
+            - 'TOXIC_COMBINATION'
+    scc_high:
+        finding.severity:
+            - 'HIGH'
+            - 'CRITICAL'
+        finding.state: 'ACTIVE'
+    mdc:
+        category: 'Security'
+        PayloadSanitized|contains: 'Microsoft.Security/'
+    mdc_high:
+        properties.severity: 'High'
+    falcon:
+        metadata.eventType:
+            - 'IdpDetectionSummaryEvent'
+            - 'XdrDetectionSummaryEvent'
+            - 'MobileDetectionSummaryEvent'
+            - 'CSPMSearchStreamingEvent'
+    falcon_high:
+        event.SeverityName:
+            - 'High'
+            - 'Critical'
+    ocsf:
+        class_uid:
+            - '2001'
+            - '2004'
+            - '2005'
+            - '2006'
+    ocsf_high:
+        severity_id:
+            - '4'
+            - '5'
+            - '6'
+    ocsf_done:
+        status_id:
+            - '3'
+            - '4'
+    ocsf_blocked:
+        disposition_id:
+            - '2'
+            - '3'
+            - '5'
+            - '6'
+            - '7'
+    condition: (gd and (gd_high or gd_high_file) and not gd_archived) or (hub and hub_high and hub_threat and not hub_done) or (scc and scc_high) or (mdc and mdc_high) or (falcon and falcon_high) or (ocsf and ocsf_high and not ocsf_done and not ocsf_blocked)
+falsepositives:
+    - Findings that the product rates too high for this account

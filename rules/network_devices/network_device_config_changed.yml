@@ -1,0 +1,93 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Configuration Changed On A Network Device
+id: 32082c65-41b6-47fd-a8b2-798f76fea838
+status: stable
+description: An administrator changed the configuration of a firewall, router or switch. Shown for the record; compare it with the planned changes.
+level: medium
+tags:
+    - attack.defense_evasion
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    # Lines that hold a command typed on the device: Cisco ASA, Cisco IOS with command logging, Huawei.
+    cli_cisco_asa:
+        PayloadSanitized|contains:
+            - '-111008: User '
+            - '-111010: User '
+    cli_cisco_ios:
+        PayloadSanitized|contains: '%PARSER-5-CFGLOG_LOGGEDCMD:'
+    cli_huawei:
+        PayloadSanitized|contains: '/CMDRECORD'
+
+    read_only:
+        PayloadSanitized|contains:
+            - 'the ''show '
+            - 'executed ''show '
+            - 'the ''write '
+            - 'the ''copy running-config startup-config'
+            - 'the ''ping '
+            - 'the ''enable'
+            - 'the ''perfmon'
+            - 'the ''terminal '
+            - 'the ''dir '
+            - 'Command="display '
+            - 'Command="save'
+            - 'Command="ping '
+            - 'Command="quit'
+            - 'Command="return'
+            - 'Command="system-view'
+            - 'Command="screen-length '
+    cisco_ios:
+        logsource.product: 'cisco'
+        EventName: 'CONFIG.CHANGED'
+    cisco_ios_program:
+        PayloadSanitized|contains: '%SYS-5-CONFIG_P:'
+    asa_user:
+        PayloadSanitized|contains:
+            - '-502102: User deleted'
+            - '-502103: User priv level changed'
+    fortigate:
+        logsource.product: 'fortigate'
+        fortigate_type: 'event'
+        cfgpath|re: '\S'
+    sophos:
+        logsource.product: 'sophos'
+        log_type: 'Event'
+        log_subtype: 'Admin'
+        PayloadSanitized|contains:
+            - 'was added by'
+            - 'was updated by'
+            - 'was deleted by'
+            - 'was changed by'
+    paloalto:
+        PayloadSanitized|contains: ',CONFIG,0,'
+    checkpoint:
+        logsource.product: 'checkpoint'
+        operation:
+            - 'Install Policy'
+            - 'Create Object'
+            - 'Modify Object'
+            - 'Delete Object'
+            - 'Create Rule'
+            - 'Modify Rule'
+            - 'Delete Rule'
+            - 'Publish'
+    mikrotik:
+        PayloadSanitized|contains: 'system,info'
+    mikrotik_change:
+        PayloadSanitized|contains:
+            - ' added by '
+            - ' changed by '
+            - ' removed by '
+            - ' scheduled by '
+    pfsense:
+        PayloadSanitized|contains: ': Configuration Change: '
+    opnsense:
+        PayloadSanitized|contains: ' changed configuration to /conf/backup/config-'
+    condition: (1 of cli_* and not read_only) or 1 of cisco_* or asa_user or fortigate or sophos or paloalto or checkpoint or (mikrotik and mikrotik_change) or pfsense or opnsense
+falsepositives:
+    - Every planned change

@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Accounts Or Administrators Of This Computer Listed
+id: f9b1cffc-124c-4cc6-bc98-310122e04cb5
+status: stable
+description: A command line tool read the members of a local group or looked up the built-in administrator, or another computer read the members of a local group over the network.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1069.001
+    - attack.t1087.001
+logsource:
+    product: windows
+    service: security
+detection:
+    tool:
+        CallerProcessName|endswith:
+            - '\net1.exe'
+            - '\net.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\cmd.exe'
+            - '\wmic.exe'
+            - '\rundll32.exe'
+            - '\mshta.exe'
+            - '\cscript.exe'
+            - '\wscript.exe'
+    tool_group:
+        EventID: 4799
+    tool_administrator:
+        EventID: 4798
+        TargetSid|endswith: '-500'
+    remote:
+        EventID: 4799
+        CallerProcessId: '0x0'
+    filter_computer_account:
+        SubjectUserName|endswith: '$'
+    condition: ((tool and (tool_group or tool_administrator)) or remote) and not filter_computer_account
+falsepositives:
+    - Administrators, and inventory tools that read groups over the network

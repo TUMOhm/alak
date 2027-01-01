@@ -239,6 +239,19 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             return correlation;
         }
 
+        /// <summary>
+        /// Fields of Windows events that are worth counting or grouping by. Any other unmapped name is refused: a typing
+        /// error would otherwise give a rule that never fires.
+        /// </summary>
+        private static readonly HashSet<string> WindowsEventFields = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "TargetUserName", "SubjectUserName", "SubjectLogonId", "TargetServerName", "WorkstationName", "IpAddress", "SourceAddress", "DestAddress", "DestPort",
+            "ShareName", "RelativeTargetName", "PipeName", "ServiceName", "TargetFilename", "TargetObject", "param1", "param2"
+        };
+
+        private static bool IsKnownField(string field) =>
+            SigmaFieldMap.TryResolveStatic(field, out _) || WindowsEventFields.Contains(field.Trim());
+
         /// <summary>Returns a reason the correlation cannot run, or null if it is valid.</summary>
         public static string? Validate(SigmaCorrelation correlation)
         {
@@ -256,7 +269,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                     return "temporal correlations must not reference the same rule twice";
                 foreach (string field in correlation.GroupBy)
                 {
-                    if (!SigmaFieldMap.TryResolveStatic(field, out _))
+                    if (!IsKnownField(field))
                         return $"correlation.group-by field '{field}' is not a known log field";
                 }
 
@@ -306,7 +319,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
             foreach (string field in correlation.GroupBy)
             {
-                if (!SigmaFieldMap.TryResolveStatic(field, out _))
+                if (!IsKnownField(field))
                     return $"correlation.group-by field '{field}' is not a known log field";
             }
 
@@ -314,7 +327,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             {
                 if (string.IsNullOrWhiteSpace(correlation.Field))
                     return "value_count correlations require correlation.field";
-                if (!SigmaFieldMap.TryResolveStatic(correlation.Field, out _))
+                if (!IsKnownField(correlation.Field))
                     return $"correlation.field '{correlation.Field}' is not a known log field";
             }
 

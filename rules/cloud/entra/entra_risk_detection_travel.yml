@@ -1,0 +1,52 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Entra ID Protection Reports An Impossible Or Unusual Sign-in
+id: d51477f3-1bb9-48f7-a19f-a13f1ce36af4
+status: stable
+description: Entra ID Protection saw impossible travel, an anonymous or malicious address, a leaked password, password spraying or a strange token, with a rating below high.
+level: high
+tags:
+    - attack.credential_access
+    - attack.initial_access
+    - attack.t1078.004
+logsource:
+    product: tumlog
+detection:
+    source:
+        PayloadSanitized|contains:
+            - '"UserRiskEvents"'
+            - '"RiskyUsers"'
+            - '"ServicePrincipalRiskEvents"'
+            - '"RiskyServicePrincipals"'
+    kind:
+        properties.riskEventType:
+            - 'impossibleTravel'
+            - 'mcasImpossibleTravel'
+            - 'unlikelyTravel'
+            - 'newCountry'
+            - 'anonymizedIPAddress'
+            - 'riskyIPAddress'
+            - 'maliciousIPAddress'
+            - 'malwareInfectedIPAddress'
+            - 'leakedCredentials'
+            - 'passwordSpray'
+            - 'anomalousToken'
+            - 'tokenIssuerAnomaly'
+            - 'suspiciousBrowser'
+            - 'suspiciousAPITraffic'
+            - 'suspiciousSendingPatterns'
+            - 'anomalousUserActivity'
+            - 'anomalousServicePrincipalActivity'
+            - 'mcasFinSuspiciousFileAccess'
+    high:
+        properties.riskLevel: 'high'
+    filter_settled:
+        properties.riskState:
+            - 'remediated'
+            - 'dismissed'
+            - 'confirmedSafe'
+    condition: source and kind and not high and not filter_settled
+falsepositives:
+    - Travel and VPN services

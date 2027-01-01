@@ -1,0 +1,89 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Attack Seen But Not Stopped By A Security Device
+id: b3d951ff-fe41-431f-8bb5-b208871249b2
+status: stable
+description: One attack of medium rating or more that a device only reported. Used by the rule that looks for an attacker who got past the device after being blocked.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    suricata:
+        logsource.product: 'suricata'
+        EventName: 'IDS.ALERT'
+        alert.action: 'allowed'
+        Severity:
+            - 'Warning'
+            - 'Error'
+        alert_category:
+            - 'Attempted Administrator Privilege Gain'
+            - 'Attempted User Privilege Gain'
+            - 'Successful Administrator Privilege Gain'
+            - 'Successful User Privilege Gain'
+            - 'Web Application Attack'
+            - 'Executable code was detected'
+            - 'A Network Trojan was detected'
+    generic:
+        EventName:
+            - 'CEF.ACTION.ALLOW'
+            - 'LEEF.ACTION.ALLOW'
+        Severity:
+            - 'Warning'
+            - 'Error'
+            - 'Critical'
+    generic_attack:
+        PayloadSanitized|contains:
+            - 'exploit'
+            - 'injection'
+            - 'remote code'
+            - 'overflow'
+            - 'malware'
+            - 'trojan'
+            - 'intrusion'
+            - 'vulnerability'
+            - 'CVE-'
+    # Filled once the decoder packs keep the action of the device.
+    vendor:
+        logsource.product:
+            - 'fortigate'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'huawei'
+            - 'sangfor'
+            - 'sophos'
+        Severity:
+            - 'Warning'
+            - 'Error'
+            - 'Critical'
+        device_action:
+            - 'detected'
+            - 'detect'
+            - 'alert'
+            - 'allow'
+            - 'pass'
+            - 'passthrough'
+            - 'monitor'
+            - 'log'
+    vendor_attack_fortigate:
+        fortigate_subtype: 'ips'
+    vendor_attack_paloalto:
+        subtype: 'vulnerability'
+    vendor_attack_checkpoint:
+        product:
+            - 'SmartDefense'
+            - 'IPS'
+    vendor_attack_name:
+        attack_name|re: '\S'
+    vendor_attack_type:
+        attack_type|re: '\S'
+    vendor_attack_sophos:
+        log_type: 'IDP'
+    condition: suricata or (generic and generic_attack) or (vendor and 1 of vendor_attack_*)
+falsepositives:
+    - Vulnerability scanners

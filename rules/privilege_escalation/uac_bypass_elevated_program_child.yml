@@ -1,0 +1,124 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: UAC Bypass Started A Program Through A Trusted Windows Program
+id: fbe5a4d8-ab8c-4217-a4c6-2c030b930997
+status: stable
+description: A Windows program that gets administrator rights without a question started a program that it never starts by itself, for example fodhelper, computerdefaults, eventvwr, wsreset, changepk, sysprep, cliconfg or the consent window starting a shell. Also covers the elevated COM objects that start any program on request, the SilentCleanup task with a changed windir, and an extra console file that hides behind wf.msc. Works with Sysmon event 1 and Windows event 4688.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1548.002
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+    # These start nothing, or only the consoles in known_child.
+    quiet_parent:
+        ParentImage|endswith:
+            - '\fodhelper.exe'
+            - '\computerdefaults.exe'
+            - '\eventvwr.exe'
+            - '\CompMgmtLauncher.exe'
+            - '\WSReset.exe'
+            - '\changepk.exe'
+            - '\clipup.exe'
+            - '\cliconfg.exe'
+            - '\Mcx2Prov.exe'
+            - '\winsat.exe'
+            - '\perfmon.exe'
+            - '\consent.exe'
+            - '\dccw.exe'
+            - '\tpminit.exe'
+    known_child:
+        Image|endswith:
+            - '\Windows\System32\mmc.exe'
+            - '\Windows\SysWOW64\mmc.exe'
+            - '\Windows\System32\WerFault.exe'
+            - '\Windows\SysWOW64\WerFault.exe'
+            - '\Windows\System32\wermgr.exe'
+            - '\Windows\System32\conhost.exe'
+            - '\Windows\System32\consent.exe'
+            - '\Windows\System32\control.exe'
+            - '\Windows\System32\splwow64.exe'
+            - '\Windows\splwow64.exe'
+            - '\Windows\System32\slui.exe'
+            - '\Windows\System32\changepk.exe'
+            - '\Windows\System32\SystemSettingsAdminFlows.exe'
+            - '\Windows\explorer.exe'
+    # These have other children too, so only a shell or a program outside Windows counts.
+    busy_parent:
+        ParentImage|endswith:
+            - '\sdclt.exe'
+            - '\slui.exe'
+            - '\sysprep.exe'
+            - '\migwiz.exe'
+            - '\PkgMgr.exe'
+            - '\Dism.exe'
+            - '\iscsicpl.exe'
+            - '\wusa.exe'
+    shell:
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\powershell_ise.exe'
+            - '\pwsh.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+    sdclt_parent:
+        ParentImage|endswith:
+            - '\sdclt.exe'
+            - '\slui.exe'
+    writable_child:
+        Image|contains:
+            - ':\Users\'
+            - ':\ProgramData\'
+            - ':\Temp\'
+            - ':\Tmp\'
+            - ':\Windows\Temp\'
+            - ':\PerfLogs\'
+    # Elevated COM objects with a "start this program" method: CMSTPLUA, ColorDataProxy, the edition upgrade objects.
+    com_parent:
+        ParentCommandLine|contains:
+            - '3E5FC7F9-9A51-4367-9063-A120244FBEC7'
+            - 'D2E7041B-2927-42FB-8E9F-7CE93B6DC937'
+            - 'E9495B87-D950-4AB5-87A5-FF6D70BF3E90'
+            - 'BD54C901-076B-434E-B6C7-17C531F4AB41'
+    com_known_child:
+        Image|endswith:
+            - '\Windows\System32\cmstp.exe'
+            - '\Windows\System32\cmmon32.exe'
+            - '\Windows\System32\cmdl32.exe'
+            - '\Windows\System32\clipup.exe'
+            - '\Windows\System32\changepk.exe'
+            - '\Windows\System32\dccw.exe'
+            - '\Windows\System32\colorcpl.exe'
+            - '\Windows\System32\WerFault.exe'
+            - '\Windows\System32\conhost.exe'
+    # The task's own command is %windir%\system32\cleanmgr.exe; a changed windir puts another program in front of it.
+    silent_cleanup:
+        ParentImage|endswith:
+            - '\svchost.exe'
+            - '\taskeng.exe'
+        CommandLine|contains|all:
+            - '\system32\cleanmgr.exe'
+            - '/autoclean'
+    cleanmgr:
+        Image|endswith: '\Windows\System32\cleanmgr.exe'
+    cleanmgr_in_shell:
+        CommandLine|contains:
+            - '/c C:\Windows\system32\cleanmgr.exe'
+            - '/c "C:\Windows\system32\cleanmgr.exe'
+    two_consoles:
+        Image|endswith: '\mmc.exe'
+        CommandLine|contains: 'wf.msc*.msc'
+    condition: process and ((quiet_parent and not known_child) or (busy_parent and shell) or (sdclt_parent and writable_child) or (com_parent and not com_known_child) or (silent_cleanup and not cleanmgr and not cleanmgr_in_shell) or two_consoles)
+falsepositives:
+    - Scripts of an image builder that start a shell from sysprep or Dism

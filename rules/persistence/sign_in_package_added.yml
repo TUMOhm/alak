@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Library Added To The Windows Sign-in Process
+id: f68a0063-aae7-4d20-9303-09af278236db
+status: stable
+description: The list of security packages or password filters that Windows loads into its sign-in process was changed. A library in that list sees every password in clear text.
+level: high
+tags:
+    - attack.persistence
+    - attack.credential_access
+    - attack.t1547.005
+    - attack.t1556.002
+logsource:
+    product: windows
+detection:
+    registry:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+        TargetObject|re: '(?i)\\Control\\(Lsa\\(OSConfig\\)?(Security|Notification|Authentication) Packages|SecurityProviders\\SecurityProviders)$'
+    filter_windows:
+        Image|startswith:
+            - 'C:\Windows\WinSxS\'
+            - 'C:\Windows\servicing\'
+            - 'C:\Windows\System32\lsass.exe'
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4104'
+    command:
+        PayloadSanitized|re: '(?i)(\breg(\.exe)?"?\s+add|(Set|New)-ItemProperty)\s.{0,200}\\Control\\(Lsa|SecurityProviders)\b.{0,120}(Security Packages|Notification Packages|Authentication Packages|\sSecurityProviders\s)'
+    condition: (registry and not filter_windows) or (source and command)
+falsepositives:
+    - Installation of a password policy, smart card or single sign-on product

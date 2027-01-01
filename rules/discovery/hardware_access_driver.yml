@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Driver That Gives Programs Full Access To Hardware And Firmware
+id: d25c6fe1-13c2-4d9d-a061-15addc6872ea
+status: stable
+description: The driver of RWEverything was loaded. It lets any program read and write memory, firmware and processor settings, and is used to read or change the start-up protection of a computer.
+level: high
+tags:
+    - attack.discovery
+    - attack.t1082
+    - attack.privilege_escalation
+    - attack.t1068
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: 6
+    sel_name:
+        ImageLoaded|endswith:
+            - '\RwDrv.sys'
+            - '\RwDrv64.sys'
+    sel_signer:
+        # The signer stays when the file is renamed.
+        Signature|contains: 'ChongKim Chan'
+    condition: event and 1 of sel_*
+falsepositives:
+    - Hardware developers and hobbyists who installed RWEverything

@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Unfinished Second Factor Requests For One User
+id: f7f27508-8712-4f5b-b5c9-b9f3e406da2a
+status: stable
+description: Six requests for the second factor of one user failed within 15 minutes, whether declined, ignored or answered with a wrong code.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1621
+correlation:
+    type: event_count
+    rules:
+        - b16cd8b3-a862-4db8-a221-62288290edaa # entra_mfa_failed
+    group-by:
+        - UserId
+    timespan: 15m
+    condition:
+        gte: 6
+    generate: true
+falsepositives:
+    - A lost or replaced phone

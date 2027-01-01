@@ -1,0 +1,55 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: DNS Query For A Service That Attackers Use
+id: 691b25c7-517c-49f0-97ec-4bf09c6de9a2
+status: stable
+description: A computer asked for a service that reports back to an attacker when a hole is hit, or for a pool where cryptocurrency is mined.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.t1071.004
+    - attack.impact
+    - attack.t1496
+logsource:
+    category: dns
+detection:
+    callback:
+        dns_query|endswith:
+            - '.oast.fun'
+            - '.oast.live'
+            - '.oast.me'
+            - '.oast.online'
+            - '.oast.pro'
+            - '.oast.site'
+            - '.oastify.com'
+            - '.interact.sh'
+            - '.interactsh.com'
+            - '.burpcollaborator.net'
+            - '.dnslog.cn'
+            - '.ceye.io'
+            - '.requestbin.net'
+            - '.dnslog.link'
+    mining:
+        dns_query|endswith:
+            - 'nanopool.org'
+            - 'minexmr.com'
+            - 'supportxmr.com'
+            - 'moneroocean.stream'
+            - 'hashvault.pro'
+            - '2miners.com'
+            - 'ethermine.org'
+            - 'f2pool.com'
+            - 'nicehash.com'
+            - 'unmineable.com'
+            - 'c3pool.com'
+            - 'herominers.com'
+            - 'xmrpool.eu'
+            - 'pool.hashvault.pro'
+            - 'miningocean.org'
+    condition: callback or mining
+falsepositives:
+    - A penetration test
+    - A mail or web filter that looks up names from messages it checks
+    - Users who mine cryptocurrency on purpose

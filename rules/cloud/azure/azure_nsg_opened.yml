@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Azure Opens An Unusual Port To The Internet
+id: f482e402-4513-499c-aa61-e73ebb6caafa
+status: stable
+description: A network security rule lets every address reach a port other than 80 and 443.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.007
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|contains:
+            - 'Microsoft.Network/networkSecurityGroups/securityRules/write'
+            - 'Microsoft.Network/networkSecurityGroups/write'
+    open:
+        PayloadSanitized|re: '(?i)"sourceAddressPrefix\\*"\s*:\s*\\*"(\*|Internet|Any|0\.0\.0\.0(/0)?)\\*"'
+    allow:
+        PayloadSanitized|re: '(?i)"access\\*"\s*:\s*\\*"Allow'
+    inbound:
+        PayloadSanitized|re: '(?i)"direction\\*"\s*:\s*\\*"Inbound'
+    port:
+        PayloadSanitized|re: '(?i)"destinationPortRange\\*"\s*:\s*\\*"(\*|0-65535|(20|21|22|23|135|139|445|1433|1521|2375|2379|3306|3389|5432|5900|5985|5986|6379|6443|9200|10250|11211|27017)(\\*"|-))|"destinationPortRanges\\*"\s*:\s*\[[^\]]*"(\*|20|21|22|23|135|139|445|1433|1521|2375|2379|3306|3389|5432|5900|5985|5986|6379|6443|9200|10250|11211|27017)\\*"'
+    web:
+        PayloadSanitized|re: '(?i)"destinationPortRange\\*"\s*:\s*\\*"(80|443)\\*"'
+    filter_steps:
+        resultType:
+            - 'Start'
+            - 'Started'
+            - 'Accept'
+            - 'Accepted'
+            - 'Failure'
+            - 'Failed'
+    filter_steps_api:
+        status.value:
+            - 'Started'
+            - 'Accepted'
+            - 'Failed'
+    condition: (selection and open and allow and inbound and not port and not web) and not filter_steps and not filter_steps_api
+falsepositives:
+    - A public service on a port of its own

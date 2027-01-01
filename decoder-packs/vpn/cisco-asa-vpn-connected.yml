@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-asa-vpn-connected
+version: "1.0.0"
+vendor: Cisco
+name: Cisco ASA VPN Connected
+description: Decodes VPN users that Cisco ASA and FTD accepted.
+priority: 31
+format: cisco-asa-vpn-connected
+event_name: VPN.CONNECTED
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: vpn
+  category: authentication
+
+match:
+  literals:
+    - '-716038: '
+    - '-722051: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} +\d+ (?:\d+ )?[\d:.]+(?: [A-Z]+:?)?|\d+-[^ ]+) )?(?:(?<host>[^\s:%]+) )?(?:: )?%(?:ASA|FTD)-[0-7]-(?<id>716038|722051): Group <(?<grp>[^>]*)> User <(?<user>.*)> IP <(?<src>[0-9a-fA-F:.]+)> (?:Authentication: successful, Session Type: [^<>]*|IPv4 Address <(?<given>[^<>]*)> IPv6 address <[^<>]*> assigned to session\s*)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  user_id: user
+  client_ip: src
+  attributes:
+    cisco_message_id: id
+    vpn_group: grp
+    vpn_address: given

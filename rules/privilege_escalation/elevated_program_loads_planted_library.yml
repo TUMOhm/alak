@@ -1,0 +1,88 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Trusted Windows Program Loaded A Planted Library
+id: c78e3325-5b55-4329-a45f-41e55b6f70b7
+status: stable
+description: A Windows program with automatic administrator rights, or a system process, loaded an unsigned library from a user's folder, from the folder of sysprep, migwiz or Media Center, from a ".local" folder, or under a name that Windows looks for but does not have (wow64log.dll, WptsExtensions.dll and others). Needs Sysmon event 7.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1548.002
+    - attack.t1574.001
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    load:
+        EventID: '7'
+        Signed: 'false'
+    elevated_program:
+        Image|contains: '\Windows\'
+        Image|endswith:
+            - '\mmc.exe'
+            - '\consent.exe'
+            - '\taskhostw.exe'
+            - '\fodhelper.exe'
+            - '\computerdefaults.exe'
+            - '\eventvwr.exe'
+            - '\CompMgmtLauncher.exe'
+            - '\sdclt.exe'
+            - '\slui.exe'
+            - '\changepk.exe'
+            - '\clipup.exe'
+            - '\WSReset.exe'
+            - '\winsat.exe'
+            - '\wusa.exe'
+            - '\PkgMgr.exe'
+            - '\cliconfg.exe'
+            - '\msconfig.exe'
+            - '\perfmon.exe'
+            - '\iscsicpl.exe'
+            - '\dccw.exe'
+            - '\colorcpl.exe'
+            - '\bthudtask.exe'
+            - '\tpminit.exe'
+            - '\dcomcnfg.exe'
+            - '\SystemPropertiesAdvanced.exe'
+            - '\SystemSettingsAdminFlows.exe'
+            - '\sysprep.exe'
+            - '\migwiz.exe'
+            - '\Mcx2Prov.exe'
+            - '\services.exe'
+            - '\winlogon.exe'
+            - '\wermgr.exe'
+    user_folder:
+        ImageLoaded|contains:
+            - ':\Users\'
+            - ':\Temp\'
+            - ':\ProgramData\'
+            - ':\PerfLogs\'
+    planted_folder:
+        ImageLoaded|contains:
+            - '\System32\sysprep\'
+            - '\System32\migwiz\'
+            - '\Windows\ehome\'
+            - '.exe.local\'
+    # Windows does not ship these (or only in editions where they are signed).
+    missing_library:
+        ImageLoaded|endswith:
+            - '\wow64log.dll'
+            - '\WptsExtensions.dll'
+            - '\cdpsgshims.dll'
+            - '\phoneinfo.dll'
+            - '\SprintCSP.dll'
+            - '\wlbsctrl.dll'
+            - '\edgegdi.dll'
+            - '\ShellChromeAPI.dll'
+            - '\ualapi.dll'
+        Image|contains: '\Windows\'
+    old_database_library:
+        Image|endswith: '\cliconfg.exe'
+        ImageLoaded|endswith: '\NTWDBLIB.dll'
+    condition: load and ((elevated_program and user_folder) or planted_folder or missing_library or old_database_library)
+falsepositives:
+    - An unsigned shell extension that a user installed in the own profile

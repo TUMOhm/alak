@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Entra ID Sign-in With An Old Mail Protocol
+id: 40dad074-0e64-42ea-bc25-60cf4c4d906d
+status: stable
+description: A user signed in through IMAP, POP, authenticated SMTP or another old client, which cannot ask for a second factor.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1078.004
+logsource:
+    product: azure
+    service: signinlogs
+detection:
+    success:
+        error_code: '0'
+    client:
+        client_app:
+            - 'IMAP4'
+            - 'IMAP'
+            - 'POP3'
+            - 'POP'
+            - 'Authenticated SMTP'
+            - 'SMTP'
+            - 'MAPI Over HTTP'
+            - 'Exchange Web Services'
+            - 'Other clients'
+            - 'Other clients; IMAP'
+            - 'Other clients; POP'
+            - 'Other clients; SMTP'
+            - 'Exchange Online PowerShell'
+    condition: success and client
+falsepositives:
+    - Printers and old applications that send mail

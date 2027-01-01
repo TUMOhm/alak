@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail Server Tested As An Open Relay
+id: 294fbeab-893c-4a5c-8676-e0d9fff81c0e
+status: stable
+description: One address tried ten times within ten minutes to send mail through this server to foreign domains.
+level: high
+tags:
+    - attack.reconnaissance
+    - attack.t1595.002
+correlation:
+    type: event_count
+    rules:
+        - ddc9620c-e30b-4000-8035-07dcffc7705d # mail_relay_refused
+    group-by:
+        - ClientIp
+    timespan: 10m
+    condition:
+        gte: 10
+    generate: false
+falsepositives:
+    - A device of your own with a wrong mail server

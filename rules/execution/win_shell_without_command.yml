@@ -1,0 +1,41 @@
+title: Interactive Shell Opened By A Program In A Shared Or Temporary Folder
+id: c32cf367-c5d5-4547-b2f3-f4ed2e609f2c
+status: stable
+description: Detects a command shell with no command to run, started by a program in a folder where every user can write or in the download folder. This is how most remote control tools give the attacker a shell.
+level: high
+tags:
+    - attack.execution
+    - attack.t1059.003
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_shell:
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+        CommandLine|re: '(?i)^"?([a-z]:\\windows\\(system32|syswow64)\\)?(windowspowershell\\v1\.0\\)?(cmd|powershell|pwsh)(\.exe)?"?(\s+/[aqk])*\s*$'
+    selection_parent:
+        ParentImage|contains:
+            - ':\Users\Public\'
+            - ':\ProgramData\'
+            - ':\Windows\Temp\'
+            - ':\Windows\Tasks\'
+            - ':\Temp\'
+            - ':\PerfLogs\'
+            - '\AppData\Local\Temp\'
+            - '\Downloads\'
+    selection_parent_roaming:
+        ParentImage|re: '(?i)\\AppData\\Roaming\\[^\\]+\.(exe|scr|com|tmp)$'
+    filter_script_log:
+        EventID:
+            - 400
+            - 403
+            - 600
+            - 800
+            - 4103
+            - 4104
+    condition: (selection_shell and (selection_parent or selection_parent_roaming)) and not filter_script_log
+falsepositives:
+    - Portable terminal programs that are run from the download folder

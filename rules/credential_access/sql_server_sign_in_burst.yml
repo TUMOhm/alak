@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Failed Sign-ins To SQL Server
+id: d51dabbc-db1c-41a2-9da4-88d5c1e2c676
+status: stable
+description: SQL Server refused ten or more sign-ins on one computer within a minute, as happens when passwords are guessed.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+correlation:
+    type: event_count
+    rules:
+        - fb3a4b0a-b69c-43c7-abcd-dd39a02fbd49
+    group-by:
+        - Hostname
+    timespan: 1m
+    condition:
+        gte: 10
+    generate: true
+falsepositives:
+    - A program with an old password that tries again all the time

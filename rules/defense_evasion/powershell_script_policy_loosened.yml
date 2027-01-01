@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PowerShell Script Policy Loosened For The Computer
+id: 2556b8e5-7268-4c62-97de-9f7c9e4e9584
+status: stable
+description: The setting that decides which PowerShell scripts may run was changed to allow every script.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1112
+logsource:
+    product: windows
+detection:
+    registry:
+        TargetObject|endswith: '\ShellIds\Microsoft.PowerShell\ExecutionPolicy'
+        Details:
+            - 'Unrestricted'
+            - 'Bypass'
+    registry_policy:
+        TargetObject|endswith: '\Policies\Microsoft\Windows\PowerShell\ExecutionPolicy'
+        Details:
+            - 'Unrestricted'
+            - 'Bypass'
+    command:
+        PayloadSanitized|re: '(?i)reg(\.exe)?"?\s+add\s.{0,160}ExecutionPolicy\s.{0,60}(Unrestricted|Bypass)'
+    condition: registry or registry_policy or command
+falsepositives:
+    - Developers and administrators who run their own scripts

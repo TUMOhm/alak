@@ -1,0 +1,46 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Database Server Started A Download Or A Hidden Command
+id: 17397a31-c6c1-4029-9672-5939d7ca0908
+status: stable
+description: A database server started a shell or tool that fetches a file from the internet, runs an encoded command, or runs a script library. An attacker has control of the database and is bringing in tools.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1059.003
+    - attack.persistence
+    - attack.t1505.001
+    - attack.command_and_control
+    - attack.t1105
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process_event:
+        EventID:
+            - 1
+            - 4688
+    sel_parent:
+        ParentImage|endswith:
+            - '\sqlservr.exe'
+            - '\mysqld.exe'
+            - '\mariadbd.exe'
+            - '\postgres.exe'
+            - '\oracle.exe'
+    sel_command:
+        CommandLine|contains:
+            - 'DownloadString'
+            - 'DownloadFile'
+            - 'FromBase64String'
+            - ' -enc '
+            - ' -encodedcommand '
+            - ' -e JAB'
+            - 'urlcache'
+            - 'bitsadmin /transfer'
+            - 'mshta'
+            - 'regsvr32 /s /n /u /i:'
+    condition: process_event and (sel_parent and sel_command)
+falsepositives:
+    - None known

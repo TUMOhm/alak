@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Process Paused By A Tool From A User Folder
+id: 4421c66c-924d-4804-9b54-253df9f9c59d
+status: stable
+description: A program outside the Windows and program folders asked for the right to pause another process. Attackers pause protection and logging programs instead of stopping them.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: windows
+    category: process_access
+detection:
+    selection:
+        GrantedAccess:
+            - '0x800'
+            - '0x1800'
+    filter_installed:
+        SourceImage|startswith:
+            - 'C:\Windows\'
+            - 'C:\Program Files\'
+            - 'C:\Program Files (x86)\'
+            - 'C:\ProgramData\Microsoft\Windows Defender\'
+    condition: selection and not filter_installed
+falsepositives:
+    - Process Explorer or PsSuspend started from a download folder

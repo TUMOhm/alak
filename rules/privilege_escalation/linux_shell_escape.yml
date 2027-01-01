@@ -1,0 +1,99 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Ordinary Program Used To Open A Shell
+id: 8902f0eb-b729-4ccc-92e7-30a2329b466f
+status: stable
+description: A program that is not meant for it is told to start a shell: find -exec /bin/sh, tar with a checkpoint action, awk or vim running a shell, and others. With sudo or the SUID bit this turns a harmless permission into full control, and there is no other reason to write it.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.t1548
+    - attack.execution
+    - attack.t1059.004
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    find:
+        CommandLine|contains:
+            - '-exec'
+        CommandLine|re:
+            - '\s-exec(?:dir)?\s+(?:/\S*/)?(?:ba|da|z|k|a|)sh(?:\s+-[ip]+)?\s*(?:\\?;|\\?\+|-quit|$)'
+    tar:
+        CommandLine|contains:
+            - '--checkpoint-action'
+        CommandLine|re:
+            - '--checkpoint-action[= ][''\"]?exec='
+    awk:
+        CommandLine|contains:
+            - 'BEGIN'
+        CommandLine|re:
+            - 'awk\s[^\n]*BEGIN\s*\{\s*system\(\s*\\?[''\"]?(?:/\S*/)?(?:ba|da|z|k|a|)sh(?:\s+-[ip]+)?\\?[''\"]?\s*\)'
+    editor:
+        CommandLine|contains:
+            - 'vim '
+            - 'vi '
+            - 'nvim '
+            - 'view '
+            - 'rview '
+            - 'rvim '
+            - 'vim.basic '
+            - 'vim.tiny '
+        CommandLine|re:
+            - '\b(?:vi|n?vim|r?view|rvim|vim\.\w+)\s[^\n]*(?:-c|--cmd)\s*[''\"]?:?\s*(?:!|set shell=|shell\b|py3?\s+import os)'
+    interpreter:
+        CommandLine|contains:
+            - '-c'
+            - '-e'
+            - '-r'
+        CommandLine|re:
+            - '\b(?:python[\d.]*|perl|ruby|lua|php|node)\s+-\w*[cer]\s*[''\"]?[^\n]{0,200}?(?:os\.(?:system|execl\w*|spawn\w*|popen)|exec|pcntl_exec|os\.execute|system|spawn)\s*\(?\s*\[?\s*\\?[''\"](?:/\S*/)?(?:ba|da|z|k|a|)sh(?:\s+-[ip]+)?\\?[''\"]'
+    others:
+        CommandLine|contains:
+            - '/sh'
+            - '/bash'
+            - '!sh'
+            - '!bash'
+            - '--interactive'
+        CommandLine|re:
+            - '\b(?:gdb|cgdb)\s[^\n]*-ex\s*[''\"]?!\s*(?:\S*/)?(?:ba|)sh'
+            - '\bnmap\s+--interactive'
+            - '\b(?:git)\s[^\n]*(?:-p|PAGER=)[^\n]*!\s*(?:/\S*/)?sh'
+            - '\bzip\s[^\n]*-TT\s*[''\"]?(?:/\S*/)?(?:ba|da|z|k|a|)sh'
+            - '\b(?:expect)\s+-c\s*[''\"]?spawn\s+(?:/\S*/)?(?:ba|da|z|k|a|)sh'
+            - '\bsudo\s+(?:-\S+\s+)*(?:env|nice|ionice|time|timeout\s+\S+|stdbuf\s+\S+|setarch\s+\S+|flock\s+\S+\s+\S+|strace\s[^\n]*|taskset\s+\S+|unshare|xargs[^\n]*|watch\s[^\n]*)\s+(?:/\S*/)?(?:ba|da|z|k|a|)sh\s*$'
+            - 'COMMAND=(?:/\S*/)?(?:env|nice|ionice|time|timeout\s+\S+|stdbuf\s+\S+|setarch\s+\S+|taskset\s+\S+|unshare)\s+(?:/\S*/)?(?:ba|da|z|k|a|)sh\s*$'
+    suid_shell:
+        CommandLine|endswith:
+            - '/bash -p'
+            - '/sh -p'
+            - '/dash -p'
+    suid_shell_bare:
+        CommandLine:
+            - 'bash -p'
+            - 'sh -p'
+            - 'dash -p'
+            - '-bash -p'
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (find or tar or awk or editor or interpreter or others or suid_shell or suid_shell_bare)
+falsepositives:
+    - A course or exercise on a test computer

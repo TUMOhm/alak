@@ -1,0 +1,2 @@
+# Written by hand after the documented layout; not captured from a product.
+<38>Jan  1 10:00:00 fw php-fpm[345]: /index.php: Successful login for user 'admin' from: 192.0.2.50 (Local Database)

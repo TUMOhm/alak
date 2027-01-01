@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Print Service Opened From Another Computer
+id: ee337bc1-12ab-4392-9471-a56960bdae32
+status: stable
+description: A user on another computer opened the print service of this one. Normal on a print server. On a domain controller or a computer without shared printers it can be the printer bug, which makes the computer sign in to an attacker.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1187
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 5145
+        ShareName|endswith: 'IPC$'
+        RelativeTargetName: 'spoolss'
+    filter_computer_account:
+        SubjectUserName|endswith: '$'
+    filter_local:
+        IpAddress:
+            - '127.0.0.1'
+            - '::1'
+    condition: selection and not 1 of filter_*
+falsepositives:
+    - People who print through this computer

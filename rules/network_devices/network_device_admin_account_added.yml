@@ -1,0 +1,81 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Account Added On A Network Device
+id: 2d2da343-9e80-4e32-bbe9-3ce02e01f85d
+status: stable
+description: Somebody created a local account on a firewall, router or switch. Attackers do this to keep their access.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1136.001
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    # Lines that hold a command typed on the device: Cisco ASA, Cisco IOS with command logging, Huawei.
+    cli_cisco_asa:
+        PayloadSanitized|contains:
+            - '-111008: User '
+            - '-111010: User '
+    cli_cisco_ios:
+        PayloadSanitized|contains: '%PARSER-5-CFGLOG_LOGGEDCMD:'
+    cli_huawei:
+        PayloadSanitized|contains: '/CMDRECORD'
+
+    command:
+        PayloadSanitized|contains:
+            - 'command:username '
+            - '''username '
+            - 'command:aaa new-user '
+            - 'Command="local-user '
+            - 'Command="manager-user '
+    command_remove:
+        PayloadSanitized|contains: 'no username '
+    asa_user:
+        PayloadSanitized|contains: '-502101: New user added'
+    fortigate:
+        logsource.product: 'fortigate'
+        fortigate_type: 'event'
+        cfgpath:
+            - 'system.admin'
+            - 'system.api-user'
+            - 'system.sso-admin'
+            - 'user.local'
+        PayloadSanitized|startswith: 'Add '
+    sophos:
+        logsource.product: 'sophos'
+        log_type: 'Event'
+        log_subtype: 'Admin'
+        PayloadSanitized|startswith:
+            - 'Administrator '
+            - 'User '
+            - 'Admin '
+        PayloadSanitized|contains: 'was added by'
+    paloalto_set:
+        PayloadSanitized|contains|all:
+            - ',CONFIG,'
+            - 'mgt-config users'
+    paloalto_delete:
+        PayloadSanitized|contains: ',delete,'
+    checkpoint:
+        logsource.product: 'checkpoint'
+        operation: 'Create Object'
+        objecttype|contains: 'administrator'
+    mikrotik:
+        PayloadSanitized|contains|all:
+            - 'system,info'
+            - ' user '
+            - ' added by '
+    pfsense:
+        PayloadSanitized|contains|all:
+            - 'Configuration Change: '
+            - 'Successfully created user '
+    opnsense:
+        PayloadSanitized|contains|all:
+            - ' changed configuration to '
+            - '/api/auth/user/add'
+    condition: (1 of cli_* and command and not command_remove) or asa_user or fortigate or sophos or (paloalto_set and not paloalto_delete) or checkpoint or mikrotik or pfsense or opnsense
+falsepositives:
+    - An administrator who adds a colleague

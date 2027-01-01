@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: DNS Query Of A Known Remote Control Tool
+id: 3657d55b-ed1d-4156-a25c-7d4df15533a3
+status: stable
+description: A DNS name in the form that Cobalt Strike or dnscat2 uses in its standard settings to receive commands.
+# Critical: no ordinary program makes names of this form.
+level: critical
+tags:
+    - attack.command_and_control
+    - attack.t1071.004
+logsource:
+    category: dns
+detection:
+    cobalt_strike:
+        dns_query|re: '^(?:aaa|baa|caa|daa)\.stage\.[0-9a-zA-Z]+\.'
+    cobalt_strike_data:
+        dns_query|re: '^(?:post|cdn|www6|api)\.[0-9a-f]{8,}(?:\.[0-9a-f]{8,}){2,}\.'
+    dnscat2:
+        dns_query|re: '^dnscat\.[0-9a-f]{16,}'
+    condition: cobalt_strike or cobalt_strike_data or dnscat2
+falsepositives:
+    - Security staff who test these tools

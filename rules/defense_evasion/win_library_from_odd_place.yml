@@ -1,0 +1,49 @@
+title: Library With A False Extension Or From A Network Address Run By Windows
+id: 5fb19697-9394-4580-a94c-871002746b8a
+status: stable
+description: Detects rundll32 or regsvr32 loading a file that is not named like a library, such as a picture or a text file, or a library from a web folder or an IP address. Also detects a control panel item or other library in a user or temporary folder that is opened through the control panel, as malicious .cpl attachments are.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1218.002
+    - attack.t1218.010
+    - attack.t1218.011
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_rundll32:
+        Image|endswith: '\rundll32.exe'
+        CommandLine|re: '(?i)\.(jpe?g|png|gif|bmp|ico|txt|dat|tmp|log|bin|db|pdf|docx?|xlsx?|mp[34]|css|html?|json|cfg|bak)"?\s*,\s*#?\w+'
+    selection_regsvr32:
+        Image|endswith: '\regsvr32.exe'
+        CommandLine|re: '(?i)\.(jpe?g|png|gif|bmp|ico|txt|dat|log|bin|db|pdf|docx?|xlsx?|mp[34]|css|html?|json|cfg|bak)"?\s*$'
+    selection_remote_image:
+        Image|endswith:
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+    selection_remote_path:
+        CommandLine|re: '(?i)\\\\(\d{1,3}(\.\d{1,3}){3}|[\w.-]+@(ssl|\d+))(@\d+)?\\|\\DavWWWRoot\\'
+    selection_control_image:
+        Image|endswith:
+            - '\rundll32.exe'
+            - '\control.exe'
+    selection_control_call:
+        CommandLine|re: '(?i)(Control_RunDLL\w*|shell32\.dll"?,\s*#44|control(\.exe)?"?)\s.*(:\\(Users|ProgramData|PROGRA~3|Temp|PerfLogs)\\|:\\Windows\\(Temp|Tasks)\\|%(temp|tmp|appdata|public)%).*\.(cpl|dll)\b'
+    filter_installer:
+        Image|endswith: '\rundll32.exe'
+        ParentImage:
+            - 'C:\Windows\System32\msiexec.exe'
+            - 'C:\Windows\SysWOW64\msiexec.exe'
+        CommandLine|re: '(?i)\\MSI[0-9A-F]+\.tmp"?\s*,\s*zzzzInvokeManagedCustomActionOutOfProc SfxCA_'
+    filter_script_log:
+        EventID:
+            - 400
+            - 403
+            - 600
+            - 800
+            - 4103
+            - 4104
+    condition: ((selection_rundll32 and not filter_installer) or selection_regsvr32 or (selection_remote_image and selection_remote_path) or (selection_control_image and selection_control_call)) and not filter_script_log
+falsepositives:
+    - A control panel item that a program keeps in ProgramData

@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Services, Tasks Or Registry Opened From Another Computer
+id: 3204258b-3b95-4f11-8f48-2c1dd644c5f2
+status: stable
+description: A user on another computer opened the pipe that manages services, scheduled tasks or the registry of this one. Administrators and management tools do this, and so does every tool that starts programs remotely.
+level: medium
+tags:
+    - attack.lateral_movement
+    - attack.t1021.002
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 5145
+        ShareName|endswith: 'IPC$'
+        RelativeTargetName:
+            - 'svcctl'
+            - 'atsvc'
+            - 'winreg'
+    filter_computer_account:
+        SubjectUserName|endswith: '$'
+    filter_local:
+        IpAddress:
+            - '127.0.0.1'
+            - '::1'
+    condition: selection and not 1 of filter_*
+falsepositives:
+    - Remote administration, monitoring and software deployment

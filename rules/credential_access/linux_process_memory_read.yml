@@ -1,0 +1,52 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Memory Of The Sign-In Service Read
+id: a6e94a8a-1b86-4446-b118-96febe944444
+status: stable
+description: A debugger or tracer attaches to sshd or another sign-in program, or a command reads the memory of another process through /proc. Passwords that people type can be taken from there.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1003.007
+    - attack.t1056
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    trace:
+        CommandLine|contains:
+            - 'strace'
+            - 'gdb'
+            - 'gcore'
+            - 'ltrace'
+            - 'procdump'
+        CommandLine|re:
+            - '\b(?:strace|ltrace|gdb|gcore|procdump)\s[^\n]*(?:pgrep\s+(?:-\S+\s+)*|pidof\s+|ps\s[^\n]*grep\s+\S*)(?:\[?s\]?shd|sudo|su|login|gnome-keyring|ssh-agent|sssd|vsftpd)\b'
+    memory:
+        CommandLine|contains:
+            - '/mem'
+        CommandLine|re:
+            - '\b(?:dd|cat|strings|xxd|grep|python[\d.]*)\s[^\n]*/proc/(?:\d+|\$\w+|\$\{\w+\}|\$\([^)]*\))/mem(?:\s|$|[''\"])'
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (trace or memory)
+falsepositives:
+    - A developer who looks for a fault in the SSH service

@@ -1,0 +1,47 @@
+title: Hidden Account Created Or Built-In Account Taken Over
+id: 109bf78c-8f06-4f76-8d9c-dda9334f48ed
+status: stable
+description: Detects a user account whose name ends in a dollar sign, which Windows leaves out of its account lists, a program other than Windows' own security process rewriting an account record, as in RID hijacking, and a guest or service identity that is made an administrator.
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1136.001
+    - attack.t1564.002
+    - attack.t1098
+logsource:
+    product: windows
+detection:
+    selection_account_event:
+        EventID: 4720
+        TargetUserName|endswith: '$'
+    selection_registry:
+        EventID: 13
+        TargetObject|contains: '\SAM\SAM\Domains\Account\Users\'
+    selection_hidden_name:
+        TargetObject|re: '(?i)\\Users\\Names\\[^\\]+\$\\'
+    selection_account_record:
+        TargetObject|re: '(?i)\\Users\\0000[0-9A-F]{4}\\[FV]$'
+    filter_security_process:
+        Image: 'C:\Windows\System32\lsass.exe'
+    selection_command:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|re: '(?i)\bnet1?(\.exe)?"?\s+user\s+"?[^\s"/]+\$"?\s.*/add'
+    selection_group_event:
+        EventID: 4732
+        TargetSid: 'S-1-5-32-544'
+    # Guest, Everyone, Anonymous, Authenticated Users, Local Service, Network Service, Users and Guests.
+    selection_group_member:
+        - MemberSid|re: '^S-1-5-21-[0-9-]+-501$'
+        - MemberSid:
+            - 'S-1-1-0'
+            - 'S-1-5-7'
+            - 'S-1-5-11'
+            - 'S-1-5-19'
+            - 'S-1-5-20'
+            - 'S-1-5-32-545'
+            - 'S-1-5-32-546'
+    condition: selection_account_event or (selection_registry and (selection_hidden_name or (selection_account_record and not filter_security_process))) or selection_command or (selection_group_event and selection_group_member)
+falsepositives:
+    - A new trust with another domain, which creates an account with a dollar sign on a domain controller

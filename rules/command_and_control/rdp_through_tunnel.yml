@@ -1,0 +1,53 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Desktop Reached Through A Tunnel
+id: 728f1336-4e55-4886-9641-ae5ef1732bfe
+status: stable
+description: A remote desktop sign-in came from the computer itself, or a program other than the remote desktop client connects to the remote desktop port of its own computer. Both mean that a tunnel carries remote desktop past the firewall.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.t1572
+    - attack.lateral_movement
+    - attack.t1021.001
+logsource:
+    product: windows
+detection:
+    sel_logon:
+        EventID: 4624
+        LogonType: '10'
+        IpAddress|startswith:
+            - '127.'
+            - '::1'
+            - '0:0:0:0:0:0:0:1'
+    sel_sysmon:
+        EventID: 3
+        Initiated: 'true'
+        DestinationPort: 3389
+        DestinationIp|startswith:
+            - '127.'
+            - '::1'
+            - '0:0:0:0:0:0:0:1'
+    filter_sysmon:
+        Image:
+            - 'C:\Windows\System32\mstsc.exe'
+            - 'C:\Windows\System32\svchost.exe'
+    sel_wfp:
+        EventID: 5156
+        Direction: '%%14593'
+        DestPort: 3389
+        DestAddress|startswith:
+            - '127.'
+            - '::1'
+            - '0:0:0:0:0:0:0:1'
+    filter_wfp:
+        Application|endswith:
+            - '\windows\system32\mstsc.exe'
+            - '\windows\system32\svchost.exe'
+    filter_wfp_kernel:
+        Application: 'System'
+    condition: sel_logon or (sel_sysmon and not filter_sysmon) or (sel_wfp and not filter_wfp and not filter_wfp_kernel)
+falsepositives:
+    - Administrators who reach the computer through an SSH tunnel, and monitoring that checks the port locally

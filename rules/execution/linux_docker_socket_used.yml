@@ -1,0 +1,55 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Docker Socket Asked Directly Or Opened To The Network
+id: fb1e2e47-a0df-481e-978e-284a58b849e7
+status: stable
+description: curl or socat talks to the Docker or containerd socket, the daemon is told to listen on the network without protection, or the socket is opened for everyone. Whoever reaches the socket is root on the computer.
+level: high
+tags:
+    - attack.execution
+    - attack.t1610
+    - attack.discovery
+    - attack.t1613
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    command:
+        CommandLine|contains:
+            - 'docker.sock'
+            - 'containerd.sock'
+            - 'dockerd'
+            - 'tcp://0.0.0.0:2375'
+        CommandLine|re:
+            - '\bcurl\s[^\n]*--unix-socket\s+\S*(?:docker|containerd|crio)\.sock'
+            - '\bsocat\s[^\n]*\S*docker\.sock'
+            - '\bchmod\s+(?:-\S+\s+)*(?:[0-7]?[0-7][0-7][2367]|[ao]\+r?w)\s+\S*docker\.sock'
+            - '-H\s*=?\s*tcp://0\.0\.0\.0:2375\b'
+    remote:
+        CommandLine|contains:
+            - 'docker'
+        CommandLine|re:
+            - '\bdocker\s+(?:-H|--host)[= ]?\s*(?:tcp://)?(?!(?:10|127|0)\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)\d+\.\d+\.\d+\.\d+(?::2375)\b'
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command or remote)
+falsepositives:
+    - Health checks and small monitoring scripts that ask the Docker socket

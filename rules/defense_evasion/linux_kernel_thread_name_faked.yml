@@ -1,0 +1,54 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Pretends To Be A Kernel Thread
+id: 4fde7e52-0b63-4619-b7f5-32ab5682fa09
+status: stable
+description: A started program calls itself by the name of a kernel thread, such as [kworker/0:1]. Kernel threads are never started as programs, so the name is there to hide it in the list of processes.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1036.004
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    name:
+        CommandLine|startswith:
+            - '[kworker'
+            - '[kthread'
+            - '[ksoftirq'
+            - '[migration/'
+            - '[rcu_'
+            - '[watchdog'
+            - '[kswapd'
+            - '[kdevtmpfs'
+            - '[khugepaged'
+            - '[kblockd'
+            - '[bioset'
+            - '[khelper'
+            - '[kauditd'
+            - '[kcompactd'
+            - '[jbd2/'
+            - '[scsi_'
+            - '[cpuhp/'
+            - '[ksmd'
+            - '[netns]'
+            - '[crypto]'
+            - '[oom_reaper'
+            - '[writeback'
+            - '[md]'
+            - '[events/'
+            - '[pdflush'
+            - '[atd]'
+            - '[crond]'
+            - '[sshd]'
+            - '[bash]'
+    not_message:
+        logsource.service:
+            - 'kernel-sensor'
+            - 'auditd'
+    condition: name and not_message
+falsepositives:
+    - None known

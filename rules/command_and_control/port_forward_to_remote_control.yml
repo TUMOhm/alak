@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Port Forwarding To A Remote Control Port
+id: ee6b7d69-433b-4216-b179-59d6d8ed15c0
+status: stable
+description: Windows was told to pass connections on to the Remote Desktop, file sharing or remote management port of a computer. Intruders use it to reach computers behind a firewall.
+level: critical
+tags:
+    - attack.command_and_control
+    - attack.defense_evasion
+    - attack.t1090.001
+logsource:
+    product: windows
+detection:
+    registry:
+        TargetObject|contains: '\PortProxy\v'
+        Details|endswith:
+            - '/3389'
+            - '/445'
+            - '/135'
+            - '/139'
+            - '/5985'
+            - '/5986'
+    command:
+        # netsh accepts shortened words: "netsh i p a v l=8001 listena=1.2.3.4 connectp=3389 c=1.2.3.5"
+        PayloadSanitized|re: '(?i)netsh(\.exe)?"?\s+i[a-z]*\s+p[a-z]*\s+(a|ad|add|s|se|set)\s+v[a-z0-9]*\s.{0,200}\bconnectp[a-z]*=(3389|445|135|139|5985|5986)\b'
+    condition: registry or command
+falsepositives:
+    - A network workaround that an administrator built on purpose

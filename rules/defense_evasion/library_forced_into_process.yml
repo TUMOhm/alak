@@ -1,0 +1,49 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Library Loaded Into Another Process By A Script Host
+id: b2882bdc-68fe-4099-ae96-e1ab4b075560
+status: stable
+description: A script host or Office program made another program load a library by starting a thread in it.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.privilege_escalation
+    - attack.t1055.001
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    thread:
+        EventID: '8'
+        provider: 'Microsoft-Windows-Sysmon'
+    load_library:
+        StartFunction|startswith:
+            - 'LoadLibrary'
+            - 'LdrLoadDll'
+            - 'DbgUiRemoteBreakin'
+    source_script_host:
+        SourceImage|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+            - '\mshta.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\msbuild.exe'
+            - '\winword.exe'
+            - '\excel.exe'
+            - '\powerpnt.exe'
+            - '\outlook.exe'
+    source_user_folder:
+        SourceImage|contains:
+            - '\Users\Public\'
+            - '\AppData\Local\Temp\'
+            - '\Windows\Temp\'
+            - '\Downloads\'
+            - '\ProgramData\'
+    condition: thread and load_library and (source_script_host or source_user_folder)
+falsepositives:
+    - Screen overlays and accessibility tools that run from a temporary folder

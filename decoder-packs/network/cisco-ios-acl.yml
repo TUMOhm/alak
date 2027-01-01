@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-ios-acl
+version: "1.0.0"
+vendor: Cisco
+name: Cisco IOS Access List
+description: Decodes connections that an access list of Cisco IOS permitted or denied.
+priority: 31
+format: cisco-ios-acl
+severity: Information
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: ios
+  category: firewall
+
+match:
+  literals:
+    - '%SEC-6-IPACCESSLOGP:'
+    - '%SEC-6-IPACCESSLOGDP:'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:\d+: )?(?:[A-Za-z0-9_.-]+: )?(?:\d+: )?[*.]?[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+(?: [A-Za-z]+)?: )?%SEC-6-IPACCESSLOGD?P: list (?<acl>[^ ]+) (?<act>denied|permitted) (?<proto>[a-z0-9]+) (?<src>[0-9a-fA-F:.]+)(?:\((?<spt>\d+)\))?(?: \([^)]*\))? -> (?<dst>[0-9a-fA-F:.]+)(?:\((?<dpt>\d+)\))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  action: act
+  attributes:
+    rule_name: acl

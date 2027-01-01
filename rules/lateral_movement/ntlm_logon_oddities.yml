@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Unusual NTLM Sign-In Over The Network
+id: 5cc448a3-736b-4f67-8b3b-3bce387eb717
+status: stable
+description: A network sign-in of a user with the old NTLM version 1, or with NTLM from the computer to itself as password hash and relay tools do.
+level: medium
+tags:
+    - attack.lateral_movement
+    - attack.t1550.002
+logsource:
+    product: windows
+    category: authentication
+detection:
+    logon:
+        EventID: 4624
+        LogonType: '3'
+        AuthenticationPackageName: 'NTLM'
+    sel_old:
+        LmPackageName: 'NTLM V1'
+    sel_self:
+        IpAddress:
+            - '127.0.0.1'
+            - '::1'
+    filter_anonymous:
+        TargetUserSid: 'S-1-5-7'
+    filter_anonymous_name:
+        TargetUserName: 'ANONYMOUS LOGON'
+    filter_computer_account:
+        TargetUserName|endswith: '$'
+    condition: logon and 1 of sel_* and not 1 of filter_*
+falsepositives:
+    - Old network devices, and services that connect to their own computer by address

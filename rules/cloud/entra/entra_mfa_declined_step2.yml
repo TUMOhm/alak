@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Entra ID Second Factor Declined (2)
+id: c04145b1-ae4b-40b4-978f-676eaeadecb9
+status: stable
+description: One sign-in whose second factor the user declined. Counted by the multi-factor fatigue rules.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1621
+logsource:
+    product: azure
+    service: signinlogs
+detection:
+    selection:
+        error_code: '500121'
+        properties.status.additionalDetails|contains:
+            - 'declined'
+            - 'denied the'
+            - 'fraud'
+    condition: selection
+falsepositives:
+    - The user tapped the wrong button

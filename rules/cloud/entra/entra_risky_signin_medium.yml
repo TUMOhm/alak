@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in To Entra ID With Medium Risk Or A Risky One Refused
+id: ad49e9b6-2e8f-4f98-8ed2-e94212941c80
+status: stable
+description: Entra ID rated a successful sign-in as medium risk, or refused one of high risk. The first may be an attacker, the second means that somebody is trying and may already know the password.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1078.004
+logsource:
+    product: azure
+    service: signinlogs
+detection:
+    success:
+        error_code: '0'
+    medium:
+        risk_level: 'medium'
+    high:
+        risk_level: 'high'
+    filter_settled:
+        properties.riskState:
+            - 'remediated'
+            - 'dismissed'
+            - 'confirmedSafe'
+    condition: ((success and medium) or (high and not success)) and not filter_settled
+falsepositives:
+    - Travel, a new device or a new VPN service

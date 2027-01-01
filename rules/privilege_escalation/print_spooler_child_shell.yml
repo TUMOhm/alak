@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Print Spooler Started A Shell Or A Program From An Odd Place
+id: 6cc893b9-84f3-48b8-bad7-b14b5522801f
+status: stable
+description: The print spooler, which runs as SYSTEM, started a shell or a script host, or a program from a folder that every user can write to. This follows when PrintNightmare or a similar weakness was used. A few virtual printers start helpers through a shell.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        ParentImage|endswith: '\Windows\System32\spoolsv.exe'
+    shell:
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+            - '\whoami.exe'
+            - '\certutil.exe'
+    writable:
+        Image|contains:
+            - ':\Users\'
+            - ':\ProgramData\'
+            - ':\Temp\'
+            - ':\Windows\Temp\'
+    printer_setup:
+        CommandLine|contains:
+            - 'PrinterPort'
+            - 'printui.dll'
+            - 'prnport.vbs'
+    condition: process and (shell or writable) and not printer_setup
+falsepositives:
+    - Virtual printers and fax software that start a helper when a document is printed

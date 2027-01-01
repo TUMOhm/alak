@@ -1,0 +1,51 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Local Trap For A Connection Of A System Service
+id: 33879eeb-0971-4839-9d66-507ceb036c18
+status: stable
+description: A program answers on this computer's own WinRM port, which only Windows itself does, so that the BITS service signs in to it as SYSTEM, or a program that has no need for a network talks to the local RPC port to make a system service call back. Both are steps of the "potato" ways to SYSTEM. Needs Sysmon event 3.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.credential_access
+    - attack.t1134.001
+    - attack.t1557
+logsource:
+    category: network_connection
+    product: windows
+detection:
+    connection:
+        EventID: '3'
+        DestinationIp:
+            - '127.0.0.1'
+            - '::1'
+            - '0:0:0:0:0:0:0:1'
+    winrm_answer:
+        DestinationPort: '5985'
+        Initiated: 'false'
+    windows_itself:
+        Image: 'System'
+    local_rpc:
+        DestinationPort: '135'
+        Initiated: 'true'
+    no_network_program:
+        Image|endswith:
+            - '\System32\notepad.exe'
+            - '\SysWOW64\notepad.exe'
+            - '\System32\calc.exe'
+            - '\System32\mspaint.exe'
+            - '\System32\cmd.exe'
+            - '\System32\rundll32.exe'
+            - '\SysWOW64\rundll32.exe'
+    writable_folder:
+        Image|contains:
+            - ':\Users\Public\'
+            - '\AppData\Local\Temp\'
+            - ':\Windows\Temp\'
+            - ':\Temp\'
+            - ':\inetpub\'
+    condition: connection and ((winrm_answer and not windows_itself) or (local_rpc and (no_network_program or writable_folder)))
+falsepositives:
+    - Other server software that an administrator put on port 5985

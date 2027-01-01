@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Kerberos Sign-in Failed
+id: 1c7ccf72-4843-43ca-ba3a-82efcd243ba8
+status: stable
+description: A domain controller refused a sign-in because the account does not exist or the password is wrong. One is ordinary; the rule exists so that many in a row can be counted.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110.003
+logsource:
+    product: windows
+    service: security
+detection:
+    unknown_account:
+        EventID: '4768'
+        provider: 'Microsoft-Windows-Security-Auditing'
+        Status: '0x6'
+    wrong_password:
+        EventID: '4771'
+        provider: 'Microsoft-Windows-Security-Auditing'
+        Status: '0x18'
+    filter_computer:
+        TargetUserName|endswith: '$'
+    condition: (unknown_account or wrong_password) and not filter_computer
+falsepositives:
+    - Mistyped passwords and accounts that were deleted

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Attack Got Past A Security Device After Others Were Stopped
+id: a469279b-d853-4802-b6f0-bc18933787e7
+status: stable
+description: A security device blocked an attack, and within an hour it reported another one from the same address without blocking it.
+# High and not critical: internet scanners do this by chance. A severe attack that was not stopped alerts on its own.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+correlation:
+    type: temporal_ordered
+    rules:
+        - 721ecac5-456d-4364-949b-614a903fd9e7 # security_device_attack_stopped
+        - b3d951ff-fe41-431f-8bb5-b208871249b2 # security_device_attack_seen
+    group-by:
+        - ClientIp
+    timespan: 1h
+    condition:
+        gte: 2
+    generate: true
+falsepositives:
+    - An authorised vulnerability scan

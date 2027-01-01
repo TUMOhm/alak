@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Unsigned Library In The Windows Sign-in Process
+id: 967c5ff6-b7fb-443c-96cd-5e6236af86f0
+status: stable
+description: The process that checks passwords loaded a library without a valid signature. Such a library can read every password that is typed.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.persistence
+    - attack.t1003.001
+    - attack.t1547.005
+    - attack.t1556.002
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    load:
+        EventID: '7'
+        provider: 'Microsoft-Windows-Sysmon'
+        Image|endswith: '\System32\lsass.exe'
+        Signed: 'false'
+    condition: load
+falsepositives:
+    - An old password filter or sign-in product without a signature

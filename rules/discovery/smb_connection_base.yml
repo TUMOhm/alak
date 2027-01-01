@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Connection To Windows File Sharing
+id: 4efb7812-b2e6-4812-8a69-40f4187fe2b0
+status: stable
+description: One outgoing connection to port 445 of another computer. Counted by smb_scan.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1018
+logsource:
+    product: windows
+    category: network_connection
+detection:
+    selection:
+        EventID: 3
+        Initiated: 'true'
+        DestinationPort:
+            - 445
+            - 139
+    condition: selection
+falsepositives:
+    - Every use of a network drive

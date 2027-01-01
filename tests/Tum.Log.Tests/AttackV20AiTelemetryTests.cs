@@ -45,8 +45,8 @@ public class AttackV20AiTelemetryTests
         Assert.Equal("10.1.2.3", entry.ClientIp);
         Assert.Equal(DateTimeOffset.FromUnixTimeMilliseconds(1795996800000), entry.TimestampUtc);
         Assert.Contains("tool=shell_exec authorized=false", entry.PayloadSanitized, StringComparison.Ordinal);
-        var match = Assert.Single(Engine().Evaluate(entry));
-        Assert.Equal("7b2e9c41-3d5a-4f86-b0c2-9e1a4d7f3c18", match.RuleId);
+        // The tool is a shell, so the rule for dangerous tools matches as well.
+        Assert.Equal(["7b2e9c41-3d5a-4f86-b0c2-9e1a4d7f3c18", "f9b0f757-e4e4-4313-92be-f5cb544d8a67"], Engine().Evaluate(entry).Select(m => m.RuleId).Order());
     }
 
     [Fact]

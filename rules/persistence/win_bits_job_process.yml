@@ -1,0 +1,39 @@
+title: BITS Job With A Notify Command Or A Download Made By Hand
+id: 4a9dad5b-bfc3-4f98-9000-164c1546fe36
+status: stable
+description: Detects bitsadmin or PowerShell creating a BITS job that runs a command when it finishes, which survives a restart, or a job that downloads a file from a web address.
+level: high
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1197
+    - attack.t1105
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_notify:
+        CommandLine|contains: 'NotifyCmdLine'
+    selection_bitsadmin:
+        CommandLine|contains:
+            - '/transfer'
+            - '-transfer'
+            - '/addfile'
+            - '-addfile'
+            - 'Start-BitsTransfer'
+    selection_address:
+        CommandLine|contains:
+            - 'http:'
+            - 'https:'
+            - 'ftp:'
+    filter_script_log:
+        EventID:
+            - 400
+            - 403
+            - 600
+            - 800
+            - 4103
+            - 4104
+    condition: (selection_notify or (selection_bitsadmin and selection_address)) and not filter_script_log
+falsepositives:
+    - Administrator scripts that download software with BITS

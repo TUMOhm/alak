@@ -1,0 +1,108 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Endpoint Protection Saw An Attack And Did Not Stop It
+id: e4f71649-20c7-48d5-887d-ad5f6b83e7d7
+status: stable
+description: CrowdStrike, SentinelOne or Microsoft Defender reports stolen credentials, lateral movement, ransomware, remote control or a similar stage of an attack, rated medium, and the record does not say that it was stopped.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1204
+logsource:
+    product: tumlog
+detection:
+    endpoint:
+        logsource.product:
+            - 'crowdstrike'
+            - 'sentinelone'
+            - 'm365'
+    medium:
+        Severity: 'Warning'
+    stage_falcon:
+        mitre_tactic:
+            - 'Credential Access'
+            - 'Lateral Movement'
+            - 'Exfiltration'
+            - 'Impact'
+            - 'Command and Control'
+            - 'Privilege Escalation'
+    stage_defender:
+        threat_category:
+            - 'Ransomware'
+            - 'CredentialAccess'
+            - 'LateralMovement'
+            - 'Exfiltration'
+            - 'Impact'
+            - 'CommandAndControl'
+            - 'PrivilegeEscalation'
+            - 'SecurityServerSoftwareAttack'
+            - 'Backdoor'
+            - 'CredentialStealing'
+            - 'CredentialTheft'
+        logsource.product: 'm365'
+    stage_sentinelone:
+        classification|contains:
+            - 'Ransom'
+            - 'Backdoor'
+            - 'Exploit'
+            - 'Infostealer'
+            - 'Rootkit'
+            - 'Miner'
+            - 'Remote shell'
+            - 'Lateral'
+            - 'Hacktool'
+            - 'Trojan'
+        logsource.product: 'sentinelone'
+    notblocked_falcon:
+        event.PatternDispositionDescription|contains:
+            - 'Detection'
+            - 'would have been'
+            - 'No action'
+    notblocked_falcon_v2:
+        event.Disposition|contains:
+            - 'detect'
+            - 'none'
+            - 'no action'
+            - 'allowed'
+    notblocked_sentinelone:
+        mitigation_status:
+            - 'not_mitigated'
+            - 'active'
+    blocked_falcon:
+        event.PatternDispositionDescription|contains:
+            - 'Prevention'
+            - 'killed'
+            - 'quarantined'
+            - 'blocked'
+    blocked_falcon_v2:
+        event.Disposition|contains:
+            - 'killed'
+            - 'blocked'
+            - 'quarantin'
+            - 'prevent'
+    blocked_sentinelone:
+        mitigation_status:
+            - 'mitigated'
+            - 'blocked'
+            - 'marked_as_benign'
+            - 'suspicious_resolved'
+    blocked_defender:
+        detection_status:
+            - 'blocked'
+            - 'prevented'
+        logsource.product: 'm365'
+    closed_defender:
+        status:
+            - 'resolved'
+        logsource.product: 'm365'
+    harmless_defender:
+        classification:
+            - 'falsePositive'
+            - 'benignPositive'
+            - 'informationalExpectedActivity'
+        logsource.product: 'm365'
+    condition: endpoint and medium and ((stage_falcon and (notblocked_falcon or notblocked_falcon_v2)) or stage_defender or (stage_sentinelone and notblocked_sentinelone)) and not blocked_falcon and not blocked_falcon_v2 and not blocked_sentinelone and not blocked_defender and not closed_defender and not harmless_defender
+falsepositives:
+    - Administration tools that the product takes for an attack

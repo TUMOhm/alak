@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: System Folder Or Whole Drive Shared
+id: 19d619a9-0b24-4457-ac7d-62ee94e0ec09
+status: stable
+description: A network share was created for the Windows folder or a whole drive, or a share was opened to everyone with full access.
+level: high
+tags:
+    - attack.lateral_movement
+    - attack.t1021.002
+logsource:
+    product: windows
+detection:
+    sel_event:
+        EventID: 5142
+        ShareLocalPath|re: '(?i)^([a-z]:\\?|c:\\windows(\\.*)?|c:\\users\\?)$'
+    filter_default:
+        ShareName|endswith: '$'
+    filter_print:
+        ShareLocalPath|endswith: '\Windows\system32\spool\drivers'
+    sel_command:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|re: '(?i)\bnet1?(\.exe)?"?\s+share\s+"?[^\s=]+=\s*"?([a-z]:\\?"?(\s|$)|c:\\windows)'
+    sel_command_everyone:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|re: '(?i)\bnet1?(\.exe)?"?\s+share\s.*/grant:\s*"?(everyone|jeder|guest)"?,full'
+    condition: (sel_event and not 1 of filter_*) or 1 of sel_command*
+falsepositives:
+    - A data drive shared as a whole on a file server

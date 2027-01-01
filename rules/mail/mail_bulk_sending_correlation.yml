@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail Account Sends In Bulk
+id: b7d5b607-aa1a-4270-8e6f-3622ec3f1842
+status: stable
+description: One account opened 200 sending sessions within an hour.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1078
+correlation:
+    type: event_count
+    rules:
+        - d74c9a2d-0aea-4480-af5e-2f544bc963e3 # mail_sent_signed_in
+    group-by:
+        - UserId
+    timespan: 1h
+    condition:
+        gte: 200
+    generate: false
+falsepositives:
+    - Newsletters and programs that send reports

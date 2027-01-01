@@ -1,0 +1,166 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Endpoint Protection Names A Serious Attack
+id: f68577b3-da5c-44ca-94a7-26b2ec21358d
+status: stable
+description: The name of a low or medium finding speaks of ransomware, a person at the keyboard, credential theft, a web shell, a well-known attack framework or an attempt to switch the protection off, and it was not stopped.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.impact
+    - attack.t1486
+    - attack.t1562.001
+logsource:
+    product: tumlog
+detection:
+    endpoint:
+        logsource.product:
+            - 'crowdstrike'
+            - 'sentinelone'
+            - 'm365'
+    low:
+        Severity:
+            - 'Information'
+            - 'Warning'
+    title:
+        title|contains:
+            - 'ransomware'
+            - 'hands-on-keyboard'
+            - 'hands on keyboard'
+            - 'human-operated'
+            - 'cobalt strike'
+            - 'cobaltstrike'
+            - 'brute ratel'
+            - 'sliver'
+            - 'mimikatz'
+            - 'dcsync'
+            - 'golden ticket'
+            - 'lsass'
+            - 'pass-the-hash'
+            - 'pass-the-ticket'
+            - 'adversary-in-the-middle'
+            - 'adversary in the middle'
+            - 'aitm'
+            - 'business email compromise'
+            - 'compromised account'
+            - 'compromised user'
+            - 'web shell'
+            - 'webshell'
+            - 'tampering'
+            - 'tamper protection'
+            - 'skeleton key'
+            - 'attack disruption'
+    rule:
+        rule_name|contains:
+            - 'ransomware'
+            - 'hands-on-keyboard'
+            - 'hands on keyboard'
+            - 'human-operated'
+            - 'cobalt strike'
+            - 'cobaltstrike'
+            - 'brute ratel'
+            - 'sliver'
+            - 'mimikatz'
+            - 'dcsync'
+            - 'golden ticket'
+            - 'lsass'
+            - 'pass-the-hash'
+            - 'pass-the-ticket'
+            - 'adversary-in-the-middle'
+            - 'adversary in the middle'
+            - 'aitm'
+            - 'business email compromise'
+            - 'compromised account'
+            - 'compromised user'
+            - 'web shell'
+            - 'webshell'
+            - 'tampering'
+            - 'tamper protection'
+            - 'skeleton key'
+            - 'attack disruption'
+    threat:
+        threatInfo.threatName|contains:
+            - 'ransomware'
+            - 'hands-on-keyboard'
+            - 'hands on keyboard'
+            - 'human-operated'
+            - 'cobalt strike'
+            - 'cobaltstrike'
+            - 'brute ratel'
+            - 'sliver'
+            - 'mimikatz'
+            - 'dcsync'
+            - 'golden ticket'
+            - 'lsass'
+            - 'pass-the-hash'
+            - 'pass-the-ticket'
+            - 'adversary-in-the-middle'
+            - 'adversary in the middle'
+            - 'aitm'
+            - 'business email compromise'
+            - 'compromised account'
+            - 'compromised user'
+            - 'web shell'
+            - 'webshell'
+            - 'tampering'
+            - 'tamper protection'
+            - 'skeleton key'
+            - 'attack disruption'
+    class:
+        threatInfo.classification|contains:
+            - 'Ransomware'
+            - 'Infostealer'
+    medium_stage:
+        threat_category:
+            - 'Ransomware'
+            - 'CredentialAccess'
+            - 'LateralMovement'
+            - 'Exfiltration'
+            - 'Impact'
+            - 'CommandAndControl'
+            - 'PrivilegeEscalation'
+            - 'SecurityServerSoftwareAttack'
+            - 'Backdoor'
+            - 'CredentialStealing'
+            - 'CredentialTheft'
+        logsource.product: 'm365'
+    medium:
+        Severity: 'Warning'
+    blocked_falcon:
+        event.PatternDispositionDescription|contains:
+            - 'Prevention'
+            - 'killed'
+            - 'quarantined'
+            - 'blocked'
+    blocked_falcon_v2:
+        event.Disposition|contains:
+            - 'killed'
+            - 'blocked'
+            - 'quarantin'
+            - 'prevent'
+    blocked_sentinelone:
+        mitigation_status:
+            - 'mitigated'
+            - 'blocked'
+            - 'marked_as_benign'
+            - 'suspicious_resolved'
+    blocked_defender:
+        detection_status:
+            - 'blocked'
+            - 'prevented'
+        logsource.product: 'm365'
+    closed_defender:
+        status:
+            - 'resolved'
+        logsource.product: 'm365'
+    harmless_defender:
+        classification:
+            - 'falsePositive'
+            - 'benignPositive'
+            - 'informationalExpectedActivity'
+        logsource.product: 'm365'
+    condition: endpoint and low and (title or rule or threat or class) and not (medium and medium_stage) and not blocked_falcon and not blocked_falcon_v2 and not blocked_sentinelone and not blocked_defender and not closed_defender and not harmless_defender
+falsepositives:
+    - An authorised security test

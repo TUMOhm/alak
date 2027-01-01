@@ -39,6 +39,7 @@ mappings:
   event_name: [signature_msg, log_component]
   message: [message, reason, signature_msg]
   attributes:
+    device_action: [action, log_subtype]
     rule_name: [fw_rule_name, fw_rule_id]
     rule_id: fw_rule_id
     log_id: log_id

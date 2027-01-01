@@ -1,0 +1,89 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Named Pipe Of A Remote Execution Or Attack Tool
+id: dc557dbd-5e39-4a80-a714-0f3be16d5304
+status: stable
+description: A pipe with a name that remote execution tools or attack frameworks use, either the three input and output pipes of a PsExec-style service (also when the service was renamed) or a built-in default name.
+level: critical
+tags:
+    - attack.lateral_movement
+    - attack.t1021.002
+    - attack.execution
+    - attack.t1569.002
+logsource:
+    product: windows
+detection:
+    share:
+        EventID: 5145
+        ShareName|endswith: 'IPC$'
+    share_stdio:
+        RelativeTargetName|re: '(?i)^[^\\]{1,120}-\d{1,10}-(stdin|stdout|stderr)$'
+    filter_share_original:
+        RelativeTargetName|startswith:
+            - 'PSEXESVC'
+            - 'PAExec'
+            - 'csexecsvc'
+            - 'winexesvc'
+    share_name:
+        RelativeTargetName|contains:
+            - 'RemCom_'
+            - 'gruntsvc'
+            - 'msagent_'
+            - 'MSSE-'
+            - 'postex_'
+            - 'DserNamePipe'
+            - 'SearchTextHarvester'
+            - 'isapi_http'
+            - 'isapi_dg'
+            - 'sdlrpc'
+            - 'ahexec'
+            - 'cachedump'
+            - 'lsadump'
+            - 'wceservicepipe'
+            - 'bizkaz'
+            - '583da945-62af-10e8-4902-a8f205c72b2e'
+            - '46a676ab7f179e511e30dd2dc41bd388'
+            - '9f81f59bc58452127884ce513865ed20'
+            - 'e710f28d59aa529d6792ca6ff0ca1b34'
+    sysmon:
+        EventID:
+            - 17
+            - 18
+        channel: 'Microsoft-Windows-Sysmon/Operational'
+    sysmon_name:
+        PipeName|contains:
+            - 'RemCom_'
+            - 'gruntsvc'
+            - 'msagent_'
+            - 'MSSE-'
+            - 'postex_'
+            - 'DserNamePipe'
+            - 'SearchTextHarvester'
+            - 'isapi_http'
+            - 'isapi_dg'
+            - 'sdlrpc'
+            - 'ahexec'
+            - 'cachedump'
+            - 'lsadump'
+            - 'wceservicepipe'
+            - 'bizkaz'
+            - '583da945-62af-10e8-4902-a8f205c72b2e'
+            - '46a676ab7f179e511e30dd2dc41bd388'
+            - '9f81f59bc58452127884ce513865ed20'
+            - 'e710f28d59aa529d6792ca6ff0ca1b34'
+    sysmon_stdio:
+        PipeName|re: '(?i)^\\[^\\]{1,120}-\d{1,10}-(stdin|stdout|stderr)$'
+    filter_sysmon_original:
+        PipeName|startswith:
+            - '\PSEXESVC'
+            - '\PAExec'
+            - '\csexecsvc'
+            - '\winexesvc'
+    sysmon_numbered:
+        # Cobalt Strike profiles that imitate a Windows pipe with a number behind it
+        PipeName|re: '(?i)^\\(status|interprocess|lsarpc|samr|netlogon|wkssvc|spoolss|srvsvc|ntsvcs|scerpc|mypipe-[fh])_[0-9a-f]{2,4}$'
+    condition: (share and ((share_stdio and not filter_share_original) or share_name)) or (sysmon and ((sysmon_stdio and not filter_sysmon_original) or sysmon_name or sysmon_numbered))
+falsepositives:
+    - Administrators who use RemCom, or PsExec with a service name of their own

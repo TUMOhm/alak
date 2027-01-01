@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Attacks From One Source Let Through By A Web Application Firewall
+id: 3b384e87-9b55-4b3b-8e0b-8e61f623c330
+status: stable
+description: A web application firewall only reported ten or more attacks from the same address within five minutes.
+# High and not critical: a rule that is too strict for the application causes the same records while the firewall is being tuned.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+correlation:
+    type: event_count
+    rules:
+        - b60bd938-381e-4b8c-a4df-a11f864fac12 # waf_attack_let_through
+    group-by:
+        - ClientIp
+    timespan: 5m
+    condition:
+        gte: 10
+    generate: true
+falsepositives:
+    - An authorised vulnerability scan
+    - A rule that is too strict for the application

@@ -1,0 +1,110 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program From A Doubtful Address Downloaded And Run
+id: 435539f6-f797-4e1d-bff8-60d3a464a10a
+status: stable
+description: A command fetches a script or program and runs it at once, and the source is a bare public IP address, a paste or throw-away file site, a tunnel address or a file that claims to be a picture, or cron does it again and again. Vendors publish under their own names; miners, botnets and intruders load this way.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1059.004
+    - attack.command_and_control
+    - attack.t1105
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    download_run:
+        CommandLine|contains:
+            - 'curl '
+            - 'wget '
+            - 'lwp-download '
+            - 'aria2c '
+        CommandLine|re:
+            - '(?:curl|wget|lwp-download|aria2c|fetch|GET)\s[^\n]{0,600}?\|\s*(?:sudo\s+(?:-\S+\s+)*)?(?:env\s+)?(?:[A-Za-z_]\w*=\S*\s+)*(?:nohup\s+|busybox\s+)?(?:(?:/\S*/)?(?:ba|da|z|k|a|)sh(?![\w./=-])|(?:/\S*/)?(?:python[\d.]*|perl|ruby|php|node)(?:\s+-)?\s*(?:$|[;&)''\"`<>]|2>))'
+            - '(?:(?:/\S*/)?(?:ba|da|z|k|a|)sh(?:\s+-\w+)*|source|\.)\s+<\(\s*(?:curl|wget|lwp-download|aria2c|fetch|GET)\s'
+            - '(?:(?:/\S*/)?(?:ba|da|z|k|a|)sh\s+-\w*c|eval|python[\d.]*\s+-c)\s+[''\"]*(?:\$\(|`)\s*(?:curl|wget|lwp-download|aria2c|fetch|GET)\s'
+            - '(?:curl|wget|lwp-download|aria2c|fetch|GET)\s[^\n]{0,500}?(?:&&|;|\|\|)\s*(?:sudo\s+)?chmod\s+(?:-\w+\s+)?(?:[augo]*\+r?w?x|[0-7]*[1357][0-7]*)\s+[^\n]{0,300}?(?:&&|;)\s*(?:sudo\s+|nohup\s+|setsid\s+|exec\s+)*(?:\./|/tmp/|/var/tmp/|/dev/shm/)'
+            - '(?:curl|wget|lwp-download|aria2c|fetch|GET)\s[^\n]{0,500}?(?:-o|-O|--output|>)\s*(?:/\S*/)?([\w.-]+)[^\n]{0,300}?(?:&&|;)\s*(?:sudo\s+|nohup\s+|setsid\s+)*(?:/\S*/)?(?:ba|da|z|k|a|)sh\s+(?:-\w+\s+)*(?:/\S*/|\./)?\1(?![\w.])'
+    python_run:
+        CommandLine|contains|all:
+            - 'exec('
+        CommandLine|contains:
+            - 'urlopen('
+            - 'requests.get('
+            - 'urllib.request'
+            - 'urllib2.'
+    bare_address:
+        CommandLine|contains:
+            - 'curl '
+            - 'wget '
+            - 'lwp-download '
+            - 'aria2c '
+        CommandLine|re:
+            - '(?:curl|wget|lwp-download|aria2c|GET)\s[^|;&\n]{0,400}?(?:[\s''\"]|://(?:[^\s/@]*@)?)(?!(?:10|127|0)\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?/'
+            - '(?i)(?:curl|wget)\s[^|;&\n]{0,400}?://(?:0x[0-9a-f]{6,8}|\d{8,10})[:/]'
+            - '(?i)(?:curl|wget)\s[^|;&\n]{0,400}?://[^\s|;&]+\.(?:png|jpe?g|gif|ico|svg|css|woff2?|mp[34])(?:[''\"]?\s|[''\"]?\||$)'
+    python_address:
+        CommandLine|re: '://(?!(?:10|127|0)\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)\d{1,3}(?:\.\d{1,3}){3}[:/]'
+    drop_site:
+        CommandLine|contains:
+            - 'pastebin.com/'
+            - 'paste.ee/'
+            - 'pastie.org/'
+            - 'hastebin'
+            - 'rentry.co/'
+            - 'paste.rs/'
+            - 'dpaste.'
+            - 'ix.io/'
+            - 'termbin.com/'
+            - '0x0.st/'
+            - 'transfer.sh/'
+            - 'file.io/'
+            - 'temp.sh/'
+            - 'oshi.at/'
+            - 'bashupload.com/'
+            - 'catbox.moe/'
+            - 'anonfiles'
+            - 'gofile.io/'
+            - 'tmpfiles.org/'
+            - '.ngrok'
+            - 'trycloudflare.com'
+            - 'serveo.net'
+            - 'localhost.run'
+            - 'loca.lt'
+            - '.onion'
+            - 'tor2web'
+            - 'cdn.discordapp.com/'
+            - 'webhook.site/'
+            - '.oast.'
+            - 'interact.sh'
+            - 'burpcollaborator'
+            - '.workers.dev/'
+            - '.duckdns.org'
+    cron_line:
+        CommandLine|contains:
+            - ') CMD ('
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and ((download_run and (bare_address or drop_site or cron_line)) or (python_run and (python_address or drop_site)))
+falsepositives:
+    - An administrator who installs from an own server by its public address; use its name instead
+    - A cron job that loads its script from a central server on each run

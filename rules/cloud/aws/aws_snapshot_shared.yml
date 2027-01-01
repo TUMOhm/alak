@@ -1,0 +1,46 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AWS Snapshot, Image Or Export Given To Another Account
+id: 9c4fbc4e-5eb7-4aff-8c7c-5e8e107e28f5
+status: stable
+description: A disk, image or database backup was shared with another account or exported.
+level: high
+tags:
+    - attack.exfiltration
+    - attack.t1537
+logsource:
+    product: tumlog
+detection:
+    aws:
+        PayloadSanitized|contains:
+            - 'amazonaws.com"'
+            - '"awsRegion"'
+    selection:
+        PayloadSanitized|contains:
+            - '"SharedSnapshotCopyInitiated"'
+            - '"SharedSnapshotVolumeCreated"'
+            - '"CreateInstanceExportTask"'
+            - '"StartExportTask"'
+            - '"TransferDomainToAnotherAwsAccount"'
+            - '"DisableDomainTransferLock"'
+    share:
+        PayloadSanitized|contains:
+            - '"ModifySnapshotAttribute"'
+            - '"ModifyImageAttribute"'
+    userid:
+        PayloadSanitized|re: '(?i)"add"\s*:\s*\{[^}]*"userId"\s*:\s*"\d{12}"'
+    rds:
+        PayloadSanitized|contains:
+            - '"ModifyDBSnapshotAttribute"'
+            - '"ModifyDBClusterSnapshotAttribute"'
+    rds_account:
+        PayloadSanitized|re: '(?i)"valuesToAdd"\s*:\s*\[\s*"\d{12}"'
+    failed:
+        errorCode|re: '\S'
+    failed_bus:
+        detail.errorCode|re: '\S'
+    condition: aws and (selection or (share and userid) or (rds and rds_account)) and not failed and not failed_bus
+falsepositives:
+    - Backups that are copied to a second account

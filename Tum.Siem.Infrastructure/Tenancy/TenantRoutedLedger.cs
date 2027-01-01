@@ -3,6 +3,7 @@
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 using System.Collections.Concurrent;
+using System.Threading.Channels;
 using Tum.Siem.Application.Ports.Identity;
 using Tum.Siem.Domain.Entities.Identity;
 using Tum.Trust.Security.Core.Interfaces.Logging;
@@ -25,6 +26,11 @@ public sealed class TenantRoutedLedger : ITamperProofLogStorage, ILedgerEntryCou
     private readonly TumLogOptions _options;
     private readonly ITenantContext? _tenants;
     private readonly ConcurrentDictionary<string, Lazy<TamperProofLogChain>> _chains = new(StringComparer.Ordinal);
+
+    // ponytail: bounded and in memory. These events are rare, administrators cause them; beyond 1,000 waiting ones the
+    // event is still sealed but no rule sees it. Read them back from the ledger if that ever matters.
+    private readonly Channel<(string Tenant, TumLogEntry Entry)> _ownAuditEvents =
+        Channel.CreateBounded<(string, TumLogEntry)>(new BoundedChannelOptions(1000) { FullMode = BoundedChannelFullMode.DropWrite });
 
     public TenantRoutedLedger(TamperProofLogChain defaultChain, TumLogOptions options, ITenantContext? tenants)
     {
@@ -70,8 +76,40 @@ public sealed class TenantRoutedLedger : ITamperProofLogStorage, ILedgerEntryCou
         }
     }
 
-    public Task<TamperProofReceipt> AppendEntryAsync(TumLogEntry entry, CancellationToken cancellationToken = default)
-        => Current.AppendEntryAsync(entry, cancellationToken);
+    /// <summary>Sealed audit events of this server that the detection rules must see (read by OwnAuditEventWorker).</summary>
+    public ChannelReader<(string Tenant, TumLogEntry Entry)> OwnAuditEvents => _ownAuditEvents.Reader;
+
+    /// <summary>
+    /// Changes that weaken what this server detects or keeps. Everything else it records about itself stays out of the
+    /// rules: requests of agents and the console would only be noise.
+    /// </summary>
+    private static bool WeakensThisServer(TumLogEntry entry)
+        => entry.EventName is { } name &&
+           (name.StartsWith("ALERT_SUPPRESSION_", StringComparison.Ordinal) ||
+            name.StartsWith("ALERT_DEDUP_", StringComparison.Ordinal) ||
+            name.StartsWith("SIGMA.ENGINE.CONFIG_", StringComparison.Ordinal) ||
+            name.StartsWith("DECODER.STUDIO.PACK_", StringComparison.Ordinal) ||
+            name.StartsWith("WORM.RETENTION.SHORTEN", StringComparison.Ordinal) ||
+            name is "SOAR.PLAYBOOK_DELETED" or "RESIDENCY.BREAK_GLASS" ||
+            (entry.ApplicationName == "tum-siem-web-audit" && entry.StandardAction is { } action &&
+             (action.StartsWith("DELETE /api/", StringComparison.Ordinal) ||
+              (!action.StartsWith("GET ", StringComparison.Ordinal) && action.Contains(" /api/sigma/rules", StringComparison.Ordinal)))));
+
+    /// <summary>
+    /// Seals one entry. Services of this server write their own audit events with this method; the ingestion pipeline
+    /// uses <see cref="AppendEntries"/>, so what it evaluates itself is never queued here a second time.
+    /// </summary>
+    public async Task<TamperProofReceipt> AppendEntryAsync(TumLogEntry entry, CancellationToken cancellationToken = default)
+    {
+        string tenant = CurrentTargetKey;
+        var receipt = await GetChainForTenant(tenant).AppendEntryAsync(entry, cancellationToken).ConfigureAwait(false);
+        if (WeakensThisServer(entry))
+        {
+            _ownAuditEvents.Writer.TryWrite((tenant, entry));
+        }
+
+        return receipt;
+    }
 
     public IReadOnlyList<Task<TamperProofReceipt>> AppendEntries(IReadOnlyList<TumLogEntry> entries, CancellationToken cancellationToken = default)
         => Current.AppendEntries(entries, cancellationToken);

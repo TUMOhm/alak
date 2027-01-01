@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Or Database Server Process Started Code In Another Program
+id: 272331ff-720a-4605-88c8-d917692082bd
+status: stable
+description: The worker process of a web server or a database server created a thread in another process. An intruder who came in through the server does this to hide the next step, often the one that takes SYSTEM rights. Needs Sysmon event 8.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1055
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    thread:
+        EventID: '8'
+        SourceImage|endswith:
+            - '\w3wp.exe'
+            - '\httpd.exe'
+            - '\nginx.exe'
+            - '\php-cgi.exe'
+            - '\sqlservr.exe'
+            - '\mysqld.exe'
+            - '\UMWorkerProcess.exe'
+    debugger:
+        TargetImage|endswith:
+            - '\w3wp.exe'
+            - '\vsjitdebugger.exe'
+            - '\SqlDumper.exe'
+            - '\WerFault.exe'
+    condition: thread and not debugger
+falsepositives:
+    - Unknown

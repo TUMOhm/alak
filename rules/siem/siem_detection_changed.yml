@@ -1,0 +1,49 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Detection Of This SIEM Changed
+id: 9d2d4466-3397-4799-a58f-53813297de0a
+status: stable
+description: Alerts were suppressed, the rule engine was configured again, a reader of logs was replaced, or a rule was switched off or deleted.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: tumlog
+detection:
+    event:
+        EventName:
+            - 'ALERT_SUPPRESSION_CREATED'
+            - 'ALERT_SUPPRESSION_UPDATED'
+            - 'ALERT_DEDUP_POLICY_UPDATED'
+            - 'SIGMA.ENGINE.CONFIG_UPDATED'
+            - 'SIGMA.ENGINE.CONFIG_IMPORTED'
+            - 'DECODER.STUDIO.PACK_OVERRIDDEN'
+            - 'DECODER.STUDIO.PACK_DELETED'
+            - 'SOAR.PLAYBOOK_DELETED'
+            - 'WORM.RETENTION.SHORTENING_ATTEMPT'
+            - 'WORM.RETENTION.SHORTENING_ATTEMP'
+    web:
+        ApplicationName: 'tum-siem-web-audit'
+        PayloadSanitized|contains:
+            - 'action=DELETE /api/sigma/'
+            - 'action=POST /api/sigma/rules'
+            - 'action=PUT /api/sigma/rules'
+            - 'action=PATCH /api/sigma/rules'
+            - 'action=DELETE /api/users'
+            - 'action=DELETE /api/agents'
+    done:
+        PayloadSanitized|contains:
+            - 'status=200'
+            - 'status=201'
+            - 'status=202'
+            - 'status=204'
+    test:
+        PayloadSanitized|contains:
+            - '/api/sigma/rules/test'
+            - '/api/sigma/explain'
+    condition: event or (web and done and not test)
+falsepositives:
+    - Ordinary work of the SIEM administrator

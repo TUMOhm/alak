@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AWS Role Can Be Used By Everyone
+id: 1a62b7fc-16b7-441e-ba48-f03a39653ffe
+status: stable
+description: The trust policy of a role allows any AWS account to take it, without a condition.
+level: critical
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1098.003
+    - attack.t1484.002
+logsource:
+    product: tumlog
+detection:
+    aws:
+        PayloadSanitized|contains:
+            - 'amazonaws.com"'
+            - '"awsRegion"'
+    selection:
+        PayloadSanitized|contains:
+            - '"UpdateAssumeRolePolicy"'
+            - '"CreateRole"'
+    anyone:
+        PayloadSanitized|re: '(?i)\\*"(AWS|Principal)\\*"\s*:\s*\[?\s*\\*"\*\\*"'
+    limited:
+        PayloadSanitized|re: '(?i)\\*"Condition\\*"\s*:'
+    failed:
+        errorCode|re: '\S'
+    failed_bus:
+        detail.errorCode|re: '\S'
+    condition: aws and (selection and anyone and not limited) and not failed and not failed_bus
+falsepositives:
+    - None known

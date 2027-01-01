@@ -1,0 +1,25 @@
+title: Scheduled Task Hidden By Removing Its Security Descriptor
+id: d6cc33ab-609b-474d-adfb-b3d948302f57
+status: stable
+description: Detects a program other than the task scheduler deleting the security descriptor of a scheduled task in the registry. The task still runs but no longer appears in any list.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1053.005
+    - attack.t1564
+logsource:
+    category: registry_event
+    product: windows
+detection:
+    selection:
+        TargetObject|contains: '\Schedule\TaskCache\Tree\'
+        TargetObject|endswith: '\SD'
+        EventType:
+            - 'DeleteValue'
+            - 'DeleteKey'
+    filter_scheduler:
+        Image: 'C:\Windows\System32\svchost.exe'
+    condition: selection and not filter_scheduler
+falsepositives:
+    - None known

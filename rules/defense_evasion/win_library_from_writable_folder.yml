@@ -1,0 +1,49 @@
+title: Rundll32 Without A Library Or With One From A Shared Or Temporary Folder
+id: cdfecd43-735a-4e2a-aab2-3b91814a597e
+status: stable
+description: Detects rundll32 started with no library at all, as attack frameworks do before they inject code into it, and rundll32 or regsvr32 loading a library straight from a folder where every user can write.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1218.010
+    - attack.t1218.011
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_image:
+        Image|endswith:
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+    selection_empty:
+        CommandLine|endswith:
+            - 'rundll32.exe'
+            - 'rundll32.exe"'
+            - 'rundll32'
+    selection_folder:
+        CommandLine|contains:
+            - ':\Users\Public\'
+            - ':\Temp\'
+            - ':\PerfLogs\'
+            - ':\Windows\Tasks\'
+            - ':\Windows\Temp\'
+            - ':\Windows\Tracing\'
+            - ':\$Recycle.Bin\'
+    selection_programdata_root:
+        CommandLine|re: '(?i):\\(ProgramData|PROGRA~3)\\[^\\"]+\.\w{2,4}"?(\s|,|$)'
+    # Microsoft Edge starts an empty rundll32 from its own protected folder.
+    filter_edge:
+        ParentImage|startswith:
+            - 'C:\Program Files (x86)\Microsoft\Edge'
+            - 'C:\Program Files\Microsoft\Edge'
+    filter_script_log:
+        EventID:
+            - 400
+            - 403
+            - 600
+            - 800
+            - 4103
+            - 4104
+    condition: (selection_image and ((selection_empty and not filter_edge) or selection_folder or selection_programdata_root)) and not filter_script_log
+falsepositives:
+    - Installers that register a library while it is still in the Windows temporary folder

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Process Opened Whose File Cannot Be Named
+id: 5cbb8c66-f716-4f3f-9043-3a7d7e481eda
+status: stable
+description: A program opened a new process and Windows could not give the full path of its file, because the file was changed or removed while it started. Methods that hide the real content of a program from antivirus leave this trace.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1055.013
+logsource:
+    product: windows
+    category: process_access
+detection:
+    selection:
+        TargetImage|re: '(?i)^[^\\/:<>]+\.(exe|tmp|dat|txt|log|bin)$'
+        GrantedAccess:
+            - '0x1fffff'
+            - '0x1f3fff'
+            - '0x1f1fff'
+            - '0x1f0fff'
+    condition: selection
+falsepositives:
+    - A process that ends while it is being looked at

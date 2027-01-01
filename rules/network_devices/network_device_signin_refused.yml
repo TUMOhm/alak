@@ -1,0 +1,62 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Or VPN Sign-in Refused By A Network Device
+id: a1e1a152-f9a5-4836-98fa-8123dba3a400
+status: stable
+description: One refused sign-in on FortiGate, Sophos, Check Point, or a device that sends CEF or LEEF. Low on its own, since people mistype; other rules count it.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+logsource:
+    category: authentication
+    product: tumlog
+detection:
+    fortigate:
+        logsource.product: 'fortigate'
+        log_id|endswith:
+            - '032002' # administrator
+            - '039426' # SSL VPN
+    sophos:
+        logsource.product: 'sophos'
+        log_type: 'Event'
+        log_subtype:
+            - 'Admin'
+            - 'Authentication'
+        status: 'Failed'
+    checkpoint:
+        logsource.product: 'checkpoint'
+        operation: 'Failed Log In'
+    generic:
+        EventName|startswith:
+            - 'CEF.'
+            - 'LEEF.'
+    generic_name:
+        cef_name|contains:
+            - 'login failed'
+            - 'logon failed'
+            - 'failed login'
+            - 'failed logon'
+            - 'login failure'
+            - 'logon failure'
+            - 'authentication failed'
+            - 'authentication failure'
+    generic_leef:
+        leef_event_id|contains:
+            - 'login failed'
+            - 'logon failed'
+            - 'login failure'
+            - 'auth-fail'
+            - 'authentication failed'
+            - 'authentication failure'
+
+    no_address:
+        ClientIp:
+            - '0.0.0.0'
+            - ''
+
+    condition: (fortigate or sophos or checkpoint or (generic and (generic_name or generic_leef))) and not no_address
+falsepositives:
+    - Mistyped passwords

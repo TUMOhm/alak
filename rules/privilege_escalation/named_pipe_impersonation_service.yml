@@ -1,0 +1,64 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Service That Writes To A Named Pipe To Get System Rights
+id: 5744ef2c-53de-4b06-9924-e339667d3ba9
+status: stable
+description: A service whose program only writes a word to a named pipe, or loads a library with a pipe name. The service connects to the attacker's pipe as SYSTEM and the attacker takes over its identity (the "getsystem" step of Metasploit, Cobalt Strike and others). Reads service installs (7045, 4697), the service's registry value and the process that services.exe starts.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1134.001
+    - attack.t1543.003
+logsource:
+    product: windows
+detection:
+    system_log:
+        EventID: '7045'
+    system_path:
+        ImagePath|contains|all:
+            - 'echo '
+            - '.\pipe\'
+    system_dll:
+        ImagePath|contains|all:
+            - 'rundll32'
+            - ',a /p:'
+    security_log:
+        EventID: '4697'
+    security_path:
+        ServiceFileName|contains|all:
+            - 'echo '
+            - '.\pipe\'
+    security_dll:
+        ServiceFileName|contains|all:
+            - 'rundll32'
+            - ',a /p:'
+    registry:
+        EventID: '13'
+        TargetObject|endswith: '\ImagePath'
+    registry_path:
+        Details|contains|all:
+            - 'echo '
+            - '.\pipe\'
+    registry_dll:
+        Details|contains|all:
+            - 'rundll32'
+            - ',a /p:'
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        ParentImage|endswith: '\services.exe'
+    process_path:
+        CommandLine|contains|all:
+            - 'echo '
+            - '.\pipe\'
+    process_dll:
+        CommandLine|contains|all:
+            - 'rundll32'
+            - ',a /p:'
+    condition: (system_log and (system_path or system_dll)) or (security_log and (security_path or security_dll)) or (registry and (registry_path or registry_dll)) or (process and (process_path or process_dll))
+falsepositives:
+    - Unknown

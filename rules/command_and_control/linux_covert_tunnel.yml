@@ -1,0 +1,68 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Covert Tunnel Or Relay Program Run
+id: 1967def8-d8da-421f-aead-7d81eab514e4
+status: stable
+description: A tunnel program runs that is made to pass a firewall unseen or to reach into a network from outside: gsocket, ligolo, chisel in reverse or proxy mode, revsocks, iodine, dnscat2, dns2tcp, reGeorg or ptunnel.
+level: critical
+tags:
+    - attack.command_and_control
+    - attack.t1572
+    - attack.t1090
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    names:
+        CommandLine|contains:
+            - 'gs-netcat'
+            - 'gsocket.io'
+            - 'ligolo'
+            - 'revsocks'
+            - 'rsocx'
+            - 'iodine'
+            - 'dnscat'
+            - 'dns2tcp'
+            - 'reGeorg'
+            - 'ptunnel'
+            - 'icmptunnel'
+            - 'earthworm'
+            - 'stowaway'
+            - 'suo5'
+            - 'venom_agent'
+            - 'pingtunnel'
+        CommandLine|re:
+            - '(?:^|[\s/;&|(])(?:gs-netcat|ligolo\S*|revsocks\S*|rsocx|iodine|dnscat2?\S*|dns2tcpc|ptunnel(?:-ng)?|icmptunnel|pingtunnel|ew_for_linux\S*|stowaway\S*|suo5\S*|venom_agent\S*)\s+\S'
+            - 'gsocket\.io/[xy]'
+            - '(?:re|neo)\S*georg\S*\.py\s'
+    chisel:
+        CommandLine|contains:
+            - 'chisel'
+            - ' client '
+            - ' R:'
+        CommandLine|re:
+            - '\bclient\s+(?:-\S+\s+(?:\S+:\S+\s+)?)*\S+\s+[^\n]*\bR:(?:\d|socks|\S+:\d)'
+            - '\bchisel\S*\s+(?:client|server)\s[^\n]*(?:socks|--reverse)'
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (names or chisel)
+falsepositives:
+    - A test that an administrator announced

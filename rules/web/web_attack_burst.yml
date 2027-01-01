@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Different Web Attacks From One Source
+id: a465e1f6-8824-4dd7-929a-03fe17f5a363
+status: stable
+description: One address sent ten or more different attacks, probes or requests of a scanner to a web server within five minutes.
+# High and not critical: the server refused these requests, and an attack that it answered alerts by its own rule.
+level: high
+tags:
+    - attack.reconnaissance
+    - attack.t1595.002
+correlation:
+    type: value_count
+    rules:
+        - 570c5196-d3ae-411b-930b-f48be082ea8c # web_attack_refused
+        - 266eb482-7a63-4df1-a142-ffecc6179021 # web_scanner_agent
+        - 9500d60b-e46a-4352-968a-7f6e381cb443 # web_cross_site_scripting
+        - 097829bd-0eb3-480e-a557-fa639c5f1994 # web_path_climb
+        - f30e8160-78fe-43ae-9562-cf9ddb3d4d95 # web_evasive_encoding
+        - fcb17f4e-ec4b-4db2-ba9e-adab9b5e14a9 # web_injection_other
+    group-by:
+        - ClientIp
+    field: RequestPath
+    timespan: 5m
+    condition:
+        gte: 10
+    generate: true
+falsepositives:
+    - Your own vulnerability scanner or an authorised test

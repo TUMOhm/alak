@@ -1,0 +1,49 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AWS Logging Or Threat Detection Stopped
+id: 08f27e71-7178-4d26-b409-1a84650f5b03
+status: stable
+description: CloudTrail, GuardDuty, Config, Security Hub or Macie was stopped or deleted, or the account left its organisation. What happens next leaves no trace.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1562.008
+    - attack.t1562.001
+logsource:
+    product: tumlog
+detection:
+    aws:
+        PayloadSanitized|contains:
+            - 'amazonaws.com"'
+            - '"awsRegion"'
+    selection:
+        PayloadSanitized|contains:
+            - '"StopLogging"'
+            - '"DeleteTrail"'
+            - '"DeleteEventDataStore"'
+            - '"StopEventDataStoreIngestion"'
+            - '"DeleteDetector"'
+            - '"DisassociateFromMasterAccount"'
+            - '"DisassociateFromAdministratorAccount"'
+            - '"StopMonitoringMembers"'
+            - '"StopConfigurationRecorder"'
+            - '"DeleteConfigurationRecorder"'
+            - '"DisableSecurityHub"'
+            - '"DisableMacie"'
+            - '"LeaveOrganization"'
+            - '"DisableOrganizationAdminAccount"'
+            - '"DeletePublishingDestination"'
+    detector:
+        PayloadSanitized|contains:
+            - '"UpdateDetector"'
+    disabled:
+        PayloadSanitized|re: '(?i)"enable"\s*:\s*false'
+    failed:
+        errorCode|re: '\S'
+    failed_bus:
+        detail.errorCode|re: '\S'
+    condition: aws and (selection or (detector and disabled)) and not failed and not failed_bus
+falsepositives:
+    - An account that is being closed

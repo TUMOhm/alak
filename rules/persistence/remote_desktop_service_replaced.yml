@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Desktop Service Uses Another Library
+id: ac030656-a5f3-49e9-b446-b05a2252f09b
+status: stable
+description: The library behind the Windows Remote Desktop service was replaced. It gives an intruder several sessions at once or a hidden way in.
+level: critical
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1505.005
+logsource:
+    product: windows
+detection:
+    registry:
+        EventID: '13'
+        TargetObject|endswith: '\TermService\Parameters\ServiceDll'
+    filter_windows:
+        Details:
+            - '%SystemRoot%\System32\termsrv.dll'
+            - '%%SystemRoot%%\System32\termsrv.dll'
+            - 'C:\Windows\System32\termsrv.dll'
+    command:
+        PayloadSanitized|re: '(?i)TermService\\Parameters"?\s.{0,60}ServiceDll\s'
+    command_add:
+        PayloadSanitized|re: '(?i)(\breg(\.exe)?"?\s+add|(Set|New)-ItemProperty)'
+    condition: (registry and not filter_windows) or (command and command_add)
+falsepositives:
+    - Software that unlocks several Remote Desktop sessions on Windows client editions

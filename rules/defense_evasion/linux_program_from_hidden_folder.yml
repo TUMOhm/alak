@@ -1,0 +1,72 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Run From A Hidden Place In A System Folder
+id: 44930ab7-2ff6-49a9-bb63-266dcf114e8a
+status: stable
+description: A program runs from a hidden file or folder (name begins with a dot, or is only dots or blanks) in a folder of the system, or from /dev. Programs of a distribution are never hidden, and hidden tools in home folders, such as .cargo or .nvm, are not meant here.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1564.001
+    - attack.t1036.005
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    system:
+        Image|startswith:
+            - '/usr/bin/.'
+            - '/usr/sbin/.'
+            - '/usr/local/bin/.'
+            - '/usr/local/sbin/.'
+            - '/usr/lib/.'
+            - '/usr/lib64/.'
+            - '/usr/share/.'
+            - '/usr/include/.'
+            - '/usr/libexec/.'
+            - '/bin/.'
+            - '/sbin/.'
+            - '/lib/.'
+            - '/lib64/.'
+            - '/etc/.'
+            - '/boot/.'
+            - '/dev/.'
+            - '/run/.'
+            - '/var/run/.'
+            - '/var/log/'
+            - '/var/spool/'
+            - '/var/www/.'
+            - '/var/lib/.'
+            - '/.'
+    device:
+        Image|startswith:
+            - '/dev/'
+    shm:
+        Image|startswith:
+            - '/dev/shm/'
+            - '/dev/fd/'
+    dots:
+        Image|contains:
+            - '/.../'
+            - '/.. /'
+            - '/. /'
+            - '/ /'
+            - '/..../'
+    tmp_disguise:
+        Image|startswith:
+            - '/tmp/.X11-unix/'
+            - '/tmp/.ICE-unix/'
+            - '/tmp/.font-unix/'
+            - '/tmp/.XIM-unix/'
+            - '/tmp/.Test-unix/'
+    filter_work:
+        Image|startswith:
+            - '/var/spool/slurm'
+            - '/var/spool/pbs'
+            - '/var/spool/torque'
+            - '/.snapshots/'
+    condition: (system or dots or tmp_disguise or (device and not shm)) and not filter_work
+falsepositives:
+    - A package that keeps its own helper in a hidden folder of the system

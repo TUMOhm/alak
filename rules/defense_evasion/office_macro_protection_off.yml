@@ -1,0 +1,51 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Office Macro Protection Turned Off By Another Program
+id: 8ae520f7-b1bc-42ab-9823-4193cafff617
+status: stable
+description: A script host, command tool or remote management call, not Office or a policy, allowed all macros or gave macros access to the code of documents. Macro malware does this to run and to copy itself.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1112
+    - attack.t1562.001
+logsource:
+    product: windows
+detection:
+    registry_allow:
+        TargetObject|contains: '\Microsoft\Office\'
+        TargetObject|endswith:
+            - '\Security\AccessVBOM'
+            - '\Security\VBAWarnings'
+            - '\Security\ProtectedView\DisableInternetFilesInPV'
+            - '\Security\ProtectedView\DisableUnsafeLocationsInPV'
+            - '\Security\ProtectedView\DisableAttachementsInPV'
+        Details: 'DWORD (0x00000001)'
+    writer:
+        Image|endswith:
+            - '\reg.exe'
+            - '\regedit.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\cmd.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+            - '\wmiprvse.exe'
+    writer_user_folder:
+        Image|contains:
+            - '\AppData\'
+            - '\Users\Public\'
+            - '\ProgramData\'
+            - '\Windows\Temp\'
+            - '\Downloads\'
+            - '\Desktop\'
+    command:
+        PayloadSanitized|re: '(?i)(AccessVBOM|VBAWarnings|DisableInternetFilesInPV|DisableUnsafeLocationsInPV|DisableAttachementsInPV)[''"]?\s.{0,120}(/d\s+"?(0x)?0*1\b|-Value\s+[''"]?1\b)|(/d\s+"?(0x)?0*1\b|-Value\s+[''"]?1\b).{0,120}(AccessVBOM|VBAWarnings)'
+    condition: (registry_allow and (writer or writer_user_folder)) or command
+falsepositives:
+    - A setup script of a company that relies on its own macros

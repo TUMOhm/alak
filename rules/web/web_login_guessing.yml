@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Password Guessing On A Web Sign-in
+id: 7c5be404-37e7-4477-a290-2ea94c5f1077
+status: stable
+description: Ten or more refused sign-ins to web applications from one address within five minutes.
+# Critical so that the tenth failure alerts, like brute_force_burst_correlation.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+correlation:
+    type: event_count
+    rules:
+        - c492f285-a18b-4e53-8a81-56fbae16ad47 # web_login_failed
+    group-by:
+        - ClientIp
+    timespan: 5m
+    condition:
+        gte: 10
+    generate: true
+falsepositives:
+    - A program that keeps trying an expired password or token
+    - Many people behind one address after an outage of the sign-in service

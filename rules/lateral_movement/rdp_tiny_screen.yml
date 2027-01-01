@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Desktop Session With A Screen Too Small For A Person
+id: 15fa35c3-353a-48be-adb8-8739daa3666a
+status: stable
+description: A remote desktop client asked for a screen of 320 by 240 points or less. Tools that type commands or test passwords over remote desktop do this. A person could not work with it.
+level: medium
+tags:
+    - attack.lateral_movement
+    - attack.t1021.001
+logsource:
+    product: windows
+    service: microsoft-windows-remotedesktopservices-rdpcorets/operational
+detection:
+    selection:
+        EventID: 168
+        MonitorWidth|re: '^([12]?\d{1,2}|3[01]\d|320)$'
+        MonitorHeight|re: '^(1?\d{1,2}|2[0-3]\d|240)$'
+    condition: selection
+falsepositives:
+    - A remote desktop window made as small as possible

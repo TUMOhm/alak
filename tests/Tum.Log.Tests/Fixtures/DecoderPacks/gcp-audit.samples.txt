@@ -1,0 +1,2 @@
+# Written by hand after the documented layout; not captured from a product.
+{"protoPayload":{"@type":"type.googleapis.com/google.cloud.audit.AuditLog","status":{"code":7},"authenticationInfo":{"principalEmail":"somchai@example.com"},"requestMetadata":{"callerIp":"192.0.2.50"},"serviceName":"logging.googleapis.com","methodName":"DeleteSink"},"insertId":"1","resource":{"type":"project","labels":{"project_id":"p"}},"timestamp":"2026-12-30T08:12:40Z","severity":"NOTICE"}

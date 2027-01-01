@@ -1,0 +1,91 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Crypto Miner Run
+id: 9fdd012c-7f60-4d91-91c4-7d0e7d110c83
+status: stable
+description: A program is started with the options or the pool address of a miner. Mining on a company computer is a break-in or a misuse, and it shows that someone can run programs there.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1496
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    options:
+        CommandLine|contains:
+            - 'stratum+tcp://'
+            - 'stratum+ssl://'
+            - 'stratum+tls://'
+            - 'stratum2+tcp://'
+            - 'stratum://'
+            - '--donate-level'
+            - '--donate-over-proxy'
+            - '--randomx-'
+            - '--cpu-max-threads-hint'
+            - '--cpu-priority=5'
+            - '--coin=monero'
+            - '--coin monero'
+            - '-a rx/0'
+            - '--algo=rx/0'
+            - '--algo rx/0'
+            - '-a cryptonight'
+            - '--algo=cryptonight'
+            - '--nicehash'
+            - '-a kawpow'
+            - '-a ethash'
+            - '-a randomx'
+    pools:
+        CommandLine|contains:
+            - 'supportxmr.com'
+            - 'nanopool.org'
+            - 'minexmr.com'
+            - 'moneroocean.stream'
+            - 'c3pool.'
+            - 'hashvault.pro'
+            - 'nicehash.com'
+            - '2miners.com'
+            - 'f2pool.com'
+            - 'herominers.com'
+            - 'unmineable.com'
+            - 'xmrpool.'
+            - 'monerohash.com'
+            - 'ethermine.org'
+    names:
+        CommandLine|contains:
+            - 'xmrig'
+            - 'minerd'
+            - 'cpuminer'
+            - 'xmr-stak'
+            - 'ccminer'
+            - 't-rex'
+            - 'lolminer'
+            - 'nbminer'
+            - 'kinsing'
+            - 'kdevtmpfsi'
+        CommandLine|re:
+            - '(?:^|[\s/;&|(])(?:xmrig\S*|minerd|cpuminer\S*|xmr-stak\S*|ccminer|lolminer\S*|nbminer|t-rex|kinsing|kdevtmpfsi)(?:\s+-|\s*$|\s*&)'
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (options or pools or names)
+falsepositives:
+    - A computer that mines on purpose
+    - A search for miners that names these programs

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Key Or Password Created For An AWS User
+id: bb9ccb25-bf40-4a5a-b8f4-709a2f2aed8f
+status: stable
+description: One credential for an AWS user. Counted by the rule for a new administrator.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1098.001
+logsource:
+    product: tumlog
+detection:
+    selection:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+        PayloadSanitized|contains:
+            - '"CreateAccessKey"'
+            - '"CreateLoginProfile"'
+    failed:
+        errorCode|re: '\S'
+    condition: selection and not failed
+falsepositives:
+    - New employees

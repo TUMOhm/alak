@@ -1,0 +1,116 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Security Device Reports Suspicious Traffic From A Computer Inside The Network
+id: 6db75ce9-702c-4dc7-9c07-b8563a13c69f
+status: stable
+description: A device reports, without rating it high, that an inside computer shows signs of malware, mines cryptocurrency, scans the network or opened a site known for malware.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.t1071
+    - attack.discovery
+    - attack.t1046
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    from_inside:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    suricata_malware:
+        logsource.product: 'suricata'
+        EventName: 'IDS.ALERT'
+        rule_name|startswith:
+            - 'ET MALWARE'
+            - 'ET TROJAN'
+            - 'ET CNC'
+            - 'ET COINMINER'
+            - 'ET EXPLOIT_KIT'
+            - 'ET SCAN'
+            - 'ET WORM'
+    suricata_category:
+        logsource.product: 'suricata'
+        EventName: 'IDS.ALERT'
+        alert_category:
+            - 'A Network Trojan was detected'
+            - 'Malware Command and Control Activity Detected'
+            - 'Domain Observed Used for C2 Detected'
+            - 'Crypto Currency Mining Activity Detected'
+            - 'Exploit Kit Activity Detected'
+            - 'Detection of a Network Scan'
+            - 'Successful Credential Theft Detected'
+    # Severity 1 already alerts through the rule for security products.
+    suricata_rated_high:
+        logsource.product: 'suricata'
+        Severity: 'Error'
+    fortigate_site:
+        logsource.product: 'fortigate'
+        fortigate_subtype:
+            - 'webfilter'
+            - 'dns'
+        catdesc:
+            - 'Malicious Websites'
+            - 'Spyware and Malware'
+    fortigate_scan:
+        logsource.product: 'fortigate'
+        fortigate_subtype: 'anomaly'
+        attack|contains: '_scan'
+    paloalto_site:
+        logsource.product: 'paloalto'
+        log_type: 'THREAT'
+        subtype: 'url'
+        url_category|contains: 'malware'
+    # DNS and connection signatures for malware that PAN-OS rates medium.
+    paloalto_spyware:
+        logsource.product: 'paloalto'
+        log_type: 'THREAT'
+        subtype: 'spyware'
+        Severity: 'Warning'
+    paloalto_scan:
+        logsource.product: 'paloalto'
+        log_type: 'THREAT'
+        subtype: 'scan'
+    sophos_site:
+        logsource.product: 'sophos'
+        http_category:
+            - 'Command & Control'
+            - 'Spyware & Malware'
+    # Cisco ASA names the scanning host in the text only.
+    asa_scan:
+        PayloadSanitized|contains:
+            - '-733101: Host 10.'
+            - '-733101: Host 192.168.'
+            - '-733101: Host 127.'
+            - '-733101: Host 169.254.'
+            - '-733101: Host 172.16.'
+            - '-733101: Host 172.17.'
+            - '-733101: Host 172.18.'
+            - '-733101: Host 172.19.'
+            - '-733101: Host 172.20.'
+            - '-733101: Host 172.21.'
+            - '-733101: Host 172.22.'
+            - '-733101: Host 172.23.'
+            - '-733101: Host 172.24.'
+            - '-733101: Host 172.25.'
+            - '-733101: Host 172.26.'
+            - '-733101: Host 172.27.'
+            - '-733101: Host 172.28.'
+            - '-733101: Host 172.29.'
+            - '-733101: Host 172.30.'
+            - '-733101: Host 172.31.'
+    asa_scan_word:
+        PayloadSanitized|contains: 'is attacking'
+    condition: (from_inside and ((suricata_malware or suricata_category) and not suricata_rated_high)) or (from_inside and (1 of fortigate_* or 1 of paloalto_* or sophos_site)) or (asa_scan and asa_scan_word)
+falsepositives:
+    - Vulnerability scanners and network monitoring that search the network
+    - Users who click a link to a listed site

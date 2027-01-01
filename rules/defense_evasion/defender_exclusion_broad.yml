@@ -1,0 +1,74 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Defender Told To Ignore A Whole Folder Tree Or Program Type
+id: 5fac4dcb-d347-49e0-b1e9-80e1bf04b4a7
+status: stable
+description: A Microsoft Defender exclusion covers a whole drive, a folder that every user can write to, all programs or scripts of a type, or a script host. Malware kept there is no longer scanned.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: windows
+detection:
+    registry:
+        TargetObject|endswith:
+            - '\Exclusions\Paths\C:'
+            - '\Exclusions\Paths\C:\'
+            - '\Exclusions\Paths\C:\Users'
+            - '\Exclusions\Paths\C:\Users\'
+            - '\Exclusions\Paths\C:\Users\Public'
+            - '\Exclusions\Paths\C:\Users\Public\'
+            - '\Exclusions\Paths\C:\ProgramData'
+            - '\Exclusions\Paths\C:\ProgramData\'
+            - '\Exclusions\Paths\C:\Windows'
+            - '\Exclusions\Paths\C:\Windows\'
+            - '\Exclusions\Paths\C:\Windows\Temp'
+            - '\Exclusions\Paths\C:\Windows\Temp\'
+            - '\Exclusions\Paths\C:\Windows\System32'
+            - '\AppData'
+            - '\AppData\'
+            - '\AppData\Roaming'
+            - '\AppData\Roaming\'
+            - '\AppData\Local\Temp'
+            - '\AppData\Local\Temp\'
+            - '\Exclusions\Extensions\exe'
+            - '\Exclusions\Extensions\.exe'
+            - '\Exclusions\Extensions\dll'
+            - '\Exclusions\Extensions\.dll'
+            - '\Exclusions\Extensions\ps1'
+            - '\Exclusions\Extensions\.ps1'
+            - '\Exclusions\Extensions\bat'
+            - '\Exclusions\Extensions\.bat'
+            - '\Exclusions\Extensions\vbs'
+            - '\Exclusions\Extensions\.vbs'
+            - '\Exclusions\Extensions\js'
+            - '\Exclusions\Extensions\.js'
+            - '\powershell.exe'
+            - '\cmd.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+            - '\mshta.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\explorer.exe'
+            - '\svchost.exe'
+        TargetObject|contains: '\Exclusions\'
+    registry_set:
+        EventID: '13'
+    event_new_value:
+        # Defender event 5007: its settings changed.
+        EventID: '5007'
+        provider: 'Microsoft-Windows-Windows Defender'
+        PayloadSanitized|contains: 'New Value=HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\'
+    event_broad:
+        PayloadSanitized|re: '(?i)New Value=HKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Exclusions\\(Paths\\([a-z]:\\?(\*|Users|ProgramData|Windows|Windows\\Temp|Windows\\System32|Users\\Public)?\\?|[^=]{0,100}\\AppData(\\Roaming|\\Local|\\Local\\Temp)?\\?)|Extensions\\\.?(exe|dll|ps1|bat|cmd|vbs|js|scr)|Processes\\[^=]{0,120}(powershell|cmd|rundll32|regsvr32|mshta|wscript|cscript|explorer|svchost)\.exe) = '
+    command:
+        PayloadSanitized|contains: 'MpPreference'
+    command_broad:
+        PayloadSanitized|re: '(?i)-Exclusion(Path[\s:]+[^-;|]{0,200}?([''"\s@(,][a-z]:\\?(\*|Users|ProgramData|Windows|Windows\\Temp|Users\\Public)?\\?([''"\s,;)]|$)|(\$env:|%)(temp|tmp|appdata|localappdata|public|programdata|systemdrive|userprofile)%?\\?([''"\s,;)]|$)|\\AppData(\\Roaming|\\Local|\\Local\\Temp)?\\?([''"\s,;)]|$))|Extension[\s:]+[^-;|]{0,80}?\b(exe|dll|ps1|bat|cmd|vbs|js|scr)\b|Process[\s:]+[^-;|]{0,160}?\b(powershell|cmd|rundll32|regsvr32|mshta|wscript|cscript|explorer|svchost)\b)'
+    condition: (registry and registry_set) or (event_new_value and event_broad) or (command and command_broad)
+falsepositives:
+    - A badly written installer or an administrator who excludes a whole drive; that is worth correcting too

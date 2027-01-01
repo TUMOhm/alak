@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Entra ID Sign-in With A Device Code
+id: 9bcb7a90-aa14-4e05-9aba-8957513b3f4d
+status: stable
+description: A sign-in used the device code flow. Attackers send the code to a user, who then signs the attacker in. Ordinary only for command-line tools, meeting rooms and televisions.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1566.002
+    - attack.t1528
+logsource:
+    product: azure
+    service: signinlogs
+detection:
+    success:
+        error_code: '0'
+    flow:
+        properties.authenticationProtocol: 'deviceCode'
+    transfer:
+        properties.originalTransferMethod: 'deviceCodeFlow'
+        category: 'SignInLogs'
+    condition: success and (flow or transfer)
+falsepositives:
+    - Azure CLI on a server without a browser, Teams Rooms devices

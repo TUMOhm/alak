@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Code Started Inside The Sign-in Process
+id: 0dd62916-7ff5-42c6-bc6f-49117647b35e
+status: stable
+description: A program started a thread in lsass.exe, the Windows process that holds passwords.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.defense_evasion
+    - attack.t1003.001
+    - attack.t1055
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    selection:
+        EventID: '8'
+        provider: 'Microsoft-Windows-Sysmon'
+        TargetImage|endswith: '\lsass.exe'
+    filter_known:
+        SourceImage|re: '(?i)^C:\\(Windows\\System32\\(csrss|wininit|winlogon|services|svchost|lsass)\.exe$|Program Files( \(x86\))?\\|ProgramData\\Microsoft\\Windows Defender\\)'
+    condition: selection and not filter_known
+falsepositives:
+    - Protection products that run from an unusual folder

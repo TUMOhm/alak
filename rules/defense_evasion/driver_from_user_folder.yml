@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Driver Loaded Or Installed From A User Folder
+id: 94e44fbc-150f-4c1a-950f-9b39640382d7
+status: stable
+description: A driver was loaded from, or set up as a service in, a folder that every user can write to, or a command set up a driver service by hand. Drivers belong in the Windows or program folders.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.t1543.003
+logsource:
+    product: windows
+detection:
+    loaded:
+        EventID: '6'
+        provider: 'Microsoft-Windows-Sysmon'
+        ImageLoaded|contains:
+            - '\Users\'
+            - '\ProgramData\'
+            - '\Temp\'
+            - '\PerfLogs\'
+    service:
+        EventID:
+            - '7045'
+            - '4697'
+        PayloadSanitized|re: '(?i) (ImagePath|ServiceFileName)=[^=]{0,200}\\(Users|ProgramData|Temp|PerfLogs)\\[^=]{0,200}\.sys\b'
+    filter_defender:
+        PayloadSanitized|contains: 'C:\ProgramData\Microsoft\Windows Defender\Definition Updates\'
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4104'
+    command:
+        PayloadSanitized|re: '(?i)\bsc(\.exe)?"?\s+(\\\\\S+\s+)?create\s.{0,200}type=\s*"?(kernel|filesys)'
+    condition: ((loaded or service) and not filter_defender) or (source and command)
+falsepositives:
+    - Hardware information tools such as CPU-Z, which unpack their driver into the temporary folder

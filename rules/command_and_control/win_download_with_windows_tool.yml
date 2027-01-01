@@ -1,0 +1,71 @@
+title: File Download With A Windows Program That Is Not Made For It
+id: a8f993a4-d901-44c1-ae2a-8f43f08307fb
+status: stable
+description: Detects certutil, MpCmdRun, desktopimgdownldr, certreq, certoc, cmdl32 and similar Windows programs with options that fetch a file from the internet. For certutil the options are checked and not the name, so renamed copies are found too.
+level: critical
+tags:
+    - attack.command_and_control
+    - attack.t1105
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_certutil_option:
+        CommandLine|contains:
+            - 'urlcache'
+            - 'verifyctl'
+    selection_certutil_image:
+        Image|endswith: '\certutil.exe'
+        CommandLine|contains:
+            - '-URL '
+            - '/URL '
+    selection_address:
+        CommandLine|contains:
+            - 'http:'
+            - 'https:'
+            - 'ftp:'
+    selection_defender:
+        CommandLine|contains|all:
+            - '-DownloadFile'
+            - '-url'
+            - '-path'
+    selection_lock_screen:
+        CommandLine|contains: '/lockscreenurl:http'
+    # Device management sets a lock screen picture this way.
+    filter_lock_screen_picture:
+        ParentImage: 'C:\Windows\System32\svchost.exe'
+        CommandLine|contains:
+            - '.jpg'
+            - '.jpeg'
+            - '.png'
+    selection_other_image:
+        Image|endswith:
+            - '\imewdbld.exe'
+            - '\ieexec.exe'
+            - '\certoc.exe'
+            - '\configsecuritypolicy.exe'
+            - '\presentationhost.exe'
+            - '\msohtmed.exe'
+            - '\hh.exe'
+            - '\installutil.exe'
+    selection_certreq:
+        CommandLine|contains|all:
+            - 'certreq'
+            - '-Post'
+            - '-config'
+    selection_cmdl32:
+        Image|endswith: '\cmdl32.exe'
+        CommandLine|contains|all:
+            - '/vpn'
+            - '/lan'
+    filter_script_log:
+        EventID:
+            - 400
+            - 403
+            - 600
+            - 800
+            - 4103
+            - 4104
+    condition: (((selection_certutil_option or selection_certutil_image or selection_other_image or selection_certreq or selection_defender) and selection_address) or (selection_lock_screen and not filter_lock_screen_picture) or selection_cmdl32) and not filter_script_log
+falsepositives:
+    - An administrator who tests a certificate revocation list with certutil

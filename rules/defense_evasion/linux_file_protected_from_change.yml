@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Start File Or Temporary File Made Unchangeable
+id: 4ae9625d-c5b0-41c2-a40d-fd2b5c832f6c
+status: stable
+description: A command sets the attribute that stops even root from changing a file, on a start entry, an account file or a file in a temporary folder. Miners and back doors protect themselves this way.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1222.002
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    lock:
+        CommandLine|contains:
+            - 'chattr'
+        CommandLine|re:
+            - '\bchattr\s+(?:-\w+\s+)*\+\w*[ia]\w*\s+[^\n;|&]*(?:/etc/(?:cron|ld\.so\.preload|passwd|shadow|systemd|rc\.|init\.d|hosts|sudoers)|/var/spool/cron|(?:/var)?/tmp/|/dev/shm|/\.\w|/usr/s?bin/|/usr/local/s?bin/|/bin/|/root/)'
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (lock)
+falsepositives:
+    - Hardening scripts that lock the account files

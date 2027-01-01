@@ -1,0 +1,63 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Library Planted Under A Name That Windows Looks For
+id: 5c78b6c2-da3b-4626-83db-feef2ecb1219
+status: stable
+description: A Windows program loaded an unsigned library, or a program wrote one, under a name that Windows searches for but does not ship. Whoever can write that file runs code with the rights of the Windows service.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.t1574.001
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    load:
+        EventID: '7'
+        provider: 'Microsoft-Windows-Sysmon'
+        Image|startswith: 'C:\Windows\'
+        ImageLoaded|endswith:
+            - '\WindowsCoreDeviceInfo.dll'
+            - '\ualapi.dll'
+            - '\wlbsctrl.dll'
+            - '\TSMSISrv.dll'
+            - '\TSVIPSrv.dll'
+            - '\cdpsgshims.dll'
+            - '\WptsExtensions.dll'
+            - '\SprintCSP.dll'
+            - '\phoneinfo.dll'
+            - '\edgegdi.dll'
+            - '\ShellChromeAPI.dll'
+            - '\diagtrack_win.dll'
+            - '\windowsperformancerecordercontrol.dll'
+            - '\wow64log.dll'
+            - '\wbem\wbemcomn.dll'
+    filter_signed:
+        Signed: 'true'
+        SignatureStatus: 'Valid'
+    written:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+        TargetFilename|endswith:
+            - '\System32\WindowsCoreDeviceInfo.dll'
+            - '\System32\ualapi.dll'
+            - '\System32\wlbsctrl.dll'
+            - '\System32\TSMSISrv.dll'
+            - '\System32\TSVIPSrv.dll'
+            - '\cdpsgshims.dll'
+            - '\WptsExtensions.dll'
+            - '\System32\SprintCSP.dll'
+            - '\System32\phoneinfo.dll'
+            - '\System32\wow64log.dll'
+            - '\System32\wbem\wbemcomn.dll'
+    filter_windows_setup:
+        Image|startswith:
+            - 'C:\Windows\WinSxS\'
+            - 'C:\Windows\servicing\'
+    condition: (load and not filter_signed) or (written and not filter_windows_setup)
+falsepositives:
+    - Windows setup that adds one of these files while a feature is installed

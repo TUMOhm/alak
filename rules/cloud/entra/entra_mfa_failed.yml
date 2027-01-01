@@ -1,0 +1,21 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Entra ID Second Factor Not Completed
+id: b16cd8b3-a862-4db8-a221-62288290edaa
+status: stable
+description: The password was right, the second factor was refused, not answered or wrong. Counted by the multi-factor burst rule.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1621
+logsource:
+    product: azure
+    service: signinlogs
+detection:
+    selection:
+        error_code: '500121'
+    condition: selection
+falsepositives:
+    - A user without the phone at hand

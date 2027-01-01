@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Entra ID User Sign-in From A Script Library
+id: 85abb891-dbea-4520-88fa-35e921b93da6
+status: stable
+description: A user account signed in with a bare HTTP library instead of a browser or a Microsoft client. Phishing kits that relay the sign-in and password guessing scripts look like this.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1557
+    - attack.t1078.004
+logsource:
+    product: azure
+    service: signinlogs
+detection:
+    success:
+        error_code: '0'
+    user:
+        user_id|contains: '@'
+    agent:
+        properties.userAgent|startswith:
+            - 'axios/'
+            - 'python-requests'
+            - 'python-urllib'
+            - 'go-http-client'
+            - 'node-fetch'
+            - 'undici'
+            - 'curl/'
+            - 'okhttp/'
+            - 'BAV2ROPC'
+    filter_service:
+        category: 'ServicePrincipalSignInLogs'
+    condition: success and user and agent and not filter_service
+falsepositives:
+    - A script of your own that signs in as a user

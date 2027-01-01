@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Database Syntax Error In An Application Log
+id: e49253e1-e3f8-4c27-aa23-c508f440b598
+status: stable
+description: An application reports that the database could not read its query, as happens when a visitor puts a quote into a field and the application does not check it. A programming mistake causes the same line.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    category: application
+detection:
+    selection:
+        PayloadSanitized|re:
+            - '(?i)you have an error in your sql syntax'
+            - '(?i)unclosed quotation mark after the character string'
+            - '(?i)(?:unterminated|unclosed) quoted string at or near'
+            - '(?i)quoted string not properly terminated'
+            - '(?i)ora-(?:01756|00933|01789|01790|00907)'
+            - '(?i)sqlstate\[(?:42000|42601|22p02)\]'
+            - '(?i)incorrect syntax near'
+            - '(?i)near "[^"]{0,60}": syntax error'
+            - '(?i)the used select statements have a different number of columns'
+            - '(?i)(?:each union query|union types) (?:must have|[^\r\n]{0,60}cannot be matched)'
+            - '(?i)(?:xpath syntax error|extractvalue\(\))'
+            - '(?i)badsqlgrammarexception|sqlsyntaxerrorexception'
+    condition: selection
+falsepositives:
+    - Mistakes in the application itself

@@ -141,7 +141,7 @@ public sealed class AiGuardTelemetryTests : IAsyncLifetime
     {
         var response = await _client!.PostAsJsonAsync("/api/ai-guard/events", new AiGuardEventDto
         {
-            App = "hash-only-app", Direction = "prompt", Mode = "monitor", Decision = "allowed",
+            App = "hash-only-app", Direction = "prompt", Mode = "block", Decision = "blocked",   // a let-through signal of any label has a rule of its own
             InjectionSignals = [.. signals], ContentSha256 = new string('b', 64)
         });
 

@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Driver Known For Attacks Loaded Or Installed
+id: 7bcd400e-bd2f-47da-a473-686f88458436
+status: stable
+description: A driver that attackers bring along, because a flaw in it gives control of the Windows kernel, was loaded, written or set up as a service outside the folder of its product. With it they stop antivirus and read protected memory.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.privilege_escalation
+    - attack.t1068
+    - attack.t1562.001
+logsource:
+    product: windows
+detection:
+    sysmon:
+        provider: 'Microsoft-Windows-Sysmon'
+        EventID:
+            - '6'
+            - '11'
+            - '13'
+    service:
+        EventID:
+            - '7045'
+            - '4697'
+    names:
+        PayloadSanitized|re: '(?i) (ImageLoaded|TargetFilename|Details|ImagePath|ServiceFileName)=[^=]{0,300}\\(zam64|zamguard(32|64)|gdrv|dbutil_2_3|dbutildrv2|aswArPot|mhyprot[23]?|kprocesshacker|iqvw(32|64e?)|capcom|gmer64|truesight|tfsysmon|wsftprm|viragt64|BdApiUtil64|rentdrv2|echo_driver|amsdk|nseckrnl|rtcore(32|64)|asrdrv10[0-9]|elrawdsk|epmntdrv|pchunter(32|64)as|poortry|gamedriverx64)\.sys\b'
+    filter_product:
+        PayloadSanitized|re: '(?i) (ImageLoaded|TargetFilename|Details|ImagePath|ServiceFileName)="?(\\\?\?\\)?(C:\\Program Files( \(x86\))?\\|C:\\Windows\\gdrv\.sys|C:\\Windows\\System32\\drivers\\iqvw)'
+    condition: (sysmon or service) and names and not filter_product
+falsepositives:
+    - Tuning, repair and rootkit search tools that an administrator started on purpose

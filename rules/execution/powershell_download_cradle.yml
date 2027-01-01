@@ -7,7 +7,6 @@ tags:
     - attack.execution
     - attack.t1059.001
 logsource:
-    category: process_creation
     product: windows
 detection:
     selection:
@@ -16,7 +15,6 @@ detection:
             - 'Net.WebClient).DownloadFile('
             - 'IEX (New-Object'
             - 'Invoke-Expression (New-Object'
-            - 'curl -s https://'
     condition: selection
 falsepositives:
     - Authorized deployment scripts managed by verified IT service accounts

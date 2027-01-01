@@ -1,0 +1,61 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Search For Files That Give The Rights Of Root
+id: d122eee6-8099-4d8d-b9e9-409c0b3d35f0
+status: stable
+description: A command searches the whole system for SUID files, for capabilities or for files that everyone may write, or a well-known checking script for privilege escalation runs.
+level: high
+tags:
+    - attack.discovery
+    - attack.t1083
+    - attack.privilege_escalation
+    - attack.t1548.001
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    suid:
+        CommandLine|contains:
+            - '-perm'
+        CommandLine|re:
+            - '\bfind\s+/(?:\s|usr|bin|\*)[^\n]*-perm\s+(?:[-/+]?(?:u[+=]s|g[+=]s|[2467]000|0?[2467]000)|-o\+?=?w|-0?002|-222|-2\b)'
+    caps:
+        CommandLine|contains:
+            - 'getcap'
+        CommandLine|re:
+            - '\bgetcap\s+(?:-\w+\s+)*-?\w*r?\s*/(?:\s|$|[''\"])'
+    tools:
+        CommandLine|contains:
+            - 'linpeas'
+            - 'LinEnum'
+            - 'lse.sh'
+            - 'linuxprivchecker'
+            - 'pspy64'
+            - 'pspy32'
+            - 'unix-privesc-check'
+            - 'traitor-amd64'
+            - 'suid3num'
+            - 'deepce.sh'
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (suid or caps or tools)
+falsepositives:
+    - Security audits with Lynis or a CIS script

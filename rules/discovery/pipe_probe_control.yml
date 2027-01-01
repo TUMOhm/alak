@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Task, Event Log Or Shutdown Pipe Opened Over The Network
+id: fbe736c5-4470-4839-97be-a3f033810bd3
+status: stable
+description: One remote connection to a pipe that controls the computer. Counted by many_remote_pipes_probed.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1046
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    selection:
+        EventID: 18
+        Image: 'System'
+        PipeName:
+            - '\atsvc'
+            - '\eventlog'
+            - '\InitShutdown'
+    condition: selection
+falsepositives:
+    - Ordinary use of a file server or domain controller

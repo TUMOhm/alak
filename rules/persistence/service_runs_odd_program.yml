@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Service Created For A Program In An Unusual Place
+id: 35ab2930-c0aa-4cb8-8b0a-3a4ca3b8bafb
+status: stable
+description: A service was created whose program is a script host, lies in a folder every user can write to or on another computer, or has no folder at all. Seen with remote execution tools and malware, now and then with installers.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1543.003
+    - attack.execution
+    - attack.t1569.002
+logsource:
+    product: windows
+detection:
+    system_event:
+        EventID: 7045
+        provider: 'Service Control Manager'
+        ImagePath|re: '(?i)((^|["\\])(cmd|powershell|pwsh|wscript|cscript|mshta|regsvr32|msbuild|installutil)(\.exe)?["\s]|^"?[a-z]:\\(users|temp|perflogs|windows\\temp|windows\\tasks|programdata\\[^\\]+\.exe)|^"?\\\\[a-z0-9]|^"?[\w-]+\.exe\b)'
+    security_event:
+        EventID: 4697
+        ServiceFileName|re: '(?i)((^|["\\])(cmd|powershell|pwsh|wscript|cscript|mshta|regsvr32|msbuild|installutil)(\.exe)?["\s]|^"?[a-z]:\\(users|temp|perflogs|windows\\temp|windows\\tasks|programdata\\[^\\]+\.exe)|^"?\\\\[a-z0-9]|^"?[\w-]+\.exe\b)'
+    registry_event:
+        EventID: 13
+        TargetObject|contains: '\Services\'
+        TargetObject|endswith: '\ImagePath'
+        Details|re: '(?i)((^|["\\])(cmd|powershell|pwsh|wscript|cscript|mshta|regsvr32|msbuild|installutil)(\.exe)?["\s]|^"?[a-z]:\\(users|temp|perflogs|windows\\temp|windows\\tasks|programdata\\[^\\]+\.exe)|^"?\\\\[a-z0-9]|^"?[\w-]+\.exe\b)'
+    # Diagnostic tools load a driver from the Temp folder. Drivers have their own rules.
+    filter_driver_system:
+        ImagePath|endswith: '.sys'
+    filter_driver_security:
+        ServiceFileName|endswith: '.sys'
+    filter_driver_registry:
+        Details|endswith: '.sys'
+    condition: (system_event or security_event or registry_event) and not 1 of filter_*
+falsepositives:
+    - Installers and scanners that run a short-lived service from a temporary folder

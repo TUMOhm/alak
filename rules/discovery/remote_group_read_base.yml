@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Local Group Read By Another Computer
+id: c888dc3e-4df3-4987-8d47-63f701cff5dc
+status: stable
+description: One read of a local group over the network. Counted by remote_groups_enumerated.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1069.001
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 4799
+        CallerProcessId: '0x0'
+    filter_computer_account:
+        SubjectUserName|endswith: '$'
+    condition: selection and not filter_computer_account
+falsepositives:
+    - Inventory tools

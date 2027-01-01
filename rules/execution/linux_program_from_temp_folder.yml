@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Run From A Temporary Folder
+id: f913e7af-744b-4cd4-8f48-dbaad260ef7e
+status: stable
+description: A program file in /tmp or /var/tmp is started, or a shell or interpreter runs a script from there. Anyone may write there, so intruders use it; installers, compilers and deployment tools do too. Context for the rules on hidden folders and connections.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1204.002
+    - attack.defense_evasion
+    - attack.t1036.005
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    program:
+        Image|startswith:
+            - '/tmp/'
+            - '/var/tmp/'
+    script:
+        CommandLine|contains:
+            - '/tmp/'
+        CommandLine|re:
+            - '^(?:/\S*/)?(?:(?:ba|da|z|k|a|)sh|python[\d.]*|perl|ruby|php|node)\s+(?:-\w+\s+)*(?:/var)?/tmp/'
+    # Hidden ones have a rule of their own.
+    hidden:
+        CommandLine|contains:
+            - '/tmp/.'
+    hidden_program:
+        Image|startswith:
+            - '/tmp/.'
+            - '/var/tmp/.'
+    condition: (program or script) and not hidden and not hidden_program
+falsepositives:
+    - Installers, go test, packer, terraform, ansible, AppImage programs

@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Azure Diagnostic Setting, Alert Or Workspace Removed
+id: f224e58c-f3ad-43dc-9367-ebe42c28dd20
+status: stable
+description: The log export of a resource, a detection rule, an alert, an action group, a log workspace or a flow log was deleted, or alerts are now suppressed.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.008
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|contains:
+            - 'microsoft.insights/diagnosticSettings/delete'
+            - 'Microsoft.OperationalInsights/workspaces/delete'
+            - 'Microsoft.SecurityInsights/alertRules/delete'
+            - 'Microsoft.SecurityInsights/automationRules/write'
+            - 'microsoft.insights/activityLogAlerts/delete'
+            - 'microsoft.insights/actionGroups/delete'
+            - 'Microsoft.Security/alertsSuppressionRules/write'
+            - 'Microsoft.Network/networkWatchers/flowLogs/delete'
+            - 'Microsoft.EventHub/namespaces/delete'
+    filter_steps:
+        resultType:
+            - 'Start'
+            - 'Started'
+            - 'Accept'
+            - 'Accepted'
+            - 'Failure'
+            - 'Failed'
+    filter_steps_api:
+        status.value:
+            - 'Started'
+            - 'Accepted'
+            - 'Failed'
+    condition: (selection) and not filter_steps and not filter_steps_api
+falsepositives:
+    - Removal of the resource itself

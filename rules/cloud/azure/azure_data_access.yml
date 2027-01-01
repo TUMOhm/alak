@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Azure Disk, Snapshot Or Storage Opened For Download
+id: 5b1880ba-8e1f-4147-999c-84b525e895ee
+status: stable
+description: A disk or snapshot can be downloaded with a link, or a storage account now allows public containers.
+level: high
+tags:
+    - attack.exfiltration
+    - attack.collection
+    - attack.t1530
+    - attack.t1537
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|contains:
+            - 'Microsoft.Compute/disks/beginGetAccess/action'
+            - 'Microsoft.Compute/snapshots/beginGetAccess/action'
+            - 'Microsoft.Sql/servers/databases/export/action'
+    account:
+        PayloadSanitized|contains: 'Microsoft.Storage/storageAccounts/write'
+    allowed:
+        PayloadSanitized|re: '(?i)"allowBlobPublicAccess\\*"\s*:\s*true'
+    filter_steps:
+        resultType:
+            - 'Start'
+            - 'Started'
+            - 'Accept'
+            - 'Accepted'
+            - 'Failure'
+            - 'Failed'
+    filter_steps_api:
+        status.value:
+            - 'Started'
+            - 'Accepted'
+            - 'Failed'
+    condition: (selection or (account and allowed)) and not filter_steps and not filter_steps_api
+falsepositives:
+    - Backup products

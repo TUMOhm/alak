@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in Method Added To An Account
+id: 32fb7c63-ec99-4625-be1e-e550e9a9504f
+status: stable
+description: A user added or removed their own second factor. Ordinary on its own; counted together with a risky sign-in.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1098.005
+    - attack.t1556.006
+logsource:
+    product: azure
+    service: auditlogs
+detection:
+    selection:
+        EventName:
+            - 'USER_REGISTERED_SECURITY_INFO'
+            - 'USER_REGISTERED_ALL_REQUIRED_SECURITY_INFO'
+            - 'USER_REGISTERED_ALL_REQUIRED_SEC'
+            - 'USER_DELETED_SECURITY_INFO'
+            - 'USER_CHANGED_DEFAULT_SECURITY_INFO'
+            - 'USER_CHANGED_DEFAULT_SECURITY_IN'
+            - 'REGISTER_DEVICE'
+    filter_failed:
+        properties.result|contains: 'fail'
+    condition: selection and not filter_failed
+falsepositives:
+    - New phones and new employees

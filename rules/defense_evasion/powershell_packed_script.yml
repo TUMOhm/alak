@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PowerShell Unpacks A Hidden Script And Runs It
+id: 8546f4f4-5038-42e9-9eec-591b1fcbfbca
+status: stable
+description: A script or command turns text that nobody can read back into a program or script and runs it at once, without a file on disk.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1027
+    - attack.t1140
+    - attack.t1059.001
+logsource:
+    product: windows
+detection:
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4103'
+            - '4104'
+            - '800'
+            - '400'
+    text:
+        PayloadSanitized|contains: 'FromBase64String('
+    unpack:
+        PayloadSanitized|contains:
+            - 'GzipStream'
+            - 'DeflateStream'
+            - '-bxor'
+    run:
+        PayloadSanitized|re: '(?i)(\bIEX\b|Invoke-Expression|\[scriptblock\]\s*::\s*create|Assembly\]\s*::\s*Load|\.EntryPoint\b)'
+    assembly_from_text:
+        PayloadSanitized|re: '(?i)Assembly\]\s*::\s*Load\(\s*(\[(System\.)?Convert\]\s*::\s*FromBase64String|\(?\s*New-Object\s+(System\.)?Net\.WebClient|\(?\s*(Invoke-WebRequest|iwr)\b)'
+    condition: source and ((text and unpack and run) or assembly_from_text)
+falsepositives:
+    - Management products that send their scripts in packed form

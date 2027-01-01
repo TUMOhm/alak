@@ -58,7 +58,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "postfix",
             "postgresql",
             "squid",
-            "strongswan"
+            "strongswan",
+            "aws",
+            "gcp"
         };
 
         private static readonly HashSet<string> ServiceSet = new(StringComparer.OrdinalIgnoreCase)
@@ -115,7 +117,10 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "proxy",
             "vpn",
             "waf",
-            "wifi"
+            "wifi",
+            "cloudtrail",
+            "activitylogs",
+            "gcp.audit"
         };
 
         private static readonly HashSet<string> CategorySet = new(StringComparer.OrdinalIgnoreCase)
@@ -129,6 +134,18 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "registry_add",
             "registry_delete",
             "registry_rename",
+            "file_change",
+            "process_termination",
+            "driver_load",
+            "image_load",
+            "create_remote_thread",
+            "raw_access_thread",
+            "create_stream_hash",
+            "pipe_created",
+            "wmi_event",
+            "dns_query",
+            "file_delete",
+            "process_tampering",
             "authentication",
             "webserver",
             "firewall",

@@ -246,7 +246,7 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
                 return false;
             }
 
-            string? clientIp = ResolveMapped(rawFields, resolved, "client_ip") ?? CapFallback(baseResult?.ClientIp);
+            string? clientIp = WithoutPort(ResolveMapped(rawFields, resolved, "client_ip")) ?? CapFallback(baseResult?.ClientIp);
             string? destinationIp = ResolveMapped(rawFields, resolved, "destination_ip") ?? CapFallback(baseResult?.DestinationIp);
             int? sourcePort = DecoderFieldHelpers.ParsePort(ResolveMapped(rawFields, resolved, "source_port")) ?? baseResult?.SourcePort;
             int? destinationPort = DecoderFieldHelpers.ParsePort(ResolveMapped(rawFields, resolved, "destination_port")) ?? baseResult?.DestinationPort;
@@ -1141,6 +1141,11 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
             }
             return null;
         }
+
+        /// <summary>Microsoft 365 writes "203.0.113.9:443" and "[2001:db8::1]:443".</summary>
+        private static string? WithoutPort(string? address) =>
+            address is not null && (address.StartsWith('[') || address.AsSpan().Count(':') == 1) &&
+            System.Net.IPEndPoint.TryParse(address, out System.Net.IPEndPoint? endPoint) ? endPoint.Address.ToString() : address;
 
         // Typed values a built-in primitive parsed (for example cef_leef) bypass the
         // per-field cap applied to extracted fields, so cap them here too.

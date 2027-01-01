@@ -1,0 +1,27 @@
+title: Windows Update Client Told To Load A Foreign Library
+id: 40082f96-8c29-4182-9544-dea44e5e87dc
+status: stable
+description: Detects wuauclt started with an update provider library that is not one of Windows' own. The update client then runs the library of the attacker.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1218
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        CommandLine|contains: '/UpdateDeploymentProvider'
+    filter_windows_provider:
+        CommandLine|re: '(?i)/UpdateDeploymentProvider\s+"?(UpdateDeploymentProvider\.dll|[a-z]:\\Windows\\(UUS|WinSxS|System32)\\(?!Tasks\\|spool\\)[^"]*\.dll)"?\s+/ClassId'
+    filter_script_log:
+        EventID:
+            - 400
+            - 403
+            - 600
+            - 800
+            - 4103
+            - 4104
+    condition: (selection and not filter_windows_provider) and not filter_script_log
+falsepositives:
+    - None known

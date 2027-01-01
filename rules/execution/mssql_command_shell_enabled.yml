@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SQL Server Command Shell Switched On
+id: 977ba99f-deea-44ab-9df8-69337b91a892
+status: stable
+description: The setting that lets a database query run operating system commands, or control other programs, was changed from off to on. It is off by default and every hardening guide says to leave it off.
+level: high
+tags:
+    - attack.execution
+    - attack.t1059.003
+    - attack.persistence
+    - attack.t1505.001
+logsource:
+    product: windows
+    service: application
+detection:
+    selection:
+        EventID: 15457
+        PayloadSanitized|contains:
+            - 'Data=xp_cmdshell Data=0 Data=1'
+            - 'Data=Ole Automation Procedures Data=0 Data=1'
+    condition: selection
+falsepositives:
+    - A database administrator, or a maintenance script that switches it on and off for each run

@@ -1,0 +1,55 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Server Handed Out A Secret Or Internal File
+id: cbe55c50-796a-4893-8df2-9be177b298b5
+status: stable
+description: A web server answered 200 or 206 to a request for a repository folder, a password file, a backup of the configuration or database, a memory dump or similar. Nothing of that kind should be reachable.
+# The long groups such as %(?:25)*27 stand for one character, here the quote, in plain, encoded and repeatedly encoded form.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1552.001
+    - attack.reconnaissance
+    - attack.t1595.003
+logsource:
+    category: webserver
+detection:
+    sel_request:
+        EventName: 'HTTP.REQUEST'
+    sel_line:
+        # Lines of servers without a decoder of their own (IIS, the error log of Nginx, JSON) arrive as plain text, so the text has to be a request.
+        EventName|startswith:
+            - 'RAW.'
+            - 'SYSLOG.'
+            - 'JSON.'
+            - 'WEB.ERROR'
+        PayloadSanitized|re:
+            - '(?:"|\x5cx22|request )(?:GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS|PROPFIND|SEARCH|TRACE|CONNECT)\s{1,3}(?:/|https?://|\*)'
+            - '^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S.{0,200}?\s(?:GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS|PROPFIND|SEARCH|TRACE|CONNECT)\s/\S*\s\S+\s\d{1,5}\s'
+            - '"(?:method|request_method|http_method)":\s?"(?:GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS|PROPFIND|SEARCH|TRACE|CONNECT)"'
+    sel_attack:
+        PayloadSanitized|re:
+            - '(?i)(?<=(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))(?:\.|%(?:25)*(?:2e|c0%(?:25)*ae)))[a-z]{0,8}%(?:25)*(?:6[1-9a-f]|7[0-9a])[\w%-]{0,24}(?:(?:/|%(?:25)*2f)|[?\s])'
+            - '(?i)(?<=(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))(?:\.|%(?:25)*(?:2e|c0%(?:25)*ae)))(?:git(?:/|%(?:25)*2f)(?:config|head|index|logs|refs|objects|packed-refs|credentials)|git-credentials|gitconfig|svn(?:/|%(?:25)*2f)(?:entries|wc\.db|all-wcprops)|hg(?:/|%(?:25)*2f)(?:hgrc|store|dirstate)|bzr(?:/|%(?:25)*2f)|cvs(?:/|%(?:25)*2f)|aws(?:/|%(?:25)*2f)(?:credentials|config)|ssh(?:/|%(?:25)*2f)|htpasswd|docker(?:/|%(?:25)*2f)config\.json|kube(?:/|%(?:25)*2f)config|npmrc|pypirc|netrc|pgpass|my\.cnf|bash_history|mysql_history|zsh_history|vscode(?:/|%(?:25)*2f)sftp\.json|idea(?:/|%(?:25)*2f)(?:workspace|datasources)|s3cfg|azure(?:/|%(?:25)*2f)|boto)'
+            - '(?i)(?<=(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)))(?:wp-config|configuration|config|settings|database|db|localsettings|parameters)(?:\.(?:php|inc|py|yml|json))?(?:\.(?:bak|old|save|orig|swp|txt|dist|backup|zip|copy|tmp|1)|~|_bak|-backup)(?=[?\s"]|$)'
+            - '(?i)(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))\.\w[\w.-]{0,40}\.(?:swp|swo)(?=[?\s"]|$)'
+            - '(?i)(?<=(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)))(?:web-inf(?:/|%(?:25)*2f)(?:web\.xml|classes|lib|applicationcontext\.xml)|meta-inf(?:/|%(?:25)*2f)(?:maven|context\.xml))'
+            - '(?i)(?<=(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)))web\.config(?=[?\s"]|$)'
+            - '(?i)(?<=(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)))(?:backup|dump|db|database|site|www|data|mysql|sql|users?|prod|production)[\w.-]{0,20}\.(?:sql|sqlite3?|mdb|bak)(?:\.(?:gz|zip|bz2|tar|7z))?(?=[?\s"]|$)'
+            - '(?i)(?<=(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)))(?:actuator(?:/|%(?:25)*2f))?(?:heapdump|threaddump|jolokia(?:/|%(?:25)*2f)(?:list|exec|read))(?=[?/\s"]|$)'
+            - '(?i)(?<=(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)))actuator(?:/|%(?:25)*2f)(?:env|configprops|mappings|gateway(?:/|%(?:25)*2f)|logfile|httptrace|trace|beans|refresh|restart)(?=[?/\s"]|$)'
+            - '(?i)(?<=(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)))(?:docker-compose[\w.-]{0,20}\.ya?ml|dockerfile|credentials(?:\.json|\.xml|\.txt)|secrets?\.(?:ya?ml|json)|id_(?:rsa|dsa|ecdsa|ed25519)|server\.key|private\.(?:key|pem)|appsettings(?:\.\w+)?\.json|sftp-config\.json|terraform\.tfstate|database\.yml|master\.key|phpinfo\.php|adminer[\w.-]{0,12}\.php)(?=[?\s"]|$)'
+    sel_served:
+        StatusCode:
+            - 200
+            - 206
+    sel_served_line:
+        # Lines without a decoder, see web_attack_refused.
+        PayloadSanitized|re: '(?<!\x5c)"\s(?:200|206)\s(?:\d+|-)(?:\s|$)|\s(?:200|206)\s\d+\s\d+\s\d+(?:\s\d+){0,2}\s*$|"status":\s?"?(?:200|206)\b'
+    condition: (sel_request or sel_line) and sel_attack and (sel_served or sel_served_line)
+falsepositives:
+    - Your own vulnerability scanner or an authorised test
+    - A server that answers 200 with its start page to every address (single-page applications); the file was not handed out then
+    - Downloads that are public on purpose

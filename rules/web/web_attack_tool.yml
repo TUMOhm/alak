@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Attack Tool Names Itself In A Web Request
+id: 5d28bafb-1096-4c46-b6c3-49a872e01e27
+status: stable
+description: The program that sent the request calls itself by the name of a tool that breaks into web applications or guesses passwords, such as sqlmap. Unlike a scanner for surveys, such a tool is pointed at this server on purpose.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.reconnaissance
+    - attack.t1595.002
+logsource:
+    category: webserver
+detection:
+    sel_request:
+        EventName: 'HTTP.REQUEST'
+    sel_line:
+        # Lines of servers without a decoder of their own (IIS, the error log of Nginx, JSON) arrive as plain text, so the text has to be a request.
+        EventName|startswith:
+            - 'RAW.'
+            - 'SYSLOG.'
+            - 'JSON.'
+            - 'WEB.ERROR'
+        PayloadSanitized|re:
+            - '(?:"|\x5cx22|request )(?:GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS|PROPFIND|SEARCH|TRACE|CONNECT)\s{1,3}(?:/|https?://|\*)'
+            - '^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S.{0,200}?\s(?:GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS|PROPFIND|SEARCH|TRACE|CONNECT)\s/\S*\s\S+\s\d{1,5}\s'
+            - '"(?:method|request_method|http_method)":\s?"(?:GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS|PROPFIND|SEARCH|TRACE|CONNECT)"'
+    sel_agent:
+        cs-user-agent|re:
+            - '(?i)(?:sqlmap/|commix/|havij|sqlninja|bsqlbf|sqlsus|jsql|xsstrike|tplmap|fimap|absinthe|pangolin|webshag|hydra\)|\(hydra|brutus/|metasploit|xsser|ghauri|nosqlmap|log4j-scan|libredtail)'
+    sel_agent_line:
+        # Lines without a decoder: the name has to stand in the last quoted text or in a field of an IIS line, not in the address.
+        EventName|startswith:
+            - 'RAW.'
+            - 'SYSLOG.'
+        PayloadSanitized|re: '(?i)(?:"\s\d{3}\s(?:\d+|-)\s"[^"]{0,2000}"\s"[^"]{0,300}|\s\d{1,5}\s\S+\s[0-9a-f.:]{3,45}\s(?:HTTP/[\d.]+\s)?\S{0,300})(?:sqlmap/|commix/|havij|sqlninja|bsqlbf|sqlsus|jsql|xsstrike|tplmap|fimap|absinthe|pangolin|webshag|hydra\)|\(hydra|brutus/|metasploit|xsser|ghauri|nosqlmap|log4j-scan|libredtail)'
+    condition: (sel_request or sel_line) and (sel_agent or sel_agent_line)
+falsepositives:
+    - Your own vulnerability scanner or an authorised test

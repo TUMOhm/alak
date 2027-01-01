@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AI Agent Tried A Dangerous Tool Without Permission
+id: f9b0f757-e4e4-4313-92be-f5cb544d8a67
+status: stable
+description: An AI agent called a tool that runs commands, writes files, sends mail or moves money, and the gateway says that it was not allowed to.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1698
+logsource:
+    category: ai_workload
+    product: tumlog
+detection:
+    selection:
+        EventName: 'AI.TOOL_CALL'
+        ai_tool_authorized: 'False'
+    tool:
+        ai_tool|contains:
+            - 'shell'
+            - 'bash'
+            - 'powershell'
+            - 'exec'
+            - 'terminal'
+            - 'run_command'
+            - 'subprocess'
+            - 'code_interpreter'
+            - 'write_file'
+            - 'delete'
+            - 'send_email'
+            - 'send_mail'
+            - 'transfer'
+            - 'payment'
+            - 'secret'
+            - 'credential'
+            - 'vault'
+            - 'deploy'
+    condition: selection and tool
+falsepositives:
+    - A new tool that is not on the list of the agent yet

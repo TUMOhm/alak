@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Writes To One Industrial Controller
+id: 01df0859-fafe-45d5-b2eb-6341f9435747
+status: stable
+description: One address wrote 30 times to the same controller within a minute, as happens when somebody tries values or overrides the operator.
+level: high
+tags:
+    - attack.impact
+    - ics.t0806
+    - ics.t0836
+correlation:
+    type: event_count
+    rules:
+        - d4d3b576-e7b5-4b17-89f9-44eb378d886f # ot_write
+    group-by:
+        - ClientIp
+        - DestinationIp
+    timespan: 1m
+    condition:
+        gte: 30
+    generate: false
+falsepositives:
+    - A control system that repeats every command each second

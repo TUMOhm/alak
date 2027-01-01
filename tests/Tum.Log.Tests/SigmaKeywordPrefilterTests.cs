@@ -206,10 +206,10 @@ public sealed class SigmaKeywordPrefilterTests
             Condition = "sel or not filter"
         });
 
-        // 6. Keywordless: regex-only rule
+        // 6. Indexed: regex-only rule, by the word that the expression cannot match without
         engine.RegisterRule(new SigmaRule
         {
-            Id = "kwless-regex",
+            Id = "idx-regex",
             Title = "Regex only",
             Selections = new()
             {
@@ -268,9 +268,9 @@ public sealed class SigmaKeywordPrefilterTests
 
         var stats = engine.GetKeywordPrefilterStats();
         Assert.Equal(10, stats.TotalRules);
-        Assert.Equal(3, stats.IndexedRules);
-        Assert.Equal(7, stats.KeywordlessRules);
-        Assert.True(stats.PatternCount >= 4);
+        Assert.Equal(4, stats.IndexedRules);
+        Assert.Equal(6, stats.KeywordlessRules);
+        Assert.True(stats.PatternCount >= 5);
 
         var entry = new TumLogEntry
         {

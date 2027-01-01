@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Wi-Fi Sign-in Refused
+id: 383c9d55-5169-4dc4-9050-9707bdaef93d
+status: stable
+description: One Wi-Fi client with a wrong password or account on hostapd. Counted by another rule and not reported on its own.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+logsource:
+    category: network
+    product: tumlog
+detection:
+    wrong_key:
+        PayloadSanitized|contains: 'AP-STA-POSSIBLE-PSK-MISMATCH '
+    wrong_account:
+        logsource.product: 'hostapd'
+        wifi_state|startswith: 'authentication failed'
+    condition: wrong_key or wrong_account
+falsepositives:
+    - A device with an old password

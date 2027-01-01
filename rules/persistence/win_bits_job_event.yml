@@ -1,0 +1,46 @@
+title: BITS Transfer From A Local File Or An Anonymous File Sharing Site
+id: 97e25753-bece-4dd6-80b6-e0d85bf8258c
+status: stable
+description: Detects a BITS transfer, in the log of the BITS client, whose source is a file on the same computer, which is how a job is prepared only to run a command, or a file sharing or tunnel service that no update program uses.
+level: critical
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1197
+logsource:
+    product: windows
+    service: bits-client
+detection:
+    selection_event:
+        EventID:
+            - 59
+            - 60
+            - 61
+            - 16403
+    selection_local:
+        PayloadSanitized|contains:
+            - ' url=C:\'
+            - ' url=D:\'
+            - ' url=file:///'
+            - ' RemoteName=C:\'
+            - ' RemoteName=file:///'
+    selection_sharing:
+        PayloadSanitized|contains:
+            - 'uguu.se/'
+            - 'pastebin.com/'
+            - 'paste.ee/'
+            - 'transfer.sh/'
+            - '/temp.sh/'
+            - '/file.io/'
+            - 'gofile.io/'
+            - 'catbox.moe/'
+            - 'bashupload.com/'
+            - '/0x0.st/'
+            - '.ngrok.io/'
+            - '.ngrok-free.app/'
+            - '.trycloudflare.com/'
+            - '.serveo.net/'
+            - '.loca.lt/'
+    condition: selection_event and (selection_local or selection_sharing)
+falsepositives:
+    - An administrator who copies a local file with bitsadmin

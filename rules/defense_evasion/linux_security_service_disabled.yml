@@ -1,0 +1,71 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Protection Or Logging Switched Off
+id: 18069c27-b074-4911-bfb3-46b7e8766cfe
+status: stable
+description: A command switches off or kills the audit service, the agent of this SIEM or another protection product, or stops the kernel from writing audit records. Upgrades of such a product stop it for a moment with other commands and do not disable or kill it.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+    - attack.t1562.012
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_auditd:
+        logsource.service: 'auditd'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    systemctl:
+        CommandLine|contains:
+            - 'systemctl'
+        CommandLine|re:
+            - '\bsystemctl\s+(?:-\S+\s+)*(?:disable|mask|kill)\s+(?:-\S+\s+)*[^\n;|&]*?\b(?<![\w-])(?:auditd|audit|falcon-sensor|falco\w*|wazuh-agent|ossec\w*|osqueryd|alak-agent|tum-siem-agent|tumsiem\S*|clamav-daemon|clamd\S*|clamonacc|mdatp|sentinel(?:one|d|ctl)\S*|cbagentd|cbdaemon|ds_agent|xagt|elastic-agent|auditbeat|filebeat|packetbeat|sysmon|samhain\w*|aide\S*|rkhunter|suricata\S*|snort\S*|crowdsec\S*|fail2ban|esets?\b|sophos-\S+|sav-protect|traps_pmd|cortex\S*|nessusagent|qualys-cloud-agent|rsyslogd?|syslog-ng|splunk\S*|splunkd|aliyun\S*|aegis|cloudmonitor|qcloud\S*|YDService|hostguard|bcm-agent|amazon-ssm-agent|google-osconfig-agent|tetragon|kunai)(?:\.service)?(?![\w-])'
+    kill:
+        CommandLine|contains:
+            - 'kill'
+        CommandLine|re:
+            - '\b(?:pkill|killall)\s+(?!(?:-\S+\s+)*-(?:HUP|SIGHUP|1|USR1|USR2|SIGUSR1|0)\b)(?:-\S+\s+)*[''\"]?\S*?(?<![\w-])(?:auditd|audit|falcon-sensor|falco\w*|wazuh-agent|ossec\w*|osqueryd|alak-agent|tum-siem-agent|tumsiem\S*|clamav-daemon|clamd\S*|clamonacc|mdatp|sentinel(?:one|d|ctl)\S*|cbagentd|cbdaemon|ds_agent|xagt|elastic-agent|auditbeat|filebeat|packetbeat|sysmon|samhain\w*|aide\S*|rkhunter|suricata\S*|snort\S*|crowdsec\S*|fail2ban|esets?\b|sophos-\S+|sav-protect|traps_pmd|cortex\S*|nessusagent|qualys-cloud-agent|rsyslogd?|syslog-ng|splunk\S*|splunkd|aliyun\S*|aegis|cloudmonitor|qcloud\S*|YDService|hostguard|bcm-agent|amazon-ssm-agent|google-osconfig-agent|tetragon|kunai)(?![\w-])'
+    audit:
+        CommandLine|contains:
+            - 'auditctl'
+        CommandLine|re:
+            - '\bauditctl\s+(?:[^\n;|&]*\s)?-e\s*0\b'
+    audit_log:
+        CommandLine|contains:
+            - 'audit_enabled=0'
+        CommandLine|re:
+            - 'audit_enabled=0 old=[12]\b'
+    audit_boot:
+        CommandLine|contains:
+            - 'audit=0'
+        CommandLine|re:
+            - '(?:>|\btee\b|sed\s+-\w*i|grubby|GRUB_CMDLINE)[^\n]*\baudit=0\b'
+    files:
+        CommandLine|contains:
+            - 'rm '
+        CommandLine|re:
+            - '\brm\s+-\w*[rf]\w*\s+[^\n;|&]*(?:/usr/local/(?:aegis|qcloud|cloudmonitor)|/var/ossec|/opt/CrowdStrike|/opt/microsoft/mdatp|/opt/sentinelone|/opt/alak\S*|/etc/audit(?:/|\s|$))'
+    condition: (src_process or src_auditd or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (systemctl or kill or audit or audit_log or audit_boot or files)
+falsepositives:
+    - Removing one protection product to install another
+    - A computer that is taken out of service
