@@ -240,7 +240,7 @@ def _():
     # A small ledger takes milliseconds, so the server process is slowed down: paused, with a few ms of work in between, until it answers.
     pid = int(os.environ["SERVER_PID"]); box = {}; path = "/api/compliance/worm/verify"
     def ask(): box["r"] = call("POST", path, headers={"Prefer": "respond-async"}, timeout=240)
-    for pause in (.2, .5, 1, 2):
+    for pause in (1, 2, 4, 8):
         box.clear(); t = threading.Thread(target=ask); t.start()
         try:
             while t.is_alive(): os.kill(pid, signal.SIGSTOP); time.sleep(pause); os.kill(pid, signal.SIGCONT); time.sleep(.003)
@@ -375,7 +375,7 @@ def _():
 @section("demo data")
 def _():
     want("the server says that demo data is on", call("GET", "/api/status"), test=lambda j: j["demoToolsEnabled"] is True); C = want("the list of demo data", call("GET", "/api/dataset/catalog", tok="aud"), test=lambda j: {d["id"] for d in j["datasets"]} == {"ssh_bruteforce", "web_cve_exploits", "pdpa_ecommerce", "ransomware_canary"} and j["totalAvailableRecords"] == sum(d["recordCount"] for d in j["datasets"]) > 0)
-    want("an auditor cannot load it", call("POST", "/api/dataset/load", {"datasetId": "ssh_bruteforce", "limit": 5}, tok="aud"), 403); q = "event:SSHD.AUTH.FAILURE"; b = hits(q); want("load 5 failed sign-ins", call("POST", "/api/dataset/load", {"datasetId": "ssh_bruteforce", "limit": 5}), test=lambda j: j["success"] and j["ingestedCount"] == 5); ok("exactly 5 more are found", until(lambda: hits(q) == b + 5), (b, hits(q)))
+    want("an auditor cannot load it", call("POST", "/api/dataset/load", {"datasetId": "ssh_bruteforce", "limit": 5}, tok="aud"), 403); q = "event:SSHD.AUTH.FAILURE"; b = hits(q); want("a dataset that does not exist", call("POST", "/api/dataset/load", {"datasetId": "none"}), 404); want("load 5 failed sign-ins", call("POST", "/api/dataset/load", {"datasetId": "ssh_bruteforce", "limit": 5}), test=lambda j: j["success"] and j["ingestedCount"] == 5); ok("exactly 5 more are found", until(lambda: hits(q) == b + 5), (b, hits(q)))
     want("load 10 purchases with card numbers", call("POST", "/api/dataset/load", {"datasetId": "pdpa_ecommerce", "limit": 10}), test=lambda j: j["ingestedCount"] == 10 and j["piiRedactedCount"] >= 1); t = until(lambda: (lambda x: "checkout order" in x and x)(call("GET", "/api/logs/query?limit=50&query=event:ECOMMERCE.CHECKOUT.COMPLETED").text)); ok("the card numbers are masked", t and "4111111111111111" not in t, str(t)[:400]); want("unknown demo data loads nothing", call("POST", "/api/dataset/load", {"datasetId": "none"}), test=lambda j: j["ingestedCount"] == 0)
 
 # after the block above. It can only succeed if GitHub has a release newer than the server under test: see "update" in setup.txt. check-button.yml covers the real update.
