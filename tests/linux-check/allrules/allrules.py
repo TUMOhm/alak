@@ -54,7 +54,11 @@ for (name, case), rs in cases.items():
     res = []
     for c in range(0, len(lines), 100): res += send(lines[c:c + 100])
     titles = {g["title"] for g in S.get(B + "/api/alerts/groups?limit=500").json()["groups"]}
-    n = [r[2] or 0 for r in res if isinstance(r[2], int)]; ok = rule[name][1] in titles or (n and max(n) > n[0]); fired[name].append(ok)
+    n = [r[2] or 0 for r in res if isinstance(r[2], int)]; ok = rule[name][1] in titles or (n and max(n) > n[0])
+    if not ok and n:   # the last event may match one rule as the first does, only another one: the same event from an address and a person without a history shows it
+        alone = send([re.sub("somchai|dana|root", "nobody7", lines[-1].replace("203.0.113.", "203.0.114."))])[0][2]; ok = isinstance(alone, int) and n[-1] > alone
+        print(f"CHECK counting {name} {case}: last event {n[-1]} rules, alone {alone}", flush=True)
+    fired[name].append(ok)
     if not ok: print(f"FAIL counting {name} {case}: {len(lines)} events, rules per event {n[:3]}…{n[-3:]}", flush=True)
 rows = table("rule-samples", 2); got = collections.defaultdict(list); wrong = []; t0 = time.time(); risks = collections.Counter()
 for c in range(0, len(rows), 100):
