@@ -17,7 +17,7 @@ logsource:
     category: firewall
     product: tumlog
 detection:
-    allowed:
+    ok_named:
         EventName:
             - 'FIREWALL.ACTION.ALLOW'
             - 'FIREWALL.ALLOW'
@@ -25,18 +25,7 @@ detection:
             - 'LEEF.ACTION.ALLOW'
             - 'CONNECTION_ALLOWED'
             - 'FW.SESSION'
-    traffic_log:
-        fortigate_type: 'traffic'
-        device_action:
-            - 'accept'
-            - 'close'
-            - 'client-rst'
-            - 'server-rst'
-            - 'timeout'
-    asa_built:
-        cisco_message_id: '302013'
-        direction: 'inbound'
-    zeek_conn:
+    ok_zeek:
         logsource.product: 'zeek'
         conn_state:
             - 'SF'
@@ -45,6 +34,35 @@ detection:
             - 'S3'
             - 'RSTO'
             - 'RSTR'
+    ok_fortinet:
+        fortigate_type: 'traffic'
+        device_action:
+            - 'accept'
+            - 'close'
+            - 'client-rst'
+            - 'server-rst'
+            - 'timeout'
+    ok_asa:
+        cisco_message_id:
+            - '302013'
+            - '302015'
+    ok_sophos:
+        logsource.product: 'sophos'
+        log_type: 'Firewall'
+        device_action: 'Allowed'
+    ok_sonicwall:
+        logsource.product: 'sonicwall'
+        message_id:
+            - '98'
+            - '537'
+    ok_zyxel:
+        logsource.product: 'zyxel'
+        note: 'ACCESS FORWARD'
+    ok_mikrotik:
+        logsource.product: 'mikrotik'
+        logsource.service: 'firewall'
+    mikrotik_drop:
+        rule_name|re: '(?i)drop|deny|block|reject'
     port:
         DestinationPort:
             - '22'
@@ -75,6 +93,6 @@ detection:
         ClientIp:
             - '0.0.0.0'
             - ''
-    condition: (allowed or traffic_log or asa_built or zeek_conn) and port and to_inside and not from_inside and not no_address
+    condition: 1 of ok_* and not mikrotik_drop and port and to_inside and not from_inside and not no_address
 falsepositives:
     - A jump host, an SFTP server for partners

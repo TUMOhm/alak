@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<134>Jan 21 16:17:18 2501234567890009(root) 44243628 Traffic@FLOW: SESSION: 198.51.100.140:5000->10.0.0.5:3389(TCP), application x, interface ethernet0/0, vr trust-vr, policy 1, user -@-, host -, send packets 9,send bytes 5000,receive packets 9,receive bytes 500,start time 2027-01-21 16:17:08,close time 2027-01-21 16:17:18,session end,TCP FIN

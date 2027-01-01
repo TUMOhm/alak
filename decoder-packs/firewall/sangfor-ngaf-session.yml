@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sangfor-ngaf-session
+version: "1.0.0"
+vendor: Sangfor
+name: Sangfor NGAF Application Control
+description: Decodes the connections that Sangfor NGAF let through or refused by application control.
+priority: 25
+format: sangfor-ngaf-session
+category: AuditTrail
+
+logsource:
+  product: sangfor
+  service: ngaf
+  category: firewall
+
+match:
+  literals:
+    - 'application type:'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: 'Log type: ?(?<type>[^,]+),.*?policy name: ?(?<rule>[^,]*),.*?src IP: ?(?<src>[\d.]+), ?src port: ?(?<spt>\d+), ?dst IP: ?(?<dst>[\d.]+), ?dst port: ?(?<dpt>\d+), ?application type: ?(?<cat>[^,]*), ?application name: ?(?<app>[^,]*), ?action: ?(?<act>\w+)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  source_port: spt
+  destination_ip: dst
+  destination_port: dpt
+  application_name: app
+  action: act
+  attributes:
+    log_type: type
+    rule_name: rule
+    device_action: act
+    application_type: cat

@@ -45,9 +45,11 @@ detection:
         cisco_message_id: '113019'
     bytes_forti:
         sentbyte|re: '^\d{11,}$'
+    bytes_text:
+        PayloadSanitized|re: '(?:InitiatorBytes: |client_outbound_bytes:"|\b(?:sent|out)=|sent_bytes="|sentBytes=|"outbytes":"|send bytes )\d{11,}\b'
     address:
         DestinationIp|re: '[.:]'
-    condition: (from_inside and address and not to_inside and (bytes or bytes_forti)) or (vpn_user and bytes and not from_inside)
+    condition: (from_inside and address and not to_inside and (bytes or bytes_forti or bytes_text)) or (vpn_user and bytes and not from_inside)
 falsepositives:
     - A backup to the cloud
     - Large uploads of video or pictures

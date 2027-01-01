@@ -17,14 +17,15 @@ logsource:
     category: firewall
     product: tumlog
 detection:
-    allowed:
+    ok_named:
         EventName:
             - 'FIREWALL.ACTION.ALLOW'
             - 'FIREWALL.ALLOW'
             - 'CEF.ACTION.ALLOW'
             - 'LEEF.ACTION.ALLOW'
             - 'CONNECTION_ALLOWED'
-    zeek_conn:
+            - 'FW.SESSION'
+    ok_zeek:
         logsource.product: 'zeek'
         conn_state:
             - 'SF'
@@ -33,10 +34,7 @@ detection:
             - 'S3'
             - 'RSTO'
             - 'RSTR'
-    zeek_rdp:
-        logsource.product: 'zeek'
-        security_protocol|re: '\S'
-    traffic_log:
+    ok_fortinet:
         fortigate_type: 'traffic'
         device_action:
             - 'accept'
@@ -44,25 +42,30 @@ detection:
             - 'client-rst'
             - 'server-rst'
             - 'timeout'
-    session:
-        EventName: 'FW.SESSION'
-    asa_built:
+    ok_asa:
         cisco_message_id:
             - '302013'
             - '302015'
-        direction: 'inbound'
-    sophos_rule:
+    ok_sophos:
         logsource.product: 'sophos'
         log_type: 'Firewall'
         device_action: 'Allowed'
-    sonicwall_flow:
+    ok_sonicwall:
         logsource.product: 'sonicwall'
         message_id:
             - '98'
             - '537'
-    mikrotik_nat:
+    ok_zyxel:
+        logsource.product: 'zyxel'
+        note: 'ACCESS FORWARD'
+    ok_mikrotik:
         logsource.product: 'mikrotik'
-        PayloadSanitized|re: 'forward: .{0,120}\b(?:established|new)?,?dnat\b'
+        logsource.service: 'firewall'
+    mikrotik_drop:
+        rule_name|re: '(?i)drop|deny|block|reject'
+    zeek_rdp:
+        logsource.product: 'zeek'
+        security_protocol|re: '\S'
     watchguard:
         logsource.product: 'watchguard'
         PayloadSanitized|re: '" Allow \S*External\S* .{0,60}? (?:[2-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|17[013-9]|19[013-9]|2[01]\d|22[0-3])\.\d{1,3}\.\d{1,3}\.\d{1,3} (?:10|172|192)\.[\d.]+ \d+ (?:23|135|139|445|1433|3306|3389|5432|5900|5985|5986|6379)\b|" Allow \S*External\S* Firebox .{0,60}? (?:[2-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|17[013-9]|19[013-9]|2[01]\d|22[0-3])\.\d{1,3}\.\d{1,3}\.\d{1,3} [\d.]+ \d+ (?:22|4105|4117|4118|8080)\b'
@@ -131,6 +134,6 @@ detection:
         ClientIp:
             - '0.0.0.0'
             - ''
-    condition: ((((allowed or zeek_conn or traffic_log or session or asa_built or sophos_rule or sonicwall_flow or mikrotik_nat) and port) or zeek_rdp or zeek_ssh or zeek_vnc or zeek_snmp or eve) and to_inside and not from_inside and not no_address) or watchguard or (openvpn_port and not from_inside and not no_address)
+    condition: (((1 of ok_* and not mikrotik_drop and port) or zeek_rdp or zeek_ssh or zeek_vnc or zeek_snmp or eve) and to_inside and not from_inside and not no_address) or watchguard or (openvpn_port and not from_inside and not no_address)
 falsepositives:
     - A service provider whose address the firewall allows; allow only that address
