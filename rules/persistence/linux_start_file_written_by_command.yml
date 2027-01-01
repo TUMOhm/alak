@@ -46,11 +46,17 @@ detection:
             - '/etc/modules'
             - '/etc/ld.so.conf'
             - '/etc/rc.local'
+            - '/etc/init.d/'
+            - 'crontab '
             - '/etc/profile'
             - '/etc/xdg/autostart/'
             - '/.config/autostart/'
         CommandLine|re:
-            - '(?:\b(?:cp|mv|install)\s[^\n;|&]*\s(?=[''"]?/(?:etc/cron|var/spool/cron))|>>?\s*|\btee\s+(?:-a\s+|--append\s+)?|\bsed\s+(?:-\S+\s+)*-\w*i[^\n;|&]*\s)[''\"]?(?:/etc/(?:cron|systemd/system/|modules|ld\.so\.conf|rc\.local|profile|xdg/autostart/)|/var/spool/cron/|(?:/usr)?/lib/systemd/system/|(?:~|/root|/home/[^/\s]+)/\.config/(?:systemd/user|autostart)/)'
-    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
+            - '(?:\b(?:cp|mv|install)\s[^\n;|&]*\s(?=[''"]?/(?:etc/(?:cron|profile|rc\.local|init\.d/|xdg/autostart/|systemd/system/|modules)|var/spool/cron|(?:usr/)?lib/systemd/system/))|>>?\s*|\btee\s+(?:-a\s+|--append\s+)?|\bsed\s+(?:-\S+\s+)*-\w*i[^\n;|&]*\s)[''\"]?(?:/etc/(?:cron|systemd/system/|init\.d/|modules|ld\.so\.conf|rc\.local|profile|xdg/autostart/)|/var/spool/cron/|(?:/usr)?/lib/systemd/system/|(?:~|/root|/home/[^/\s]+)/\.config/(?:systemd/user|autostart)/)'
+    table:
+        # A whole table put in place from a file.
+        CommandLine|contains: 'crontab '
+        CommandLine|re: '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?crontab\s+(?:-u\s*\S+\s+)?(?:[^\s\-;|&<>]\S*|-)\s*(?:$|[;&|''"])'
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command or table)
 falsepositives:
     - Administrators, installation scripts and configuration management

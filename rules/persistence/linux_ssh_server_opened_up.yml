@@ -1,0 +1,49 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SSH Server Told To Accept Weaker Sign-Ins
+id: 75cde2a8-6753-48b0-9e1b-b2d3bdd09ece
+status: stable
+description: A command writes into the settings of the SSH server that root may sign in, that passwords or empty passwords are enough, or that keys come from another file or program. An intruder opens this way in to come back.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1098.004
+    - attack.defense_evasion
+    - attack.t1556
+    - attack.lateral_movement
+    - attack.t1021.004
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    command:
+        CommandLine|contains:
+            - 'sshd_config'
+        CommandLine|re:
+            - '(?:\bsed\s+(?:-\S+\s+)*-\w*i|\b(?:echo|printf)\s)[^\n]{0,300}(?:PermitRootLogin\s+yes|PermitEmptyPasswords\s+yes|PasswordAuthentication\s+yes|AuthorizedKeys(?:File|Command)\s+/)[^\n]{0,200}sshd_config'
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and command
+falsepositives:
+    - An administrator who sets up a server or a laboratory

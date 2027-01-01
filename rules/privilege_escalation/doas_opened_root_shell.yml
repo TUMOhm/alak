@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Shell Of Root Opened With doas
+id: a7c36f8e-b563-4ca9-9652-cd0de654b184
+status: stable
+description: A user ran a shell as root with doas, the small brother of sudo on Alpine Linux and OpenBSD. Administrators do this at times. On a small computer or a container, where nobody signs in to work, look at who it was and where the sign-in came from.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.t1548.003
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    doas:
+        logsource.service: 'doas'
+        target_user: 'root'
+        CommandLine|re: '^(?:/\S*/)?(?:ba|da|z|a|k|)sh(?:\s+-[il]+)?\s*$'
+    condition: doas
+falsepositives:
+    - Administrators

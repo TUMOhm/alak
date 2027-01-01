@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Bare Shell Turned Into A Full Terminal
+id: 041c7dec-0c2e-49b6-a187-6748c74d1d5e
+status: stable
+description: A command starts a shell inside the recorder "script" and throws the record away, or ties a shell to a new terminal with socat. Intruders do this because the shell that they got through a hole has no terminal, and sudo and su need one.
+level: high
+tags:
+    - attack.execution
+    - attack.t1059.004
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    command:
+        CommandLine|contains:
+            - 'script '
+            - 'socat '
+        CommandLine|re:
+            - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?script\s+(?:-[qefa]+\s+)*-\w*c\s*[''"]?(?:/\S*/)?(?:ba|da|z|)sh(?:\s+-[il]+)?[''"]?\s+/dev/null'
+            - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?script\s+(?:-[qefa]+\s+)*/dev/null(?:\s+-[qefa]+)*\s+-\w*c\s*[''"]?(?:/\S*/)?(?:ba|da|z|)sh(?:[''"]|\s*$)'
+            - '\bsocat\s[^\n]*exec:[''"]?(?:/\S*/)?(?:ba|da|z|)sh\b[^\n]*\bpty\b'
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and command
+falsepositives:
+    - A build job that needs a terminal and starts a shell this way

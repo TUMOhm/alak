@@ -1,0 +1,79 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Files Or Commands Of A Known Linux Rootkit
+id: aaf966e6-a23d-4449-a600-7f1fffd9db58
+status: stable
+description: A file, a kernel module or a command carries the name of a public rootkit for Linux, such as Medusa, Diamorphine or Reptile. These hide the processes, files and connections of an intruder and keep a way in.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1014
+    - attack.persistence
+    - attack.t1547.006
+    - attack.t1574.006
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    # Loading, building or fetching it. Scanners and searches only name it.
+    command:
+        CommandLine|contains:
+            - 'diamorphine'
+            - 'reptile'
+            - 'libseconf'
+            - 'rkload'
+            - 'processhider'
+            - 'suterusu'
+            - 'jynx2'
+            - 'azazel'
+            - 'bedevil'
+            - 'bdvl'
+            - 'umbreon'
+        CommandLine|re:
+            - '\b(?:insmod|modprobe|cp|mv|install|gcc|cc|LD_PRELOAD=\S*|git\s+clone|wget|curl|chmod)(?:[/\s]|[^\n;|&]*[/\s=])(?:lib)?(?:diamorphine|reptile|seconf|rkload|processhider|suterusu|jynx2|azazel|bedevil|bdvl|umbreon)(?:_\w+)?(?:\.(?:ko|so|c|git|zip|tar\S*)|/|\s|$)'
+            - '\b(?:diamorphine|reptile\w*|suterusu): (?:loading out-of-tree|module verification failed)'
+            - '^\S*/(?:rkload|reptile_(?:cmd|shell|start|reverse))(?:\s|$)'
+    made:
+        EventName:
+            - 'FILE.CREATE'
+            - 'FIM.FILE_CREATED'
+    audit_made:
+        EventName: 'FILE.PATH'
+        nametype: 'CREATE'
+    file:
+        TargetFilename|re: '/(?:libseconf/|(?:diamorphine|reptile_module|suterusu)\.ko$|(?:libdsx|libprocesshider|jynx2|bdvl)\.so|reptile_(?:cmd|shell|start|reverse)$|rkload$)'
+    fim_file:
+        RequestPath|re: '/(?:libseconf/|(?:diamorphine|reptile_module|suterusu)\.ko$|(?:libdsx|libprocesshider|jynx2|bdvl)\.so|reptile_(?:cmd|shell|start|reverse)$|rkload$)'
+    module:
+        module_name:
+            - 'diamorphine'
+            - 'reptile_module'
+            - 'reptile'
+            - 'suterusu'
+            - 'adore_ng'
+    condition: (((src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and command) or ((made or audit_made) and (file or fim_file)) or module)
+falsepositives:
+    - A laboratory that studies rootkits

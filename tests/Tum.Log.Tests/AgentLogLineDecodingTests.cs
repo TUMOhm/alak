@@ -98,6 +98,18 @@ public sealed class AgentLogLineDecodingTests
         Assert.Equal("db-07", TumLogAttributes.Get(entry, "log_hostname"));
     }
 
+    /// <summary>Rules that count per computer group by this field, so the agent's own events need it as much as a log line.</summary>
+    [Theory]
+    [InlineData("PROCESS.START", "kernel://exec", "pid=950 ppid=900 exe=\"/usr/bin/id\" user=\"bob\" cmd=\"id\"")]
+    [InlineData("FIM.FILE_CREATED", "/etc/cron.d/x", "FIM detected file creation at '/etc/cron.d/x' (size=20 bytes, sha256=n/a).")]
+    [InlineData("HOST.METRICS", null, "cpu=1")]
+    public async Task An_Event_Of_The_Agent_Itself_Names_Its_Computer(string eventName, string? sourcePath, string message)
+    {
+        var entry = Assert.Single(await IngestEvent(eventName, message, sourcePath));
+
+        Assert.Equal("web-01", TumLogAttributes.Get(entry, TumLogAttributes.Hostname));
+    }
+
     [Fact]
     public async Task An_Unrecognised_Line_Or_No_Decoder_Keeps_The_Old_Mapping()
     {
