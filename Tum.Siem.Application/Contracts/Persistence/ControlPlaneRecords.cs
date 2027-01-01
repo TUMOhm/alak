@@ -111,6 +111,9 @@ public sealed record ControlPlaneAgentRecord
     public DateTimeOffset? LastHeartbeatUtc { get; init; }
     public DateTimeOffset EnrolledAtUtc { get; init; }
     public string TenantId { get; init; } = TenantIds.Default;
+
+    /// <summary>State of the agent's collectors and of their alerts, as JSON; null when never reported.</summary>
+    public string? CollectorsJson { get; init; }
 }
 
 public sealed record ControlPlaneIncidentRecord

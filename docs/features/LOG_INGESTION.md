@@ -100,3 +100,36 @@ Rules are not shipped with the agent. Obtain a maintained set such as [Yara-Rule
 - **Deduplication:** two keys are used, both `(path, sha256)`. A queued request is reserved by the hash FIM reported, so the same pair is not queued twice; the reservation is released once the request is handled and is never treated as a finished scan. A scan is skipped when yara already scanned those bytes to completion for that path; this is checked twice, with the hash FIM reported before a request is queued and with the snapshot hash before yara runs. If FIM reported hash A but the snapshot held B, only B counts as scanned; a later change back to A is scanned. A scan that timed out or failed is not remembered as scanned.
 - **Delivery:** matches are held in an in-memory buffer (at most 1000; the oldest are dropped and counted) and are not persisted, so a restart or crash loses any match not yet sent. A match whose send fails is kept with the same `eventId` and re-sent on the next flush, so delivery is at-least-once and the server skips an `eventId` it has already ingested. That check is held in memory per server process for 15 minutes, so a retry after that window, after a server restart, or on another replica can store the match twice. On shutdown the agent stops FIM, lets queued and running scans finish for up to 10 seconds (never longer than the scan timeout), then does the final flush within a 3 second deadline: every source is polled once, then it sends the remaining FIM changes and buffered matches in `maxBatchSize` batches until none are left. Matches still undelivered when that deadline passes, or when a final send fails, are lost when the process exits.
 - **Limits:** only created and modified files are scanned (not renames), a file is scanned after FIM has hashed it, and the FIM web view shows the match under the generic modified type; it has no dedicated YARA column.
+
+## 7. Silent Agents and Stopped Collectors (`IMPLEMENTED`)
+
+An attacker who wants to work unseen stops the sensor first. The server raises a High alert in two cases; both are checked every `Siem:SelfDefense:CheckIntervalSeconds` (default 60).
+
+- **The whole agent is silent** (`SENSOR_SILENT`): no heartbeat for `Siem:SelfDefense:SensorSilenceMinutes` (default 10).
+- **One collector stopped** (`SENSOR_COLLECTOR_STOPPED`): the agent still reports, but a collector that ran is `stopped` or `unavailable` in two heartbeats in a row and for about a minute. The alert goes to the channels of the agent's tenant.
+
+Each heartbeat can carry `collectors`, a list of `name`, `state`, `reason` and `lostEvents` (events lost since the agent started). `GET /api/agents` returns the last list for each agent, with `sinceUtc`. An agent that does not send the list is handled as before. The first heartbeat after an agent starts leaves it out, because no collector has been tried yet.
+
+| State | Meaning | Alert |
+|---|---|---|
+| `running` | It can read its source. `reason` may name a part that it cannot read, such as one of several log files. | No |
+| `stopped` | It ended, or it can no longer read its source. | Yes, if it ran before |
+| `unavailable` | What it needs is not on the computer: a file, a program, a permission. | Yes, if it ran before |
+| `off` | Not configured, or not for this operating system. | No |
+
+- **One alert per stop:** the next one needs the collector to run again first. An alert that no channel accepts is tried three times, six minutes apart.
+- **Changing the configuration:** a collector that an administrator turns off reports `off`, which raises no alert and forgets that it ran. If it is turned on later and does not work, that raises no alert either, until it has run once. A collector that is left on but no longer works after the change does raise an alert, because the computer is then watched less than before.
+- **Restarts:** the server saves the states with the agent, so a server restart neither loses nor repeats an alert. Restarting the agent does not hide a stop: the server still knows that the collector ran.
+
+| Collector | When it is not running |
+|---|---|
+| Windows Event Log | No channel can be read, or a channel that was read before no longer can, for example because Sysmon was removed. If you removed it on purpose, take the channel out of `WindowsEventChannels`. |
+| systemd journal | `journalctl` is missing or fails. |
+| Log files | None of the files can be read. |
+| File integrity | None of the paths exists, or none is watched any more, for example because the folder was deleted and made again. |
+| YARA | The program or the rules file is missing. |
+| Falco | Its alert file cannot be read. If Falco stops and leaves the file, this does not show it. |
+| Network connections | The connection tables could not be read two times in a row. |
+| Kernel sensor | `bpftrace` is missing or ended, or credential files cannot be watched. |
+
+Someone with full control of a computer can make its agent report anything, or turn a collector off in the agent's configuration. The server then raises no alert; the agent's list shows `off`, and the server log has a line about it.

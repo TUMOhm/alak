@@ -27,6 +27,8 @@ public interface IAgentHostEnvironment
     void KillProcess(int pid);
     bool DirectoryExists(string path);
     bool FileExists(string path);
+    string ReadFile(string path);
+    void WriteFile(string path, string content);
     void DeleteDirectory(string path);
     void DeleteFile(string path);
     Task<(int ExitCode, string Output)> RunCommandAsync(string fileName, string arguments);
@@ -104,6 +106,7 @@ public static class AgentCliSupport
         sb.AppendLine("  Tum.Siem.Agent --status         Show installation and service status");
         sb.AppendLine("  Tum.Siem.Agent --posture-once   Run a one-shot OS posture check");
         sb.AppendLine("  Tum.Siem.Agent --once           Run a one-shot telemetry and FIM check");
+        sb.AppendLine("  Tum.Siem.Agent --process-log    Choose how program starts are recorded (Windows)");
         sb.AppendLine("  Tum.Siem.Agent --uninstall      Stop and remove installed agent files");
         sb.AppendLine("  Tum.Siem.Agent --help           Show all CLI flags and env variables");
         return sb.ToString();
@@ -138,7 +141,8 @@ public static class AgentCliSupport
         string ConfigDir,
         bool ConfigDirExists,
         string ConfigFilePath,
-        bool ConfigFileExists);
+        bool ConfigFileExists,
+        string? ProgramStarts = null);
 
     public static string FormatStatusReport(AgentStatusSnapshot snapshot)
     {
@@ -154,6 +158,11 @@ public static class AgentCliSupport
             : "  Install Path   : Not installed");
         sb.AppendLine($"  Data Directory : {snapshot.ConfigDir} ({(snapshot.ConfigDirExists ? "exists" : "not found")})");
         sb.Append($"  Configuration  : {snapshot.ConfigFilePath} ({(snapshot.ConfigFileExists ? "exists" : "not found")})");
+        if (snapshot.ProgramStarts is not null)
+        {
+            sb.AppendLine().Append($"  Program Starts : {snapshot.ProgramStarts}");
+        }
+
         return sb.ToString();
     }
 
@@ -194,7 +203,8 @@ public static class AgentCliSupport
                 WindowsProgramDataDir,
                 host.DirectoryExists(WindowsProgramDataDir),
                 configFile,
-                host.FileExists(configFile));
+                host.FileExists(configFile),
+                await WindowsProcessLog.DescribeAsync(host).ConfigureAwait(false));
         }
 
         if (host.IsLinux)
@@ -234,6 +244,9 @@ public static class AgentCliSupport
             unixConfigFile,
             host.FileExists(unixConfigFile));
     }
+
+    public static Task<int> RunProcessLogAsync(string choice, TextWriter? output = null, IAgentHostEnvironment? host = null)
+        => WindowsProcessLog.RunAsync(choice, output ?? Console.Out, host ?? DefaultHost);
 
     public static async Task<int> RunUninstallAsync(TextWriter? output = null, IAgentHostEnvironment? host = null)
     {
@@ -341,13 +354,21 @@ public static class AgentCliSupport
             }
         }
 
+        // Before the data folder goes: it holds the earlier values.
+        bool restored = await WindowsProcessLog.RestoreAsync(writer, host).ConfigureAwait(false);
+        allClean &= restored;
+
         string? currentExeDir = Path.GetDirectoryName(host.CurrentProcessPath);
         if (legacyDirExists)
         {
             allClean &= await TryDeleteDirectoryAsync(WindowsProgramFilesLegacyDir, currentExeDir, writer, host).ConfigureAwait(false);
         }
 
-        if (dataDirExists)
+        if (dataDirExists && !restored)
+        {
+            await writer.WriteLineAsync($"[WARN] Kept '{WindowsProgramDataDir}': it holds the earlier Windows settings. Run --uninstall again, or put them back by hand and delete the folder.").ConfigureAwait(false);
+        }
+        else if (dataDirExists)
         {
             allClean &= await TryDeleteDirectoryAsync(WindowsProgramDataDir, currentExeDir, writer, host).ConfigureAwait(false);
         }
@@ -598,8 +619,23 @@ public static class AgentCliSupport
 
         public bool DirectoryExists(string path) => Directory.Exists(path);
         public bool FileExists(string path) => File.Exists(path);
+        public string ReadFile(string path) => File.ReadAllText(path);
+
+        public void WriteFile(string path, string content)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, content);
+        }
+
         public void DeleteDirectory(string path) => Directory.Delete(path, recursive: true);
         public void DeleteFile(string path) => File.Delete(path);
+
+        /// <summary>Windows looks in the agent's own folder first, where anybody may have put a reg.exe (Downloads).</summary>
+        private static string SystemProgram(string name)
+        {
+            string path = Path.Combine(Environment.SystemDirectory, name + ".exe");
+            return OperatingSystem.IsWindows() && File.Exists(path) ? path : name;
+        }
 
         public async Task<(int ExitCode, string Output)> RunCommandAsync(string fileName, string arguments)
         {
@@ -609,7 +645,7 @@ public static class AgentCliSupport
                 {
                     StartInfo = new ProcessStartInfo
                     {
-                        FileName = fileName,
+                        FileName = SystemProgram(fileName),
                         Arguments = arguments,
                         RedirectStandardOutput = true,
                         RedirectStandardError = true,

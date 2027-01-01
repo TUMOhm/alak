@@ -447,7 +447,8 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
         }
 
         // 2. Evaluate against compiled in-memory Sigma rules
-        var sigmaMatches = _sigma.Evaluate(processed);
+        // The gravest first: the alert takes its title, and the key that folds repeats, from the first one.
+        var sigmaMatches = _sigma.Evaluate(processed).OrderByDescending(m => m.Level).ToList();
 
         // 3. Calculate continuous dynamic risk score (0-100)
         var risk = _riskEngine.EvaluateRisk(processed, sigmaMatches);

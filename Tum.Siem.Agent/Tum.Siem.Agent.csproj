@@ -16,11 +16,13 @@
     <Copyright>Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton</Copyright>
     <PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
     <AssemblyTitle>ALAK Endpoint Agent</AssemblyTitle>
+    <DefineConstants>$(DefineConstants);TUM_AGENT</DefineConstants>
     <Product>ALAK Endpoint Agent</Product>
     <Description>Cross-platform Native-AOT-compatible endpoint agent providing authenticated heartbeats, authentic OS telemetry, real SHA-256 File Integrity Monitoring (FIM), and rotation-safe log tailing.</Description>
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\Tum.Log\Infrastructure\Ebpf\KernelProbeHost.cs" Link="Services\KernelProbeHost.cs" />
     <None Include="appsettings.example.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

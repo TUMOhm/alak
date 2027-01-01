@@ -372,8 +372,9 @@ public sealed class PostgresLiveIntegrationTests : IAsyncLifetime
         Assert.DoesNotContain(_store!.LoadIncidents(), i => i.IncidentId == id);      // the default schema never sees it
 
         string agentId = "agt-" + _suffix;
-        _store.UpsertAgent(new ControlPlaneAgentRecord { AgentId = agentId, Hostname = "h", TokenHash = new byte[32], EnrolledAtUtc = Now, TenantId = tenant });
+        _store.UpsertAgent(new ControlPlaneAgentRecord { AgentId = agentId, Hostname = "h", TokenHash = new byte[32], EnrolledAtUtc = Now, TenantId = tenant, CollectorsJson = "[]" });
         Assert.Equal(tenant, _store.LoadAgents().Single(a => a.AgentId == agentId).TenantId);
+        Assert.Equal("[]", _store.LoadAgents().Single(a => a.AgentId == agentId).CollectorsJson);
         _store.DeleteAgent(agentId);
 
         string user = "it_tenant_" + _suffix;

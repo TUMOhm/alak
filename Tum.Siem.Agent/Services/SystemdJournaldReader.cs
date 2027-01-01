@@ -48,6 +48,7 @@ public sealed class SystemdJournaldReader
     private string? _pendingCursor;
     private bool _seededEmpty;
     private bool _journalctlMissing;
+    private int _lastExitCode;
 
     /// <param name="priority">Optional journalctl <c>-p</c> filter; see <see cref="IsValidPriority"/>.</param>
     /// <param name="runJournalctl">Test seam replacing the journalctl process: (maxLines, cursor, filtered by unit/priority) to (lines, exit code).</param>
@@ -84,6 +85,17 @@ public sealed class SystemdJournaldReader
     public string? CommittedCursor
     {
         get { lock (_lock) { return _lastCursor; } }
+    }
+
+    public AgentCollectorStatus GetStatus()
+    {
+        const string name = "systemd journal";
+        lock (_lock)
+        {
+            return _journalctlMissing ? AgentCollectorStatus.Unavailable(name, "journalctl is not installed or cannot be started.")
+                : _lastExitCode != 0 ? AgentCollectorStatus.Stopped(name, $"journalctl fails (exit code {_lastExitCode}).")
+                : AgentCollectorStatus.Running(name);
+        }
     }
 
     /// <summary>
@@ -150,9 +162,11 @@ public sealed class SystemdJournaldReader
             {
                 _lastCursor = null;
                 _pendingCursor = null;
-                (lines, _) = RunJournalctl(maxLines: maxEvents, cursor: null);
+                (lines, exitCode) = RunJournalctl(maxLines: maxEvents, cursor: null);
                 startCursor = null;
             }
+
+            _lastExitCode = exitCode;
 
             bool skippedInclusive = false;
             foreach (string line in lines)

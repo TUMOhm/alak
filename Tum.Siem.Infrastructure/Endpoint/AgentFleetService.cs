@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -70,7 +71,34 @@ public sealed class AgentFleetService : IAgentFleetService
         public DateTimeOffset EnrolledAtUtc { get; set; }
         public DateTimeOffset? LastHeartbeatUtc { get; set; }
         public string? TenantId { get; set; }
+        public List<PersistedCollector>? Collectors { get; set; }
     }
+
+    internal sealed class PersistedCollector
+    {
+        public string Name { get; set; } = string.Empty;
+        public string State { get; set; } = AgentCollectorStates.Off;
+        public string? Reason { get; set; }
+        public long LostEvents { get; set; }
+        public DateTimeOffset SinceUtc { get; set; }
+
+        /// <summary>It ran since it was last switched off, so it stopping is news.</summary>
+        public bool HasRun { get; set; }
+
+        /// <summary>Heartbeats in a row without it after it ran, counted up to <see cref="DownReportsToAlert"/>.</summary>
+        public int DownReports { get; set; }
+
+        /// <summary>What to say in the alert that is still to be sent. Kept when the collector recovers first.</summary>
+        public string? PendingAlert { get; set; }
+    }
+
+    private const int DownReportsToAlert = 2;
+
+    /// <summary>A collector may need this long to start again, however often the agent reports. Just under a minute, so two default intervals reach it.</summary>
+    private static readonly TimeSpan DownTimeToAlert = TimeSpan.FromSeconds(55);
+    private const int MaxCollectors = 32;
+    private const int MaxCollectorNameLength = 64;
+    private const int MaxCollectorReasonLength = 300;
 
     private readonly string _registryFilePath;
     private readonly ILogger<AgentFleetService> _logger;
@@ -279,11 +307,17 @@ public sealed class AgentFleetService : IAgentFleetService
             }
 
             DateTimeOffset now = _timeProvider.GetUtcNow();
+            if (request == new AgentHeartbeatRequest() && now - record.LastHeartbeatUtc is { } age && age >= TimeSpan.Zero && age < TimeSpan.FromSeconds(10))
+            {
+                return ToSummaryDto(record, now);   // a batch of events, up to five a second: it says only that the agent lives, which was saved just now
+            }
+
             string? nextIp = !string.IsNullOrWhiteSpace(request.IpAddress) ? request.IpAddress.Trim() : record.IpAddress;
             string? nextOsVersion = !string.IsNullOrWhiteSpace(request.OsVersion) ? request.OsVersion.Trim() : record.OsVersion;
             double? nextCpu = request.CpuUsagePercent.HasValue ? Math.Round(request.CpuUsagePercent.Value, 2) : record.CpuUsagePercent;
             double? nextMem = request.MemoryUsagePercent.HasValue ? Math.Round(request.MemoryUsagePercent.Value, 2) : record.MemoryUsagePercent;
             double? nextDisk = request.DiskUsagePercent.HasValue ? Math.Round(request.DiskUsagePercent.Value, 2) : record.DiskUsagePercent;
+            List<PersistedCollector>? nextCollectors = NextCollectors(record, request.Collectors, now);
             int? nextPackages = request.InstalledPackagesCount.HasValue ? request.InstalledPackagesCount.Value : record.InstalledPackagesCount;
 
             if (_controlPlaneStore != null)
@@ -303,7 +337,8 @@ public sealed class AgentFleetService : IAgentFleetService
                     TokenHashHex = record.TokenHashHex,
                     EnrolledAtUtc = record.EnrolledAtUtc,
                     LastHeartbeatUtc = now,
-                    TenantId = record.TenantId
+                    TenantId = record.TenantId,
+                    Collectors = nextCollectors
                 };
                 _controlPlaneStore.UpsertAgent(ToStoreRecord(candidate, now));
             }
@@ -315,6 +350,7 @@ public sealed class AgentFleetService : IAgentFleetService
             record.DiskUsagePercent = nextDisk;
             record.InstalledPackagesCount = nextPackages;
             record.LastHeartbeatUtc = now;
+            record.Collectors = nextCollectors;
 
             if (_controlPlaneStore == null)
             {
@@ -356,6 +392,109 @@ public sealed class AgentFleetService : IAgentFleetService
 
             _logger.LogInformation("Revoked and deleted endpoint agent '{AgentId}'.", existing.AgentId);
             return true;
+        }
+    }
+
+    /// <summary>
+    /// The collectors after a heartbeat. The report is client text: it is cut to size and cleaned, and entries without
+    /// a name or a known state are left out. Returns new objects, so a failed save leaves the record as it was.
+    /// </summary>
+    private List<PersistedCollector>? NextCollectors(PersistedAgentRecord record, IReadOnlyList<AgentCollectorStatusDto>? reported, DateTimeOffset now)
+    {
+        if (reported == null)
+        {
+            return record.Collectors;   // an older agent, one that just started, or an event or inventory request
+        }
+
+        var next = new List<PersistedCollector>();
+        foreach (AgentCollectorStatusDto? item in reported.Take(MaxCollectors))
+        {
+            string name = CleanCollectorText(item?.Name, MaxCollectorNameLength);
+            string state = item?.State?.Trim().ToLowerInvariant() ?? string.Empty;
+            if (name.Length == 0 ||
+                state is not (AgentCollectorStates.Running or AgentCollectorStates.Stopped or AgentCollectorStates.Unavailable or AgentCollectorStates.Off) ||
+                next.Any(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            PersistedCollector? previous = record.Collectors?.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
+            string reason = CleanCollectorText(item!.Reason, MaxCollectorReasonLength);
+            bool down = IsDown(state);
+            bool hasRun = state == AgentCollectorStates.Running || (down && previous?.HasRun == true);
+            DateTimeOffset since = previous != null && (previous.State == state || (down && IsDown(previous.State))) ? previous.SinceUtc : now;
+            int downReports = !down || !hasRun ? 0
+                : now - since < DownTimeToAlert ? 1
+                : Math.Min(previous!.DownReports + 1, DownReportsToAlert);
+            bool alert = downReports == DownReportsToAlert && previous!.DownReports < DownReportsToAlert;
+            if (state == AgentCollectorStates.Off && previous?.HasRun == true)
+            {
+                _logger.LogInformation("Collector '{Collector}' of agent '{AgentId}' is now switched off in the agent's configuration.",
+                    LogText.Sanitize(name), LogText.Sanitize(record.AgentId));
+            }
+
+            next.Add(new PersistedCollector
+            {
+                Name = name,
+                State = state,
+                Reason = reason.Length == 0 ? null : reason,
+                LostEvents = Math.Max(0, item.LostEvents),
+                SinceUtc = since,
+                HasRun = hasRun,
+                DownReports = downReports,
+                PendingAlert = state == AgentCollectorStates.Off ? null
+                    : alert ? (reason.Length == 0 ? state : $"{state}: {reason}")
+                    : previous?.PendingAlert
+            });
+        }
+
+        return next;
+    }
+
+    private static bool IsDown(string state) => state is AgentCollectorStates.Stopped or AgentCollectorStates.Unavailable;
+
+    /// <summary>One line without control, direction-changing or surrogate characters (half of a pair is not valid text).</summary>
+    private static string CleanCollectorText(string? value, int maxLength)
+    {
+        string clean = new string(LogText.Sanitize(value)
+            .Where(ch => char.GetUnicodeCategory(ch) is not (UnicodeCategory.Format or UnicodeCategory.Surrogate)).ToArray()).Trim();
+        return clean.Length > maxLength ? clean[..maxLength] : clean;
+    }
+
+    public IReadOnlyList<AgentCollectorAlert> GetPendingCollectorAlerts()
+    {
+        lock (_lock)
+        {
+            EnsureStoreLoadedNoLock();
+            DateTimeOffset now = _timeProvider.GetUtcNow();
+            return _agents
+                .SelectMany(a => (a.Collectors ?? []).Where(c => c.PendingAlert != null)
+                    .Select(c => new AgentCollectorAlert(ToSummaryDto(a, now), c.Name, c.PendingAlert!)))
+                .ToList();
+        }
+    }
+
+    public void CompleteCollectorAlert(string agentId, string collector)
+    {
+        lock (_lock)
+        {
+            EnsureStoreLoadedNoLock();
+            var record = _agents.FirstOrDefault(a => string.Equals(a.AgentId, agentId, StringComparison.OrdinalIgnoreCase));
+            var entry = record?.Collectors?.FirstOrDefault(c => string.Equals(c.Name, collector, StringComparison.OrdinalIgnoreCase));
+            if (entry == null)
+            {
+                return;
+            }
+
+            entry.PendingAlert = null;   // before the save: if that fails, the next heartbeat saves it and nobody is alerted twice
+            if (_controlPlaneStore != null)
+            {
+                _controlPlaneStore.UpsertAgent(ToStoreRecord(record!, _timeProvider.GetUtcNow()));
+            }
+            else
+            {
+                SaveToDiskAtomicNoLock();
+            }
         }
     }
 
@@ -411,7 +550,15 @@ public sealed class AgentFleetService : IAgentFleetService
             InstalledPackagesCount = record.InstalledPackagesCount,
             EnrolledAtUtc = record.EnrolledAtUtc,
             LastHeartbeatUtc = record.LastHeartbeatUtc,
-            TenantId = TenantIds.Normalize(record.TenantId)
+            TenantId = TenantIds.Normalize(record.TenantId),
+            Collectors = record.Collectors?.Select(c => new AgentCollectorStatusDto
+            {
+                Name = c.Name,
+                State = c.State,
+                Reason = c.Reason,
+                LostEvents = c.LostEvents,
+                SinceUtc = c.SinceUtc
+            }).ToList()
         };
     }
 
@@ -485,11 +632,25 @@ public sealed class AgentFleetService : IAgentFleetService
                 TokenHashHex = Convert.ToHexString(item.TokenHash ?? Array.Empty<byte>()).ToLowerInvariant(),
                 EnrolledAtUtc = item.EnrolledAtUtc,
                 LastHeartbeatUtc = item.LastHeartbeatUtc,
-                TenantId = item.TenantId
+                TenantId = item.TenantId,
+                Collectors = ParseCollectors(item)
             });
         }
 
         _storeLoaded = true;
+    }
+
+    private List<PersistedCollector>? ParseCollectors(ControlPlaneAgentRecord item)
+    {
+        try
+        {
+            return string.IsNullOrWhiteSpace(item.CollectorsJson) ? null : AotJson.Deserialize<List<PersistedCollector>>(item.CollectorsJson, JsonOptions);
+        }
+        catch (JsonException ex)
+        {
+            _logger.LogWarning(ex, "Ignored the unreadable collector states of agent '{AgentId}'.", LogText.Sanitize(item.AgentId));
+            return null;   // the agent reports them again; it must not keep the fleet from loading
+        }
     }
 
     private static ControlPlaneAgentRecord ToStoreRecord(PersistedAgentRecord record, DateTimeOffset nowUtc)
@@ -515,7 +676,8 @@ public sealed class AgentFleetService : IAgentFleetService
             InstalledPackagesCount = record.InstalledPackagesCount,
             LastHeartbeatUtc = record.LastHeartbeatUtc,
             EnrolledAtUtc = record.EnrolledAtUtc,
-            TenantId = TenantIds.Normalize(record.TenantId)
+            TenantId = TenantIds.Normalize(record.TenantId),
+            CollectorsJson = record.Collectors == null ? null : AotJson.Serialize(record.Collectors, JsonOptions)
         };
     }
 
@@ -990,6 +1152,33 @@ public sealed class AgentFleetService : IAgentFleetService
             $BinDir = '{{AgentInstallLayout.WindowsBinDir}}'
             $BinPath = Join-Path $BinDir '{{AgentInstallLayout.WindowsBinaryName}}'
 
+            # Asked before anything is changed. TUM_AGENT_PROCESS_LOG answers for an unattended install; without it nothing
+            # is turned on.
+            $ProcessLog = "$env:TUM_AGENT_PROCESS_LOG".Trim().ToLowerInvariant()
+            if ($ProcessLog -and $ProcessLog -notin 'windows', 'sysmon', 'none') {
+                Write-Warning "TUM_AGENT_PROCESS_LOG must be windows, sysmon or none (got '$ProcessLog')."
+                $ProcessLog = 'none'
+            }
+            if (-not $ProcessLog) {
+                $ProcessLog = 'none'
+                if ([Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {
+                    Write-Host ''
+                    Write-Host 'How may ALAK see which programs start on this computer?'
+                    Write-Host "  1  Turn on Windows' own process log (Security event 4688) with command lines."
+                    Write-Host '     Command lines can contain passwords: the Security log keeps them as they are;'
+                    Write-Host '     the agent masks those it recognises before it sends them to ALAK.'
+                    Write-Host '     The Security log grows faster. --uninstall puts the earlier settings back.'
+                    Write-Host '  2  Use Sysmon, if it is already installed. Nothing is downloaded or changed.'
+                    Write-Host '  3  Neither: change nothing. Program starts stay invisible unless one of these is already on.'
+                    try {
+                        do { $Answer = "$(Read-Host 'Choose 1, 2 or 3 (Enter = 3)')".Trim() } until ($Answer -in '1', '2', '3', '')
+                        if ($Answer -eq '1') { $ProcessLog = 'windows' } elseif ($Answer -eq '2') { $ProcessLog = 'sysmon' }
+                    } catch {
+                        Write-Warning 'The question could not be asked here.'
+                    }
+                }
+            }
+
             # Script variables, not $env: (irm | iex runs in the caller's session, so a default written to $env
             # would look like an operator override to the next install in that window).
             $BinaryUrl = $env:TUM_AGENT_BINARY_URL
@@ -1101,6 +1290,14 @@ public sealed class AgentFleetService : IAgentFleetService
                     & schtasks /Run /TN $TaskName | Out-Null
                     if ($LASTEXITCODE -ne 0) { throw "schtasks /Run failed with exit code $LASTEXITCODE" }
                     Write-Output "ALAK agent '$AgentId' (group: $AgentGroup) installed, scheduled, and verified."
+                    if ($ProcessLog -eq 'none') {
+                        Write-Output "Windows settings for recording program starts were not changed. To choose later, run as Administrator: & '$BinPath' --process-log windows (or sysmon)"
+                    } else {
+                        & $BinPath --process-log $ProcessLog
+                        if ($LASTEXITCODE -ne 0) {
+                            Write-Warning "The agent is installed, but '--process-log $ProcessLog' did not fully work (see above). Check with: & '$BinPath' --status"
+                        }
+                    }
                 } else {
                     # Read-only reachability check: a real heartbeat here would mark a half-installed agent Active.
                     try {

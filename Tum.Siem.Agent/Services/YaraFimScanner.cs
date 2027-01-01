@@ -176,6 +176,7 @@ public sealed class YaraFimScanner : IDisposable
     private readonly CancellationTokenSource _cts = new();
     private Task? _loop;
     private volatile bool _disabled;
+    private volatile string? _disabledReason;
     private int _loggedScanError;
     private long _scans;
     private long _matches;
@@ -230,6 +231,27 @@ public sealed class YaraFimScanner : IDisposable
 
     /// <summary>True once the binary or rules file was found missing; no further scans are attempted.</summary>
     public bool IsDisabled => _disabled;
+
+    /// <summary>Looks for the rules and the program itself, because nothing else does before the first file is scanned.</summary>
+    public AgentCollectorStatus GetStatus()
+    {
+        const string name = "YARA";
+        long lost = Dropped + EventsDropped;
+        return _disabled ? AgentCollectorStatus.Stopped(name, _disabledReason!, lost)
+            : _loop is null or { IsCompleted: true } ? AgentCollectorStatus.Stopped(name, "The scan loop is not running.", lost)
+            : !File.Exists(_rulesPath) ? AgentCollectorStatus.Unavailable(name, $"Rules file '{_rulesPath}' not found.", lost)
+            : !BinaryExists() ? AgentCollectorStatus.Unavailable(name, $"Program '{_binaryPath}' not found.", lost)
+            : AgentCollectorStatus.Running(name, lost);
+    }
+
+    private bool BinaryExists()
+    {
+        // A bare name is looked up like the operating system does when it starts the program.
+        IEnumerable<string> folders = Path.GetFileName(_binaryPath) == _binaryPath
+            ? [AppContext.BaseDirectory, .. (Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator)]
+            : [string.Empty];
+        return folders.Select(f => Path.Combine(f, _binaryPath)).Any(p => File.Exists(p) || (OperatingSystem.IsWindows() && File.Exists(p + ".exe")));
+    }
 
     public void Start()
     {
@@ -584,6 +606,7 @@ public sealed class YaraFimScanner : IDisposable
     {
         if (!_disabled)
         {
+            _disabledReason = reason;
             _disabled = true;
             _log(reason);
         }

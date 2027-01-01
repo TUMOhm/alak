@@ -351,6 +351,41 @@ public sealed class AgentInstallLayoutTests : IDisposable
     }
 
     [Fact]
+    public void WindowsInstaller_AsksBeforeTurningOnTheProcessLog_AndNeverDownloadsSysmon()
+    {
+        var (fleet, depth) = CreateServices();
+        string script = RedeemScript(fleet, "windows");
+
+        // Without an answer the choice stays "none": the question is skipped when nobody can answer it.
+        int ask = script.IndexOf("Read-Host 'Choose 1, 2 or 3 (Enter = 3)'", StringComparison.Ordinal);
+        int fallback = script.LastIndexOf("$ProcessLog = 'none'", ask, StringComparison.Ordinal);
+        int interactive = script.IndexOf("if ([Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {", StringComparison.Ordinal);
+        Assert.True(fallback >= 0 && interactive > fallback && ask > interactive, script);
+        Assert.Contains("$ProcessLog = \"$env:TUM_AGENT_PROCESS_LOG\".Trim().ToLowerInvariant()", script, StringComparison.Ordinal);
+        Assert.Contains("can contain passwords", script[..ask], StringComparison.Ordinal);
+        Assert.Contains("Security log grows", script[..ask], StringComparison.Ordinal);
+
+        // Asked before anything is changed, carried out after the agent works, and a failure does not undo the install.
+        int firstChange = script.IndexOf(AgentInstallLayout.WindowsStopAgentCommand, StringComparison.Ordinal);
+        int verified = script.IndexOf("installed, scheduled, and verified.", StringComparison.Ordinal);
+        int apply = script.IndexOf("& $BinPath --process-log $ProcessLog", StringComparison.Ordinal);
+        Assert.True(firstChange > ask && verified > firstChange && apply > verified, script);
+
+        // The wizard step changes nothing as copied: both choices are commented out.
+        DeployWizardStepDto step = depth.BuildDeployWizard("windows", "https://siem.example.org", "web-servers").Steps.Single(s => s.StepNumber == 6);
+        string[] choices = step.CommandSnippet.Split('\n').Where(l => l.Contains("--process-log", StringComparison.Ordinal)).ToArray();
+        Assert.Equal(2, choices.Length);
+        Assert.All(choices, l => Assert.StartsWith("# ", l, StringComparison.Ordinal));
+        Assert.Contains("passwords", step.Description, StringComparison.Ordinal);
+
+        foreach (string text in new[] { script, step.CommandSnippet })
+        {
+            Assert.DoesNotContain("auditpol", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("sysinternals", text, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
     public void MacOsWizard_BacksUpExistingConfigBeforeOverwrite()
     {
         var (_, depth) = CreateServices();

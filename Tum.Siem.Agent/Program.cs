@@ -59,6 +59,7 @@ public static class Program
         bool runPostureOnce = false;
         bool runStatus = false;
         bool runUninstall = false;
+        string? processLog = null;
         string? configPath = null;
 
         for (int i = 0; i < args.Length; i++)
@@ -86,6 +87,10 @@ public static class Program
             {
                 runUninstall = true;
             }
+            else if (arg == "--process-log" && i + 1 < args.Length)
+            {
+                processLog = args[++i];
+            }
             else if (arg == "--config" && i + 1 < args.Length)
             {
                 configPath = args[++i];
@@ -101,6 +106,11 @@ public static class Program
         if (runStatus)
         {
             return await AgentCliSupport.RunStatusAsync().ConfigureAwait(false);
+        }
+
+        if (processLog is not null)
+        {
+            return await AgentCliSupport.RunProcessLogAsync(processLog).ConfigureAwait(false);
         }
 
         if (runUninstall)
@@ -339,10 +349,34 @@ public static class Program
 
         using var client = new SiemServerClient(options);
 
+        // Its own loop and its own sends: a slow heartbeat or inventory round must not hold back an intrusion.
+        using KernelSensor? kernelSensor = KernelSensor.TryCreate(options, out string? kernelSensorProblem);
+        if (kernelSensorProblem is not null)
+        {
+            await Console.Error.WriteLineAsync($"[TUM-AGENT] {kernelSensorProblem}").ConfigureAwait(false);
+        }
+
+        Task kernelSensorTask = kernelSensor?.RunAsync(
+            (events, ct) => SendInBatchesAsync(client, events, options.MaxBatchSize, ct), cancellationToken) ?? Task.CompletedTask;
+
         Console.WriteLine(
             $"[TUM-AGENT] Started agentId={options.AgentId} server={options.ServerUrl} " +
             $"fimPaths={options.FimPaths.Count} (baselined={baselined}) logFiles={options.LogFiles.Count} " +
             $"heartbeatSec={options.HeartbeatIntervalSeconds}");
+
+        // What the heartbeat says about each collector; a new collector is one more line here.
+        AgentCollectorStatus[] CollectorStatuses() =>
+        [
+            winEvtReader?.GetStatus() ?? AgentCollectorStatus.Off("Windows Event Log", options.EnableWindowsEventLog ? "Only on Windows." : null),
+            journaldReader?.GetStatus() ?? AgentCollectorStatus.Off("systemd journal", options.EnableJournald ? "Only on Linux." : null),
+            tailer.GetStatus(),
+            fim.GetStatus(),
+            yara?.GetStatus() ?? AgentCollectorStatus.Off("YARA"),
+            falcoReader?.GetStatus() ?? (options.FalcoEnabled ? AgentCollectorStatus.Unavailable("Falco", "Needs Linux and an alert file path.") : AgentCollectorStatus.Off("Falco")),
+            socketCollector?.GetStatus() ?? AgentCollectorStatus.Off("Network connections"),
+            kernelSensor?.GetStatus() ?? AgentCollectorStatus.Off("Kernel sensor", kernelSensorProblem),
+        ];
+        bool collectorsPolled = false;   // before the first poll nobody knows whether a collector works
 
         DateTimeOffset nextHeartbeatUtc = DateTimeOffset.MinValue;
         DateTimeOffset nextInventoryUtc = DateTimeOffset.MinValue;
@@ -359,6 +393,7 @@ public static class Program
                 if (now >= nextHeartbeatUtc)
                 {
                     AgentHeartbeatPayload telemetry = await telemetryCollector.CollectAsync(cancellationToken).ConfigureAwait(false);
+                    telemetry = telemetry with { Collectors = collectorsPolled ? CollectorStatuses() : null };
                     SiemPostResult hbResult = await client.SendHeartbeatAsync(telemetry, cancellationToken).ConfigureAwait(false);
                     if (hbResult.Success)
                     {
@@ -390,6 +425,7 @@ public static class Program
                 }
 
                 await FlushPendingEventsAsync(fim, tailer, winEvtReader, journaldReader, client, options, cancellationToken, yara, falcoReader, socketCollector, postureCollector).ConfigureAwait(false);
+                collectorsPolled = true;
 
                 await Task.Delay(flushInterval, cancellationToken).ConfigureAwait(false);
             }
@@ -400,6 +436,7 @@ public static class Program
         }
         finally
         {
+            await kernelSensorTask.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);   // ends on cancellation, after a bounded last send
             await ShutdownAsync(fim, tailer, winEvtReader, journaldReader, client, options, yara, falcoReader).ConfigureAwait(false);
 
             Console.WriteLine("[TUM-AGENT] Stopped cleanly.");
@@ -885,10 +922,12 @@ public static class Program
     {
         Console.WriteLine($"ALAK Standalone Endpoint Agent v{AgentCliSupport.GetAgentVersion()} (.NET 10 Native AOT)");
         Console.WriteLine("Usage: Tum.Siem.Agent [--config <path>] [--once] [--posture-once] [--status] [--uninstall] [--help]");
+        Console.WriteLine("       Tum.Siem.Agent --process-log <windows|sysmon|none>");
         Console.WriteLine("       Tum.Siem.Agent --merge-config <existing.json> <template.json> <out.json>");
         Console.WriteLine();
         Console.WriteLine("Commands:");
         Console.WriteLine("  --status                    Show installation, service/task, and configuration status");
+        Console.WriteLine("  --process-log <choice>      Windows: record program starts with the Windows process log or an installed Sysmon; none = no change");
         Console.WriteLine("  --uninstall                 Stop and remove installed agent service, task, and files");
         Console.WriteLine("  --once                      Run a one-shot telemetry, FIM, and log check");
         Console.WriteLine("  --posture-once              Run a one-shot OS security posture check");
@@ -900,6 +939,8 @@ public static class Program
         Console.WriteLine("  TUM_AGENT_TOKEN             Enrollment authentication token (sent via X-Agent-Token)");
         Console.WriteLine("  TUM_FIM_PATHS               Semicolon- or comma-separated paths to monitor for SHA-256 FIM");
         Console.WriteLine("  TUM_LOG_FILES               Semicolon- or comma-separated log files to tail");
+        Console.WriteLine("  TUM_ENABLE_KERNEL_SENSOR    Linux: report program starts, connections and credential file opens (default: false)");
+        Console.WriteLine("  TUM_DECOY_FILES             Linux, with the kernel sensor: files with made-up passwords; opening one raises an alert (default: none)");
         Console.WriteLine("  TUM_HEARTBEAT_INTERVAL_SEC  Heartbeat interval in seconds (default: 30)");
     }
 }

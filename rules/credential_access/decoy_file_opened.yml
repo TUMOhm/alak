@@ -1,0 +1,20 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+title: Decoy File Opened
+id: 7c41a9de-2f6b-4d83-b0a5-93e1d8c65f27
+status: experimental
+description: A program opened a file that an administrator named as a decoy (agent setting decoyFiles). It holds made-up passwords and nothing uses it, so whoever opens it is looking around for secrets. The agent names the event; the alert shows the program, its process id and the file.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1552
+logsource:
+    product: linux
+    category: file_access
+detection:
+    selection:
+        EventName: 'FILE.DECOY.OPEN'
+    condition: selection
+falsepositives:
+    - A backup, a virus scanner or a file indexer that reads every file; leave the decoy out of it, or put the decoy where it does not look

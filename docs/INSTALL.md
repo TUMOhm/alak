@@ -13,9 +13,27 @@
 | **Kubernetes** | `tum-opensiem-<ver>.tgz` | Helm chart package |
 | **Standalone Linux Server** | `tum-opensiem-server-<ver>-linux-x64.tar.gz` | Linux x64 server archive (requires .NET 10 ASP.NET Runtime, `libicu` and OpenSSL 3 or 1.1 (`libssl`) on the system; Fedora 45: install `openssl3-libs`) |
 | **Windows Agent (Recommended)** | `tum-siem-agent-<ver>-win-x64.msi` | Installs to Program Files, adds Windows Installed Apps entry + 1-click Uninstall |
-| **Windows Agent (CLI Portable)** | `tum-siem-agent-<ver>-win-x64.exe` | Single-file CLI executable (supports `--status`, `--uninstall`, `--help`) |
+| **Windows Agent (CLI Portable)** | `tum-siem-agent-<ver>-win-x64.exe` | Single-file CLI executable (supports `--status`, `--process-log`, `--uninstall`, `--help`) |
 | **Linux Agent** | `tum-siem-agent-<ver>-linux-x64.tar.gz` | Self-contained Linux x64 agent (`InvariantGlobalization=true`, no `libicu` required; includes quickstart `README.txt`) |
 | **Verification / SBOM only (do not install)** | `SHA256SUMS.txt`, `IMAGE_DIGEST.txt`, `agent-manifest.json`, `proof-manifest.json` (from v2.2.0), `*.cdx.json` | Checksums, image digest, agent manifest, test proof with a link to its CI run, CycloneDX SBOMs |
+
+### Windows agent: seeing which programs start
+
+Windows records program starts only when its own process log (Security event 4688) or Sysmon is on. The enrollment command from the console asks which one to use; nothing is turned on without your answer:
+
+| Answer | What happens |
+| :--- | :--- |
+| **1. Windows' own process log** | Turns on the audit subcategory "Process Creation" and the command line in event 4688. The earlier values are saved first. |
+| **2. Sysmon** | Changes nothing. The agent reads Sysmon if it is already installed. ALAK never downloads it; get it from [Microsoft Sysinternals](https://learn.microsoft.com/sysinternals/downloads/sysmon). |
+| **3. Neither** (also Enter) | Changes nothing. |
+
+- **Passwords:** command lines can contain passwords. They are written to the Security log as they are. The agent masks those it recognises before it sends the event to ALAK; it cannot recognise every form.
+- **Log size:** the Security log grows faster. When it is full, Windows by default overwrites the oldest events; make the log larger if you need to keep them longer on the computer.
+- **Unattended install:** set `$env:TUM_AGENT_PROCESS_LOG` to `windows`, `sysmon` or `none` before the enrollment command. Without it nothing is changed. Set it also when a script runs the command in a visible window, because the question would wait for an answer there.
+- **Later:** run `Tum.Siem.Agent.exe --process-log windows` (or `sysmon`) as Administrator. The `.msi` does not ask; use this command after it.
+- **Check:** `Tum.Siem.Agent.exe --status` as Administrator shows whether program starts are visible, and through what.
+- **Group Policy:** a policy can turn the setting off again at its next refresh. The agent warns when it finds one; in that case turn on "Audit Process Creation" and "Include command line in process creation events" in the policy.
+- **Uninstall:** `Tum.Siem.Agent.exe --uninstall` puts back only what was changed here. If Group Policy has turned the process log on since, it leaves the settings alone. Windows Installed Apps does not do that, so run `--uninstall` first if you installed the `.msi`.
 
 ---
 

@@ -32,6 +32,10 @@ public sealed partial class SocketConnectionCollector
     private readonly Func<CancellationToken, SocketCorrelationSnapshot> _collectFunc;
     private readonly HashSet<string> _seenConnections = new(StringComparer.Ordinal);
     private readonly List<AgentEventDto> _pendingRetryEvents = new();
+    private string? _problem;
+    private int _failedPolls;
+    private bool _worked;
+    private long _retryEventsDropped;
     private string? _pendingWarningReport;
     private DateTimeOffset _nextWarningLogUtc = DateTimeOffset.MinValue;
     private DateTimeOffset _nextPollUtc = DateTimeOffset.MinValue;
@@ -80,6 +84,7 @@ public sealed partial class SocketConnectionCollector
     public void SeedBaseline(CancellationToken cancellationToken = default)
     {
         SocketCorrelationSnapshot snapshot = _collectFunc(cancellationToken);
+        RecordOutcome(snapshot);
         _seenConnections.Clear();
         if (snapshot.PlatformSupported && snapshot.Warnings.Count == 0)
         {
@@ -110,10 +115,28 @@ public sealed partial class SocketConnectionCollector
         }
 
         int remaining = Math.Max(0, _maxConnections - _pendingRetryEvents.Count);
+        _retryEventsDropped += Math.Max(0, events.Count - remaining);
         for (int i = 0; i < events.Count && i < remaining; i++)
         {
             _pendingRetryEvents.Add(events[i]);
         }
+    }
+
+    /// <summary>A poll with warnings reports nothing. One can be bad luck, so after a good one it takes two in a row to count as stopped.</summary>
+    public AgentCollectorStatus GetStatus()
+    {
+        const string name = "Network connections";
+        return !_worked && _problem is not null ? AgentCollectorStatus.Unavailable(name, _problem, _retryEventsDropped)
+            : _failedPolls >= 2 ? AgentCollectorStatus.Stopped(name, _problem!, _retryEventsDropped)
+            : AgentCollectorStatus.Running(name, _retryEventsDropped);
+    }
+
+    private void RecordOutcome(SocketCorrelationSnapshot snapshot)
+    {
+        bool ok = snapshot.PlatformSupported && snapshot.Warnings.Count == 0;
+        _worked |= ok;
+        _failedPolls = ok ? 0 : _failedPolls + 1;
+        _problem = ok ? null : snapshot.Warnings.FirstOrDefault() ?? "Not supported on this system.";
     }
 
     /// <summary>
@@ -166,6 +189,7 @@ public sealed partial class SocketConnectionCollector
 
         SocketCorrelationSnapshot snapshot = _collectFunc(cancellationToken);
         RecordWarnings(snapshot.Warnings, now);
+        RecordOutcome(snapshot);
 
         if (!snapshot.PlatformSupported || snapshot.Warnings.Count > 0)
         {
