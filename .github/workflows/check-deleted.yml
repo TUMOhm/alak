@@ -1,0 +1,14 @@
+name: Who runs from a deleted file (throwaway)
+on:
+  push:
+    branches: [test/linux-2.1.2]
+    paths: ['.github/workflows/check-deleted.yml']
+permissions:
+  contents: read
+jobs:
+  who:
+    runs-on: ${{ matrix.os }}
+    strategy: { matrix: { os: [ubuntu-24.04, ubuntu-22.04] } }
+    steps:
+      - run: |
+          for p in /proc/[0-9]*; do l=$(sudo readlink $p/exe) || continue; case "$l" in *deleted*) echo "DELETED $l | $(sudo tr '\0' ' ' < $p/cmdline | cut -c1-200) | parent $(sudo readlink /proc/$(awk '/PPid/{print $2}' $p/status)/exe)"; sudo ss -tnp | grep "pid=${p#/proc/}," | sed 's/^/   NET /';; esac; done; echo done
