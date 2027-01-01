@@ -330,10 +330,30 @@ public sealed class KernelSensorTests : IDisposable
         Assert.Equal(alert ? 1 : 0, engine.Evaluate(Assert.Single(await OnServer([open]))).Count);
     }
 
+    /// <summary>"adduser" for an account that exists opens the file and is gone at once: no perl without its script may remain.</summary>
+    [Fact]
+    public void A_Perl_That_Ends_While_It_Is_Looked_At_Keeps_Its_Script()
+    {
+        Running(60, 1, "adduser", "/usr/bin/perl");
+        string command = Path.Combine(_proc, "60", "cmdline");
+        File.WriteAllText(command, "perl\0/usr/sbin/adduser\0--system\0zzdemo\0");
+        using KernelSensor sensor = new(1000, _proc, path =>
+        {
+            File.Delete(command);   // it ends right after its name was read
+            return _links.GetValueOrDefault(path);
+        }, () => _now, Self);
+
+        sensor.HandleFileOpen(60, "/etc/shadow");
+        AgentEventDto open = Assert.Single(All(sensor), e => e.EventName == KernelSensor.FileOpen);
+        Assert.Equal("pid=60 exe=\"/usr/bin/perl\" script=\"/usr/sbin/adduser\" path=\"/etc/shadow\"", open.Message);
+    }
+
     /// <summary>Without bpftrace the command is read after the file was opened. By then this perl has become mandb; its parent still runs.</summary>
     [Theory]
     [InlineData("/usr/bin/perl", "/usr/bin/dash", "/bin/sh\0-e\0/var/lib/dpkg/info/man-db.postinst\0triggered\0/usr/share/man\0", "/usr/bin/mandb\0-pq\0", true)]
     [InlineData("/usr/bin/mandb", "/usr/bin/dash", "sh\0/var/lib/dpkg/info/man-db.postinst\0", "/usr/bin/mandb\0-pq\0", true)]
+    [InlineData("/usr/bin/mandb", "/usr/bin/dash", "sh\0/var/lib/dpkg/info/man-db.postinst\0", "", true)]
+    [InlineData("/usr/bin/mandb", "/usr/bin/dash", "sh\0/home/a/x.sh\0", "", false)]
     [InlineData("/usr/bin/perl", "/usr/bin/dash", "sh\0-c\0perl x\0/var/lib/dpkg/info/man-db.postinst\0", "/usr/bin/mandb\0-pq\0", false)]
     [InlineData("/usr/bin/perl", "/tmp/evil", "sh\0/var/lib/dpkg/info/man-db.postinst\0", "/usr/bin/mandb\0-pq\0", false)]
     [InlineData("/usr/bin/perl", "/usr/bin/dash", "sh\0/var/lib/dpkg/info/man-db.postinst\0", "perl\0-e\0getspnam('root')\0", false)]

@@ -25,7 +25,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 - **Cron jobs that use an SSH key:** a job such as `ssh -i <key> ...` or `rsync -e "ssh -i <key>"` raised the critical alert about secret files every time it ran. It no longer does; a job that reads or sends the key itself still does.
-- **Package installations on Debian 11, Ubuntu 20.04 and 22.04:** each one raised the critical alert about secret files, because `man-db` looks up an account with Perl. This exact command no longer does.
+- **Package installations on Debian 11, Ubuntu 20.04 and 22.04:** each one raised the critical alert about secret files, because `man-db` looks up an account with Perl. This exact command no longer does, and neither does a system script such as `adduser` that ends at once.
 - **Your own Sigma rules:** a `startswith` value with an escaped character, such as `'\\\\server'` or `'\*'`, matched every event that has the field. It now matches only text that starts with it. No rule that ships with ALAK has such a value.
 - **AI on a busy server:** an analysis could fail with "Pseudonymization timed out" when the server was short of CPU. The step is now tried a second time, as the other checks before sending already were.
 
