@@ -1,0 +1,2 @@
+# Rewritten from lines published by users of the product or its maker; names and addresses are made up.
+<27>Dec 31 03:46:11 srv7 nrpe[6340]: Host 192.0.2.7 is not allowed to talk to us!

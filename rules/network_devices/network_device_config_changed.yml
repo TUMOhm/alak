@@ -49,6 +49,7 @@ detection:
             - 'huawei'
             - 'arista'
             - 'aruba'
+            - 'ekinops'
         EventName: 'CONFIG.CHANGED'
     ruckus:
         logsource.product: 'ruckus'
