@@ -157,6 +157,9 @@ detection:
         PayloadSanitized|re: ' CONNECT \S{1,200}:(?:4444|4445|1337|31337|666[6-9]|5555|7777|9001|9030|3333|14444|45700) '
     dhcp_hacker_computer:
         PayloadSanitized|re: '(?i)DHCP(?:DISCOVER|REQUEST|ACK|OFFER).{0,120}\b(?:kali|parrot|blackarch|pwnagotchi|flipper|wifipineapple)\b'
+    known_fingerprint:
+        logsource.product: 'suricata'
+        rule_name|contains: 'Hash - Possible Malware'
     zeek_renamed:
         logsource.product: 'zeek'
         PayloadSanitized|contains: 'SMB::FILE_RENAME'
@@ -197,6 +200,6 @@ detection:
         log_subtype: 'content'
     name:
         rule_name|re: '(?i)dns over https|\bDoH\b|tunnel|\btor\b|\bvpn\b|proxy|file.?shar|paste|user.?agent|powershell|curl|wget|python|dynamic.?dns|\bdyn|telegram|discord|executable|\bexe\b|\.(?:zip|top|xyz|ru|onion)\b|self.?signed|lets? ?encrypt|plaintext|cleartext|password'
-    condition: (suricata and name) or fortimail or zeek_file or zeek_tls or fortinet_utm or paloalto_file or squid_refused or fortinet_note or paloalto_site or broken_certificate or sophos_tls or zeek_renamed or squid_odd_port or dhcp_hacker_computer or paloalto_weak_tls or stormshield_flaw or eve_scripted_ssh or (eve_rdp_out and not to_private) or eve_script or zeek_strange_mail or zeek_snmp_written or zeek_hacker_computer or dynamic_name or zeek_scripted_ssh or zeek_account_list or (zeek_rdp_out and not to_private) or rpz or fortimail_history or script_in_temp or juniper_content or chat_service or rspamd_phish
+    condition: (suricata and name) or fortimail or zeek_file or zeek_tls or fortinet_utm or paloalto_file or squid_refused or fortinet_note or paloalto_site or broken_certificate or sophos_tls or zeek_renamed or known_fingerprint or squid_odd_port or dhcp_hacker_computer or paloalto_weak_tls or stormshield_flaw or eve_scripted_ssh or (eve_rdp_out and not to_private) or eve_script or zeek_strange_mail or zeek_snmp_written or zeek_hacker_computer or dynamic_name or zeek_scripted_ssh or zeek_account_list or (zeek_rdp_out and not to_private) or rpz or fortimail_history or script_in_temp or juniper_content or chat_service or rspamd_phish
 falsepositives:
     - Ordinary programs and browsers

@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: meraki-vpn-connected
-version: "1.0.0"
+version: "1.1.0"
 vendor: Cisco Meraki
 name: Meraki Client VPN Sign-in
 description: Decodes accepted client VPN sign-ins on Cisco Meraki.
@@ -20,7 +20,7 @@ logsource:
 match:
   literals:
     - ' client_vpn_connect '
-    - ' anyconnect_vpn_connect '
+    - 'anyconnect_vpn_connect '
   condition: any
 
 parse:

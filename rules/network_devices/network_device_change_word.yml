@@ -21,6 +21,8 @@ detection:
         logsource.service: 'passwd'
     fabric:
         PayloadSanitized|re: '(?i)authorized to join the Security Fabric'
+    nvram_wiped:
+        PayloadSanitized|contains: 'NV_BLOCK_INIT'
     netskope_client:
         logsource.service: 'infrastructure'
         message_text|re: '(?i)disabled|uninstalled|tamper'
@@ -91,6 +93,6 @@ detection:
             - 'VPN.'
     noise:
         PayloadSanitized|re: '(?i)\b(?:lease|dhcp\w*|xlate|translation|session|tunnel|connection|neighbou?r|interface \S+ |link|station|client|cache|route \S+ (?:added|removed)|signature|definition|license|log(?:ged)? (?:in|out))\b'
-    condition: netskope_client or fabric or busybox or (device or cef_sender) and word and actor and not traffic and not noise
+    condition: nvram_wiped or netskope_client or fabric or busybox or (device or cef_sender) and word and actor and not traffic and not noise
 falsepositives:
     - Ordinary administration
