@@ -503,7 +503,9 @@ public sealed class KernelSensor : IDisposable
     /// What Debian 11, Ubuntu 20.04 and 22.04 run after every package installation: perl looks up the account "man", which opens
     /// /etc/shadow, and becomes mandb under that account. Only this exact text, so code of somebody else is never taken for it.
     /// </summary>
+#pragma warning disable S2068 // "$pwd" is a variable of that script, not a password
     private const string ManDbCode = "@pwd = getpwnam(\"man\"); $) = $( = $pwd[3]; $> = $< = $pwd[2];\n\t     exec \"/usr/bin/mandb\", @ARGV";
+#pragma warning restore S2068
 
     private const string ManDbScript = "/var/lib/dpkg/info/man-db.postinst";
 
