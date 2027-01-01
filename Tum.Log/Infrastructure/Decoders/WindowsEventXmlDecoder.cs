@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Text;
 using System.Xml;
@@ -17,7 +18,8 @@ namespace Tum.Log.Infrastructure.Decoders
 {
     /// <summary>
     /// Native-AOT-compatible, XXE-hardened decoder for Windows Security Event XML (<c>&lt;Event&gt;</c>)
-    /// supporting EventIDs 4624, 4625, 4672, 4688, 4720, 1102, and generic Windows Event schemas.
+    /// supporting EventIDs 4624, 4625, 4672, 4688, 4720, 1102, and generic Windows Event schemas. Sysmon for Linux writes the
+    /// same XML about a Linux computer.
     /// </summary>
     public sealed class WindowsEventXmlDecoder : ILogDecoder
     {
@@ -26,7 +28,7 @@ namespace Tum.Log.Infrastructure.Decoders
         /// </summary>
         public const int MaxRawLogLength = 32 * 1024;
 
-        private static readonly string[] Formats = ["Windows-EventXml"];
+        private static readonly string[] Formats = ["Windows-EventXml", "Linux-Sysmon"];
 
         private const int MaxXmlNestingDepth = 16;
 
@@ -360,6 +362,17 @@ namespace Tum.Log.Infrastructure.Decoders
                 ? port
                 : null;
 
+            bool isLinux = string.Equals(providerName, "Linux-Sysmon", StringComparison.OrdinalIgnoreCase) ||
+                           (channel != null && channel.StartsWith("Linux-Sysmon", StringComparison.OrdinalIgnoreCase));
+            if (isLinux)
+            {
+                // "-" stands for what Sysmon does not know, such as a parent that has ended.
+                foreach (string unknown in extracted.Where(f => f.Value == "-").Select(f => f.Key).ToArray())
+                {
+                    extracted.Remove(unknown);
+                }
+            }
+
             string eventName;
             string standardAction;
             LogCategory category;
@@ -369,6 +382,23 @@ namespace Tum.Log.Infrastructure.Decoders
 
             switch (eventId)
             {
+                case var _ when isLinux:
+                    eventName = eventId switch
+                    {
+                        1 => "PROCESS.CREATE",
+                        3 => "NET.CONNECT",
+                        5 => "PROCESS.END",
+                        11 => "FILE.CREATE",
+                        23 or 26 => "FILE.DELETE",
+                        _ => $"SYSMON.EVENT_{eventId}"
+                    };
+                    standardAction = eventName;
+                    category = LogCategory.AuditTrail;
+                    severity = MapWindowsLevel(windowsLevel);
+                    action = $"EVENT_{eventId}";
+                    userId = GetNonDashValue(extracted, "User");
+                    break;
+
                 case 4624:
                     eventName = StandardEventAction.AuthLogin;
                     standardAction = StandardEventAction.AuthLogin;
@@ -460,7 +490,7 @@ namespace Tum.Log.Infrastructure.Decoders
 
             // Build normalized message carrying decoded values for downstream Sigma & PII inspection
             var msg = new StringBuilder(256);
-            msg.Append("WindowsEvent EventID=").Append(eventId);
+            msg.Append(isLinux ? "LinuxSysmon EventID=" : "WindowsEvent EventID=").Append(eventId);
             msg.Append(" Action=").Append(action);
             if (!string.IsNullOrEmpty(computer))
             {
@@ -514,8 +544,8 @@ namespace Tum.Log.Infrastructure.Decoders
             {
                 Success = true,
                 DecoderName = Name,
-                Format = "Windows-EventXml",
-                LogSourceProduct = "windows",
+                Format = isLinux ? "Linux-Sysmon" : "Windows-EventXml",
+                LogSourceProduct = isLinux ? "linux" : "windows",
                 LogSourceService = (channel != null && channel.Contains("Sysmon", StringComparison.OrdinalIgnoreCase))
                     || (providerName != null && providerName.Contains("Sysmon", StringComparison.OrdinalIgnoreCase))
                     ? "sysmon"

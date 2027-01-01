@@ -48,9 +48,10 @@ namespace Tum.Log.Infrastructure.Decoders
         // RFC 3164: <PRI>Mmm dd HH:MM:SS HOSTNAME TAG[PID]: MSG
         // pfSense leaves out the host name; a word that ends with a colon is the program, never the host.
         // rsyslog writes the time as ISO 8601 by default on Debian 12 and Ubuntu 24.04. systemd puts a process that has not
-        // started its program yet in parentheses: "(cron)[1]:".
+        // started its program yet in parentheses: "(cron)[1]:". A relay may put a header of its own before the one of the sender,
+        // as it happens with VMware ESXi: "May  8 14:27:22 192.0.2.5 2026-05-08T14:25:34.138Z esx1 shell[7]: ...".
         [GeneratedRegex(
-            @"^<(?<pri>\d{1,3})>(?:(?<month>[A-Z][a-z]{2})\s+(?<day>\d{1,2})\s+(?<time>\d{2}:\d{2}:\d{2})|(?<iso>\d{4}-\d{2}-\d{2}T[0-9:.+\-Z]+))\s+(?:(?<host>\S*[^\s:])\s+)?(?<tag>[A-Za-z0-9_.\-\/]+|\([A-Za-z0-9_.\-\/]+\))(?:\[(?<pid>\d+)\])?:\s*(?<msg>.*)$",
+            @"^<(?<pri>\d{1,3})>(?:[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+(?<relay>\S+)\s+(?=\d{4}-\d{2}-\d{2}T\S+\s+\S*[^\s:]\s))?(?:(?<month>[A-Z][a-z]{2})\s+(?<day>\d{1,2})\s+(?<time>\d{2}:\d{2}:\d{2})|(?<iso>\d{4}-\d{2}-\d{2}T[0-9:.+\-Z]+))\s+(?:(?<host>\S*[^\s:])\s+)?(?<tag>[A-Za-z0-9_.\-\/]+|\([A-Za-z0-9_.\-\/]+\))(?:\[(?<pid>\d+)\])?:\s*(?<msg>.*)$",
             RegexOptions.CultureInvariant,
             matchTimeoutMilliseconds: 100)]
         private static partial Regex Rfc3164Regex();
@@ -197,6 +198,11 @@ namespace Tum.Log.Infrastructure.Decoders
                     string msg = m3164.Groups["msg"].Value.Trim();
 
                     var fields = BuildSyslogFields(pri3164, fac3164, sev3164, "3164", host, tag, pid, null, null);
+                    if (m3164.Groups["relay"].Success)
+                    {
+                        fields["relay_host"] = m3164.Groups["relay"].Value;
+                    }
+
                     fields["syslog_message"] = msg;
 
                     result = new DecodedLogResult
