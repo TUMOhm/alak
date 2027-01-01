@@ -28,13 +28,13 @@ match:
 parse:
   primitive: regex
   # Before the message: the default prefix, "%h %m [%p] %q%u@%d" and that of Amazon RDS, "%t:%r:%u@%d:[%p]:".
-  pattern: '^(?:(?<src0>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:]+) )?\d{4}-\d\d-\d\d [\d:.]+ [^\s:]+[ :](?:(?:(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:]+)|[\w.-]+)(?:\(\d+\))?[ :])?(?:\[local\][ :])?(?:[^\s:@]*@[^\s:@]*:)?\[\d+\]:?(?: (?<src3>\d+\.\d+\.\d+\.\d+)(?:\(\d+\))?)?.*?FATAL: +(?:(?<method>[^\s]+) authentication failed for user "(?<user>.*)"|(?<why>no pg_hba\.conf entry) for host "(?<src2>[0-9a-fA-F.:]+)", user "(?<user2>.*)", database ".*)\s*$'
+  pattern: '^(?:(?<src0>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:]+) )?\d{4}-\d\d-\d\d [\d:.]+ [^\s:]+[ :](?:(?:(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:]+)|[\w.-]+)(?:\(\d+\))?[ :])?(?:\[local\][ :])?(?:[^\s:@]*@[^\s:@]*:)?\[\d+\]:?.*?FATAL: +(?:(?<method>[^\s]+) authentication failed for user "(?<user>.*)"|(?<why>no pg_hba\.conf entry) for host "(?<src2>[0-9a-fA-F.:]+)", user "(?<user2>.*)", database ".*)\s*$'
 
 mappings:
   keep_unmapped: false
   user_id: [user, user2]
-  client_ip: [src2, src, src0, src3]
+  client_ip: [src2, src, src0]
   attributes:
     auth_method: method
-    client_address: [src2, src, src0, src3]
+    client_address: [src2, src, src0]
     reason: why

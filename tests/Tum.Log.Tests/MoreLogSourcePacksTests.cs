@@ -293,6 +293,8 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("2026-12-30T20:15:00.123456Z 12 [Note] [MY-010926] [Server] Access denied for user 'a'@'203.0.113.9' (using password: YES)'@'192.0.2.50' (using password: YES)", "192.0.2.50")]
     [InlineData("2026-12-30 20:15:00.000 UTC [77] 203.0.113.9(1)@payroll FATAL:  password authentication failed for user \"203.0.113.9(1)\"", "")]
     [InlineData("2026-12-30 20:15:00.000 UTC [77] 203.0.113.9 x@postgres FATAL:  password authentication failed for user \"203.0.113.9 x\"", "")]
+    [InlineData("2026-12-30 20:15:00.000 UTC [77] 203.0.113.9 x@postgres LOG:  connection authorized: user=203.0.113.9 x database=postgres", "")]
+    [InlineData("2026-12-30 20:15:00.000 UTC [77] 192.0.2.50(5123) x@postgres LOG:  connection authorized: user=x database=postgres", "192.0.2.50")]
     [InlineData("<188>53: Dec 30 20:14:59.123: %SEC_LOGIN-4-LOGIN_FAILED: Login failed [user: x] [Source: 203.0.113.9] [Source: 192.0.2.50] [localport: 22] [Reason: Login Authentication Failed] at 20:14:59 ICT Wed Dec 30 2026", "192.0.2.50")]
     [InlineData("<189>54: Dec 30 20:14:59.123: %SEC_LOGIN-5-LOGIN_SUCCESS: Login Success [user: x] [Source: 203.0.113.9] [Source: 192.0.2.50] [localport: 22] at 20:14:59 ICT Wed Dec 30 2026", "192.0.2.50")]
     [InlineData("<84>Dec 30 20:02:00 ap dropbear[1]: Bad password attempt for 'a' from 203.0.113.9:1' from 192.0.2.50:42426", "192.0.2.50")]

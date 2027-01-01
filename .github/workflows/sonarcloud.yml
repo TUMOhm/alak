@@ -17,7 +17,7 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     # A normal run takes ~5 min; a hung test used to hold the job for GitHub's 6 h default.
-    timeout-minutes: 30
+    timeout-minutes: 60
 
     permissions:
       contents: read

@@ -26,11 +26,12 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:(?<src0>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:]+) )?\d{4}-\d\d-\d\d [\d:.]+ [^\s:]+[ :](?:(?:(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:]+)|[\w.-]+)(?:\(\d+\))?[ :])?(?:\[local\][ :])?(?:[^\s:@]*@[^\s:@]*:)?\[\d+\]:?(?: (?<src3>\d+\.\d+\.\d+\.\d+)(?:\(\d+\))?)?[^:]*:?LOG: +connection authorized: user=(?<user>[^\s]+).*$'
+  # An address after the process id counts only where the name that signed in has no space: otherwise the address may be the first part of that name.
+  pattern: '^(?:(?<src0>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:]+) )?\d{4}-\d\d-\d\d [\d:.]+ [^\s:]+[ :](?:(?:(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:]+)|[\w.-]+)(?:\(\d+\))?[ :])?(?:\[local\][ :])?(?:[^\s:@]*@[^\s:@]*:)?\[\d+\]:?(?: (?<src3>\d+\.\d+\.\d+\.\d+)(?:\(\d+\))? [^\s@]+@\S* +LOG: +connection authorized: user=(?<user3>\S+)(?: database=.*)?|[^:]*:?LOG: +connection authorized: user=(?<user>[^\s]+).*)$'
 
 mappings:
   keep_unmapped: false
-  user_id: user
+  user_id: [user, user3]
   client_ip: [src, src0, src3]
   attributes:
     client_address: [src, src0, src3]
