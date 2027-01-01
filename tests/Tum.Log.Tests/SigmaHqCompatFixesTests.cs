@@ -557,4 +557,122 @@ public sealed class SigmaHqCompatFixesTests
             SigmaEngineRuntimeMode.Default);
         Assert.Equal(1, trace.MatchedRuleCount);
     }
+
+    // SigmaHQ "Publicly Accessible RDP Service": matches unless the address is a private one (TS-364).
+    private const string OnlyNegative = """
+        title: Only Negative
+        id: 11111111-1111-1111-1111-111111111119
+        logsource:
+            product: zeek
+            service: rdp
+        detection:
+            inside:
+                ClientIp|cidr: '10.0.0.0/8'
+            condition: not inside
+        """;
+
+    [Theory]
+    [InlineData(null, null, "8.8.8.8", 0)]
+    [InlineData(null, null, null, 0)]
+    [InlineData("zeek", null, "8.8.8.8", 0)]
+    [InlineData("linux", "syslog", null, 0)]
+    [InlineData("zeek", "rdp", "10.1.1.1", 0)]
+    [InlineData("zeek", "rdp", "8.8.8.8", 1)]
+    public void RuleThatMatchesWhenNothingIsFound_CountsOnlyForItsOwnLogSource(string? product, string? service, string? ip, int expected)
+    {
+        var entry = new TumLogEntry { PayloadSanitized = "an ordinary line", ClientIp = ip, Attributes = new Dictionary<string, string>() };
+        if (product != null) entry.Attributes[TumLogAttributes.LogSourceProduct] = product;
+        if (service != null) entry.Attributes[TumLogAttributes.LogSourceService] = service;
+
+        AssertMatches(SigmaRuleParser.ParseYaml(OnlyNegative), entry, expected);
+    }
+
+    [Fact]
+    public void RuleThatMatchesWhenNothingIsFound_WithoutALogSource_StillCountsForEveryLog()
+    {
+        var rule = SigmaRuleParser.ParseYaml(OnlyNegative.Replace("product: zeek", "product: tumlog").Replace("service: rdp", "service: app"));
+        AssertMatches(rule, new TumLogEntry { PayloadSanitized = "an ordinary line", ClientIp = "8.8.8.8" }, 1);
+    }
+
+    [Theory]
+    [InlineData(null, 0)]
+    [InlineData("tool.exe -k", 0)]
+    [InlineData("tool.exe", 1)]
+    public void NullValue_MeansTheFieldIsMissing(string? commandLine, int expected)
+    {
+        var rule = SigmaRuleParser.ParseYaml("""
+            title: Null In A Filter
+            id: 11111111-1111-1111-1111-111111111120
+            logsource:
+                product: windows
+                category: process_creation
+            detection:
+                selection:
+                    Image|endswith: '\tool.exe'
+                filter_flag:
+                    CommandLine|contains: '-k'
+                filter_null:
+                    CommandLine: null
+                condition: selection and not 1 of filter_*
+            """);
+        var entry = new TumLogEntry
+        {
+            PayloadSanitized = "the payload does not stand in for a missing command line",
+            Attributes = new Dictionary<string, string>
+            {
+                [TumLogAttributes.LogSourceProduct] = "windows",
+                [TumLogAttributes.LogSourceCategory] = "process_creation",
+                [TumLogAttributes.Image] = "C:\\x\\tool.exe"
+            }
+        };
+        if (commandLine != null) entry.Attributes["CommandLine"] = commandLine;
+
+        AssertMatches(rule, entry, expected);
+    }
+
+    [Theory]
+    [InlineData(null, 1)]
+    [InlineData("AccessDenied", 0)]
+    public void NullValue_InASelection_MatchesAnEventWithoutTheField(string? errorCode, int expected)
+    {
+        var rule = SigmaRuleParser.ParseYaml("""
+            title: Null In A Selection
+            id: 11111111-1111-1111-1111-111111111121
+            logsource:
+                product: aws
+                service: cloudtrail
+            detection:
+                selection:
+                    eventName: 'DeleteBucket'
+                ok:
+                    errorCode:
+                        - 'Success'
+                        - null
+                condition: selection and ok
+            """);
+        var entry = new TumLogEntry
+        {
+            EventName = "DeleteBucket",
+            Attributes = new Dictionary<string, string>
+            {
+                [TumLogAttributes.LogSourceProduct] = "aws",
+                [TumLogAttributes.LogSourceService] = "cloudtrail"
+            }
+        };
+        if (errorCode != null) entry.Attributes["errorCode"] = errorCode;
+
+        AssertMatches(rule, entry, expected);
+    }
+
+    // The engine in every mode, and the explain view, must say the same.
+    private static void AssertMatches(SigmaRule rule, TumLogEntry entry, int expected)
+    {
+        var engine = new SigmaRuleEngine();
+        engine.ReplaceRules(new[] { rule });
+        Assert.Equal(expected, engine.EvaluateLinear(entry).Count);
+        Assert.Equal(expected, engine.EvaluateIndexed(entry).Count);
+        Assert.Equal(expected, engine.Evaluate(entry).Count);
+        Assert.Equal(expected, SigmaExplainTracer.Trace(
+            entry, new[] { rule }, SigmaLogsourceRoutingConfig.Empty, SigmaEngineRuntimeMode.Default).MatchedRuleCount);
+    }
 }

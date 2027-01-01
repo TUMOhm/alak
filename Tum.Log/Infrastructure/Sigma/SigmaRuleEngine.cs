@@ -32,6 +32,12 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             public int EstimatedCost { get; set; }
             public SigmaPreFilterFormula PrefilterFormula { get; set; }
             public bool Enabled { get; set; } = true;
+
+            // Asked only when the rule matches, so the parse is not paid for the thousands that never do.
+            private readonly Lazy<bool> _matchesWithoutEvidence;
+            public bool MatchesWithoutEvidence => _matchesWithoutEvidence.Value;
+
+            public CompiledSigmaRule() => _matchesWithoutEvidence = new(() => SigmaExplainTracer.MatchesWithoutEvidence(Rule));
         }
 
         private readonly record struct CompiledExprNode(
@@ -1104,6 +1110,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                         entry,
                         presentMask,
                         aliasMap,
+                        snapshot.Routing,
                         ref matchedEntries,
                         ref matchedIdentifiers);
                 }
@@ -1132,6 +1139,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                         entry,
                         presentMask,
                         aliasMap,
+                        snapshot.Routing,
                         ref matchedEntries,
                         ref matchedIdentifiers);
                 }
@@ -1193,6 +1201,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             TumLogEntry entry,
             ulong presentMask,
             Dictionary<string, string> aliasMap,
+            SigmaLogsourceRoutingConfig routing,
             ref List<(SigmaRule Rule, SigmaMatchResult Match)>? matchedEntries,
             ref HashSet<string>? matchedIdentifiers)
         {
@@ -1208,7 +1217,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
             try
             {
-                if (item.Evaluator(entry))
+                if (item.Evaluator(entry) &&
+                    (!item.MatchesWithoutEvidence ||
+                     SigmaLogsourceIndex<CompiledSigmaRule>.IsFromRuleSource(item.Rule.LogSource, entry, routing)))
                 {
                     matchedEntries ??= new List<(SigmaRule Rule, SigmaMatchResult Match)>();
                     matchedIdentifiers ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -1479,9 +1490,25 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                     // Each value expands to its variants (windash / base64 forms): any variant matches the value.
                     // Values combine with OR, or with AND under the `all` modifier.
                     var valueExpressions = new List<Expression>();
+                    bool matchesMissingField = false;
                     foreach (var val in values)
                     {
                         var variantExpressions = new List<Expression>();
+                        if (modifiers.Match == SigmaMatch.Exact && SigmaFieldMap.IsNullValue(val))
+                        {
+                            matchesMissingField = true;
+                            // CommandLine falls back to the payload; for "no such field" only the attribute counts.
+                            var source = SigmaFieldMap.TryResolve(fieldName, out string mapped) && mapped == SigmaFieldMap.CommandLineProperty
+                                ? Expression.Call(AttributeGetMethod, entryParam, Expression.Constant("CommandLine"))
+                                : propExpr;
+                            variantExpressions.Add(Expression.Equal(source, Expression.Constant(null, source.Type)));
+                            if (propExpr.Type != typeof(string))
+                            {
+                                valueExpressions.Add(variantExpressions[0]);
+                                continue;
+                            }
+                        }
+
                         foreach (string variant in modifiers.ExpandValue(val))
                         {
                             var variantExpr = BuildFieldComparison(propExpr, variant, modifiers, normalized, out string? valueError);
@@ -1510,8 +1537,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                         : valueExpressions.Aggregate(Expression.OrElse);
 
                     int predicateCost = GetPredicateCost(modifiers.Match, normalized) * Math.Max(1, valueExpressions.Count);
-                    ulong fieldMask = GetFieldBitMask(fieldName);
-                    var fieldFormula = extractPrefilter
+                    // A field that may be missing can't be required, and has no keyword to look for.
+                    ulong fieldMask = matchesMissingField ? 0UL : GetFieldBitMask(fieldName);
+                    var fieldFormula = extractPrefilter && !matchesMissingField
                         ? SigmaPreFilterFormula.FromFieldPredicate(fieldName, propExpr.Type, values, modifiers, evasionAware)
                         : SigmaPreFilterFormula.Unconstrained;
                     fieldExpressions.Add(new CompiledExprNode(combinedValues, predicateCost, fieldMask, fieldFormula));
