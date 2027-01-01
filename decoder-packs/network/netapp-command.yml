@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '\[kern_audit[^\]]*\] \S+ :: (?<vs>[^ :]+):(?<how>\w+) :: (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]|unknown|console|-)(?::\d+)? :: (?:[^ :]+:)?(?<user>[^ ]+) :: (?<cmd>.*?) :: (?<res>[\w ]+?)(?:: .*)?\s*$'
+  pattern: '^(?:[\w.-]+: )*[0-9a-f]+\.[0-9a-f]+ [0-9a-f]+ [\w :+-]+ \[kern_audit[^\]]*\] \S+ :: (?<vs>[^ :]+):(?<how>\w+) :: (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]|unknown|console|-)(?::\d+)? :: (?:[^ :]+:)?(?<user>[^ ]+) :: (?<cmd>.*?) :: (?<res>[\w ]+?)(?:: .*)?\s*$'
 
 mappings:
   keep_unmapped: false

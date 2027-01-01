@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '"EntityType" ?: ?"(?<obj>[^"]*)".*?"EntityName" ?: ?"(?<name>[^"]*)".*?"User" ?: ?"(?<user>[^"]*)".*?"Action" ?: ?"(?<act2>[^"]*)".*?"Description" ?: ?"(?<text>[^"]*)"'
+  pattern: '^cluster_audit(?:\[\d+\])?: \{.*?"EntityType" ?: ?"(?<obj>[^"]*)".*?"EntityName" ?: ?"(?<name>[^"]*)".*?"User" ?: ?"(?<user>[^"]*)".*?"Action" ?: ?"(?<act2>[^"]*)".*?"Description" ?: ?"(?<text>[^"]*)"'
 
 mappings:
   keep_unmapped: false

@@ -24,10 +24,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:.*\s)?screensharingd(?:\[[\d:]+\])?:? (?:.*\s)?Authentication: SUCCEEDED :: User Name: (?<user>.*?)(?: ::)? :: Viewer Address: (?<src>[0-9a-fA-F:.]+) :: Type: (?<how>.+?)\s*$'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?screensharingd(?:\[[\d:]+\])?:? (?:[(\[][^)\]]*[)\]] )*Authentication: SUCCEEDED :: User Name: (?<user>.*?)(?: ::)? :: Viewer Address: (?<src>[0-9a-fA-F:.]+) :: Type: (?<how>[^:]+?)\s*$'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   user_id: user
   client_ip: src
   attributes:

@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'clientid: (?<client>[^,]*), peername: (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]):\d+(?:, username: (?<user>[^,]*))?.*?reason: (?<why>\w+)'
+  pattern: '^\d{4}-[\d:.T+-]+ \[\w+\] (?:clientid: (?<client>[^,]*), peername: (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]):\d+(?:, username: (?<user>[^,]*))?(?:, pid: [^,]*)?, reason: (?<why>\w+), tag: \w+, msg: authentication_failure\s*$|.*msg: (?<why>authentication_failure))'
 
 mappings:
   keep_unmapped: false

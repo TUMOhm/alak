@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:.*\s)?slapd(?:\[\d+\])?: conn=(?<conn>\d+) op=\d+ RESULT tag=97 err=(?<err>49)\b.*$'
+  pattern: '^slapd(?:\[\d+\])?: conn=(?<conn>\d+) op=\d+ RESULT tag=97 err=(?<err>49)\b.*$'
 
 mappings:
   keep_unmapped: false

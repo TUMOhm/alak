@@ -25,10 +25,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'Authentication \[PowerStore_audit_event@\d+ .*?user="(?<user>[^"]*)".*?client_ip="(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])".*?status="(?<why>failed)"\]'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?\[\d+\]: \S+ \S+ \S+ \S+ Authentication \[PowerStore_audit_event@\d+ (?:\w+="[^"]*" )*?user="(?<user>[^"]*)" (?:\w+="[^"]*" )*?client_ip="(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])" (?:\w+="[^"]*" )*?status="(?<why>failed)"\]'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   user_id: user
   client_ip: src
   attributes:

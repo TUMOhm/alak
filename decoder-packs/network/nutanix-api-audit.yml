@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'clientType=(?<how>[^|]*)\|\|userName=(?<user>[^|]*)\|\|NutanixApiVersion=[^|]*\|\|httpMethod=(?<op>\w+)\|\|restEndpoint=(?<path>[^|]*)'
+  pattern: '^(?:[\w.-]+: )?\w+ +[\d-]+ [\d:,.]+ clientType=(?<how>[^|]*)\|\|userName=(?<user>[^|]*)\|\|NutanixApiVersion=[^|]*\|\|httpMethod=(?<op>\w+)\|\|restEndpoint=(?<path>[^|]*)'
 
 mappings:
   keep_unmapped: false

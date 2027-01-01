@@ -34,7 +34,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '\[(?<host>[\w.-]+):(?<type>[a-zA-Z]\w*(?:\.\w+)+):(?<lvl>\w+)\]: (?<text>.+)$'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ )?(?:[\w.-]+:? )?(?:(?:[\w.-]+: )*[0-9a-f]+\.[0-9a-f]+ [0-9a-f]+ [\w :+-]+ )?\[(?<host>[\w.-]+):(?<type>[a-zA-Z]\w*(?:\.\w+)+):(?<lvl>\w+)\]: (?<text>.+)$'
 
 mappings:
   keep_unmapped: false
