@@ -1,0 +1,15 @@
+name: Check the agent signing key (throwaway)
+on:
+  push:
+    branches: [test/linux-2.1.2]
+    paths: ['.github/workflows/check-key.yml']
+permissions: {}
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - env:
+          KEY: ${{ secrets.AGENT_SIGNING_KEY }}
+        run: |
+          [ "$(printf '%s\n' "$KEY" | openssl pkey -pubout -outform DER | base64 -w0)" = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE8dNe4jk71RTBMIDF+Q1cNbstb7Jz28IOAqrsvWRZ29SCNp8s7XUeh30Sb5K+zK4dVFcjZ92ZsT2XpnZEQw4Ibg==" ] && echo "MATCHES the public key" || { echo "DOES NOT MATCH"; exit 1; }
