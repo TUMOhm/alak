@@ -59,6 +59,7 @@ detection:
             - 'netapp'
             - 'dell'
             - 'hpe'
+            - 'acronis'
             - 'cohesity'
             - 'commvault'
         EventName: 'AUTH.LOGIN'

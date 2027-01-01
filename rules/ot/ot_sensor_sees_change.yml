@@ -5,7 +5,7 @@
 title: Sensor Of The Plant Network Sees A Change Or A Weak Sign-in
 id: 1f8a2814-fc6d-5fa1-8c06-948d9455c64b
 status: stable
-description: A sensor that listens to the network of industrial devices (Nozomi, Claroty) saw a new program or firmware for a device, a program carried to it, a scan, many wrong sign-ins, or a password that is weak or travels in clear.
+description: A sensor that listens to the network of industrial devices (Nozomi, Claroty, Tenable) saw a new program or firmware for a device, a program carried to it, a scan, many wrong sign-ins, or a password that is weak or travels in clear.
 level: medium
 tags:
     - attack.persistence
@@ -27,7 +27,19 @@ detection:
             - 'Executable File Transfer'
             - 'Device Sent Plaintext Credentials'
             - 'Device Sent Weak Credentials'
-    condition: nozomi or claroty
+    tenable:
+        cef_vendor: 'Tenable'
+        cef_product:
+            - 'Tenable OT Security'
+            - 'Tenable.ot'
+    tenable_change:
+        cef_name|re: '(?i)\b(?:(?:Code|Configuration|Firmware|Program) (?:Download|Upload|Delete|Change)|Port Scan|Intrusion Detection|Baseline Deviation|(?:failed|unsuccessful) login)\b'
+    # The product reads the programs of the controllers itself to compare them.
+    tenable_itself:
+        suser|startswith: 'Tenable'
+    tenable_key:
+        msg|re: '(?i)^New (?:API key|user) .* created\b'
+    condition: nozomi or claroty or (tenable and ((tenable_change and not tenable_itself) or tenable_key))
 
 falsepositives:
     - Planned maintenance of the devices

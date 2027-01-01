@@ -32,7 +32,21 @@ detection:
             - 'Update'
             - 'Deactivate'
         event_object|re: '(?i)^(?:user|role|active directory|idp|access token|api key|alert\w*|syslog\w*|cluster|group|remote cluster|external target)'
-    condition: product and (commvault or cohesity)
+    acronis:
+        cef_vendor:
+            - 'Acronis'
+            - 'Acronis audit'
+    acronis_change:
+        cef_signature_id:
+            - 'policy.revoke'
+            - 'policy.delete'
+            - 'offering_item.turn_off'
+            - 'BackupCanceled'
+            - 'user.delete'
+            - 'user.create'
+    acronis_guard:
+        cs1|re: '"object_name":"uninstall_protection"|"remove_components":\["'
+    condition: (product and (commvault or cohesity)) or (acronis and (acronis_change or acronis_guard))
 
 falsepositives:
     - Planned work
