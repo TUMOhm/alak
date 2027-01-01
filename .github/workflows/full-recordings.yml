@@ -17,7 +17,7 @@ jobs:
       - working-directory: tests/recordings
         run: |
           dotnet build det.csproj -v q --nologo -p:Src=../.. -o bin 2>&1 | grep -E "error|Elapsed" | sort -u | head
-          python3 full.py ${{ matrix.i }}/12
+          LIST=long.json python3 full.py ${{ matrix.i }}/12
           gzip -9 out.tsv
       - if: always()
         uses: actions/upload-artifact@v4
