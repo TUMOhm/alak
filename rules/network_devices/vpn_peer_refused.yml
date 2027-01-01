@@ -75,7 +75,9 @@ detection:
             - 'no matching'
             - 'peer SA proposal'
     without_address:
-        logsource.product: 'strongswan'
+        logsource.product:
+            - 'strongswan'
+            - 'openvpn'
         EventName: 'AUTH.FAILED'
     address:
         client_address|re: '\S'
