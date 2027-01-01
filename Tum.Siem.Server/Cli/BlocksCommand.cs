@@ -5,6 +5,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using Tum.Siem.Domain.Configuration;
 using Tum.Siem.Domain.Entities.Operations;
 using Tum.Siem.Server.Serialization;
 using Tum.Trust.Security.Infrastructure.Logging;
@@ -19,7 +20,7 @@ namespace Tum.Siem.Server.Cli;
 public static class BlocksCommand
 {
     public const string Name = "blocks";
-    public const string UrlEnvVar = "TUM_SIEM_URL";
+    public const string UrlEnvVar = "ALAK_SIEM_URL";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
@@ -32,11 +33,11 @@ public static class BlocksCommand
         any other address that the same run blocked.
 
         Connection options:
-          --url <base-url>      The running server (or set TUM_SIEM_URL).
+          --url <base-url>      The running server (or set ALAK_SIEM_URL).
           --ca-cert <pem>       Trust a custom CA certificate bundle (PEM) for an https:// URL.
           --cert-sha256 <hex>   Pin the SHA-256 fingerprint (64 hex chars) of the server certificate.
 
-        Set your bearer token in TUM_SIEM_TOKEN. It is sent over https://, or over http:// to this machine only.
+        Set your bearer token in ALAK_SIEM_TOKEN. It is sent over https://, or over http:// to this machine only.
 
         Exit codes:
           0  Done
@@ -52,7 +53,7 @@ public static class BlocksCommand
         CancellationToken cancellationToken = default)
     {
         Func<string, string?> env = getEnvironmentVariable ?? Environment.GetEnvironmentVariable;
-        string? url = env(UrlEnvVar), caCert = null;
+        string? url = AlakSettings.Read(env, UrlEnvVar), caCert = null;
         byte[]? pin = null;
         bool json = false;
         var words = new List<string>();
@@ -99,7 +100,7 @@ public static class BlocksCommand
             return await UsageErrorAsync("Use an https:// URL: http:// is only for this machine, and has no certificate to check.").ConfigureAwait(false);
         }
 
-        if (env(DiagnoseCommand.TokenEnvVar)?.Trim() is not { Length: > 0 } token)
+        if (AlakSettings.Read(env, DiagnoseCommand.TokenEnvVar)?.Trim() is not { Length: > 0 } token)
         {
             return await UsageErrorAsync($"Set your bearer token in {DiagnoseCommand.TokenEnvVar}.").ConfigureAwait(false);
         }

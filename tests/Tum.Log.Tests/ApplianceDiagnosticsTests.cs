@@ -1176,7 +1176,7 @@ public sealed class ApplianceDiagnosticsTests : IDisposable
         Assert.Equal(2, insecureExit);
         Assert.Contains("--ca-cert", stderr.ToString());
 
-        // 2. Plain http:// with TUM_SIEM_TOKEN is rejected BEFORE sending any HTTP request
+        // 2. Plain http:// with ALAK_SIEM_TOKEN is rejected BEFORE sending any HTTP request
         int requestsSent = 0;
         using var spyClient = new HttpClient(new StubHttpHandler(_ =>
         {

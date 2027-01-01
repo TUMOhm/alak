@@ -4,6 +4,7 @@
 
 using System.Text.Json;
 using Tum.Siem.Agent.Models;
+using Tum.Siem.Domain.Configuration;
 
 namespace Tum.Siem.Agent.Configuration;
 
@@ -194,133 +195,133 @@ public sealed class AgentOptions
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        string? serverUrl = Environment.GetEnvironmentVariable("TUM_SERVER_URL");
+        string? serverUrl = AlakSettings.Env("ALAK_SERVER_URL");
         if (!string.IsNullOrWhiteSpace(serverUrl))
         {
             options.ServerUrl = serverUrl.Trim();
         }
 
-        string? agentId = Environment.GetEnvironmentVariable("TUM_AGENT_ID");
+        string? agentId = AlakSettings.Env("ALAK_AGENT_ID");
         if (!string.IsNullOrWhiteSpace(agentId))
         {
             options.AgentId = agentId.Trim();
         }
 
-        string? agentToken = Environment.GetEnvironmentVariable("TUM_AGENT_TOKEN");
+        string? agentToken = AlakSettings.Env("ALAK_AGENT_TOKEN");
         if (!string.IsNullOrWhiteSpace(agentToken))
         {
             options.AgentToken = agentToken.Trim();
         }
 
-        string? fimPaths = Environment.GetEnvironmentVariable("TUM_FIM_PATHS");
+        string? fimPaths = AlakSettings.Env("ALAK_FIM_PATHS");
         if (!string.IsNullOrWhiteSpace(fimPaths))
         {
             options.FimPaths = SplitPathList(fimPaths);
         }
 
-        string? webUploads = Environment.GetEnvironmentVariable("TUM_FIM_WEB_UPLOADS");
+        string? webUploads = AlakSettings.Env("ALAK_FIM_WEB_UPLOADS");
         if (!string.IsNullOrWhiteSpace(webUploads) && bool.TryParse(webUploads.Trim(), out bool parsedWebUploads))
         {
             options.FimWebUploadDefaults = parsedWebUploads;
         }
 
-        string? webRoots = Environment.GetEnvironmentVariable("TUM_FIM_WEB_ROOTS");
+        string? webRoots = AlakSettings.Env("ALAK_FIM_WEB_ROOTS");
         if (!string.IsNullOrWhiteSpace(webRoots))
         {
             options.FimWebRoots = SplitPathList(webRoots);
         }
 
-        string? logFiles = Environment.GetEnvironmentVariable("TUM_LOG_FILES");
+        string? logFiles = AlakSettings.Env("ALAK_LOG_FILES");
         if (!string.IsNullOrWhiteSpace(logFiles))
         {
             options.LogFiles = SplitPathList(logFiles);
         }
 
-        string? heartbeatSec = Environment.GetEnvironmentVariable("TUM_HEARTBEAT_INTERVAL_SEC");
+        string? heartbeatSec = AlakSettings.Env("ALAK_HEARTBEAT_INTERVAL_SEC");
         if (!string.IsNullOrWhiteSpace(heartbeatSec) && int.TryParse(heartbeatSec.Trim(), out int parsedInterval) && parsedInterval > 0)
         {
             options.HeartbeatIntervalSeconds = parsedInterval;
         }
 
-        string? allowInsecure = Environment.GetEnvironmentVariable("TUM_ALLOW_INSECURE_TRANSPORT");
+        string? allowInsecure = AlakSettings.Env("ALAK_ALLOW_INSECURE_TRANSPORT");
         if (!string.IsNullOrWhiteSpace(allowInsecure) && bool.TryParse(allowInsecure.Trim(), out bool parsedInsecure))
         {
             options.AllowInsecureTransport = parsedInsecure;
         }
 
-        string? enableWinEvt = Environment.GetEnvironmentVariable("TUM_ENABLE_WINDOWS_EVENTLOG");
+        string? enableWinEvt = AlakSettings.Env("ALAK_ENABLE_WINDOWS_EVENTLOG");
         if (!string.IsNullOrWhiteSpace(enableWinEvt) && bool.TryParse(enableWinEvt.Trim(), out bool parsedWinEvt))
         {
             options.EnableWindowsEventLog = parsedWinEvt;
         }
 
-        string? winChannels = Environment.GetEnvironmentVariable("TUM_WINDOWS_EVENT_CHANNELS");
+        string? winChannels = AlakSettings.Env("ALAK_WINDOWS_EVENT_CHANNELS");
         if (!string.IsNullOrWhiteSpace(winChannels))
         {
             options.WindowsEventChannels = SplitCommaOrSemicolonList(winChannels, StringComparer.OrdinalIgnoreCase);
         }
 
-        string? enableJournald = Environment.GetEnvironmentVariable("TUM_ENABLE_JOURNALD");
+        string? enableJournald = AlakSettings.Env("ALAK_ENABLE_JOURNALD");
         if (!string.IsNullOrWhiteSpace(enableJournald) && bool.TryParse(enableJournald.Trim(), out bool parsedJournald))
         {
             options.EnableJournald = parsedJournald;
         }
 
-        string? journaldUnits = Environment.GetEnvironmentVariable("TUM_JOURNALD_UNITS");
+        string? journaldUnits = AlakSettings.Env("ALAK_JOURNALD_UNITS");
         if (!string.IsNullOrWhiteSpace(journaldUnits))
         {
             options.JournaldUnits = SplitCommaOrSemicolonList(journaldUnits, StringComparer.Ordinal);
         }
 
-        string? journaldPriority = Environment.GetEnvironmentVariable("TUM_JOURNALD_PRIORITY");
+        string? journaldPriority = AlakSettings.Env("ALAK_JOURNALD_PRIORITY");
         if (!string.IsNullOrWhiteSpace(journaldPriority))
         {
             options.JournaldPriority = journaldPriority.Trim();
         }
 
-        string? cursorDir = Environment.GetEnvironmentVariable("TUM_CURSOR_STATE_DIR");
+        string? cursorDir = AlakSettings.Env("ALAK_CURSOR_STATE_DIR");
         if (!string.IsNullOrWhiteSpace(cursorDir))
         {
             options.CursorStateDirectory = cursorDir.Trim();
         }
 
-        string? socketEnabled = Environment.GetEnvironmentVariable("TUM_SOCKET_COLLECTOR_ENABLED");
+        string? socketEnabled = AlakSettings.Env("ALAK_SOCKET_COLLECTOR_ENABLED");
         if (!string.IsNullOrWhiteSpace(socketEnabled) && bool.TryParse(socketEnabled.Trim(), out bool parsedSocketEnabled))
         {
             options.SocketCollectorEnabled = parsedSocketEnabled;
         }
 
-        string? socketInterval = Environment.GetEnvironmentVariable("TUM_SOCKET_COLLECTOR_INTERVAL_SEC");
+        string? socketInterval = AlakSettings.Env("ALAK_SOCKET_COLLECTOR_INTERVAL_SEC");
         if (!string.IsNullOrWhiteSpace(socketInterval) && int.TryParse(socketInterval.Trim(), out int parsedSocketInterval) && parsedSocketInterval > 0)
         {
             options.SocketCollectorIntervalSeconds = parsedSocketInterval;
         }
 
-        string? socketMaxConn = Environment.GetEnvironmentVariable("TUM_SOCKET_COLLECTOR_MAX_CONNECTIONS");
+        string? socketMaxConn = AlakSettings.Env("ALAK_SOCKET_COLLECTOR_MAX_CONNECTIONS");
         if (!string.IsNullOrWhiteSpace(socketMaxConn) && int.TryParse(socketMaxConn.Trim(), out int parsedSocketMaxConn) && parsedSocketMaxConn > 0)
         {
             options.SocketCollectorMaxConnections = parsedSocketMaxConn;
         }
 
-        string? postureEnabled = Environment.GetEnvironmentVariable("TUM_ENABLE_POSTURE_COLLECTOR");
+        string? postureEnabled = AlakSettings.Env("ALAK_ENABLE_POSTURE_COLLECTOR");
         if (!string.IsNullOrWhiteSpace(postureEnabled) && bool.TryParse(postureEnabled.Trim(), out bool parsedPostureEnabled))
         {
             options.EnablePostureCollector = parsedPostureEnabled;
         }
 
-        string? postureInterval = Environment.GetEnvironmentVariable("TUM_POSTURE_POLL_INTERVAL_SEC");
+        string? postureInterval = AlakSettings.Env("ALAK_POSTURE_POLL_INTERVAL_SEC");
         if (!string.IsNullOrWhiteSpace(postureInterval) && int.TryParse(postureInterval.Trim(), out int parsedPostureInterval) && parsedPostureInterval > 0)
         {
             options.PosturePollIntervalSeconds = parsedPostureInterval;
         }
 
-        string? kernelSensor = Environment.GetEnvironmentVariable("TUM_ENABLE_KERNEL_SENSOR");
+        string? kernelSensor = AlakSettings.Env("ALAK_ENABLE_KERNEL_SENSOR");
         if (!string.IsNullOrWhiteSpace(kernelSensor) && bool.TryParse(kernelSensor.Trim(), out bool parsedKernelSensor))
         {
             options.EnableKernelSensor = parsedKernelSensor;
         }
 
-        string? decoyFiles = Environment.GetEnvironmentVariable("TUM_DECOY_FILES");
+        string? decoyFiles = AlakSettings.Env("ALAK_DECOY_FILES");
         if (!string.IsNullOrWhiteSpace(decoyFiles))
         {
             options.DecoyFiles = SplitCommaOrSemicolonList(decoyFiles, StringComparer.Ordinal);
@@ -367,21 +368,21 @@ public sealed class AgentOptions
                 !Uri.TryCreate(ServerUrl, UriKind.Absolute, out Uri? uri) ||
                 (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
             {
-                errors.Add("ServerUrl must be a valid absolute http:// or https:// URL (set TUM_SERVER_URL or config serverUrl).");
+                errors.Add("ServerUrl must be a valid absolute http:// or https:// URL (set ALAK_SERVER_URL or config serverUrl).");
             }
             else if (uri.Scheme == Uri.UriSchemeHttp && !uri.IsLoopback && !AllowInsecureTransport)
             {
-                errors.Add("Non-loopback ServerUrl must use https:// to protect X-Agent-Token in transit (set AllowInsecureTransport=true or TUM_ALLOW_INSECURE_TRANSPORT=true only on explicitly trusted private networks).");
+                errors.Add("Non-loopback ServerUrl must use https:// to protect X-Agent-Token in transit (set AllowInsecureTransport=true or ALAK_ALLOW_INSECURE_TRANSPORT=true only on explicitly trusted private networks).");
             }
 
             if (string.IsNullOrWhiteSpace(AgentId))
             {
-                errors.Add("AgentId is required (set TUM_AGENT_ID or config agentId).");
+                errors.Add("AgentId is required (set ALAK_AGENT_ID or config agentId).");
             }
 
             if (string.IsNullOrWhiteSpace(AgentToken))
             {
-                errors.Add("AgentToken is required (set TUM_AGENT_TOKEN or config agentToken).");
+                errors.Add("AgentToken is required (set ALAK_AGENT_TOKEN or config agentToken).");
             }
         }
 

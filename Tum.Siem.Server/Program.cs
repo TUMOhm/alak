@@ -3,6 +3,7 @@
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 using System.Security.Authentication;
+using Tum.Siem.Domain.Configuration;
 using Tum.Siem.Server.Cli;
 using Tum.Siem.Server.Extensions;
 
@@ -33,9 +34,9 @@ builder.WebHost.ConfigureKestrel(kestrel =>
     });
 });
 
-// Fail-closed TLS enforcement when TUM_REQUIRE_TLS=true (matches mandatory SSL/TLS deployment standard)
+// Fail-closed TLS enforcement when ALAK_REQUIRE_TLS=true (matches mandatory SSL/TLS deployment standard)
 bool requireTls = string.Equals(
-    builder.Configuration["TUM_REQUIRE_TLS"] ?? Environment.GetEnvironmentVariable("TUM_REQUIRE_TLS"),
+    AlakSettings.Read(k => builder.Configuration[k], "ALAK_REQUIRE_TLS") ?? AlakSettings.Env("ALAK_REQUIRE_TLS"),
     "true",
     StringComparison.OrdinalIgnoreCase);
 

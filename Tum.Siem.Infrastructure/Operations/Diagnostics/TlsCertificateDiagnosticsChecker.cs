@@ -83,7 +83,7 @@ public sealed class TlsCertificateDiagnosticsChecker
                 Message = hasHttpsUrl
                     ? "HTTPS binding configured without an explicit Kestrel certificate file path."
                     : "HTTPS TLS certificate is not configured; API is not bound with an explicit TLS certificate.",
-                Remediation = "Configure Kestrel:Certificates:Default:Path (and KeyPath for PEM) with TUM_REQUIRE_TLS=true for production."
+                Remediation = "Configure Kestrel:Certificates:Default:Path (and KeyPath for PEM) with ALAK_REQUIRE_TLS=true for production."
             });
         }
         else

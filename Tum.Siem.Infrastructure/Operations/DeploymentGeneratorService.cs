@@ -182,9 +182,9 @@ services:
       - Siem__WormRetentionDays={c.WormRetentionDays}
       - Siem__NtpServerHost={c.NtpServerHost}
       - Siem__AlertRiskThreshold=70.0
-      - TUM_ADMIN_PASSWORD=${{TUM_ADMIN_PASSWORD:?Set TUM_ADMIN_PASSWORD in .env or environment}}
-      - TUM_RISK_THRESHOLD=70.0
-      - TUM_DEFENSE_MODE=ActiveMitigation
+      - ALAK_ADMIN_PASSWORD=${{ALAK_ADMIN_PASSWORD:?Set ALAK_ADMIN_PASSWORD in .env or environment}}
+      - ALAK_RISK_THRESHOLD=70.0
+      - ALAK_DEFENSE_MODE=ActiveMitigation
       - TZ={(string.IsNullOrWhiteSpace(c.TimeZone) ? "UTC" : c.TimeZone.Trim())}
     volumes:
       - tum_worm_storage:/app/tum_logs
@@ -228,7 +228,7 @@ SIEM_HTTP_PORT={c.HttpPort}
 SIEM_SYSLOG_UDP={c.SyslogUdpPort}
 SIEM_SYSLOG_TCP={c.SyslogTcpPort}
 CLICKHOUSE_PASSWORD={c.ClickHousePassword}
-TUM_ADMIN_PASSWORD={adminPassword}
+ALAK_ADMIN_PASSWORD={adminPassword}
 WORM_RETENTION_DAYS={c.WormRetentionDays}
 NTP_SERVER={c.NtpServerHost}
 TZ={(string.IsNullOrWhiteSpace(c.TimeZone) ? "UTC" : c.TimeZone.Trim())}
@@ -460,11 +460,11 @@ services:
       - Siem__Storage__ClickHouse__AllowInsecureTransport=true
       - Siem__WormRetentionDays={c.WormRetentionDays}
       - Siem__NtpServerHost={c.NtpServerHost}
-      - TUM_ADMIN_PASSWORD={adminPassword}
+      - ALAK_ADMIN_PASSWORD={adminPassword}
       - KAFKA_BOOTSTRAP_SERVERS=redpanda:9092
       - REDIS_ENDPOINT=redis:6379
-      - TUM_SURGE_GOVERNOR_ENABLED=true
-      - TUM_SURGE_THRESHOLD_EPS=10000
+      - ALAK_SURGE_GOVERNOR_ENABLED=true
+      - ALAK_SURGE_THRESHOLD_EPS=10000
       - TZ={(string.IsNullOrWhiteSpace(c.TimeZone) ? "UTC" : c.TimeZone.Trim())}
     volumes:
       - tum_worm_storage:/app/tum_logs

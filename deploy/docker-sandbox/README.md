@@ -22,7 +22,7 @@
 | Service | บทบาท | Transport Security (Enforced) |
 | :--- | :--- | :--- |
 | **`cert-generator`** (`generate-certs.yml`) | ออก Root CA (RSA-4096) และใบรับรอง X.509 v3 SAN ให้ทุกโหนดด้วย OpenSSL พร้อม `openssl verify` | เก็บใน `config/tum_ssl_certs/` (ถูก `.gitignore`) |
-| **`tum-siem-server`** (`.NET 10 + React`) | เว็บคอนโซล, REST API, Rules Engine, Decoders, SCA/CVE, BYOM AI และ WORM SHA-256 Ledger | **Kestrel HTTPS TLS 1.2/1.3** (`TUM_REQUIRE_TLS=true`, fail-closed หากไม่มีใบรับรอง) |
+| **`tum-siem-server`** (`.NET 10 + React`) | เว็บคอนโซล, REST API, Rules Engine, Decoders, SCA/CVE, BYOM AI และ WORM SHA-256 Ledger | **Kestrel HTTPS TLS 1.2/1.3** (`ALAK_REQUIRE_TLS=true`, fail-closed หากไม่มีใบรับรอง) |
 | **`tum-app-db`** (`postgres:16-alpine`) | Control-Plane DB (`app_users`, `auth_revoked_tokens`, `system_settings`, `ai_provider_configs`, `alert_channels`, `endpoint_agents`, `security_incidents`) | **PostgreSQL `ssl=on` (TLSv1.2+)** + Npgsql **`SSL Mode=VerifyFull`** ตรวจกับ `root-ca.pem` |
 | **`tum-app-cache`** (`redis:7-alpine`) | Cache & Rate-Limit Broker | **TLS-Only (`--tls-port 6379 --port 0`)** ปิดพอร์ต plaintext ถาวร |
 | **`tum-local-ai`** (`--profile local-ai`) | Local LLM (Ollama — On-Premises / PDPA-safe) | Internal Docker bridge network |

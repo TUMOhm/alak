@@ -114,7 +114,7 @@
       <tr><td>Sign-in</td><td>PBKDF2-SHA256 password hashes, OAuth 2.0 with PKCE, and single sign-on through an external identity provider.</td></tr>
       <tr><td>Authorization</td><td>{{permissions}} permissions checked on the server, with permission groups.</td></tr>
       <tr><td>Agents</td><td>One token per agent. The server stores only its hash.</td></tr>
-      <tr><td>Transport</td><td>TLS 1.2 or later. <code>TUM_REQUIRE_TLS=true</code> stops the server from starting with a plain HTTP address.</td></tr>
+      <tr><td>Transport</td><td>TLS 1.2 or later. <code>ALAK_REQUIRE_TLS=true</code> stops the server from starting with a plain HTTP address.</td></tr>
       <tr><td>Outbound calls</td><td>Cloud metadata addresses are blocked for AI providers, alert channels and connectors.</td></tr>
       <tr><td>Container</td><td>Runs as a non-root user. CI scans code and images with CodeQL and Trivy.</td></tr>
       <tr><td>Audit</td><td>Administrative changes go to a separate hash-chained trail. Critical ones are also copied to the ledger when it is available.</td></tr>
@@ -128,20 +128,20 @@
   <pre>git clone https://github.com/TUMOhm/alak.git
 cd tum-socs
 cp .env.example .env
-# Edit .env: set strong values for CLICKHOUSE_PASSWORD and TUM_ADMIN_PASSWORD.
-# Set TUM_AUTH_SECRET too, so sign-ins survive a restart.
+# Edit .env: set strong values for CLICKHOUSE_PASSWORD and ALAK_ADMIN_PASSWORD.
+# Set ALAK_AUTH_SECRET too, so sign-ins survive a restart.
 docker compose up -d</pre>
   <table>
     <thead><tr><th>Address</th><th>Use</th></tr></thead>
     <tbody>
-      <tr><td><code>http://localhost:5200</code></td><td>Console and API. The first user is <code>admin</code>, with the password from <code>TUM_ADMIN_PASSWORD</code>.</td></tr>
+      <tr><td><code>http://localhost:5200</code></td><td>Console and API. The first user is <code>admin</code>, with the password from <code>ALAK_ADMIN_PASSWORD</code>.</td></tr>
       <tr><td>Port <code>514</code>, UDP and TCP</td><td>Syslog.</td></tr>
       <tr><td><code>127.0.0.1:8123</code> and <code>:9000</code></td><td>ClickHouse, reachable only from the same machine.</td></tr>
     </tbody>
   </table>
   <h3>Before production</h3>
   <ul>
-    <li>Serve the console over HTTPS only. If a proxy handles HTTPS, leave <code>TUM_REQUIRE_TLS</code> off and let only the proxy reach port 5200. To have the server handle HTTPS itself, set <code>TUM_REQUIRE_TLS=true</code> together with an <code>https://</code> address in <code>ASPNETCORE_URLS</code>, the certificate and key paths, and an HTTPS health check. <code>deploy/docker-sandbox/single-node/docker-compose.yml</code> is a complete example.</li>
+    <li>Serve the console over HTTPS only. If a proxy handles HTTPS, leave <code>ALAK_REQUIRE_TLS</code> off and let only the proxy reach port 5200. To have the server handle HTTPS itself, set <code>ALAK_REQUIRE_TLS=true</code> together with an <code>https://</code> address in <code>ASPNETCORE_URLS</code>, the certificate and key paths, and an HTTPS health check. <code>deploy/docker-sandbox/single-node/docker-compose.yml</code> is a complete example.</li>
     <li>Syslog over UDP and TCP has no authentication. Keep it on a trusted network, or use syslog over TLS.</li>
     <li>Set <code>Siem:Ledger:HmacKey</code> and keep the key off the server that stores the ledger.</li>
     <li>Keep the storage volume when you upgrade. Without PostgreSQL, it also holds the record of signed-out sessions.</li>

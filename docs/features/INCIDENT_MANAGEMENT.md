@@ -123,8 +123,8 @@ An approved block has no end. It replaces a temporary one of the same address th
 When the console cannot be used, the server binary does the same on the command line, through the same API, permissions and tenant rules:
 
 ```bash
-export TUM_SIEM_URL="https://<siem-host>:5200"
-export TUM_SIEM_TOKEN="<bearer-token>"
+export ALAK_SIEM_URL="https://<siem-host>:5200"
+export ALAK_SIEM_TOKEN="<bearer-token>"
 dotnet Tum.Siem.Server.dll blocks list
 dotnet Tum.Siem.Server.dll blocks release 203.0.113.9
 ```
@@ -158,11 +158,11 @@ The automation reports the outcome with `POST {callbackPath}`, body `{"deliveryI
 
 **n8n nodes:** [`integrations/n8n-nodes-tum-opensiem`](../../integrations/n8n-nodes-tum-opensiem/README.md) ships a **TUM-OpenSIEM Trigger** (verifies the signature and timestamp, `401` otherwise) and a **Report Outcome** node (signed callback, only to `/api/soar/runs/{id}/callback`), plus importable workflows that block and unblock on MikroTik and OPNsense. Without installing them, the same checks fit in a Code node:
 
-Signing and verifying in an n8n **Code** node (allow the built-in: `NODE_FUNCTION_ALLOW_BUILTIN=crypto`; keep the key in an n8n credential or environment variable, here `TUM_SOAR_KEY`):
+Signing and verifying in an n8n **Code** node (allow the built-in: `NODE_FUNCTION_ALLOW_BUILTIN=crypto`; keep the key in an n8n credential or environment variable, here `ALAK_SOAR_KEY`):
 
 ```js
 const crypto = require('crypto');
-const sign = (ts, body) => 'sha256=' + crypto.createHmac('sha256', $env.TUM_SOAR_KEY).update(`${ts}.${body}`).digest('hex');
+const sign = (ts, body) => 'sha256=' + crypto.createHmac('sha256', $env.ALAK_SOAR_KEY).update(`${ts}.${body}`).digest('hex');
 
 // Incoming webhook: enable "Raw Body" on the Webhook node so the exact bytes are verified.
 const raw = $input.first().binary.data ? Buffer.from($input.first().binary.data.data, 'base64').toString('utf8') : JSON.stringify($json.body);

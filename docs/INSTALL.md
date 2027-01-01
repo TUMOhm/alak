@@ -29,7 +29,7 @@ Windows records program starts only when its own process log (Security event 468
 
 - **Passwords:** command lines can contain passwords. They are written to the Security log as they are. The agent masks those it recognises before it sends the event to ALAK; it cannot recognise every form.
 - **Log size:** the Security log grows faster. When it is full, Windows by default overwrites the oldest events; make the log larger if you need to keep them longer on the computer.
-- **Unattended install:** set `$env:TUM_AGENT_PROCESS_LOG` to `windows`, `sysmon` or `none` before the enrollment command. Without it nothing is changed. Set it also when a script runs the command in a visible window, because the question would wait for an answer there.
+- **Unattended install:** set `$env:ALAK_AGENT_PROCESS_LOG` to `windows`, `sysmon` or `none` before the enrollment command. Without it nothing is changed. Set it also when a script runs the command in a visible window, because the question would wait for an answer there.
 - **Later:** run `Tum.Siem.Agent.exe --process-log windows` (or `sysmon`) as Administrator. The `.msi` does not ask; use this command after it.
 - **Check:** `Tum.Siem.Agent.exe --status` as Administrator shows whether program starts are visible, and through what.
 - **Group Policy:** a policy can turn the setting off again at its next refresh. The agent warns when it finds one; in that case turn on "Audit Process Creation" and "Include command line in process creation events" in the policy.

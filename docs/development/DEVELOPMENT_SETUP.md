@@ -102,5 +102,5 @@ npm run build
 | `ConnectionStrings:AppDatabase` | *(unset -> atomic JSON)* | Enables PostgreSQL control-plane durability (`PostgresControlPlaneStore`). |
 | `Siem:Storage:ClickHouse:Endpoint` | *(unset -> JSONL/in-memory)* | Enables async ClickHouse replication & `ILogQueryStore` query pushdown. External non-private `http://` with credentials is rejected (`AllowInsecureTransport=true` is permitted only on private/in-cluster networks). |
 | `Siem:Syslog:UdpPort` / `TcpPort` | *(unset -> disabled)* | Enables `SyslogListenerService` on specified ports (`0` binds ephemeral port in tests). |
-| `TUM_AUTH_SECRET` / `Auth:SigningKey` | Ephemeral CSPRNG key if unset | Explicit 256-bit+ signing key recommended across restarts / multi-instance deployments. |
-| `TUM_REQUIRE_TLS` | `false` | When `true`, start-up fails closed unless every listening URL is `https://` (no `http://` entry in `ASPNETCORE_URLS`, `--urls` or `Kestrel:Endpoints`) and the TLS certificate paths exist. |
+| `ALAK_AUTH_SECRET` / `Auth:SigningKey` | Ephemeral CSPRNG key if unset | Explicit 256-bit+ signing key recommended across restarts / multi-instance deployments. |
+| `ALAK_REQUIRE_TLS` | `false` | When `true`, start-up fails closed unless every listening URL is `https://` (no `http://` entry in `ASPNETCORE_URLS`, `--urls` or `Kestrel:Endpoints`) and the TLS certificate paths exist. |

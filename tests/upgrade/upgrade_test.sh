@@ -20,7 +20,7 @@ cp "$ROOT/docker-compose.yml" "$STUB/app/"
 cat >"$STUB/bin/docker" <<'X'
 #!/usr/bin/env bash
 case "$*" in
-  "compose config"*) exec "$REAL_DOCKER" "$@" ;;
+  "compose config"* | "compose --env-file "*) exec "$REAL_DOCKER" "$@" ;;
   "compose ps -aq"*) echo cid ;;
   *Config.Image*) echo img:1 ;;
   *RestartCount*)   # one line per look; printed last, since the caller does not wait and the next case writes the file anew
@@ -29,6 +29,7 @@ case "$*" in
   "volume inspect tum_siem_worm_storage") [ -f "$STUB/leftover" ] ;;
   "compose pull"*) echo "went on to the download"; [ -f "$STUB/health" ] || exit 9 ;;
   "compose stop" | "compose up -d") ;;
+  "compose exec "*) echo '{"version":"9.9.9","chainIntact":true}' ;;
   "run "*) echo data | gzip ;;
   *) echo "unexpected: docker $*" >&2; exit 1 ;;
 esac
@@ -45,7 +46,7 @@ has() { grep -qF -- "$2" "$STUB/out" || fail "$1: no '$2'"; }
 printf 'tum_siem_clickhouse_data /var/lib/clickhouse\ntum_siem_worm_storage /app/tum_logs\n' >"$STUB/mounts"
 printf 'OTHER=1' >.env   # no line end
 run; goes_on "from 2.1.0"
-[[ "$(cat .env)" = "$(printf 'OTHER=1\nTUM_CH_DATA_VOLUME=tum_siem_clickhouse_data\nTUM_WORM_VOLUME=tum_siem_worm_storage')" ]] || fail "from 2.1.0: wrong .env"
+[[ "$(cat .env)" = "$(printf 'OTHER=1\nALAK_CH_DATA_VOLUME=tum_siem_clickhouse_data\nALAK_WORM_VOLUME=tum_siem_worm_storage')" ]] || fail "from 2.1.0: wrong .env"
 for name in tum_siem_clickhouse_data tum_siem_worm_storage; do docker compose config | grep "name: $name" >/dev/null || fail "$name is not used"; done
 
 cp .env "$STUB/before"; run; goes_on "a second time"
@@ -70,4 +71,30 @@ has "a version that crashes" "crashes at the start"; has "a version that crashes
 
 echo "running unhealthy 0" >"$STUB/health"; run
 has "a version that does not answer" "The server does not answer."
+# The names of 2.x in .env. Passwords with signs that Compose, sed or the shell could take for something else.
+unset TUM_ADMIN_PASSWORD
+echo "running healthy 0" >"$STUB/health"
+old_env="$(printf '# mine\nTUM_ADMIN_PASSWORD='"'"'a&b/c\\1 $HOME=TUM_X'"'"'\nexport TUM_AUTH_SECRET=s3cret\nTUM_MINE=1\nOTHER=TUM_ADMIN_PASSWORD')"
+new_env="$(printf '# mine\nALAK_ADMIN_PASSWORD='"'"'a&b/c\\1 $HOME=TUM_X'"'"'\nexport ALAK_AUTH_SECRET=s3cret\nTUM_MINE=1\nOTHER=TUM_ADMIN_PASSWORD')"
+rm -rf upgrade-backups; echo "$old_env" >.env; chmod 600 .env; docker compose config >"$STUB/config"; run; has "old names" "[DONE]"
+[[ "$(cat .env)" = "$new_env" ]] || fail "old names: wrong .env"
+docker compose config | cmp -s - "$STUB/config" || fail "old names: Compose reads other values"
+[[ "$(cat upgrade-backups/*/env)" = "$old_env" ]] || fail "old names: the backup has no copy of .env"
+[[ "$(uname)" != Linux ]] || [[ "$(stat -c %a .env)" = 600 && "$(stat -c %a upgrade-backups/*/env)" = 600 ]] || fail "old names: others can read a password"
+! grep -q 's3cret\|a&b' "$STUB/out" || fail "old names: a password was printed"
+backup="$(echo upgrade-backups/*)"; echo LATER=1 >>.env
+./scripts/upgrade.sh --restore "$backup" --yes >"$STUB/out" 2>&1 || fail "going back"
+[[ "$(cat .env)" = "$old_env" ]] || fail "going back: the old version cannot read .env"
+grep -q LATER=1 "$backup/env-replaced" || fail "going back: the newer .env is lost"
+
+printf 'ALAK_ADMIN_PASSWORD=new\nTUM_ADMIN_PASSWORD=old\n' >.env; cp .env "$STUB/before"; sleep 1; run; has "both names" "[DONE]"
+cmp -s .env "$STUB/before" || fail "both names: .env changed"
+docker compose config | grep 'ALAK_ADMIN_PASSWORD: new$' >/dev/null || fail "both names: the new one does not count"
+
+echo TUM_ADMIN_PASSWORD=old >.env; cp .env "$STUB/before"; sleep 1
+# shellcheck disable=SC2016
+printf 'services:\n  tum-siem-appliance:\n    labels: {mine: "${TUM_ADMIN_PASSWORD:-none}"}\n' >docker-compose.own.yml
+COMPOSE_PATH_SEPARATOR=: COMPOSE_FILE=docker-compose.yml:docker-compose.own.yml run; has "a Compose file with an old name" "[NOTE] The names in .env still begin with TUM_"
+cmp -s .env "$STUB/before" || fail "a Compose file with an old name: .env changed"
+! ls upgrade-backups/*/env-new >/dev/null 2>&1 || fail "a copy of .env is left"
 echo "All checks passed."

@@ -63,8 +63,8 @@ services:
       Siem__Storage__ClickHouse__Password: ${BENCH_CLICKHOUSE_PASSWORD:?required}
       Siem__Storage__ClickHouse__AllowInsecureTransport: "true"
       Siem__Ledger__HmacKey: ${BENCH_LEDGER_HMAC_KEY:?required}
-      TUM_AUTH_SECRET: ${BENCH_AUTH_SECRET:?required}
-      TUM_ADMIN_PASSWORD: ${BENCH_SIEM_PASSWORD:?required}
+      ALAK_AUTH_SECRET: ${BENCH_AUTH_SECRET:?required}
+      ALAK_ADMIN_PASSWORD: ${BENCH_SIEM_PASSWORD:?required}
     volumes:
       - worm:/app/tum_logs
     depends_on:

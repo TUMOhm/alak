@@ -134,8 +134,8 @@ services:
       - Ai__AllowedPrivateHosts=ollama,webhook-receiver
       - Siem__CorsOrigins__0=http://localhost:5200
       - Siem__CorsOrigins__1=http://127.0.0.1:5200
-      - TUM_RISK_THRESHOLD=70.0
-      - TUM_DEFENSE_MODE=AuditOnly
+      - ALAK_RISK_THRESHOLD=70.0
+      - ALAK_DEFENSE_MODE=AuditOnly
       - TZ=Asia/Bangkok
     volumes:
       - qa_worm_storage:/app/tum_logs

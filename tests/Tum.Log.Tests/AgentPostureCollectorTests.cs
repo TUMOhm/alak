@@ -181,12 +181,12 @@ public sealed class AgentPostureCollectorTests
         Assert.Equal(AgentOptions.MinPosturePollIntervalSeconds, deserialized.PosturePollIntervalSeconds);
         Assert.NotNull(OsPostureCollector.TryCreate(deserialized));
 
-        string? prevEnabled = Environment.GetEnvironmentVariable("TUM_ENABLE_POSTURE_COLLECTOR");
-        string? prevInterval = Environment.GetEnvironmentVariable("TUM_POSTURE_POLL_INTERVAL_SEC");
+        string? prevEnabled = Environment.GetEnvironmentVariable("ALAK_ENABLE_POSTURE_COLLECTOR");
+        string? prevInterval = Environment.GetEnvironmentVariable("ALAK_POSTURE_POLL_INTERVAL_SEC");
         try
         {
-            Environment.SetEnvironmentVariable("TUM_ENABLE_POSTURE_COLLECTOR", "true");
-            Environment.SetEnvironmentVariable("TUM_POSTURE_POLL_INTERVAL_SEC", "1800");
+            Environment.SetEnvironmentVariable("ALAK_ENABLE_POSTURE_COLLECTOR", "true");
+            Environment.SetEnvironmentVariable("ALAK_POSTURE_POLL_INTERVAL_SEC", "1800");
             var envOptions = new AgentOptions();
             AgentOptions.ApplyEnvironmentOverrides(envOptions);
             Assert.True(envOptions.EnablePostureCollector);
@@ -194,8 +194,8 @@ public sealed class AgentPostureCollectorTests
         }
         finally
         {
-            Environment.SetEnvironmentVariable("TUM_ENABLE_POSTURE_COLLECTOR", prevEnabled);
-            Environment.SetEnvironmentVariable("TUM_POSTURE_POLL_INTERVAL_SEC", prevInterval);
+            Environment.SetEnvironmentVariable("ALAK_ENABLE_POSTURE_COLLECTOR", prevEnabled);
+            Environment.SetEnvironmentVariable("ALAK_POSTURE_POLL_INTERVAL_SEC", prevInterval);
         }
     }
 

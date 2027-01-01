@@ -101,10 +101,10 @@ dotnet Tum.Siem.Server.dll --diagnose --json
 ### Remote Running Appliance Check
 Query a live appliance's administrator endpoint (`GET /api/diagnostics`, gated by the `settings:read` RBAC permission):
 ```bash
-export TUM_SIEM_TOKEN="<admin-bearer-token>"
+export ALAK_SIEM_TOKEN="<admin-bearer-token>"
 dotnet Tum.Siem.Server.dll --diagnose --url https://<siem-host>:5200
 ```
-For a self-signed or private-CA HTTPS endpoint add `--ca-cert <pem>` or `--cert-sha256 <hex>` (`--insecure` is not supported), and `--json` for raw JSON output. Either option without an `https://` URL (from `--url` or `TUM_SIEM_DIAGNOSE_URL`) is a usage error (exit code 2), never a local run.
+For a self-signed or private-CA HTTPS endpoint add `--ca-cert <pem>` or `--cert-sha256 <hex>` (`--insecure` is not supported), and `--json` for raw JSON output. Either option without an `https://` URL (from `--url` or `ALAK_SIEM_DIAGNOSE_URL`) is a usage error (exit code 2), never a local run.
 
 ### Checks Performed & Exit Codes
 - **ClickHouse** (`clickhouse.connectivity`, `clickhouse.disk`, `clickhouse.ttl`): verifies HTTP connectivity, disk used/free space from `system.disks`, and table TTL parity against `Siem:Storage:ClickHouse:RetentionDays` and `OtTelemetryRetentionDays` from `system.tables` (only deletion rules on the appliance's `timestamp` column count; a conditional, non-day, or other-column deletion rule fails as unverifiable). Disk thresholds compare the exact usage, not the one-decimal display value.

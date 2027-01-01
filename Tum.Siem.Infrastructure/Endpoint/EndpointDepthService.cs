@@ -819,9 +819,9 @@ public sealed class EndpointDepthService : IEndpointDepthService
                     Title = "Verify Connectivity (--once)",
                     Description = "Run a single authentic diagnostic pass to verify TLS, heartbeat, OS inventory, and FIM baseline shipping.",
                     CommandSnippet = $$"""
-                        $__tumSavedEnv = @(Get-ChildItem Env:TUM_* -ErrorAction SilentlyContinue)
+                        $__tumSavedEnv = @(Get-ChildItem Env:ALAK_*, Env:TUM_* -ErrorAction SilentlyContinue)
                         try {
-                            Get-ChildItem Env:TUM_* -ErrorAction SilentlyContinue | Remove-Item
+                            Get-ChildItem Env:ALAK_*, Env:TUM_* -ErrorAction SilentlyContinue | Remove-Item
                             & '{{AgentInstallLayout.WindowsBinaryPath}}' --config '{{AgentInstallLayout.WindowsConfigPath}}' --once
                             if ($LASTEXITCODE -ne 0) { throw "{{AgentInstallLayout.WindowsProcessName}} --once failed with exit code $LASTEXITCODE" }
                         } finally {
@@ -887,7 +887,7 @@ public sealed class EndpointDepthService : IEndpointDepthService
                     StepNumber = 4,
                     Title = "Run --once Pre-Flight Probe",
                     Description = "Confirm heartbeat, process/socket inventory, and SHA-256 baseline sync succeed.",
-                    CommandSnippet = $"( set -e; sudo sh -c 'set -e; for v in $(env | sed -n \"s/^\\(TUM_[A-Za-z0-9_]*\\)=.*/\\1/p\"); do unset \"$v\"; done; exec {AgentInstallLayout.MacOsBinaryPath} --config {AgentInstallLayout.MacOsConfigPath} --once' )"
+                    CommandSnippet = $"( set -e; sudo sh -c 'set -e; for v in $(env | sed -n \"s/^\\(ALAK_[A-Za-z0-9_]*\\)=.*/\\1/p;s/^\\(TUM_[A-Za-z0-9_]*\\)=.*/\\1/p\"); do unset \"$v\"; done; exec {AgentInstallLayout.MacOsBinaryPath} --config {AgentInstallLayout.MacOsConfigPath} --once' )"
                 },
                 new()
                 {
@@ -937,7 +937,7 @@ public sealed class EndpointDepthService : IEndpointDepthService
                     StepNumber = 4,
                     Title = "Run --once Pre-Flight Check",
                     Description = "Validate heartbeat, dpkg/apk package inventory, listening ports, and FIM baseline sync.",
-                    CommandSnippet = $"( set -e; sudo sh -c 'set -e; for v in $(env | sed -n \"s/^\\(TUM_[A-Za-z0-9_]*\\)=.*/\\1/p\"); do unset \"$v\"; done; exec {AgentInstallLayout.LinuxBinaryPath} --config {AgentInstallLayout.LinuxConfigPath} --once' )"
+                    CommandSnippet = $"( set -e; sudo sh -c 'set -e; for v in $(env | sed -n \"s/^\\(ALAK_[A-Za-z0-9_]*\\)=.*/\\1/p;s/^\\(TUM_[A-Za-z0-9_]*\\)=.*/\\1/p\"); do unset \"$v\"; done; exec {AgentInstallLayout.LinuxBinaryPath} --config {AgentInstallLayout.LinuxConfigPath} --once' )"
                 },
                 new()
                 {
