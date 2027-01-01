@@ -27,7 +27,9 @@ STEPS = {
  "daily timers": ("for u in apt-daily logrotate man-db dpkg-db-backup e2scrub_all fstrim motd-news sysstat-collect update-notifier-download systemd-tmpfiles-clean; do timeout 600 systemctl start $u.service; done; true", None, 12),
  "unattended upgrade, dry run": ("timeout 800 unattended-upgrade --dry-run; true", None, 25),
  "accounts": ("useradd -m tmpbob && echo 'tmpbob:Made-Up-1' | chpasswd && usermod -aG sudo tmpbob && chage -l tmpbob && chage -M 90 tmpbob && passwd -S tmpbob && passwd -l tmpbob && gpasswd -d tmpbob sudo; userdel -r tmpbob", None, 3),
- "account checks": ("pwck -r; grpck -r; getent shadow root >/dev/null; getent passwd >/dev/null", None, 6),
+ "account checks": ("pwck -r; grpck -r; getent passwd >/dev/null", None, 6),
+ # Prints the password hash, as an intruder would: the alert is right, so it is shown apart and not as ordinary work.
+ "KNOWN print of a password hash": ("getent shadow root >/dev/null", None, 6),
  "su and sudo": (f"su - {U} -c id; sudo -u {U} ls /; sudo -l >/dev/null", None, 1), "sudo by the owner": ("sudo -n ls /root; sudo -n systemctl status cron --no-pager", s.OWNER, 1),
  "ssh with a key": (f"ssh {SSH} -i {KEY} {U}@127.0.0.1 'uptime; df -h'", U, 1), "ssh with the default key": (f"ssh {SSH} {U}@127.0.0.1 id", U, 1),
  "scp and sftp": (f"scp -P 2222 -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -i {KEY} /etc/hostname {U}@127.0.0.1:/tmp/h1 && echo 'ls' | sftp -P 2222 -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -i {KEY} {U}@127.0.0.1", U, 2),
