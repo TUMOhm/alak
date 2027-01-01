@@ -5,7 +5,7 @@
 title: Volume, Pool, Snapshots Or Backup Task Removed On A Storage System
 id: 29162bc2-2314-50ad-ad5f-6258cca42f17
 status: stable
-description: Somebody deleted or switched off a volume, a pool, a server of files, snapshots, or the task that makes snapshots and copies, on a TrueNAS, NetApp, Dell PowerStore or Nutanix storage system.
+description: Somebody deleted or switched off a volume, a pool, a server of files, snapshots, or the task that makes snapshots and copies, on a TrueNAS, NetApp, Dell PowerStore, Nutanix, Ceph or MinIO storage system.
 level: high
 tags:
     - attack.impact
@@ -39,7 +39,29 @@ detection:
         EventName: 'NUTANIX.AUDIT'
         operation: 'Delete'
         object_kind|re: '(?i)^(?:protection_domain|protection_rule|recovery_plan|remote_site|storage_container|container|volume_group|vm_snapshot|vm_recovery_point|snapshot|file_server|cluster)$'
-    condition: netapp or truenas or powerstore or nutanix
+    ceph:
+        EventName: 'CEPH.COMMAND'
+        command:
+            - 'osd pool delete'
+            - 'osd pool rm'
+            - 'fs rm'
+            - 'fs volume rm'
+    ceph_disk_key:
+        EventName: 'CEPH.COMMAND'
+        command:
+            - 'config-key rm'
+            - 'config-key del'
+        arguments|contains: 'dm-crypt'
+    ceph_refused:
+        result: 'access denied'
+    minio:
+        EventName: 'MINIO.API'
+        api_status: 'OK'
+        api_name:
+            - 'DeleteBucket'
+            - 'DeleteBucketReplicationConfig'
+            - 'RemoveRemoteTargetHandler'
+    condition: netapp or truenas or powerstore or nutanix or ((ceph or ceph_disk_key) and not ceph_refused) or minio
 
 falsepositives:
     - An administrator who tidies up

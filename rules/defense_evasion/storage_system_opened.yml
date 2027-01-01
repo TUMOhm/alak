@@ -5,7 +5,7 @@
 title: Account, Log, Protection Or Start Command Of A Storage System Changed
 id: 5f897a51-b035-55a3-aee7-3d519e330a86
 status: stable
-description: Somebody made an account or a key, changed where the log goes, switched off the watch for ransomware, opened SSH or added a command that runs by itself, on a TrueNAS, NetApp or Dell PowerStore storage system.
+description: Somebody made an account or a key, changed where the log goes, switched off the watch for ransomware, opened SSH or added a command that runs by itself, on a TrueNAS, NetApp, Dell PowerStore, Ceph or MinIO storage system.
 level: medium
 tags:
     - attack.defense_evasion
@@ -36,7 +36,35 @@ detection:
     service:
         logsource.service: 'powerstore'
         event_text|contains: 'executed the service script command'
-    condition: netapp or truenas or powerstore or service
+    ceph:
+        EventName: 'CEPH.COMMAND'
+        command:
+            - 'auth caps'
+            - 'auth export'
+            - 'auth del'
+            - 'auth rm'
+            - 'osd purge'
+            - 'osd destroy'
+            - 'osd lost'
+            - 'fs fail'
+            - 'mon remove'
+            - 'mon rm'
+            - 'mgr module disable'
+            - 'dashboard ac-user-create'
+            - 'osd pool rmsnap'
+    ceph_arguments:
+        EventName: 'CEPH.COMMAND'
+        arguments|re: '(?i)mon_allow_pool_delete.{0,30}true|"allow \*"|"entity": ?"client\.admin"|"key": ?"pause"|auth_(?:client|cluster|service)_required.{0,30}none|"var": ?"(?:min_)?size", ?"val": ?"1"'
+    # The manager of the cluster gives such commands by itself.
+    ceph_person:
+        UserId|startswith: 'client.'
+    ceph_refused:
+        result: 'access denied'
+    minio:
+        EventName: 'MINIO.API'
+        api_status: 'OK'
+        api_name|re: '^(?:PutBucket(?:Policy|Versioning|Lifecycle|ObjectLockConfig|NotificationConfig)|DeleteBucketEncryption|AddUser|RemoveUser|SetUserStatus|AttachDetachPolicy\w+|SetPolicyForUserOrGroup|AddCannedPolicy|AddServiceAccount|AddServiceAccountLDAP|SetConfigKV|DelConfigKV|AddIdentityProviderCfg|ServiceV?2?|ServerUpdateV?2?)$'
+    condition: netapp or truenas or powerstore or service or ((ceph or ceph_arguments) and ceph_person and not ceph_refused) or minio
 
 falsepositives:
     - Setup and planned work

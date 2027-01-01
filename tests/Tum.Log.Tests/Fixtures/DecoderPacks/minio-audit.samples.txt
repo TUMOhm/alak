@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+{"version": "1", "deploymentid": "0000-01", "time": "2027-01-02T10:34:37.187817748Z", "api": {"name": "PutObject", "bucket": "data", "object": "hosts", "status": "OK", "statusCode": 200}, "remotehost": "192.0.2.9", "requestID": "15BA", "userAgent": "mc", "accessKey": "somchai"}
