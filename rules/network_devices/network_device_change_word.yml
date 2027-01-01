@@ -16,6 +16,9 @@ logsource:
     category: firewall
     product: tumlog
 detection:
+    busybox:
+        logsource.product: 'openwrt'
+        logsource.service: 'passwd'
     fabric:
         PayloadSanitized|re: '(?i)authorized to join the Security Fabric'
     netskope_client:
@@ -73,7 +76,7 @@ detection:
             - 'Forcepoint'
             - 'FORCEPOINT'
     word:
-        PayloadSanitized|re: '(?i)\b(?:added|changed from|switched to|created|deleted|removed|modified|enabled|disabled|imported|exported|uploaded|downloaded|installed|uninstalled|activated|deactivated|renamed|replaced|reset|revoked|unlocked|restored|overwritten)\b'
+        PayloadSanitized|re: '(?i)\b(?:added|stopped|changed by|changed from|switched to|created|deleted|removed|modified|enabled|disabled|imported|exported|uploaded|downloaded|installed|uninstalled|activated|deactivated|renamed|replaced|reset|revoked|unlocked|restored|overwritten)\b'
     actor:
         PayloadSanitized|re: '(?i)\b(?:admin\w*|root|suser=|user\w*|operator|nsroot|superuser)\b'
     traffic:
@@ -88,6 +91,6 @@ detection:
             - 'VPN.'
     noise:
         PayloadSanitized|re: '(?i)\b(?:lease|dhcp\w*|xlate|translation|session|tunnel|connection|neighbou?r|interface \S+ |link|station|client|cache|route \S+ (?:added|removed)|signature|definition|license|log(?:ged)? (?:in|out))\b'
-    condition: netskope_client or fabric or (device or cef_sender) and word and actor and not traffic and not noise
+    condition: netskope_client or fabric or busybox or (device or cef_sender) and word and actor and not traffic and not noise
 falsepositives:
     - Ordinary administration

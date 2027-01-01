@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: strongswan-refused
-version: "1.0.0"
+version: "1.1.0"
 vendor: strongSwan
 name: strongSwan Peer Refused
 description: Decodes peers that strongSwan refused: no matching settings, a revoked certificate or the unsafe aggressive mode.
@@ -25,6 +25,7 @@ match:
     - 'Aggressive Mode PSK disabled'
     - 'no trusted'
     - 'no matching peer config found'
+    - 'peer too aggressive'
     - 'received AUTHENTICATION_FAILED'
     - 'no EAP key found'
     - 'no shared key found'

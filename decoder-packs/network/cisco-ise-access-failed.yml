@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'CISE_Failed_Attempts .*?User-?Name=(?<user>[^,]+),(?:.*?,)? Calling-Station-ID=(?<src>\d+\.\d+\.\d+\.\d+)\b(?:.*?FailureReason=(?<why>[^,]+))?'
+  pattern: 'CISE_Failed_Attempts .*?User-?Name=(?<user>[^,]+),(?:.*?,)? (?:Calling-Station-ID|Remote-Address)=(?<src>\d+\.\d+\.\d+\.\d+)\b(?:.*?FailureReason=(?<why>[^,]+))?'
 
 mappings:
   keep_unmapped: false

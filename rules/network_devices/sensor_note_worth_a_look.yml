@@ -38,6 +38,13 @@ detection:
         logsource.product: 'squid'
         EventName: 'PROXY.DENIED'
         PayloadSanitized|re: '(?i)https?://(?:[2-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|17[013-9]|19[013-9]|2[01]\d|22[0-3])\.\d{1,3}\.\d{1,3}\.\d{1,3}(?::\d+)?/\S*\.(?:exe|dll|ps1|bat|cmd|hta|vbs|js|scr|msi|sh|elf|jar|py|iso|lnk)\b'
+    chat_service:
+        logsource.category:
+            - 'proxy'
+            - 'dns'
+        PayloadSanitized|re: '(?i)\bapi\.telegram\.org\b|\bdiscord(?:app)?\.com/api/webhooks/|\bhooks\.slack\.com\b'
+    rspamd_phish:
+        PayloadSanitized|re: 'rspamd_task_write_log: .*?[\[,;} ]PHISHING\((?:[3-9]|\d\d)'
     zeek_file:
         logsource.product: 'zeek'
         PayloadSanitized|re: '"source":"(?:HTTP|FTP_DATA)".{0,300}"mime_type":"application/x-(?:dosexec|msi|executable)"'
@@ -49,6 +56,6 @@ detection:
         log_subtype: 'content'
     name:
         rule_name|re: '(?i)dns over https|\bDoH\b|tunnel|\btor\b|\bvpn\b|proxy|file.?shar|paste|user.?agent|powershell|curl|wget|python|dynamic.?dns|\bdyn|telegram|discord|executable|\bexe\b|\.(?:zip|top|xyz|ru|onion)\b|self.?signed|lets? ?encrypt|plaintext|cleartext|password'
-    condition: (suricata and name) or fortimail or zeek_file or zeek_tls or fortinet_utm or paloalto_file or squid_refused
+    condition: (suricata and name) or fortimail or zeek_file or zeek_tls or fortinet_utm or paloalto_file or squid_refused or chat_service or rspamd_phish
 falsepositives:
     - Ordinary programs and browsers
