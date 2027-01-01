@@ -1,0 +1,3 @@
+# Written by hand after the layout of the product; not captured from a real computer.
+[2026-12-30T16:47:01.893Z] I santad: action=EXEC|decision=ALLOW|reason=CERT|sha256=6107671d8e280d9c00f34fdcff9875fbeddddaf5dbf458612383fa20f5ad67b2|cert_sha256=d84db96af8c2e60ac4c851a21ec460f6f84e0235beb17d24a78712b9b021ed57|cert_cn=Software Signing|pid=75780|pidversion=1765713|ppid=155|uid=0|user=root|gid=1|group=daemon|mode=L|path=/bin/ps|args=/bin/ps -x
+[2026-12-30T10:15:20.100Z] I santad: action=EXEC|decision=DENY|reason=BINARY|sha256=0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0|pid=4242|pidversion=31337|ppid=1|uid=501|user=dana|gid=20|group=staff|mode=L|path=/Users/dana/Downloads/example

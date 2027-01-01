@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Made That Looks Like A Part Of Windows
+id: 7d842469-f9a4-5325-98a1-8e00f579a5e5
+status: stable
+description: An account was made with a name that an administrator overlooks, because Windows itself has one like it.
+level: high
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1136
+    - attack.t1564.002
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - ' user '
+        CommandLine|re:
+            - '(?i)\bnet1?(?:\.exe)?"?\s{1,3}user\s{1,3}"?(?:\$|ANONYMOUS\s+LOGON|(?:LOCAL|NETWORK)\s+SERVICE|SYSTEM|krbtgt\S+|DWM-\d|UMFD-\d|Administrator\s)"?\s.{0,120}/add\b'
+    condition: (start and command)
+falsepositives:
+    - None known

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Storage System Sees Files Being Encrypted
+id: 7dd85be6-7a43-5874-95d9-1158ba2d1c37
+status: stable
+description: A NetApp storage system says that the files on a volume change as they do when ransomware works. It made a snapshot by itself. Cut off the computers that write there, then look at the report of the volume.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1486
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        event_type|re: '(?i)^(?:callhome\.)?arw\.(?:activity|analytics)\w*\.?(?:seen|suspect\w*|high\.\w+)?$'
+        event_text|re: '(?i)ransomware'
+    program:
+        event_type: 'Nblade.vscanVirusDetected'
+    condition: event or program
+
+falsepositives:
+    - A program of your own that packs or encrypts many files

@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Log Of An Online Service Stopped Or Sent Elsewhere
+id: 71d35f5b-1fa4-5677-8fe7-363375a2a77b
+status: stable
+description: The log of Slack, Cloudflare or GitLab was switched off, or the place where it is sent was changed. After that this system no longer sees what happens there.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.008
+logsource:
+    product: tumlog
+detection:
+    slack:
+        logsource.product: 'slack'
+        audit_action:
+            - 'ekm_logging_config_set'
+            - 'audit_logs_disabled'
+    cloudflare:
+        logsource.product: 'cloudflare'
+        resource_type|contains: 'logpush'
+        audit_action|re: '(?i)(?:create|update|delete)'
+    cf_log:
+        logsource.product: 'cloudflare'
+        PayloadSanitized|re: '"activity_log"\s*:\s*\{\s*"enabled"\s*:\s*false'
+    gitlab:
+        logsource.product: 'gitlab'
+        audit_action|re: '(?i)(?:destroy|deleted?|update)(?:d)?_.*event_streaming_destination'
+    condition: slack or cloudflare or cf_log or gitlab
+falsepositives:
+    - A new log system

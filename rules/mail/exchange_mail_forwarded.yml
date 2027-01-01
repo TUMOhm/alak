@@ -17,7 +17,9 @@ logsource:
 
 detection:
     event:
-        logsource.service: 'msexchange management'
+        logsource.service:
+            - 'msexchange management'
+            - 'msexchange-management'
     forward:
         PayloadSanitized|re: '(?i)(?:Set-Mailbox\b.*-Forwarding(?:Smtp)?Address|(?:New|Set)-InboxRule\b.*-(?:ForwardTo|RedirectTo|ForwardAsAttachmentTo)|(?:New|Set)-TransportRule\b.*-(?:BlindCopyTo|RedirectMessageTo|CopyTo)|New-JournalRule\b|New-ManagementRoleAssignment\b.*(?:ApplicationImpersonation|Mailbox Import Export))'
     off:

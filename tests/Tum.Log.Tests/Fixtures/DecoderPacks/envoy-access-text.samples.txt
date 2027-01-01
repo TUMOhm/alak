@@ -1,3 +1,4 @@
 # Written by hand after public lines of the real product; names and addresses are made up.
 [2026-12-30T13:15:00.310Z] "GET /api/v1/locations HTTP/2" 204 - 154 0 226 100 "192.0.2.28" "curl/8.10.1" "cc21d9b0-cf5c-432b-8c7e-98aeb7988cd2" "www.example.com" "tcp://198.51.100.1:80"
 [2026-12-30T13:15:00.396Z] "GET /favicon.ico HTTP/1.1" 404 NR route_not_found - "-" 0 0 0 - "192.0.2.28" "Mozilla/5.0" "5169ae9d-b98e-9d3c-bf74-2fb5bc5102f3" "www.example.com" "-" - - 198.51.100.10:8080 192.0.2.28:51978 - -
+[2026-12-30T13:15:00.310Z] "GET /index.php?file=../../../../../../etc/passwd HTTP/2" 204 - 154 0 226 100 "192.0.2.28" "curl/8.10.1" "cc21d9b0-cf5c-432b-8c7e-98aeb7988cd2" "www.example.com" "tcp://198.51.100.1:80"

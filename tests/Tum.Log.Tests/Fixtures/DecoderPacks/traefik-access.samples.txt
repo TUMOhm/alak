@@ -1,2 +1,3 @@
 # Written by hand after the layout of MIT-licensed samples of the CrowdSec hub; not captured from a product.
 {"ClientAddr":"203.0.113.8:39490","ClientHost":"203.0.113.8","ClientPort":"39490","ClientUsername":"-","DownstreamStatus":404,"RequestHost":"www.example.com","RequestMethod":"GET","RequestPath":"/a?x=1","request_User-Agent":"curl/8","level":"info","msg":"","time":"2027-01-01T10:00:00Z"}
+{"ClientAddr":"203.0.113.8:39490","ClientHost":"203.0.113.8","ClientPort":"39490","ClientUsername":"-","DownstreamStatus":404,"RequestHost":"www.example.com","RequestMethod":"GET","RequestPath":"/index.php?file=../../../../../../etc/passwd","request_User-Agent":"curl/8","level":"info","msg":"","time":"2027-01-01T10:00:00Z"}

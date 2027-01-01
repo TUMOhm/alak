@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Project Or Sharing Opened To Everyone
+id: 8077d235-6b69-59ea-987d-0d661cb010b1
+status: stable
+description: A project of GitLab was made public, sharing outside was switched on in ChatGPT, or strangers got a right in Confluence or Jira.
+level: medium
+tags:
+    - attack.exfiltration
+    - attack.collection
+    - attack.t1567
+    - attack.t1213.003
+
+logsource:
+    product: tumlog
+
+detection:
+    gitlab:
+        logsource.product: 'gitlab'
+        change|contains: 'visibility'
+        change_to|re: '(?i)^public$'
+    chatgpt:
+        logsource.product: 'openai'
+        audit_action: 'WORKSPACE_TOGGLE_FEATURE'
+        feature|contains:
+            - 'sharing'
+            - 'public'
+            - 'external'
+        setting_enabled|re: '(?i)^true$'
+    chatgpt_publish:
+        logsource.product: 'openai'
+        audit_action: 'GPT_PUBLISH'
+    atlassian:
+        EventName: 'ATLASSIAN.AUDIT'
+        audit_action|re: '(?i)^(?:Global|Space|Project) permission (?:added|granted)'
+        PayloadSanitized|re: '(?i)"(?:to|changedTo|newValue)": ?"(?:Anonymous|Anyone|Anyone on the web)"'
+    atlassian_public:
+        EventName: 'ATLASSIAN.AUDIT'
+        audit_action|re: '(?i)^(?:Public|Anonymous) access.{0,40}(?:enabled|granted|on)$'
+    condition: gitlab or chatgpt or chatgpt_publish or atlassian or atlassian_public
+
+falsepositives:
+    - Open source work

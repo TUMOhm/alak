@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Put Into Auth0 Or Dropbox For Everybody
+id: e0f1c62c-9c8b-5d1e-9147-0398c34fa786
+status: stable
+description: Code that runs at every sign-in of Auth0 was changed, a program was installed there, or an application was let into all files of a Dropbox team.
+level: medium
+tags:
+    - attack.persistence
+    - attack.credential_access
+    - attack.t1671
+    - attack.t1556
+logsource:
+    product: tumlog
+detection:
+    auth0:
+        logsource.product: 'auth0'
+        operation:
+            - 'Update trigger bindings'
+            - 'Install an available integration'
+            - 'Create an action'
+            - 'Deploy an action'
+    dropbox:
+        logsource.product: 'dropbox'
+        PayloadSanitized|contains: '"app_link_team"'
+    condition: auth0 or dropbox
+falsepositives:
+    - A program that the company chose

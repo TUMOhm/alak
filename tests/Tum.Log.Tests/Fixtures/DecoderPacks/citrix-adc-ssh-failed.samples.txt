@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<38> 01/18/2027:13:14:15 GMT adc-15 0-PPE-0 : default SSHD Message 0 0 : "Failed password for nsroot from 203.0.113.58 port 5000 ssh2"

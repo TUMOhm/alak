@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: nxlog-security
-version: "1.0.0"
+version: "1.1.0"
 vendor: NXLog
 name: NXLog JSON, Windows security log
 description: Decodes Windows events that NXLog sends as JSON, with the field names of Windows itself.
@@ -34,3 +34,4 @@ mappings:
     EventID: EventID
     Channel: Channel
     Provider_Name: SourceName
+    provider: SourceName

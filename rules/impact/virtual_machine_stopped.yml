@@ -35,7 +35,17 @@ detection:
             - 18502
             - 18504
             - 18508
-    condition: vmware or vmware_text or proxmox or hyperv
+    nutanix:
+        EventName: 'NUTANIX.AUDIT'
+        object_kind: 'vm'
+        operation|re: '(?i)^(?:Power ?Off|Shutdown|AcpiShutdown|GuestShutdown)$'
+    xen:
+        EventName: 'XENSERVER.AUDIT'
+        event_type:
+            - 'VM.hard_shutdown'
+            - 'VM.clean_shutdown'
+            - 'VM.shutdown'
+    condition: vmware or vmware_text or proxmox or hyperv or nutanix or xen
 
 falsepositives:
     - Every ordinary stop

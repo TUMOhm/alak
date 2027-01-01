@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Task Or File Posing As Windows Device Health
+id: 6b996625-6113-50c4-9687-f918d19528c1
+status: stable
+description: After attacks on IIS servers through CVE-2026-142748 a build file and a task that pretend to check the health of Windows kept the intruder on the computer.
+references:
+    - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+level: high
+tags:
+    - attack.persistence
+    - attack.t1053.005
+    - attack.defense_evasion
+    - attack.t1036.004
+logsource:
+    product: windows
+detection:
+    command:
+        CommandLine|re: '(?i)\\ProgramData\\DeviceHealth_[\w-]+|\\Microsoft\\Windows\\DeviceHealth\\'
+    file:
+        TargetFilename|re: '(?i)\\ProgramData\\DeviceHealth_[\w-]+'
+    task:
+        TaskName|startswith: '\Microsoft\Windows\DeviceHealth\'
+    condition: command or file or task
+falsepositives:
+    - A program of your own that uses this name

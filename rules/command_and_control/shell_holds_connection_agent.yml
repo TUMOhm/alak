@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Shell Holds A Network Connection
+id: e65c9baf-39af-5aeb-958c-a4b7535c75cb
+status: stable
+description: The list of open connections shows a shell that talks to a public address by itself. A shell normally starts other programs for that.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.execution
+    - attack.t1095
+    - attack.t1059.004
+logsource:
+    product: tumlog
+detection:
+    event:
+        EventName: 'AGENT.SOCKET_CONNECTION'
+        PayloadSanitized|re: '(?i)-> (?!10\.|127\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.|\[?::1|\[?f[cde])\S+:(?!(?:80|443) )\d+ state=ESTAB\w* pid=\d+ proc=(?:bash|sh|dash|zsh|ksh|ash|powershell|cmd)(?:\.exe)? '
+    condition: event
+falsepositives:
+    - A script that tests a port of a public server
+    - PowerShell scripts that work with a service on another port

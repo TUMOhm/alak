@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: crushftp-login
+version: "1.0.0"
+vendor: CrushFTP
+name: CrushFTP Sign-in
+description: Reads accepted sign-ins of CrushFTP.
+priority: 30
+format: crushftp-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: crushftp
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'WROTE: *230 '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?SESSION\|[\d/ :.]+\|\[\w+:\w+:(?<user>[^:\]]*):(?<src>[0-9a-fA-F:.]+)\] WROTE: \*230 '
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    client_address: src

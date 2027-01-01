@@ -24,11 +24,12 @@ match:
 
 parse:
   primitive: regex
-  pattern: '\[categoryId=\d+ instanceId=(?<id>\d+) .*?UserName="(?<user>[^"]*)".*?Description="(?<text>[^"]*)"'
+  pattern: '^(?:[\w-]+: )?(?:\[origin [^\]]*\] )?\[categoryId=\d+ instanceId=(?<id>\d+) (?:.*?(?:Endpoint|SourceIpAddress)="(?<src>[\d.]+|[0-9a-fA-F:]+)(?::\d+)?" .*?(?:UserName|FriendlyName)="(?<user>[^"]*)"|.*?(?:UserName|param6|Initiator|InitiatorName|fullName)="(?<user>[^"]*)"(?:.*? Endpoint="(?<src>[\d.]+|[0-9a-fA-F:]+)(?::\d+)?")?)?.*Description="(?<text>.*?)"\]'
 
 mappings:
   keep_unmapped: false
   user_id: user
+  client_ip: src
   attributes:
     event_id: id
     event_text: text

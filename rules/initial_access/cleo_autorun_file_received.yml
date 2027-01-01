@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Cleo Server Got A File For Its Autorun Folder
+id: dbc49209-ab3f-5231-baab-13821dec0699
+status: stable
+description: The log of Cleo LexiCom, VLTrader or Harmony shows that a file came over the network into the folder autorun, whose files the server runs as commands. The exploit of CVE-2024-50623 and CVE-2024-55956 does this.
+references:
+    - https://www.huntress.com/blog/threat-advisory-oh-no-cleo-cleo-software-actively-being-exploited-in-the-wild
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.execution
+    - attack.t1059
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|re: '(?i)VLSync:SentReceipt.{0,200}?\bautorun[/\x5c]'
+    condition: selection
+falsepositives:
+    - None known

@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^.*%FW-6-DROP_PKT: Dropping (?<proto>\w+) pkt from (?<if>\S+) (?<src>[0-9a-fA-F:.]+):(?<spt>\d+) ?=> ?(?<dst>[0-9a-fA-F:.]+):(?<dpt>\d+)(?:\(target:class\)-\((?<rule>[^)]*)\))?'
+  pattern: '^(?:<\d+>)?[^%=|]*(?:%IOSXE-\d-PLATFORM: [^%=|]*)?%FW-6-DROP_PKT: Dropping (?<proto>\w+) pkt from (?<if>\S+) (?<src>[0-9a-fA-F:.]+):(?<spt>\d+) ?=> ?(?<dst>[0-9a-fA-F:.]+):(?<dpt>\d+)(?:\(target:class\)-\((?<rule>[^)]*)\))?'
 
 mappings:
   keep_unmapped: false

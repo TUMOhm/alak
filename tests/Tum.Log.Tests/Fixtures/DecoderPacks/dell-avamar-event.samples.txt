@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<13> Dec 31 14:20:39 ava1: <Code> 22555 <Type> AUDIT <Severity> PROCESS <Category> SECURITY <User> somchai@example.com <HwSource> ava1 <Summary> Changed backup description. <path> /clients/a.example.com <requestor> <requestor domain="/" host="192.0.2.6" product="MCGUI" role="Administrator" user="somchai@example.com"/>

@@ -20,11 +20,12 @@ logsource:
 match:
   literals:
     - 'Action: Login OK'
+    - 'Action: Login Success'
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^qulogd: conn log: Users: (?<user>[^,]*), Source IP: (?<src>[0-9a-fA-F:.]+), Computer name: [^,]*, Connection type: (?<how>[^,]+), Accessed resources: .*, Action: Login OK'
+  pattern: '^qu?logd: conn log: Users: (?<user>[^,]*), Source IP: (?<src>[0-9a-fA-F:.]+), Computer name: [^,]*, Connection type: (?<how>[^,]+), Accessed resources: .*, Action: Login (?:OK|Success)'
 
 mappings:
   keep_unmapped: false

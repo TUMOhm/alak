@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: pfsense-config-change
+version: "1.0.0"
+vendor: Netgate
+name: pfSense Configuration Change
+description: Decodes the line that pfSense writes for each change in the web page.
+priority: 31
+format: pfsense-config-change
+event_name: DEVICE.CONFIG
+category: AuditTrail
+
+logsource:
+  product: pfsense
+  service: config
+  category: audit
+
+match:
+  literals:
+    - ': Configuration Change: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:php(?:-fpm|-cgi)?)(?:\[\d+\])?: (?<page>/\S+): Configuration Change: (?<user>[^@]+)@(?<src>[0-9a-fA-F:.]+)(?: \([^)]*\))?: (?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    page: page
+    change: text

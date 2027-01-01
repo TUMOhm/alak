@@ -204,6 +204,20 @@ namespace Tum.Trust.Security.Tests
         }
 
         [Fact]
+        public void OpenSshAuthLogDecoder_Should_Read_Sudo_With_Own_Root_Folder_And_Group()
+        {
+            var chroot = _pipeline.Decode("Nov 28 07:21:00 pc1 sudo[4401]: somchai : user NOT in sudoers ; TTY=pts/0 ; CHROOT=/tmp/x/root ; PWD=/tmp/x ; USER=root ; COMMAND=id");
+            Assert.Equal("Linux-Sudo", chroot.Format);
+            Assert.Equal("/tmp/x/root", chroot.ExtractedFields["sudo_chroot"]);
+            Assert.Equal("/tmp/x", chroot.ExtractedFields["pwd"]);
+
+            var group = _pipeline.Decode("Nov 28 07:21:00 pc1 sudo[4401]: somchai : TTY=pts/0 ; PWD=/home/somchai ; USER=root ; GROUP=adm ; COMMAND=/usr/bin/id");
+            Assert.Equal("Linux-Sudo", group.Format);
+            Assert.Equal("/usr/bin/id", group.ExtractedFields["command"]);
+            Assert.False(group.ExtractedFields.ContainsKey("sudo_chroot"));
+        }
+
+        [Fact]
         public void OpenSshAuthLogDecoder_Should_Parse_Failed_Accepted_InvalidUser_And_Sudo()
         {
             const string accepted = "Nov 28 07:20:00 bastion-01 sshd[8821]: Accepted publickey for deploy from 198.51.100.12 port 51234 ssh2: ED25519 SHA256:abcdef123456";

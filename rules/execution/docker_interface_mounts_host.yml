@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Container With The Disk Or Keys Of The Host Made Over The Interface Of Docker
+id: fdc543ee-f6ff-55f1-b69f-f82e3081c4d0
+status: stable
+description: The interface of Docker was asked for a container that gets the whole disk, the keys of root or the settings of the host. This is how an open port of Docker is turned into the rights of root.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.execution
+    - attack.t1611
+    - attack.t1610
+
+logsource:
+    product: tumlog
+
+detection:
+    request:
+        PayloadSanitized|contains|all:
+            - 'form data:'
+            - 'Binds'
+    host:
+        PayloadSanitized|re: 'Binds\\?":\[[^\]]{0,600}?\\?"/(?:etc|root(?:/\.ssh)?|boot|var/spool/cron)?/?:/'
+    condition: request and host
+
+falsepositives:
+    - A program that watches over the host and runs in a container

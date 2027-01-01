@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: meraki-dashboard-change
+version: "1.0.0"
+vendor: Cisco Meraki
+name: Meraki Dashboard Change
+description: Decodes the change log of the Meraki dashboard, as its API gives it.
+priority: 32
+format: meraki-dashboard-change
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: meraki
+  service: dashboard
+  category: audit
+
+match:
+  literals:
+    - '"adminEmail"'
+    - '"oldValue"'
+    - '"newValue"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: ts
+  user_id: [adminEmail, adminName]
+  attributes:
+    command: label
+    page: page
+    old_value: oldValue
+    new_value: newValue
+    network: networkName

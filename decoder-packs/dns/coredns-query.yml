@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '\[INFO\] \[?(?<src>[0-9a-fA-F:.]+?)\]?:(?<spt>\d+) - \d+ "(?<type>[A-Z0-9]+) (?<cls>IN|CH|HS|ANY) (?<name>\S+?)\.? (?<proto>udp|tcp) \d+ \w+ \d+" (?<rc>[A-Z]+) '
+  pattern: '^(?:[\w./+:-]+(?:\[\d+\])?:? ){0,4}\[INFO\] \[?(?<src>[0-9a-fA-F:.]+?)\]?:(?<spt>\d+) - \d+ "(?<type>[A-Z0-9]+) (?<cls>IN|CH|HS|ANY) (?<name>\S+?)\.? (?<proto>udp|tcp) \d+ \w+ \d+" (?<rc>[A-Z]+) '
 
 mappings:
   keep_unmapped: false

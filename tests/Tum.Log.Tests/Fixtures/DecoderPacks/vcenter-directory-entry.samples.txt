@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<14>1 2027-01-02T15:08:20.649Z vc1 vmdird - - - 2027-01-02T15:08:20.649Z:t@140:INFO: Modify Entry (cn=USER1,cn=LicenseService,cn=services,dc=vsphere,dc=local, EID 12345)(from 127.0.0.1)(by vc1@vsphere.local)(via Ext)(USN 300061,0)

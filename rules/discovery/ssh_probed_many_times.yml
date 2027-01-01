@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SSH Port Probed Again And Again
+id: 76622abc-a18a-590f-bcb4-c154515b8421
+status: stable
+description: One address connected to the SSH port fifteen or more times within ten minutes without speaking like an ordinary client. Scanners do this to learn the version and ciphers of a server.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1046
+correlation:
+    type: event_count
+    rules:
+        - 49f31e40-0189-5071-a051-bc6613ca3d48 # ssh_odd_client_base
+    group-by:
+        - ClientIp
+    timespan: 10m
+    condition:
+        gte: 15
+    generate: true
+falsepositives:
+    - A monitoring program that only looks whether the port answers

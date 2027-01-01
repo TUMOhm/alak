@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in At Okta Through An Anonymous Tunnel
+id: 54c697f5-0f4e-5339-83dc-3d40fad97e64
+status: stable
+description: A sign-in came through a service that hides where a person is. Okta names it itself.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.command_and_control
+    - attack.t1078.004
+    - attack.t1090.003
+logsource:
+    product: tumlog
+detection:
+    ok:
+        logsource.product: 'okta'
+        PayloadSanitized|contains:
+            - '"user.session.start"'
+            - '"user.authentication.auth_via_mfa"'
+            - '"user.authentication.verify"'
+    t:
+        PayloadSanitized|re: '"anonymous\\*"\s*:\s*true'
+    good:
+        outcome.result: 'SUCCESS'
+    condition: ok and t and good
+falsepositives:
+    - People who use such a service for their own reasons

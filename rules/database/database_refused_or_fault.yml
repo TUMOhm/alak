@@ -30,7 +30,10 @@ detection:
         PayloadSanitized|contains: '"atype":"authCheck"'
     mongodb_ok:
         PayloadSanitized|re: '"result":0\b'
-    condition: event or oracle or (mongodb and not mongodb_ok)
+    cassandra:
+        EventName: 'CASSANDRA.AUDIT'
+        audit_action: 'UNAUTHORIZED_ATTEMPT'
+    condition: event or oracle or cassandra or (mongodb and not mongodb_ok)
 
 falsepositives:
     - A program after an update

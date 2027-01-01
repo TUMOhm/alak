@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Updater In The Temporary Folder Looks Around
+id: d69304db-6669-5dcb-a3a2-387d96429b61
+status: experimental
+description: A program named like an updater in the temporary folder started a shell that asks who is signed in, which programs run or what the computer is, and sometimes writes the answer to a file. The false updates of Notepad++ did this first (CVE-2025-15556).
+level: high
+tags:
+    - attack.discovery
+    - attack.t1033
+    - attack.t1057
+    - attack.t1082
+    - attack.initial_access
+    - attack.t1195.002
+
+logsource:
+    product: windows
+    category: process_creation
+
+detection:
+    event:
+        EventID:
+            - '1'
+            - '4688'
+        ParentImage|re: '(?i)\\Temp\\(?:[^\\]{1,80}\\)?\w{0,40}(?:update|updater|setup|install)\w{0,20}\.exe$'
+        Image|endswith: '\cmd.exe'
+        CommandLine|re: '(?i)\b(?:whoami|tasklist|systeminfo|netstat)\b.{0,200}(?:&|>)'
+    condition: event
+
+falsepositives:
+    - A setup program that collects data for its support

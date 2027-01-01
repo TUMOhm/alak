@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Link Between People, Computers Or Domains Changed
+id: 9731a077-0720-57b9-b108-1c13ac1786b1
+status: stable
+description: At JumpCloud a person, group or computer was bound to another, which hands out rights, or Bitwarden can no longer prove that a domain belongs to the organisation.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1098
+logsource:
+    product: tumlog
+detection:
+    jc:
+        logsource.product: 'jumpcloud'
+        audit_action:
+            - 'association_change'
+    add:
+        PayloadSanitized|re: '"op"\s*:\s*"add"'
+    bw:
+        logsource.product: 'bitwarden'
+        audit_action:
+            - 'OrganizationDomain_NotVerified'
+    condition: (jc and add) or bw
+falsepositives:
+    - Ordinary administration

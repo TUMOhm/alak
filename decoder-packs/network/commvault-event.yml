@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: commvault-event
+version: "1.0.0"
+vendor: Commvault
+name: Commvault Audit And Alerts
+description: Decodes what people change in Commvault, and its alerts.
+priority: 33
+format: commvault-event
+event_name: BACKUP.EVENT
+category: AuditTrail
+
+logsource:
+  product: commvault
+  service: commcell
+  category: audit
+
+match:
+  literals:
+    - 'AuditTrail: '
+    - 'Alerts: Alertid = '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<log>AuditTrail|Alerts|Events): .*?(?:(?:Username = \{(?<user>[^}]*)\} +)?Operation = \{(?<type>[^}]*)\} +Details = \{ *(?<text>.*?)\}(?: +Companyid.*)?|Alertname = \{(?<type>[^}]*)\}.*?Alertdescription = \{ *(?<text>.*?)\}?)\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    event_log: log
+    event_type: type
+    event_text: text

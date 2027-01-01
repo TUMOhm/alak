@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<30>Jan  3 11:12:13 vpn-2 openvpnas[812]: [-] WEB OUT: "2027-01-03T11:12:13+0700 [-] Web login successful: user 'openvpn' from 198.51.100.44 to admin"

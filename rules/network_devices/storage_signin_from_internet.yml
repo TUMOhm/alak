@@ -5,7 +5,7 @@
 title: Sign-in To A Storage Device From The Internet
 id: dbb26e6d-286c-5b34-91a2-0cb293baf181
 status: stable
-description: A Synology or QNAP storage device accepted a sign-in from an address on the internet. Many owners allow this on purpose; ransomware for these devices comes the same way.
+description: A Synology or QNAP storage device accepted a sign-in from an address on the internet, or a MinIO object store the key of its owner. Many owners allow this on purpose; ransomware for these devices comes the same way.
 level: medium
 tags:
     - attack.initial_access
@@ -21,6 +21,11 @@ detection:
             - 'synology'
             - 'qnap'
         EventName: 'AUTH.LOGIN'
+    # minioadmin is the key that the installer sets.
+    minio_owner:
+        EventName: 'MINIO.API'
+        UserId: 'minioadmin'
+        api_status: 'OK'
     inside:
         ClientIp|cidr:
             - '10.0.0.0/8'
@@ -36,7 +41,7 @@ detection:
         ClientIp:
             - '0.0.0.0'
             - ''
-    condition: product and not inside and not no_address
+    condition: (product or minio_owner) and not inside and not no_address
 
 falsepositives:
     - The owner on a journey

@@ -27,7 +27,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:\d+: )?(?:(?<host>[A-Za-z][\w.-]*): )?[^%"=]*%(?:AUTHPRIV-\d-SYSTEM_MSG: pam_aaa:(?<why>Authentication failed)(?: for user (?<user>\S+))? from (?<src>[0-9a-fA-F:.]+)|SECURITY-(?:LOGIN|SSHD)-\d-(?:AUTHEN_FAILED|INFO_FAILURE) ?: (?<why>Failed authentication attempt) by user ''(?<user>[^'']*)'' from ''(?<src>[0-9a-fA-F:.]+)'')'
+  pattern: '^(?:<\d+>)?(?:\d+: )?(?:(?<host>[A-Za-z][\w.-]*): )?[: ]*(?:(?:[A-Z\d*.][\w.:/[\]+-]*[: ]+)(?:[a-z][\w.[\]-]*[: ]+)?)*%(?:AUTHPRIV-\d-SYSTEM_MSG: pam_aaa:(?<why>Authentication failed)(?: for user (?<user>\S+))? from (?<src>[0-9a-fA-F:.]+)|SECURITY-(?:LOGIN|SSHD)-\d-(?:AUTHEN_FAILED|INFO_FAILURE) ?: (?<why>Failed authentication attempt) by user ''(?<user>[^'']*)'' from ''(?<src>[0-9a-fA-F:.]+)'')'
 
 mappings:
   keep_unmapped: false

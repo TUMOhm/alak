@@ -168,6 +168,8 @@ public sealed class BehavioralAnalyzerTests
     [InlineData(@"var-lib-docker-overlay2-3ec1a7b5d94f0c628e7b15ad903fc246e8b7d05a1c9f3e62847ab0d5f1c3e967\x2dinit-merged.mount: Deactivated successfully.", false)]
     [InlineData("docker-f2b1b45a0c4f5767ea9d0d2ae3ff1531fefa3a95e0292c6050dd01b098906a03.scope: Consumed 1.021s CPU time.", false)]
     [InlineData("msg=\"connecting to shim f2b1b45a0c4f5767ea9d0d2ae3ff1531fefa3a95e0292c6050dd01b098906a03\" address=\"unix:///run/containerd/s/773977732202a236f70505d1116875955b4696215d0a8420-XXXX-XXXX-9886fb644\"", false)]
+    [InlineData("Accepted publickey for somying from 127.0.0.1 port 51306 ssh2: ED25519 SHA256:NCKDrok6f/8ezuPOeXCR2F5AlF445listWBErM79qoA", false)]
+    [InlineData("Accepted publickey for somying from 127.0.0.1 port 51306 ssh2: ED25519 SHA256:NCKDrok6f/8ezuPOeXCR2F5AlF445listWBErM79qoAW9pLr2Tn5Vc8", true)]
     [InlineData("backup[812]: aWV4IChOZXctT2JqZWN0IE5ldC5XZWJDbGllbnQpLkRvd25sb2FkU3RyaW5nKCdodHRwJyk5", true)]
     [InlineData("Zx9Qk2Lm7Vb4Tr8Wn1Yc6Hs3Jp0Ud5Ae2Ig7Ko9Rf4Xt1Bq.service: Main process exited", true)]
     public void Journal_Messages_Of_An_Agent_Are_Not_Judged_By_Their_Paths(string message, bool found)

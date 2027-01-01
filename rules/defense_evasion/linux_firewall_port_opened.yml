@@ -17,7 +17,9 @@ detection:
     # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
     # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
     src_process:
-        logsource.product: 'linux'
+        logsource.product:
+            - 'linux'
+            - 'macos'
         logsource.category: 'process_creation'
     src_title:
         # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
@@ -45,6 +47,8 @@ detection:
             - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?ip6?tables\s[^\n;|&]*-[IA]\s+(?:INPUT|OUTPUT)\s[^\n;|&]*(?:--dports?\s+\S+[^\n;|&]*-j\s+ACCEPT|-m\s+recent\s)'
             - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?ufw\s+allow\s+\S'
             - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?firewall-cmd\s[^\n;|&]*--add-(?:port|rich-rule)'
+            - '\bip6?tables\s[^\n;|&]*-D\s+(?:INPUT|OUTPUT|FORWARD)\s[^\n;|&]*-j\s+(?:LOG|NFLOG|DROP|REJECT)\b'
+            - '\bufw\s+(?:--force\s+)?delete\s+(?:deny|reject|limit)\b'
     condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and command
 falsepositives:
     - Administrators who start a new service

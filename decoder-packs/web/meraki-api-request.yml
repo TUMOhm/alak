@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: meraki-api-request
+version: "1.0.0"
+vendor: Cisco Meraki
+name: Cisco Meraki Dashboard API Request
+description: Decodes the list of requests that programs made to the programming interface of the Cisco Meraki dashboard.
+priority: 30
+format: meraki-api-request
+event_name: MERAKI.API
+category: AuditTrail
+
+logsource:
+  product: meraki
+  service: api
+  category: network
+
+match:
+  literals:
+    - '"api.meraki.com"'
+    - '"responseCode"'
+    - '"adminId"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: sourceIp
+  user_id: adminId
+  http_method: method
+  request_path: path
+  status_code: responseCode
+  attributes:
+    user_agent: userAgent

@@ -24,10 +24,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?<app>Aaa|Acl|Arp|Bfd|Bgp|Cli|Dot1x|Ebra|Fru|Ira|Isis|Lacp|Lag|Lldp|Mlag|Ntp|Ospf3?|PortSec|PowerManager|ProcMgr[\w-]*|Rib|Snmp|Stp\w*|SuperServer|Xcvr\w*|[A-Z][a-z]+Agent): (?:\d+: )?%(?<fac>[A-Z][A-Z0-9_]*)-(?<lvl>[0-7])-(?<mn>[A-Z0-9_]+): (?<text>.*)$'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?(?<app>Aaa|Acl|Arp|Bfd|Bgp|Cli|Dot1x|Ebra|Fru|Ira|Isis|Lacp|Lag|Lldp|Mlag|Ntp|Ospf3?|PortSec|PowerManager|ProcMgr[\w-]*|Rib|Snmp|Stp\w*|SuperServer|Xcvr\w*|[A-Z][a-z]+Agent): (?:\d+: )?%(?<fac>[A-Z][A-Z0-9_]*)-(?<lvl>[0-7])-(?<mn>[A-Z0-9_]+): (?<text>.*)$'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   application_name: app
   attributes:
     facility: fac

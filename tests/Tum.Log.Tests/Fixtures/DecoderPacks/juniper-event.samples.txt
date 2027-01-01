@@ -1,3 +1,4 @@
 # Written by hand after the message reference of the product; not captured from a product.
 <28>Dec 31 10:06:09 mx1 rpd[1900]: RPD_OSPF_NBRUP: OSPF neighbor 192.0.2.9 (realm ospf-v2 ge-0/0/1.0 area 0.0.0.0) state changed from Loading to Full
 <28>Dec 31 10:01:02 mx1 /kernel: KERN_ARP_DUPLICATE_ADDR: duplicate IP address 192.0.2.1! sent from address: 02:11:22:33:44:55 (error count = 10)
+<189>Jan 20 15:16:17 srx-17 authd[1616]: AUTHD_AUTH_SUCCESS: user 'somchai' from 203.0.113.201 authenticated for remote access VPN

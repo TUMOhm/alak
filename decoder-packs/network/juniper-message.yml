@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: juniper-message
+version: "1.0.0"
+vendor: Juniper
+name: Juniper Junos Message
+description: Decodes the messages of Juniper Junos with a name in capitals that no other pack reads.
+priority: 600
+format: juniper-message
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: juniper
+  service: junos
+  category: network
+
+match:
+  literals:
+    - 'PAM_'
+    - 'LIBAUTH'
+    - 'KMD_'
+    - 'IKE'
+    - 'FWAUTH_'
+    - 'DYNAMIC_VPN_'
+    - 'PKID_'
+    - 'NSD_'
+    - 'SNMP_'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w-]+(?:\[\d+\])?: )?(?<name>(?:PAM|LIBAUTH\w*|KMD|IKE\w*|FWAUTH|DYNAMIC_VPN|PKID|NSD|SNMP)_[A-Z0-9_]{3,}): (?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    event_type: name
+    message_text: text

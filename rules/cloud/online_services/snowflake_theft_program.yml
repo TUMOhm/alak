@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Of Known Data Thieves Connects To Snowflake
+id: 83db6cb2-c311-5acd-86ee-8d60198d8973
+status: stable
+description: A session at Snowflake names the program with which a group stole the data of many companies in 2024.
+level: critical
+tags:
+    - attack.collection
+    - attack.exfiltration
+    - attack.t1530
+    - attack.t1567
+logsource:
+    product: tumlog
+detection:
+    snow:
+        logsource.product: 'snowflake'
+        PayloadSanitized|contains:
+            - 'rapeflake'
+            - 'frostbite'
+    condition: snow
+falsepositives:
+    - None known

@@ -1,0 +1,60 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Record Or Warning Of An Application Switched Off
+id: c09607ed-fe69-59ad-bc00-0ac41e4db2fd
+status: stable
+description: The record of use, the audit log or a warning was switched off or deleted in authentik, Claude, Jira, Confluence or Mattermost. Attackers do this before they go on.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.008
+    - attack.t1562.001
+
+logsource:
+    product: tumlog
+
+detection:
+    authentik:
+        EventName: 'AUTHENTIK.EVENT'
+        audit_action: 'model_deleted'
+        target_type:
+            - 'notificationrule'
+            - 'notificationtransport'
+            - 'event'
+    claude:
+        logsource.product: 'anthropic'
+        audit_action: 'org_compliance_api_settings_updated'
+        setting_enabled|re: '(?i)^false$'
+    atlassian:
+        EventName: 'ATLASSIAN.AUDIT'
+        audit_action|re: '(?i)^Audit log (?:configuration|settings|coverage|retention).{0,40}(?:updated|changed)'
+        PayloadSanitized|re: '(?i)"(?:to|changedTo|newValue)": ?"(?:off|none|disabled|false)"'
+    mattermost:
+        EventName: 'MATTERMOST.AUDIT'
+        PayloadSanitized|re: '(?i)"(?:FileEnabled|SysLogEnabled|EnableFile)": ?false'
+    nexus:
+        EventName: 'NEXUS.AUDIT'
+        target_type: 'capability'
+        target|re: '(?i)audit'
+        audit_action:
+            - 'disabled'
+            - 'deleted'
+    auth0:
+        logsource.product: 'auth0'
+        record_type: 'sapi'
+        operation:
+            - 'Delete log stream'
+            - 'Delete a log stream'
+    vault:
+        EventName: 'VAULT.REQUEST'
+        operation: 'delete'
+        vault_path|startswith: 'sys/audit/'
+    hashicorp:
+        EventName: 'HASHICORP.EVENT'
+        PayloadSanitized|contains: 'disabled audit backend'
+    condition: authentik or claude or atlassian or mattermost or nexus or auth0 or vault or hashicorp
+
+falsepositives:
+    - Tidying of old warnings

@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: citrix-adc-connected
-version: "1.0.0"
+version: "1.1.0"
 vendor: Citrix
 name: Citrix NetScaler Gateway Sign-in
 description: Decodes accepted sign-ins on Citrix NetScaler Gateway.
@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^[^"=|]*? (?<host>\S+) +\d+-PPE-\d+ : +(?:default )?SSLVPN LOGIN \d+ \d+ : .*?User (?<user>\S+) - Client_ip (?<src>[0-9a-fA-F:.]+) - .*?Vserver (?<vs>\S+)'
+  pattern: '^(?:<\d+>)? ?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?:[\w.-]+ )?)?(?:[\d/:]+ (?:[A-Z]+ )?)?(?<host>\S+) +\d+-PPE-\d+ : +(?:default )?SSLVPN LOGIN \d+ \d+ : (?:.*?SessionId: (?<sess>\d+))?.*?User (?<user>\S+) - Client_ip (?<src>[0-9a-fA-F:.]+) - .*?Vserver (?<vs>\S+)'
 
 # No message on purpose: the rules read the whole line.
 mappings:
@@ -35,3 +35,4 @@ mappings:
   attributes:
     client_address: src
     virtual_server: vs
+    session_id: sess

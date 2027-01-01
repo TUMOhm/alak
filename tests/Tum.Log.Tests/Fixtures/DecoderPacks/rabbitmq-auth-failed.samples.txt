@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+{"time":"2026-12-14 19:50:23.530000+00:00","level":"error","msg":"Error on AMQP connection <0.1055.0> (203.0.113.1:35922 -> 198.51.100.2:5672, state: starting):\nPLAIN login refused: user 'admin' - invalid credentials","line":898,"pid":"<0.1055.0>","file":"rabbit_reader.erl","domain":"rabbitmq.connection","mfa":["rabbit_reader","handle_exception",3]}

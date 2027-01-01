@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Files Of Google Cloud Storage Written Again With Another Key
+id: acb6a546-6cde-5569-a6e7-a14bcd6ca181
+status: stable
+description: gsutil rewrote files with a new encryption key. With a key that only the intruder knows the files are lost.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1486
+logsource:
+    product: tumlog
+detection:
+    gcp:
+        logsource.product: 'gcp'
+    ua:
+        protoPayload.requestMetadata.callerSuppliedUserAgent|contains: 'command/rewrite-k'
+    m:
+        protoPayload.methodName: 'storage.objects.create'
+    bad:
+        protoPayload.status.code|re: '^[1-9]'
+    condition: gcp and ua and m and not bad
+falsepositives:
+    - A planned change of keys

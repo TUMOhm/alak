@@ -22,10 +22,28 @@ detection:
     role:
         event_text|re: '(?i)^Permission (?:created|changed|added) for .* role is (?:now )?(?:Admin|Administrator)\b'
     group:
-        event_text|re: '(?i)^Adding .* to (?:local )?group ''?(?:Administrators|SystemConfiguration\.(?:Bash|Admin)\w*|CAAdmins)'
+        event_text|re: '(?i)^(?:Principal management: )?Adding .* to (?:local )?group ''?(?:Administrators|SystemConfiguration\.(?:Bash|Admin)\w*|CAAdmins)'
     account:
         event_text|re: '^Account \S+ was created on host'
-    condition: vmware and (role or group or account)
+    more_group:
+        event_text|re: '(?i)^Adding .* to (?:local )?group ''?(?:Administrators|SystemConfiguration\.(?:Bash|Admin)\w*|CAAdmins)'
+    more_shell_group:
+        event_text|contains: 'Updating local group ''SystemConfiguration.BashShellAdministrators'''
+    more_everywhere:
+        event_type|startswith: 'com.vmware.cis.'
+        event_type|contains: 'Permission'
+        event_text|re: '(?i)\b(?:created|added|set|changed|updated)\b.*\brole\W+(?:is )?(?:now )?(?:Admin|Administrator)\b'
+    # Written straight into the directory of the single sign-on, past the web page.
+    more_directory_group:
+        EventName: 'VCENTER.DIRECTORY'
+        event_object|re: '(?i)^cn=(?:Administrators|SystemConfiguration\.\w+|CAAdmins|DCAdmins),cn=(?:Builtin|Users)\b'
+    more_directory_account:
+        EventName: 'VCENTER.DIRECTORY'
+        operation: 'Add'
+        event_object|re: '(?i)^cn=[^,]+,cn=Users,dc='
+    more_itself:
+        ClientIp|startswith: '127.'
+    condition: (vmware and (role or group or account)) or (vmware and (role or more_group or more_shell_group or more_everywhere or account or more_directory_group or (more_directory_account and not more_itself)))
 
 falsepositives:
     - The setup of a server; a new colleague

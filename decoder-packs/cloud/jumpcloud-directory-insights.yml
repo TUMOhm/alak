@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: jumpcloud-directory-insights
+version: "1.0.0"
+vendor: JumpCloud
+name: JumpCloud Directory Insights
+description: Decodes events of JumpCloud Directory Insights: sign-ins, changes, RADIUS, LDAP and computers.
+priority: 32
+format: jumpcloud-directory-insights
+category: AuditTrail
+
+logsource:
+  product: jumpcloud
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"event_type"'
+    - '"organization"'
+    - '"initiated_by"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: timestamp
+  client_ip: [client_ip, src_ip]
+  user_id: [initiated_by.email, initiated_by.username, username]
+  event_name: event_type
+  application_name: application.display_label
+  attributes:
+    audit_action: event_type
+    success: success
+    target_user: [resource.username, resource.email]
+    country: geoip.country_code
+    initiator_type: initiated_by.type
+    error_message: error_message

@@ -35,7 +35,10 @@ detection:
     aruba_client:
         logsource.product: 'aruba'
         module: 'authmgr'
-    condition: product and text and not routeros and not aruba_client
+    # A refused sign-in that says the account is disabled changes nothing.
+    ise_signin:
+        PayloadSanitized|contains: ' Administrator-Login: '
+    condition: product and text and not routeros and not aruba_client and not ise_signin
 
 falsepositives:
     - Every planned change

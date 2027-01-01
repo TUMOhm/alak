@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in Refused By Auth0
+id: 4b134f41-c139-5446-9bbb-6dd514654d6f
+status: stable
+description: One refused sign-in at Auth0. Low on its own, since people mistype; the burst and spraying rules count it.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+logsource:
+    product: tumlog
+detection:
+    a:
+        logsource.product: 'auth0'
+        audit_action:
+            - 'f'
+            - 'fp'
+            - 'fu'
+            - 'fcoa'
+    condition: a
+falsepositives:
+    - Mistyped passwords

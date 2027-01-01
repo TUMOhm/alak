@@ -23,6 +23,9 @@ match:
     - '"IdpDetectionSummaryEvent"'
     - '"MobileDetectionSummaryEvent"'
     - '"XdrDetectionSummaryEvent"'
+    - '"DataProtectionDetectionSummaryEvent"'
+    - '"AutomatedLeadSummaryEvent"'
+    - '"IncidentSummaryEvent"'
   condition: any
 
 parse:

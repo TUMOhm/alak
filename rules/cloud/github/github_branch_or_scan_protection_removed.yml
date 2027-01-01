@@ -21,6 +21,10 @@ detection:
             - '"repository_ruleset.destroy"'
             - '"repository_branch_protection_evaluation.disable"'
             - '"secret_scanning.disable"'
+            - '"secret_scanning_new_repos.disable"'
+            - '"business_advanced_security.disabled"'
+            - '"dependabot_alerts_new_repos.disable"'
+            - '"dependabot_security_updates_new_repos.disable"'
             - '"secret_scanning_push_protection.disable"'
             - '"repository_secret_scanning.disable"'
             - '"repository_secret_scanning_push_protection.disable"'
@@ -36,6 +40,9 @@ detection:
             - '"org.codespaces_trusted_repo_access_granted"'
             - '"repo.actions_enabled"'
             - '"org.advanced_security_disabled_on_all_repos"'
-    condition: selection
+    ruleset:
+        PayloadSanitized|contains: '"repository_ruleset.update"'
+        ruleset_enforcement: 'disabled'
+    condition: selection or ruleset
 falsepositives:
     - Maintenance by the owners of the repository

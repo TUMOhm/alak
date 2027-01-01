@@ -5,11 +5,11 @@
 id: infoblox-audit
 version: "1.0.0"
 vendor: Infoblox
-name: Infoblox Audit Record
-description: Decodes the audit log of Infoblox NIOS: what a person changed, called or restarted.
-priority: 40
+name: Infoblox NIOS Audit
+description: Decodes the changes of administrators on Infoblox NIOS.
+priority: 33
 format: infoblox-audit
-event_name: DEVICE.MESSAGE
+event_name: DEVICE.COMMAND
 category: AuditTrail
 
 logsource:
@@ -19,15 +19,19 @@ logsource:
 
 match:
   literals:
-    - 'Z ['
+    - ']: Created '
+    - ']: Modified '
+    - ']: Deleted '
+    - ']: Called '
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^-?(?:httpd|serial_console|sshd|python): [\d-]{10} [\d:.]+Z \[(?:USER\\040)?(?<user>[^\]]*)\]: (?<text>.*)$'
+  pattern: '^httpd(?:\[\d*\])?: [\d-]+ [\d:.]+Z \[(?<user>[^\]]*)\]: (?<cmd>(?<op>Created|Modified|Deleted|Called) .*)$'
 
 mappings:
   keep_unmapped: false
   user_id: user
   attributes:
-    message_text: text
+    command: cmd
+    operation: op

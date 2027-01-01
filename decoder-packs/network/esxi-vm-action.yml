@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: esxi-vm-action
+version: "1.0.0"
+vendor: VMware
+name: VMware ESXi Action On A Virtual Computer
+description: Decodes snapshots that people make or remove on VMware ESXi.
+priority: 35
+format: esxi-vm-action
+event_name: ESXI.EVENT
+category: AuditTrail
+
+logsource:
+  product: vmware
+  service: hostd
+
+match:
+  literals:
+    - 'sub=Vmsvc.vm:'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^[Hh]ostd: (?:\w+ hostd\[\d+\] )?\[Originator@\d+ sub=Vmsvc\.vm:(?<vm>[^\]]*?\.vmx)[^\]]*?(?: user=(?<user>[^\]\s]+))?\] (?<text>.+)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    event_text: text
+    object_name: vm

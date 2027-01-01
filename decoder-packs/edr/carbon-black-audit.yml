@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: carbon-black-audit
+version: "1.0.0"
+vendor: VMware Carbon Black
+name: Carbon Black Cloud audit log
+description: Decodes the audit log of the Carbon Black Cloud console: what an administrator did.
+priority: 32
+format: carbon-black-audit
+event_name: EDR.AUDIT
+category: AuditTrail
+
+logsource:
+  product: carbonblack
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"eventId"'
+    - '"eventTime"'
+    - '"loginName"'
+    - '"orgName"'
+    - '"flagged"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: eventTime
+  client_ip: clientIp
+  user_id: loginName
+  attributes:
+    changes: description
+    flagged: flagged
+    request_url: requestUrl

@@ -26,6 +26,10 @@ detection:
             - '\Services\mpssvc\Start'
             - '\Services\BFE\Start'
         Details: 'DWORD (0x00000004)'
-    condition: command or registry or service
+    event:
+        EventID: '4950'
+        SettingType|contains: 'Enable Windows'
+        SettingValue: 'No'
+    condition: command or registry or service or event
 falsepositives:
     - An administrator who looks for a network problem, and a policy of a company with another firewall product

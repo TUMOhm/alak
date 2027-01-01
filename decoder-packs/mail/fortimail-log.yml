@@ -7,7 +7,7 @@ version: "1.0.0"
 vendor: Fortinet
 name: Fortinet FortiMail
 description: Decodes the mail, virus, spam and event lines of FortiMail.
-priority: 32
+priority: 33
 format: fortimail-log
 event_name: MAIL.EVENT
 category: AuditTrail

@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mark For Secret Files Lowered In Google Drive
+id: 98439332-09c8-5d8e-8a96-d8fd7b522c5f
+status: stable
+description: The mark of a file was changed to public. After that the rules against sharing no longer stop it.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.exfiltration
+    - attack.t1562
+    - attack.t1567.002
+logsource:
+    product: tumlog
+detection:
+    gw:
+        logsource.product: 'google_workspace'
+    s:
+        PayloadSanitized|contains:
+            - '"label_field_changed"'
+    n:
+        PayloadSanitized|re: '(?i)"new_value"\s*,\s*"(?:multiV|v)alue"\s*:\s*\[?\s*"[^"]{0,60}\b(?:public|unclassified)\b'
+    o:
+        PayloadSanitized|re: '(?i)"old_value"\s*,\s*"(?:multiV|v)alue"\s*:\s*\[?\s*"[^"]{0,60}\b(?:public|unclassified)\b'
+    condition: gw and s and n and not o
+falsepositives:
+    - A text that is released

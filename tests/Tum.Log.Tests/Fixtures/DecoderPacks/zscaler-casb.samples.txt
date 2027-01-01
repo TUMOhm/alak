@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+{"sourcetype":"zscalernss-casb","event":{"datetime":"2027-02-06 16:33:34","company":"Example","tenant":"x","applicationname":"OneDrive","login":"somchai@example.com","dlpdictnames":"Credit Cards","dlpenginenames":"PCI","filename":"cards.xlsx","threatname":"None","policy":"p","collabscope":"PUBLIC","severity":"High"}}

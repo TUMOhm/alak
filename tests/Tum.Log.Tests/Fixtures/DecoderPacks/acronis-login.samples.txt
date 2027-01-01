@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+Jan  2 14:42:46 hq1 siem_log_forwarder[8608]: CEF:0|Acronis audit|Shop|1.0|user.login|user.login|2|cs1={"created_at":"2027-01-02T11:36:34.623186Z","event_type":"user.login","request_type":"ui","initiator_ip":"192.0.2.9","initiator_tenant_name":"Shop","initiator_user_name":"somchai","object_name":"Shop (Shop)"} cs1Label=eventdetails

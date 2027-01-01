@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+[2026-12-31 12:39:15,875] INFO [SocketServer listenerType=BROKER, nodeId=1] Failed authentication with /192.0.2.7 (channelId=192.0.2.10:9094-192.0.2.7:51544-3) (Authentication failed: Invalid username or password) (org.apache.kafka.common.network.Selector)

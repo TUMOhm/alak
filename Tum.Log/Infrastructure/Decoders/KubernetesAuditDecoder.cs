@@ -63,6 +63,14 @@ namespace Tum.Log.Infrastructure.Decoders
                 }
 
                 JsonElement root = doc.RootElement;
+
+                // Azure (AKS) puts the event into properties.log, as an object or as text.
+                JsonElement? wrapped = Get(Get(root, "properties"), "log");
+                using JsonDocument? inner = wrapped is { ValueKind: JsonValueKind.String } innerText
+                    ? JsonDocument.Parse(innerText.GetString()!, new JsonDocumentOptions { MaxDepth = 32 })
+                    : null;
+                root = inner?.RootElement ?? (wrapped is { ValueKind: JsonValueKind.Object } innerObject ? innerObject : root);
+
                 string apiVersion = GetString(root, "apiVersion") ?? string.Empty;
                 string kind = GetString(root, "kind") ?? string.Empty;
                 string verb = GetString(root, "verb") ?? string.Empty;
@@ -143,6 +151,8 @@ namespace Tum.Log.Infrastructure.Decoders
                     GetString(actsAs, "username") is { Length: > 0 } actsAsName)
                 {
                     fields["k8s_impersonated_user"] = actsAsName;
+                    string groups = string.Join(',', Items(Get(actsAs, "groups")).Where(g => g.ValueKind == JsonValueKind.String).Select(g => g.GetString()));
+                    if (groups.Length > 0) fields["k8s_impersonated_groups"] = groups;
                 }
 
                 if (root.TryGetProperty("requestObject", out JsonElement requestObject))
@@ -153,6 +163,19 @@ namespace Tum.Log.Infrastructure.Decoders
                 if (statusCode.HasValue) fields["http_status"] = statusCode.Value.ToString(CultureInfo.InvariantCulture);
 
                 (string eventName, LogCategory category, string severity) = ClassifyEvent(verb, resource, subresource, statusCode);
+
+                // The sign-in server of OpenShift writes who signed in, and whether it let them in, into the annotations.
+                if (Get(root, "annotations") is { ValueKind: JsonValueKind.Object } notes &&
+                    GetString(notes, "authentication.openshift.io/username") is { Length: > 0 } signsIn &&
+                    GetString(notes, "authentication.openshift.io/decision") is "allow" or "deny" or "error")
+                {
+                    bool letIn = GetString(notes, "authentication.openshift.io/decision") == "allow";
+                    (eventName, category, severity) = letIn
+                        ? ("AUTH.LOGIN", LogCategory.AuditTrail, "Information")
+                        : ("AUTH.FAILED", LogCategory.SecurityThreat, "Warning");
+                    fields["user"] = username = signsIn;
+                }
+
                 string summary = $"k8s_verb={verb} resource={resource} subresource={(string.IsNullOrEmpty(subresource) ? "-" : subresource)} " +
                                  $"namespace={(string.IsNullOrEmpty(ns) ? "cluster" : ns)} name={(string.IsNullOrEmpty(objName) ? "-" : objName)} " +
                                  $"user={username ?? "unknown"} status={(statusCode?.ToString(CultureInfo.InvariantCulture) ?? "-")}";

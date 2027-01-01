@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:\d+: )?(?:(?<host>[A-Za-z][\w.-]*): )?[^%"=]*%AAA-\d-AAA_ACCOUNTING_MESSAGE: update:(?:(?<src>[0-9a-fA-F:.]+)@)?(?<line>[^:]*):(?<user>[^:]*):(?<cmd>.*?)(?: \((?<res>SUCCESS|FAILURE|REDIRECT)\))?\s*$'
+  pattern: '^(?:<\d+>)?(?:\d+: )?(?:(?<host>[A-Za-z][\w.-]*): )?[: ]*(?:(?:[A-Z\d*.][\w.:/[\]+-]*[: ]+)(?:[a-z][\w.[\]-]*[: ]+)?)*%AAA-\d-AAA_ACCOUNTING_MESSAGE: update:(?:(?<src>[0-9a-fA-F:.]+)@)?(?<line>[^:]*):(?<user>[^:]*):(?<cmd>.*?)(?: \((?<res>SUCCESS|FAILURE|REDIRECT)\))?\s*$'
 
 mappings:
   keep_unmapped: false

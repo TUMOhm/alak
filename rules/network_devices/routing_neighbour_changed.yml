@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Routing Neighbour Came Or Went
+id: bb4bc5e5-24f2-51f8-92e8-b1efb2803701
+status: experimental
+description: A router or firewall gained or lost a neighbour with which it exchanges routes. Mostly a line that failed and came back; a neighbour that nobody knows can draw the traffic to itself.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1557
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    words:
+        PayloadSanitized|re: '%BGP-\d-ADJCHANGE|%OSPF(?:v3)?-\d-ADJCHG|%DUAL-\d-NBRCHANGE|%TCP-\d-BADAUTH|RPD_(?:BGP|OSPF|OSPF3|ISIS)_(?:NEIGHBOR_STATE|NBR\w*|ADJ\w*)|%ASA-\d-(?:336010|418019|318107)|BGP/\d/(?:STATE_CHG|BGP_STATE)|OSPF/\d/NBR_CH|logdesc="(?:BGP|OSPF) neighbor'
+    condition: words
+falsepositives:
+    - A line that failed and came back

@@ -103,6 +103,12 @@ detection:
             - 'benignPositive'
             - 'informationalExpectedActivity'
         logsource.product: 'm365'
-    condition: endpoint and medium and ((stage_falcon and (notblocked_falcon or notblocked_falcon_v2)) or stage_defender or (stage_sentinelone and notblocked_sentinelone)) and not blocked_falcon and not blocked_falcon_v2 and not blocked_sentinelone and not blocked_defender and not closed_defender and not harmless_defender
+    acronis:
+        cef_vendor: 'Acronis'
+        cef_signature_id: 'EDRIncidentDetected'
+        cs1|contains|all:
+            - '"isMalicious":"true"'
+            - '"isMitigated":"false"'
+    condition: (endpoint and medium and ((stage_falcon and (notblocked_falcon or notblocked_falcon_v2)) or stage_defender or (stage_sentinelone and notblocked_sentinelone)) and not blocked_falcon and not blocked_falcon_v2 and not blocked_sentinelone and not blocked_defender and not closed_defender and not harmless_defender) or acronis
 falsepositives:
     - Administration tools that the product takes for an attack

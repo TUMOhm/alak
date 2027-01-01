@@ -1,0 +1,52 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: watchguard-threat
+version: "1.0.0"
+vendor: WatchGuard
+name: WatchGuard Threat
+description: Decodes intrusion and malware lines of WatchGuard Firebox.
+priority: 31
+format: watchguard-threat
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: watchguard
+  service: fireware
+  category: ids
+
+match:
+  literals:
+    - 'signature_name="'
+    - ' virus="'
+    - 'botnet'
+    - 'APT detected'
+    - 'apt_threat'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) (?:\w+ )?\([^)]*\) )?[\w-]+(?:\[\d+\])?: msg_id="(?<id>[\w-]+)" (?<act>Allow|Deny|Drop|Block|Strip) (?<iif>\S+) (?<oif>\S+) (?:\d+ )?(?<proto>\w+) (?:\d+ \d+ )?(?<src>[\d.]+) (?<dst>[\d.]+) (?<spt>\d+) (?<dpt>\d+) .*?msg="(?<msg>[^"]*)"(?:.*? signature_name="(?<sig>[^"]*)")?(?:.*? virus="(?<virus>[^"]*)")?(?:.*? host="(?<h>[^"]*)")?(?:.*? path="(?<url>[^"]*)")?'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  action: act
+  attributes:
+    device_action: act
+    message_id: id
+    attack_name: [sig, msg]
+    malware_name: virus
+    url: url
+    http_host: h
+    message_text: msg
+    in_interface: iif
+    out_interface: oif

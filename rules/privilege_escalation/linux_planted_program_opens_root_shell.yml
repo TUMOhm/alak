@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program In A Folder Open To All Gets A Bare Root Shell
+id: bd53ae77-1ca5-5855-8351-fe77618c80c6
+status: experimental
+description: A root shell without any command started directly below a program in a temporary folder or a home folder. That is how an exploit for the kernel or for a program with root rights ends, for example with CVE-2021-22555, CVE-2022-0847, CVE-2022-2586, CVE-2023-0386, CVE-2024-1086, CVE-2026-31431 and CVE-2026-46300. Installers run their shells with a command.
+references:
+    - https://www.elastic.co/security-labs/copy-fail-dirtyfrag-linux-page-bugs-in-the-wild
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+
+logsource:
+    product: linux
+    category: process_creation
+
+detection:
+    shell:
+        Image|re: '/(?:sh|bash|dash|zsh|ash|ksh|busybox)$'
+        CommandLine|re: '^(?:/\S{1,40}/)?-?(?:sh|bash|dash|zsh|ash|ksh|busybox sh)(?:\s+-(?:i|p|l|ip|pi|li))*\s*$'
+    root:
+        User:
+            - 'root'
+            - '0'
+    planted:
+        ParentImage|re: '^/(?:tmp|var/tmp|dev/shm|home/[^/.]{1,64}/(?!\.)|run/user/\d+/|var/www/)'
+    filter_terminal:
+        ParentImage|re: '/(?:sudo|su|screen|tmux\w*|code\w*|node|python[\d.]*|sshd|docker\w*|kitty|alacritty|wezterm\S{0,12}|zellij)$'
+    condition: shell and root and planted and not filter_terminal
+
+falsepositives:
+    - A terminal program that somebody keeps in the home folder and runs as root

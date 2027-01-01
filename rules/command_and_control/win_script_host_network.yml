@@ -27,6 +27,18 @@ detection:
             - '\msra.exe'
             - '\dialer.exe'
             - '\BitLockerToGo.exe'
+    # Defender XDR says in the kind of event who began the connection.
+    selection_defender:
+        action_type:
+            - 'ConnectionSuccess'
+            - 'ConnectionAttempt'
+            - 'ConnectionRequest'
+        Image|endswith:
+            - '\mshta.exe'
+            - '\regsvr32.exe'
+            - '\msxsl.exe'
+            - '\cmstp.exe'
+            - '\odbcconf.exe'
     selection_wmic:
         Initiated: 'true'
         Image|endswith: '\wbem\WMIC.exe'
@@ -38,6 +50,17 @@ detection:
     filter_error_reports:
         Image: 'C:\Windows\System32\wermgr.exe'
         DestinationPort: 443
-    condition: (selection or selection_wmic) and not filter_error_reports
+    # The programs of CrowdStrike and Carbon Black name the program without a place or in small letters.
+    selection_edr:
+        logsource.service:
+            - 'falcon-sensor'
+            - 'carbon-black'
+        Image|endswith:
+            - 'mshta.exe'
+            - 'regsvr32.exe'
+            - 'msxsl.exe'
+            - 'cmstp.exe'
+            - 'odbcconf.exe'
+    condition: (selection or selection_wmic or selection_defender or selection_edr) and not filter_error_reports
 falsepositives:
     - In-house HTA pages that read data from a server

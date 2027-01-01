@@ -18,8 +18,11 @@ logsource:
 
 detection:
     event:
-        event_type|re: '^(?:vim\.event\.(?!Vm|Task|AlarmStatus|AlarmAction|Drs|Das|UserLog|NoAccess|Session)\w*(?:Created|Added|Removed|Destroyed|Deleted|Renamed|Reconfigured|Updated|Changed|Enabled|Disabled|Imported|Moved|Disconnected)(?:Event)?$|com\.vmware\.sso\.(?!Login)\w+|esx\.audit\.(?!net\.lacp|dcui\.host\.boot)[\w.]+)'
-    condition: event
+        event_type|re: '^(?:vim\.event\.(?!Vm|Task|AlarmStatus|AlarmAction|Drs|Das|UserLog|NoAccess|Session)\w*(?:Created|Added|Removed|Destroyed|Deleted|Renamed|Reconfigured|Updated|Changed|Enabled|Disabled|Imported|Moved|Disconnected)(?:Event)?$|com\.vmware\.sso\.(?!Log(?:in|out))\w+|com\.vmware\.cis\.(?:Create|Remove|Update|Set|Delete)\w+|esx\.audit\.(?!net\.lacp|dcui\.host\.boot)[\w.]+)'
+    short_form:
+        EventName: 'VCENTER.EVENT'
+        event_text|re: '^(?:Role modified|New role )'
+    condition: event or short_form
 
 falsepositives:
     - Every planned change

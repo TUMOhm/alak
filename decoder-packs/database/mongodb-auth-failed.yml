@@ -26,10 +26,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^\{"t":\{"\$date":"(?<ts>[^"]+)"\},"s":"\w","c":"ACCESS",[^{]*"msg":"(?<why>Authentication failed|Failed to authenticate)","attr":\{[^{]*"(?:remote|client)":"(?<src>\d+\.\d+\.\d+\.\d+):\d+"'
+  pattern: '^\{"t":\{"\$date":"(?<ts>[^"]+)"\}, *"s":"\w", *"c":"ACCESS",[^{]*"msg":"(?<why>Authentication failed|Failed to authenticate)", *"attr":\{(?:[^{]*"(?:principalName|user)":"(?<user>[^"]*)")?[^{]*"(?:remote|client)":"\[?(?<src>[0-9a-fA-F:.]+)\]?:\d+"(?:[^{]*"(?:principalName|user)":"(?<user2>[^"]*)")?'
 
 mappings:
   keep_unmapped: false
+  user_id: [user, user2]
   client_ip: src
   attributes:
     reason: why

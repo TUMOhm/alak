@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+{"event_id":"c3d4e5f6-a7b8-9012-cdef-aaaa11100001","timestamp":"2026-12-31T09:30:22.100Z","ip_address":"203.0.113.77","user_email":"somchai@example.com","event_type":"login","event_data":{"login_type":"LOGIN_TYPE_WEB","success":true}}

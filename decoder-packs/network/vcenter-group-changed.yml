@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: vcenter-group-changed
+version: "1.0.0"
+vendor: VMware
+name: VMware vCenter Group Changed
+description: Decodes accounts put into or taken out of the groups of vCenter.
+priority: 33
+format: vcenter-group-changed
+event_name: VCENTER.EVENT
+category: AuditTrail
+
+logsource:
+  product: vmware
+  service: vcenter
+  category: audit
+
+match:
+  literals:
+    - '.PrincipalManagementServiceImpl] '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w-]+(?:\[\d+\])?: )?\d{4}-[\d:.T+Z-]+ \w+ +[\w-]+\[[^\]]*\] (?:\[[^\]]*\] )*?\[[\w.]+\.PrincipalManagementServiceImpl\] \[User \{Name: (?<user>[^,}]*).*?\] (?<text>.+)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    event_text: text

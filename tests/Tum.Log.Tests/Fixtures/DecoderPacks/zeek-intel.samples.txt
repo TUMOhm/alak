@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+{"ts":1798772400.5,"uid":"C1","id.orig_h":"10.0.0.22","id.orig_p":50000,"id.resp_h":"203.0.113.8","id.resp_p":443,"seen.indicator":"203.0.113.8","seen.indicator_type":"Intel::ADDR","seen.where":"Conn::IN_RESP","seen.node":"worker","matched":["Intel::ADDR"],"sources":["feed"]}

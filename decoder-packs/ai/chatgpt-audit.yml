@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: chatgpt-audit
+version: "1.0.0"
+vendor: OpenAI
+name: ChatGPT Compliance Log
+description: Decodes the audit, sign-in and Codex logs of ChatGPT Enterprise.
+priority: 32
+format: chatgpt-audit
+event_name: OPENAI.AUDIT
+category: AuditTrail
+
+logsource:
+  product: openai
+  service: audit
+
+match:
+  literals:
+    - '"CHATGPT_WORKSPACE"'
+    - '"event_id"'
+    - '"actor"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: [request_metadata.client_ip, actor.session.ip_address]
+  user_id: [actor.user_email, actor.session.user.email, actor.redacted_id]
+  timestamp: timestamp
+  attributes:
+    audit_action: [action, event_type, action_data.action]
+    result: action_result
+    role: [action_data.new_role, action_data.role]
+    feature: action_data.feature
+    setting_enabled: action_data.value
+    target: [action_data.user_id, action_data.hostname, event_details.access_token_name, event_details.tool_name]

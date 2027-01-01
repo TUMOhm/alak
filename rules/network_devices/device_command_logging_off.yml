@@ -30,7 +30,10 @@ detection:
         PayloadSanitized|contains: '%PARSER-5-CFGLOG_LOGGEDCMD:'
     junos:
         PayloadSanitized|re: 'UI_CFG_AUDIT_\w+: User .* (?:delete|deactivate): \[system syslog'
-    condition: (typed and command and not old_rule) or junos
+    # The text that a script of RouterOS writes, not a command.
+    routeros_script:
+        topic|startswith: 'script'
+    condition: (typed and command and not old_rule and not routeros_script) or junos
 
 falsepositives:
     - An administrator who moves the logs to another server; the change should be announced

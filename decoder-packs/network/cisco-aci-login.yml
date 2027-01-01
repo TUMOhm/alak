@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+> ?)?[^%]{0,90}?(?:(?<host>[\w.-]+) )?%LOG_\w*-\d-SYSTEM_MSG \[login,session\]\[\w+\]\[subj-\[[^\]]*/(?:remote)?user-(?<user>[^\]]+)\][^\]]*\] From-(?<src>[0-9a-fA-F:.]+)-client-type-(?<via>\w+)-Success'
+  pattern: '^(?:<\d+> ?)?(?:(?:[A-Z]|\d{4}-)[\w :.+-]* (?<host>[\w.-]+):? )?%LOG_\w*-\d-SYSTEM_MSG \[login,session\]\[\w+\]\[subj-\[[^\]]*/(?:remote)?user-(?<user>[^\]]+)\][^\]]*\] From-(?<src>[0-9a-fA-F:.]+)-client-type-(?<via>\w+)-Success'
 
 mappings:
   keep_unmapped: false

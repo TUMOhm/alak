@@ -19,12 +19,12 @@ logsource:
 
 match:
   literals:
-    - '> successful auth for user '''
+    - 'successful auth for user '''
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:pvedaemon|pveproxy|pmgdaemon): <[^>]*> successful auth for user ''(?<user>[^'']*)'''
+  pattern: '^(?:(?:pvedaemon|pveproxy|pmgdaemon): <[^>]*> |proxmox-backup-(?:api|proxy): |\d{4}-\d\d-\d\dT[\d:.]+(?:Z|[+-]\d\d:\d\d): )successful auth for user ''(?<user>[^'']*)'''
 
 mappings:
   keep_unmapped: false

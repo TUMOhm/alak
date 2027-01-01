@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sensor Names An Attack On File Sharing Or Domain Sign-In
+id: 22a57cca-6aa4-5da2-8216-3dd945b01917
+status: experimental
+description: A network sensor saw a known attack on Windows between two computers, such as EternalBlue (CVE-2017-0144, CVE-2017-0143, CVE-2017-0145), DoublePulsar, SMBGhost (CVE-2020-0796), ZeroLogon (CVE-2020-1472), PrintNightmare (CVE-2021-34527) or BlueKeep (CVE-2019-0708). If both addresses are inside, one of them is most likely already taken over.
+level: high
+tags:
+    - attack.lateral_movement
+    - attack.t1210
+
+logsource:
+    category: ids
+
+detection:
+    sensor:
+        EventName|startswith: 'IDS.'
+    attack:
+        PayloadSanitized|re: '(?i)(?:eternal ?(?:blue|romance|champion|synergy)|double ?pulsar|\bms17-010\b|smbghost|zero ?logon|print ?nightmare|blue ?keep|CVE-2020-1472|CVE-2020-0796|CVE-2019-0708|CVE-2021-34527)'
+    condition: sensor and attack
+
+falsepositives:
+    - Your own vulnerability scanner

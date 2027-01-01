@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+Dec 31 16:25:12 db01 SLF4JAuditWriter host:/192.0.2.30|source:/203.0.113.77|user:cassandra|authenticated:cassandra|timestamp:1798734312559|category:AUTH|type:LOGIN|operation:Succesful login for user - cassandra

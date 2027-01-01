@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: VPN Account Used By Two Clients At Once
+id: a293f4f4-642b-5567-8c35-f9b56f4dd139
+status: experimental
+description: OpenVPN dropped the older session of an account because the same account signed in again. Mostly a computer that came back after a lost connection; with another address it can be a stolen profile.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1078
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    line:
+        PayloadSanitized|contains: 'will cause previous active sessions by this client to be dropped'
+    condition: line
+falsepositives:
+    - A computer whose connection was lost

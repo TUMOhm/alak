@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Google Document Handed To A Stranger
+id: eec3372d-e163-502f-a432-44bf8986e97f
+status: stable
+description: A document got an owner outside the organisation. It is then out of reach of the company.
+level: medium
+tags:
+    - attack.exfiltration
+    - attack.t1567.002
+logsource:
+    product: tumlog
+detection:
+    gw:
+        logsource.product: 'google_workspace'
+    s:
+        EventName: 'CHANGE_OWNER'
+    v:
+        PayloadSanitized|re: '"visibility"\s*,\s*"value"\s*:\s*"(?:unknown|shared_externally|people_with_link|public_on_the_web)"'
+    condition: gw and s and v
+falsepositives:
+    - Work that is handed to a partner

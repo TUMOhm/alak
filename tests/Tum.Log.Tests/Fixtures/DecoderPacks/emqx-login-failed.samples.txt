@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+2027-01-02T10:00:01.233455+07:00 [warning] clientid: c1, peername: 192.0.2.9:50112, username: test, pid: <0.15269.0>, reason: bad_username_or_password, tag: AUTHN, msg: authentication_failure

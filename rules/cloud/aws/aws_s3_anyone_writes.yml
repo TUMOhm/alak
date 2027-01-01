@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Anybody Wrote To Or Deleted From An S3 Bucket
+id: 8f966e98-1866-5596-8e1d-a90eab3fb66c
+status: stable
+description: A request without any account changed a file of an S3 bucket, and the bucket let it. Attackers put their own program into web pages that way.
+level: high
+tags:
+    - attack.impact
+    - attack.initial_access
+    - attack.t1565.001
+    - attack.t1190
+logsource:
+    product: tumlog
+detection:
+    s3:
+        logsource.product: 'aws'
+        logsource.service: 's3access'
+        requester: '-'
+        sc-status|re: '^2'
+    write:
+        operation|re: '^REST\.(?:PUT|POST|DELETE)\.'
+    condition: s3 and write
+falsepositives:
+    - A bucket in which the public leaves files on purpose

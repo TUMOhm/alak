@@ -30,10 +30,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?[^%"=]*%%10(?:(?:SHELL|LOGIN|WEB)/\d/(?:SHELL_LOGIN|LOGIN_SUCC|LOGIN)(?:\(\w\))?: *(?:-\w+=[^;]*; ?)?(?<user>\S+) logged in from (?<src>\d[0-9a-fA-F:.]*?|[0-9a-fA-F]*:[0-9a-fA-F:.]+?)\.?\s*$|(?:FTPD|SSHS?)/\d/(?:FTPD_LOGIN|SSH_LOGIN|SSHS_CONNECT)(?:\(\w\))?: (?:\w+ user|User) (?<user>\S+) \((?:IP: ?)?(?<src>[0-9a-fA-F:.]+)\) (?:has |connected to )?(?:logged in|the server))'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]+ |\d\d:|\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+)(?: [\w.-]+)? )?%%10(?:(?:SHELL|LOGIN|WEB)/\d/(?:SHELL_LOGIN|LOGIN_SUCC|LOGIN)(?:\(\w\))?: *(?:-\w+=[^;]*; ?)?(?<user>\S+) logged in from (?<src>[0-9a-fA-F]*[.:\d][0-9a-fA-F:.]*?)\.?\s*$|(?:FTPD|SSHS?)/\d/(?:FTPD_LOGIN|SSH_LOGIN|SSHS_CONNECT)(?:\(\w\))?: (?:\w+ user|User) (?<user>\S+) \((?:IP: ?)?(?<src>[0-9a-fA-F:.]+)\))'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   user_id: user
   client_ip: src
   attributes:

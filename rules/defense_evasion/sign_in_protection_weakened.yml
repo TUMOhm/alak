@@ -44,6 +44,7 @@ detection:
         PayloadSanitized|contains:
             - 'RunAsPPL'
             - 'DisableRestrictedAdmin'
+            - 'NoLMHash'
     command_off_value:
         PayloadSanitized|re: '(?i)(/d\s+"?(0x)?0+\b|-Value\s+[''"]?0\b|\breg(\.exe)?"?\s+delete\s|Remove-ItemProperty\s)'
     condition: on or off or removed or (command_on_name and command_on_value) or (command_off_name and command_off_value)

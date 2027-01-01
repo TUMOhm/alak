@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<134>1 2027-01-01T10:00:00+07:00 sns-1 asqd - - - id=firewall time="2027-01-01 10:00:00" fw="sns-1" tz=+0700 startime="2027-01-01 10:00:00" user="admin" src=203.0.113.8 confid=0 ruleid=0 method="PLAIN" error=4 msg="Authentication request invalid" logtype="auth"

@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: snort-fast-alert
-version: "1.0.0"
+version: "1.1.0"
 vendor: Snort
 name: Snort and Suricata Alert Line
 description: Decodes the one-line alerts of Snort and of the fast.log of Suricata.
@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:snort: |suricata: |\d\d/\d\d(?:/\d{2,4})?-[\d:.]+ +)?(?:\[Drop\] )?(?:\[\*\*\] )?\[(?<gid>\d+):(?<sid>\d+):\d+\] (?<rule>.*?)(?: \[\*\*\])?(?: \[Classification: (?<class>[^\]]*)\])? \[Priority: (?<prio>\d)\]:? (?:<\w+> )?\{(?<proto>[\w-]+)\} (?<src>[0-9a-fA-F:.]+?)(?::(?<spt>\d+))? -> (?<dst>[0-9a-fA-F:.]+?)(?::(?<dpt>\d+))?$'
+  pattern: '^(?:<\d+>)?(?:snort: |suricata: |\d\d/\d\d(?:/\d{2,4})?-[\d:.]+ +)?(?:\[Drop\] )?(?:\[\*\*\] )?\[(?<gid>\d+):(?<sid>\d+):\d+\] (?<rule>.*?)(?: \[\*\*\])?(?: \[Classification: (?<class>[^\]]*)\])? \[Priority: (?<prio>\d)\]:? (?:<\w+> )?\{(?<proto>[\w:-]+)\} (?<src>[0-9a-fA-F:.]+?)(?::(?<spt>\d+))? -> (?<dst>[0-9a-fA-F:.]+?)(?::(?<dpt>\d+))?$'
 
 # No message on purpose: the rules read the whole line.
 mappings:

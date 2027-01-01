@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Own Build Computer Works For A Public Repository
+id: 61fb96f1-faaf-5074-a4bb-78bb688edb7b
+status: stable
+description: A build computer of the organisation ran a job of a public repository. Anybody can send such a job with a pull request and so run programs on that computer.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.execution
+    - attack.t1195.002
+logsource:
+    product: tumlog
+detection:
+    job:
+        logsource.product: 'github'
+        PayloadSanitized|contains: '"workflow_job"'
+    public:
+        PayloadSanitized|re: '"visibility"\s*:\s*"public"'
+    group:
+        PayloadSanitized|re: '"runner_group_id"\s*:\s*[1-9]'
+    hosted:
+        PayloadSanitized|contains: '"GitHub Actions'
+    condition: job and public and group and not hosted
+falsepositives:
+    - Open source projects with runners that are thrown away after each job

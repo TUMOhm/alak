@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+[31/Dec/2026:18:22:45.408 +0530] BIND RESULT instanceName="dir1" threadID=10 conn=0 op=0 msgID=1 requesterIP="203.0.113.77" version="3" dn="uid=backup2,ou=People,dc=example,dc=com" authType="SIMPLE" resultCode=49 resultCodeName="Invalid Credentials" qtime=0 etime=7.884 clientConnectionPolicy="default"

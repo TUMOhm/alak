@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: zendesk-audit
+version: "1.0.0"
+vendor: Zendesk
+name: Zendesk Audit Log
+description: Decodes the audit log of a Zendesk account.
+priority: 32
+format: zendesk-audit
+category: AuditTrail
+
+logsource:
+  product: zendesk
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"action_label"'
+    - '"source_type"'
+    - '"source_label"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: created_at
+  client_ip: ip_address
+  user_id: actor_name
+  event_name: action
+  attributes:
+    audit_action: action
+    source_type: source_type
+    source_label: source_label
+    changes: change_description

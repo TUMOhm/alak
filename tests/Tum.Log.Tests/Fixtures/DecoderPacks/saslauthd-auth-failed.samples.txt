@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+Dec 31 10:42:39 mail01 saslauthd[2765]: do_auth         : auth failure: [user=somchai] [service=smtp] [realm=] [mech=pam] [reason=PAM auth error]

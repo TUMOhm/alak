@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Traffic Of A Mac Sent Through A Program On It
+id: de1654e1-5526-5dd7-9677-34e4865884a1
+status: stable
+description: A command sent the web traffic of all programs through a program on this computer.
+level: low
+tags:
+    - attack.command_and_control
+    - attack.credential_access
+    - attack.t1090.001
+    - attack.t1557
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|re:
+            - '(?i)\bnetworksetup\b.{0,20}-set(?:secure)?(?:web|socksfirewall)proxy\b.{0,80}\s(?:127\.0\.0\.1|localhost)\b'
+            - '(?i)\bnetworksetup\b.{0,20}-setautoproxyurl\b.{0,80}\shttp://(?:127\.0\.0\.1|localhost|\d)'
+    condition: mac and command
+falsepositives:
+    - Developers who watch their own traffic, and VPN products

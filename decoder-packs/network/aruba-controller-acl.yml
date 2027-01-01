@@ -23,7 +23,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:.*?(?<host>[\w.-]+) )?\w+(?:\[\d+\])?: +<124006> [^{]*\{\d+\} (?<text>(?<proto>\w+) srcip=(?<src>[0-9a-fA-F:.]+) srcport=(?<spt>\d+) dstip=(?<dst>[0-9a-fA-F:.]+) dstport=(?<dpt>\d+), action=(?<act>\w+)(?:, role=(?<role>[^,]*))?(?:, policy=(?<rule>.*))?)$'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z]|\d{4}-)[\w :.+-]* (?<host>[\w.-]+) )?\w+(?:\[\d+\])?: +<124006> [^{]*\{\d+\} (?<text>(?<proto>\w+) srcip=(?<src>[0-9a-fA-F:.]+) srcport=(?<spt>\d+) dstip=(?<dst>[0-9a-fA-F:.]+) dstport=(?<dpt>\d+), action=(?<act>\w+)(?:, role=(?<role>[^,]*))?(?:, policy=(?<rule>.*))?)$'
 
 mappings:
   keep_unmapped: false

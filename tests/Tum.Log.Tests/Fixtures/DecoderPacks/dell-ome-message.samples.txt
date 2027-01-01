@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<12>Dec 31 09:37:41 ome1 EEMI Audit event from device with { IP } 192.0.2.1 { HostName } srv9 { Severity } Warning { MessageID } PSU0800 { Message } Power Supply 1: Status = 0x1

@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<27>Jan  2 10:00:01 fw1 upsmon[4100]: Login on UPS [ups@192.0.2.200] failed - got [ERR ACCESS-DENIED]

@@ -1,2 +1,3 @@
-# Written by hand after the message reference of the product; not captured from a product.
-<189>Dec 31 10:06:07 mx1 mgd[4455]: UI_COMMIT: User 'somchai' requested 'commit' operation (comment: none)
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<189>Jan  1 10:00:00 srx-1 mgd[1234]: UI_CFG_AUDIT_SET: User 'admin' set: [system login user support2 class] <unconfigured> -> "super-user"
+<189>Jan  1 10:00:00 srx-1 mgd[1234]: UI_CFG_AUDIT_OTHER: User 'admin' delete: [system syslog host 192.0.2.9]

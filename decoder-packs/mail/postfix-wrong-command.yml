@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: postfix-wrong-command
+version: "1.0.0"
+vendor: Postfix
+name: Postfix Client Speaks Another Language
+description: Decodes clients that sent something else than mail commands to Postfix.
+priority: 32
+format: postfix-wrong-command
+event_name: MAIL.WRONG_COMMAND
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: postfix
+  service: mail
+  category: mail
+
+match:
+  literals:
+    - 'warning: non-SMTP command from '
+    - 'PREGREET '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:\S+: )?(?:warning: non-SMTP command|PREGREET \d+ after [\d.]+) from (?<name>[^\s\[]+)?\[(?<src>[0-9a-fA-F:.]+)\](?::\d+)?: (?<cmd>.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    smtp_command: cmd

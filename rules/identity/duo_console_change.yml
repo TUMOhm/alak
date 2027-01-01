@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Risky Change At The Duo Console
+id: 4c3a0271-d834-5659-a1a4-b016b88d8c66
+status: stable
+description: An administrator read the secret of an application, switched off single sign-on for administrators or changed which second steps administrators may use.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.persistence
+    - attack.t1552
+    - attack.t1556.006
+logsource:
+    product: tumlog
+detection:
+    duo:
+        logsource.product: 'duo'
+    a:
+        duo_action:
+            - 'integration_skey_view'
+            - 'integration_skey_bulk_view'
+            - 'update_admin_factor_restrictions'
+    sso:
+        duo_action: 'admin_single_sign_on_update'
+    off:
+        changes|re: '(?i)"enforcement_status"\s*:\s*"(?:disabled|optional)"'
+    condition: duo and (a or (sso and off))
+falsepositives:
+    - Setup of a new application

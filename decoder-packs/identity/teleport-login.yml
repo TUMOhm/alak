@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: teleport-login
+version: "1.0.0"
+vendor: Teleport
+name: Teleport Sign-in
+description: Decodes accepted sign-ins in the audit log of Teleport.
+priority: 31
+format: teleport-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: teleport
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"T1000I"'
+    - '"T1010I"'
+    - '"T1012I"'
+    - '"T1013I"'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: [addr.remote, addr_remote]
+  user_id: [user, login]
+  timestamp: time
+  attributes:
+    client_address: addr.remote
+    auth_method: method

@@ -17,7 +17,10 @@ logsource:
 detection:
     event:
         PayloadSanitized|contains: '<BADREQ>'
-    condition: event
+    tomcat:
+        EventName: 'WEB.SERVER'
+        PayloadSanitized|re: 'Invalid character found in (?:method name|the request target|the HTTP protocol)'
+    condition: event or tomcat
 
 falsepositives:
     - A telephone that lost its connection

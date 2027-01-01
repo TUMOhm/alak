@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+time=2026-12-31T22:54:56.307Z level=WARN msg="Incorrect username or password" authentication_failed=true client_ip=203.0.113.77 user_agent="Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) Chrome/130.0.0.0 Safari/537.36" username=backup2 error="store: unable to find this user: backup2"

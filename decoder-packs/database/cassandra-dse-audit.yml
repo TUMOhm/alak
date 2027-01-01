@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cassandra-dse-audit
+version: "1.0.0"
+vendor: DataStax
+name: DataStax Enterprise audit
+description: Reads the audit log of DataStax Enterprise, a form of Cassandra.
+priority: 31
+format: cassandra-dse-audit
+event_name: CASSANDRA.AUDIT
+category: AuditTrail
+
+logsource:
+  product: cassandra
+  service: audit
+
+match:
+  literals:
+    - '|category:'
+    - '|authenticated:'
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\w+ +\[[^\]]*\] )?(?:[\w:.,+-]+ +)*?(?:- )?host:[^|]*\|source:/(?<src>[0-9a-fA-F:.]+)\|user:(?<user>[^|]*)\|.*\|category:(?<cat>\w+)\|type:(?<type>\w+)\|(?:.*\|)?operation:(?<op>.*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    audit_action: type
+    record_type: cat
+    statement: op
+    client_address: src

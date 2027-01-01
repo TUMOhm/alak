@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Names Of A Trusted Forest Changed
+id: 42eef43d-7438-54fa-b42e-f4681edecf59
+status: stable
+description: A name was added to, changed in or removed from the list of names that a trusted forest may speak for. With an added name the other forest can sign in users of a domain that is not its own.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.privilege_escalation
+    - attack.t1484.002
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '4865'
+            - '4866'
+            - '4867'
+        provider: 'Microsoft-Windows-Security-Auditing'
+    condition: event
+falsepositives:
+    - A new domain in the trusted forest

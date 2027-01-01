@@ -24,6 +24,7 @@ public sealed partial class WindowsEventLogReader
     private const uint EvtQueryReverseDirection = 0x200;
     private const int EvtRenderEventXml = 1;
     private const int ErrorInsufficientBuffer = 122;
+    private const int ErrorChannelNotFound = 15007;
 
     // The server's decoder refuses a line over 32 KiB. Long values are cut first, so padding one field (a command
     // line, for example) cannot push out the others.
@@ -57,10 +58,24 @@ public sealed partial class WindowsEventLogReader
         // 1007 certificate exported
         ["Microsoft-Windows-CertificateServicesClient-Lifecycle-System/Operational"] = "System[EventID=1007]",
         ["Microsoft-Windows-CertificateServicesClient-Lifecycle-User/Operational"] = "System[EventID=1007]",
-        // 106 task registered, 141 task deleted
-        ["Microsoft-Windows-TaskScheduler/Operational"] = "System[(EventID=106 or EventID=141)]",
+        // 106 task registered, 141 task deleted, 200 program of a task started
+        ["Microsoft-Windows-TaskScheduler/Operational"] = "System[(EventID=106 or EventID=141 or EventID=200)]",
         // The address this computer connects to
         ["Microsoft-Windows-TerminalServices-RDPClient/Operational"] = "System[(EventID=1024 or EventID=1026 or EventID=1102)]",
+        // Firewall: 2003 and 2082 settings, the others rules added or changed (Windows 10, then 11)
+        ["Microsoft-Windows-Windows Firewall With Advanced Security/Firewall"] =
+            "System[(EventID=2003 or EventID=2004 or EventID=2005 or EventID=2071 or EventID=2073 or EventID=2082 or EventID=2097 or EventID=2099)]",
+        // Driver or library refused
+        ["Microsoft-Windows-CodeIntegrity/Operational"] = "System[(EventID=3033 or EventID=3077)]",
+        // Program started at sign-in
+        ["Microsoft-Windows-Shell-Core/Operational"] = "System[EventID=9707]",
+        ["Microsoft-Windows-WinINet-Config/ProxyConfigChanged"] = "System[EventID=5600]",
+        // PowerShell started, with its command line; 4104 text of a script
+        ["Windows PowerShell"] = "System[EventID=400]",
+        ["PowerShellCore/Operational"] = "System[EventID=4104]",
+        // 770 plugin loaded, 6001 zone copied
+        ["DNS Server"] = "System[(EventID=770 or EventID=6001)]",
+        ["AD FS/Admin"] = "System[(EventID=1132 or EventID=1135 or EventID=1136 or EventID=1137)]",
     };
 
     private readonly IReadOnlyList<string> _channels;
@@ -104,6 +119,12 @@ public sealed partial class WindowsEventLogReader
         lock (_lock)
         {
             string[] failed = _channels.Where(_channelErrors.ContainsKey).ToArray();
+            if (failed.Length < _channels.Count)
+            {
+                // A log of a product that this computer does not have is nothing to report.
+                failed = failed.Where(c => _channelErrors[c] != ErrorChannelNotFound || _lastRecordIds.ContainsKey(c)).ToArray();
+            }
+
             if (_channels.Count == 0)
             {
                 return AgentCollectorStatus.Off(name, "No channels configured.");

@@ -21,6 +21,9 @@ detection:
         HttpMethod|re: '^[A-Za-z]{3,20}$'
     filter_known:
         HttpMethod|re: '(?i)^(?:GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS|TRACE|CONNECT|PROPFIND|PROPPATCH|MKCOL|COPY|MOVE|LOCK|UNLOCK|SEARCH|REPORT|CHECKOUT|CHECKIN|UNCHECKOUT|MERGE|MKACTIVITY|MKCALENDAR|MKWORKSPACE|VERSIONCONTROL|UPDATE|LABEL|ACL|BIND|UNBIND|REBIND|PURGE|BAN|SUBSCRIBE|UNSUBSCRIBE|NOTIFY|POLL|BPROPFIND|BPROPPATCH|BCOPY|BMOVE|BDELETE|LINK|UNLINK|SOURCE|QUERY|PRI|DEBUG|MSEARCH|TRACK|ORDERPATCH|VIEW)$'
-    condition: sel_request and sel_method and not filter_known
+    # ProFTPD and Pure-FTPd write their transfers in the form of a web log: a command of FTP and no version of HTTP.
+    filter_ftp:
+        PayloadSanitized|re: '\] "(?:USER|PASS|ACCT|STOR|STOU|RETR|LIST|NLST|MLSD|MLST|CWD|XCWD|CDUP|PWD|XPWD|TYPE|PASV|EPSV|PORT|EPRT|DELE|MKD|XMKD|RMD|XRMD|RNFR|RNTO|SITE|SIZE|MDTM|MFMT|QUIT|NOOP|FEAT|OPTS|AUTH|PBSZ|PROT|CCC|SYST|REST|APPE|ABOR|STAT|CLNT|HELP|ALLO|MODE|STRU|LANG|CSID|HOST)(?: [^"]{0,1000})?(?<! HTTP/\d\.\d)" \d{3} '
+    condition: sel_request and sel_method and not filter_known and not filter_ftp
 falsepositives:
     - A program with its own method

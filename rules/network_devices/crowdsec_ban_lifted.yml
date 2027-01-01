@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: CrowdSec Loosened Or Stopped
+id: 1fdf8bdc-6eb6-5fd1-99b5-56f785d2b572
+status: experimental
+description: Somebody deleted bans or detections of CrowdSec or put an address on its list of friends, or CrowdSec could not start. Ordinary after a colleague locked themselves out; an attacker who got in does it to keep the way open.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    line:
+        PayloadSanitized|contains:
+            - 'DELETE /v1/decisions'
+            - 'cscli decisions delete --all'
+            - 'cscli bouncers delete'
+            - 'cscli machines delete'
+            - 'cscli allowlists add'
+            - 'values to allowlist'
+    engine:
+        PayloadSanitized|re: 'level=fatal msg="|msg="machine .{1,80} deleted successfully|msg="Removed symlink \[[\w-]+/[\w-]+\]'
+    condition: line or engine
+falsepositives:
+    - An administrator who lets a colleague in again

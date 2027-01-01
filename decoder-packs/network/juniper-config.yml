@@ -5,11 +5,11 @@
 id: juniper-config
 version: "1.0.0"
 vendor: Juniper
-name: Juniper Junos Configuration Changed
-description: Decodes commits and changed settings on Juniper Junos devices.
-priority: 31
+name: Juniper Junos Command and Configuration
+description: Decodes the commands and configuration changes of Juniper Junos devices.
+priority: 33
 format: juniper-config
-event_name: CONFIG.CHANGED
+event_name: DEVICE.COMMAND
 category: AuditTrail
 
 logsource:
@@ -19,17 +19,24 @@ logsource:
 
 match:
   literals:
-    - 'UI_COMMIT: '
-    - 'UI_CFG_AUDIT_'
+    - 'UI_CMDLINE_READ_LINE'
+    - 'UI_CFG_AUDIT'
+    - 'UI_COMMIT'
+    - 'UI_NETCONF_CMD'
+    - 'UI_LOAD_EVENT'
+    - 'UI_REBOOT_EVENT'
+    - 'UI_HALT_EVENT'
+    - 'UI_FACTORY_OPERATION'
+    - ''', command '''
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^mgd: (?<mn>UI_COMMIT|UI_CFG_AUDIT_\w+): User ''(?<user>[^'']*)'' (?<text>.*)$'
+  pattern: '^(?:mgd|cli|mgd-api)(?:\[\d+\])?: (?:(?<ev>UI_\w+)(?: \[[^\]]*\])?:? ?)?User ''(?<user>[^'']*)''(?:(?:,?| used \w+ client to run) command ''(?<cmd>.*?) *''|,? (?<cmd>(?:set|delete|replace|activate|deactivate|rename|insert|protect|unprotect)(?: \w+)?: \[.*)|.*)'
 
 mappings:
   keep_unmapped: false
   user_id: user
   attributes:
-    message_name: mn
-    change: text
+    command: cmd
+    event_type: ev

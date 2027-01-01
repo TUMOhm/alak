@@ -1,0 +1,49 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-umbrella-proxy
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Umbrella Proxy
+description: Decodes the log of the web proxy of Cisco Umbrella, exported as CSV.
+priority: 32
+format: cisco-umbrella-proxy
+event_name: PROXY.REQUEST
+category: AuditTrail
+
+logsource:
+  product: umbrella
+  service: proxy
+  category: proxy
+
+match:
+  literals:
+    - '","ALLOWED","http'
+    - '","BLOCKED","http'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^"(?<ts>\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)","(?<id>[^"]*)","(?<src>[^"]*)","(?<ext>[^"]*)","(?<dst>[^"]*)","(?<mime>[^"]*)","(?<act>ALLOWED|BLOCKED)","(?<url>[^"]*)","(?<ref>[^"]*)","(?<ua>[^"]*)","(?<st>\d*)","[^"]*","[^"]*","[^"]*","(?<sha>[^"]*)","(?<cat>[^"]*)"(?:,"(?<av>[^"]*)")?(?:,"[^"]*","(?<amp>[^"]*)","(?<amw>[^"]*)","[^"]*","[^"]*","(?<bc>[^"]*)")?'
+
+mappings:
+  keep_unmapped: false
+  timestamp: ts
+  client_ip: [src, ext]
+  destination_ip: dst
+  user_id: id
+  request_path: url
+  status_code: st
+  action: act
+  attributes:
+    device_action: act
+    url_category: cat
+    user_agent: ua
+    sha256: sha
+    malware_name: [av, amw]
+    threat_name: [av, amw]
+    threat_category: cat
+    blocked_category: bc
+    amp_disposition: amp
+    content_type: mime

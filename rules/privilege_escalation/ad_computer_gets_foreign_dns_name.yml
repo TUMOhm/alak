@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Person Gives A Computer Account Another Network Name
+id: 3ad176f8-1b6c-59d1-bd0c-09c5531323d3
+status: experimental
+description: A person, not the computer itself, changed the network name of a computer account. With the name of a domain controller the account can ask the certificate service for a certificate of that controller (CVE-2022-26923). Compare the new name with those of your servers.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+    - attack.credential_access
+    - attack.t1649
+
+logsource:
+    product: windows
+    service: security
+
+detection:
+    event:
+        EventID: '4742'
+        DnsHostName|re: '^[\w-]{1,63}\.\w'
+    person:
+        SubjectUserName|re: '[^$]$'
+    filter_nobody:
+        SubjectUserName: 'ANONYMOUS LOGON'
+    condition: event and person and not filter_nobody
+
+falsepositives:
+    - An administrator who joins or renames a computer

@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: atlassian-audit
+version: "1.0.0"
+vendor: Atlassian
+name: Atlassian Audit Log
+description: Decodes the audit log of Jira, Confluence, Bitbucket and Bamboo Data Center.
+priority: 32
+format: atlassian-audit
+event_name: ATLASSIAN.AUDIT
+category: AuditTrail
+
+logsource:
+  product: atlassian
+  service: audit
+
+match:
+  literals:
+    - '"auditType"'
+    - '"affectedObjects"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: source
+  user_id: author.name
+  action: auditType.action
+  attributes:
+    audit_action: auditType.action
+    audit_key: auditType.actionI18nKey
+    audit_area: auditType.area
+    author_id: author.id
+    object_1: affectedObjects.0.name
+    object_2: affectedObjects.1.name
+    object_type: affectedObjects.0.type
+    change_1: changedValues.0.to
+    change_2: changedValues.1.to
+    extra_1: extraAttributes.0.value
+    extra_2: extraAttributes.1.value
+    system: system

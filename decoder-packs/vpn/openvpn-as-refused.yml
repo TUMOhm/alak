@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: openvpn-as-refused
+version: "1.0.0"
+vendor: OpenVPN
+name: OpenVPN Access Server Refused
+description: Decodes clients that OpenVPN Access Server sent away because the sign-in failed or the user is locked.
+priority: 30
+format: openvpn-as-refused
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: openvpn
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '''AUTH_FAILED'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '(?:^openvpnas(?:\[\d+\])?: \[-\] OVPN \d+ OUT: "[\d-]+ [\d:]+ |^(?:openvpn|ovpn-[\w.-]+)(?:\[\d+\])?: )(?:[\w.@-]+/)?(?<src>\d+\.\d+\.\d+\.\d+):(?<spt>\d+) SENT CONTROL \[(?<user>[^\]]*)\]: ''(?<why>AUTH_FAILED[^'']*)'''
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  source_port: spt
+  user_id: user
+  attributes:
+    client_address: src
+    reason: why

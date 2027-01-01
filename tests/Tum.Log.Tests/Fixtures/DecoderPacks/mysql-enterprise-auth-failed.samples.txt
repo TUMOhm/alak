@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+{"timestamp": "2020-10-19 19:31:57", "id": 0, "class": "connection", "event": "connect", "connection_id": 16, "account": {"user": "somchai", "host": "db1"}, "login": {"user": "somchai", "os": "", "ip": "203.0.113.5", "proxy": ""}, "connection_data": {"connection_type": "tcp/ip", "status": 1045, "db": ""}}

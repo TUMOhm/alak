@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: symantec-endpoint-ips
+version: "1.0.0"
+vendor: Broadcom
+name: Symantec Endpoint Protection Network Attack
+description: Decodes the security log of Symantec Endpoint Protection: attacks that came over the network.
+priority: 32
+format: symantec-endpoint-ips
+event_name: SEP.NETWORK.ATTACK
+category: SecurityThreat
+
+logsource:
+  product: symantec
+  service: endpoint_protection
+  category: antivirus
+
+match:
+  literals:
+    - 'CIDS Signature ID: '
+    - 'Event Description: '
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?<host>[^,: ]+),Event Description: "?(?<text>[^,"]*).*?Local Host IP: (?<local>[^,]*),.*?Remote Host IP: (?<remote>[^,]*),.*?(?<dir>Inbound|Outbound),.*?User Name: (?<user>[^,]*),.*?Local Port: (?<lport>\d+),.*?CIDS Signature string: (?<sig>[^,]*)'
+
+mappings:
+  client_ip: remote
+  destination_ip: local
+  destination_port: lport
+  hostname: host
+  user_id: user
+  attributes:
+    finding_name: text
+    signature: sig
+    direction: dir

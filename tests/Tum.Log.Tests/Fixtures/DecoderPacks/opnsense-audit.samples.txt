@@ -1,0 +1,4 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<37>Jan  1 10:00:00 opn audit[345]: user root@203.0.113.8 changed configuration to /conf/backup/config-1798772400.1.xml in /api/auth/user/add /api/auth/user/add made changes
+<37>Jan  1 10:00:00 opn audit[345]: user root@203.0.113.8 downloaded configuration backup via /api/core/backup/download/this
+<37>Jan  1 10:00:00 opn configd.py[345]: [b0e1a2] action system.shell.run executed by root@203.0.113.8

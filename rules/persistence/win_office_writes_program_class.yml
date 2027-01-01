@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Office Writes Which Library Windows Loads For A Class
+id: e1c87f9a-0286-5984-ae63-11d105174849
+status: experimental
+description: An Office program, or the library host it uses, set the library of a Windows class for the signed-in user to a file in ProgramData or the profile. Windows then loads that file each time the class is used, for example by the Explorer. A document for the Office fault CVE-2026-21509 did this to stay on the computer.
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1546.015
+    - attack.execution
+    - attack.t1203
+
+logsource:
+    product: windows
+    category: registry_event
+
+detection:
+    event:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+        TargetObject|re: '(?i)\\CLSID\\\{[0-9a-f-]{36}\}\\InProcServer32\\'
+        Details|re: '(?i)^"?[a-z]:\\(?:ProgramData|Users)\\.{1,300}\.dll'
+    office:
+        Image|endswith:
+            - '\WINWORD.EXE'
+            - '\EXCEL.EXE'
+            - '\POWERPNT.EXE'
+            - '\OUTLOOK.EXE'
+    condition: event and office
+
+falsepositives:
+    - None known in ordinary work

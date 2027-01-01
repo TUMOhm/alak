@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sophos-antivirus-file
+version: "1.0.0"
+vendor: Sophos
+name: Sophos Anti-Virus Log
+description: Decodes the lines of the log file SAV.txt in which Sophos Anti-Virus names malware.
+priority: 33
+format: Sophos-Anti-Virus-Log
+event_name: AV.MALWARE.FOUND
+category: SecurityThreat
+
+logsource:
+  product: sophos
+  service: antivirus
+  category: edr
+
+match:
+  literals:
+    - 'belongs to virus/spyware'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<day>\d{8}) (?<clock>\d{6})\s+File "(?<path>[^"]+)" belongs to virus/spyware \x27(?<threat>[^\x27]+)\x27'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    TargetFilename: path
+    threat_name: threat

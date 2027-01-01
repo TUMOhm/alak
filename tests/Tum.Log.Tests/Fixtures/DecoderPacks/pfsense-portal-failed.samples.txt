@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<38>Feb  6 16:33:34 pf-25 logportalauth[999]: Zone: guest - FAILURE: x, 00:00:5e:00:53:99, 10.0.0.61, Invalid credentials specified.

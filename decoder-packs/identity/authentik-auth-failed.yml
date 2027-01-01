@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: authentik-auth-failed
+version: "1.0.0"
+vendor: Authentik
+name: Authentik Sign-in Failed
+description: Decodes refused sign-ins on authentik.
+priority: 31
+format: authentik-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: authentik
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"login_failed"'
+    - '"invalid_identifier"'
+  condition: any
+  exclude_literals:
+    - '"AUTH_LOG"'
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: client_ip
+  user_id: [context.username, identifier, user.username]
+  timestamp: [timestamp, created]
+  attributes:
+    client_address: client_ip
+    event_action: action

@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: auth0-event
+version: "1.0.0"
+vendor: Auth0
+name: Auth0 tenant log
+description: Decodes events of an Auth0 tenant: sign-ins, tokens and the work of administrators.
+priority: 36
+format: auth0-event
+category: AuditTrail
+
+logsource:
+  product: auth0
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"log_id"'
+    - '"client_id"'
+    - '"user_agent"'
+    - '"description"'
+    - '"type"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: [data.date, date]
+  client_ip: [data.ip, ip]
+  user_id: [data.details.request.auth.user.email, data.user_name, data.details.email, data.user_id, details.request.auth.user.email, user_name, user_id]
+  event_name: [data.type, type]
+  attributes:
+    audit_action: [data.type, type]
+    record_type: [data.type, type]
+    client_address: [data.ip, ip]
+    target: [data.details.request.path, details.request.path]
+    operation: [data.description, description]
+    api_path: [data.details.request.path, details.request.path]
+    status_code: [data.details.response.statusCode, details.response.statusCode]

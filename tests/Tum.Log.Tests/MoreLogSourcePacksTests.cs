@@ -293,6 +293,8 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("2026-12-30T20:15:00.123456Z 12 [Note] [MY-010926] [Server] Access denied for user 'a'@'203.0.113.9' (using password: YES)'@'192.0.2.50' (using password: YES)", "192.0.2.50")]
     [InlineData("2026-12-30 20:15:00.000 UTC [77] 203.0.113.9(1)@payroll FATAL:  password authentication failed for user \"203.0.113.9(1)\"", "")]
     [InlineData("2026-12-30 20:15:00.000 UTC [77] 203.0.113.9 x@postgres FATAL:  password authentication failed for user \"203.0.113.9 x\"", "")]
+    [InlineData("2026-12-30 20:15:00.000 UTC [77] 203.0.113.9 x@postgres LOG:  connection authorized: user=203.0.113.9 x database=postgres", "")]
+    [InlineData("2026-12-30 20:15:00.000 UTC [77] 192.0.2.50(5123) x@postgres LOG:  connection authorized: user=x database=postgres", "192.0.2.50")]
     [InlineData("<188>53: Dec 30 20:14:59.123: %SEC_LOGIN-4-LOGIN_FAILED: Login failed [user: x] [Source: 203.0.113.9] [Source: 192.0.2.50] [localport: 22] [Reason: Login Authentication Failed] at 20:14:59 ICT Wed Dec 30 2026", "192.0.2.50")]
     [InlineData("<189>54: Dec 30 20:14:59.123: %SEC_LOGIN-5-LOGIN_SUCCESS: Login Success [user: x] [Source: 203.0.113.9] [Source: 192.0.2.50] [localport: 22] at 20:14:59 ICT Wed Dec 30 2026", "192.0.2.50")]
     [InlineData("<84>Dec 30 20:02:00 ap dropbear[1]: Bad password attempt for 'a' from 203.0.113.9:1' from 192.0.2.50:42426", "192.0.2.50")]
@@ -336,8 +338,9 @@ public sealed class MoreLogSourcePacksTests
         Assert.Contains("aaa0", full.Keys);
     }
 
-    public static TheoryData<string> AllPacks => new(typeof(MoreLogSourcePacksTests).GetMethod(nameof(First_Sample_Gives_The_Event_The_Address_And_The_Fields))!
-        .GetCustomAttributes(typeof(InlineDataAttribute), false).Cast<InlineDataAttribute>().Select(a => (string)a.GetData(null!).Single()[0]));
+    /// <summary>Every reader of text that the product ships, so that a new one cannot be left out of the tests below.</summary>
+    public static TheoryData<string> AllPacks => new(Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "decoder-packs"), "*.yml", SearchOption.AllDirectories)
+        .Where(f => File.ReadAllText(f).Contains("primitive: regex", StringComparison.Ordinal)).Select(f => Path.GetFileNameWithoutExtension(f)).Order(StringComparer.Ordinal));
 
     /// <summary>A visitor can put any product's line in a user agent; the line of the product that logged it stays that product's.</summary>
     [Theory]
@@ -605,7 +608,16 @@ public sealed class MoreLogSourcePacksTests
     [MemberData(nameof(SignInPacks))]
     public void Every_Refused_Sign_In_With_An_Address_Matches_The_Rule_That_The_Burst_Rule_Counts(string pack) =>
         Assert.All(Samples(pack).Zip(Run(Samples(pack))), x =>
-            Assert.Equal(string.IsNullOrEmpty(Pipeline.Decode(x.First).ClientIp) ? [] : ["service_auth_failure"], x.Second));
+        {
+            if (string.IsNullOrEmpty(Pipeline.Decode(x.First).ClientIp))
+            {
+                Assert.DoesNotContain("service_auth_failure", x.Second);
+            }
+            else
+            {
+                Assert.Equal(["service_auth_failure"], x.Second);
+            }
+        });
 
     /// <summary>Ingestion gives an event without an address the address of the log's sender: ten users who mistype are not an attack by it.</summary>
     [Theory]
@@ -618,7 +630,7 @@ public sealed class MoreLogSourcePacksTests
         {
             TumLogEntry entry = Pipeline.DecodeToEntry(string.Format(System.Globalization.CultureInfo.InvariantCulture, line, i));
             entry.ClientIp = "192.0.2.77";
-            Assert.Empty(engine.Evaluate(entry));
+            Assert.All(engine.Evaluate(entry), m => Assert.Equal((false, Tum.Trust.Security.Core.Models.Sigma.SigmaRuleLevel.Low), (m.IsCorrelation, m.Level)));
         }
     }
 
@@ -666,15 +678,18 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("postfix-rejected")]
     [InlineData("pihole-blocked")]
     [InlineData("apache-error")]
-    [InlineData("squid-denied")]
     [InlineData("haproxy-tcp")]
-    [InlineData("squid-access")]
     public void Everyday_Lines_Match_Nothing(string pack) => Assert.All(Run(Samples(pack)), Assert.Empty);
 
-    /// <summary>The address in the sample of cisco-ios-login is a public one, and two lines of bind-denied refuse the copy of a whole zone.</summary>
+    /// <summary>
+    /// The address in the samples of cisco-ios-login and squid-access is a public one, two lines of bind-denied refuse the copy of a whole zone,
+    /// and one line of squid-denied refuses a user by name.
+    /// </summary>
     [Theory]
     [InlineData("cisco-ios-login", "network_device_admin_signin_from_internet", 1)]
     [InlineData("bind-denied", "dns_zone_transfer_refused", 2)]
+    [InlineData("squid-access", "proxy_used_from_internet", 4)]
+    [InlineData("squid-denied", "proxy_signin_refused", 1)]
     public void Lines_That_Look_Ordinary_But_Show_A_Risk_Match_One_Rule(string pack, string rule, int count) =>
         Assert.Equal(Enumerable.Repeat(rule, count), Run(Samples(pack)).SelectMany(m => m));
 

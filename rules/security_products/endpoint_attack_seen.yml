@@ -1,0 +1,70 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Endpoint Product Saw Something Suspicious
+id: 5dea84b3-6481-5e25-833a-12feaba1b631
+status: stable
+description: ESET, Kaspersky, Sophos Central, Symantec, Trend Micro or Bitdefender saw an exploit, an unwanted program, odd behaviour, a callback or an attack over the network. Mostly it was stopped, but somebody should look at the computer.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1204
+    - attack.t1059
+logsource:
+    product: tumlog
+detection:
+    eset:
+        logsource.product: 'eset'
+        eset_type|contains:
+            - 'Inspect'
+            - 'Firewall'
+            - 'HIPS'
+    eset_w:
+        Severity: 'Warning'
+    kes:
+        logsource.product: 'kaspersky'
+        result: 'Detected'
+        threat_name|re: '\S'
+    sophos:
+        logsource.product: 'sophos'
+        logsource.service: 'central'
+        central_type|contains:
+            - 'PuaDetection'
+            - 'HmpaExploitPrevented'
+            - 'CoreDetection'
+            - 'Threat::Detected'
+            - 'CoreC2Detection'
+            - 'Behavior'
+            - 'AmsiDetection'
+            - 'IpsDetection'
+    sep_ips:
+        logsource.product: 'symantec'
+        EventName: 'SEP.NETWORK.ATTACK'
+    sep_audit:
+        finding_name|contains: 'Audit: '
+    sep_scan:
+        logsource.product: 'symantec'
+        EventName: 'SEP.SCAN'
+        infected|re: '^[1-9]'
+    vision:
+        logsource.product: 'trendmicro'
+        logsource.service: 'vision_one'
+    vision_done:
+        alert_status: 'Closed'
+    bd:
+        cef_vendor: 'Bitdefender'
+        cef_name: 'New Incident'
+    apex:
+        cef_vendor: 'Trend Micro'
+        cef_name:
+            - 'CnC Callback'
+            - 'Attack Discovery Detections'
+            - 'Behavior Monitoring'
+            - 'Suspicious Connection'
+            - 'Network Virus'
+            - 'Predictive Machine Learning'
+            - 'Sandbox Detections'
+    condition: (eset and eset_w) or kes or sophos or (sep_ips and not sep_audit) or sep_scan or (vision and not vision_done) or bd or apex
+falsepositives:
+    - Administration tools that the product takes for an attack

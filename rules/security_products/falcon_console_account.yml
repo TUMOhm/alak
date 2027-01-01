@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Of The CrowdStrike Console Made Or Changed
+id: 9ceaaef0-bd8a-5227-ba38-d864441cdd93
+status: stable
+description: An account of the CrowdStrike console was made or got a new password.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1136.003
+    - attack.t1098
+logsource:
+    product: tumlog
+detection:
+    src:
+        metadata.eventType:
+            - 'UserActivityAuditEvent'
+            - 'AuthActivityAuditEvent'
+    s:
+        event.OperationName:
+            - 'createUser'
+            - 'changePassword'
+    bad:
+        event.Success: 'false'
+    condition: src and s and not bad
+falsepositives:
+    - New members of the security team

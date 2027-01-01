@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Rights Or Settings Of A Network Share Changed
+id: ffffabc2-2fbb-53ab-93db-96f65f607036
+status: stable
+description: A network share that everybody can use was changed on this computer.
+level: low
+tags:
+    - attack.lateral_movement
+    - attack.t1021.002
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '5143'
+        provider: 'Microsoft-Windows-Security-Auditing'
+        NewSD|contains: ';;;WD)'
+    condition: event
+falsepositives:
+    - Administration of a file server

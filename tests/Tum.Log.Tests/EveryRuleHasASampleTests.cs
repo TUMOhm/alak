@@ -12,6 +12,9 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Tum.Trust.Security.Core.Models.Logging;
 using Tum.Trust.Security.Core.Models.Sigma;
+using Tum.Trust.Security.Infrastructure;
+using Tum.Trust.Security.Infrastructure.Logging;
+using Tum.Trust.Security.Infrastructure.Risk;
 using Tum.Trust.Security.Infrastructure.Sigma;
 using Tum.Trust.Security.Tests;
 using Xunit;
@@ -26,6 +29,7 @@ namespace Tum.Log.Tests;
 /// {n} in the line becomes 1, 2, 3 and so on).
 /// A line that starts with "@" is an agent's event (name, source and message, with tabs between); one that starts with
 /// "!" is an event sent to the ingest API, or made by ALAK itself, as JSON. All others are raw log lines.
+/// quiet-samples.tsv.gz ("reader, tab, log line") holds ordinary lines; every reader that the product ships needs three.
 /// </summary>
 public sealed class EveryRuleHasASampleTests
 {
@@ -98,6 +102,52 @@ public sealed class EveryRuleHasASampleTests
         Assert.True(wrong.Count == 0, string.Join("\n", wrong));
     }
 
+    [Fact]
+    public async Task Ordinary_Lines_Of_Every_Reader_Raise_No_Alert()
+    {
+        var engine = Engine(Rules.Values);   // with the counting rules, which keep their steps to themselves
+        var risk = new DynamicRiskEngine();
+        var detector = new TumThreatDetector();
+        var read = new Dictionary<string, int>();
+        var wrong = new List<string>();
+        var at = new DateTimeOffset(2026, 12, 31, 3, 0, 0, TimeSpan.Zero);
+        foreach (string[] row in Table("quiet-samples.tsv.gz", 2))
+        {
+            var entry = await Read(row[1]);
+            // The lines come from many products and share made-up addresses. A day between them keeps the counting rules from adding them up.
+            entry.TimestampUtc = at = at.AddDays(1);
+            if (row[1][0] is not ('@' or '!'))
+            {
+                foreach (string reader in MoreLogSourcePacksTests.Pipeline.Decode(row[1]).AppliedDecoders)
+                {
+                    read[reader] = read.GetValueOrDefault(reader) + 1;
+                }
+            }
+
+            // As TumLogEngine does.
+            int query = entry.RequestPath?.IndexOf('?') ?? -1;
+            var threats = detector.InspectRequest(query < 0 ? entry.RequestPath : entry.RequestPath![..query], entry.HttpMethod, query < 0 ? null : entry.RequestPath![query..], entry.PayloadSanitized);
+            if (TumLogEngine.IsOperatingSystemRecord(entry))
+            {
+                threats.RemoveAll(t => t.MatchedPattern == TumThreatDetector.SystemFilePattern);
+            }
+
+            entry.SecurityThreats = threats;
+            var matches = engine.Evaluate(entry).ToList();
+            if (risk.EvaluateRisk(entry, matches).Score >= 70)
+            {
+                wrong.Add($"alert by {string.Join(", ", matches.Select(m => m.RuleTitle))}: {row[1]}");
+            }
+        }
+
+        wrong.AddRange(from file in Directory.GetFiles(Path.Combine(Root, "decoder-packs"), "*.yml", SearchOption.AllDirectories)
+                       let reader = Path.GetFileNameWithoutExtension(file)
+                       where read.GetValueOrDefault("Pack:" + reader) < 3
+                       orderby reader
+                       select $"{reader} reads {read.GetValueOrDefault("Pack:" + reader)} ordinary lines, not 3");
+        Assert.True(wrong.Count == 0, string.Join("\n", wrong));
+    }
+
     private static SigmaRuleEngine Engine(IEnumerable<SigmaRule> rules)
     {
         var engine = new SigmaRuleEngine();
@@ -105,7 +155,17 @@ public sealed class EveryRuleHasASampleTests
         return engine;
     }
 
+    private static readonly TumLogEngine Server = new();
+
+    /// <summary>The event as the rules see it in a running server: personal data is masked before they read it.</summary>
     private static async Task<TumLogEntry> Read(string line)
+    {
+        var entry = await Decode(line);
+        Server.Prepare(entry);
+        return entry;
+    }
+
+    private static async Task<TumLogEntry> Decode(string line)
     {
         if (line[0] == '@')
         {

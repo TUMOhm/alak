@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Command In A Title Or Branch Name At GitHub
+id: 974e1aeb-3969-586e-a761-488e5f1bbeb4
+status: stable
+description: The title or branch of a pull request or issue holds a shell command. A workflow that puts the title into a script runs it with the rights of the repository.
+level: high
+tags:
+    - attack.initial_access
+    - attack.execution
+    - attack.t1195.002
+    - attack.t1059.004
+logsource:
+    product: tumlog
+detection:
+    hook:
+        logsource.product: 'github'
+    cmd:
+        PayloadSanitized|re: '(?i)"(?:title|ref|head_ref)"\s*:\s*"[^"]{0,300}(?:\$\([^")]{0,200}(?:curl|wget|bash|base64|echo|env|nc)\b|`[^`"]{0,200}\b(?:curl|wget|bash -c|base64 -d)\b[^`"]{0,200}`)'
+    condition: hook and cmd
+falsepositives:
+    - A title that explains a command

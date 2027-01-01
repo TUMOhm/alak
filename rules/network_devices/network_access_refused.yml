@@ -5,7 +5,7 @@
 title: Network Access Of A Device Refused
 id: 42779374-6de0-50a7-a6ee-b320750034ae
 status: stable
-description: The sign-in of a device or person to the network was refused by Cisco ISE, FreeRADIUS or an access point. Old passwords do this each day; network_access_guessing_correlation counts it for one device.
+description: The sign-in of a device or person to the network was refused by Cisco ISE, FreeRADIUS, an access point, a Mosquitto broker or a UPS server. Old passwords do this each day; network_access_guessing_correlation counts it for one device.
 level: low
 tags:
     - attack.initial_access
@@ -92,7 +92,12 @@ detection:
             - 'CTRL-EVENT-SAE-UNKNOWN-PASSWORD-IDENTIFIER'
             - 'Reason Denied; Blacklisted'
             - 'Reason Denied; Denylisted'
-    condition: ise or ise_portal or clearpass or h3c or radius or meraki or ruckus or wlc or mikrotik_vpn or unknown_device
+    message_broker: # the refusal has no address; counted for one server
+        EventName: 'AUTH.FAILED'
+        logsource.product:
+            - 'mosquitto'
+            - 'nut'
+    condition: message_broker or ise or radius or meraki or ruckus or wlc or unknown_device or ise_portal or clearpass or h3c or mikrotik_vpn
 
 falsepositives:
     - A telephone with an old password

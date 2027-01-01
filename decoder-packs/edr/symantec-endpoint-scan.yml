@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: symantec-endpoint-scan
+version: "1.0.0"
+vendor: Broadcom
+name: Symantec Endpoint Protection Scan
+description: Decodes the summary of a scan by Symantec Endpoint Protection.
+priority: 32
+format: symantec-endpoint-scan
+event_name: SEP.SCAN
+category: AuditTrail
+
+logsource:
+  product: symantec
+  service: endpoint_protection
+  category: antivirus
+
+match:
+  literals:
+    - 'Scan ID: '
+    - 'Infected: '
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?Scan ID: (?<id>\d+),.*?Threats: (?<threats>\d+),Infected: (?<infected>\d+),.*?Computer: (?<host>[^,]*),IP Address: (?<ip>[^,]*)'
+
+mappings:
+  client_ip: ip
+  hostname: host
+  attributes:
+    threats: threats
+    infected: infected

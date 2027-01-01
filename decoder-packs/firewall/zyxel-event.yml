@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: zyxel-event
+version: "1.0.0"
+vendor: Zyxel
+name: Zyxel Firewall Event
+description: Decodes the other messages of Zyxel USG FLEX, ATP and VPN firewalls.
+priority: 35
+format: zyxel-event
+event_name: FIREWALL.EVENT
+category: AuditTrail
+
+logsource:
+  product: zyxel
+  service: usg
+  category: firewall
+
+match:
+  literals:
+    - '" devID="'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?src="(?<src>[\d.]+)(?::(?<spt>\d+))?" dst="(?<dst>[\d.]+)(?::(?<dpt>\d+))?" msg="(?<text>[^"]*)" note="(?<note>[^"]*)" user="(?<user>[^"]*)" devID="\w*" cat="(?<cat>[^"]*)"'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  user_id: user
+  attributes:
+    message_text: text
+    note: note
+    event_category: cat

@@ -1,0 +1,4 @@
+# In the form of lines that others published; names and addresses are made up.
+{"nodeId":"7FFA7361-6ED33978-36997BD4-47095CC4-331356BE","initiator":"admin/192.0.2.15","audit":{"domain":"security.user","type":"created","context":"build2","attributes":{"id":"build2","name":"build two","email":"build2@example.com","source":"default","status":"active","roles":"nx-admin, nx-anonymous"}}}
+{"timestamp":"2026-12-31T20:19:34.525+0000","nodeId":"7FFA7361-6ED33978","initiator":"admin/192.0.2.15","action":"CREATED","repository":{"format":"pypi","name":"pypi-proxy","type":"proxy"}}
+{"timestamp":"2026-12-31T23:57:49.664+0000","nodeId":"52905B51-085CCABB-CEBBEAAD-16795588-FC927D93","initiator":"admin/192.0.2.15","repositoryName":"npm-proxy","action":"CREATED","asset":{"id":"31c950c8eeeab78336308177ae9c441c","assetId":"bnBtLXByb3h5","format":"npm","name":"concrete"}}

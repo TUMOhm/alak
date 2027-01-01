@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<22>Jan  5 09:10:11 pmg-4 pmg-smtp-filter[444]: 1A2B3C: virus detected: Win.Trojan.Agent-1 (clamav)

@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+{"level":"debug","time":"2026-12-31T17:00:00.100","sender":"connection_failed","client_ip":"203.0.113.77","username":"admin","login_type":"password","protocol":"SSH","error":"invalid credentials"}

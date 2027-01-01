@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Or Group Of Google Workspace Deleted
+id: 57721b36-1d62-5cb2-beff-34b9c33f0440
+status: stable
+description: An account or a group was deleted in Google Workspace.
+level: low
+tags:
+    - attack.impact
+    - attack.t1531
+logsource:
+    product: tumlog
+detection:
+    gw:
+        logsource.product: 'google_workspace'
+    s:
+        PayloadSanitized|contains:
+            - '"DELETE_USER"'
+            - '"DELETE_GROUP"'
+            - '"delete_group"'
+    condition: gw and s
+falsepositives:
+    - People who left

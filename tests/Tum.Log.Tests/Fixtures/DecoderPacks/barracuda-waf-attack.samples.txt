@@ -1,0 +1,3 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<129>2027-01-01 10:00:00.959 +0700  waf-1 WF ALER SQL_INJECTION_IN_PARAM 203.0.113.8 50000 global GLOBAL DENY NONE [type="sql-injection-medium" pattern="sql-quote" token="x" Parameter="u" value="x"] GET www.example.com/login HTTP "-" "Mozilla/5.0" 192.0.2.4 443 - - 17
+<129>2027-01-01 10:00:00.959 +0700  waf-1 WF ALER SQL_INJECTION_IN_PARAM 203.0.113.8 50000 global GLOBAL LOG NONE [type="sql-injection-medium" pattern="sql-quote" token="' or 1=1" Parameter="u" value="x"] GET www.example.com/login HTTP "-" "Mozilla/5.0" 192.0.2.4 443 - - 17

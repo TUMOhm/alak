@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Anybody Read The List Of Files Of An S3 Bucket
+id: cde113af-1c75-58a2-8aec-94473a138df9
+status: stable
+description: A request without any account got the list of everything in an S3 bucket. Who can list a bucket finds the files that nobody was meant to find.
+level: medium
+tags:
+    - attack.collection
+    - attack.t1530
+logsource:
+    product: tumlog
+detection:
+    s3:
+        logsource.product: 'aws'
+        logsource.service: 's3access'
+        requester: '-'
+        sc-status|re: '^2'
+    lst:
+        operation|re: '^REST\.GET\.(?:BUCKET|BUCKETVERSIONS)$'
+    condition: s3 and lst
+falsepositives:
+    - A public archive

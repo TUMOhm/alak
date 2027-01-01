@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: gitlab-login
+version: "1.0.0"
+vendor: GitLab
+name: GitLab Sign-in
+description: Decodes accepted sign-ins in application_json.log of GitLab.
+priority: 31
+format: gitlab-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: gitlab
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Successful Login: username='
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\{(?:[^"]|"(?:[^"\\]|\\.)*")*?"message":"|(?:\w, \[[^\]]*\] +\w+ -- : ))Successful Login: username=(?<user>\S+) ip=(?<src>[0-9a-fA-F:.]+)(?: method=(?<how>\S+))?(?: admin=(?<adm>\w+))?'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    client_address: src
+    auth_method: how
+    is_admin: adm

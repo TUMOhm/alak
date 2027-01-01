@@ -21,11 +21,15 @@ match:
   literals:
     - '-login: Logged in: '
     - '-login: Login: '
+    - '-login: Info: Login: '
+    - '-login: Info: Logged in: '
+    - '-login: Info: Login: '
+    - '-login: Info: Logged in: '
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:dovecot: )?(?<svc>imap|pop3|managesieve|submission)-login: (?:Logged in|Login): user=<(?<user>.*)>,(?: method=(?<method>[^,]+),)? rip=(?<src>[0-9a-fA-F:.]+), lip=(?<dst>[0-9a-fA-F:.]+)'
+  pattern: '^(?:dovecot: )?(?<svc>imap|pop3|managesieve|submission)-login: (?:Info: )?(?:Info: )?(?:Logged in|Login): user=<(?<user>.*)>,(?: method=(?<method>[^,]+),)? rip=(?<src>[0-9a-fA-F:.]+), lip=(?<dst>[0-9a-fA-F:.]+)'
 
 mappings:
   keep_unmapped: false

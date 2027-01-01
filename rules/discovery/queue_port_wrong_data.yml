@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Something Else Than The Queue Protocol Sent To A Queue Server
+id: 364e5816-e64b-5c34-867e-ffcadbe03c37
+status: stable
+description: IBM MQ or RabbitMQ got data on its port that is not its protocol, as from somebody who tries what answers there.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1046
+
+logsource:
+    product: tumlog
+
+detection:
+    ibm:
+        EventName: 'IBMMQ.EVENT'
+        error_code:
+            - 'AMQ9207E'
+            - 'AMQ9207'
+    rabbit:
+        EventName: 'RABBITMQ.EVENT'
+        message_text|re: '(?i)HTTP [A-Z]+ request detected on AMQP port|bad_header|detected TLS'
+    condition: ibm or rabbit
+
+falsepositives:
+    - Monitoring that only opens the port

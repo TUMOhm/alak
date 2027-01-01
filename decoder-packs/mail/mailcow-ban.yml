@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: mailcow-ban
+version: "1.0.0"
+vendor: mailcow
+name: mailcow netfilter log
+description: Reads the addresses that the guard of mailcow shut out.
+priority: 31
+format: mailcow-ban
+event_name: MAILCOW.BAN
+category: AuditTrail
+
+logsource:
+  product: mailcow
+  service: mail
+
+match:
+  literals:
+    - 'CRIT: Banning '
+    - 'CRIT: Added host/network '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?[\d-]+ [\d:.,]+ CRIT: (?<act>Banning|Added host/network) (?<src>[0-9a-fA-F:.]+)(?:/\d+)?(?: for (?<min>\d+) minutes)?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    audit_action: act
+    minutes: min
+    client_address: src

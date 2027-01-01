@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<14>1 2027-01-02T07:46:49.937Z pc1 consolidated_audit - - - {"affectedEntityList":[{"entityType":"cluster","name":"Unnamed","uuid":"0000"}],"alertUid":"PairingAudit","creationTimestampUsecs":"1798875209937393","defaultMsg":"Failed to pair with remote prism central None: Internal Server Error. Skip pairing","operationType":"Create","params":{},"recordType":"Audit","severity":"Audit","userName":"somchai@example.com","uuid":"1111"}

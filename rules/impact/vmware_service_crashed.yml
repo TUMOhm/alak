@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Service Of VMware That Attackers Aim At Crashed
+id: 2c964951-d956-5a3e-a532-4bc43da035e6
+status: experimental
+description: The directory or certificate service of vCenter, the service location service of ESXi or the program behind a virtual computer ended with a memory fault. A failed or a successful attack on vCenter (CVE-2023-34048, CVE-2024-37079, CVE-2024-38812), OpenSLP (CVE-2019-5544, CVE-2020-3992) or the wall around a virtual computer (CVE-2025-22224, CVE-2025-22225, CVE-2025-22226) leaves this; a faulty version does it too. Once is worth a look, again and again is not ordinary.
+references:
+    - https://cloud.google.com/blog/topics/threat-intelligence/chinese-vmware-exploitation-since-2021
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.impact
+    - attack.t1499.004
+
+logsource:
+    product: tumlog
+
+detection:
+    source:
+        EventName|startswith:
+            - 'RAW.'
+            - 'SYSLOG.'
+            - 'VCENTER.'
+            - 'ESXI.'
+            - 'LINUX.'
+            - 'KERNEL.'
+    esxi:
+        PayloadSanitized|re: '\bUserDump: \d+: (?:slpd|vmx|hostd|sfcbd)[\w-]{0,40}: Dumping cartel'
+    vcenter:
+        PayloadSanitized|re: '(?i)(?:\bsegfault at .{1,120} in (?:libdcerpc|libvmdir|libvmca)|<(?:vmdird|vmcad|vmafdd)> .{0,80}(?:signal(?:ed)?|core dumped)|\bcore\.(?:vmdird|vmcad|vmafdd)\b|about (?:vmdird|vmcad|vmafdd) dumping core)'
+    condition: source and (esxi or vcenter)
+
+falsepositives:
+    - A faulty version or a computer without enough memory

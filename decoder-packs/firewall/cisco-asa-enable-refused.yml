@@ -25,11 +25,12 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^[^%"=]*%(?:ASA|FTD)-(?:[a-z]+-)?\d-308001: (?<why>[\w ]*enable password incorrect) for \d+ tries \(from (?<src>[0-9a-fA-F:.]+)\)'
+  pattern: '^(?:(?:<\d+>)?(?:[A-Z][a-z]+ [\d ]+|\d+-[\dT-]+)[\d:.Z+-]+(?: UTC)?:?(?: +(?<host>[^\s:%]+))?[ :]+)?%(?:ASA|FTD)-(?:[a-z]+-)?\d-308001: (?<why>[\w ]*enable password incorrect) for \d+ tries \(from (?<src>[0-9a-fA-F:.]+)\)'
 
 # No message on purpose: the rules read the whole line.
 mappings:
   keep_unmapped: false
+  hostname: host
   client_ip: src
   attributes:
     client_address: src

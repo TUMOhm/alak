@@ -1,0 +1,62 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Rare Start Setting Of Windows Written By A Command
+id: e47cdbaa-f999-56b2-a55c-b0e91e0480fb
+status: stable
+description: A command wrote one of the seldom used places in the registry from which Windows starts a program or loads a library. Installers write them too, but not through reg.exe or a script.
+level: high
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1547.010
+    - attack.t1547.014
+    - attack.t1546.007
+    - attack.t1546.008
+    - attack.t1547.001
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'Monitors'
+            - '\ATs\'
+            - 'RunOnceEx'
+            - '\Hangs'
+            - 'AutodialDLL'
+            - 'Installed Components'
+            - 'AppCertDlls'
+            - 'TimeProviders'
+            - 'WebView'
+            - 'Command Processor'
+            - 'SilentProcessExit'
+            - 'add helper'
+        CommandLine|re:
+            - '(?i)(?:\breg(?:\.exe)?"?\s{1,3}add\b|(?:Set|New)-ItemProperty\b).{0,200}(?:\\Print\\Monitors\\.{1,80}Driver\b|\\Accessibility\\ATs\\.{1,80}StartExe|\\RunOnceEx\\|\\Windows Error Reporting\\Hangs.{1,40}Debugger|\\WinSock2\\Parameters.{1,40}AutodialDLL|\\Active Setup\\Installed Components\\.{1,120}StubPath|\\AppCertDlls\b|\\W32Time\\TimeProviders\\.{1,80}DllName|\\Outlook\\WebView\\.{1,60}\bURL\b|\\Command Processor\b.{1,40}AutoRun|\\SilentProcessExit\\.{1,120}MonitorProcess)'
+            - '(?i)\bnetsh(?:\.exe)?"?\s{1,3}(?:-\w\s\S+\s)?add\s{1,3}helper\s'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'Monitors'
+            - '\ATs\'
+            - 'RunOnceEx'
+            - '\Hangs'
+            - 'AutodialDLL'
+            - 'Installed Components'
+            - 'AppCertDlls'
+            - 'TimeProviders'
+            - 'WebView'
+            - 'Command Processor'
+            - 'SilentProcessExit'
+            - 'add helper'
+        ScriptBlockText|re:
+            - '(?i)(?:\breg(?:\.exe)?"?\s{1,3}add\b|(?:Set|New)-ItemProperty\b).{0,200}(?:\\Print\\Monitors\\.{1,80}Driver\b|\\Accessibility\\ATs\\.{1,80}StartExe|\\RunOnceEx\\|\\Windows Error Reporting\\Hangs.{1,40}Debugger|\\WinSock2\\Parameters.{1,40}AutodialDLL|\\Active Setup\\Installed Components\\.{1,120}StubPath|\\AppCertDlls\b|\\W32Time\\TimeProviders\\.{1,80}DllName|\\Outlook\\WebView\\.{1,60}\bURL\b|\\Command Processor\b.{1,40}AutoRun|\\SilentProcessExit\\.{1,120}MonitorProcess)'
+            - '(?i)\bnetsh(?:\.exe)?"?\s{1,3}(?:-\w\s\S+\s)?add\s{1,3}helper\s'
+    condition: (start and command) or script
+falsepositives:
+    - Makers of printer drivers and accessibility programs at work

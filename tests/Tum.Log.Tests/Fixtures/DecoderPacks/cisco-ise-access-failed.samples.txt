@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<181>Jan 22 17:18:19 ise-7 CISE_Failed_Attempts 0000000072 1 0 2027-01-22 17:18:19.123 +07:00 0000000722 5400 NOTICE Failed-Attempt: Authentication failed, ConfigVersionId=72, Device IP Address=192.0.2.60, UserName=user1, Calling-Station-ID=203.0.113.77, FailureReason=24408 User authentication against Active Directory failed since user has entered the wrong password

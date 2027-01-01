@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: openvpn-management
+version: "1.0.0"
+vendor: OpenVPN
+name: OpenVPN Management Connection
+description: Decodes connections to the management port of an OpenVPN server.
+priority: 32
+format: openvpn-management
+event_name: VPN.MANAGEMENT
+category: AuditTrail
+
+logsource:
+  product: openvpn
+  service: server
+  category: audit
+
+match:
+  literals:
+    - 'MANAGEMENT: Client connected from'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:openvpn|ovpn-[\w.-]+)(?:\[\d+\])?: )?(?:\d{4}-\d\d-\d\d [\d:]+ )?(?<text>MANAGEMENT: Client connected from) \[AF_INET6?\](?<src>[0-9a-fA-F:.]+):(?<port>\d+)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_port: port
+  attributes:
+    message_text: text

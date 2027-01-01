@@ -18,7 +18,9 @@ logsource:
 
 detection:
     event:
-        logsource.service: 'msexchange management'
+        logsource.service:
+            - 'msexchange management'
+            - 'msexchange-management'
     text:
         PayloadSanitized|re: '(?i)Set-AdminAuditLogConfig\b.*-AdminAuditLogEnabled\W+\$?false|(?:Install|Enable)-TransportAgent\b|Set-Mailbox\b.*-AuditEnabled\W+\$?false|Set-MalwareFilteringServer\b.*-(?:Bypass|Force)\w*\W+\$?true|Disable-Antimalware|Set-(?:Receive|Send)Connector\b.*(?:AnonymousUsers|ExternalAuthoritative|0\.0\.0\.0-255)|New-SendConnector\b|Set-(?:Owa|Ecp|Oab|WebServices|PowerShell)VirtualDirectory\b.*-(?:ExternalUrl|InternalUrl|\w*Authentication)|Remove-MailboxExportRequest\b'
     condition: event and text

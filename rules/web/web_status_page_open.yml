@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Status Page Of A Server Shown To The Internet
+id: 53422fa7-b617-50ef-a64a-e625feabce56
+status: experimental
+description: A web server, proxy or load balancer showed its status or control page to an address outside the private networks. The page names the servers behind it and sometimes lets a visitor switch them off.
+author: TUM Trust Security
+date: 2027/01/01
+level: medium
+tags:
+    - attack.reconnaissance
+    - attack.t1595
+    - attack.discovery
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    web:
+        EventName: 'HTTP.REQUEST'
+        StatusCode:
+            - '200'
+    page:
+        PayloadSanitized|re: '(?i)"(?:GET|POST) (?:/haproxy\?stats|/haproxy/stats|/server-(?:status|info)\b|/nginx_status\b|/balancer-manager\b|/jkstatus\b|/manager/status\b|/;csv\b|/admin\?stats|/api/rawdata )'
+    private:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    no_address:
+        ClientIp:
+            - '0.0.0.0'
+            - ''
+    condition: web and page and not private and not no_address
+falsepositives:
+    - A monitoring service on the internet

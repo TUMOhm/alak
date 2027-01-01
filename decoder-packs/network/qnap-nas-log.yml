@@ -21,11 +21,13 @@ match:
   literals:
     - 'qulogd: conn log: '
     - 'qulogd: event log: '
+    - 'qlogd: conn log: '
+    - 'qlogd: event log: '
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^qulogd: (?<log>conn|event) log: Users: (?<user>[^,]*), Source IP: (?<src>[0-9a-fA-F:.]+), Computer name: (?<pc>[^,]*), (?:Connection type: (?<how>[^,]+), Accessed resources: (?<file>.*), Action: (?<ev>[\w ]+)$)?'
+  pattern: '^qu?logd: (?<log>conn|event) log: Users: (?<user>[^,]*), Source IP: (?:(?<src>[0-9a-fA-F:.]+)|-+), Computer name: (?<pc>[^,]*), (?:Connection type: (?<how>[^,]+), Accessed resources: (?<file>.*), Action: (?<ev>[\w ]+)$|(?:Application: (?<app>[^,]*), Category: (?<cat>[^,]*), )?Content: (?<text>.*)$)?'
 
 # No message on purpose: the rules read the whole line.
 mappings:
@@ -38,3 +40,6 @@ mappings:
     method: how
     file_name: file
     event_type: ev
+    facility: app
+    event_category: cat
+    event_text: text

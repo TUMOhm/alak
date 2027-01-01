@@ -15,7 +15,9 @@ logsource:
     service: audit
 detection:
     selection:
-        EventName: 'LOGIN_FAILURE'
+        EventName:
+            - 'LOGIN_FAILURE'
+            - 'CHROME_OS_LOGIN_FAILURE_EVENT'
     condition: selection
 falsepositives:
     - Mistyped passwords

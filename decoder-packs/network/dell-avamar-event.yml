@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dell-avamar-event
+version: "1.0.0"
+vendor: Dell
+name: Dell Avamar Event
+description: Decodes the audit events of Dell Avamar: number, user and text.
+priority: 31
+format: dell-avamar-event
+event_name: BACKUP.EVENT
+category: AuditTrail
+
+logsource:
+  product: dell
+  service: avamar
+  category: audit
+
+match:
+  literals:
+    - '<Summary>'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)? ?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+):? )?<Code> (?<id>\d+) <Type> (?<type>\w+) .*?<User> (?<user>.*?) ?<HwSource> .*?<Summary> (?<text>.*?) <(?:path|\w)(?:.*<requestor .*?host="(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])")?'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  user_id: user
+  client_ip: src
+  attributes:
+    event_id: id
+    event_type: type
+    event_text: text

@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Warning Rule Of Kibana Switched Off Or Deleted
+id: 6da30584-fe6a-58db-8b11-a49e35807f06
+status: stable
+description: Somebody switched off, muted or deleted a rule of Kibana that warns. Done while rules are tuned; an intruder does it to stay unseen.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'KIBANA.AUDIT'
+        audit_action:
+            - 'rule_disable'
+            - 'rule_delete'
+            - 'rule_mute'
+    refused:
+        result: 'failure'
+    condition: event and not refused
+
+falsepositives:
+    - Tuning of the rules

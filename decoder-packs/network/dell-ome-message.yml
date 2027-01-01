@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dell-ome-message
+version: "1.0.0"
+vendor: Dell
+name: Dell OpenManage Enterprise Alert
+description: Decodes the alerts that Dell OpenManage Enterprise passes on for the servers it manages.
+priority: 34
+format: dell-ome-message
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: dell
+  service: openmanage
+  category: audit
+
+match:
+  literals:
+    - '{ MessageID }'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ \S+ )?EEMI [\w ]*?(?:with \{ IP \} (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) )?(?:\{ HostName \} (?<host>\S+) )?\{ Severity \} (?<lvl>\w+) \{ MessageID \} (?<id>\w+) \{ Message \} (?<text>.+?)(?: +\{ Recommended Action \}.*)?$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  hostname: host
+  attributes:
+    message_level: lvl
+    event_id: id
+    message_text: text

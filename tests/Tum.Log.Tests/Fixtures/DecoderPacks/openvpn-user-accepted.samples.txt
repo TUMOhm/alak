@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<37>Jan 18 13:14:15 fw13 openvpn[2121]: user 'somchai' authenticated

@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Listens To The Keyboard Of A Mac
+id: 3580088a-c7b9-5acf-bfe5-69db3376eaf1
+status: stable
+description: osquery found a program outside the usual folders that gets every key that is pressed.
+level: high
+tags:
+    - attack.credential_access
+    - attack.collection
+    - attack.t1056.001
+logsource:
+    product: tumlog
+detection:
+    os:
+        logsource.product: 'osquery'
+    add:
+        result_action: 'added'
+    tap:
+        query_name|contains: 'Keyboard_Event_Taps'
+    ok:
+        columns.path|startswith:
+            - '/System/'
+            - '/Applications/'
+            - '/Library/'
+            - '/usr/'
+    condition: os and add and tap and not ok
+falsepositives:
+    - Helpers for shortcuts that run from the home folder

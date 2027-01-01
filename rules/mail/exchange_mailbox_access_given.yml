@@ -18,7 +18,9 @@ logsource:
 
 detection:
     event:
-        logsource.service: 'msexchange management'
+        logsource.service:
+            - 'msexchange management'
+            - 'msexchange-management'
     text:
         PayloadSanitized|re: '(?i)Add-MailboxPermission\b.*FullAccess|Add-ADPermission\b.*Send.?As|Add-MailboxFolderPermission\b'
     condition: event and text

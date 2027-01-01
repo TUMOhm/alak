@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: fortiweb-signin
+version: "1.0.0"
+vendor: Fortinet
+name: Fortinet FortiWeb Sign-in
+description: Decodes accepted sign-ins on Fortinet FortiWeb.
+priority: 28
+format: fortiweb-signin
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: fortinet
+  service: fortiweb
+  category: authentication
+
+match:
+  literals:
+    - 'action=login status=success'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?date=[\d-]+ time=[\d:]+ (?:(?:[^"]|"(?:[^"\\]|\\.)*")*? )??device_id=FV\w+ (?:(?:[^"]|"(?:[^"\\]|\\.)*")*? )??type=event (?:(?:[^"]|"(?:[^"\\]|\\.)*")*? )??user="?(?<user>[^" ]*)"? (?:(?:[^"]|"(?:[^"\\]|\\.)*")*? )??action=login status=success msg="(?<why>[^"]*) from \w+\((?<src>[\d.]+)\)[^"()]*"'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  client_ip: src
+  user_id: user
+  attributes:
+    client_address: src

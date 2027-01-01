@@ -103,6 +103,26 @@ public sealed class AgentOptions
         "Microsoft-Windows-CertificateServicesClient-Lifecycle-User/Operational",
         "Microsoft-Windows-TaskScheduler/Operational",   // off in Windows until an administrator turns it on
         "Microsoft-Windows-TerminalServices-RDPClient/Operational",
+        "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall",
+        "Microsoft-Windows-CodeIntegrity/Operational",
+        "Microsoft-Windows-Shell-Core/Operational",
+        "Microsoft-Windows-WinINet-Config/ProxyConfigChanged",
+        "Microsoft-Windows-Winsock-WS2HELP/Operational",
+        "Windows PowerShell",
+        "PowerShellCore/Operational",   // PowerShell 7
+        "OpenSSH/Operational",
+        "OpenSSH/Admin",
+        "DNS Server",
+        "Microsoft-Windows-DNSServer/Audit",
+        "AD FS/Admin",
+        "MSExchange Management",
+        "Microsoft-Windows-Hyper-V-VMMS-Admin",
+        "Microsoft-Windows-Hyper-V-VMMS-Networking",
+        "Microsoft-Windows-Hyper-V-Worker-Admin",
+        "Veeam Backup",
+        "Kaspersky Endpoint Security",
+        "SentinelOne/Operational",
+        "Symantec Endpoint Protection Client",
     ];
     public List<string> WindowsEventChannels { get; set; } = [.. DefaultWindowsEventChannels];
     public bool EnableJournald { get; set; } = true;

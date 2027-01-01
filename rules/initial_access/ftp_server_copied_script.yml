@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: FTP Server Copied A Script Without A Sign-in Check
+id: e522f76d-878c-5b4f-ad5f-40dff05e95fc
+status: stable
+description: ProFTPD carried out SITE CPTO with a script as the target. The exploit of CVE-2015-3306 puts a web shell in place this way.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.persistence
+    - attack.t1505.003
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|re: '(?i)\bSITE CPTO [^"\r\n]{1,300}?\.(?:php\d?|phtml|phar|jspx?|aspx?|cgi|pl)"?\s+250\b'
+    condition: selection
+falsepositives:
+    - A person who copies scripts of a web site over FTP with this seldom command

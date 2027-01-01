@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<27>Dec 31 21:45:28 ups1 UPS: On battery power in response to rapid change of input. 0x0109

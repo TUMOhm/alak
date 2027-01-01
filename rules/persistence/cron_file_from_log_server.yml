@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Cron Finds A File That A Log Server Wrote
+id: af43b10f-7957-545f-9694-caaf5284132f
+status: experimental
+description: The cron service reports a file in its folder whose name ends like a log of the syslog server, or a message for the syslog server carries a way out of the log folder in its sender name. In the fault CVE-2026-59310 of vCenter the sender name becomes part of the file name, so a message with cron text lands in /etc/cron.d and runs as root. The campaign of August 2026 put reverse shells and ransomware for ESXi on the computers that way.
+references:
+    - https://hivepro.com/threat-advisory/suspected-china-nexus-apt-weaponizes-cve-2026-59310
+    - https://labs.cloudsecurityalliance.org/research/csa-research-note-vmware-vcenter-cve-2026-59310-exploitation/
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.persistence
+    - attack.t1053.003
+
+logsource:
+    product: tumlog
+
+detection:
+    source:
+        EventName|startswith:
+            - 'RAW.'
+            - 'SYSLOG.'
+            - 'CRON.'
+            - 'PROCESS.'
+            - 'AGENT.'
+    cron_reads:
+        PayloadSanitized|re: '(?i)(?:BAD FILE MODE|WRONG FILE OWNER|ERROR|RELOAD|CAN''T OPEN).{0,160}/etc/cron\.\w+/[\w.-]{1,120}syslog\.log'
+    sender_climbs:
+        Hostname|startswith:
+            - '../'
+            - '/../'
+            - '..%2f'
+    condition: source and (cron_reads or sender_climbs)
+
+falsepositives:
+    - None known in ordinary work

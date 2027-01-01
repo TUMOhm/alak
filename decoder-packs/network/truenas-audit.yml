@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: truenas-audit
+version: "1.0.0"
+vendor: TrueNAS
+name: TrueNAS Audit
+description: Decodes what administrators and programs call on TrueNAS: user, call and description.
+priority: 33
+format: truenas-audit
+event_name: STORAGE.EVENT
+category: AuditTrail
+
+logsource:
+  product: truenas
+  service: middleware
+  category: audit
+
+match:
+  literals:
+    - '"TNAUDIT"'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:TNAUDIT_\w+(?:\[\d+\])?: )?(?:@cee: ?)?\{"TNAUDIT": ?\{.*?"addr": ?"(?<src>[^"]*)", "user": ?"(?<user>[^"]*)".*?"svc": ?"(?<svc>\w+)".*?"event": ?"(?<ev>\w+)", "event_data": ?"(?:.*?\\"authorized\\": ?(?<auth>\w+), \\"method\\": ?\\"(?<call>[\w.]+)\\")?(?:.*\\"description\\": ?\\"(?<text>[^"\\]*)\\")?.*"success": ?(?<ok>\w+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    event_log: ev
+    authorized: auth
+    event_type: call
+    event_text: text
+    success: ok
