@@ -135,6 +135,13 @@ public static partial class CommandLineMasker
                 continue;
             }
 
+            if (Shells.Contains(program) && arg.Length > 0 && arg[0] is not ('-' or '+'))
+            {
+                program = arg[(arg.LastIndexOf('/') + 1)..].ToLowerInvariant();   // a script: the kernel shows "backup --password x" as "/bin/sh backup --password x"
+                result.Add(MaskOne(arg, depth, windows));
+                continue;
+            }
+
             bool known = MaskKnownProgram(program, verb, words, arg, result, ref nextIsSecret, ref nextIsUser);
             if (arg.Length > 0 && arg[0] is not ('-' or '/'))
             {
