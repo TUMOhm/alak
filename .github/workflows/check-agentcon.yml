@@ -1,0 +1,32 @@
+name: Update of the agent from the console (throwaway)
+on:
+  push:
+    branches: [test/linux-2.1.2]
+    paths: ['tests/linux-check/agentcon/**', '.github/workflows/check-agentcon.yml']
+permissions:
+  contents: read
+env:
+  TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
+  NEWREF: feature/agent-update-console
+jobs:
+  con:
+    name: ${{ matrix.os }}
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-24.04, ubuntu-22.04, windows-2022, windows-2025] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, path: new, ref: "${{ env.NEWREF }}" }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { dotnet-version: 10.0.x }
+      - run: bash tests/linux-check/agentcon/build.sh
+      - if: runner.os == 'Linux'
+        run: ROOT="$PWD" bash tests/linux-check/agentcon/linux.sh
+      - if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $env:ROOT = "$PWD"
+          ./tests/linux-check/agentcon/windows.ps1
