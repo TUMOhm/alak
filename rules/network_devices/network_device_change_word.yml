@@ -1,0 +1,73 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Device Tells Of A Change That No Other Rule Names
+id: ebe25d5e-0eb7-52c4-b3d4-c172548954bd
+status: experimental
+description: A message of a firewall, router, switch or gateway says that something was added, removed, switched off, loaded or sent, and that a person or program did it. Low, for the record: most are ordinary work, and it keeps changes visible whose wording the other rules do not know.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    device:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+    word:
+        PayloadSanitized|re: '(?i)\b(?:added|created|deleted|removed|modified|enabled|disabled|imported|exported|uploaded|downloaded|installed|uninstalled|activated|deactivated|renamed|replaced|reset|revoked|unlocked|restored|overwritten)\b'
+    actor:
+        PayloadSanitized|re: '(?i)\b(?:admin\w*|root|user\w*|operator|nsroot|superuser)\b'
+    traffic:
+        EventName|contains:
+            - 'ALLOW'
+            - 'BLOCK'
+            - 'SESSION'
+            - 'TRAFFIC'
+            - 'IDS.'
+            - 'LOGIN'
+            - 'AUTH.'
+            - 'VPN.'
+    noise:
+        PayloadSanitized|re: '(?i)\b(?:lease|dhcp\w*|xlate|translation|session|tunnel|connection|neighbou?r|interface \S+ |link|station|client|cache|route \S+ (?:added|removed)|signature|definition|license|log(?:ged)? (?:in|out))\b'
+    condition: device and word and actor and not traffic and not noise
+falsepositives:
+    - Ordinary administration

@@ -97,6 +97,11 @@ detection:
             - 'GridData: Args type="BACKUP"'
     read_all:
         command|re: '(?i)^(?:show ns (?:running|saved)config|show running-config|show startup-config|show full-configuration)'
+    export_words:
+        PayloadSanitized|re:
+            - '(?i)\b(?:config\w*|settings|backup|user database|snapshot) \S* ?(?:was |were |has been |have been |and \w+ )?(?:exported|downloaded|backed up|saved to ftp|sent to)\b'
+            - '(?i)\b(?:export|download|back)(?:ed|ing)(?: up)? (?:the |a )?(?:\S+ )?(?:config\w*|settings|user database|snapshot)\b'
+            - '(?i)downloaded file \S*(?:cfg|conf|config|backup)|debug log enabled|tech ?support file (?:was )?(?:downloaded|exported|generated)|snapshot (?:was )?(?:saved|created|taken)'
     outside:
         ClientIp|re: '^(?:[2-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|17[013-9]|19[013-9]|2[01]\d|22[0-3])\.\d{1,3}\.\d{1,3}\.\d{1,3}$'
     pfsense_page:
@@ -107,6 +112,6 @@ detection:
             - 'failed'
             - 'Failed'
             - 'denied'
-    condition: (device and export and not refused) or (device and read_all and outside) or pfsense_page
+    condition: (device and (export or export_words) and not refused) or (device and read_all and outside) or pfsense_page
 falsepositives:
     - A planned backup, by hand or by a backup tool

@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<134>Jan 16 11:12:13 2501234567890008(root) 44000010 Event@HA: HA state of group 0 stays master

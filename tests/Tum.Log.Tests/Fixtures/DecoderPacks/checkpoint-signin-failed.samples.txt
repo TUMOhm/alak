@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<134>1 2027-01-17T05:13:14Z cp-ea CheckPoint 13115 - [action:"Reject"; loguid:"{0x1,0xa1}"; origin:"192.0.2.1"; product:"SmartConsole"; administrator:"user1"; client_ip:"198.51.100.188"; operation:"Log In"; additional_info:"Administrator failed to log in: Wrong Password"; subject:"Administrator Login"]

@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: netskope-alert
-version: "1.1.0"
+version: "1.0.0"
 vendor: Netskope
 name: Netskope Alert
 description: Decodes the alerts of Netskope in JSON: malware, data loss, unusual behaviour and policy.
@@ -20,6 +20,7 @@ match:
   literals:
     - '"alert_type"'
     - '"alert_name"'
+    - '"activity"'
   condition: all
 
 parse:

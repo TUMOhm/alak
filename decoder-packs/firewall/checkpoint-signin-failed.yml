@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: checkpoint-signin-failed
+version: "1.0.0"
+vendor: Check Point
+name: Check Point Sign-in Failed
+description: Decodes refused sign-ins of administrators and VPN users on Check Point that carry the operation of a sign-in and a wrong password.
+priority: 28
+format: checkpoint-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: checkpoint
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'failed to log in'
+    - 'Wrong Password'
+    - 'wrong password'
+    - 'Failed Log In'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '\[(?:.*?; ?)?action:"(?<act>Reject|Failed Log In|Drop)";.*?(?:(?:administrator|user):"(?<user>[^"]*)";.*?)?(?:client_ip|src):"(?<src>[\d.]+)";.*?(?<why>[Ff]ailed to log in|[Ww]rong [Pp]assword)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  action: act
+  attributes:
+    client_address: src
+    reason: why

@@ -107,6 +107,11 @@ detection:
         PayloadSanitized|re:
             - '(?:^|[ :\]])(?:pfSense-pkg|os)-[\w-]+-\d[\w.,]* (?:installed|deinstalled)$'
             - '(?:opnsense|pfSense(?:-base|-kernel\S*)?|os-[\w-]+)\S* (?:up|down)graded: \S+ -> '
+    software_words:
+        PayloadSanitized|re:
+            - '(?i)\b(?:upgrad|downgrad|install|restor|upload)(?:ed|ing) (?:the |a |an )?(?:new )?(?:system |firmware |software |os )?(?:image|firmware|package|plug-?in|hotfix)\b'
+            - '(?i)\b(?:image|firmware|package|plug-?in|hotfix) \S* ?(?:was |has been )?(?:successfully )?(?:installed|upgraded|downgraded|uploaded|activated)\b'
+            - '(?i)(?:software|firmware|image) upgrade to |app-hosting: \w+ succeeded'
     reboot_text:
         PayloadSanitized|contains: 'The reason is ''upgrade firmware'
     ios:
@@ -130,6 +135,6 @@ detection:
             - 'definition'
             - 'AV database'
             - 'IPS database'
-    condition: ((device and (software or reboot_text or ios)) or bsd) and not read_only and not about_signatures or freebsd_pkg
+    condition: ((device and (software or software_words or reboot_text or ios)) or bsd) and not read_only and not about_signatures or freebsd_pkg
 falsepositives:
     - A planned update
