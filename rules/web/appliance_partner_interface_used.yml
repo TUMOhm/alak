@@ -41,6 +41,8 @@ detection:
             - '(?i)/__api__/v1/client/sessionstatus\b'
             # Ivanti CSA CVE-2021-44529, Cisco BroadWorks CVE-2026-20320, Barracuda ESG CVE-2026-116606
             - '(?i)/client/index\.php(?=[\s"?])|/webservice/services/ProvisioningService\b|/cgi-mod/index\.cgi\?[^\s"]{0,200}?new_password='
+            # Sophos Firewall CVE-2022-1040 and CVE-2022-3236, WatchGuard CVE-2022-26318
+            - '(?i)POST /(?:userportal|webconsole)/Controller\?[^"\s]{0,300}?json=|POST /agent/login\b'
     private_address:
         ClientIp|cidr:
             - '10.0.0.0/8'
