@@ -139,7 +139,7 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("crowdstrike-fdr-other", "EDR.TELEMETRY", null, null, "")]
     [InlineData("crowdstrike-fdr-process-linux", "PROCESS.START", null, "somchai", "")]
     [InlineData("crowdstrike-fdr-process-macos", "PROCESS.START", null, "somchai", "")]
-    [InlineData("crowdstrike-fdr-process-windows", "PROCESS.START", null, "somchai", "ParentImage=explorer.exe")]
+    [InlineData("crowdstrike-fdr-process-windows", "PROCESS.START", null, "somchai", "EventID=1;ParentImage=C:\\Windows\\explorer.exe;Image=C:\\Windows\\System32\\notepad.exe")]
     [InlineData("crowdstrike-identity", "IDENTITY.ALERT", "192.0.2.15", "EXAMPLE\\somchai", "")]
     [InlineData("crowdstrike-stream-other", "EDR.AUDIT", "192.0.2.50", "somchai@example.com", "")]
     [InlineData("iis-access-full", "HTTP.REQUEST", "198.51.100.9", null, "")]
