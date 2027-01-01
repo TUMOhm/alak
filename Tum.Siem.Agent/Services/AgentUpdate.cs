@@ -19,7 +19,7 @@ public sealed class AgentUpdate(AgentPlace place, string version, string? runtim
     Func<string, string, long, CancellationToken, Task> download, Func<string, string, Task<(int ExitCode, string Output)>> run)
 {
     /// <summary>Public keys (base64, P-256) of the key that signs releases. Empty: this build installs no update.</summary>
-    public static readonly IReadOnlyList<string> ReleaseKeys = [];
+    public static readonly IReadOnlyList<string> ReleaseKeys = ["MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE8dNe4jk71RTBMIDF+Q1cNbstb7Jz28IOAqrsvWRZ29SCNp8s7XUeh30Sb5K+zK4dVFcjZ92ZsT2XpnZEQw4Ibg=="];
 
     private const string WindowsTask = AgentInstallLayout.WindowsTaskName + "Update";
     private const string Manifest = "agent-manifest.json";

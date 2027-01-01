@@ -9,7 +9,6 @@ using Tum.Siem.Application.Ports.Endpoint;
 using Tum.Siem.Domain.Authorization;
 using Tum.Siem.Domain.Configuration;
 using Tum.Siem.Domain.Entities.Operations;
-using Tum.Siem.Infrastructure.Endpoint;
 
 namespace Tum.Siem.Server.Controllers;
 
@@ -23,9 +22,9 @@ public sealed class AgentsController : ControllerBase
 
     private readonly IAgentFleetService _agentFleet;
     private readonly SiemServerOptions _siemOptions;
-    private readonly AgentUpdateService? _updates;
+    private readonly IAgentUpdateService? _updates;
 
-    public AgentsController(IAgentFleetService agentFleet, IOptions<SiemServerOptions>? siemOptions = null, AgentUpdateService? updates = null)
+    public AgentsController(IAgentFleetService agentFleet, IOptions<SiemServerOptions>? siemOptions = null, IAgentUpdateService? updates = null)
     {
         _agentFleet = agentFleet ?? throw new ArgumentNullException(nameof(agentFleet));
         _siemOptions = siemOptions?.Value ?? new SiemServerOptions();

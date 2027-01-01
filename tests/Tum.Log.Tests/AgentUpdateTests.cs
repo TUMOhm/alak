@@ -144,4 +144,16 @@ public sealed class AgentUpdateTests : IDisposable
         await Offer(agent);
         Assert.True(Started);
     }
+
+    [Fact]
+    public void The_Release_Keys_Of_This_Build_Can_Be_Read()
+    {
+        Assert.NotEmpty(AgentUpdate.ReleaseKeys);
+        Assert.All(AgentUpdate.ReleaseKeys, key =>
+        {
+            using var ecdsa = System.Security.Cryptography.ECDsa.Create();
+            ecdsa.ImportSubjectPublicKeyInfo(Convert.FromBase64String(key), out _);
+            Assert.Equal(256, ecdsa.KeySize);
+        });
+    }
 }

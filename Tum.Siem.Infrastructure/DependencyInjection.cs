@@ -604,7 +604,7 @@ public static class DependencyInjection
                 sp.GetService<ITenantContext>(),
                 manifest.Get);
         });
-        services.AddSingleton(sp => new AgentUpdateService(
+        services.AddSingleton<IAgentUpdateService>(sp => new AgentUpdateService(
             configuration["Siem:AgentUpdateDirectory"] ?? Path.Combine(AppContext.BaseDirectory, "agent-release"),
             storageDirectory,
             sp.GetRequiredService<IAgentFleetService>(),

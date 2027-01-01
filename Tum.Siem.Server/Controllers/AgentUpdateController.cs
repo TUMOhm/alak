@@ -10,19 +10,18 @@ using Tum.Siem.Application.Ports.Identity;
 using Tum.Siem.Domain.Authorization;
 using Tum.Siem.Domain.Entities.Identity;
 using Tum.Siem.Domain.Entities.Operations;
-using Tum.Siem.Infrastructure.Endpoint;
 using Tum.Siem.Server.Authentication;
 
 namespace Tum.Siem.Server.Controllers;
 
 public sealed record AutomaticAgentUpdateRequest(bool Automatic);
 
-/// <summary>Updates agents from the console. See <see cref="AgentUpdateService"/>.</summary>
+/// <summary>Updates agents from the console. See <see cref="IAgentUpdateService"/>.</summary>
 [Authorize]
 [ApiController]
 [Route("api/agents")]
 [Produces("application/json")]
-public sealed class AgentUpdateController(AgentUpdateService updates, IAgentFleetService fleet, ITenantContext? tenant = null) : ControllerBase
+public sealed class AgentUpdateController(IAgentUpdateService updates, IAgentFleetService fleet, ITenantContext? tenant = null) : ControllerBase
 {
     [Authorize(Policy = SiemPermissions.AgentsRead)]
     [HttpGet("update")]
