@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Browser Folder Read By A Program From A Temporary Folder
+id: 9acab644-d7de-5247-9d47-6cdf3ff34c9a
+status: stable
+description: A program in a temporary or download folder opened the profile of a browser. Programs that steal passwords, cookies and wallet extensions do this; installers of browsers seldom.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1555.003
+    - attack.t1539
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '4656'
+            - '4663'
+        ObjectName|contains:
+            - '\User Data\Default\'
+            - '\User Data\Profile '
+            - '\Firefox\Profiles\'
+    folder:
+        ProcessName|contains:
+            - '\Temp\'
+            - '\Downloads\'
+            - ':\Users\Public\'
+            - '\Desktop\'
+    condition: event and folder
+falsepositives:
+    - The installer of a browser that brings in settings

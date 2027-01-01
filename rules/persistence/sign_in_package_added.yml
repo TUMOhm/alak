@@ -24,6 +24,14 @@ detection:
             - 'C:\Windows\WinSxS\'
             - 'C:\Windows\servicing\'
             - 'C:\Windows\System32\lsass.exe'
+    audit:
+        EventID: '4657'
+        provider: 'Microsoft-Windows-Security-Auditing'
+        ObjectName|endswith: '\Control\Lsa'
+        ObjectValueName:
+            - 'Security Packages'
+            - 'Authentication Packages'
+            - 'Notification Packages'
     source:
         EventID:
             - '1'
@@ -31,6 +39,6 @@ detection:
             - '4104'
     command:
         PayloadSanitized|re: '(?i)(\breg(\.exe)?"?\s+add|(Set|New)-ItemProperty)\s.{0,200}\\Control\\(Lsa|SecurityProviders)\b.{0,120}(Security Packages|Notification Packages|Authentication Packages|\sSecurityProviders\s)'
-    condition: (registry and not filter_windows) or (source and command)
+    condition: (registry and not filter_windows) or audit or (source and command)
 falsepositives:
     - Installation of a password policy, smart card or single sign-on product

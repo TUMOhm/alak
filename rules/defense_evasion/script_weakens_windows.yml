@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PowerShell Command Loosens A Protection Of Windows
+id: 16d89dd1-c7bd-5a50-a9d5-d65ea4e85009
+status: stable
+description: A PowerShell command brought back the old file sharing protocol SMB1, loaded a new AppLocker policy or opened the firewall for every address.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+    - attack.t1562.004
+logsource:
+    product: windows
+detection:
+    script:
+        EventID: '4104'
+        provider: 'Microsoft-Windows-PowerShell'
+    command:
+        ScriptBlockText|re: '(?i)(Enable-WindowsOptionalFeature\b.{0,80}SMB1Protocol|Set-SmbServerConfiguration\b.{0,80}EnableSMB1Protocol\s+\$?(true|1)|Set-AppLockerPolicy\s+-|New-NetFirewallRule\b.{0,200}-RemoteAddress\s+"?Any)'
+    condition: script and command
+falsepositives:
+    - An administrator who changes one of these settings on purpose

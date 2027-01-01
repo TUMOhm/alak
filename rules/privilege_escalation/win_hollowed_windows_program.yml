@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Service Program Started The Way Malware Starts It
+id: ffc4ca46-f1ac-5615-a942-535d338eb540
+status: stable
+description: The transaction service msdtc was started with the option -a or -b. Windows never does this. Known malware starts msdtc like that, replaces it in memory and goes on under its name.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.t1055.012
+    - attack.defense_evasion
+    - attack.t1036
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        Image|endswith: '\msdtc.exe'
+        CommandLine|re: '(?i)msdtc(\.exe)?"?\s+-[ab]\s*$'
+    condition: process
+falsepositives:
+    - None known

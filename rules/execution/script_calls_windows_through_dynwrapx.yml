@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Loads A Library That Lets It Call Windows Directly
+id: e9b31fd2-6347-5011-afa4-cffb3ce9dc8c
+status: stable
+description: A script host loaded the library DynamicWrapperX. With it a plain script can run machine code in memory. Hardly any honest script needs it; remote control trojans bring it along.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1059.005
+    - attack.defense_evasion
+    - attack.t1055
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    load:
+        EventID: '7'
+        provider: 'Microsoft-Windows-Sysmon'
+        ImageLoaded|endswith:
+            - '\dynwrapx.dll'
+            - '\dynwrap.dll'
+    condition: load
+falsepositives:
+    - A script of your own that uses this library

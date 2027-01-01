@@ -51,6 +51,29 @@ detection:
             - '-518'
             - '-519'
             - 'S-1-5-32-544'
-    condition: added or changed or changed_plain
+    # Some collectors write the name in place of the number.
+    changed_name:
+        EventID:
+            - '4738'
+            - '4742'
+        SidHistory|endswith:
+            - '\Enterprise Admins'
+            - '\Domain Admins'
+            - '\Schema Admins'
+            - '\Administrator'
+    written:
+        EventID: '5136'
+        AttributeLDAPDisplayName: 'sIDHistory'
+        OperationType: '%%14674'
+        AttributeValue|endswith:
+            - '-500'
+            - '-512'
+            - '-518'
+            - '-519'
+            - '\Enterprise Admins'
+            - '\Domain Admins'
+            - '\Schema Admins'
+            - '\Administrator'
+    condition: added or changed or changed_plain or changed_name or written
 falsepositives:
     - Unknown

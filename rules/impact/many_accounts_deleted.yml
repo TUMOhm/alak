@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many User Accounts Deleted At Once
+id: ea7193e9-b482-5dae-87e5-ed3993f3c312
+status: stable
+description: One account deleted five or more user accounts within five minutes. Somebody is cleaning up, or locking the owners out.
+level: high
+tags:
+    - attack.impact
+    - attack.t1531
+correlation:
+    type: value_count
+    rules:
+        - 7e821d62-2d30-5cde-b5c8-a6beac13959f
+    group-by:
+        - SubjectUserName
+    field: TargetUserName
+    timespan: 5m
+    condition:
+        gte: 5
+    generate: true
+falsepositives:
+    - The yearly clean-up of accounts

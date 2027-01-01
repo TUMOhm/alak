@@ -47,6 +47,10 @@ detection:
             - '\ProgramData\'
             - '\Temp\'
             - ',#'
+    # No library function named, or a path with the wrong kind of slash
+    sel_rundll_odd:
+        Image|endswith: '\rundll32.exe'
+        CommandLine|re: '(?i)(rundll32(\.exe)?"?\s+"?[^,]+\.dll"?\s*$|windows/system32)'
     sel_quiet_shell:
         CommandLine|contains:
             - 'cmd.exe /Q /c '

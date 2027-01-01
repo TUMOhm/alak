@@ -62,6 +62,11 @@ detection:
         TargetObject|endswith: '\DllName'
     filter_time_provider:
         Details|re: '(?i)^(([a-z]:\\windows|%systemroot%|%windir%)\\system32\\)?(w32time|vmictimeprovider|ptpprov)\.dll$'
+    # Windows looks for these libraries in its own folder; a full path leads elsewhere.
+    selection_print_processor:
+        TargetObject|contains: '\Print Processors\'
+        TargetObject|endswith: '\Driver'
+        Details|re: '^([A-Za-z]:\\|\\\\)'
     selection_remote_desktop:
         TargetObject|endswith: '\Services\TermService\Parameters\ServiceDll'
     filter_remote_desktop:
@@ -77,7 +82,7 @@ detection:
             - '\Users\'
             - '\ProgramData\'
             - '\Temp\'
-    condition: selection_set and ((selection_shell and not filter_shell) or (selection_userinit and not filter_userinit) or selection_winlogon_other or (selection_program_value and not filter_silent_exit_option) or (selection_startup_folder and not filter_startup_folder) or (selection_time_provider and not filter_time_provider) or (selection_remote_desktop and not filter_remote_desktop) or selection_active_setup)
+    condition: selection_set and ((selection_shell and not filter_shell) or (selection_userinit and not filter_userinit) or selection_winlogon_other or (selection_program_value and not filter_silent_exit_option) or (selection_startup_folder and not filter_startup_folder) or (selection_time_provider and not filter_time_provider) or (selection_remote_desktop and not filter_remote_desktop) or selection_active_setup or selection_print_processor)
 falsepositives:
     - Kiosk computers with their own shell
     - Folder redirection that moves the startup folder to a server

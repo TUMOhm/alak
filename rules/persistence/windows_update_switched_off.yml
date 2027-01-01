@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Update Service Set To Never Start
+id: 4d32929a-5b70-5aa0-9e87-fa5b779588ad
+status: stable
+description: The start type of the Windows Update service, or of the service that repairs it, was set to disabled. Malware does this so that the computer gets no fixes; companies with another update product may do it once.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+    - attack.impact
+    - attack.t1489
+logsource:
+    product: windows
+    service: system
+detection:
+    event:
+        EventID: 7040
+        provider: 'Service Control Manager'
+        param3: 'disabled'
+        param1:
+            - 'Windows Update'
+            - 'WaaSMedicSvc'
+            - 'Windows Update Medic Service'
+            - 'Update Orchestrator Service'
+    condition: event
+falsepositives:
+    - A company that installs updates with another product

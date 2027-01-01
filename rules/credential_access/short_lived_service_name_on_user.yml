@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Service Name Added To A User And Removed Within Minutes
+id: e8c53451-9192-570f-9420-353b92964e00
+status: stable
+description: A user account got a Kerberos service name and lost it again within five minutes. With such a name anybody in the domain can take home a ticket and guess the password of the account; attackers remove the name afterwards.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1558.003
+correlation:
+    type: value_count
+    rules:
+        - bb08cbc0-32e8-5958-a1ae-2a43be15e78a
+    group-by:
+        - ObjectDN
+    field: OperationType
+    timespan: 5m
+    condition:
+        gte: 2
+    generate: true
+falsepositives:
+    - An administrator who corrects a wrongly typed name

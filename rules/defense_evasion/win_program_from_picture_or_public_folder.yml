@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Run From A Folder For Music, Pictures Or Shared Files
+id: 659a7c22-58cc-5f0d-96bf-ae4b523e22f0
+status: stable
+description: A program ran from the music, video or picture folder of a user, or directly from the public folder. Programs are seldom kept there, but malware is.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1036.005
+    - attack.execution
+    - attack.t1204.002
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        Image|re: '(?i)^([a-z]:|\\Device\\HarddiskVolume\d+)\\(Users\\[^\\]+\\(Music|Videos|Pictures|Contacts|Links|Searches|Favorites)\\|Users\\Public\\([^\\]+$|Libraries\\|Documents\\)|PerfLogs\\)'
+    condition: process
+falsepositives:
+    - A portable program that somebody keeps there

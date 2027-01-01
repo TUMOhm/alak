@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Filter That Cuts Off Security Software
+id: 05bb6dbc-ac57-5f03-af3c-247a8a5c8968
+status: stable
+description: A network filter with the default name of a tool that blocks the connections of security software was added. The protection seems to run, but no longer reports anything.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+    - attack.t1562.004
+logsource:
+    product: windows
+    service: security
+detection:
+    filter:
+        EventID:
+            - '5447'
+            - '5441'
+        FilterName:
+            - 'Custom Outbound Filter'
+            - 'SilencerDenyFilter'
+    condition: filter
+falsepositives:
+    - A program of your own that gives its filters the same name
