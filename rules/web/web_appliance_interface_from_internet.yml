@@ -46,6 +46,18 @@ detection:
             - '(?i)/mgmt/(?:tm|shared)/|/dana-admin/'
             # Mitel MiCollab CVE-2026-133324, ScadaBR CVE-2021-26828, FreePBX CVE-2025-64328
             - '(?i)/awcuser/cgi-bin/|/ScadaBR/(?:view_edit|system_settings)\.shtm\b|/admin/ajax\.php\?[^\s"]{0,120}?command=testconnection'
+            # D-Link CVE-2021-45382, CVE-2022-26258, CVE-2019-16920, CVE-2019-20500, CVE-2020-9377 and CVE-2020-25506
+            - '(?i)/(?:ddns_check|get_set)\.ccp\b|/apply_sec\.cgi\b|/admin\.cgi\?action=config_save|POST /command\.php\b|/cgi-bin/system_mgr\.cgi\b'
+            # NETGEAR CVE-2017-5521, CVE-2016-10174, CVE-2017-6077 and CVE-2017-6334, Tenda CVE-2020-10987 and CVE-2021-31755
+            - '(?i)/passwordrecovered\.cgi\b|/apply\.cgi\?/lang_check\.html|POST /(?:ping|dnslookup)\.cgi\b|/goform/(?:setmac|setUsbUnload)\b'
+            # TP-Link CVE-2023-1389, DrayTek CVE-2020-8515, Zyxel CVE-2017-18368, QNAP VioStor CVE-2023-47565
+            - '(?i)/cgi-bin/luci/;stok=/locale\?form=country|POST /cgi-bin/mainfunction\.cgi(?=[\s"?])|/cgi-bin/ViewLog\.asp\b|/cgi-bin/server/server\.cgi\?func=server02'
+            # Cisco RV320 CVE-2019-1652, CVE-2019-1653 and CVE-2019-15271, HyperFlex CVE-2021-1498
+            - '(?i)/certificate_handle2\.htm\b|/cgi-bin/config\.exp\b|/storfs-asup\b'
+            # Juniper J-Web CVE-2023-36844, CVE-2023-36847 and CVE-2023-36851, Citrix SD-WAN CVE-2019-12989, U.motion Builder CVE-2018-7841
+            - '(?i)/webauth_operation\.php\?[^"\s]{0,80}?rs=do_upload|/installAppPackage\.php\b|/sdwan/nitro/v1/config/get_package_file\b|/umotion/modules/reporting/'
+            # Sophos UTM CVE-2020-25223 and Web Appliance CVE-2023-1671: the page that lets a user of the office go on to a blocked site
+            - 'POST /var(?=[\s"])|(?i:/index\.php\?c=blocked&action=continue)'
     private_address:
         ClientIp|cidr:
             - '10.0.0.0/8'

@@ -76,6 +76,7 @@ detection:
             - 'dumped core'
             - 'process crashed'
             - 'failure count exceeded'
+            - ' is dead at 20'
     condition: device and crash
 falsepositives:
     - A fault of the software; a case for the support of the vendor
