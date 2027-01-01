@@ -242,7 +242,8 @@ jobs:
         run: |
           set -euo pipefail
           ./scripts/upgrade.sh --restore upgrade-backups/* --yes
-          cmp .env "$RUNNER_TEMP/env-before"
+          # From 2.1.0 the names of the volumes follow: the script adds them before the backup.
+          head -n 1 .env | cmp - "$RUNNER_TEMP/env-before"
           git checkout -q "$OLD_VERSION"
           docker compose up -d --no-build --wait --wait-timeout 300
           docker compose ps --format '{{.Image}}' tum-siem-appliance | grep -x "ghcr.io/tumohm/tum-opensiem:${OLD_VERSION#v}"
