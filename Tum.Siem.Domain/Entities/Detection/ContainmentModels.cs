@@ -2,6 +2,9 @@
 // Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
+using System.Text.Json.Serialization;
+using Tum.Siem.Domain.Entities.Identity;
+
 namespace Tum.Siem.Domain.Entities.Detection;
 
 /// <summary>The containment actions an AI analysis may recommend (anything else the model says is dropped).</summary>
@@ -44,8 +47,16 @@ public sealed record ContainmentProposalDto
     /// <summary>SHA-256 over the recommendation and the analysis prompt it came from (audit evidence).</summary>
     public string RecommendationDigest { get; init; } = string.Empty;
     public string AnalysisPromptSha256 { get; init; } = string.Empty;
+
+    /// <summary>The analysis that proposed it: GET /api/ai/decisions/{id}.</summary>
+    public string AnalysisId { get; init; } = string.Empty;
     public string ProposedBy { get; init; } = "ai";
     public string? RequestedBy { get; init; }
+
+    /// <summary>The tenant whose analysis proposed the action; its guardrail rules decide, whoever approves.</summary>
+    [JsonIgnore]
+    public string TenantId { get; init; } = TenantIds.Default;
+
     public DateTimeOffset ProposedAtUtc { get; init; }
 
     /// <summary>What the action would touch, measured on recent telemetry (e.g. events from that host or IP).</summary>

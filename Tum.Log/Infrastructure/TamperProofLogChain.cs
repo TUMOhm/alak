@@ -466,6 +466,24 @@ namespace Tum.Trust.Security.Infrastructure.Logging
         }
 
         /// <inheritdoc />
+        public async Task<(bool ChainIntact, IReadOnlyList<TumLogEntry> Entries)> FindSealedEntriesAsync(Func<TumLogEntry, bool> match, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(match);
+            var found = new List<TumLogEntry>();
+            var result = await VerifyLedgerAsync(
+                e =>
+                {
+                    if (match(e))
+                    {
+                        found.Add(e);
+                    }
+                },
+                stopOnFirstBreak: false,
+                cancellationToken).ConfigureAwait(false);
+            return (result.Intact, found);
+        }
+
+        /// <inheritdoc />
         public async Task<string> ExportComplianceAuditLogAsync(DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken = default)
         {
             // One pass over the ledger files: verifies the whole chain and collects the requested range.

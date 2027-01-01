@@ -7,8 +7,10 @@ using System.Text;
 using System.Text.Json;
 using Tum.Trust.Security.Infrastructure.Logging;
 using Tum.Siem.Application.Ports.Detection;
+using Tum.Siem.Application.Ports.Operations;
 using Tum.Siem.Domain.Entities.Detection;
 using Tum.Siem.Domain.Entities.Identity;
+using Tum.Siem.Domain.Entities.Operations;
 using Tum.Trust.Security.Core.Interfaces.Logging;
 using Tum.Trust.Security.Core.Models.Logging;
 using Tum.Siem.Infrastructure.Serialization;
@@ -31,16 +33,24 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
     public const int MaxJustificationLength = 1_000;
     private const int BlastRadiusSample = 2_000;
 
+    /// <summary>Who opened a case at level "assist", in the case and the ledger.</summary>
+    public const string CaseActor = "system:ai-assist";
+    private static readonly string[] CaseSeverities = ["Critical", "High"];
+
     private readonly Dictionary<string, ContainmentProposalDto> _proposals = new(StringComparer.Ordinal);
-    private readonly List<TumLogEntry> _auditBacklog = new();
+    private readonly List<(string TenantId, TumLogEntry Entry)> _auditBacklog = new();
     private readonly object _lock = new();
     private readonly ITamperProofLogStorage _storage;
     private readonly IContainmentExecutor? _executor;
     private readonly TimeProvider _time;
     private readonly OtActuationLock _otLock;
+    private readonly IGuardrailService? _guardrails;
+    private readonly IIncidentManagementService? _incidents;
 
-    public ContainmentApprovalService(ITamperProofLogStorage storage, IContainmentExecutor? executor = null, TimeProvider? timeProvider = null, OtActuationLock? otLock = null)
+    public ContainmentApprovalService(ITamperProofLogStorage storage, IContainmentExecutor? executor = null, TimeProvider? timeProvider = null, OtActuationLock? otLock = null, IGuardrailService? guardrails = null, IIncidentManagementService? incidents = null)
     {
+        _incidents = incidents;
+        _guardrails = guardrails;
         _otLock = otLock ?? new OtActuationLock();
         _storage = storage ?? throw new ArgumentNullException(nameof(storage));
         _executor = executor;
@@ -50,9 +60,23 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
     public async Task<AiThreatAnalysisResponse> RegisterAsync(AiThreatAnalysisResponse analysis, string? requestedBy, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(analysis);
+        string autonomy = _guardrails?.AutonomyOf((_storage as ILedgerStorageTargetProvider)?.CurrentTargetKey ?? TenantIds.Default) ?? AiAutonomyLevels.Suggest;
+        if (autonomy == AiAutonomyLevels.Assist)
+        {
+            analysis = await OpenCaseAsync(analysis, requestedBy).ConfigureAwait(false);
+        }
+
         if (analysis.ContainmentProposals.Count == 0)
         {
             return analysis;
+        }
+
+        string analysisId = analysis.AnalysisId.Length > 0 ? analysis.AnalysisId : Guid.NewGuid().ToString("N");   // a hunt has none
+        if (autonomy == AiAutonomyLevels.Observe)
+        {
+            int withheld = analysis.ContainmentProposals.Count;
+            await AppendTrailAsync(analysisId, "CONTAINMENT.WITHHELD", requestedBy, $"proposals={withheld} autonomy={autonomy}").ConfigureAwait(false);
+            return analysis with { ContainmentProposals = [], ContainmentWithheld = withheld };
         }
 
         var recent = await _storage.GetRecentEntriesAsync(BlastRadiusSample, cancellationToken).ConfigureAwait(false);
@@ -68,8 +92,10 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
                 Status = otLocked ? ContainmentStatuses.OtSafetyLocked : ContainmentStatuses.Pending,
                 ProposedBy = "ai",
                 RequestedBy = requestedBy,
+                TenantId = tenantId,
                 ProposedAtUtc = now,
                 AnalysisPromptSha256 = analysis.PromptSha256,
+                AnalysisId = analysisId,
                 // Structured (JSON) input, so field boundaries are unambiguous ("ops|svc" + "review" != "ops" + "svc|review").
                 RecommendationDigest = Sha256(AotJson.Serialize(new[] { p.Action, p.Target, p.Reason, analysis.PromptSha256 }, DigestJson)),
                 BlastRadiusEventCount = touched,
@@ -85,6 +111,10 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
                 Outcome = otLocked ? OtActuationLock.HandoffNotice : null
             };
         }).ToList();
+
+        // Durable before anyone can see or decide them; one entry, so either all are proposed or none.
+        await AppendTrailAsync(analysisId, "CONTAINMENT.PROPOSED", requestedBy,
+            "proposals=" + string.Join(';', registered.Select(p => $"{p.Id}:{p.Action}:{p.Status}:{p.RecommendationDigest}"))).ConfigureAwait(false);
 
         lock (_lock)
         {
@@ -106,6 +136,73 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
         return analysis with { ContainmentProposals = registered };
     }
 
+    /// <summary>Seals what followed from an analysis; when the ledger refuses, nothing follows.</summary>
+    private async Task AppendTrailAsync(string analysisId, string eventName, string? actor, string detail)
+    {
+        try
+        {
+            await _storage.AppendEntryAsync(new TumLogEntry
+            {
+                EventName = eventName,
+                StandardAction = eventName,
+                Category = LogCategory.AuditTrail,
+                Severity = "Information",
+                ApplicationName = "TUM-SIEM-Containment",
+                UserId = actor,
+                TimestampUtc = _time.GetUtcNow(),
+                CorrelationId = AiDecisionTrailDto.CorrelationPrefix + analysisId,
+                PayloadSanitized = $"analysis={analysisId} {detail}"
+            }, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            throw new AiDecisionNotRecordedException(ex);
+        }
+    }
+
+    /// <summary>
+    /// Level "assist": a high or critical analysis whose every claim checks out against the evidence gets a case, unless an
+    /// open case already covers one of its events. An analyst can close the case; nothing else happens on its own.
+    /// ponytail: two analyses of the same events at the same moment can open two cases; lock per tenant if that shows.
+    /// </summary>
+    private async Task<AiThreatAnalysisResponse> OpenCaseAsync(AiThreatAnalysisResponse analysis, string? requestedBy)
+    {
+        string? severity = CaseSeverities.FirstOrDefault(s => string.Equals(s, analysis.SeverityAssessment, StringComparison.OrdinalIgnoreCase));
+        var cited = analysis.EvidenceRefs.Where(e => e.Grounded).Select(e => e.LogId).Distinct(StringComparer.Ordinal).ToList();
+        if (_incidents == null || analysis.AnalysisId.Length == 0 || severity == null || cited.Count == 0 || analysis.HasUngroundedClaims)
+        {
+            return analysis;
+        }
+
+        if (_incidents.ListIncidents().Items.FirstOrDefault(i => !IncidentWorkflowRules.IsClosingStatus(i.Status) && i.RelatedLogIds.Intersect(cited).Any()) is { } open)
+        {
+            return analysis with { IncidentId = open.IncidentId };
+        }
+
+        await AppendTrailAsync(analysis.AnalysisId, "AI.CASE_OPENING", CaseActor, $"severity={severity} evidence={string.Join(',', cited)}").ConfigureAwait(false);
+        try
+        {
+            var opened = _incidents.CreateIncident(new CreateIncidentRequest
+            {
+                Title = Clip($"AI: {LogText.Sanitize(analysis.AttackClassification)}", 150),
+                Severity = severity,
+                Description = Clip($"Opened by AI analysis {analysis.AnalysisId}, asked for by {requestedBy ?? "the system"}. {LogText.Sanitize(analysis.Summary)}", 2_000),
+                RelatedLogIds = cited,
+                MitreTechniques = analysis.MitreTechniques
+            }, CaseActor);
+            await AppendTrailAsync(analysis.AnalysisId, "AI.CASE_OPENED", CaseActor, $"incident={opened.IncidentId}").ConfigureAwait(false);
+            return analysis with { IncidentId = opened.IncidentId };
+        }
+        catch (Exception ex) when (ex is not AiDecisionNotRecordedException)
+        {
+            // The analysis itself is fine and the analyst reads it now; the ledger says that no case came of it.
+            await AppendTrailAsync(analysis.AnalysisId, "AI.CASE_FAILED", CaseActor, $"error={ex.GetType().Name}").ConfigureAwait(false);
+            return analysis;
+        }
+
+        static string Clip(string text, int max) => text.Length <= max ? text : text[..max];
+    }
+
     public IReadOnlyList<ContainmentProposalDto> List(string? status = null)
     {
         lock (_lock)
@@ -122,6 +219,36 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
 
     public Task<ContainmentProposalDto> RejectAsync(string id, string actor, string justification, CancellationToken cancellationToken = default)
         => DecideAsync(id, actor, justification, approve: false, cancellationToken);
+
+    /// <summary>
+    /// The rules of the tenant that the proposal came from may deny an action that an analyst approves; "needs approval" is
+    /// answered by the approval. Checked in every status: a rejection that is still being recorded may yet be taken back.
+    /// </summary>
+    private async Task EnforceGuardrailsAsync(string id, string actor)
+    {
+        ContainmentProposalDto? proposal;
+        lock (_lock)
+        {
+            proposal = _proposals.GetValueOrDefault(id);
+        }
+
+        if (_guardrails == null || proposal == null)
+        {
+            return;   // unknown: the decision itself reports that
+        }
+
+        var verdict = _guardrails.Evaluate(proposal.TenantId, GuardrailStages.PreAction, new Dictionary<string, IReadOnlyList<string>>
+        {
+            ["action"] = [proposal.Action], ["target"] = [proposal.Target], ["source"] = ["ai"]
+        });
+        verdict = await _guardrails.RecordAsync(proposal.TenantId, GuardrailStages.PreAction, verdict, actor,
+            $"proposal={id} action={proposal.Action} target={LogText.Sanitize(proposal.Target)}",
+            AiDecisionTrailDto.CorrelationPrefix + proposal.AnalysisId).ConfigureAwait(false);
+        if (verdict.Denied)
+        {
+            throw new InvalidOperationException($"Not approved: {verdict.Reason}.");
+        }
+    }
 
     private async Task<ContainmentProposalDto> DecideAsync(string id, string actor, string justification, bool approve, CancellationToken cancellationToken)
     {
@@ -141,6 +268,11 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
         // OT telemetry that arrived after the proposal can make its target an OT asset: re-read it for an approval.
         var recent = approve ? await _storage.GetRecentEntriesAsync(BlastRadiusSample, cancellationToken).ConfigureAwait(false) : null;
         string tenantId = (_storage as ILedgerStorageTargetProvider)?.CurrentTargetKey ?? TenantIds.Default;
+
+        if (approve)
+        {
+            await EnforceGuardrailsAsync(id, actor).ConfigureAwait(false);
+        }
 
         ContainmentProposalDto pending;
         ContainmentProposalDto proposal;
@@ -185,7 +317,7 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
         //    the operator can retry; nothing has been executed. Not bound to the request token.
         try
         {
-            await _storage.AppendEntryAsync(AuditEntry(proposal, approve ? "CONTAINMENT.APPROVED" : "CONTAINMENT.REJECTED", "decision recorded"), CancellationToken.None).ConfigureAwait(false);
+            await LedgerOf(proposal.TenantId).AppendEntryAsync(AuditEntry(proposal, approve ? "CONTAINMENT.APPROVED" : "CONTAINMENT.REJECTED", "decision recorded"), CancellationToken.None).ConfigureAwait(false);
         }
         catch
         {
@@ -244,13 +376,13 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
         var outcome = AuditEntry(proposal, "CONTAINMENT.OUTCOME", proposal.Outcome ?? string.Empty);
         try
         {
-            await _storage.AppendEntryAsync(outcome, CancellationToken.None).ConfigureAwait(false);
+            await LedgerOf(proposal.TenantId).AppendEntryAsync(outcome, CancellationToken.None).ConfigureAwait(false);
         }
         catch
         {
             lock (_lock)
             {
-                _auditBacklog.Add(outcome);
+                _auditBacklog.Add((proposal.TenantId, outcome));
             }
         }
 
@@ -271,7 +403,7 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
 
     private async Task FlushAuditBacklogAsync()
     {
-        List<TumLogEntry> backlog;
+        List<(string TenantId, TumLogEntry Entry)> backlog;
         lock (_lock)
         {
             backlog = _auditBacklog.ToList();
@@ -282,7 +414,7 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
         {
             try
             {
-                await _storage.AppendEntryAsync(backlog[i], CancellationToken.None).ConfigureAwait(false);
+                await LedgerOf(backlog[i].TenantId).AppendEntryAsync(backlog[i].Entry, CancellationToken.None).ConfigureAwait(false);
             }
             catch
             {
@@ -296,6 +428,9 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
         }
     }
 
+    /// <summary>The ledger of the tenant a proposal came from, whoever decides on it.</summary>
+    private ITamperProofLogStorage LedgerOf(string tenantId) => (_storage as ILedgerStorageTargetProvider)?.ResolveStorageForTarget(tenantId) ?? _storage;
+
     private TumLogEntry AuditEntry(ContainmentProposalDto p, string eventName, string note) => new()
     {
         EventName = eventName,
@@ -304,6 +439,7 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
         Severity = "Warning",
         ApplicationName = "TUM-SIEM-Containment",
         UserId = p.DecidedBy,
+        CorrelationId = AiDecisionTrailDto.CorrelationPrefix + p.AnalysisId,
         TimestampUtc = _time.GetUtcNow(),
         PayloadSanitized =
             $"proposal={p.Id} action={p.Action} target={LogText.Sanitize(p.Target)} status={p.Status} " +

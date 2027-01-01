@@ -91,6 +91,9 @@ public sealed class TenantRoutedLedger : ITamperProofLogStorage, ILedgerEntryCou
     public Task<string> ExportComplianceAuditLogAsync(DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken = default)
         => Current.ExportComplianceAuditLogAsync(fromUtc, toUtc, cancellationToken);
 
+    public Task<(bool ChainIntact, IReadOnlyList<TumLogEntry> Entries)> FindSealedEntriesAsync(Func<TumLogEntry, bool> match, CancellationToken cancellationToken = default)
+        => Current.FindSealedEntriesAsync(match, cancellationToken);
+
     public long TotalEntryCount => Current.TotalEntryCount;
 
     /// <summary>The whole verified chain (correlation warm-up), not the interface default's recent window.</summary>
