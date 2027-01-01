@@ -24,10 +24,10 @@ function Audit { $f = "$W\a.csv"; Remove-Item $f -ErrorAction SilentlyContinue; 
 function Get-CmdLine { $p = Get-ItemProperty $K -ErrorAction SilentlyContinue; if ($p -and $p.PSObject.Properties[$V]) { [string]$p.$V } else { 'absent' } }
 function Base($a, $c) { auditpol /set /subcategory:$G "/success:$(if ($a -band 1) {'enable'} else {'disable'})" "/failure:$(if ($a -band 2) {'enable'} else {'disable'})" | Out-Null; if ($c -eq 'absent') { Remove-ItemProperty $K $V -ErrorAction SilentlyContinue } else { New-Item $K -Force | Out-Null; Set-ItemProperty $K $V ([int]$c) -Type DWord } }
 Write-Host "as Windows came: audit $(Audit), command lines $(Get-CmdLine)"
-$Exe = 'C:\Program Files\TumSiemAgent\Tum.Siem.Agent.exe'
+$Exe = 'C:\Program Files\AlakAgent\alak-agent.exe'
 function Script { $r = Invoke-RestMethod "$B/api/agents/enroll" -Method Post -Headers $H -ContentType application/json -Body '{"hostname":"windows-test","osPlatform":"windows"}'; $script:Id = $r.agent.agentId; [IO.File]::WriteAllText("$W\install.ps1", $r.windowsInstallCommand); "$W\install.ps1" }
 function Native($block) { $e = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; try { & $block 2>&1 | ForEach-Object { "$_" } | Out-String } finally { $script:ErrorActionPreference = $e } }
-function Remove { Native { & $Exe --uninstall } | Write-Host; Start-Sleep 3; Remove-Item -Recurse -Force 'C:\Program Files\TumSiemAgent' -ErrorAction SilentlyContinue }
+function Remove { Native { & $Exe --uninstall } | Write-Host; Start-Sleep 3; Remove-Item -Recurse -Force 'C:\Program Files\AlakAgent' -ErrorAction SilentlyContinue }
 
 # 1. No answer and nobody to ask.
 Base 0 'absent'; $env:TUM_AGENT_PROCESS_LOG = ''; $s = Script; $t0 = Get-Date
@@ -67,7 +67,7 @@ function Groups { (Invoke-RestMethod "$B/api/alerts/groups?limit=200" -Headers $
 Write-Host 'alerts after these commands:'; $all = @{}; Groups | ForEach-Object { $all[$_.groupId] = 1; Write-Host "  $($_.occurrenceCount)x $($_.title) ($($_.severityBand))" }
 # 6. Ordinary time with the log on.
 $t0 = Get-Date; while (((Get-Date) - $t0).TotalMinutes -lt 7) { Start-Sleep 20; foreach ($x in Groups) { if ($x.title -like 'Sensor silent*') { $all[$x.groupId] = 1 } } }
-$p = Get-Process Tum.Siem.Agent; $c0 = $p.CPU; $t0 = Get-Date; $new = @{}; $e0 = (Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4688; StartTime = $t0.AddMinutes(-1) } -ErrorAction SilentlyContinue | Measure-Object).Count
+$p = Get-Process alak-agent; $c0 = $p.CPU; $t0 = Get-Date; $new = @{}; $e0 = (Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4688; StartTime = $t0.AddMinutes(-1) } -ErrorAction SilentlyContinue | Measure-Object).Count
 while (((Get-Date) - $t0).TotalMinutes -lt [int]$env:WAIT_MIN) { Start-Sleep 20; foreach ($x in Groups) { if (-not $all[$x.groupId]) { $new[$x.groupId] = $x } } }
 $p.Refresh(); $min = ((Get-Date) - $t0).TotalMinutes; $n = (Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4688; StartTime = $t0 } -ErrorAction SilentlyContinue | Measure-Object).Count
 Write-Host ("MEASURED {0:n0} min, {1} program starts: agent {2:n2} % of one core, {3:n0} MB; {4} new alerts" -f $min, $n, (($p.CPU - $c0) / $min / 0.6), ($p.WorkingSet64 / 1MB), $new.Count)
