@@ -44,11 +44,14 @@ detection:
             - 'script '
             - 'logkeys'
             - 'xspy'
+            - 'pam_tty_audit'
             - 'xkeylogger'
             - '/dev/input/event'
         CommandLine|re:
             - '\bxinput\s+test(?:-xi2)?\b[^\n]*(?:>|\btee\b|\|)'
             - '(?:^|[\s/;&|])(?:logkeys\s+(?:-s|--start)|xspy\b|xkeylogger\b)'
+            # PAM writes down what is typed, passwords too
+            - 'pam_tty_audit\.so[^\n]*\blog_passwd\b[^\n]*(?:>|\btee\b)[^\n]*/pam\.d/'
             - '\b(?:cat|dd|xxd|hexdump|strings)\s[^\n;|&]*/dev/input/event\d+[^\n]*(?:>|\bof=|\|)'
             # The keys of one keyboard, named by device number, shown as they are pressed
             - '(?:^|[;&|]\s*|\bsudo\s+)(?:/\S*/)?xinput\s+test\s+\d+\s*$'

@@ -53,7 +53,7 @@ detection:
         CommandLine|contains:
             - 'BEGIN'
         CommandLine|re:
-            - 'awk\s[^\n]*BEGIN\s*\{\s*system\(\s*\\?[''\"]?(?:/\S*/)?(?:ba|da|z|k|a|)sh(?:\s+-[ip]+)?\\?[''\"]?\s*\)'
+            - 'awk\s[^\n]*BEGIN\s*\{\s*system\(\s*\\?[''\"]?(?:/\S*/)?(?:ba|da|z|k|a|)sh(?:\s+-[ip]+)?(?:\s*&)?\\?[''\"]?\s*\)'
     editor:
         CommandLine|contains:
             - 'vim '

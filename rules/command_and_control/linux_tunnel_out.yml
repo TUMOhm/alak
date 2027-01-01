@@ -59,6 +59,7 @@ detection:
             - 'tmate'
             - 'sish'
             - 'zrok '
+            - 'gost '
         CommandLine|re:
             - '\bngrok\S*\s+(?:tcp|http|tls|start)\b'
             - '\bfrpc\S*\s+-c\s'
@@ -70,6 +71,7 @@ detection:
             - '\brathole\s+\S*client'
             - '\b(?:lt|localtunnel)\s+--port\b'
             - '\bzrok\s+share\s+public'
+            - '(?:^|[\s/;&|(])gost\S*\s[^\n]*-[LF][= ]?\s*\S*://'
     socat:
         CommandLine|contains:
             - 'socat'

@@ -61,7 +61,7 @@ detection:
             - '\btruncate\s+[^\n;|&]*(?:-s\s*0|--size[= ]0)[^\n;|&]*\s/var/log/(?:auth\.log|secure|audit(?:/audit\.log|/\*|/?(?=\s|$|[''\";]))|syslog|messages|wtmp|btmp|utmp|journal(?:/\S*|(?=\s|$))|cron(?:\.log)?)(?![\w-])(?!\.\d|\.gz|\.old)'
             - '\btruncate\s+/var/log/(?:auth\.log|secure|audit(?:/audit\.log|/\*|/?(?=\s|$|[''\";]))|syslog|messages|wtmp|btmp|utmp|journal(?:/\S*|(?=\s|$))|cron(?:\.log)?)(?![\w-])(?!\.\d|\.gz|\.old)'
             - '\b(?:cp|ln\s+-\w*s\w*)\s+/dev/null\s+/var/log/(?:auth\.log|secure|audit(?:/audit\.log|/\*|/?(?=\s|$|[''\";]))|syslog|messages|wtmp|btmp|utmp|journal(?:/\S*|(?=\s|$))|cron(?:\.log)?)(?![\w-])(?!\.\d|\.gz|\.old)'
-            - '\bdd\s+if=/dev/(?:null|zero|u?random)\s+of=/var/log/(?:auth\.log|secure|audit(?:/audit\.log|/\*|/?(?=\s|$|[''\";]))|syslog|messages|wtmp|btmp|utmp|journal(?:/\S*|(?=\s|$))|cron(?:\.log)?)(?![\w-])(?!\.\d|\.gz|\.old)'
+            - '\bdd\s+(?:if=/dev/(?:null|zero|u?random)\s+)?of=/var/log/(?:auth\.log|secure|audit(?:/audit\.log|/\*|/?(?=\s|$|[''\";]))|syslog|messages|wtmp|btmp|utmp|journal(?:/\S*|(?=\s|$))|cron(?:\.log)?)(?![\w-])(?!\.\d|\.gz|\.old)'
     edit:
         CommandLine|contains:
             - '/var/log'

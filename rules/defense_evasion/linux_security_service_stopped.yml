@@ -64,6 +64,10 @@ detection:
     audit_files:
         CommandLine|contains: '/etc/audit/'
         CommandLine|re: '(?:\bsed\s+(?:-\S+\s+)*-\w*i\S*\s[^\n;|&]*|\brm\s+(?:-\S+\s+)*|\btruncate\s[^\n;|&]*)/etc/audit/(?:rules\.d/|audit\.rules|auditd\.conf)'
+    journal:
+        # The journal told to keep nothing
+        CommandLine|contains: 'journald'
+        CommandLine|re: '\bStorage=none\b[^\n]*/journald\.conf'
     blocked_names:
         # The address of a protection product pointed at this computer itself.
         CommandLine|contains: '/etc/hosts'
@@ -80,7 +84,7 @@ detection:
             - 'SELINUX=(?:disabled|permissive)[^\n]*/etc/(?:selinux/config|sysconfig/selinux)'
             - '\bsystemctl\s+(?:-\S+\s+)*(?:stop|disable|mask)\s+[^\n;|&]*\bapparmor'
             - '\baa-(?:teardown|disable)\b'
-    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (stop or remove or rules or audit_files or blocked_names or mac)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (stop or remove or rules or audit_files or journal or blocked_names or mac)
 falsepositives:
     - Administrators who look for the cause of a problem
     - Installation guides that turn SELinux off
