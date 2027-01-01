@@ -371,16 +371,29 @@ public sealed class KernelSensor : IDisposable
             if (!IsRepeat(pid, path, at))
             {
                 // A decoy first: what is left of the limits is for the processes above it.
-                string exe = Clean(ReadImage(pid) ?? string.Empty);
+                // The command before the name: a short program that ends in between then has no name, instead of a name without its script.
                 byte[] running = _scripts.ContainsKey(pid) ? [] : ReadCommandLine(pid) ?? [];
+                string exe = Clean(ReadImage(pid) ?? string.Empty);
                 if (running.Length > 0)
                 {
                     SetScript(pid, exe, Encoding.UTF8.GetString(running));   // started before the agent
                 }
 
-                // Without a name, or a perl that ended before its script could be read.
-                bool unknown = exe.Length == 0 || (running.Length == 0 && exe.StartsWith("/usr/bin/perl", StringComparison.Ordinal) && !_scripts.ContainsKey(pid));
-                string blind = unknown && !_probe.IsAttached ? NoProbes : string.Empty;
+                if ((exe == "/usr/bin/mandb" || running.AsSpan().StartsWith("/usr/bin/mandb\0"u8)) && ReadStat(pid) is { } stat && IsManDbScript(stat.Ppid))
+                {
+                    // That perl has become mandb before this could look. mandb itself never opens such a file.
+                    exe = "/usr/bin/perl";
+                    _scripts[pid] = ManDbScript;
+                }
+
+                // adduser of Debian replaces its own command line by its bare name ($0). With bpftrace the start was seen;
+                // without it every program could claim any script this way, so this takes nothing away.
+                if (!_probe.IsAttached && exe == "/usr/bin/perl" && Encoding.UTF8.GetString(running).TrimEnd('\0') == "adduser")
+                {
+                    _scripts[pid] = "/usr/sbin/adduser";
+                }
+
+                string blind = exe.Length == 0 && !_probe.IsAttached ? NoProbes : string.Empty;
                 bool reported = Report(decoy ? DecoyOpen : FileOpen, "open", at, pid, $"pid={pid} exe=\"{exe}\"{blind} path=\"{Clean(path)}\"", decoy ? Share.Decoy : Share.Secret);
                 AnnounceWithParents(pid, at, Share.Secret);
                 if (reported)
@@ -501,15 +514,38 @@ public sealed class KernelSensor : IDisposable
         }
     }
 
+    /// <summary>
+    /// What Debian 11, Ubuntu 20.04 and 22.04 run after every package installation: perl looks up the account "man", which opens
+    /// /etc/shadow, and becomes mandb under that account. Only this exact text, so code of somebody else is never taken for it.
+    /// </summary>
+#pragma warning disable S2068 // "$pwd" is a variable of that script, not a password
+    private const string ManDbCode = "@pwd = getpwnam(\"man\"); $) = $( = $pwd[3]; $> = $< = $pwd[2];\n\t     exec \"/usr/bin/mandb\", @ARGV";
+#pragma warning restore S2068
+
+    private const string ManDbScript = "/var/lib/dpkg/info/man-db.postinst";
+
     /// <summary>Only a script named by its whole path, and only after options that bring no code or library of their own (-e, -I, -M).</summary>
     private void SetScript(int pid, string image, string arguments)
     {
-        if (image[(image.LastIndexOf('/') + 1)..].StartsWith("perl", StringComparison.Ordinal) &&
-            arguments.Split('\0').Skip(1).SkipWhile(a => a.Length > 1 && a[0] == '-' && a.AsSpan(1).TrimStart("wWtTuU").IsEmpty).FirstOrDefault() is { } script && script.StartsWith('/'))
+        if (!image[(image.LastIndexOf('/') + 1)..].StartsWith("perl", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        string[] args = arguments.Split('\0');
+        if (args is [_, "-e", ManDbCode, "--", ..])
+        {
+            _scripts[pid] = ManDbScript;
+        }
+        else if (args.Skip(1).SkipWhile(a => a.Length > 1 && a[0] == '-' && a.AsSpan(1).TrimStart("wWtTuU").IsEmpty).FirstOrDefault() is { } script && script.StartsWith('/'))
         {
             _scripts[pid] = script;
         }
     }
+
+    private bool IsManDbScript(int pid) =>
+        ReadImage(pid) is { } image && Shells.Contains(image[(image.LastIndexOf('/') + 1)..]) &&
+        Encoding.UTF8.GetString(ReadCommandLine(pid) ?? []).Split('\0') is [_, ManDbScript, ..] or [_, "-e", ManDbScript, ..];
 
     private void SetImage(int pid, string image)
     {

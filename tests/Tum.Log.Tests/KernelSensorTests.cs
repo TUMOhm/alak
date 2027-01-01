@@ -302,14 +302,22 @@ public sealed class KernelSensorTests : IDisposable
         Assert.Contains("pid=42 exe=\"/usr/bin/cat\" path=\"/etc/shadow\"", opens);
     }
 
-    /// <summary>Ubuntu 22.04: without bpftrace a helper of a package installation can end between the reading of its name and of its script.</summary>
+    /// <summary>Package installations look up accounts with perl. Only the scripts of the system and the exact text of man-db are theirs.</summary>
     [Theory]
-    [InlineData("/usr/bin/perl", null, " probes=off", false)]
+    [InlineData("/usr/bin/perl", "perl\0-e\0@pwd = getpwnam(\"man\"); $) = $( = $pwd[3]; $> = $< = $pwd[2];\n\t     exec \"/usr/bin/mandb\", @ARGV\0--\0-pq\0", " script=\"/var/lib/dpkg/info/man-db.postinst\"", false)]
+    [InlineData("/usr/bin/perl", "perl\0-e\0@pwd = getpwnam(\"man\"); $) = $( = $pwd[3]; $> = $< = $pwd[2];\n\t     exec \"/usr/bin/mandb\", @ARGV; print getspnam('root')\0--\0-pq\0", "", true)]
+    [InlineData("/usr/bin/perl", "perl\0-Mevil\0-e\0@pwd = getpwnam(\"man\"); $) = $( = $pwd[3]; $> = $< = $pwd[2];\n\t     exec \"/usr/bin/mandb\", @ARGV\0--\0-pq\0", "", true)]
+    [InlineData("/usr/bin/perl", "adduser\0", " script=\"/usr/sbin/adduser\"", false)]   // measured on Ubuntu 22.04 and 24.04
+    [InlineData("/usr/bin/perl", "adduser\0\0\0", " script=\"/usr/sbin/adduser\"", false)]
+    [InlineData("/usr/bin/perl", "adduser\0-e\0getspnam('root')\0", "", true)]
+    [InlineData("/usr/bin/perl", "evil\0", "", true)]
+    [InlineData("/usr/bin/python3", "adduser\0", "", true)]
+    [InlineData("/usr/bin/perl", null, "", true)]
     [InlineData("/usr/bin/perl", "perl\0-w\0/usr/share/debconf/frontend\0", " script=\"/usr/share/debconf/frontend\"", false)]
     [InlineData("/usr/bin/perl", "perl\0-e\0getspnam('root')\0", "", true)]
     [InlineData("/usr/bin/cat", null, "", true)]
     [InlineData("/usr/sbin/sshd", null, "", false)]
-    public async Task Without_Probes_A_Perl_That_Has_Ended_Is_Not_Called_A_Thief(string exe, string? commandLine, string added, bool alert)
+    public async Task A_Package_Installation_Is_Not_Called_A_Thief(string exe, string? commandLine, string added, bool alert)
     {
         using KernelSensor sensor = Sensor();
         Running(60, 1, "x", exe);
@@ -325,6 +333,46 @@ public sealed class KernelSensorTests : IDisposable
         var engine = new SigmaRuleEngine();
         engine.RegisterRule(SigmaRuleParser.ParseYaml(File.ReadAllText(RepoFile("rules", "ai_security", "ai_agent_credential_exfiltration.yml"))));
         Assert.Equal(alert ? 1 : 0, engine.Evaluate(Assert.Single(await OnServer([open]))).Count);
+    }
+
+    /// <summary>A short program can be gone between the two looks at it: no perl without its script may remain.</summary>
+    [Fact]
+    public void A_Perl_That_Ends_While_It_Is_Looked_At_Keeps_Its_Script()
+    {
+        Running(60, 1, "adduser", "/usr/bin/perl");
+        string command = Path.Combine(_proc, "60", "cmdline");
+        File.WriteAllText(command, "perl\0/usr/sbin/adduser\0--system\0zzdemo\0");
+        using KernelSensor sensor = new(1000, _proc, path =>
+        {
+            File.Delete(command);   // it ends right after its name was read
+            return _links.GetValueOrDefault(path);
+        }, () => _now, Self);
+
+        sensor.HandleFileOpen(60, "/etc/shadow");
+        AgentEventDto open = Assert.Single(All(sensor), e => e.EventName == KernelSensor.FileOpen);
+        Assert.Equal("pid=60 exe=\"/usr/bin/perl\" script=\"/usr/sbin/adduser\" path=\"/etc/shadow\"", open.Message);
+    }
+
+    /// <summary>Without bpftrace the command is read after the file was opened. By then this perl has become mandb; its parent still runs.</summary>
+    [Theory]
+    [InlineData("/usr/bin/perl", "/usr/bin/dash", "/bin/sh\0-e\0/var/lib/dpkg/info/man-db.postinst\0triggered\0/usr/share/man\0", "/usr/bin/mandb\0-pq\0", true)]
+    [InlineData("/usr/bin/mandb", "/usr/bin/dash", "sh\0/var/lib/dpkg/info/man-db.postinst\0", "/usr/bin/mandb\0-pq\0", true)]
+    [InlineData("/usr/bin/mandb", "/usr/bin/dash", "sh\0/var/lib/dpkg/info/man-db.postinst\0", "", true)]
+    [InlineData("/usr/bin/mandb", "/usr/bin/dash", "sh\0/home/a/x.sh\0", "", false)]
+    [InlineData("/usr/bin/perl", "/usr/bin/dash", "sh\0-c\0perl x\0/var/lib/dpkg/info/man-db.postinst\0", "/usr/bin/mandb\0-pq\0", false)]
+    [InlineData("/usr/bin/perl", "/tmp/evil", "sh\0/var/lib/dpkg/info/man-db.postinst\0", "/usr/bin/mandb\0-pq\0", false)]
+    [InlineData("/usr/bin/perl", "/usr/bin/dash", "sh\0/var/lib/dpkg/info/man-db.postinst\0", "perl\0-e\0getspnam('root')\0", false)]
+    public void A_Perl_That_Became_Mandb_Is_Known_By_Its_Parent(string exe, string parentExe, string parent, string now, bool known)
+    {
+        using KernelSensor sensor = Sensor();
+        Running(50, 1, "sh", parentExe);
+        Running(60, 50, "perl", exe);
+        File.WriteAllText(Path.Combine(_proc, "50", "cmdline"), parent);
+        File.WriteAllText(Path.Combine(_proc, "60", "cmdline"), now);
+
+        sensor.HandleFileOpen(60, "/etc/shadow");
+        AgentEventDto open = Assert.Single(All(sensor), e => e.EventName == KernelSensor.FileOpen);
+        Assert.Equal(known, open.Message.Contains("exe=\"/usr/bin/perl\" script=\"/var/lib/dpkg/info/man-db.postinst\"", StringComparison.Ordinal));
     }
 
     /// <summary>Any account can start programs as fast as it likes, from several parents.</summary>
