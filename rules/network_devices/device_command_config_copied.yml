@@ -24,6 +24,7 @@ detection:
             - '(?i)(?:^|; ?)(?:copy|file copy|backup|archive copy|more|request support information)\b.*\b(?:tftp|ftp|scp|sftp|https?):'
             - '(?i)(?:^|; ?)(?:tftp|ftp|scp|sftp) \S+.*\b(?:put|source|\S+\.cfg|\S+\.zip|config)\b'
             - '(?i)(?:^|; ?)(?:copy|backup) (?:running-config|startup-config|run|start)\S* (?:tftp|ftp|scp|sftp|to)\b'
+            - '(?i)\| ?save (?:tftp|ftp|scp|sftp|https?)://'
             - '(?i)^tftp-server (?:nvram|flash|bootflash)'
             - '(?i)^save \S+ ?(?:tftp|ftp|scp)'
             - '(?i)^load (?:override|merge|replace|set|update|patch) (?:https?|ftp|scp)://'

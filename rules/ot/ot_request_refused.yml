@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Controller Or OPC UA Server Refused A Request
+id: 373deae8-a429-5119-82f2-b3d0a7500611
+status: stable
+description: An OPC UA server or a controller refused a sign-in or a request for lack of rights. Nobody should guess there.
+level: low
+tags:
+    - attack.credential_access
+    - attack.discovery
+    - attack.t0859
+    - attack.t0846
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName|startswith: 'OT.'
+        metric_name|re: '(?i)^Bad(?:UserAccessDenied|IdentityToken(?:Rejected|Invalid)|SecurityChecksFailed|Certificate\w+|NotWritable|TooManySessions)'
+    condition: event
+
+falsepositives:
+    - A certificate that ran out

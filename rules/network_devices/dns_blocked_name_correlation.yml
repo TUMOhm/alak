@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: One Blocked Name Asked Again And Again
+id: 7c154f37-bab5-52b6-a3f0-0d5c9a4ddfd7
+status: stable
+description: The same blocked name was asked three hundred times within an hour. A harmful program that calls home does this, and so does a television.
+level: low
+tags:
+    - attack.command_and_control
+    - attack.t1071.004
+    - attack.t1568
+
+correlation:
+    type: event_count
+    rules:
+        - 827fc51c-8ae9-513c-a3c3-767d046847fc # dns_blocked_name
+    group-by:
+        - dns_query
+    timespan: 1h
+    condition:
+        gte: 300
+    generate: false
+
+falsepositives:
+    - A television or a telephone that sends statistics

@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Python Script Run In The Shell Of ESXi
+id: 4e87eda0-0f58-5074-8820-133eb94c5bf3
+status: stable
+description: Somebody ran a Python script on an ESXi server from a folder where its maker puts none. Break-ins on ESXi left a door this way.
+level: medium
+tags:
+    - attack.execution
+    - attack.persistence
+    - attack.t1059.006
+    - attack.t1543
+
+logsource:
+    product: tumlog
+
+detection:
+    source:
+        logsource.service: 'esxi-shell'
+    command:
+        CommandLine|re: '(?i)\bpython\d?(?:\.\d+)? +(?:-\S+ +)*/(?:store|tmp|vmfs|var/tmp|scratch|bootbank|altbootbank|locker)/'
+    condition: source and command
+
+falsepositives:
+    - An administrator with a script of their own

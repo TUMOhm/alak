@@ -27,7 +27,7 @@ detection:
             - 'DNS.EVENT'
             - 'DHCP.EVENT'
     text:
-        PayloadSanitized|re: '(?i)\b(?:added|created|deleted|removed|changed|modified|disabled|enabled|reset|cleared|erased|installed|uninstalled|upgraded|uploaded|downloaded|exported|imported|restored|stopped|rebooted)\b.{0,80}\bby (?:the )?(?:(?:user|admin\w*|operator|account) )?[\x27\x22\[(]?[a-z][\w.@\\-]*|\b(?:user|admin\w*|operator)\b[ =:\[\x27\x22]{1,3}[a-z][\w.@\\-]*.{0,40}\b(?:added|created|deleted|removed|changes?d?|modified|disabled|enabled|reset|cleared|erased|installed|uninstalled|upgraded|uploaded|downloaded|exported|imported|restored|stopped|rebooted)\b'
+        PayloadSanitized|re: '(?i)\b(?:added|created|deleted|removed|changed|modified|disabled|enabled|reset|cleared|erased|installed|uninstalled|upgraded|uploaded|downloaded|exported|imported|restored|generated|stopped|rebooted)\b.{0,80}\bby (?:the )?(?:(?:user|admin\w*|operator|account) )?[\x27\x22\[(]?[a-z][\w.@\\-]*|\b(?:user|admin\w*|operator)\b[ =:\[\x27\x22]{1,3}[a-z][\w.@\\-]*.{0,40}\b(?:added|created|deleted|removed|changes?d?|modified|disabled|enabled|reset|cleared|erased|installed|uninstalled|upgraded|uploaded|downloaded|exported|imported|restored|generate[sd]|stopped|rebooted)\b'
     condition: product and text
 
 falsepositives:

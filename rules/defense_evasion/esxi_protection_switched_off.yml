@@ -30,7 +30,7 @@ detection:
             - '\besxcli\s[^\n;|&]*software\s+acceptance\s+set\s[^\n;|&]*CommunitySupported'
             - '\besxcli\s[^\n;|&]*software\s+(?:vib|profile|component)\s+(?:install|update)\s[^\n;|&]*(?:--no-sig-check|-f\b|--force)'
             - '(?i)\besxcli\s[^\n;|&]*system\s+settings\s[^\n;|&]*execInstalledOnly[^\n;|&]*(?:-i|--int-value|-v|--value)[= ]\s*(?:0|f)'
-            - '\bvim-cmd\s+(?:-\S+\s+)*vimsvc/auth/lockdown_mode_exit'
+            - '\bvim-cmd\s+(?:-\S+\s+(?:\w+\s+)?)*vimsvc/auth/lockdown_mode_exit'
             - '\besxcli\s[^\n;|&]*system\s+coredump\s+(?:file|partition|network)\s+set\s[^\n;|&]*(?:--unconfigure|-u\b|(?:-e|--enable)[= ]\s*(?:f|n|0))'
     event:
         logsource.service: 'esxi-events'

@@ -22,6 +22,7 @@ detection:
             - 'Remote not listed in allow-dnsupdate-from'
             - 'request has invalid signature: TSIG'
             - 'tsig verify failure (BADSIG)'
+            - 'invalid command from '
     condition: event
 
 falsepositives:

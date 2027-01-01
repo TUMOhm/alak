@@ -78,7 +78,19 @@ detection:
     aruba:
         logsource.product: 'aruba'
         message_text|contains: '|ids| '
-    condition: ((cisco or huawei_h3c) and warning) or aruba
+    named:
+        logsource.product:
+            - 'cisco'
+            - 'huawei'
+            - 'h3c'
+            - 'aruba'
+            - 'juniper'
+            - 'arista'
+        EventName: 'DEVICE.MESSAGE'
+        PayloadSanitized|re: '(?i)(?:SIGNATURE|CERT|MACSEC|MKA|ICV|KEY)\w*[_ -](?:\w+[_ -]){0,4}(?:FAIL|ERR|INVALID|REJECT)|VERIF\w+[_ -](?:FAIL|ERR)|BAD_ACTOR|MISMATCH|SNPBINDTBL|MFLP|MAC move detected|untrusted (?:port|interface)|penalty-policed'
+    juniper_dhcp:
+        PayloadSanitized|contains: 'DH_SVC_RECVMSG_UNTRUSTED'
+    condition: ((cisco or huawei_h3c) and warning) or aruba or named or juniper_dhcp
 
 falsepositives:
     - A cable, a certificate that ran out, a device with an old password

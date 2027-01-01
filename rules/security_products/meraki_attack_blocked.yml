@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Cisco Meraki Stopped An Attack Or A Bad File
+id: eca8c766-36c2-5558-8275-fbe6a7cd1585
+status: stable
+description: A Cisco Meraki device saw an attack or a file with malware and blocked it. Look at the computer if it is one of your own.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.t1204.002
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.product: 'meraki'
+        EventName: 'IDS.NOTICE'
+    blocked:
+        device_action|contains:
+            - 'block'
+            - 'deny'
+            - 'drop'
+    condition: event and blocked
+
+falsepositives:
+    - Scans from the internet
