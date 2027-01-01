@@ -4,12 +4,15 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Plus, RefreshCw, ShieldAlert } from 'lucide-react';
+import { siemApi } from '../../api/siemApi';
 import { silenceApi, type Silence } from '../../api/silenceApi';
 import { soarApi, type SoarBlock, type SoarPlaybook, type SoarRun } from '../../api/soarApi';
 import { fmt, tr, type Language } from '../../i18n/translations';
 import type { UserProfile } from '../../types/auth';
+import type { ContainmentProposal } from '../../types/siem';
 import { formatTimestamp } from '../../utils/dateFormat';
 import { hasPermission, PERMISSIONS } from '../../utils/permissions';
+import { ContainmentProposalCards } from '../ai/ContainmentProposalCards';
 import { PlaybookForm } from './PlaybookForm';
 import { NEW_PLAYBOOK, trialResult } from './soarState';
 
@@ -61,12 +64,14 @@ export const ResponseView: React.FC<ResponseViewProps> = ({ lang, user }) => {
   const t = tr(lang);
   const canDecide = hasPermission(user, PERMISSIONS.INCIDENTS_WRITE);
   const canReadPlaybooks = hasPermission(user, PERMISSIONS.ALERTS_READ);
+  const canReadProposals = hasPermission(user, PERMISSIONS.INCIDENTS_READ);
   const canManage = canReadPlaybooks && hasPermission(user, PERMISSIONS.ALERTS_MANAGE);
 
   const [runs, setRuns] = useState<SoarRun[]>([]);
   const [blocks, setBlocks] = useState<SoarBlock[]>([]);
   const [playbooks, setPlaybooks] = useState<SoarPlaybook[]>([]);
   const [silences, setSilences] = useState<Silence[]>([]);
+  const [proposals, setProposals] = useState<ContainmentProposal[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -80,23 +85,25 @@ export const ResponseView: React.FC<ResponseViewProps> = ({ lang, user }) => {
   const load = useCallback(async () => {
     const request = ++latest.current;
     try {
-      const [r, b, p, s] = await Promise.all([
+      const [r, b, p, s, a] = await Promise.all([
         soarApi.getRuns(),
         soarApi.getBlocks(),
         canReadPlaybooks ? soarApi.getPlaybooks() : Promise.resolve([]),
         canReadPlaybooks ? silenceApi.list() : Promise.resolve([]),
+        canReadProposals ? siemApi.getPendingContainmentProposals() : Promise.resolve([]),
       ]);
       if (request !== latest.current) return; // a newer load, e.g. after a decision, has the truth
       setRuns(r);
       setBlocks(b);
       setPlaybooks(p);
       setSilences(s);
+      setProposals(a);
       setLoaded(true);
       setLoadError(null);
     } catch (err) {
       if (request === latest.current) setLoadError(err instanceof Error ? err.message : String(err));
     }
-  }, [canReadPlaybooks]);
+  }, [canReadPlaybooks, canReadProposals]);
 
   useEffect(() => {
     const first = setTimeout(() => void load(), 0);
@@ -141,6 +148,13 @@ export const ResponseView: React.FC<ResponseViewProps> = ({ lang, user }) => {
       await soarApi.releaseBlock(block.runId);
       return fmt(t.responseUnblocked, { ip: block.ip });
     });
+
+  const proposalDecided = (p: ContainmentProposal) => {
+    const fine = p.status === 'executed' || p.status === 'rejected';
+    setNotice(fine ? (p.status === 'rejected' ? t.responseRejected : `${p.target}: ${p.outcome}`) : null);
+    setActionError(fine ? null : `${p.target}: ${p.outcome}`);
+    void load();
+  };
 
   const waiting = runs.filter((r) => r.status === 'awaiting-approval');
   const history = runs.filter((r) => r.status !== 'awaiting-approval').slice(0, HISTORY);
@@ -248,6 +262,12 @@ export const ResponseView: React.FC<ResponseViewProps> = ({ lang, user }) => {
           );
         })}
       </section>
+
+      {proposals.length > 0 && (
+        <section className="dispatch-surface p-4">
+          <ContainmentProposalCards proposals={proposals} canDecide={canDecide} lang={lang} onDecided={proposalDecided} />
+        </section>
+      )}
 
       <section className="dispatch-surface p-4 space-y-3">
         <h3 className="text-sm font-semibold text-[var(--ink-primary)]">{t.responseBlocks}</h3>

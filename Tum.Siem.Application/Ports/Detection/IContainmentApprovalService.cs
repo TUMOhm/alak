@@ -30,5 +30,8 @@ public interface IContainmentApprovalService
 /// <summary>Executes an approved containment action (a SOAR playbook backend). Optional: without one, approvals are recorded only.</summary>
 public interface IContainmentExecutor
 {
+    /// <summary>What would carry the action out, as the operator knows it, or null when nothing here can: then an approval is only recorded.</summary>
+    string? Via(ContainmentProposalDto proposal) => GetType().Name;
+
     Task<ContainmentExecutionResult> ExecuteAsync(ContainmentProposalDto proposal, CancellationToken cancellationToken = default);
 }

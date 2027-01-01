@@ -198,16 +198,26 @@ Test vector (asserted by `SoarPlaybookTests`): key `soar-webhook-signing-key-012
 
 ---
 
-## AI Containment Copilot & Approval Gate — approval gate & WORM audit `IMPLEMENTED`; SOAR execution backends `PLANNED` (TS-8)
+## AI Containment Copilot & Approval Gate (`IMPLEMENTED`)
 
 `POST /api/ai/analyze` may return `containmentProposals`: structured actions the model recommends (`block-indicator`, `revoke-session`, `isolate-host`). Anything else the model says is dropped, at most 10 survive, and **none is executed from model output**.
 
 | Step | Who | What is recorded |
 | :--- | :--- | :--- |
 | Proposal | the AI analysis | `pending` proposal with id, recommendation digest (SHA-256 over action, target, reason and the analysis prompt hash) and a blast-radius preview measured on recent telemetry |
-| Approve | `incidents:write` operator + justification (10-1000 chars) | `approved-awaiting-executor`: recorded, **not executed**, because no release comes with an `IContainmentExecutor` yet. Carry the action out yourself, or let a SOAR playbook (section 3) block addresses. With an executor: `executed` / `execution-failed` |
+| Approve | `incidents:write` operator + justification (10-1000 chars) | The action runs as a [SOAR run](#3-soar-containment-playbooks-implemented-multi-tenant-case-isolation-planned) of one step: `executed` or `execution-failed`. When no playbook can do it: `approved-awaiting-executor`, recorded and **not executed**; carry it out yourself |
 | Reject | `incidents:write` operator + justification | `rejected`, no action |
 
-Every decision appends a `CONTAINMENT.APPROVED` / `CONTAINMENT.REJECTED` entry to the WORM ledger (operator, proposal, digest, analysis prompt hash, justification) **before** anything is dispatched; if the ledger refuses it, the proposal is released back to pending and nothing runs. The outcome follows as `CONTAINMENT.OUTCOME`; an outcome the ledger refuses is kept and written on the next decision, without re-executing. An interrupted execution is recorded as `execution-interrupted` for reconciliation with the backend, never retried automatically. A proposal can be decided once (a second decision gets 409). Endpoints: `GET /api/containment/proposals?status=`, `POST /api/containment/proposals/{id}/approve|reject` with `{ "justification": "..." }`. The AI Analyzer view renders the proposals as Approve / Reject cards for operators with `incidents:write`.
+**Which playbook.** An approval goes through the webhook of an enabled playbook that has the same action: `block-ip` for `block-indicator`, `revoke-sessions` for `revoke-session`, `isolate-host` for `isolate-host`. With several, the first by id is used. Only that one action is sent, not the playbook's other steps. The card names the playbook before you approve (`executesVia` in the API), or says that an approval is only recorded.
 
-With tenancy on, a proposal belongs to the tenant whose analysis proposed it. Only that tenant lists and decides it, the platform tenant included; for everyone else its id is unknown (404). Proposals are kept in memory (2,000 per tenant, decided ones evicted first); the WORM entries are the durable record. SOAR playbooks run on alerts and do not pick up approved proposals.
+The target comes from a model that reads what attackers write into logs, so these are refused and nothing is sent:
+
+- an address that is not one computer (`0.0.0.0`, loopback, multicast, broadcast), or that is on the `neverBlock` list of any playbook;
+- a host name that no enrolled agent of the tenant has;
+- an OT asset, as for every run.
+
+A domain, a network range or a file hash cannot be sent, because `block-ip` takes one address. A block has no end until you unblock it under **Response & Blocking**, and a failure that the automation reports later shows there, not on the card.
+
+Every decision appends a `CONTAINMENT.APPROVED` / `CONTAINMENT.REJECTED` entry to the WORM ledger (operator, proposal, digest, analysis prompt hash, justification) **before** anything is dispatched; if the ledger refuses it, the proposal is released back to pending and nothing runs. The outcome follows as `CONTAINMENT.OUTCOME`; an outcome the ledger refuses is kept and written on the next decision, without re-executing. An interrupted execution is recorded as `execution-interrupted` for reconciliation with the backend, never retried automatically. A proposal can be decided once (a second decision gets 409). Endpoints: `GET /api/containment/proposals?status=`, `POST /api/containment/proposals/{id}/approve|reject` with `{ "justification": "..." }`. The AI Analyzer view renders the proposals of an analysis as Approve / Reject cards for operators with `incidents:write`; **Response & Blocking** lists all that wait, also those of the autonomous hunts.
+
+With tenancy on, a proposal belongs to the tenant whose analysis proposed it. Only that tenant lists and decides it, the platform tenant included; for everyone else its id is unknown (404). Proposals are kept in memory (2,000 per tenant, decided ones evicted first); the WORM entries are the durable record.

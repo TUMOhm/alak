@@ -399,6 +399,11 @@ export const siemApi = {
     return handleResponse<AiThreatAnalysisResult>(res);
   },
 
+  /** AI proposals that wait for a decision, from the analyzer and from the autonomous hunts. */
+  async getPendingContainmentProposals(): Promise<ContainmentProposal[]> {
+    return handleResponse<ContainmentProposal[]>(await authorizedFetch(`${API_BASE}/containment/proposals?status=pending`));
+  },
+
   async decideContainmentProposal(id: string, decision: 'approve' | 'reject', justification: string): Promise<ContainmentProposal> {
     const res = await authorizedFetch(`${API_BASE}/containment/proposals/${encodeURIComponent(id)}/${decision}`, {
       method: 'POST',

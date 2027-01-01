@@ -564,6 +564,8 @@ export interface ContainmentProposal {
   recommendationDigest: string;
   blastRadius: string;
   blastRadiusEventCount: number;
+  /** The playbook that an approval sends the action through; null: the approval is only recorded. */
+  executesVia?: string | null;
   decidedBy?: string | null;
   justification?: string | null;
   outcome?: string | null;

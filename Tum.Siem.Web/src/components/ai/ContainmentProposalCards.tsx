@@ -6,7 +6,7 @@ import React, { useState } from 'react';
 import { siemApi } from '../../api/siemApi';
 import type { ContainmentProposal } from '../../types/siem';
 
-import { type Language, tr } from '../../i18n/translations';
+import { fmt, type Language, tr } from '../../i18n/translations';
 interface ContainmentProposalCardsProps {
   proposals: ContainmentProposal[];
   /** incidents:write: only then are Approve / Reject offered (the server enforces it too). */
@@ -16,6 +16,16 @@ interface ContainmentProposalCardsProps {
 }
 
 const MIN_JUSTIFICATION = 10;
+
+const STATUS: Record<string, { label: keyof ReturnType<typeof tr>; stamp: string }> = {
+  pending: { label: 'containmentStatusPending', stamp: 'stamp-warning' },
+  rejected: { label: 'containmentStatusRejected', stamp: '' },
+  executed: { label: 'containmentStatusExecuted', stamp: 'stamp-verified' },
+  'approved-awaiting-executor': { label: 'containmentStatusByHand', stamp: 'stamp-warning' },
+  'execution-failed': { label: 'containmentStatusFailed', stamp: 'stamp-critical' },
+  'execution-interrupted': { label: 'containmentStatusInterrupted', stamp: 'stamp-critical' },
+  'ot-safety-locked': { label: 'containmentStatusOtLocked', stamp: 'stamp-critical' },
+};
 
 /** AI-recommended containment as approval cards: nothing runs until an analyst approves with a justification. */
 export const ContainmentProposalCards: React.FC<ContainmentProposalCardsProps> = ({ proposals, canDecide, lang, onDecided }) => {
@@ -41,7 +51,7 @@ export const ContainmentProposalCards: React.FC<ContainmentProposalCardsProps> =
   };
 
   return (
-    <div className="space-y-2 pt-4 border-t border-[var(--border-hairline)]">
+    <div className="space-y-2">
       <h4 className="text-xs font-semibold text-[var(--ink-secondary)]">
         {tr(lang).containmentProposalCardsAIContainmentProposalsAnalystApprovalRequired}
       </h4>
@@ -49,12 +59,13 @@ export const ContainmentProposalCards: React.FC<ContainmentProposalCardsProps> =
         {proposals.map((p) => {
           const text = justification[p.id] ?? '';
           const pending = p.status === 'pending';
+          const status = STATUS[p.status];
           return (
             <li key={p.id} className="px-3 py-2.5 space-y-1.5 text-xs">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold text-[var(--ink-primary)]">{p.action}</span>
                 <span className="font-tabular text-[var(--ink-secondary)] break-all">{p.target}</span>
-                <span className={`stamp ${pending ? 'stamp-warning' : p.status === 'rejected' ? '' : 'stamp-critical'}`}>{p.status}</span>
+                <span className={`stamp ${status?.stamp ?? ''}`}>{status ? tr(lang)[status.label] : p.status}</span>
               </div>
               {p.reason && <p className="text-[var(--ink-secondary)]">{p.reason}</p>}
               <p className="text-[var(--ink-muted)]">
@@ -64,6 +75,12 @@ export const ContainmentProposalCards: React.FC<ContainmentProposalCardsProps> =
               {!pending && (
                 <p className="text-[var(--ink-muted)]">
                   {p.decidedBy} · {p.justification} · {p.outcome}
+                </p>
+              )}
+              {pending && (
+                <p className={p.executesVia ? 'text-[var(--ink-secondary)]' : 'text-[var(--state-warning)]'}>
+                  {p.executesVia ? fmt(tr(lang).containmentSentVia, { playbook: p.executesVia }) : tr(lang).containmentOnlyRecorded}
+                  {p.executesVia && p.action === 'block-indicator' && ` ${tr(lang).responseApproveNoEnd}`}
                 </p>
               )}
               {pending && canDecide && (
@@ -83,7 +100,7 @@ export const ContainmentProposalCards: React.FC<ContainmentProposalCardsProps> =
                       onClick={() => void decide(p, 'approve')}
                       className="px-2.5 py-1 rounded-[3px] bg-[var(--state-critical)] text-white disabled:opacity-40"
                     >
-                      {tr(lang).containmentProposalCardsApproveExecute}
+                      {p.executesVia ? tr(lang).containmentApproveAndSend : tr(lang).containmentApproveByHand}
                     </button>
                     <button
                       type="button"
