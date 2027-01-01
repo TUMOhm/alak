@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Name Service Or Sign-In Map Of A Kubernetes Cluster Changed
+id: 11eea593-db79-47d2-934f-fb8a4ac31870
+status: stable
+description: Someone changes the settings of CoreDNS, which can send the traffic of every container elsewhere, or the map that tells an EKS cluster which AWS accounts are administrators.
+level: high
+tags:
+    - attack.persistence
+    - attack.credential_access
+    - attack.t1557
+    - attack.t1098.006
+logsource:
+    product: kubernetes
+    service: audit
+detection:
+    worked:
+        http_status|startswith: '2'
+    filter_system:
+        user|startswith:
+            - 'system:serviceaccount:kube-system:'
+            - 'system:node:'
+            - 'system:kube-'
+            - 'system:apiserver'
+            - 'eks:'
+            - 'aksService'
+            - 'system:masters-'
+    changes:
+        k8s_verb:
+            - 'create'
+            - 'update'
+            - 'patch'
+            - 'delete'
+        k8s_resource: 'configmaps'
+        k8s_namespace: 'kube-system'
+        k8s_object:
+            - 'coredns'
+            - 'coredns-custom'
+            - 'kube-dns'
+            - 'aws-auth'
+    condition: worked and changes and not filter_system
+falsepositives:
+    - An administrator who changes name resolution or access on purpose

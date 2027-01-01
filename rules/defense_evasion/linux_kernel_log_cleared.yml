@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Messages Of The Kernel Cleared
+id: 208b0d8b-de50-4515-81c1-8a270ae86665
+status: stable
+description: A command empties the message buffer of the kernel, where the load of a kernel module or a failed attack on the kernel leaves its trace.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1070.002
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    command:
+        CommandLine|contains:
+            - 'dmesg '
+        CommandLine|re:
+            - '\bdmesg\s+(?:-\S+\s+)*(?:-\w*[cC]\w*|--clear|--read-clear)(?:\s|$|[;|&''\"])'
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
+falsepositives:
+    - An administrator who tests hardware and wants to see new messages only

@@ -19,6 +19,10 @@ detection:
     filter_check:
         # "visudo -c" only checks the file. Installers run it after each change.
         PayloadSanitized|re: '^(?!.*(NOPASSWD|chmod|[;|&>`]\s*\w)).*\bvisudo["'']? (-[a-z]*c|--check)[^\r\n]*$'
-    condition: selection and not filter_check
+    filter_check_agent:
+        # The same as the Linux agent reports it: visudo itself was started, and only to check.
+        EventName: 'PROCESS.START'
+        PayloadSanitized|re: '^pid=\d+ ppid=\d+ exe="/usr/(?:local/)?s?bin/visudo" (?:parent_exe="[^"]*" )(?:user="[^"]*" )(?:started=\S+ )?cmd="(?:/usr/(?:local/)?s?bin/)?visudo (?:-[a-z]*c[a-z]*|--check)(?: [^";|&`$]*)?"( \| agentId=[^\s|]+)?( \| sourcePath=kernel://exec)?\z'
+    condition: selection and not filter_check and not filter_check_agent
 falsepositives:
     - Systems administration automation tools like Ansible or Puppet updating root configs

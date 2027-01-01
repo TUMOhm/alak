@@ -40,8 +40,8 @@ detection:
             - 'podman'
             - 'nerdctl'
         CommandLine|re:
-            - '\b(?:docker|podman|nerdctl)\s+(?:-\S+\s+)*(?:container\s+)?(?:run|create)\s[^\n]*(?:(?:-v|--volume)[= ]?\s*[''\"]?/:/[^\s:''\"]*(?::(?!ro\b)[\w,]*)?(?:[''\"]?\s|$)|--mount[= ]\S*(?:source|src)=/,(?!\S*(?:readonly|ro=true|,ro\b))\S*)'
-            - '\b(?:docker|podman|nerdctl)\s+(?:-\S+\s+)*(?:container\s+)?(?:run|create)\s[^\n]*(?:-v|--volume)[= ]?\s*[''\"]?/(?:etc|root|proc|var/spool/cron)/?:/[^\s:''\"]*(?::(?!ro\b)[\w,]*)?(?:[''\"]?\s|$)'
+            - '\b(?:docker|podman|nerdctl)\s+(?:-\S+\s+(?:\w+://\S+\s+)?)*(?:container\s+)?(?:run|create)\s[^\n]*(?:(?:-v|--volume)[= ]?\s*[''\"]?/:/[^\s:''\"]*(?::(?!ro\b)[\w,]*)?(?:[''\"]?\s|$)|--mount[= ]\S*(?:source|src)=/,(?!\S*(?:readonly|ro=true|,ro\b))\S*)'
+            - '\b(?:docker|podman|nerdctl)\s+(?:-\S+\s+(?:\w+://\S+\s+)?)*(?:container\s+)?(?:run|create)\s[^\n]*(?:-v|--volume)[= ]?\s*[''\"]?/(?:etc|root|proc|var/spool/cron)/?:/[^\s:''\"]*(?::(?!ro\b)[\w,]*)?(?:[''\"]?\s|$)'
     rights:
         CommandLine|contains:
             - '--privileged'
@@ -49,9 +49,12 @@ detection:
             - '--pid host'
             - '--cap-add'
         CommandLine|re:
-            - '\b(?:docker|podman|nerdctl)\s+(?:-\S+\s+)*(?:container\s+)?(?:run|create)\s[^\n]*(?:--pid[= ]host|--privileged|--cap-add[= ](?:SYS_ADMIN|ALL|SYS_PTRACE|SYS_MODULE|DAC_READ_SEARCH))[^\n]*\s(?:/\S*/)?(?:ba|da|z|k|a|)sh(?:\s|$)'
-            - '\b(?:docker|podman|nerdctl)\s+(?:-\S+\s+)*(?:container\s+)?(?:run|create)\s[^\n]*--cap-add[= ](?:SYS_ADMIN|ALL|SYS_MODULE)[^\n]*(?:apparmor|seccomp)[=:]unconfined'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (disk or rights)
+            - '\b(?:docker|podman|nerdctl)\s+(?:-\S+\s+(?:\w+://\S+\s+)?)*(?:container\s+)?(?:run|create)\s[^\n]*(?:--pid[= ]host|--privileged|--cap-add[= ](?:SYS_ADMIN|ALL|SYS_PTRACE|SYS_MODULE|DAC_READ_SEARCH))[^\n]*\s(?:/\S*/)?(?:ba|da|z|k|a|)sh(?:\s|$)'
+            - '\b(?:docker|podman|nerdctl)\s+(?:-\S+\s+(?:\w+://\S+\s+)?)*(?:container\s+)?(?:run|create)\s[^\n]*--cap-add[= ](?:SYS_ADMIN|ALL|SYS_MODULE)[^\n]*(?:apparmor|seccomp)[=:]unconfined'
+    containerd:
+        CommandLine|contains: 'ctr '
+        CommandLine|re: '\bctr\s[^\n]*\brun\s[^\n]*(?:--privileged\b|--mount\s+\S*\bsrc=/,)'
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (disk or rights or containerd)
 falsepositives:
     - Administrators who repair a computer this way
     - Backup containers

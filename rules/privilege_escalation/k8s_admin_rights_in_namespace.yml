@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Rights Given In A Kubernetes Name Space
+id: 448c099a-8741-442a-bcce-25da0ccc1e17
+status: stable
+description: Someone who is not a part of Kubernetes itself binds an account to the role cluster-admin in a name space, or to an administrator role in a name space of the system. Bindings for the whole cluster have a rule of their own.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.t1098.006
+logsource:
+    product: kubernetes
+    service: audit
+detection:
+    worked:
+        http_status|startswith: '2'
+    filter_system:
+        user|startswith:
+            - 'system:serviceaccount:kube-system:'
+            - 'system:node:'
+            - 'system:kube-'
+            - 'system:apiserver'
+            - 'eks:'
+            - 'aksService'
+            - 'system:masters-'
+    creates:
+        k8s_verb:
+            - 'create'
+            - 'update'
+            - 'patch'
+    binding:
+        k8s_resource: 'rolebindings'
+    strong_role:
+        k8s_role_ref: 'cluster-admin'
+    admin_role:
+        k8s_role_ref:
+            - 'admin'
+            - 'edit'
+    system_space:
+        k8s_namespace:
+            - 'kube-system'
+            - 'kube-public'
+    condition: worked and creates and binding and not filter_system and (strong_role or (admin_role and system_space))
+falsepositives:
+    - Installation of cluster add-ons by an administrator

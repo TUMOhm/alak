@@ -1,0 +1,53 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Start File Written By A Command
+id: 1ab63ab1-eb14-45c6-99fe-b03287437a77
+status: stable
+description: A command writes to a place from which Linux starts programs or loads libraries: cron, systemd, the start of a shell, kernel modules. Administrators and installation scripts do this; with a download or a hidden program in the same command another rule reports it as an attack.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1053.003
+    - attack.t1543.002
+    - attack.t1546.004
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    command:
+        CommandLine|contains:
+            - '/etc/cron'
+            - '/var/spool/cron'
+            - '/systemd/system/'
+            - '/.config/systemd/user/'
+            - '/etc/modules'
+            - '/etc/ld.so.conf'
+            - '/etc/rc.local'
+            - '/etc/profile'
+            - '/etc/xdg/autostart/'
+            - '/.config/autostart/'
+        CommandLine|re:
+            - '(?:>>?\s*|\btee\s+(?:-a\s+|--append\s+)?|\bsed\s+(?:-\S+\s+)*-\w*i[^\n;|&]*\s)[''\"]?(?:/etc/(?:cron|systemd/system/|modules|ld\.so\.conf|rc\.local|profile|xdg/autostart/)|/var/spool/cron/|(?:/usr)?/lib/systemd/system/|(?:~|/root|/home/[^/\s]+)/\.config/(?:systemd/user|autostart)/)'
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
+falsepositives:
+    - Administrators, installation scripts and configuration management

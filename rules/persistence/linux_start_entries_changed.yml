@@ -5,7 +5,7 @@
 title: Start Entry Of A Linux System Changed
 id: 6d20fc1b-5b9e-45fb-8027-2f03537f2428
 status: stable
-description: File integrity monitoring sees a new or changed cron job, systemd unit, timer, shell profile, udev rule, kernel module setting or PAM module. Packages and administrators do this every week; it gives context to other alerts on the same computer.
+description: File integrity monitoring or the audit log sees a new or changed cron job, systemd unit, timer, shell profile, udev rule, kernel module setting or PAM module. Packages and administrators do this every week; it gives context to other alerts on the same computer.
 level: medium
 tags:
     - attack.persistence
@@ -42,6 +42,20 @@ detection:
             - '/etc/apt/apt.conf.d/'
             - '/etc/environment'
             - '/etc/NetworkManager/dispatcher.d/'
+            - '/etc/network/if-'
+            - '/etc/rc.d/'
+            - '/etc/bashrc'
+            - '/etc/zsh'
+            - '/etc/xdg/autostart/'
+            - '/etc/ld.so.conf.d/'
+            - '/etc/ssh/sshrc'
+            - '/usr/lib/udev/rules.d/'
+            - '/lib/udev/rules.d/'
+            - '/etc/systemd/system-generators/'
+            - '/etc/systemd/user/'
+            - '/usr/lib/systemd/system-generators/'
+            - '/usr/local/lib/systemd/system-generators/'
+            - '/run/systemd/system-generators/'
     name:
         RequestPath|endswith:
             - '/.bashrc'
@@ -51,9 +65,73 @@ detection:
             - '/.ssh/authorized_keys'
             - '/.ssh/rc'
             - '.desktop'
+            - '/.bash_login'
+            - '/.bash_logout'
+            - '/.zshenv'
     pam_module:
         RequestPath|re: '/security/pam_\w+\.so$'
-    condition: changed and (place or name or pam_module)
+    user_service:
+        RequestPath|contains: '/.config/systemd/user/'
+    python_start:
+        # Python runs the lines of such a file at every start.
+        RequestPath|re: '/(?:site|dist)-packages/(?:[^/]+\.pth|sitecustomize\.py|usercustomize\.py)$'
+    audit_created:
+        # The same places in the records of auditd.
+        EventName: 'FILE.PATH'
+        nametype: 'CREATE'
+    audit_place:
+        TargetFilename|startswith:
+            - '/etc/cron'
+            - '/var/spool/cron'
+            - '/etc/systemd/system/'
+            - '/usr/lib/systemd/system/'
+            - '/lib/systemd/system/'
+            - '/etc/profile'
+            - '/etc/bash.bashrc'
+            - '/etc/rc.local'
+            - '/etc/init.d/'
+            - '/etc/udev/rules.d/'
+            - '/etc/modules'
+            - '/etc/modprobe.d/'
+            - '/etc/update-motd.d/'
+            - '/etc/pam.d/'
+            - '/etc/security/'
+            - '/etc/apt/apt.conf.d/'
+            - '/etc/environment'
+            - '/etc/NetworkManager/dispatcher.d/'
+            - '/etc/network/if-'
+            - '/etc/rc.d/'
+            - '/etc/bashrc'
+            - '/etc/zsh'
+            - '/etc/xdg/autostart/'
+            - '/etc/ld.so.conf.d/'
+            - '/etc/ssh/sshrc'
+            - '/usr/lib/udev/rules.d/'
+            - '/lib/udev/rules.d/'
+            - '/etc/systemd/system-generators/'
+            - '/etc/systemd/user/'
+            - '/usr/lib/systemd/system-generators/'
+            - '/usr/local/lib/systemd/system-generators/'
+            - '/run/systemd/system-generators/'
+    audit_name:
+        TargetFilename|endswith:
+            - '/.bashrc'
+            - '/.profile'
+            - '/.bash_profile'
+            - '/.zshrc'
+            - '/.ssh/authorized_keys'
+            - '/.ssh/rc'
+            - '.desktop'
+            - '/.bash_login'
+            - '/.bash_logout'
+            - '/.zshenv'
+    audit_pam_module:
+        TargetFilename|re: '/security/pam_\w+\.so$'
+    audit_user_service:
+        TargetFilename|contains: '/.config/systemd/user/'
+    audit_python_start:
+        TargetFilename|re: '/(?:site|dist)-packages/(?:[^/]+\.pth|sitecustomize\.py|usercustomize\.py)$'
+    condition: (changed and (place or name or pam_module or user_service or python_start)) or (audit_created and (audit_place or audit_name or audit_pam_module or audit_user_service or audit_python_start))
 falsepositives:
     - Package installations and upgrades
     - Administrators and configuration management

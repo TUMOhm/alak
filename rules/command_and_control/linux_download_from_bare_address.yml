@@ -1,0 +1,62 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Downloaded From A Bare Internet Address
+id: b2beeb66-8b21-49d4-978c-ed35757dbd4d
+status: stable
+description: A command downloads a file from a public address without a name and saves it. Software comes from a name; a bare address is typical of a server that was rented for an attack. Downloads into a temporary folder have a rule of their own.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1105
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    download:
+        CommandLine|contains:
+            - 'curl '
+            - 'wget '
+            - 'lwp-download '
+            - 'aria2c '
+        CommandLine|re:
+            - '\bcurl\s(?=[^|;&\n]*\s(?:-\w*[oO]\b|--output|--remote-name))[^|;&\n]{0,400}?(?:\s|://)(?!(?:10|127|0)\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?/\S'
+            - '\b(?:wget|lwp-download|aria2c)\s(?![^|;&\n]*(?:-O\s*-|-O\s*/dev/null|--spider|-qO-))[^|;&\n]{0,400}?(?:\s|://)(?!(?:10|127|0)\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?/\S'
+    filter_nothing:
+        CommandLine|contains:
+            - '/dev/null'
+    temp_place:
+        CommandLine|contains:
+            - '/tmp/'
+            - '/dev/shm'
+            - '/run/shm'
+    other_tool:
+        CommandLine|contains:
+            - 'urlretrieve('
+            - 'tftp '
+            - 'ftpget '
+        CommandLine|re:
+            - '\burlretrieve\(\s*[''\"]https?://(?!(?:10|127|0)\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.)\d{1,3}(?:\.\d{1,3}){3}[:/]'
+            - '\b(?:tftp|ftpget)\s(?:[^\n;|&]*\s)?(?!(?:10|127|0)\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.)\d{1,3}(?:\.\d{1,3}){3}\b'
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and ((download or other_tool) and not temp_place and not filter_nothing)
+falsepositives:
+    - Scripts that fetch a file from an own server by its public address

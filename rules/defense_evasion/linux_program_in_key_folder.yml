@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Run From A Folder For Keys Or Settings
+id: f71409f2-13df-4136-ada2-a0eeb7fd18d2
+status: stable
+description: A program file starts that lies in a user's folder for SSH or GPG keys, fonts or the desktop bus, or directly in the folder for settings. These folders never hold programs; intruders use them because nobody looks there.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1564.001
+    - attack.t1036.005
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    program:
+        Image|contains:
+            - '/.ssh/'
+            - '/.gnupg/'
+            - '/.fonts/'
+            - '/.dbus/'
+            - '/.Xauthority/'
+            - '/.config/'
+        Image|re: '^/(?:home/[^/]+|root|var/www|var/lib/[^/]+)/\.(?:(?:ssh|gnupg|fonts|dbus|Xauthority)/.*|config/[^/]+)$'
+    condition: program
+falsepositives:
+    - A program that a user put there by hand

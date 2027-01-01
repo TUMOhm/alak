@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Rules Of A Kubernetes Name Space Deleted
+id: 33bd692c-63c9-479b-b26a-a41b9d02a007
+status: stable
+description: Someone deletes the rules that say which containers may talk to each other. Afterwards every container can reach every other one.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.007
+logsource:
+    product: kubernetes
+    service: audit
+detection:
+    worked:
+        http_status|startswith: '2'
+    filter_system:
+        user|startswith:
+            - 'system:serviceaccount:kube-system:'
+            - 'system:node:'
+            - 'system:kube-'
+            - 'system:apiserver'
+            - 'eks:'
+            - 'aksService'
+            - 'system:masters-'
+    deleted:
+        k8s_resource:
+            - 'networkpolicies'
+            - 'ciliumnetworkpolicies'
+            - 'ciliumclusterwidenetworkpolicies'
+            - 'globalnetworkpolicies'
+        k8s_verb:
+            - 'delete'
+            - 'deletecollection'
+    condition: worked and deleted and not filter_system
+falsepositives:
+    - An application that is removed together with its rules

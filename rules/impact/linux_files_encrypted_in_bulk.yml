@@ -41,7 +41,7 @@ detection:
             - 'zip '
             - 'age '
         CommandLine|re:
-            - '(?:\bfind\s|\bfor\s|\bxargs\b|\bwhile\s)[^\n]*(?:\bopenssl\s+(?:enc\b|aes-|smime|cms|rsautl|pkeyutl)|\bgpg2?\s[^\n]*(?:-c\b|--symmetric|-e\b|--encrypt)|\bccrypt\s+-\w*e|\b7za?\s+a\s[^\n]*-p\S+|\bzip\s[^\n]*-\w*[Pe]\b|\bage\s+-[rpe])[^\n]*(?:\brm\s|\bshred\s|\bunlink|\bmv\s|-sdel|\bzip\s[^\n]*-\w*m|--delete)'
+            - '(?:\bfind\s|\bfor\s|\bxargs\b|\bwhile\s)[^\n]*(?:\bopenssl\s+(?:enc\b|aes-|smime|cms|rsautl|pkeyutl)|\bgpg2?\s[^\n]*(?:-c\b|--symmetric|-e\b|--encrypt)|\bccrypt\s+-\w*e|\b7za?\s+a\s[^\n]*-p\S+|\bzip\s[^\n]*-\w*[Pe]\b|\bage\s+-[rpe])[^\n]*(?:\brm\s|\bshred\s|\bunlink|\bmv\s|-sdel|\s-delete\b|\bzip\s[^\n]*-\w*m|--delete)'
     esxi:
         CommandLine|contains:
             - 'vim-cmd'
