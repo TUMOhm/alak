@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'AccessLogFilter \[[^\]]*\] (?<src>[0-9a-fA-F:.]+) (?<m>[A-Z]+) (?<path>\S+) took \S+ and returned (?<st>\d{3})'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?[\[\d][\w:.,/ +-]*(?:\][\w:.,/ +-]*)?AccessLogFilter \[[^\]]*\] (?<src>[0-9a-fA-F:.]+) (?<m>[A-Z]+) (?<path>\S+) took \S+ and returned (?<st>\d{3})'
 
 mappings:
   keep_unmapped: false

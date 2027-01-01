@@ -26,7 +26,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'type=\\?"?LOGIN_ERROR\\?"?,.*?clientId=\\?"?(?<app>[^",\\]*).*? ipAddress=\\?"?(?<src>[0-9a-fA-F:.]+)\\?"?, error=\\?"?(?<why>\w+)(?:.*? username=\\?"?(?<user>[^",\\]*))?'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?\{(?:[^"]|"(?:[^"\\]|\\.)*")*?"message":"type=\\?"?LOGIN_ERROR\\?"?,.*?clientId=\\?"?(?<app>[^",\\]*).*? ipAddress=\\?"?(?<src>[0-9a-fA-F:.]+)\\?"?, error=\\?"?(?<why>\w+)(?:.*? username=\\?"?(?<user>[^",\\]*))?'
 
 mappings:
   keep_unmapped: false

@@ -26,7 +26,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '"MessageID":"(?<id>\d+)","Desc":"(?<act>[^"]*)","Severity":"\w+","Issuer":"(?<user>[^"]*)","Action":"[^"]*","SourceUser":"(?<s>[^"]*)","TargetUser":"(?<t>[^"]*)","Safe":"(?<safe>[^"]*)","File":"(?<file>[^"]*)","Station":"(?<src>[^"]*)"'
+  pattern: '^(?:(?:<\d+>)?\d+ \S+ \S+ )?\{(?:[^"]|"(?:[^"\\]|\\.)*")*?"MessageID":"(?<id>\d+)","Desc":"(?<act>[^"]*)","Severity":"\w+","Issuer":"(?<user>[^"]*)","Action":"[^"]*","SourceUser":"(?<s>[^"]*)","TargetUser":"(?<t>[^"]*)","Safe":"(?<safe>[^"]*)","File":"(?<file>[^"]*)","Station":"(?<src>[^"]*)"'
 
 mappings:
   keep_unmapped: false

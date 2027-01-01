@@ -27,7 +27,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '"atype" ?: ?"authenticate".*"remote" ?: ?\{ ?"ip" ?: ?"(?<src>[0-9a-fA-F:.]+)".*"param" ?: ?\{ ?"user" ?: ?"(?<user>[^"]*)".*"result" ?: ?(?<code>[1-9]\d*)'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?\{(?:[^"]|"(?:[^"\\]|\\.)*")*?"atype" ?: ?"authenticate".*"remote" ?: ?\{ ?"ip" ?: ?"(?<src>[0-9a-fA-F:.]+)".*"param" ?: ?\{ ?"user" ?: ?"(?<user>[^"]*)".*"result" ?: ?(?<code>[1-9]\d*)'
 
 mappings:
   keep_unmapped: false

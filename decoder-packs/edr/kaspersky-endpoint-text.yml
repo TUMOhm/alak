@@ -23,7 +23,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?:Event type: (?<ev>[^\\\r\n]+))?[\s\S]*?Result description: (?<res>[^\\\r\n]+)(?:(?:\\r\\n|\s)+Type: (?<class>[^\\\r\n]+))?(?:(?:\\r\\n|\s)+Name: (?<name>[^\\\r\n]+))?(?:(?:\\r\\n|\s)+User: (?<user>\S+))?(?:[\s\S]*?Object: (?<obj>[^\r\n]+?)(?:\\r\\n|[\r\n]|$))?'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:Event type: (?<ev>[^\\\r\n]+)[\s\S]*?)?Result description: (?<res>[^\\\r\n]+)(?:(?:\\r\\n|\s)+Type: (?<class>[^\\\r\n]+))?(?:(?:\\r\\n|\s)+Name: (?<name>[^\\\r\n]+))?(?:(?:\\r\\n|\s)+User: (?<user>\S+))?(?:[\s\S]*?Object: (?<obj>[^\r\n]+?)(?:\\r\\n|[\r\n]|$))?'
 
 mappings:
   user_id: user

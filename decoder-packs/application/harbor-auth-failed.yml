@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'client IP="(?<src>[0-9a-fA-F:.]+)[^"]*".*?failed to authenticate user:(?<user>.*?), error:(?<why>.*)$'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?[\dT:.Z+-]+ \[\w+\] \[[^\]]*\]:? ?\[client IP="(?<src>[0-9a-fA-F:.]+)[^"]*".*?failed to authenticate user:(?<user>.*?), error:(?<why>.*)$'
 
 mappings:
   keep_unmapped: false

@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'CEF:0\|Acronis audit\|.*?"initiator_ip":"(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])"(?:.*?"initiator_user_name":"(?<user>[^"]*)")?'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?CEF:0\|Acronis audit\|.*?"initiator_ip":"(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])"(?:.*?"initiator_user_name":"(?<user>[^"]*)")?'
 
 mappings:
   keep_unmapped: false

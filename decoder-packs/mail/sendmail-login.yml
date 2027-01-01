@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'AUTH=server, relay=[^\[]*\[(?<src>[0-9a-fA-F:.]+)\].*authid=(?<user>[^,]*)'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\w+: )?AUTH=server, relay=[^\[]*\[(?<src>[0-9a-fA-F:.]+)\].*authid=(?<user>[^,]*)'
 
 mappings:
   keep_unmapped: false

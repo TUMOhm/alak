@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '\|\[\w+:\w+:(?<user>[^:\]]*):(?<src>[0-9a-fA-F:.]+)\] WROTE: \*530 '
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?SESSION\|[\d/ :.]+\|\[\w+:\w+:(?<user>[^:\]]*):(?<src>[0-9a-fA-F:.]+)\] WROTE: \*530 '
 
 mappings:
   keep_unmapped: false

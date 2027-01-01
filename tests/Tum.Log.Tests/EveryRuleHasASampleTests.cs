@@ -155,7 +155,17 @@ public sealed class EveryRuleHasASampleTests
         return engine;
     }
 
+    private static readonly TumLogEngine Server = new();
+
+    /// <summary>The event as the rules see it in a running server: personal data is masked before they read it.</summary>
     private static async Task<TumLogEntry> Read(string line)
+    {
+        var entry = await Decode(line);
+        Server.Prepare(entry);
+        return entry;
+    }
+
+    private static async Task<TumLogEntry> Decode(string line)
     {
         if (line[0] == '@')
         {

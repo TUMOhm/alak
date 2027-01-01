@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '\[(?<res>ACCEPTED|DENIED) (?<act>[A-Z_ ]+)\] (?<path>.*?)\s?for client ?: (?<user>\S+) ?/ ?(?<src>[0-9a-fA-F:.]+)'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?[\dT:.,Z+ -]+ *\[[^\]]*\] \[(?<res>ACCEPTED|DENIED) (?<act>[A-Z_ ]+)\] (?<path>.*?)\s?for client ?: (?<user>\S+) ?/ ?(?<src>[0-9a-fA-F:.]+)'
 
 mappings:
   keep_unmapped: false

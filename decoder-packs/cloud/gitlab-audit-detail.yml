@@ -7,7 +7,7 @@ version: "1.0.0"
 vendor: GitLab
 name: GitLab Audit Event Detail
 description: Decodes the audit events that the GitLab API lists with a detail block.
-priority: 33
+priority: 32
 format: gitlab-audit-detail
 category: AuditTrail
 

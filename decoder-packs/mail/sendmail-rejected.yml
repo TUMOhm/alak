@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'ruleset=(?<stage>check_\w+), arg1=<?(?<to>[^>,]*)>?,(?: arg2=[^,]*,)? relay=[^\[]*\[(?<src>[0-9a-fA-F:.]+)\][^,]*, (?<act>reject)=(?<st>\d{3}) (?<why>.*)$'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\w+: )?ruleset=(?<stage>check_\w+), arg1=<?(?<to>[^>,]*)>?,(?: arg2=[^,]*,)? relay=[^\[]*\[(?<src>[0-9a-fA-F:.]+)\][^,]*, (?<act>reject)=(?<st>\d{3}) (?<why>.*)$'
 
 mappings:
   keep_unmapped: false

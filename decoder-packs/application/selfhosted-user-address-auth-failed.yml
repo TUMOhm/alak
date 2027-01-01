@@ -32,7 +32,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?<why>Invalid token|Incorrect|Failed login|Login failed|failure|Authentication request)\b[^`"\x27]*? for (?:user(?:name)? )?[\\"\x27`]*(?<user>[^\\"\x27`\s]+?)[\\"\x27`]*\.? (?:from (?:private |public )?(?:ip |IP )?(?:address )?|IP-address: |IP=|has been denied \(IP: |failed\. \()[\\"\x27`]*(?<src>[0-9a-fA-F:.]+)'
+  pattern: '^[\w:.,/ +()\[\]-]*?(?:\{.*?[^\\]"message":"(?:\[\w+\] )?|\{[\w.:]+\} )?(?<why>Invalid token|Incorrect|Failed login|Login failed|failure|Authentication request)\b[^`"\x27]*? for (?:user(?:name)? )?[\\"\x27`]*(?<user>[^\\"\x27`\s]+?)[\\"\x27`]*\.? (?:from (?:private |public )?(?:ip |IP )?(?:address )?|IP-address: |IP=|has been denied \(IP: |failed\. \()[\\"\x27`]*(?<src>[0-9a-fA-F:.]+)'
 
 mappings:
   keep_unmapped: false

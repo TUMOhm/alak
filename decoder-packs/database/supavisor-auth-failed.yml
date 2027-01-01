@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: ' user=(?<user>\S+) .*?peer_ip=(?<src>[0-9a-fA-F:.]+)'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?[\dT:.Z -]+ (?:[\w.]+=(?:"(?:[^"\\]|\\.)*"|[^" ]*) )*?user=(?<user>\S+) (?:[\w.]+=(?:"(?:[^"\\]|\\.)*"|[^" ]*) )*?peer_ip=(?<src>[0-9a-fA-F:.]+)'
 
 mappings:
   keep_unmapped: false

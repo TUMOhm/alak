@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '"event": ?"connect".*"login": ?\{ ?"user": ?"(?<user>[^"]*)".*?"ip": ?"(?<src>[0-9a-fA-F:.]*)".*"status": ?(?<code>[1-9]\d*)'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?\{(?:[^"]|"(?:[^"\\]|\\.)*")*?"event": ?"connect".*"login": ?\{ ?"user": ?"(?<user>[^"]*)".*?"ip": ?"(?<src>[0-9a-fA-F:.]*)".*"status": ?(?<code>[1-9]\d*)'
 
 mappings:
   keep_unmapped: false

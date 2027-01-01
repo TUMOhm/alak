@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '\[GIN\] (?<ts>\d{4}/\d\d/\d\d - [\d:]+) \| *(?<st>\d{3}) *\|[^|]*\| *(?<src>[0-9a-fA-F:.]+) *\| *(?<m>[A-Z]+) +"(?<path>[^"]*)"'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?\[GIN\] (?<ts>\d{4}/\d\d/\d\d - [\d:]+) \| *(?<st>\d{3}) *\|[^|]*\| *(?<src>[0-9a-fA-F:.]+) *\| *(?<m>[A-Z]+) +"(?<path>[^"]*)"'
 
 mappings:
   keep_unmapped: false

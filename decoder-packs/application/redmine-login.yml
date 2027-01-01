@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'Successful authentication for ''(?<user>.*)'' from (?<src>[0-9a-fA-F:.]+) at '
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\w, \[[^\]]*\] +\w+ -- : )(?:\[[^\]]*\] )?Successful authentication for ''(?<user>.*)'' from (?<src>[0-9a-fA-F:.]+) at '
 
 mappings:
   keep_unmapped: false

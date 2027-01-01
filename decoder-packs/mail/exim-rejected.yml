@@ -30,7 +30,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'H=.*?\[(?<src>[0-9a-fA-F:.]+)\](?: F=<(?<from>[^>]*)>|[^<\[])*? (?<act>rejected|temporarily rejected|sender verify fail) (?<stage>for|\w+)[^<:]*(?:<(?<to>[^>]*)>)?[^:]*: (?<why>.*)$'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?[\d-]+ [\d:.]+ (?:[+-]\d{4} )?(?:\[\d+\] )?(?:[\w-]+ )?H=.*?\[(?<src>[0-9a-fA-F:.]+)\](?: F=<(?<from>[^>]*)>|[^<\[])*? (?<act>rejected|temporarily rejected|sender verify fail) (?<stage>for|\w+)[^<:]*(?:<(?<to>[^>]*)>)?[^:]*: (?<why>.*)$'
 
 mappings:
   keep_unmapped: false

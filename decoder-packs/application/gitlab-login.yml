@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'Successful Login: username=(?<user>\S+) ip=(?<src>[0-9a-fA-F:.]+)(?: method=(?<how>\S+))?(?: admin=(?<adm>\w+))?'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\{(?:[^"]|"(?:[^"\\]|\\.)*")*?"message":"|(?:\w, \[[^\]]*\] +\w+ -- : ))Successful Login: username=(?<user>\S+) ip=(?<src>[0-9a-fA-F:.]+)(?: method=(?<how>\S+))?(?: admin=(?<adm>\w+))?'
 
 mappings:
   keep_unmapped: false
