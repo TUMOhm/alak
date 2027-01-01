@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: paloalto-globalprotect-failed
-version: "1.0.0"
+version: "1.1.0"
 vendor: Palo Alto Networks
 name: GlobalProtect Sign-in Failed
 description: Decodes refused VPN sign-ins in the GlobalProtect log of PAN-OS 9.1 and later.
@@ -21,14 +21,13 @@ logsource:
 match:
   literals:
     - ',GLOBALPROTECT,'
-    - '-auth,'
     - ',failure,'
   condition: all
 
 parse:
   primitive: regex
   # A name with a comma stands in quotes, so it cannot move the address to another column.
-  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]+|\d+-[^ ,]+) [^ ,]+ )?\d*,[\d/]+ [\d:]+,[^,]*,GLOBALPROTECT,(?:[^,]*,){4}(?<ev>(?:portal|gateway)-auth),(?:(?:"(?:[^"]|"")*"|[^",]*),){3}(?:"(?<user>(?:[^"]|"")*)"|(?<user2>[^",]*)),(?:"(?:[^"]|"")*"|[^",]*),(?<pc>"(?:[^"]|"")*"|[^",]*),(?<src>[0-9a-fA-F:.]+),.*,(?:"(?<why>[^"]*)"|(?<why2>[^",]*)),failure,'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]+|\d+-[^ ,]+) [^ ,]+ )?\d*,[\d/]+ [\d:]+,[^,]*,GLOBALPROTECT,(?:[^,]*,){4}(?<ev>(?:portal|gateway)-auth|clientlessvpn-login),(?:(?:"(?:[^"]|"")*"|[^",]*),){3}(?:"(?<user>(?:[^"]|"")*)"|(?<user2>[^",]*)),(?:"(?:[^"]|"")*"|[^",]*),(?<pc>"(?:[^"]|"")*"|[^",]*),(?<src>[0-9a-fA-F:.]+),.*,(?:"(?<err>[^"]*)"|(?<err2>[^",]*)),(?:"(?<why>[^"]*)"|(?<why2>[^",]*)),failure,'
 
 mappings:
   keep_unmapped: false
@@ -36,6 +35,6 @@ mappings:
   client_ip: src
   attributes:
     event_id: ev
-    reason: [why, why2]
+    reason: [why, why2, err, err2]
     client_hostname: pc
     client_address: src

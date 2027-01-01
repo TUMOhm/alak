@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: envoy-access
+version: "1.0.0"
+vendor: Envoy
+name: Envoy Access Log (JSON)
+description: Decodes the JSON access log of Envoy, Istio and Envoy Gateway.
+priority: 34
+format: Envoy-Access-Log-JSON
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: envoy
+  service: access
+  category: webserver
+
+match:
+  literals:
+    - '"response_code"'
+    - '"method"'
+    - '"downstream_remote_address"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the rules read the whole record, with the request in it.
+mappings:
+  keep_unmapped: false
+  client_ip: downstream_remote_address
+  http_method: method
+  request_path: [x-envoy-origin-path, path]
+  status_code: response_code
+  attributes:
+    http_host: [":authority", authority]
+    user_agent: [user-agent, user_agent]

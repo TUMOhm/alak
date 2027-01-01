@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: nginx-auth-failed
+version: "1.0.0"
+vendor: F5
+name: nginx Sign-in Failed
+description: Decodes refused basic sign-ins and refused mail proxy sign-ins in the nginx error log.
+priority: 30
+format: nginx-Sign-in-Failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: nginx
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ' was not found in "'
+    - '": password mismatch, client: '
+    - ' client login failed: "'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^\d{4}/\d\d/\d\d [\d:]+ \[[a-z]+\] \d+#\d+: (?:\*\d+ )?(?:user "(?<user>.*)"(?: (?<why1>was not found) in "[^"]*"|: (?<why2>password mismatch)), client: (?<src1>[0-9a-fA-F:.]+), server: |client login failed: "(?<why3>[^"]*)" while in http auth state, client: (?<src2>[0-9a-fA-F:.]+), server: [^,]*, login: "(?<user2>[^"]*)")'
+
+mappings:
+  keep_unmapped: false
+  user_id: [user, user2]
+  client_ip: [src1, src2]
+  attributes:
+    reason: [why1, why2, why3]
+    client_address: [src1, src2]

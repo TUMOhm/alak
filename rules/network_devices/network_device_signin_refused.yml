@@ -29,6 +29,10 @@ detection:
     checkpoint:
         logsource.product: 'checkpoint'
         operation: 'Failed Log In'
+    # Mobile Access and remote access VPN.
+    checkpoint_vpn:
+        logsource.product: 'checkpoint'
+        device_action: 'Failed Log In'
     generic:
         EventName|startswith:
             - 'CEF.'
@@ -57,6 +61,6 @@ detection:
             - '0.0.0.0'
             - ''
 
-    condition: (fortigate or sophos or checkpoint or (generic and (generic_name or generic_leef))) and not no_address
+    condition: (fortigate or sophos or checkpoint or checkpoint_vpn or (generic and (generic_name or generic_leef))) and not no_address
 falsepositives:
     - Mistyped passwords

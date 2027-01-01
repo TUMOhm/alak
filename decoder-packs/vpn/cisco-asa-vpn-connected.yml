@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: cisco-asa-vpn-connected
-version: "1.0.0"
+version: "1.1.0"
 vendor: Cisco
 name: Cisco ASA VPN Connected
 description: Decodes VPN users that Cisco ASA and FTD accepted.
@@ -25,11 +25,13 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} +\d+ (?:\d+ )?[\d:.]+(?: [A-Z]+:?)?|\d+-[^ ]+) )?(?:(?<host>[^\s:%]+) )?(?:: )?%(?:ASA|FTD)-[0-7]-(?<id>716038|722051): Group <(?<grp>[^>]*)> User <(?<user>.*)> IP <(?<src>[0-9a-fA-F:.]+)> (?:Authentication: successful, Session Type: [^<>]*|IPv4 Address <(?<given>[^<>]*)> IPv6 address <[^<>]*> assigned to session\s*)$'
+  # Before the message: nothing, the time of the device (in EMBLEM format with a colon and the time zone), its name, and both
+  # once more when a relay put its own in front.
+  pattern: '^(?:<\d+>)?[ :]*(?:(?:[A-Z][a-z]{2} +\d+ (?:\d+ )?[\d:.]+(?: [A-Z+-][A-Z\d+]*:| UTC)?|\d+-[^ ]+) +(?:(?<host>[^\s:%]+) +)?(?:: +)?)*(?:(?<host2>[^\s:%]+) +)?%(?:ASA|FTD)-(?:[a-z]+-)?[0-7]-(?<id>716038|722051): +Group <(?<grp>[^>]*)> User <(?<user>.*)> IP <(?<src>[0-9a-fA-F:.]+)> (?:Authentication: successful, Session Type: [^<>]*|(?:IPv4 )?Address <(?<given>[^<>]*)>(?: IPv6 address <[^<>]*>)? assigned to session\.?\s*)$'
 
 mappings:
   keep_unmapped: false
-  hostname: host
+  hostname: [host2, host]
   user_id: user
   client_ip: src
   attributes:

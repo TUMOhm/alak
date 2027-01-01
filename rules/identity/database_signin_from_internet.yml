@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Database Accepted A Sign-in From The Internet
+id: cea9d094-236a-431b-bb07-fe94bad3b339
+status: stable
+description: PostgreSQL, MySQL, MariaDB or SQL Server accepted a sign-in from an address outside the private networks. A database should not be open to the internet, and attackers use stolen or guessed passwords there.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1078
+    - attack.t1133
+logsource:
+    category: authentication
+    product: tumlog
+detection:
+    selection:
+        EventName: 'AUTH.LOGIN'
+        logsource.product:
+            - 'postgresql'
+            - 'mysql'
+            - 'mssql'
+        client_address|re: '^[0-9a-fA-F.:]+$'
+    private_address:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    condition: selection and not private_address
+falsepositives:
+    - A cloud database that your offices or applications reach over the internet; allow only their addresses

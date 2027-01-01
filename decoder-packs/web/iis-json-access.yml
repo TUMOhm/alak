@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: iis-json-access
+version: "1.0.0"
+vendor: Microsoft
+name: IIS Access Log (JSON)
+description: Decodes IIS access logs that a collector forwards as JSON under the W3C field names.
+priority: 34
+format: IIS-Access-Log-JSON
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: iis
+  service: access
+  category: webserver
+
+match:
+  literals:
+    - '"cs-uri-stem"'
+    - '"sc-status"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the rules read the whole record, with the request in it.
+mappings:
+  keep_unmapped: false
+  client_ip: c-ip
+  destination_ip: s-ip
+  destination_port: s-port
+  user_id: cs-username
+  http_method: cs-method
+  request_path: cs-uri-stem
+  status_code: sc-status
+  attributes:
+    query: cs-uri-query
+    http_host: cs-host
+    user_agent: ["cs(User-Agent)", cs-user-agent]

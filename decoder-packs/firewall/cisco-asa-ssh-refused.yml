@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-asa-ssh-refused
+version: "1.0.0"
+vendor: Cisco
+name: Cisco ASA SSH Session Refused
+description: Decodes SSH sessions refused by Cisco ASA and FTD.
+priority: 31
+format: cisco-asa-ssh-refused
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '-315011: '
+  condition: any
+
+parse:
+  primitive: regex
+  # 315011 also reports how an accepted session ended: only "Rejected by server" is a refused one.
+  pattern: '^(?:<\d+>)?[ :]*(?:(?:[A-Z][a-z]{2} +\d+ (?:\d+ )?[\d:.]+(?: [A-Z+-][A-Z\d+]*:| UTC)?|\d+-[^ ]+) +(?:(?<host>[^\s:%]+) +)?(?:: +)?)*(?:(?<host2>[^\s:%]+) +)?%(?:ASA|FTD)-(?:[a-z]+-)?[0-7]-(?<id1>315011): +SSH session from (?<src1>[0-9a-fA-F:.]+) on interface [^ ]+ for user "(?<user1>.*)" (?:disconnected|terminated) by SSH server, reason: "(?<why1>Rejected by server)"'
+
+mappings:
+  keep_unmapped: false
+  hostname: [host2, host]
+  user_id: user1
+  client_ip: src1
+  attributes:
+    cisco_message_id: id1
+    client_address: src1
+    reason: why1
