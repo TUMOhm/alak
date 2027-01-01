@@ -23,7 +23,7 @@ detection:
             - 'raritan'
             - 'lenovo'
     text:
-        PayloadSanitized|re: '(?i)had \d+ login failures|ip will be blocked|detected \w+ unauthorized login attempts|unauthorized user attempting to access|(?:address|ip|user|account).{0,40}(?:blocked|locked out)'
+        PayloadSanitized|re: '(?i)had (?:[3-9]|\d{2,}) login failures|ip will be blocked|detected \w+ unauthorized login attempts|unauthorized user attempting to access|(?:address|ip|user|account).{0,40}(?:blocked|locked out)'
     condition: product and text
 
 falsepositives:
