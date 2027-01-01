@@ -38,7 +38,7 @@ for version in 9.9.10 9.9.9 9.9.8; do   # 9.9.8 last: it stays checked out
   git commit -qam "version $version"
   git push -q "$ALAK_UPDATE_REPO" "HEAD:refs/tags/v$version"
   mkdir -p "$WORK/downloads/v$version"
-  docker inspect -f '{{index .RepoDigests 0}}' "$ALAK_UPDATE_IMAGE:$version" >"$WORK/downloads/v$version/IMAGE_DIGEST.txt"
+  docker inspect -f '{{join .RepoDigests "\n"}}' "$ALAK_UPDATE_IMAGE:$version" | grep "^$ALAK_UPDATE_IMAGE@" >"$WORK/downloads/v$version/IMAGE_DIGEST.txt"
 done
 docker image rm "$ALAK_UPDATE_IMAGE:9.9.9" "$ALAK_UPDATE_IMAGE:9.9.10" "$ALAK_UPDATE_NEW_IMAGE:9.9.9" "$ALAK_UPDATE_NEW_IMAGE:9.9.10" >/dev/null   # the update has to download them
 

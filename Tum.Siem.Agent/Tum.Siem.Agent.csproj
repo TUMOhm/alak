@@ -24,6 +24,7 @@
   <ItemGroup>
     <Compile Include="..\Tum.Log\Infrastructure\Ebpf\KernelProbeHost.cs" Link="Services\KernelProbeHost.cs" />
     <Compile Include="..\Tum.Siem.Domain\Configuration\AlakSettings.cs" Link="Configuration\AlakSettings.cs" />
+    <Compile Include="..\Tum.Siem.Infrastructure\Endpoint\AgentInstallLayout.cs" Link="Services\AgentInstallLayout.cs" />
     <None Include="appsettings.example.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

@@ -230,6 +230,21 @@ export interface DeployAgentWizardResponse {
   steps: DeployWizardStep[];
 }
 
+export interface AgentUpdateStatus {
+  version: string | null;
+  automatic: boolean;
+  rollout: { version: string; startedBy: string; startedAtUtc: string; firstComputers: number; openToAll: boolean; stoppedReason: string | null } | null;
+  agents: {
+    agentId: string;
+    hostname: string;
+    version: string | null;
+    state: 'current' | 'outdated' | 'by-hand' | 'updating' | 'failed';
+    error: string | null;
+  }[];
+  linuxCommand: string | null;
+  windowsCommand: string | null;
+}
+
 export async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   const origin =
     typeof window !== 'undefined' && typeof window.location?.origin === 'string' && window.location.origin
@@ -256,6 +271,16 @@ export async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> 
 }
 
 export const endpointDepthApi = {
+  getAgentUpdates: () => fetchJson<AgentUpdateStatus>('/api/agents/update'),
+  startAgentUpdate: () => fetchJson<AgentUpdateStatus>('/api/agents/update/start', { method: 'POST' }),
+  stopAgentUpdate: () => fetchJson<AgentUpdateStatus>('/api/agents/update/stop', { method: 'POST' }),
+  setAutomaticAgentUpdates: (automatic: boolean) =>
+    fetchJson<AgentUpdateStatus>('/api/agents/update/automatic', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ automatic }),
+    }),
+
   getFimSummary: (eventLimit = 100, fileLimit = 200) =>
     fetchJson<FimModuleSummaryResponse>(`/api/fim/summary?eventLimit=${eventLimit}&fileLimit=${fileLimit}`),
 

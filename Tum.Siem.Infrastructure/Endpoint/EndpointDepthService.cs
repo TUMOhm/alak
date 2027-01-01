@@ -736,6 +736,7 @@ public sealed class EndpointDepthService : IEndpointDepthService
                     CommandSnippet = artifact == null
                         ? $"$Src = Join-Path (Get-Location) '{AgentInstallLayout.WindowsBinaryName}'; " +
                           $"if (-not (Test-Path -LiteralPath $Src -PathType Leaf)) {{ throw \"{AgentInstallLayout.WindowsBinaryName} not found in the current directory; the running agent was left untouched.\" }}; " +
+                          $"if (Test-Path -LiteralPath '{AgentInstallLayout.OldWindowsBinaryPath}') {{ & $Src --upgrade --offline; if ($LASTEXITCODE -ne 0) {{ throw 'The agent of 2.x could not be moved to the new version; it runs on.' }} }}; " +
                           $"New-Item -ItemType Directory -Force '{AgentInstallLayout.WindowsBinDir}' -ErrorAction Stop | Out-Null; " +
                           $"{AgentInstallLayout.WindowsStopAgentCommand}; " +
                           AgentInstallLayout.WindowsReplaceBinaryCommand($"Copy-Item -Force -LiteralPath $Src -Destination '{AgentInstallLayout.WindowsBinaryPath}' -ErrorAction Stop")
@@ -745,6 +746,7 @@ public sealed class EndpointDepthService : IEndpointDepthService
                           $"try {{ $TmpBin = Join-Path $TmpDir '{AgentInstallLayout.WindowsBinaryName}'; " +
                           $"Invoke-WebRequest -UseBasicParsing -Uri '{EscapeSingleQuotedPowerShell(artifact.Url)}' -OutFile $TmpBin -ErrorAction Stop; " +
                           $"if ((Get-FileHash -Algorithm SHA256 -Path $TmpBin -ErrorAction Stop).Hash -ne '{artifact.Sha256}') {{ throw 'SHA-256 checksum mismatch for {AgentInstallLayout.WindowsBinaryName}' }}; " +
+                          $"if (Test-Path -LiteralPath '{AgentInstallLayout.OldWindowsBinaryPath}') {{ & $TmpBin --upgrade --offline; if ($LASTEXITCODE -ne 0) {{ throw 'The agent of 2.x could not be moved to the new version; it runs on.' }} }}; " +
                           $"New-Item -ItemType Directory -Force '{AgentInstallLayout.WindowsBinDir}' -ErrorAction Stop | Out-Null; " +
                           $"{AgentInstallLayout.WindowsStopAgentCommand}; " +
                           AgentInstallLayout.WindowsReplaceBinaryCommand($"Copy-Item -Force $TmpBin '{AgentInstallLayout.WindowsBinaryPath}' -ErrorAction Stop") + " } " +
@@ -914,11 +916,12 @@ public sealed class EndpointDepthService : IEndpointDepthService
                         ? $"Deploy the Native AOT {AgentInstallLayout.LinuxBinaryName} Linux binary to {AgentInstallLayout.LinuxBinaryPath}."
                         : $"Download, verify the SHA-256 checksum of, and deploy the Native AOT {AgentInstallLayout.LinuxBinaryName} v{manifest!.Version} Linux binary (for x86_64 hosts) to {AgentInstallLayout.LinuxBinaryPath}.",
                     CommandSnippet = artifact == null
-                        ? $"sudo install -m 0755 ./{AgentInstallLayout.LinuxBinaryName} {AgentInstallLayout.LinuxBinaryPath} && sudo install -d -m 0750 {AgentInstallLayout.LinuxConfigDir}"
+                        ? $"sudo install -m 0755 ./{AgentInstallLayout.LinuxBinaryName} {AgentInstallLayout.LinuxBinaryPath} && {LinuxMoveOldAgent} && sudo install -d -m 0750 {AgentInstallLayout.LinuxConfigDir}"
                         : "( set -e; TMPD=\"$(mktemp -d)\"; trap 'rm -rf \"$TMPD\"' EXIT;\n" +
                           $"curl -fsSL --proto '=https' --tlsv1.2 '{EscapeSingleQuotedShell(artifact.Url)}' -o \"$TMPD/{AgentInstallLayout.LinuxBinaryName}\";\n" +
                           $"echo '{artifact.Sha256}  '\"$TMPD\"'/{AgentInstallLayout.LinuxBinaryName}' | sha256sum -c -;\n" +
                           $"sudo install -m 0755 \"$TMPD/{AgentInstallLayout.LinuxBinaryName}\" {AgentInstallLayout.LinuxBinaryPath};\n" +
+                          $"{LinuxMoveOldAgent};\n" +
                           $"sudo install -d -m 0750 {AgentInstallLayout.LinuxConfigDir} )"
                 },
                 new()
@@ -979,6 +982,10 @@ public sealed class EndpointDepthService : IEndpointDepthService
             Steps = steps
         };
     }
+
+    /// <summary>An agent of 2.x moves to the new names and keeps its settings; the next steps then find it there.</summary>
+    private const string LinuxMoveOldAgent =
+        "{ [ ! -f " + AgentInstallLayout.OldLinuxBinaryPath + " ] || sudo " + AgentInstallLayout.LinuxBinaryPath + " --upgrade --offline; }";
 
     private static string RenderUnixWizardConfigSnippet(string binPath, string configDir, string configPath, string configJson)
     {

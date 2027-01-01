@@ -107,6 +107,35 @@ public sealed class SiemServerClient : IDisposable
         return PostJsonWithRetryAsync(url, payload, AgentJsonContext.Default.AgentFimSnapshotPayload, cancellationToken);
     }
 
+    /// <summary>Downloads a file of the release that the server offered. What it contains is checked by <see cref="AgentUpdate"/>.</summary>
+    public async Task DownloadUpdateFileAsync(string name, string path, long maxBytes, CancellationToken cancellationToken)
+    {
+        string url = $"{_serverUrl}/api/agents/{Uri.EscapeDataString(_agentId)}/update/{Uri.EscapeDataString(name)}";
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add(AgentTokenHeaderName, _agentToken);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limit.CancelAfter(TimeSpan.FromMinutes(15));
+        using HttpResponseMessage response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token).ConfigureAwait(false);
+        if (DescribeRedirect(response, new Uri(url)) is { } redirect)
+        {
+            throw new HttpRequestException(redirect);
+        }
+
+        response.EnsureSuccessStatusCode();
+        using Stream from = await response.Content.ReadAsStreamAsync(limit.Token).ConfigureAwait(false);
+        using FileStream to = File.Create(path);
+        byte[] buffer = new byte[81920];
+        for (int read; (read = await from.ReadAsync(buffer, limit.Token).ConfigureAwait(false)) > 0;)
+        {
+            if (to.Length + read > maxBytes)
+            {
+                throw new HttpRequestException($"'{name}' is larger than {maxBytes} bytes.");
+            }
+
+            await to.WriteAsync(buffer.AsMemory(0, read), limit.Token).ConfigureAwait(false);
+        }
+    }
+
     private async Task<SiemPostResult> PostJsonWithRetryAsync<T>(
         string url,
         T payload,

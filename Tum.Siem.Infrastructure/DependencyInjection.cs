@@ -604,6 +604,13 @@ public static class DependencyInjection
                 sp.GetService<ITenantContext>(),
                 manifest.Get);
         });
+        services.AddSingleton(sp => new AgentUpdateService(
+            configuration["Siem:AgentUpdateDirectory"] ?? Path.Combine(AppContext.BaseDirectory, "agent-release"),
+            storageDirectory,
+            sp.GetRequiredService<IAgentFleetService>(),
+            sp.GetRequiredService<ILogger<AgentUpdateService>>(),
+            sp.GetService<TimeProvider>(),
+            sp.GetService<IControlPlaneStore>()));
         // SLA breach alerts go to the incident tenant's own enabled channels, never a shared channel list.
         Func<Tum.Trust.Security.Core.Models.Alerts.AlertNotification, CancellationToken, Task<bool>> SlaNotifier(IServiceProvider sp, string tenant)
             => IncidentSlaChannelNotifier.Create(

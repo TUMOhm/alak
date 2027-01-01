@@ -34,10 +34,10 @@ public sealed class AgentReleaseManifestTests : IDisposable
         try { Directory.Delete(_dir, true); } catch { }
     }
 
-    private static string ValidManifest(string linuxUrl = "https://github.com/o/r/releases/download/v2.1.0/tum-siem-agent-2.1.0-linux-x64") =>
+    private static string ValidManifest(string linuxUrl = "https://github.com/o/r/releases/download/v2.1.0/alak-agent-2.1.0-linux-x64") =>
         "{\"version\":\"2.1.0\",\"artifacts\":{" +
         "\"linux-x64\":{\"url\":\"" + linuxUrl + "\",\"sha256\":\"" + LinuxSha + "\",\"size\":123}," +
-        "\"win-x64\":{\"url\":\"https://github.com/o/r/releases/download/v2.1.0/tum-siem-agent-2.1.0-win-x64.exe\",\"sha256\":\"" + WinSha + "\",\"size\":456}}}";
+        "\"win-x64\":{\"url\":\"https://github.com/o/r/releases/download/v2.1.0/alak-agent-2.1.0-win-x64.exe\",\"sha256\":\"" + WinSha + "\",\"size\":456}}}";
 
     [Fact]
     public void ValidManifest_ParsesBothRuntimes()
@@ -106,7 +106,7 @@ public sealed class AgentReleaseManifestTests : IDisposable
 
         // Only x86_64 hosts take the linux-x64 default; an ARM64 agent must never be overwritten with it.
         Assert.Contains("if [[ -z \"${ALAK_AGENT_BINARY_URL:-}\" && \"$(uname -m)\" == \"x86_64\" ]]; then", linux);
-        Assert.Contains("ALAK_AGENT_BINARY_URL='https://github.com/o/r/releases/download/v2.1.0/tum-siem-agent-2.1.0-linux-x64'", linux);
+        Assert.Contains("ALAK_AGENT_BINARY_URL='https://github.com/o/r/releases/download/v2.1.0/alak-agent-2.1.0-linux-x64'", linux);
         Assert.Contains($"ALAK_AGENT_SHA256='{LinuxSha}'", linux);
         Assert.Contains("sha256sum -c", linux); // the downloaded binary is still verified
 
@@ -170,8 +170,8 @@ public sealed class AgentReleaseManifestTests : IDisposable
     [Fact]
     public void DeployWizard_WithManifest_IncludesDownloadAndChecksumBeforeInstall()
     {
-        const string linuxUrl = "https://github.com/o/r/releases/download/v2.1.0/tum-siem-agent-2.1.0-linux-x64";
-        const string winUrl = "https://github.com/o/r/releases/download/v2.1.0/tum-siem-agent-2.1.0-win-x64.exe";
+        const string linuxUrl = "https://github.com/o/r/releases/download/v2.1.0/alak-agent-2.1.0-linux-x64";
+        const string winUrl = "https://github.com/o/r/releases/download/v2.1.0/alak-agent-2.1.0-win-x64.exe";
         var depth = CreateDepthService(() => AgentReleaseManifest.Parse(ValidManifest(linuxUrl), out _));
 
         DeployAgentWizardResponse linux = depth.BuildDeployWizard("linux", "https://siem.example.org", "web-servers");
@@ -183,15 +183,15 @@ public sealed class AgentReleaseManifestTests : IDisposable
         Assert.Contains("x86_64", linuxStep.Description, StringComparison.Ordinal);
         string linuxCmd = linuxStep.CommandSnippet;
         Assert.DoesNotContain("\r\n", linuxCmd, StringComparison.Ordinal);
-        Assert.DoesNotContain("-o Tum.Siem.Agent", linuxCmd, StringComparison.Ordinal);
-        Assert.DoesNotContain("./Tum.Siem.Agent", linuxCmd, StringComparison.Ordinal);
+        Assert.DoesNotContain("-o alak-agent", linuxCmd, StringComparison.Ordinal);
+        Assert.DoesNotContain("./alak-agent", linuxCmd, StringComparison.Ordinal);
         const string expectedSubshell = "( set -e;";
         const string expectedMktemp = "TMPD=\"$(mktemp -d)\"";
         const string expectedTrap = "trap 'rm -rf \"$TMPD\"' EXIT";
-        string expectedCurl = $"curl -fsSL --proto '=https' --tlsv1.2 '{linuxUrl}' -o \"$TMPD/Tum.Siem.Agent\"";
-        string expectedVerify = $"echo '{LinuxSha}  '\"$TMPD\"'/Tum.Siem.Agent' | sha256sum -c -";
-        const string expectedLinuxInstall = "sudo install -m 0755 \"$TMPD/Tum.Siem.Agent\" /usr/local/bin/Tum.Siem.Agent";
-        const string expectedMkdir = "sudo install -d -m 0750 /etc/tum-siem-agent )";
+        string expectedCurl = $"curl -fsSL --proto '=https' --tlsv1.2 '{linuxUrl}' -o \"$TMPD/alak-agent\"";
+        string expectedVerify = $"echo '{LinuxSha}  '\"$TMPD\"'/alak-agent' | sha256sum -c -";
+        const string expectedLinuxInstall = "sudo install -m 0755 \"$TMPD/alak-agent\" /usr/local/bin/alak-agent";
+        const string expectedMkdir = "sudo install -d -m 0750 /etc/alak-agent )";
         Assert.DoesNotContain("; rm -rf \"$TMPD\"", linuxCmd, StringComparison.Ordinal);
         int subshellPos = linuxCmd.IndexOf(expectedSubshell, StringComparison.Ordinal);
         int mktempPos = linuxCmd.IndexOf(expectedMktemp, StringComparison.Ordinal);
@@ -212,8 +212,8 @@ public sealed class AgentReleaseManifestTests : IDisposable
 
         DeployWizardStepDto winStep = windows.Steps.Single(s => s.StepNumber == 2);
         string winCmd = winStep.CommandSnippet;
-        Assert.DoesNotContain("-OutFile Tum.Siem.Agent.exe", winCmd, StringComparison.Ordinal);
-        Assert.DoesNotContain(".\\Tum.Siem.Agent.exe", winCmd, StringComparison.Ordinal);
+        Assert.DoesNotContain("-OutFile alak-agent.exe", winCmd, StringComparison.Ordinal);
+        Assert.DoesNotContain(".\\alak-agent.exe", winCmd, StringComparison.Ordinal);
         int tempDirPos = winCmd.IndexOf("$TmpDir = Join-Path $env:TEMP", StringComparison.Ordinal);
         int guidPos = winCmd.IndexOf("[Guid]::NewGuid()", StringComparison.Ordinal);
         int mkdirTempPos = winCmd.IndexOf("New-Item -ItemType Directory -Path $TmpDir", StringComparison.Ordinal);
@@ -222,9 +222,9 @@ public sealed class AgentReleaseManifestTests : IDisposable
         int hashPos = winCmd.IndexOf("Get-FileHash -Algorithm SHA256 -Path $TmpBin", StringComparison.Ordinal);
         int shaPos = winCmd.IndexOf($"'{WinSha}'", StringComparison.Ordinal);
         int throwPos = winCmd.IndexOf("throw", StringComparison.Ordinal);
-        int stopTaskPos = winCmd.IndexOf("schtasks /End /TN 'TumSiemAgent'", StringComparison.Ordinal);
-        int stopProcPos = winCmd.IndexOf("$_.Path -eq 'C:\\Program Files\\TumSiemAgent\\Tum.Siem.Agent.exe'", StringComparison.Ordinal);
-        int winInstallPos = winCmd.IndexOf("Copy-Item -Force $TmpBin 'C:\\Program Files\\TumSiemAgent\\Tum.Siem.Agent.exe'", StringComparison.Ordinal);
+        int stopTaskPos = winCmd.IndexOf("schtasks /End /TN 'AlakAgent'", StringComparison.Ordinal);
+        int stopProcPos = winCmd.IndexOf("$_.Path -eq 'C:\\Program Files\\AlakAgent\\alak-agent.exe'", StringComparison.Ordinal);
+        int winInstallPos = winCmd.IndexOf("Copy-Item -Force $TmpBin 'C:\\Program Files\\AlakAgent\\alak-agent.exe'", StringComparison.Ordinal);
         int finallyCleanupPos = winCmd.IndexOf("finally { Remove-Item -Recurse -Force $TmpDir", StringComparison.Ordinal);
         Assert.True(
             tempDirPos >= 0 && guidPos > tempDirPos && mkdirTempPos > guidPos && downloadPos > mkdirTempPos &&
@@ -237,7 +237,7 @@ public sealed class AgentReleaseManifestTests : IDisposable
         Assert.Null(macos.AgentVersion);
         Assert.Null(macos.BinaryUrl);
         Assert.Null(macos.BinarySha256);
-        Assert.Equal("sudo install -m 0755 ./Tum.Siem.Agent /usr/local/bin/Tum.Siem.Agent && sudo install -d -m 0750 /etc/tum-siem-agent",
+        Assert.Equal("sudo install -m 0755 ./alak-agent /usr/local/bin/alak-agent && sudo install -d -m 0750 /etc/alak-agent",
             macos.Steps.Single(s => s.StepNumber == 2).CommandSnippet);
     }
 
@@ -258,8 +258,8 @@ public sealed class AgentReleaseManifestTests : IDisposable
             .Steps.Single(s => s.StepNumber == 2).CommandSnippet;
         Assert.Contains("-OutFile $TmpBin -ErrorAction Stop", winCmd, StringComparison.Ordinal);
         Assert.Contains("Get-FileHash -Algorithm SHA256 -Path $TmpBin -ErrorAction Stop", winCmd, StringComparison.Ordinal);
-        Assert.Contains("New-Item -ItemType Directory -Force 'C:\\Program Files\\TumSiemAgent' -ErrorAction Stop", winCmd, StringComparison.Ordinal);
-        Assert.Contains("Copy-Item -Force $TmpBin 'C:\\Program Files\\TumSiemAgent\\Tum.Siem.Agent.exe' -ErrorAction Stop", winCmd, StringComparison.Ordinal);
+        Assert.Contains("New-Item -ItemType Directory -Force 'C:\\Program Files\\AlakAgent' -ErrorAction Stop", winCmd, StringComparison.Ordinal);
+        Assert.Contains("Copy-Item -Force $TmpBin 'C:\\Program Files\\AlakAgent\\alak-agent.exe' -ErrorAction Stop", winCmd, StringComparison.Ordinal);
         Assert.Contains("finally { Remove-Item -Recurse -Force $TmpDir -ErrorAction SilentlyContinue }", winCmd, StringComparison.Ordinal);
     }
 
@@ -274,8 +274,8 @@ public sealed class AgentReleaseManifestTests : IDisposable
         Assert.Null(linux.BinarySha256);
         DeployWizardStepDto linuxStep = linux.Steps.Single(s => s.StepNumber == 2);
         Assert.Equal("Install Standalone Binary", linuxStep.Title);
-        Assert.Equal("Deploy the Native AOT Tum.Siem.Agent Linux binary to /usr/local/bin/Tum.Siem.Agent.", linuxStep.Description);
-        Assert.Equal("sudo install -m 0755 ./Tum.Siem.Agent /usr/local/bin/Tum.Siem.Agent && sudo install -d -m 0750 /etc/tum-siem-agent", linuxStep.CommandSnippet);
+        Assert.Equal("Deploy the Native AOT alak-agent Linux binary to /usr/local/bin/alak-agent.", linuxStep.Description);
+        Assert.Equal("sudo install -m 0755 ./alak-agent /usr/local/bin/alak-agent && { [ ! -f /usr/local/bin/Tum.Siem.Agent ] || sudo /usr/local/bin/alak-agent --upgrade --offline; } && sudo install -d -m 0750 /etc/alak-agent", linuxStep.CommandSnippet);
 
         DeployAgentWizardResponse windows = depth.BuildDeployWizard("windows", "https://siem.example.org", "web-servers");
         Assert.Null(windows.AgentVersion);
@@ -283,21 +283,22 @@ public sealed class AgentReleaseManifestTests : IDisposable
         Assert.Null(windows.BinarySha256);
         DeployWizardStepDto winStep = windows.Steps.Single(s => s.StepNumber == 2);
         Assert.Equal("Create Agent Directory & Download Binary", winStep.Title);
-        Assert.Equal("Prepare C:\\Program Files\\TumSiemAgent and copy the Native AOT Tum.Siem.Agent.exe binary.", winStep.Description);
+        Assert.Equal("Prepare C:\\Program Files\\AlakAgent and copy the Native AOT alak-agent.exe binary.", winStep.Description);
         Assert.Equal(
-            "$Src = Join-Path (Get-Location) 'Tum.Siem.Agent.exe'; " +
-            "if (-not (Test-Path -LiteralPath $Src -PathType Leaf)) { throw \"Tum.Siem.Agent.exe not found in the current directory; the running agent was left untouched.\" }; " +
-            "New-Item -ItemType Directory -Force 'C:\\Program Files\\TumSiemAgent' -ErrorAction Stop | Out-Null; " +
+            "$Src = Join-Path (Get-Location) 'alak-agent.exe'; " +
+            "if (-not (Test-Path -LiteralPath $Src -PathType Leaf)) { throw \"alak-agent.exe not found in the current directory; the running agent was left untouched.\" }; " +
+            "if (Test-Path -LiteralPath 'C:\\Program Files\\TumSiemAgent\\Tum.Siem.Agent.exe') { & $Src --upgrade --offline; if ($LASTEXITCODE -ne 0) { throw 'The agent of 2.x could not be moved to the new version; it runs on.' } }; " +
+            "New-Item -ItemType Directory -Force 'C:\\Program Files\\AlakAgent' -ErrorAction Stop | Out-Null; " +
             // The task must not start the agent again while its file is replaced, and must be able to afterwards.
-            "try { Disable-ScheduledTask -TaskName 'TumSiemAgent' -ErrorAction Stop | Out-Null } catch { }; " +
-            "try { & schtasks /End /TN 'TumSiemAgent' *>&1 | Out-Null } catch { }; " +
-            "Get-Process -Name 'Tum.Siem.Agent' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq 'C:\\Program Files\\TumSiemAgent\\Tum.Siem.Agent.exe' } | ForEach-Object { try { $_.Kill(); [void]$_.WaitForExit(10000) } catch { } }; " +
+            "try { Disable-ScheduledTask -TaskName 'AlakAgent' -ErrorAction Stop | Out-Null } catch { }; " +
+            "try { & schtasks /End /TN 'AlakAgent' *>&1 | Out-Null } catch { }; " +
+            "Get-Process -Name 'alak-agent' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq 'C:\\Program Files\\AlakAgent\\alak-agent.exe' } | ForEach-Object { try { $_.Kill(); [void]$_.WaitForExit(10000) } catch { } }; " +
             // Windows can hold the old file for a moment: try again, and start the old agent when it never lets go.
             "for ($Try = 1; ; $Try++) { try { " +
-            "Copy-Item -Force -LiteralPath $Src -Destination 'C:\\Program Files\\TumSiemAgent\\Tum.Siem.Agent.exe' -ErrorAction Stop; break } catch { " +
-            "if ($Try -ge 30) { try { Enable-ScheduledTask -TaskName 'TumSiemAgent' -ErrorAction Stop | Out-Null } catch { }; " +
-            "try { & schtasks /Run /TN 'TumSiemAgent' *>&1 | Out-Null } catch { }; throw }; Start-Sleep -Seconds 1 } }; " +
-            "try { Enable-ScheduledTask -TaskName 'TumSiemAgent' -ErrorAction Stop | Out-Null } catch { }",
+            "Copy-Item -Force -LiteralPath $Src -Destination 'C:\\Program Files\\AlakAgent\\alak-agent.exe' -ErrorAction Stop; break } catch { " +
+            "if ($Try -ge 30) { try { Enable-ScheduledTask -TaskName 'AlakAgent' -ErrorAction Stop | Out-Null } catch { }; " +
+            "try { & schtasks /Run /TN 'AlakAgent' *>&1 | Out-Null } catch { }; throw }; Start-Sleep -Seconds 1 } }; " +
+            "try { Enable-ScheduledTask -TaskName 'AlakAgent' -ErrorAction Stop | Out-Null } catch { }",
             winStep.CommandSnippet);
     }
 
