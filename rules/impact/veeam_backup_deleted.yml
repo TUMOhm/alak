@@ -5,7 +5,7 @@
 title: Backup, Job Or Store Of Veeam Deleted
 id: 4293d67c-ecf8-536c-bba1-acf8268d93cd
 status: stable
-description: Somebody deleted a job, a store, a server or the passwords for the encryption of Veeam Backup, or tried to delete a backup that is locked.
+description: Somebody deleted a job, a store, a server, a customer, a set of tapes or the passwords for the encryption of Veeam Backup, or tried to delete a backup that is locked.
 level: high
 tags:
     - attack.impact
@@ -32,6 +32,20 @@ detection:
             - 32200
             - 41402
             - 41800
+            - 23230
+            - 23631
+            - 23632
+            - 23633
+            - 24120
+            - 25700
+            - 26100
+            - 28500
+            - 28850
+            - 28920
+            - 28950
+            - 42301
+            - 42702
+            - 43002
     syslog:
         logsource.product: 'veeam'
         event_id:
@@ -47,6 +61,20 @@ detection:
             - '32200'
             - '41402'
             - '41800'
+            - '23230'
+            - '23631'
+            - '23632'
+            - '23633'
+            - '24120'
+            - '25700'
+            - '26100'
+            - '28500'
+            - '28850'
+            - '28920'
+            - '28950'
+            - '42301'
+            - '42702'
+            - '43002'
     condition: source or syslog
 
 falsepositives:

@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<14>1 2027-01-02T11:16:16.765411+07:00 bk1 Veeam_MP - - [origin enterpriseId="31023"] [categoryId=0 instanceId=44003 SourceIpAddress="192.0.2.15" ClientId="veeam-backup-web-ui" FriendlyName="somchai" Subject="UID-somchai" ResourceId="veeam-gateway-api-service" RedirectUri="/" VbrHostName="bk1.example.com" VbrVersion="13.2.0.193" Version="1" Description="Authorization was successful."]

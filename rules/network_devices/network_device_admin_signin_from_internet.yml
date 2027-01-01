@@ -55,6 +55,7 @@ detection:
             - 'vmware'
             - 'proxmox'
             - 'truenas'
+            - 'veeam'
             - 'netapp'
             - 'dell'
             - 'hpe'

@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: synology-share-opened
+version: "1.0.0"
+vendor: Synology
+name: Synology Shared Folder Opened
+description: Decodes the lines with which Synology Log Center says which computer opened a shared folder.
+priority: 31
+format: synology-share-opened
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: synology
+  service: dsm
+  category: authentication
+
+match:
+  literals:
+    - '] accessed the shared folder ['
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '\b(?<how>CIFS) client \[(?<user>[^\]]*)\] from \[[^\](]*\(IP:(?<src>[0-9a-fA-F:.]+)\)\] accessed the shared folder \[(?<file>[^\]]*)\]'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    method: how
+    file_name: file
+    client_address: src

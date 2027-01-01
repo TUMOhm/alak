@@ -5,7 +5,7 @@
 title: Virtual Domain Controller Copied Or Exported
 id: 646cb6e5-4948-5f01-866c-178d0ea370f0
 status: stable
-description: Somebody cloned or exported a virtual machine whose name says that it is a domain controller, vCenter, or the server of passwords or certificates.
+description: Somebody cloned or exported a virtual machine, or opened its backup, whose name says that it is a domain controller, vCenter, or the server of passwords or certificates.
 level: high
 tags:
     - attack.credential_access
@@ -33,7 +33,12 @@ detection:
         EventName: 'ESXI.EVENT'
         event_text|re: '^Create Snapshot: .*\bmemory=true'
         object_name|re: '(?i)/[^/]*(?:\bdc\d*\b|[-_]dc\d*\b|\bad\d*\b|pdc|vcsa|vcenter)[^/]*\.vmx$'
-    condition: (vmware and name) or foreign_disk or shell or memory
+    # A backup opened as a disk gives its files to the person who opened it.
+    backup_opened:
+        logsource.product: 'veeam'
+        event_id: '41500'
+        PayloadSanitized|re: '(?i) Reason="[^"]*(?:\bdc\d*\b|[-_]dc\d*\b|\bad\d*\b|domain ?controller|pdc|vcsa|vcenter)'
+    condition: (vmware and name) or foreign_disk or shell or memory or backup_opened
 
 falsepositives:
     - A backup product that clones; an administrator who tests an update
