@@ -304,7 +304,7 @@
   "containmentProposalCardsBlastRadius": "Blast radius: ",
   "containmentProposalCardsDecisionJustification": "Decision justification",
   "containmentProposalCardsJustificationAtLeast10Characters": "Justification (at least 10 characters)",
-  "containmentProposalCardsApproveExecute": "Approve & Execute",
+  "containmentProposalCardsApproveExecute": "Approve",
   "containmentProposalCardsReject": "Reject",
   "webAuditAuditedWebActions": "Audited Web Actions",
   "webAuditAccessDenials401403": "Access Denials (401/403)",

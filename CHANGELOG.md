@@ -28,6 +28,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **.NET 10 LTS:** The server, agent and libraries now build on .NET 10 (`global.json` `10.0.405`). `Tum.Log` also still targets .NET 8 for applications that use it as a package. The container image is now based on Ubuntu 24.04 instead of Debian 12, because Microsoft publishes no Debian image for .NET 10.
 
 ### Fixed
+- **Blocking an outside address:** the proposal that waits for your decision counted only events that came from the address, so for a server that connects out to it, it said that 0 events were affected. It now counts the connections to the address too. Its button is now called "Approve", because ALAK records the decision but does not carry it out by itself.
+- **Demo data:** loading a dataset that does not exist answered "success" with 0 events. It now answers 404.
+- **Generated deployment files:** the API also returned an install command (`oneLineInstallScript`) for an address that does not exist. It is gone; `quickStartCommand` is the one to use.
+- **Digital receipts:** how to sign a receipt was not documented. See [Digital receipts](docs/features/DIGITAL_RECEIPTS.md).
 - **Alert channels:** the test of a webhook, Slack, Discord or Teams channel with an `http://` address succeeded, although alerts are only sent over HTTPS. The test now says so, and the form asks for an `https://` address.
 - **The public SigmaHQ rules on ordinary logs:** rules written as "alert unless ..." matched nearly every line whose source was not known, so with these rules on, most of an ordinary log got the highest score. Such a rule now counts only for logs of the source it names. A rule value of `null` now means "the event has no such field", as the Sigma specification says; before, it was compared with the word "null", so the exceptions in 83 public rules did not work.
 - **Cron jobs that use an SSH key:** a job such as `ssh -i <key> ...` or `rsync -e "ssh -i <key>"` raised the critical alert about secret files every time it ran. It no longer does; a job that reads or sends the key itself still does.
