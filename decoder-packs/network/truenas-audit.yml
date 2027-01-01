@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '"TNAUDIT": ?\{.*?"addr": ?"(?<src>[^"]*)", "user": ?"(?<user>[^"]*)".*?"svc": ?"(?<svc>\w+)".*?"event": ?"(?<ev>\w+)", "event_data": ?"(?:.*?\\"authorized\\": ?(?<auth>\w+), \\"method\\": ?\\"(?<call>[\w.]+)\\")?(?:.*\\"description\\": ?\\"(?<text>[^"\\]*)\\")?.*"success": ?(?<ok>\w+)'
+  pattern: '^(?:TNAUDIT_\w+(?:\[\d+\])?: )?(?:@cee: ?)?\{"TNAUDIT": ?\{.*?"addr": ?"(?<src>[^"]*)", "user": ?"(?<user>[^"]*)".*?"svc": ?"(?<svc>\w+)".*?"event": ?"(?<ev>\w+)", "event_data": ?"(?:.*?\\"authorized\\": ?(?<auth>\w+), \\"method\\": ?\\"(?<call>[\w.]+)\\")?(?:.*\\"description\\": ?\\"(?<text>[^"\\]*)\\")?.*"success": ?(?<ok>\w+)'
 
 mappings:
   keep_unmapped: false

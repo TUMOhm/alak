@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '"entityType":"(?<kind>[^"]*)","name":"(?<obj>[^"]*)".*?"alertUid":"(?<type>[^"]*)".*?"defaultMsg":"(?<text>(?:[^"\\]|\\.)*)".*?"operationType":"(?<op>[^"]*)".*?"userName":"(?<user>[^"]*)"'
+  pattern: '^(?:[\w.-]+: )?\{"affectedEntityList":.*?"entityType":"(?<kind>[^"]*)","name":"(?<obj>[^"]*)".*?"alertUid":"(?<type>[^"]*)".*?"defaultMsg":"(?<text>(?:[^"\\]|\\.)*)".*?"operationType":"(?<op>[^"]*)".*?"userName":"(?<user>[^"]*)"'
 
 mappings:
   keep_unmapped: false

@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'PrincipalManagementServiceImpl\] \[User \{Name: (?<user>[^,}]*).*?\] (?<text>.+)$'
+  pattern: '^(?:[\w-]+(?:\[\d+\])?: )?\d{4}-[\d:.T+Z-]+ \w+ +[\w-]+\[[^\]]*\] (?:\[[^\]]*\] )*?\[[\w.]+\.PrincipalManagementServiceImpl\] \[User \{Name: (?<user>[^,}]*).*?\] (?<text>.+)$'
 
 mappings:
   keep_unmapped: false

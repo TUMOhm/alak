@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'MessageID: USR\d+, Message: Successfully logged in using (?<user>[^,]+), from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) and (?<how>[^.]+)'
+  pattern: '^Severity: \w+, Category: [^,]+, MessageID: USR\d+, Message: Successfully logged in using (?<user>[^,]+), from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) and (?<how>[^.]+)'
 
 mappings:
   keep_unmapped: false

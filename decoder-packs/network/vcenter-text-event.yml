@@ -23,9 +23,10 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'vcenter-server: (?<text>.+)'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?vcenter-server: (?<text>.+)'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   attributes:
     event_text: text

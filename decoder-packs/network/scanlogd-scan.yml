@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:.*\s)?scanlogd(?:\[\d+\])?: (?<src>[0-9a-fA-F:.]+?)(?::(?<spt>\d+))? to (?<dst>[0-9a-fA-F:.]+) ports (?<ports>[\d, .]+), .*@\d\d:\d\d:\d\d\s*$'
+  pattern: '^scanlogd(?:\[\d+\])?: (?<src>[0-9a-fA-F:.]+?)(?::(?<spt>\d+))? to (?<dst>[0-9a-fA-F:.]+) ports (?<ports>[\d, .]+), .*@\d\d:\d\d:\d\d\s*$'
 
 mappings:
   keep_unmapped: false

@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'Login on UPS \[(?<ups>[^\]]*)\] failed - got \[(?<why>[^\]]*)\]'
+  pattern: '^ups\w+(?:\[\d+\])?: Login on UPS \[(?<ups>[^\]]*)\] failed - got \[(?<why>[^\]]*)\]'
 
 mappings:
   keep_unmapped: false

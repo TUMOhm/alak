@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:(?<fac>System|UPS|PowerNet|Environment|RackPDU|Security)\S* ?: )?(?<text>.+?)\.? (?<id>0x[0-9A-F]{4})\s*$'
+  pattern: '^(?:(?<fac>System|UPS|PowerNet|Environment|RackPDU|Security)\S* ?: )(?<text>.+?)\.? (?<id>0x[0-9A-F]{4})\s*$'
 
 mappings:
   keep_unmapped: false

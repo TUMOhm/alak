@@ -24,10 +24,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'printer: (?<text>[^;]+); time="[^"]*"(?:.*? user="(?<user>[^"]*)")?(?:.*? source_IP="(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])")?(?:.*? outcome=(?<res>\w+))?'
+  pattern: '^(?:<\d+>)?(?: ?(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+))? ?printer: (?<text>[^;]+); time="[^"]*"(?: user="(?<user>[^"]*)")?(?:[^"]*? source_IP="(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])")?(?:[^"]*? outcome=(?<res>\w+))?'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   user_id: user
   client_ip: src
   attributes:

@@ -26,7 +26,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^.*(?:HttpRequest: access denied -- client (?<src>[0-9a-fA-F:.]+): (?<why>unknown user|wrong password for user|empty password)(?: ''(?<user>[^'']*)'')?|Client ''(?<src>[0-9a-fA-F:.]+)'' supplied (?<why>unknown user|wrong password for user) ''(?<user>[^'']*)'' accessing monit httpd)\s*$'
+  pattern: '^(?:monit(?:\[\d+\])?: |\[[^\]]*\] \w+ *: )(?:Warning: )?(?:HttpRequest: [\w ]+ -- client (?<src>[0-9a-fA-F:.]+): (?<why>unknown user|wrong password for user|empty password)(?: ''(?<user>.*)'')?|Client ''(?<src>[0-9a-fA-F:.]+)'' supplied (?<why>unknown user|wrong password for user) ''(?<user>.*)'' accessing [\w ]+)\s*$'
 
 mappings:
   keep_unmapped: false

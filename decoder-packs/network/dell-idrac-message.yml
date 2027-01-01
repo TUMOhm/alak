@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'Severity: (?<lvl>\w+), Category: (?<cat>[^,]+), MessageID: (?<id>\w+), Message: (?<text>.+)$'
+  pattern: '^Severity: (?<lvl>\w+), Category: (?<cat>[^,]+), MessageID: (?<id>\w+), Message: (?<text>.+)$'
 
 mappings:
   keep_unmapped: false
