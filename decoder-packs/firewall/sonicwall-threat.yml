@@ -39,10 +39,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'sn=(?<sn>\w+) time="(?<ts>[\d-]+ [\d:]+(?: UTC)?)[^"]*" fw=\S+ pri=(?<pri>\d) c=\d+(?: gcat=\d+)? m=(?<mid>\d+) msg="(?<msg>(?:IPS )?(?:(?<act>Detection|Prevention) Alert: )?(?<name>[^"]*?)(?:,? SID: \d+[^"]*| (?<act>blocked|dropped|detected)[^"]*)?)".*? src=(?<src>[\d.]+)(?::(?<spt>\d*))?(?::(?<sif>[^ :]*))?(?::\S*)?(?: dst=(?<dst>[\d.]+)(?::(?<dpt>\d*))?(?::(?<dif>[^ :]*))?(?::\S*)?)?'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?id=\S+ sn=(?<sn>\w+) time="(?<ts>[\d-]+ [\d:]+(?: UTC)?)[^"]*" fw=\S+ pri=(?<pri>\d) c=\d+(?: gcat=\d+)? m=(?<mid>\d+) msg="(?<msg>(?:IPS )?(?:(?<act>Detection|Prevention) Alert: )?(?<name>[^"]*?)(?:,? SID: \d+[^"]*| (?<act>blocked|dropped|detected)[^"]*)?)" (?:\w+=(?:"[^"]*"|[^" ]*) )*?src=(?<src>[\d.]+)(?::(?<spt>\d*))?(?::(?<sif>[^ :]*))?(?::\S*)?(?: dst=(?<dst>[\d.]+)(?::(?<dpt>\d*))?(?::(?<dif>[^ :]*))?(?::\S*)?)?'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   client_ip: src
   destination_ip: dst
   source_port: spt

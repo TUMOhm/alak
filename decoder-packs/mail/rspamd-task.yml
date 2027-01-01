@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'rspamd_task_write_log: .*?ip: (?<src>[0-9a-fA-F:.]+),.*?from: <(?<from>[^>]*)>.*?\(default: [A-Z] \((?<act>[^)]*)\): \[(?<score>[-\d.]+)/(?:.*?_VIRUS\([^)]*\)\{(?<virus>[^;}]*))?'
+  pattern: '^(?:rspamd(?:\[\d+\])?: |[\d-]+ [\d:.]+ #\d+\([\w-]+\) )<\w*>; \w+; rspamd_task_write_log: id: <[^>]*>, (?:qid: <[^>]*>, )?ip: (?<src>[0-9a-fA-F:.]+),.*?from: <(?<from>[^>]*)>.*?\(default: [A-Z] \((?<act>[^)]*)\): \[(?<score>[-\d.]+)/(?:.*?_VIRUS\([^)]*\)\{(?<virus>[^;}]*))?'
 
 mappings:
   keep_unmapped: false

@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?[^%"=]*%AUTHPRIV-\d-SYSTEM_MSG: pam_(?:unix|aaa)\([\w:-]+\): (?<why>[Aa]uthentication failure); logname=\S* uid=\S* euid=\S* tty=\S* ruser=\S* rhost=(?:(?<src>[0-9a-fA-F:.]+)|\S*)(?: +user=(?<user>\S+))?'
+  pattern: '^(?:<\d+>)?[: ]*(?:(?:[A-Z\d*.][\w.:/[\]+-]*[: ]+)(?:[a-z][\w.[\]-]*[: ]+)?)*%AUTHPRIV-\d-SYSTEM_MSG: pam_(?:unix|aaa)\([\w:-]+\): (?<why>[Aa]uthentication failure); logname=\S* uid=\S* euid=\S* tty=\S* ruser=\S* rhost=(?:(?<src>[0-9a-fA-F:.]+)|\S*)(?: +user=(?<user>\S+))?'
 
 # No message on purpose: the rules read the whole line.
 mappings:

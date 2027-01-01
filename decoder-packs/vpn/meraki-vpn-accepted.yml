@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '1 \d{9,10}\.\d+ (?<host>\S+) events type=anyconnect_vpn_auth_success .{0,40}Peer IP=(?<src>[0-9a-fA-F:.]+)'
+  pattern: '^(?:<\d+>)?1 \d{9,10}\.\d+ (?<host>\S+) events type=anyconnect_vpn_auth_success .{0,40}Peer IP=(?<src>[0-9a-fA-F:.]+)'
 
 mappings:
   keep_unmapped: false

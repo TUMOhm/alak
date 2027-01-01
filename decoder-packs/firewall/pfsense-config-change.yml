@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?<page>/\S+): Configuration Change: (?<user>[^@]+)@(?<src>[0-9a-fA-F:.]+)(?: \([^)]*\))?: (?<text>.*)$'
+  pattern: '^(?:php(?:-fpm|-cgi)?)(?:\[\d+\])?: (?<page>/\S+): Configuration Change: (?<user>[^@]+)@(?<src>[0-9a-fA-F:.]+)(?: \([^)]*\))?: (?<text>.*)$'
 
 mappings:
   keep_unmapped: false

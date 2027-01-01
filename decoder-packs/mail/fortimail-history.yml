@@ -24,10 +24,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'device_id=FE\w+,log_id=(?<id>\d+),type=statistics,.*?client_ip="(?<src>[0-9a-fA-F:.]*)".*?,from="(?<from>[^"]*)",to="(?<to>[^"]*)".*?,subject="(?<subj>[^"]*)".*?,virus="(?<virus>[^"]*)",disposition="(?<act>[^"]*)",classifier="(?<class>[^"]*)"'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?date=[\d-]+,time=[\d:.]+,device_id=FE\w+,log_id=(?<id>\d+),type=statistics,(?:\w+=(?:"[^"]*"|[^",]*),)*?client_ip="(?<src>[0-9a-fA-F:.]*)".*?,from="(?<from>[^"]*)",to="(?<to>[^"]*)".*?,subject="(?<subj>[^"]*)".*?,virus="(?<virus>[^"]*)",disposition="(?<act>[^"]*)",classifier="(?<class>[^"]*)"'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   client_ip: src
   attributes:
     sender: from

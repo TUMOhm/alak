@@ -24,10 +24,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?[^%"=]*%%10SHELL/\d/SHELL_CMD: -Line=(?<line>[^-]*)(?:-IPAddr=(?<src>[0-9a-fA-F:.]+)?\**)?(?:-User=(?<user>.*?))?; Command is (?<cmd>.*?)\s*$'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]+ |\d\d:|\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?%%10SHELL/\d/SHELL_CMD: -Line=(?<line>[^-]*)(?:-IPAddr=(?<src>[0-9a-fA-F:.]+)?\**)?(?:-User=(?<user>.*?))?; Command is (?<cmd>.*?)\s*$'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   user_id: user
   client_ip: src
   attributes:

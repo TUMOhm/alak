@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'user ''(?<user>[^'']*)'' (?<why>could not authenticate)'
+  pattern: '^(?:openvpn|ovpn-[\w.-]+)(?:\[\d+\])?: user ''(?<user>[^'']*)'' (?<why>could not authenticate)'
 
 mappings:
   keep_unmapped: false

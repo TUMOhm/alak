@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'Session Login: user (?<user>\S+) from (?<src>\d+\.\d+\.\d+\.\d+) accepted'
+  pattern: '^(?:[\w.-]+/)?box_\w+: +\w+ +\S+ +Session Login: user (?<user>\S+) from (?<src>\d+\.\d+\.\d+\.\d+) accepted'
 
 mappings:
   keep_unmapped: false

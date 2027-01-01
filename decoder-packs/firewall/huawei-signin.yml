@@ -21,18 +21,15 @@ match:
   literals:
     - 'LOGINSUCC'
     - 'LOGIN_SUCC'
-    - 'SSH_USER_LOGIN'
-    - 'SHELL/5/LOGIN'
-    - 'SHELL/4/LOGIN'
-    - 'SHELL/6/LOGIN'
   condition: any
 
 parse:
   primitive: regex
-  pattern: '%%\d\d(?<mod>WEB|SSH|SHELL|TELNET|HTTPD|LINE|CM)/\d/(?<ev>\w*(?:SUCC|LOGIN)\w*)\(\w\)(?:\[\d+\])?: ?.*?(?:[Uu]ser ?(?<user>[^ (,]+) ?\((?:IP|Ip):(?<src>[0-9a-fA-F:.]+)|Ip=(?<src>[0-9a-fA-F:.]+), .*?User(?:Name)?=(?<user>[^,)]*)|UserName=(?<user>[^,)]*), .*?(?:Ip|IPAddress|UserIp)=(?<src>[0-9a-fA-F:.]+)|VTY login from (?<src>[0-9a-fA-F:.]+))'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]+ |\d\d:|\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?%%\d\d(?<mod>\w+)/\d/(?<ev>\w*SUCC\w*)\(\w\)(?:\[\d+\])?: ?[Uu]ser ?(?<user>[^ (,]+) ?\(I[Pp]:(?<src>[0-9a-fA-F:.]+)'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   client_ip: src
   user_id: user
   attributes:

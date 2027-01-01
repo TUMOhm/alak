@@ -21,11 +21,12 @@ logsource:
 match:
   literals:
     - '] FAILED_LOGIN ('
+    - ') FAILED'
   condition: any
 
 parse:
   primitive: regex
-  pattern: 'web(?:\[\d+\])?: \[(?<src>[0-9a-fA-F:.]+)\] (?<why>FAILED_LOGIN) \((?<user>[^)]*)\)'
+  pattern: '^web(?:\[\d+\])?: \[(?<src>[0-9a-fA-F:.]+)\] (?:(?<why>FAILED_LOGIN) \((?<user>.*)\)|LOGIN \((?<user>.*)\) (?<why>FAILED.*))'
 
 mappings:
   keep_unmapped: false

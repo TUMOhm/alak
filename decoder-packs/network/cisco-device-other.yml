@@ -39,7 +39,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?<host>[\w.-]*[A-Za-z][\w.-]*)?: +)?[^%"=]*%(?<fac>[A-Z][A-Z0-9_]+(?:-SW\d+)?)-(?<lvl>[0-7])-(?<mn>[A-Z0-9_]+) ?: '
+  pattern: '^(?:<\d+>)?(?:(?<host>[\w.-]*[A-Za-z][\w.-]*)?: +)?[: ]*(?:(?:[A-Z\d*.][\w.:/[\]+-]*[: ]+)(?:[a-z][\w.[\]-]*[: ]+)?)*%(?<fac>[A-Z][A-Z0-9_]+(?:-SW\d+)?)-(?<lvl>[0-7])-(?<mn>[A-Z0-9_]+) ?: '
 
 # No message on purpose: the rules read the whole line.
 mappings:

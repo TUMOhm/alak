@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: ' (?<host>\S+) +\d+-PPE-\d+ : (?:default )?APPFW (?<name>\w+) \d+ \d+ : +(?<src>[0-9a-fA-F:.]+) \S+ \S+ (?<rule>\S+) (?<url>\S+) (?<text>.*?) ?(?:<(?<act>[\w ]+)>)?$'
+  pattern: '^(?:<\d+>)? ?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?:[\w.-]+ )?)?(?:[\d/:]+ (?:[A-Z]+ )?)?(?<host>\S+) +\d+-PPE-\d+ : (?:default )?APPFW (?<name>\w+) \d+ \d+ : +(?<src>[0-9a-fA-F:.]+) \S+ \S+ (?<rule>\S+) (?<url>\S+) (?<text>.*?) ?(?:<(?<act>[\w ]+)>)?$'
 
 mappings:
   keep_unmapped: false

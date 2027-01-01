@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'Admin "?(?<user>[^" ]+)"? from (?<src>[\d.]+) executed command: (?<cmd>.*)$'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?:[\w.-]+ )?)?\d{10,}\([\w-]+\) [0-9a-fA-F]{6,8} Event@\w+: Admin "?(?<user>[^" ]+)"? from (?<src>[\d.]+) executed command: (?<cmd>.*)$'
 
 mappings:
   keep_unmapped: false

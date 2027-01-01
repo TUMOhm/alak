@@ -25,10 +25,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?<app>apmd?|apd)\[\d+\]: (?<id>\w+):(?<lvl>\d): (?<prof>/[^:]+:[^:]+):(?<sess>\w+): (?<text>(?:.*?\b(?:[Uu]sername|with) \''(?<user>[^\'']*)\'')?(?:.*?client IP:? (?<src>[0-9a-fA-F:.]+))?.*)$'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?(?:[a-z]+ )?(?<app>apmd?|apd)(?:\[\d+\])?: (?<id>\w+):(?<lvl>\d): (?<prof>/[^:]+:[^:]+):(?<sess>\w+): (?<text>(?:New session from client IP:? (?<src>[0-9a-fA-F:.]+)|[^'']*\b(?:[Uu]sername|with) ''(?<user>[^'']*)'')?.*)$'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   client_ip: src
   user_id: user
   attributes:

@@ -28,10 +28,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: '"username": ?"(?<user>[^"]*)".*?"endpoint": ?"(?<url>[^"]*)".*?"ip": ?"(?<src>[0-9a-fA-F:.]+)", ?"status": ?\d+, ?"description": ?"(?<cmd>[^"]*)"'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?(?:darktrace(?:\[\d+\])?:? +)?\{(?:[^"]|"(?:[^"\\]|\\.)*")*?"username": ?"(?<user>[^"]*)"(?:[^"]|"(?:[^"\\]|\\.)*")*?"endpoint": ?"(?<url>[^"]*)"(?:[^"]|"(?:[^"\\]|\\.)*")*?"ip": ?"(?<src>[0-9a-fA-F:.]+)", ?"status": ?\d+, ?"description": ?"(?<cmd>[^"]*)"'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   client_ip: src
   user_id: user
   request_path: url

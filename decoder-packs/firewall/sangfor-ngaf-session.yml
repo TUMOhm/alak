@@ -23,7 +23,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'Log type: ?(?<type>[^,]+),.*?policy name: ?(?<rule>[^,]*),.*?src IP: ?(?<src>[\d.]+), ?src port: ?(?<spt>\d+), ?dst IP: ?(?<dst>[\d.]+), ?dst port: ?(?<dpt>\d+), ?application type: ?(?<cat>[^,]*), ?application name: ?(?<app>[^,]*), ?action: ?(?<act>\w+)'
+  pattern: '^(?:fwlog(?:\[\d+\])?: )?Log type: ?(?<type>[^,]+),.*?policy name: ?(?<rule>[^,]*),.*?src IP: ?(?<src>[\d.]+), ?src port: ?(?<spt>\d+), ?dst IP: ?(?<dst>[\d.]+), ?dst port: ?(?<dpt>\d+), ?application type: ?(?<cat>[^,]*), ?application name: ?(?<app>[^,]*), ?action: ?(?<act>\w+)'
 
 mappings:
   keep_unmapped: false

@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?<text>MANAGEMENT: Client connected from) \[AF_INET6?\](?<src>[0-9a-fA-F:.]+):(?<port>\d+)'
+  pattern: '^(?:(?:openvpn|ovpn-[\w.-]+)(?:\[\d+\])?: )?(?:\d{4}-\d\d-\d\d [\d:]+ )?(?<text>MANAGEMENT: Client connected from) \[AF_INET6?\](?<src>[0-9a-fA-F:.]+):(?<port>\d+)'
 
 mappings:
   keep_unmapped: false

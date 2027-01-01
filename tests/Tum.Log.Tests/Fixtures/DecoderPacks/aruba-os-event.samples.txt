@@ -1,2 +1,0 @@
-# Written by hand after the public documentation of the product; names and addresses are made up.
-<141>Jan  2 09:10:11 2027 mc-1 stm[3222]: <501100> <NOTI> |stm| Assoc success @ 09:10:11.1: 00:00:5e:00:53:31: AP 192.0.2.77-00:00:5e:00:53:99-ap1

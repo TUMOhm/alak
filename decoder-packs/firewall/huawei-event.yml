@@ -25,14 +25,12 @@ match:
 
 parse:
   primitive: regex
-  pattern: '%%\d\d(?<mod>\w+)/(?<lvl>\d)/(?<ev>\w+)\(\w+\)(?:\[\d+\])?: ?(?<text>(?:.*?Ip=(?<src>[0-9a-fA-F:.]+),)?(?:.*?User=(?<user>[^,)]*),)?(?:.*?Command="(?<cmd>.*?)")?.*)$'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]+ |\d\d:|\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?%%\d\d(?<mod>\w+)/(?<lvl>\d)/(?<ev>\w+)\(\w+\)(?:\[\d+\])?: ?(?<text>.*)$'
 
 mappings:
   keep_unmapped: false
-  client_ip: src
-  user_id: user
+  hostname: host
   attributes:
-    command: cmd
     module: mod
     event_type: ev
     message_level: lvl

@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '"event\.action":"(?<why>authentication_failed)"(?:.*?"user\.name":"(?<user>[^"]*)")?.*?"origin\.address":"\[?(?<src>[0-9a-fA-F:.]+?)\]?:\d+"'
+  pattern: '^\{(?:[^"]|"(?:[^"\\]|\\.)*")*?"event\.action":"(?<why>authentication_failed)"(?:(?:[^"]|"(?:[^"\\]|\\.)*")*?"user\.name":"(?<user>[^"]*)")?(?:[^"]|"(?:[^"\\]|\\.)*")*?"origin\.address":"\[?(?<src>[0-9a-fA-F:.]+?)\]?:\d+"'
 
 mappings:
   keep_unmapped: false

@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?<src>\d+\.\d+\.\d+\.\d+):(?<spt>\d+) SENT CONTROL \[(?<user>[^\]]*)\]: ''(?<why>AUTH_FAILED[^'']*)'''
+  pattern: '(?:^openvpnas(?:\[\d+\])?: \[-\] OVPN \d+ OUT: "[\d-]+ [\d:]+ |^(?:openvpn|ovpn-[\w.-]+)(?:\[\d+\])?: )(?:[\w.@-]+/)?(?<src>\d+\.\d+\.\d+\.\d+):(?<spt>\d+) SENT CONTROL \[(?<user>[^\]]*)\]: ''(?<why>AUTH_FAILED[^'']*)'''
 
 mappings:
   keep_unmapped: false

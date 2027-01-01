@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'Threat@(?<lvl>\w+): From (?<src>[0-9a-fA-F:.]+):(?<spt>\d+)\([^)]*\) to (?<dst>[0-9a-fA-F:.]+):(?<dpt>\d+)\([^)]*\), threat name: (?<name>[^,]*), threat type: (?<type>[^,]*),.*?action: (?<act>[^,]*), defender: (?<def>[^,]*), severity: (?<sev>\w+)'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?:[\w.-]+ )?)?\d{10,}\([\w-]+\) [0-9a-fA-F]{6,8} Threat@(?<lvl>\w+): From (?<src>[0-9a-fA-F:.]+):(?<spt>\d+)\([^)]*\) to (?<dst>[0-9a-fA-F:.]+):(?<dpt>\d+)\([^)]*\), threat name: (?<name>[^,]*), threat type: (?<type>[^,]*),.*?action: (?<act>[^,]*), defender: (?<def>[^,]*), severity: (?<sev>\w+)'
 
 mappings:
   keep_unmapped: false

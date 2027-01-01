@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '\[client "(?<src>[0-9a-fA-F:.]+)"\] Coraza: Access denied .*?\[id "(?<id>\d+)"\].*?\[msg "(?<msg>[^"]*)"\](?:.*?\[severity "(?<sev>[^"]*)"\])?(?:.*?\[uri "(?<uri>[^"]*)"\])?(?:.*?\[unique_id "(?<uid>[^"]*)"\])?'
+  pattern: '^(?:coraza(?:\[\d+\])?: )?\[client "(?<src>[0-9a-fA-F:.]+)"\] Coraza: Access denied .*?\[id "(?<id>\d+)"\].*?\[msg "(?<msg>[^"]*)"\](?:.*?\[severity "(?<sev>[^"]*)"\])?(?:.*?\[uri "(?<uri>[^"]*)"\])?(?:.*?\[unique_id "(?<uid>[^"]*)"\])?'
 
 mappings:
   keep_unmapped: false

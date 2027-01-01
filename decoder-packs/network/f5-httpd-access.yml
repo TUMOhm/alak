@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?<host>[\w.-]+) \w+ httpd\[\d+\]: \[ssl_(?:acc|req)\] (?<src>[0-9a-fA-F:.]+) .{0,80}\[[^\]]+\] .{0,80}?"(?:(?<verb>[A-Z]{3,7}) )?(?<path>/[^" ]*)(?: HTTP/[\d.]+)?" (?<st>\d{3}|-)'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?(?:[a-z]+ )httpd\[\d+\]: \[ssl_(?:acc|req)\] (?<src>[0-9a-fA-F:.]+) [^\["]*\[[^\]]+\] [^"]*"(?:(?<verb>[A-Z]+) )?(?<path>/[^" ]*)(?: HTTP/[\d.]+)?" (?<st>\d{3}|-)'
 
 mappings:
   keep_unmapped: false

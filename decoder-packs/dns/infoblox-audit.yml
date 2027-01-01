@@ -27,7 +27,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'httpd(?:\[\d*\])?: [\d-]+ [\d:.]+Z \[(?<user>[^\]]*)\]: (?<cmd>(?<op>Created|Modified|Deleted|Called) .*)$'
+  pattern: '^httpd(?:\[\d*\])?: [\d-]+ [\d:.]+Z \[(?<user>[^\]]*)\]: (?<cmd>(?<op>Created|Modified|Deleted|Called) .*)$'
 
 mappings:
   keep_unmapped: false

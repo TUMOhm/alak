@@ -28,7 +28,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '\[(?:.*?; ?)?action:"(?<act>Reject|Failed Log In|Drop)";.*?(?:(?:administrator|user):"(?<user>[^"]*)";.*?)?(?:client_ip|src):"(?<src>[\d.]+)";.*?(?<why>[Ff]ailed to log in|[Ww]rong [Pp]assword)'
+  pattern: '^\[(?:[\w.-]+:"(?:[^"\\]|\\.)*"; ?)*?action:"(?<act>Reject|Failed Log In|Drop)"; ?(?:[\w.-]+:"(?:[^"\\]|\\.)*"; ?)*?(?:(?:administrator|user):"(?<user>[^"]*)"; ?(?:[\w.-]+:"(?:[^"\\]|\\.)*"; ?)*?)?(?:client_ip|src):"(?<src>[\d.]+)";.*?(?<why>[Ff]ailed to log in|[Ww]rong [Pp]assword)'
 
 mappings:
   keep_unmapped: false

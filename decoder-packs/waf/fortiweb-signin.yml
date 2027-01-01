@@ -24,10 +24,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'device_id=FV\w+ .*?type=event .*?user="?(?<user>[^" ]*)"? .*?action=login status=success msg="(?<why>[^"]*?) from \w+\((?<src>[\d.]+)\)'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?date=[\d-]+ time=[\d:]+ (?:(?:[^"]|"(?:[^"\\]|\\.)*")*? )??device_id=FV\w+ (?:(?:[^"]|"(?:[^"\\]|\\.)*")*? )??type=event (?:(?:[^"]|"(?:[^"\\]|\\.)*")*? )??user="?(?<user>[^" ]*)"? (?:(?:[^"]|"(?:[^"\\]|\\.)*")*? )??action=login status=success msg="(?<why>[^"]*) from \w+\((?<src>[\d.]+)\)[^"()]*"'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   client_ip: src
   user_id: user
   attributes:

@@ -24,10 +24,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?:^|[ :])(?<app>[\w-]+)(?:\[\d+\])?: msg_id="(?<id>[\w-]+)" (?<text>(?:(?:Management )?[Uu]ser (?<user>[^@ ]+)(?:@\S+)? from (?<src>[0-9a-fA-F:.]+) )?.*?(?: from (?<src>\d+\.\d+\.\d+\.\d+)(?: .*)?)?)$'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) (?:\w+ )?\([^)]*\) )?(?<app>[\w-]+)(?:\[\d+\])?: msg_id="(?<id>[\w-]+)" (?<text>(?:(?:Management )?[Uu]ser (?<user>[^@ ]+)(?:@\S+)? from (?<src>[0-9a-fA-F:.]+)|[^"\[\]@=/]*? from (?<src>\d+\.\d+\.\d+\.\d+))?(?:[ .,].*)?|.*)$'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   client_ip: src
   user_id: user
   application_name: app

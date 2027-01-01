@@ -28,7 +28,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '\d{10,}\((?<vsys>[\w-]+)\) [0-9a-fA-F]{6,8} (?<log>\w+)@(?<module>\w+): (?<text>.*?(?:\bfrom (?<src>\d+\.\d+\.\d+\.\d+))?.*)$'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?:[\w.-]+ )?)?\d{10,}\((?<vsys>[\w-]+)\) [0-9a-fA-F]{6,8} (?<log>\w+)@(?<module>\w+): (?<text>.*)$'
 
 mappings:
   keep_unmapped: false

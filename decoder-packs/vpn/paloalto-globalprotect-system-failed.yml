@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: ',SYSTEM,globalprotect,.*?"?GlobalProtect (?<kind>portal|gateway) user authentication failed\. Login from: (?<src>[0-9a-fA-F:.]+)(?:, Source region: (?<country>[^,]*))?, User name: (?<user>[^,]*)(?:,.*?Reason: (?<why>[^",]*))?'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?:[\w.-]+ )?)?\d*,[\d/: ]*,[^,]*,SYSTEM,globalprotect,(?:[^,]*,)*?"?GlobalProtect (?<kind>portal|gateway) user authentication failed\. Login from: (?<src>[0-9a-fA-F:.]+)(?:, Source region: (?<country>[^,]*))?, User name: (?<user>[^,]*)(?:,.*?Reason: (?<why>[^",]*))?'
 
 mappings:
   keep_unmapped: false

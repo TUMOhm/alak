@@ -1,2 +1,0 @@
-# Written by hand after the public documentation of the product; names and addresses are made up.
-<190>46: Jan  2 09:10:11.123: %WEBUI-6-INSTALL_OPERATION_INFO: User: cisco_support, Install Operation: ADD cisco_service.conf

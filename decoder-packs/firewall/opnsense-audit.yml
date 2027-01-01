@@ -27,7 +27,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?:user (?<user>\S+?)@(?<src>[0-9a-fA-F:.]+) (?<text>(?:changed|downloaded) .*)|action (?:allowed )?(?<text>[\w.]+) (?:executed )?(?:by|for user) (?<user>[^@\s]+)(?:@(?<src>[0-9a-fA-F:.]+))?.*)$'
+  pattern: '^(?:audit|configd\.py)(?:\[\d+\])?: (?:\[[\w-]+\] )?(?:user (?<user>\S+?)@(?<src>[0-9a-fA-F:.]+) (?<text>(?:changed|downloaded) .*)|action (?:allowed )?(?<text>[\w.]+) (?:executed )?(?:by|for user) (?<user>[^@\s]+)(?:@(?<src>[0-9a-fA-F:.]+))?.*)$'
 
 mappings:
   keep_unmapped: false

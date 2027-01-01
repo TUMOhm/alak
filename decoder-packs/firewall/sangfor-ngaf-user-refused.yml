@@ -26,7 +26,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'Log [Tt]ype: ?user authentication, ?user: ?(?<user>[^,]*), ?IP: ?(?<src>[0-9a-fA-F:.]+), .*?(?<why>login failed.*)$'
+  pattern: '^(?:fwlog(?:\[\d+\])?: )?Log [Tt]ype: ?user authentication, ?user: ?(?<user>.*), ?IP: ?(?<src>[0-9a-fA-F:.]+), ?target:.*?(?<why>login failed.*)$'
 
 mappings:
   keep_unmapped: false

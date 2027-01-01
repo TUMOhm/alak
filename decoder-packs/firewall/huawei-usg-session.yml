@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:[^%"=]* (?<host>\S+) )?%%\d\dSECLOG/6/(?<ev>\w+)[^=]*=\d,Protocol=(?<proto>\w+),\w+=(?<src>[0-9a-fA-F:.]+),\w+=(?<dst>[0-9a-fA-F:.]+),\w+=(?<spt>\d+),\w+=(?<dpt>\d+)(?:.*?,SendBytes=(?<sb>\d+))?(?:.*?,RcvBytes=(?<rb>\d+))?(?:.*?,SourceZone=(?<sz>[^,]+),\w+=(?<dz>[^,]+))?(?:,PolicyName=(?<rule>[^,]*))?(?:,CloseReason=(?<why>[^,.]*))?'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]+ |\d\d:|\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?%%\d\dSECLOG/6/(?<ev>\w+)[^=]*=\d,Protocol=(?<proto>\w+),\w+=(?<src>[0-9a-fA-F:.]+),\w+=(?<dst>[0-9a-fA-F:.]+),\w+=(?<spt>\d+),\w+=(?<dpt>\d+)(?:.*?,SendBytes=(?<sb>\d+))?(?:.*?,RcvBytes=(?<rb>\d+))?(?:.*?,SourceZone=(?<sz>[^,]+),\w+=(?<dz>[^,]+))?(?:,PolicyName=(?<rule>[^,]*))?(?:,CloseReason=(?<why>[^,.]*))?'
 
 # No message on purpose: the rules read the whole line.
 mappings:

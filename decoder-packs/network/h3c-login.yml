@@ -27,10 +27,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?[^%"=]*%%10(?:SHELL|LOGIN|WEB)/\d/(?:SHELL_LOGIN|LOGIN_SUCC|LOGIN): (?<user>\S+) logged in from (?<src>[0-9a-fA-F:.]+?)\.?\s*$'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]+ |\d\d:|\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?%%10(?:SHELL|LOGIN|WEB)/\d/(?:SHELL_LOGIN|LOGIN_SUCC|LOGIN): (?<user>\S+) logged in from (?<src>[0-9a-fA-F:.]+?)\.?\s*$'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   user_id: user
   client_ip: src
   attributes:

@@ -25,10 +25,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'msg_id="(?<id>[\w-]+)" (?:Authentication of (?<kind>\S+) user \[(?<user>[^@\]]+)(?:@[^\]]+)?\] from (?<src>[0-9a-fA-F:.]+) was accepted|(?<kind>.*VPN) user (?<user>[^@ ]+)(?:@\S+)? (?:from (?<src>[0-9a-fA-F:.]+) )?logged in.*)'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) (?:\w+ )?\([^)]*\) )?[\w-]+(?:\[\d+\])?: msg_id="(?<id>[\w-]+)" (?:Authentication of (?<kind>\S+) user \[(?<user>[^@\]]+)(?:@[^\]]+)?\] from (?<src>[0-9a-fA-F:.]+) was accepted|(?<kind>[\w -]*VPN) user (?<user>[^@ ]+)(?:@\S+)? (?:from (?<src>[0-9a-fA-F:.]+) )?logged in.*)'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   client_ip: src
   user_id: user
   attributes:

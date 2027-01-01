@@ -24,10 +24,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?[^%"=]*%%10(?<mod>\w+)/(?<lvl>\d)/(?<mn>\w+)(?:\(\w\))?: ?(?<text>.*)$'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]+ |\d\d:|\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?%%10(?<mod>\w+)/(?<lvl>\d)/(?<mn>\w+)(?:\(\w\))?: ?(?<text>.*)$'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   attributes:
     module: mod
     message_level: lvl

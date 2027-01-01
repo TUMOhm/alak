@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'HTTP login from (?<src>[0-9a-fA-F:.]+) as (?<user>\S+)'
+  pattern: '^(?:httpd2?)(?:\[\d+\])?: HTTP login from (?<src>[0-9a-fA-F:.]+) as (?<user>\S+)'
 
 mappings:
   keep_unmapped: false

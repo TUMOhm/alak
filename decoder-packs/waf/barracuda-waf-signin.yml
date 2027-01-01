@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: ' (?<host>\S+) AUDIT (?<user>\S+) (?<app>\S+) (?<src>[0-9a-fA-F:.]+) \S+ LOGIN SUCCESSFUL_LOGIN'
+  pattern: '^(?:<\d+>)?(?:[A-Z][a-z]{2} +\d+ [\d:]+ \S+ )?\d{4}-\d\d-\d\d [\d:.]+ [+-]\d{4}  (?<host>\S+) AUDIT (?<user>\S+) (?<app>\S+) (?<src>[0-9a-fA-F:.]+) \S+ LOGIN SUCCESSFUL_LOGIN'
 
 mappings:
   keep_unmapped: false

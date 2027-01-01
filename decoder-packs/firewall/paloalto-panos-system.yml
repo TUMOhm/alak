@@ -27,7 +27,7 @@ parse:
   primitive: regex
   # A refused sign-in names the user and, last, the address. The address is read only at the end of the text, so a made-up user
   # name cannot put another one in its place.
-  pattern: '^(?<future_use_1>[^,]*),(?<receive_time>[^,]*),(?<serial_number>[^,]*),(?<log_type>SYSTEM),(?<subtype>[^,]*),(?<future_use_2>[^,]*),(?<generated_time>[^,]*),(?<vsys>[^,]*),(?<event_id>[^,]*),(?<object_name>[^,]*),(?<future_use_3>[^,]*),(?<future_use_4>[^,]*),(?<module>[^,]*),(?<severity>[^,]*),(?:"?(?<signin>(?:failed authentication for user|User) ''(?<user>(?:[^"]|"")*)''(?:\.| failed)(?:[^"]|"")*From: (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\.?)"?|"(?<text>(?:[^"]|"")*)"|(?<opaque>[^,"]*))(?:,(?<seqno>[^,]*)(?:,(?<action_flags>[^,]*)(?:,(?<dg_hier_l1>[^,]*)(?:,(?<dg_hier_l2>[^,]*)(?:,(?<dg_hier_l3>[^,]*)(?:,(?<dg_hier_l4>[^,]*)(?:,(?<vsys_name>[^,]*)(?:,(?<device_name>[^,]*))?)?)?)?)?)?)?)?(?:,.*)?$'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?:[\w.-]+ )?)?(?<future_use_1>\d*),(?<receive_time>[\d/: ]*),(?<serial_number>[^,]*),(?<log_type>SYSTEM),(?<subtype>[^,]*),(?<future_use_2>[^,]*),(?<generated_time>[^,]*),(?<vsys>[^,]*),(?<event_id>[^,]*),(?<object_name>[^,]*),(?<future_use_3>[^,]*),(?<future_use_4>[^,]*),(?<module>[^,]*),(?<severity>[^,]*),(?:"?(?<signin>(?:failed authentication for user|User) ''(?<user>(?:[^"]|"")*)''(?:\.| failed)(?:[^"]|"")*From: (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\.?)"?|"(?<text>(?:[^"]|"")*)"|(?<opaque>[^,"]*))(?:,(?<seqno>[^,]*)(?:,(?<action_flags>[^,]*)(?:,(?<dg_hier_l1>[^,]*)(?:,(?<dg_hier_l2>[^,]*)(?:,(?<dg_hier_l3>[^,]*)(?:,(?<dg_hier_l4>[^,]*)(?:,(?<vsys_name>[^,]*)(?:,(?<device_name>[^,]*))?)?)?)?)?)?)?)?(?:,.*)?$'
 
 mappings:
   timestamp: [generated_time, receive_time]

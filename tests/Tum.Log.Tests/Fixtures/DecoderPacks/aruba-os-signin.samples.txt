@@ -1,2 +1,0 @@
-# Written by hand after the public documentation of the product; names and addresses are made up.
-<189>Jan  2 09:10:11 2027 mc-1 aaa[3222]: <125032> <NOTI> |aaa| Authentication Succeeded for User admin, Logged in from 203.0.113.9 port 50000, Connecting to 192.0.2.7 port 22 connection type SSH

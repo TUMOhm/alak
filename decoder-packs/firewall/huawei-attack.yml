@@ -26,10 +26,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: '%%\d\d(?<mod>\w+)/\d/\w+\(\w\)(?:\[\d+\])?: ?.*?AttackType="(?<name>[^"]*)".*?(?:proto="(?<proto>\w*)")?,? ?src="(?<src>[\d.]+)(?::(?<spt>\d+))?[^"]*", ?dst="(?<dst>[\d.]+)(?::(?<dpt>\d+))?.*?(?:Action="(?<act>[^"]*)")?$'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]+ |\d\d:|\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?%%\d\d(?<mod>\w+)/\d/\w+\(\w\)(?:\[\d+\])?: ?.*?AttackType="(?<name>[^"]*)".*?(?:proto="(?<proto>\w*)")?,? ?src="(?<src>[\d.]+)(?::(?<spt>\d+))?[^"]*", ?dst="(?<dst>[\d.]+)(?::(?<dpt>\d+))?.*?(?:Action="(?<act>[^"]*)")?$'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   client_ip: src
   destination_ip: dst
   source_port: spt

@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?:^|[ /])box_Firewall_Activity: +\w+ +(?<host>\S+) +(?<act>Block|LocalBlock|Deny|Drop|Detect|Fail): type=(?<type>[^|]*)\|proto=(?<proto>[^|]*)\|(?:[^|]*\|)*?srcIP=(?<src>[0-9a-fA-F:.]+)\|srcPort=(?<spt>\d+)\|(?:[^|]*\|)*?dstIP=(?<dst>[0-9a-fA-F:.]+)\|dstPort=(?<dpt>\d+)\|(?:[^|]*\|)*?rule=(?<rule>[^|]*)\|info=(?<info>[^|]*)'
+  pattern: '^(?:[\w.-]+/)?box_Firewall_Activity: +\w+ +(?<host>\S+) +(?<act>Block|LocalBlock|Deny|Drop|Detect|Fail): type=(?<type>[^|]*)\|proto=(?<proto>[^|]*)\|(?:[^|]*\|)*?srcIP=(?<src>[0-9a-fA-F:.]+)\|srcPort=(?<spt>\d+)\|(?:[^|]*\|)*?dstIP=(?<dst>[0-9a-fA-F:.]+)\|dstPort=(?<dpt>\d+)\|(?:[^|]*\|)*?rule=(?<rule>[^|]*)\|info=(?<info>[^|]*)'
 
 mappings:
   keep_unmapped: false
