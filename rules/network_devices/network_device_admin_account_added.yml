@@ -76,6 +76,16 @@ detection:
         PayloadSanitized|contains|all:
             - ' changed configuration to '
             - '/api/auth/user/add'
-    condition: (1 of cli_* and command and not command_remove) or asa_user or fortigate or sophos or (paloalto_set and not paloalto_delete) or checkpoint or mikrotik or pfsense or opnsense
+    fortinet_others:
+        # FortiManager, FortiAnalyzer and FortiWeb
+        PayloadSanitized|re: '\btype=event\b.{0,600}?msg="Add admin user \S|\bUser \S{1,80} added admin user \S'
+    netscaler:
+        PayloadSanitized|re: '\bCMD_EXECUTED\b.{0,300}?Command "add system user \S.{0,300}?Status "Success"'
+    ise:
+        PayloadSanitized|contains|all:
+            - 'CISE_Administrative_and_Operational_Audit'
+            - 'ObjectType=NSFAdminUser'
+            - 'Admin User created'
+    condition: (1 of cli_* and command and not command_remove) or asa_user or fortigate or sophos or (paloalto_set and not paloalto_delete) or checkpoint or mikrotik or pfsense or opnsense or fortinet_others or netscaler or ise
 falsepositives:
     - An administrator who adds a colleague

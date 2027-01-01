@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Appliance Administered From An Address On The Internet
+id: 9fd1ce63-6aac-56fb-ab53-d19532838918
+status: stable
+description: Somebody on the internet signed in to the administration of a Zyxel or Fortinet appliance, downloaded its whole configuration, or gave commands to a NetScaler. Attackers arrive this way after an exploit that goes around the sign-in, such as CVE-2022-0342, CVE-2024-11667, CVE-2025-59718 and CVE-2026-147577.
+references:
+    - https://arcticwolf.com/resources/blog/arctic-wolf-observes-malicious-sso-logins-following-disclosure-cve-2025-59718-cve-2025-59719/
+    - https://fortiguard.fortinet.com/psirt/FG-IR-26-290
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1078
+    - attack.t1133
+logsource:
+    product: tumlog
+detection:
+    message:
+        PayloadSanitized|re:
+            - '\bsrc="(?!10\.|127\.|169\.254\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|0\.0\.0\.0)\d{1,3}(?:\.\d{1,3}){3}(?::\d{1,5})?" .{0,200}?msg="Administrator \S{1,80} from \S{1,40} has logged in Device"'
+            - '\buserfrom="?\w{1,20}\((?!10\.|127\.|169\.254\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|0\.0\.0\.0)\d{1,3}(?:\.\d{1,3}){3}\)"? .{0,200}?msg="(?:Administrator|User) \S{1,80} (?:login|logged in)'
+            - 'config file has been downloaded by user \S{1,80} via \w{1,20}\((?!10\.|127\.|169\.254\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|0\.0\.0\.0)\d{1,3}(?:\.\d{1,3}){3}\)'
+            - '\bCMD_EXECUTED\b.{0,200}?Remote_ip (?!10\.|127\.|169\.254\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|0\.0\.0\.0)\d{1,3}(?:\.\d{1,3}){3} - Command'
+    condition: message
+falsepositives:
+    - An administrator who works from home without a VPN
