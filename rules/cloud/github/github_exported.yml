@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: GitHub Repositories Or Audit Log Exported
+id: 43628357-c657-4e82-9990-ed4849ba2825
+status: stable
+description: Somebody started or downloaded an export of repositories, or exported the audit log. An export holds the code, its history and its discussions.
+level: medium
+tags:
+    - attack.collection
+    - attack.t1213.003
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|contains:
+            - '"migration.create"'
+            - '"migration.download"'
+            - '"org.audit_log_export"'
+            - '"org.audit_log_git_event_export"'
+    condition: selection
+falsepositives:
+    - Backup of the repositories
+    - Move to another organization

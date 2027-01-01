@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Command Run In A Container On Google Kubernetes Engine
+id: 6141b2f9-5110-4ad0-a7d7-184f5f4e63a1
+status: stable
+description: Somebody opened a shell or ran a command in a running container.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1609
+logsource:
+    product: tumlog
+detection:
+    gcp:
+        logsource.product: 'gcp'
+        logsource.service: 'gcp.audit'
+
+    selection:
+        protoPayload.methodName|contains:
+            - 'core.v1.pods.exec.'
+            - 'core.v1.pods.attach.'
+
+    failed:
+        protoPayload.status.code|re: '^[1-9]'
+    condition: gcp and selection and not failed
+falsepositives:
+    - Troubleshooting by developers

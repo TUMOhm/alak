@@ -20,7 +20,6 @@ detection:
     selection:
         PayloadSanitized|contains:
             - '"UpdateTrail"'
-            - '"PutEventSelectors"'
             - '"PutInsightSelectors"'
             - '"DeleteFlowLogs"'
             - '"DeleteMembers"'
@@ -37,6 +36,18 @@ detection:
             - '"DeleteRuleGroup"'
             - '"DeleteWebACL"'
             - '"DeleteLoggingConfiguration"'
+            - '"DeleteModelInvocationLoggingConfiguration"'
+            - '"DisassociateResolverQueryLogConfig"'
+            - '"DeleteResolverQueryLogConfig"'
+    selectors:
+        PayloadSanitized|contains: '"PutEventSelectors"'
+    selectors_management:
+        PayloadSanitized|re: '"includeManagementEvents"\s*:\s*true'
+    selectors_all:
+        PayloadSanitized|re: '"readWriteType"\s*:\s*"All"'
+    audit_log_group:
+        PayloadSanitized|contains: '"DeleteLogGroup"'
+        PayloadSanitized|re: '(?i)"logGroupName"\s*:\s*"[^"]*(trail|flow-?logs?|guardduty|audit|security|waf)'
     finding_filter:
         PayloadSanitized|contains:
             - '"CreateFilter"'
@@ -47,6 +58,6 @@ detection:
         errorCode|re: '\S'
     failed_bus:
         detail.errorCode|re: '\S'
-    condition: aws and (selection or (finding_filter and archive)) and not failed and not failed_bus
+    condition: aws and (selection or (selectors and not (selectors_management and selectors_all)) or audit_log_group or (finding_filter and archive)) and not failed and not failed_bus
 falsepositives:
     - Infrastructure as code that builds or removes an environment

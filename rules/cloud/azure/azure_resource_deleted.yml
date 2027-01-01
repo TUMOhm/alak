@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Azure Resource Deleted
+id: 48c502b2-3d39-4dc7-bea5-4843fcc85034
+status: stable
+description: A machine, disk, database, storage account or resource group was deleted.
+level: low
+tags:
+    - attack.impact
+    - attack.t1485
+logsource:
+    product: azure
+    service: activitylogs
+detection:
+    selection:
+        PayloadSanitized|contains:
+            - 'Microsoft.Resources/subscriptions/resourceGroups/delete'
+            - 'Microsoft.Compute/virtualMachines/delete'
+            - 'Microsoft.Compute/disks/delete'
+            - 'Microsoft.Compute/snapshots/delete'
+            - 'Microsoft.Storage/storageAccounts/delete'
+            - 'Microsoft.Sql/servers/delete'
+            - 'Microsoft.Sql/servers/databases/delete'
+            - 'Microsoft.DocumentDB/databaseAccounts/delete'
+            - 'Microsoft.ContainerService/managedClusters/delete'
+
+    filter_steps:
+        resultType:
+            - 'Start'
+            - 'Started'
+            - 'Accept'
+            - 'Accepted'
+            - 'Failure'
+            - 'Failed'
+    condition: selection and not filter_steps
+falsepositives:
+    - Clean-up

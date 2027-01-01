@@ -30,12 +30,15 @@ detection:
             - '"CreatePolicyVersion"'
             - '"CreateAccountAssignment"'
             - '"AttachManagedPolicyToPermissionSet"'
+            - '"GetFederationToken"'
+            - '"AssociateAccessPolicy"'
     admin:
         PayloadSanitized|contains:
             - '/AdministratorAccess"'
             - '/IAMFullAccess"'
             - '/PowerUserAccess"'
             - '/job-function/SystemAdministrator"'
+            - '/AmazonEKSClusterAdminPolicy"'
     star:
         PayloadSanitized|re: '(?i)\\*"Action\\*"\s*:\s*\[?\s*\\*"(\*|iam:\*)\\*"'
     failed:

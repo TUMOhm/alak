@@ -28,7 +28,8 @@ parse:
 mappings:
   timestamp: [timestamp, receiveTimestamp]
   client_ip: protoPayload.requestMetadata.callerIp
-  user_id: protoPayload.authenticationInfo.principalEmail
+  # A workload or workforce identity has no e-mail address, only the subject.
+  user_id: [protoPayload.authenticationInfo.principalEmail, protoPayload.authenticationInfo.principalSubject]
   event_name: protoPayload.methodName
   application_name: protoPayload.serviceName
   attributes:
