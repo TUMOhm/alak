@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Hidden Account Of Zyxel Devices Signed In
+id: c55f2773-e64c-5595-b069-1fefc374f5ca
+status: stable
+description: Somebody signed in with the account zyfwp, which old software of Zyxel firewalls held with a fixed password (CVE-2020-29583). No person uses it. Update the device, and look for new accounts and VPN users on it.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1078.001
+
+logsource:
+    product: tumlog
+
+detection:
+    signed_in:
+        PayloadSanitized|re: '(?i)\b(?:Administrator|Admin|User|user=|username=)[ "]{0,2}zyfwp\b.{0,80}?\b(?:has )?logged in\b'
+    condition: signed_in
+
+falsepositives:
+    - None known
