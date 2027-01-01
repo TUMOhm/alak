@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Serv-U Failed While It Read An SSH Message
+id: 5698ead6-b20d-5fb8-9530-e71b0988c0e7
+status: stable
+description: The debug log of the file server Serv-U shows a memory error inside its SSH service. Attacks on CVE-2021-35211 leave this line, whether they get in or not; now and then it has another cause.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2021/07/13/microsoft-discovers-threat-actor-targeting-solarwinds-serv-u-software-with-0-day-exploit/
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|re: 'C0000005; CSUSSHSocket::ProcessReceive'
+    condition: selection
+falsepositives:
+    - A faulty SSH program of a partner

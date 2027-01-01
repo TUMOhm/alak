@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: FTP Server Told To Copy A File
+id: 7e110088-38aa-5186-9652-5e549943ea4a
+status: stable
+description: Somebody used the copy commands of ProFTPD. Without a sign-in they work only through a fault (CVE-2015-3306), which intruders use to put a script into the folder of the web server.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.persistence
+    - attack.t1505.003
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|re: '(?i)\bSITE CP(?:FR|TO) \S'
+    refused:
+        PayloadSanitized|re: '(?i)\bSITE CP(?:FR|TO) [^"]{1,300}"? 5\d\d\b'
+    condition: selection and not refused
+falsepositives:
+    - People who copy files on the server with an FTP program

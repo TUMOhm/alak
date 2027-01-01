@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Support Agent Looks At The Domain Or Runs A Hidden Command
+id: 448fde56-d1d4-5966-9756-166908ce8028
+status: stable
+description: The agent of a remote support product (BeyondTrust, SimpleHelp, Kaseya, KACE, ScreenConnect, N-able) asks for domain controllers, trusts or domain administrators, or starts a hidden or encoded command. Technicians do this seldom; people who took over the support server do it first (CVE-2026-1731, CVE-2026-48558, CVE-2025-32975, CVE-2018-20753).
+level: high
+tags:
+    - attack.command_and_control
+    - attack.t1219
+    - attack.discovery
+    - attack.t1482
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    parent:
+        ParentImage|re: '(?i)\x5c(?:bomgar-\w{1,10}|SimpleService|SimpleHelp\w{0,20}|Remote Access|AgentMon|runkbot|ScreenConnect\.\w{1,20}|BASupSrvc\w{0,10}|agent)\.exe$'
+    command:
+        CommandLine|re: '(?i)nltest|\bdsquery\b|ntdsutil|net1?(?:\.exe)?"?\s+(?:group|localgroup)\s.{0,60}?(?:domain admins|/add)|net1?(?:\.exe)?"?\s+user\s.{0,80}?/add|powershell.{0,80}?-w(?:indowstyle)?\s+h.{0,80}?-e|curl.{0,160}?&&\s{0,3}node(?:\.exe)?\s'
+    condition: parent and command
+falsepositives:
+    - A technician who looks for the fault of a domain

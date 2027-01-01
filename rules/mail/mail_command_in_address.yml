@@ -33,6 +33,8 @@ detection:
             - '`wget'
             - '|sh)'
             - '|bash)'
-    condition: mail and command
+    quoted:
+        PayloadSanitized|re: '<"[^"<>]{0,200}?(?:\$\(|`)[^"<>]{0,200}"@'
+    condition: mail and (command or quoted)
 falsepositives:
     - None known
