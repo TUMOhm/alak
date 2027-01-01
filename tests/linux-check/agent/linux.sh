@@ -3,7 +3,7 @@
 set -euo pipefail
 MODE="$1"; W="$RUNNER_TEMP/ag"; mkdir -p "$W/dl"; cd "$W"; FAILED=0; CFG=/etc/tum-siem-agent/appsettings.json; BIN=/usr/local/bin/Tum.Siem.Agent
 ok() { echo "ok   $1"; }; bad() { echo "FAIL $1"; FAILED=1; }; expect() { local w="$1"; shift; if "$@"; then ok "$w"; else bad "$w"; fi; }
-A="$(dirname "$(find "$ASSETS" -name agent-manifest.json | head -1)")"; cp "${AGENT:-$A/tum-siem-agent-2.1.2-linux-x64}" dl/tum-siem-agent-2.1.2-linux-x64
+A="$(dirname "$(find "$ASSETS" -name agent-manifest.json | head -1)")"; cp "${AGENT:-$A/tum-siem-agent-2.2.0-linux-x64}" dl/tum-siem-agent-2.2.0-linux-x64
 python3 -c 'import json,sys,hashlib
 m=json.load(open(sys.argv[1]))
 for a in m["artifacts"].values(): a["url"]="https://siem.test/dl/"+a["url"].rsplit("/",1)[1]
@@ -129,7 +129,7 @@ failures)
   api -X DELETE $B/api/agents/$ID >/dev/null; expect "the token of a removed agent is refused" test "$(code $ID "$TOKEN")" = 401; echo removed-1 | say /var/log/a.log; sleep 12; expect "nothing arrives from a removed agent" test "$(hits removed-1)" = 0
   R="$(api -X POST $B/api/compliance/worm/verify | jq -c '{chainIntact,checkedEntries}')"; echo "     $R"; expect "the ledger is intact" grep -q '"chainIntact":true' <<<"$R" ;;
 many)
-  sudo install -m 755 dl/tum-siem-agent-2.1.2-linux-x64 $BIN; N=40; declare -a PIDS
+  sudo install -m 755 dl/tum-siem-agent-2.2.0-linux-x64 $BIN; N=40; declare -a PIDS
   for i in $(seq $N); do E="$(enroll "host-$i")"; mkdir -p c/$i; touch c/$i/x.log; jq -n --arg id "$(jq -r .agent.agentId <<<"$E")" --arg t "$(jq -r .enrollmentToken <<<"$E")" --arg l "$W/c/$i/x.log" '{serverUrl:"https://siem.test",agentId:$id,agentToken:$t,logFiles:[$l],enableJournald:false,fimWebUploadDefaults:false}' >c/$i/a.json; $BIN --config "$W/c/$i/a.json" >c/$i/out.txt 2>&1 & PIDS[$i]=$!; done; sleep 30
   st() { api $B/api/agents | jq -r '.agents[].status' | sort | uniq -c | tr -s ' \n' ' '; }; echo "     $(st)"; expect "$N agents are active" grep -q "$N active" <<<"$(st)"
   for r in $(seq 5); do for i in $(seq $N); do for k in $(seq 20); do echo "many-$((r * 100000 + i * 100 + k))"; done >>c/$i/x.log; done; sleep 2; done; expect "4,000 lines of $N agents arrive once each" settled many 4000 60
