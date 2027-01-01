@@ -410,17 +410,11 @@ public sealed class ExternalNotificationService : IExternalNotificationService
                     return CreateAuditRecord(tenantId, channel, alert, deliveryId, true, attempts, 250, null);
                 }
 
-                string? ssrfErr = AlertChannelManagerService.ValidateEndpointUrl(channel.EndpointUrl, _options);
+                string? ssrfErr = AlertChannelManagerService.ValidateEndpointUrl(channel.EndpointUrl, _options) ??
+                    AlertChannelManagerService.RequireHttps(channel.EndpointUrl);
                 if (ssrfErr != null)
                 {
                     lastError = ssrfErr;
-                    break;
-                }
-
-                if (Uri.TryCreate(channel.EndpointUrl, UriKind.Absolute, out var endpointUri) &&
-                    !string.Equals(endpointUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
-                {
-                    lastError = "External notification delivery requires an HTTPS endpoint URL.";
                     break;
                 }
 
