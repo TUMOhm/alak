@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<189>59: rt1: Dec 31 10:01:12.000: %WEBUI-6-INSTALL_OPERATION_INFO: User: somchai, Install Operation: ACTIVATE image.bin

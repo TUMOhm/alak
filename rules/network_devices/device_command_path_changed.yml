@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Tunnel, Forwarding, Name Or Sign-in Server Changed On A Network Device
+id: 7f92a116-4006-54e3-87f1-ad7498f6b652
+status: stable
+description: A command makes a tunnel, forwards a port to the inside, changes the default route, the DNS server or the server that checks sign-ins, opens another way in, or plans a script on the device.
+level: medium
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.command_and_control
+    - attack.t1556.004
+    - attack.t1572
+    - attack.t1599
+    - attack.t1090
+    - attack.t1584.002
+
+logsource:
+    product: tumlog
+
+detection:
+    typed:
+        EventName: 'DEVICE.COMMAND'
+    command:
+        command|re:
+            - '(?i)(?:^|; ?)(?:tunnel (?:destination|source|mode)|interface tunnel|destination \d+\.\d+\.\d+\.\d+$|set interfaces (?:gr|ip|st0|lt)-?\S* )'
+            - '(?i)(?:^|; ?)ip nat inside source static\b'
+            - '(?i)^(?:nat server |set security nat destination|nat static )'
+            - '(?i)(?:^|; ?)(?:ip route(?:-static)? 0\.0\.0\.0|set routing-options static route 0\.0\.0\.0/0)'
+            - '(?i)(?:^|; ?)(?:ip (?:name-server|host)|dns server|set system name-server|set system static-host-mapping)\b'
+            - '(?i)(?:^|; ?)(?:tacacs-server host|tacacs server|radius-server host|radius server|set system (?:tacplus-server|radius-server|authentication-order)|hwtacacs-server|radius-server authentication|ldap-server host)\b'
+            - '(?i)(?:^|; ?)(?:ip ssh port|ip ssh rsa keypair|ip ssh pubkey-chain|ssh server port|set system services (?:telnet|ftp|rest|web-management http))'
+            - '(?i)(?:^|; ?)(?:event manager (?:applet|policy)|kron policy|job \S+|scheduler (?:job|schedule)|set event-options|set system scripts|alias exec)\b'
+            - '(?i)(?:^|; ?)(?:vstack|vstack basic|feature (?:telnet|nxapi|ssh)|telnet server enable|stelnet server enable|ip http server|restconf|ftp server enable)\s*$'
+            - '(?i)(?:^|; ?)(?:permit ip any any|snmp-server community \S+ rw|snmp-agent community write|set snmp community \S+ authorization read-write)'
+            - '(?i)(?:^|; ?)(?:ip prefix-list|route-map|router bgp|network \S+ mask|set policy-options|neighbor \S+ remote-as)\b'
+    condition: typed and command
+
+falsepositives:
+    - Planned changes

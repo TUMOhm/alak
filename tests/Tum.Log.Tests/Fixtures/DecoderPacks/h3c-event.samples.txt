@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<190>Dec 31 10:07:08 2026 h3c1 %%10IFNET/5/LINK_UPDOWN: Line protocol state on the interface GigabitEthernet1/0/4 changed to up.

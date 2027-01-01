@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-nxos-config
+version: "1.0.0"
+vendor: Cisco
+name: Cisco NX-OS and IOS XR Configuration Changed
+description: Decodes configuration changes on Cisco NX-OS and IOS XR.
+priority: 31
+format: cisco-nxos-config
+event_name: CONFIG.CHANGED
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: nxos
+  category: audit
+
+match:
+  literals:
+    - '-VSHD_SYSLOG_CONFIG_I'
+    - '%MGBL-CONFIG-6-DB_COMMIT'
+    - '%MGBL-SYS-5-CONFIG_I'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\d+: )?(?:(?<host>[A-Za-z][\w.-]*): )?[^%"=]*%(?<mn>VSHD-5-VSHD_SYSLOG_CONFIG_I|MGBL-CONFIG-6-DB_COMMIT|MGBL-SYS-5-CONFIG_I) ?: (?:Configured from (?<from>\S+) by (?<user>[^\s'']+)(?: on (?:(?<src>[0-9a-fA-F:.]+)@)?(?<line>\S+))?|Configuration committed by user ''(?<user>[^'']*)'')'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    config_source: from
+    terminal: line
+    message_name: mn

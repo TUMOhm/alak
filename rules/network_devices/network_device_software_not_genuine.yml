@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Software Of A Network Device Has No Valid Signature
+id: d7833c89-834f-59bc-846b-1a4045b97e30
+status: stable
+description: A switch, router or firewall found a program or an image whose signature or checksum is wrong. Somebody may have put changed software on it.
+level: high
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1601.001
+    - attack.t1542.001
+    - attack.t1553.002
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - '%SIGNATURE-3-NOT_VALID'
+            - '%SIGNATURE-3-NOT_ABLE_TO_PROCESS'
+            - '%SIGNATURE-3-ABORT_OPER'
+            - '%BOOT-3-APOLLO_TRUST'
+            - '%IOSXEBOOT-3-'
+            - 'veriexec: fingerprint mismatch'
+            - 'veriexec: no fingerprint'
+            - '%IMGSIGN-3-'
+            - '/IMAGE_SIGNATURE_FAIL'
+    condition: event
+
+falsepositives:
+    - A file that was damaged on its way

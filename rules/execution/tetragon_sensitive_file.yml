@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program In A Container Touches A File Of Passwords Or Start Scripts
+id: ae579ea3-c105-5f0a-b495-2ba00466ad60
+status: stable
+description: Tetragon saw that a program opened a file with passwords, keys or start jobs for writing or reading, or used the kernel in a way that leaves the container.
+level: high
+tags:
+    - attack.credential_access
+    - attack.persistence
+    - attack.t1003.008
+    - attack.t1543
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'KERNEL.EVENT'
+    file:
+        TargetFilename|re: '^/(?:etc/(?:shadow|gshadow|sudoers(?:\.d/.*)?|ld\.so\.preload|cron[^/]*(?:/.*)?)|root/\.ssh/.*|home/[^/]+/\.ssh/(?:authorized_keys|id_\w+)|var/run/secrets/.*token|proc/sys/kernel/core_pattern|sys/fs/cgroup/.*release_agent)$'
+    call:
+        function_name|re: '(?:sys_|^)(?:setns|init_module|finit_module|ptrace|unshare|pivot_root|mount)$'
+    normal:
+        Image|re: '^/usr/(?:s?bin)/(?:sshd|sudo|su|passwd|cron|crond|unix_chkpwd|login|runc|containerd\S*|systemd\S*|dockerd|chpasswd|useradd|usermod)$|^/usr/lib/systemd/'
+    condition: event and (file or call) and not normal
+
+falsepositives:
+    - An administrator at work in a container

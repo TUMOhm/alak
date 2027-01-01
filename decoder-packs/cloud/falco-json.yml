@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: falco-json
+version: "1.0.0"
+vendor: Falco
+name: Falco alert in JSON
+description: Decodes the JSON lines that Falco and Falcosidekick write.
+priority: 31
+format: falco-json
+event_name: FALCO.ALERT
+category: AuditTrail
+
+logsource:
+  product: linux
+  service: falco
+  category: security_product
+
+match:
+  literals:
+    - '"output_fields"'
+    - '"priority"'
+    - '"rule"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: time
+  hostname: hostname
+  message: output
+  severity: priority
+  attributes:
+    falco_priority: priority
+    falco_rule: rule
+    container: output_fields.container.name
+    container_image: output_fields.container.image.repository
+    pod: output_fields.k8s.pod.name
+    CommandLine: output_fields.proc.cmdline

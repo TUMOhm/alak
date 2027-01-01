@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Routing Neighbor With A Wrong Key Or Number
+id: f4dca93c-19c2-5b5e-905c-50bc2a4f5593
+status: stable
+description: A router refused a neighbor of BGP, OSPF, EIGRP or HSRP because its key, number or area does not fit. Somebody may try to get the traffic sent to him.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1557
+    - attack.t1599
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - '%TCP-6-BADAUTH'
+            - '%OSPF-4-NOVALIDKEY'
+            - '%OSPF-4-ERRRCV'
+            - '%HSRP-4-BADAUTH'
+            - '%HSRP-4-DUPADDR'
+            - '%BGP-3-BADAS'
+            - '%BGP-3-NOTIFICATION: sent to neighbor'
+            - '%BGP-4-MAXPFX'
+            - '%DUAL-5-NBRCHANGE: EIGRP-IPv4 1: Neighbor 0.0.0.0'
+            - 'bgp_auth_failure'
+            - 'RPD_OSPF_AUTH'
+            - 'BGP_PREFIX_LIMIT_EXCEEDED'
+            - '/BGP_AUTH_FAILED'
+            - '/OSPF_AUTH'
+            - '/VRRP_AUTH_FAILED'
+            - 'authentication failure from neighbor'
+    bgp_bad:
+        PayloadSanitized|contains: '%BGP-3-NOTIFICATION: sent to neighbor'
+    bgp_reason:
+        PayloadSanitized|re: '2/[2-5] \('
+    condition: event and not (bgp_bad and not bgp_reason)
+
+falsepositives:
+    - A neighbor with a mistake in its settings

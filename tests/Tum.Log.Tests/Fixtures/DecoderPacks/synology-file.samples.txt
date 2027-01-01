@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<14>Dec 31 10:01:04 nas1 WinFileService: Event: read, Path: /share/a.docx, File/Folder: File, Size: 120.00 KB, User: somchai, IP: 192.0.2.9

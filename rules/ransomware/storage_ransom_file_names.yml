@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Files On A Storage Device Get Names That Ransomware Gives
+id: f506ff9c-b002-567d-99f1-9ba7b9016154
+status: stable
+description: A user of a Synology or QNAP storage device writes a note that tells how to get files back, or gives files the ending of a known ransomware. Cut off the computer with this address at once.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1486
+
+logsource:
+    product: tumlog
+
+detection:
+    product:
+        EventName:
+            - 'STORAGE.FILE'
+            - 'STORAGE.EVENT'
+    note:
+        file_name|re: '(?i)(?:readme_?for_?decrypt|how[_ -]?to[_ -]?(?:decrypt|restore|recover|back)|restore[_ -]?(?:my|your)?[_ -]?files|decrypt[_ -]?(?:instruction|my|your|files)|recover[_ -]?(?:your|my)?[_ -]?files|ransom[_ -]?note|!!!?read[_ -]?me|files_encrypted|your_files)[^/]*\.(?:txt|html?|hta|rtf|png)\b'
+    ending:
+        file_name|re: '(?i)\.(?:lockbit\d?|encrypt|encrypted|locked|crypted|deadbolt|qlocker|ech0raix|akira|phobos|eking|eight|makop|mallox|ryk|conti|basta|blackcat|play|medusa|rhysida|inc|hunters|qilin|wncry|cerber|locky|dharma|babyk|crypt)$'
+    condition: product and (note or ending)
+
+falsepositives:
+    - A program of your own that gives files such an ending

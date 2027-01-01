@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Account Added By A Command On A Switch Or Router
+id: 61b75cdb-a9a3-599c-a21b-f425bf0b0cd8
+status: stable
+description: A command on a switch, router or wireless controller made a local account, or gave one the rights of an administrator.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1136.001
+
+logsource:
+    product: tumlog
+
+detection:
+    typed:
+        EventName: 'DEVICE.COMMAND'
+    command:
+        command|re:
+            - '(?i)^set system login user \S+ (?:class|authentication)\b'
+            - '(?i)(?:^|; ?)username \S+ (?:password|secret|privilege|role|nopassword)\b'
+            - '(?i)^(?:local-user|mgmt-user|management user) \S+ (?:class manage|password|privilege|service-type|authorization-attribute|root|admin)'
+            - '(?i)^(?:user \S+ group administrators|username \S+ group administrators)'
+            - '(?i)^set system root-authentication\b'
+    old_rule:
+        PayloadSanitized|contains: '%PARSER-5-CFGLOG_LOGGEDCMD:'
+    condition: typed and command and not old_rule
+
+falsepositives:
+    - An administrator who adds a colleague

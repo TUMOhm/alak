@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-nxos-login
+version: "1.0.0"
+vendor: Cisco
+name: Cisco NX-OS Sign-in
+description: Decodes accepted SSH sign-ins on Cisco NX-OS switches.
+priority: 31
+format: cisco-nxos-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: nxos
+  category: authentication
+
+match:
+  literals:
+    - '-SYSTEM_MSG: Accepted '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\d+: )?(?:(?<host>[A-Za-z][\w.-]*): )?[^%"=]*%(?:DAEMON|AUTHPRIV)-\d-SYSTEM_MSG: Accepted (?<how>\S+) for (?<user>\S+) from (?<src>[0-9a-fA-F:.]+) port (?<spt>\d+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  source_port: spt
+  attributes:
+    method: how
+    client_address: src

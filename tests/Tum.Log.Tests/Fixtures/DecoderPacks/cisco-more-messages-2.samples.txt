@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<189>60: rt1: Dec 31 10:01:13.000: %TACACS-3-SERVER_UNREACHABLE: All TACACS servers of group tacacs+ are unreachable

@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: DNS Server Asked For Its Version Or Flooded
+id: 94539346-7270-5885-9daf-e36263e8cf99
+status: stable
+description: Somebody asks a DNS server for its version, sends it changes without the right, or asks so much that the server answers only part of it.
+level: low
+tags:
+    - attack.reconnaissance
+    - attack.impact
+    - attack.t1590.002
+    - attack.t1498.002
+
+logsource:
+    product: tumlog
+
+detection:
+    version:
+        PayloadSanitized|contains:
+            - 'query: version.bind CH'
+            - 'query: hostname.bind CH'
+            - 'query: id.server CH'
+            - 'query: version.server CH'
+            - 'query[TXT] version.bind'
+    limit:
+        EventName: 'DNS.EVENT'
+        message_text|contains:
+            - 'rate limit '
+            - 'update unsuccessful'
+    update:
+        EventName: 'DNS.DENIED'
+        dns_request: 'update'
+    condition: version or limit or update
+
+falsepositives:
+    - Scanners on the internet; Windows computers that try to register their name

@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<188>Dec 31 10:05:03 2026 aruba7010 authmgr[3456]: <125022> <WARN> |aaa|  Authentication failed for User somchai, Logged in from 192.0.2.5 port 52210, Connecting to 192.0.2.2 port 22 connection type SSH

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Client Asked Another DHCP Server
+id: 94a3c6f2-3029-559d-8282-ffbcb447a703
+status: stable
+description: A client wanted the address that another DHCP server gave it. There may be a second server in the network.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1557.003
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains: 'DHCPNAK('
+    reason:
+        PayloadSanitized|contains: 'wrong server-ID'
+    condition: event and reason
+
+falsepositives:
+    - A laptop that comes from another network

@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: synology-dsm-login-failed
+version: "1.0.0"
+vendor: Synology
+name: Synology DSM Log Center Sign-in Failed
+description: Decodes refused sign-ins that Synology Log Center sends.
+priority: 31
+format: synology-dsm-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: synology
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ' failed to log in via ['
+    - ' failed to sign in to ['
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<log>Connection|System|Security): ?(?:[^:\[\]]*:\s*)?User \[(?<user>[^\]]*)\] from \[(?<src>[0-9a-fA-F:.]+)(?:\([^)]*\))?\] (?<why>failed to (?:log|sign) in) (?:via|to) \[(?<how>[^\]]*)\]'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    method: how
+    client_address: src

@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: DNS Answer Without A Valid Signature
+id: 8459c1ae-66e4-5cd7-98af-ab54009f27f5
+status: stable
+description: The answer for a signed name had no valid signature. Mostly a mistake of the owner; seldom a forged answer.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1557
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - 'no valid signature found'
+            - 'got insecure response; parent indicates it should be secure'
+            - 'validation BOGUS'
+            - 'is BOGUS'
+    condition: event
+
+falsepositives:
+    - A domain whose signature ran out

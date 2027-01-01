@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: tetragon-kprobe
+version: "1.0.0"
+vendor: Cilium
+name: Tetragon kernel events
+description: Decodes the kernel events of Cilium Tetragon that a tracing policy asks for: files, connections, capabilities.
+priority: 31
+format: tetragon-kprobe
+event_name: KERNEL.EVENT
+category: AuditTrail
+
+logsource:
+  product: linux
+  service: tetragon
+
+match:
+  literals:
+    - '"process_kprobe"'
+    - '"function_name"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: time
+  hostname: node_name
+  user_id: process_kprobe.process.uid
+  attributes:
+    Image: process_kprobe.process.binary
+    CommandLine: process_kprobe.process.arguments
+    ProcessId: process_kprobe.process.pid
+    ParentImage: process_kprobe.parent.binary
+    function_name: process_kprobe.function_name
+    policy_name: process_kprobe.policy_name
+    outcome: process_kprobe.action
+    namespace: process_kprobe.process.pod.namespace
+    pod: process_kprobe.process.pod.name
+    TargetFilename: process_kprobe.args.0.file_arg.path
+    DestinationIp: process_kprobe.args.0.sock_arg.daddr
+    DestinationPort: process_kprobe.args.0.sock_arg.dport

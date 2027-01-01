@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<190>124: RP/0/RSP0/CPU0:Dec 31 10:03:01.123 : exec[65743]: %SECURITY-LOGIN-6-AUTHEN_SUCCESS : Successfully authenticated user 'somchai' from '192.0.2.6' on 'vty0'

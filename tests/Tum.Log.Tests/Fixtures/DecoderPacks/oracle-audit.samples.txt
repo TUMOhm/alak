@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<133>Dec 31 10:15:01 ora1 journal: Oracle Audit[4455]: LENGTH : '170' ACTION :[20] 'alter database mount ' DATABASE USER:[3] 'SYS' PRIVILEGE :[6] 'SYSDBA' CLIENT USER:[6] 'oracle' CLIENT TERMINAL:[5] 'pts/0' STATUS:[1] '0' DBID:[10] '1111111111'

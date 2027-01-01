@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<14>1 2026-12-31T03:04:00.123456+00:00 vc1 vpxd 4411 - -  Event [110211] [1-1] [2026-12-31T03:04:00.100000Z] [vim.event.BadUsernameSessionEvent] [error] [] [] [110211] [Cannot login somchai@example.com@192.0.2.5]

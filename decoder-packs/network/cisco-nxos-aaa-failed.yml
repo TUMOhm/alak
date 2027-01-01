@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-nxos-aaa-failed
+version: "1.0.0"
+vendor: Cisco
+name: Cisco NX-OS and IOS XR Sign-in Failed
+description: Decodes refused sign-ins that Cisco NX-OS and IOS XR write in short form.
+priority: 31
+format: cisco-nxos-aaa-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'pam_aaa:Authentication failed'
+    - '-AUTHEN_FAILED'
+    - '%SECURITY-SSHD-'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\d+: )?(?:(?<host>[A-Za-z][\w.-]*): )?[^%"=]*%(?:AUTHPRIV-\d-SYSTEM_MSG: pam_aaa:(?<why>Authentication failed)(?: for user (?<user>\S+))? from (?<src>[0-9a-fA-F:.]+)|SECURITY-(?:LOGIN|SSHD)-\d-(?:AUTHEN_FAILED|INFO_FAILURE) ?: (?<why>Failed authentication attempt) by user ''(?<user>[^'']*)'' from ''(?<src>[0-9a-fA-F:.]+)'')'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    reason: why
+    client_address: src

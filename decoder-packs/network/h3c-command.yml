@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: h3c-command
+version: "1.0.0"
+vendor: H3C
+name: H3C Comware commands
+description: Decodes the commands that administrators type on H3C and HPE Comware devices.
+priority: 31
+format: h3c-command
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: h3c
+  service: comware
+  category: audit
+
+match:
+  literals:
+    - '/SHELL_CMD: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?[^%"=]*%%10SHELL/\d/SHELL_CMD: -Line=(?<line>[^-]*)(?:-IPAddr=(?<src>[0-9a-fA-F:.]+)?\**)?(?:-User=(?<user>.*?))?; Command is (?<cmd>.*?)\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    command: cmd
+    terminal: line

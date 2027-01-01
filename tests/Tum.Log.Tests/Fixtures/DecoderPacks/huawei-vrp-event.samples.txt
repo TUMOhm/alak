@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<189>Dec 31 2026 10:08:05 hw1 %%01IFNET/4/LINK_STATE(l)[17]:The line protocol IP on the interface GigabitEthernet0/0/3 has entered the UP state.

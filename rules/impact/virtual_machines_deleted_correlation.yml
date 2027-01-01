@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Virtual Machines Deleted
+id: 68a77703-0d9a-5705-867d-7dd6cda41580
+status: stable
+description: Ten virtual machines or more were deleted on one server within ten minutes.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1485
+
+correlation:
+    type: event_count
+    rules:
+        - 60541980-e850-55b6-906b-680d5fb937cf # virtual_machine_deleted
+    group-by:
+        - Hostname
+    timespan: 10m
+    condition:
+        gte: 10
+    generate: false
+
+falsepositives:
+    - A test environment that is rebuilt

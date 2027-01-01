@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: synology-dsm-event
+version: "1.0.0"
+vendor: Synology
+name: Synology DSM Event
+description: Decodes the other events that Synology Log Center sends: who and what.
+priority: 42
+format: synology-dsm-event
+event_name: STORAGE.EVENT
+category: AuditTrail
+
+logsource:
+  product: synology
+  service: dsm
+  category: storage
+
+match:
+  literals:
+    - 'Connection: '
+    - 'System: '
+    - 'Security: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<log>Connection|System|Security): ?(?:(?<user>[^:\[\]]{1,64}):\s*)?(?<text>.*(?:\[|service|System|DSM|Volume|Storage).*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    event_log: log
+    event_text: text

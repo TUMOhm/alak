@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Logging Turned Off By A Command On A Switch Or Router
+id: 8b532625-1e06-52fd-beeb-7556a1cf1053
+status: stable
+description: A command on a switch, router or wireless controller removed its log server, stopped its logging or emptied its log. Intruders do this before the rest of their work.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+    - attack.t1070
+
+logsource:
+    product: tumlog
+
+detection:
+    typed:
+        EventName: 'DEVICE.COMMAND'
+    command:
+        command|re:
+            - '(?i)^(?:run )?(?:delete|deactivate) system syslog\b'
+            - '(?i)^clear (?:log|accounting|logging)\b(?! messages all-except)'
+            - '(?i)(?:^|; ?)no logging (?:server|logfile|syslog|buffer\w*|enable|on|\d+\.\d+\.\d+\.\d+|host|trap|events link-status enable all)\b'
+            - '(?i)^undo info-center (?:enable|loghost|logfile)\b'
+            - '(?i)^(?:reset (?:logbuffer|logfile|security-logfile)|info-center disable)'
+            - '(?i)(?:^|; ?)no aaa accounting\b'
+    old_rule:
+        PayloadSanitized|contains: '%PARSER-5-CFGLOG_LOGGEDCMD:'
+    condition: typed and command and not old_rule
+
+falsepositives:
+    - An administrator who moves the logs to another server; the change should be announced

@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: h3c-config
+version: "1.0.0"
+vendor: H3C
+name: H3C Comware Configuration Changed
+description: Decodes changed settings on H3C and HPE Comware devices.
+priority: 31
+format: h3c-config
+event_name: CONFIG.CHANGED
+category: AuditTrail
+
+logsource:
+  product: h3c
+  service: comware
+  category: audit
+
+match:
+  literals:
+    - '/CFGMAN_CFGCHANGED'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?[^%"=]*%%10CFGMAN/\d/(?<mn>CFGMAN_CFGCHANGED): -EventIndex=\d+-CommandSource=(?<from>\d+)'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    message_name: mn
+    config_source: from

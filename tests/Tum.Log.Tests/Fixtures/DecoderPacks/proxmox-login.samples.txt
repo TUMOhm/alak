@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<30>Dec 31 10:05:01 pve1 pvedaemon[1400]: <root@pam> successful auth for user 'somchai@pve'

@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<14>Dec 31 10:01:00 nas1 Connection: User [somchai] from [192.0.2.5] failed to log in via [DSM] due to authorization failure.

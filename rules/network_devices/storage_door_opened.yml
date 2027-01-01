@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Access Or Program Added On A Storage Device
+id: f8238a4d-721e-5e9c-829f-c577abf9b09c
+status: stable
+description: Somebody switched on SSH, Telnet or remote access, or installed a program, on a Synology or QNAP storage device. Ransomware for these devices begins with one of them.
+level: medium
+tags:
+    - attack.persistence
+    - attack.lateral_movement
+    - attack.t1021.004
+    - attack.t1505
+
+logsource:
+    product: tumlog
+
+detection:
+    product:
+        logsource.product:
+            - 'synology'
+            - 'qnap'
+    change:
+        PayloadSanitized|re: '(?i)(?:ssh|telnet|sftp|rsync|myqnapcloud|quickconnect|upnp) (?:service|connection|server)? ?(?:was|has been|is)? ?(?:enabled|started)|enabled? (?:the )?(?:ssh|telnet|myqnapcloud|upnp)|\[App Center\] Installed|Package \[[^\]]*\] (?:has been|was) (?:successfully )?installed|created (?:a )?(?:new )?scheduled task|task \[[^\]]*\] was created'
+    condition: product and change
+
+falsepositives:
+    - The owner who sets the device up

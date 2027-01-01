@@ -1,0 +1,46 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: aruba-controller-event
+version: "1.0.0"
+vendor: HPE
+name: Aruba Controller Event
+description: Decodes the other messages of Aruba wireless controllers, gateways and access points: number, level, part and text.
+priority: 40
+format: aruba-controller-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: aruba
+  service: arubaos
+  category: network
+
+match:
+  literals:
+    - '|ids| '
+    - '|aaa| '
+    - '|authmgr| '
+    - '|wms| '
+    - '|stm| '
+    - '|cli| '
+    - '|webui| '
+    - '|fpapps| '
+    - '|localdb| '
+    - '> |'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+ (?:\d{4} )?(?<host>[\w.-]+) )?(?<app>[\w-]+)(?:\[\d+\])?: +<(?<code>\d{6})> +(?:<\d+> +)?<(?<lvl>[A-Z]+)> +(?:AP \S+ +)?\|(?<mod>[^|]*)\| +(?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  application_name: app
+  attributes:
+    message_code: code
+    message_level: lvl
+    module: mod
+    message_text: text

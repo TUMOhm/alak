@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<189>Dec 31 10:06:01 mx1 mgd[4455]: UI_LOGIN_EVENT: User 'somchai' login, class 'j-super-user' [4455], ssh-connection '192.0.2.6 51022 192.0.2.1 22', client-mode 'cli'

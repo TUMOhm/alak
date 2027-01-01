@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: h3c-login
+version: "1.0.0"
+vendor: H3C
+name: H3C Comware Sign-in
+description: Decodes accepted sign-ins on H3C and HPE Comware devices.
+priority: 31
+format: h3c-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: h3c
+  service: comware
+  category: authentication
+
+match:
+  literals:
+    - '/SHELL_LOGIN: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?[^%"=]*%%10SHELL/\d/SHELL_LOGIN: (?<user>\S+) logged in from (?<src>[0-9a-fA-F:.]+?)\.?\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    client_address: src

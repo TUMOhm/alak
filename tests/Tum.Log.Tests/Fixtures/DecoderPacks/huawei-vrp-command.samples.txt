@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<189>Dec 31 2026 10:08:02 hw1 %%01SHELL/5/CMDRECORD(s)[14]:Recorded command information. (Task=VT0, Ip=192.0.2.6, VpnName=, User=somchai, AuthenticationMethod="Password", Command="display version")

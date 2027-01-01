@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: proxmox-login
+version: "1.0.0"
+vendor: Proxmox
+name: Proxmox VE Sign-in
+description: Decodes accepted sign-ins on Proxmox VE.
+priority: 31
+format: proxmox-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: proxmox
+  service: pve
+  category: authentication
+
+match:
+  literals:
+    - '> successful auth for user '''
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:pvedaemon|pveproxy|pmgdaemon): <[^>]*> successful auth for user ''(?<user>[^'']*)'''
+
+mappings:
+  keep_unmapped: false
+  user_id: user

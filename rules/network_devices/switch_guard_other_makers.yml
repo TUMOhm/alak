@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Switch Blocked A Port Because Of Another Switch
+id: c8f8de1e-6837-5d03-b527-3e864d2ca2c8
+status: stable
+description: A switch shut a port because another switch or a loop appeared where only computers belong.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1200
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - 'received an STP BPDU from'
+            - '/STP_BPDU_PROTECTION'
+            - 'MSTP/4/BPDU_PROTECTION'
+            - '/BPDU_PROTECTION('
+            - 'ESWD_BPDU_BLOCK_ERROR_DISABLED'
+            - 'L2CPD_BPDU'
+            - '%SPANTREE-4-BLOCK_BPDUGUARD'
+    condition: event
+
+falsepositives:
+    - A small switch that somebody plugged in
