@@ -484,6 +484,8 @@ def part_chain():
         check("the connection itself worked", output.strip() == "ok", f"the listener on this machine answered {output.strip()!r}")
         check("the credential file's reader is reported", any(e.f.get("exe", "").endswith("/cat") for e in opened), [e.f.get("exe") for e in opened] or "no FILE.OPEN")
         check("the connection is reported", any(e.f.get("exe", "").endswith("/curl") for e in connected), [(e.f.get("exe"), e.f.get("dst")) for e in connected] or "no NET.CONNECT")
+        for e in sorted(ledger.update()[mark:], key=lambda e: e.time):
+            if e.name in ("PROCESS.START", "PROCESS.RUNNING", "FILE.OPEN", "NET.CONNECT"): say(f"    {e.time} {e.name} {e.text[:260]}")
         check(f"one {CHAIN} finding", sum(n for _, n in new) == 1, f"{describe(new)}, readable after {seconds:.1f} s")
     finally:
         server.kill()
