@@ -79,6 +79,16 @@ public sealed record AgentHeartbeatRequest
 
     /// <summary>State of each collector; null from an agent that does not report it (or not yet), which changes nothing.</summary>
     public IReadOnlyList<AgentCollectorStatusDto>? Collectors { get; init; }
+
+    /// <summary>Null from an agent of 2.x.</summary>
+    public string? AgentVersion { get; init; }
+
+    /// <summary>The program it needs for an update ("linux-x64"); null when it cannot update itself.</summary>
+    public string? UpdateRuntime { get; init; }
+
+    /// <summary>The update that failed on the computer, and why.</summary>
+    public string? UpdateRollout { get; init; }
+    public string? UpdateError { get; init; }
 }
 
 public static class AgentCollectorStates
@@ -128,6 +138,9 @@ public sealed record AgentSummaryDto
 
     /// <summary>State of each collector; null when the agent never reported it.</summary>
     public IReadOnlyList<AgentCollectorStatusDto>? Collectors { get; init; }
+
+    /// <summary>Only in the answer to a heartbeat: the agent should install this version.</summary>
+    public AgentUpdateOffer? Update { get; init; }
 
     /// <summary>The tenant that enrolled the agent; its events go to that tenant's stores.</summary>
     public string TenantId { get; init; } = Tum.Siem.Domain.Entities.Identity.TenantIds.Default;

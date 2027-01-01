@@ -21,7 +21,19 @@ public sealed record AgentHeartbeatPayload
 
     /// <summary>How each collector is doing; null (left out) when the agent cannot tell yet, which changes nothing on the server.</summary>
     public IReadOnlyList<AgentCollectorStatus>? Collectors { get; init; }
+
+    public string? AgentVersion { get; init; }
+
+    /// <summary>The program this computer needs for an update ("linux-x64"); null when the agent cannot update itself.</summary>
+    public string? UpdateRuntime { get; init; }
+
+    /// <summary>The update that failed on this computer, and why.</summary>
+    public string? UpdateRollout { get; init; }
+    public string? UpdateError { get; init; }
 }
+
+/// <summary>The server asks this agent to install a version.</summary>
+public sealed record AgentUpdateOffer(string RolloutId, string Version);
 
 /// <summary>
 /// State of one collector inside the agent: "running", "stopped" (it ended or can no longer read its source),
@@ -44,6 +56,7 @@ public sealed record AgentHeartbeatResponse
     public string Hostname { get; init; } = string.Empty;
     public string Status { get; init; } = string.Empty;
     public DateTimeOffset? LastHeartbeatUtc { get; init; }
+    public AgentUpdateOffer? Update { get; init; }
 }
 
 /// <summary>
