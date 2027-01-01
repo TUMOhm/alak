@@ -113,7 +113,7 @@ public sealed class KernelSensorTests : IDisposable
     public void The_Script_For_An_Older_Bpftrace_Gets_The_Places_Of_The_Fields_From_The_Kernel()
     {
         string script = KernelSensor.OlderScript(new KernelTypes(Btf()));
-        foreach (string place in new[] { "(uint64)curtask + 2408)", "$p + 2396)", "$p + 2936,", "(uint64)curtask + 2264)", "$mm + 1164)) + 160)", "$mm + 364)", "$mm + 372)", "$dentry + 40)" })
+        foreach (string place in new[] { "(uint64)curtask + 2408)", "$p + 2396)", "$p + 2936,", "(uint64)curtask + 2264)", "$mm + 1164) + 160)", "$mm + 364)", "$mm + 372)", "$dentry + 40)" })
         {
             Assert.Contains(place, script, StringComparison.Ordinal);
         }
