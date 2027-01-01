@@ -23,6 +23,15 @@ detection:
         PayloadSanitized|re: '(?i)"(?:[^"]*(?:deep_scanning|strong password|phishing|spoof|malware|suspicious|external_image|less secure|password reuse|safe ?browsing|dlp|encrypted attachment)[^"]*)"'
     off:
         PayloadSanitized|re: '(?i)"NEW_VALUE"\s*,\s*"value"\s*:\s*"(?:false|off|disabled|0)"'
-    condition: gw and s and n and off
+    # Settings whose name says that they weaken something when they are on.
+    weak_on:
+        PayloadSanitized|re: '(?i)enable password reuse|disable_delayed_delivery_for_suspicious|disable_[a-z_]*(?:scanning|protection|warning)'
+    on:
+        PayloadSanitized|re: '(?i)"NEW_VALUE"\s*,\s*"value"\s*:\s*"(?:true|on|enabled|1)"'
+    codes:
+        PayloadSanitized|re: '(?i)"NEW_VALUE"\s*,\s*"value"\s*:\s*"ALLOWED_WITH'
+    program:
+        PayloadSanitized|contains: 'Advanced Protection Program Settings - Allow security codes'
+    condition: gw and ((s and n and off and not weak_on) or (s and weak_on and on) or (program and codes))
 falsepositives:
     - Tests by the mail administrator

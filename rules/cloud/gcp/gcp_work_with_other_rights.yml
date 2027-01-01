@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Person Started Google Cloud Work That Runs With Other Rights
+id: 129ba832-b743-5b35-8fd5-58808b3cf3b5
+status: stable
+description: A person started a build, a deployment or a machine that works with the rights of a machine account. That can be a way to more rights.
+level: low
+tags:
+    - attack.privilege_escalation
+    - attack.execution
+    - attack.t1548.005
+    - attack.t1648
+logsource:
+    product: tumlog
+detection:
+    gcp:
+        logsource.product: 'gcp'
+    robot:
+        protoPayload.authenticationInfo.principalEmail|endswith:
+            - 'gserviceaccount.com'
+    bad:
+        protoPayload.status.code|re: '^[1-9]'
+    s:
+        protoPayload.methodName|contains:
+            - 'CloudBuild.CreateBuild'
+            - 'deploymentmanager.deployments.insert'
+            - 'deploymentmanager.deployments.update'
+    i:
+        protoPayload.methodName|contains:
+            - 'compute.instances.insert'
+    c:
+        PayloadSanitized|contains: 'auth/cloud-platform"'
+    condition: gcp and (s or (i and c)) and not robot and not bad
+falsepositives:
+    - Developers and administrators

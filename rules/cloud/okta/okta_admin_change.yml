@@ -25,6 +25,7 @@ detection:
             - '"system.api_token.enable"'
             - '"user.mfa.factor.reset_all"'
             - '"user.mfa.factor.deactivate"'
+            - '"user.mfa.factor.suspend"'
             - '"system.mfa.factor.deactivate"'
             - '"user.session.impersonation.initiate"'
             - '"user.session.impersonation.grant"'

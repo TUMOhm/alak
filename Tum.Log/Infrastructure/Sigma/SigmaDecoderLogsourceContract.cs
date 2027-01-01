@@ -288,6 +288,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "storage",
             "defender-endpoint",
             "defender_table",
+            "intune",
         };
 
         private static readonly HashSet<string> CategorySet = new(StringComparer.OrdinalIgnoreCase)

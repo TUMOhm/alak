@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail In The Name Of A Chief Fails The Check Of The Sender
+id: 2df81913-475a-5b73-aab0-7a0e0dd76394
+status: stable
+description: A mail names a chief as sender, but the domain did not confirm it. Such mails ask for money or passwords.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1566.002
+    - attack.t1656
+logsource:
+    product: tumlog
+detection:
+    gw:
+        logsource.product: 'google_workspace'
+    d:
+        PayloadSanitized|re: '"dmarc_pass"\s*,\s*"(?:value|intValue|boolValue)"\s*:\s*(?:false|"false")'
+    n:
+        PayloadSanitized|re: '(?i)"from_header_displayname"\s*,\s*"(?:value|intValue|boolValue)"\s*:\s*"[^"]{0,60}\b(?:CEO|CFO|CTO|COO|president|chief|director)\b'
+    condition: gw and d and n
+falsepositives:
+    - Chiefs of other companies with a badly set up domain

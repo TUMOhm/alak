@@ -50,6 +50,7 @@ detection:
             - 'LISTDETECTORS'
             - 'DESCRIBEORGANIZATION'
             - 'LISTACCOUNTS'
+            - 'DESCRIBEACCOUNT'
     agent:
         userAgent|contains:
             - 'boto'

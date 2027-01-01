@@ -21,6 +21,10 @@ detection:
             - '"DEVICE_COMPROMISED_EVENT"'
     c:
         PayloadSanitized|re: '"DEVICE_COMPROMISED_STATE"\s*,\s*"value"\s*:\s*"COMPROMISED"'
-    condition: gw and s and c
+    odd:
+        PayloadSanitized|contains: '"SUSPICIOUS_ACTIVITY_EVENT"'
+    guesses:
+        PayloadSanitized|re: '"FAILED_PASSWD_ATTEMPTS"\s*,\s*"(?:value|intValue)"\s*:\s*"?\d{2}'
+    condition: gw and ((s and c) or odd or guesses)
 falsepositives:
     - A developer with an own rooted phone
