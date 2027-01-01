@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Updates Of The Browser Switched Off By Command
+id: 57541f0e-b06b-5237-9dad-c0243d0c6562
+status: stable
+description: A shell, registry tool or user program sets the policy that stops a browser from updating itself. Malware does this to keep a weak version.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1112
+    - attack.t1562.001
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+    tool:
+        Image|endswith:
+            - '\reg.exe'
+            - '\regedit.exe'
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+    user_program:
+        Image|contains:
+            - '\AppData\Local\Temp\'
+            - '\AppData\Roaming\'
+            - ':\Users\Public\'
+            - '\Downloads\'
+            - '\Desktop\'
+            - ':\ProgramData\'
+            - ':\Temp\'
+            - ':\Windows\Temp\'
+            - ':\PerfLogs\'
+    value:
+        TargetObject|re: '(?i)\\Policies\\(Google\\Update|Microsoft\\EdgeUpdate|BraveSoftware\\Update|Mozilla\\Firefox)\\(Update(Default|\{[0-9a-f-]{36}\})?|DisableAutoUpdateChecksCheckboxValue|AutoUpdateCheckPeriodMinutes|DisableAppUpdate)$'
+    condition: event and (tool or user_program) and value
+falsepositives:
+    - Companies that hand out browser versions themselves

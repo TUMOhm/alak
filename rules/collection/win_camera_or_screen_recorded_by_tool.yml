@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Camera, Microphone Or Screen Recorded With A Command Line Tool
+id: 4e2ea547-6ae1-5d53-b63d-28c0a65d6653
+status: stable
+description: The tool ffmpeg records from the camera, the microphone or the screen, or lists these devices, and it lies in a folder of a user. Spies bring this tool along.
+level: high
+tags:
+    - attack.collection
+    - attack.t1125
+    - attack.t1123
+    - attack.t1113
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    tool:
+        Image|endswith: '\ffmpeg.exe'
+        Image|contains:
+            - '\AppData\Local\Temp\'
+            - '\AppData\Roaming\'
+            - ':\Users\Public\'
+            - '\Downloads\'
+            - '\Desktop\'
+            - ':\ProgramData\'
+            - ':\Temp\'
+            - ':\Windows\Temp\'
+            - ':\PerfLogs\'
+    record:
+        CommandLine|re: '(?i)-f\s+(dshow|gdigrab|vfwcap|ddagrab)\b'
+    condition: start and tool and record
+falsepositives:
+    - Somebody who records their own screen with a portable copy

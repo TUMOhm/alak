@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Running Services Listed
+id: 604cd082-ae12-5cb4-9500-5a3e99cf6447
+status: stable
+description: Somebody lists the running services with the command net start or sc query. An everyday command, useful only next to other signs.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1007
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    net:
+        CommandLine|re: '(?i)^"?([a-z]:\\windows\\system32\\)?net1?(\.exe)?"?\s+start\s*$'
+    sc:
+        CommandLine|re: '(?i)^"?([a-z]:\\windows\\system32\\)?sc(\.exe)?"?\s+query(ex)?\s*(type=\s*\w+\s*)?(state=\s*all\s*)?$'
+    condition: start and (net or sc)
+falsepositives:
+    - Administrators and support scripts

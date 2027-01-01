@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Settings Of The Routing And Remote Access Service Changed
+id: ed5fc9b7-af51-5bb4-9491-c98180182d17
+status: stable
+description: The settings of the Windows routing service changed. Malware can name its own library there. Windows writes these values itself when the service starts.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1112
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+    value:
+        TargetObject|contains: '\Services\RemoteAccess\RouterManagers\'
+    condition: event and value
+falsepositives:
+    - Start of the service, VPN servers

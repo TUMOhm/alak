@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Computer Management Opened For Another Computer
+id: b8d58769-a64b-549c-ba22-66b52c0d6343
+status: stable
+description: Somebody opened the computer management window for another computer. Everyday work of administrators, unusual for everybody else.
+level: low
+tags:
+    - attack.lateral_movement
+    - attack.t1021.006
+    - attack.t1021.003
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        Image|endswith: '\mmc.exe'
+        CommandLine|re: '(?i)\.msc"?\s+.{0,40}[/-]computer[:=]\s*\S'
+    condition: start and command
+falsepositives:
+    - Administrators

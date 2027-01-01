@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Signed-In Users Of Another Computer Listed
+id: 15738ce5-f18d-5ef1-8281-9b1a627e0404
+status: stable
+description: The command query (quser, qwinsta) asks another computer who is signed in, which sessions it has or what runs on it. Help desks do this; attackers look for a computer where an administrator is signed in.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1033
+    - attack.t1049
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        Image|endswith:
+            - '\query.exe'
+            - '\quser.exe'
+            - '\qwinsta.exe'
+            - '\qprocess.exe'
+        CommandLine|re: '(?i)/server:?\s*\S'
+    condition: start and command
+falsepositives:
+    - Help desk and administrators of terminal servers

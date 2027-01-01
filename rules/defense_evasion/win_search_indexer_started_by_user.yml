@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Search Service Program Started By Hand
+id: a10fad2a-d474-54e4-8204-7a8c6861a834
+status: stable
+description: The program of the Windows search service was not started by the service manager. Malware starts it and puts its own code into it.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1055
+    - attack.t1036.004
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    program:
+        Image|endswith: '\SearchIndexer.exe'
+    filter_service:
+        ParentImage|endswith:
+            - '\services.exe'
+            - '\SearchIndexer.exe'
+    filter_command:
+        # Setup of Windows registers the service this way.
+        CommandLine|contains:
+            - '/Embedding'
+            - '/install'
+            - '/uninstall'
+    unknown_parent:
+        ParentImage: ''
+    condition: start and program and not filter_service and not filter_command and not unknown_parent
+falsepositives:
+    - Somebody who tries the file out

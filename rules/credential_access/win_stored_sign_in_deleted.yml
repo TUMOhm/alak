@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Stored Sign-In Data Deleted By Command
+id: 77d0b8cf-0db3-5718-84cc-c3c55027259c
+status: stable
+description: The command cmdkey deletes a stored name and password. Support staff do this after a password change; attackers clean up with it.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1555
+    - attack.defense_evasion
+    - attack.t1070
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        Image|endswith: '\cmdkey.exe'
+        CommandLine|re: '(?i)[/-]delete\b'
+    condition: start and command
+falsepositives:
+    - Support staff and sign-in scripts

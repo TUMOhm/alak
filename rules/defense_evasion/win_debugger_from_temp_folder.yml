@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Debugger Started From A Temporary Or Public Folder
+id: 07a79716-8fdd-5565-bc35-d4d31179b122
+status: stable
+description: A debugger for programs runs from a temporary or public folder, not from where it is installed. Malware brings a signed debugger along and lets it load a harmful library.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1127.001
+    - attack.t1574.002
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    debugger:
+        Image|endswith:
+            - '\windbg.exe'
+            - '\cdb.exe'
+            - '\ntsd.exe'
+            - '\x32dbg.exe'
+            - '\x64dbg.exe'
+            - '\ollydbg.exe'
+            - '\AutoIt3.exe'
+        Image|contains:
+            - '\AppData\Local\Temp\'
+            - ':\Temp\'
+            - ':\tmp'
+            - ':\Users\Public\'
+            - ':\ProgramData\'
+            - ':\Windows\Temp\'
+    condition: start and debugger
+falsepositives:
+    - A developer who unpacked a debugger into a temporary folder
