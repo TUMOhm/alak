@@ -5,7 +5,7 @@
 title: Computer Inside Used A Port That Malware Likes
 id: d29585cb-37ae-5634-9f07-e8faa305793b
 status: experimental
-description: A computer inside reached or tried to reach the internet on a port that Tor, IRC bots or well-known remote control programs use by default.
+description: A computer inside reached or tried to reach the internet on a port that Tor, IRC bots or well-known remote control programs use by default, or by Telnet, which worms of cameras and routers use.
 author: TUM Trust Security
 date: 2027/01/01
 level: low
@@ -85,6 +85,8 @@ detection:
         rule_name|re: '(?i)drop|deny|block|reject'
     port:
         DestinationPort:
+            - '23'
+            - '2323'
             - '1337'
             - '3333'
             - '4444'
