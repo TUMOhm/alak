@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program From A Folder Open To Everybody Waits For Connections
+id: 17e8de5a-b0e7-570f-b072-745fb624ed26
+status: stable
+description: A program that lies where every user may write opened a port and waits for connections from outside.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.persistence
+    - attack.t1571
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '5154'
+        provider: 'Microsoft-Windows-Security-Auditing'
+        Application|re: '(?i)(?:[a-z]:|\\device\\harddiskvolume\d+|%osdrive%)\\(?:users\\public|perflogs|windows\\temp|users\\[^\\]+\\appdata\\local\\temp)\\'
+    condition: event
+falsepositives:
+    - Installers and games that look for others in the network

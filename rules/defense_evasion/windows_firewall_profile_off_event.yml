@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Firewall Of A Network Profile Switched Off
+id: dc2d92fa-215e-569a-8b73-d3ee6142e006
+status: stable
+description: The firewall of Windows was switched off for the networks of a profile.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.004
+logsource:
+    product: windows
+detection:
+    event:
+        provider:
+            - 'Microsoft-Windows-Windows Firewall With Advanced Security'
+        EventID:
+            - '2003'
+            - '2082'
+        SettingType: '1'
+        SettingValueString: 'No'
+    condition: event
+falsepositives:
+    - Software that brings its own firewall

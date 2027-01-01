@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Carbon Black Cloud Sensor Names A Banned File Or A Virus
+id: ad136145-3be2-5e1b-bc67-9a4f05ee2c94
+status: stable
+description: The sensor of Carbon Black on a Windows computer says that a file is banned or a virus.
+level: high
+tags:
+    - attack.execution
+    - attack.t1204.002
+logsource:
+    product: windows
+detection:
+    event:
+        provider:
+            - 'CbDefense'
+        EventID:
+            - '33'
+    condition: event
+falsepositives:
+    - An own program that the company banned by mistake
