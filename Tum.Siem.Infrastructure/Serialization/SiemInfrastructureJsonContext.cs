@@ -49,6 +49,7 @@ namespace Tum.Siem.Infrastructure.Serialization;
 [JsonSerializable(typeof(List<AgentFleetService.PersistedAgentRecord>))]
 [JsonSerializable(typeof(List<AgentFleetService.PersistedCollector>))]
 [JsonSerializable(typeof(AgentFleetService.BootstrapAgentConfig))]
+[JsonSerializable(typeof(AgentUpdateService.State), TypeInfoPropertyName = "AgentUpdateState")]
 [JsonSerializable(typeof(EndpointDepthService.WizardAgentConfig))]
 [JsonSerializable(typeof(Dictionary<string, AgentInventorySnapshotDto>))]
 [JsonSerializable(typeof(Dictionary<string, AgentFimSnapshotDto>))]

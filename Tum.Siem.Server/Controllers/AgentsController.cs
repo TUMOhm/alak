@@ -22,11 +22,13 @@ public sealed class AgentsController : ControllerBase
 
     private readonly IAgentFleetService _agentFleet;
     private readonly SiemServerOptions _siemOptions;
+    private readonly IAgentUpdateService? _updates;
 
-    public AgentsController(IAgentFleetService agentFleet, IOptions<SiemServerOptions>? siemOptions = null)
+    public AgentsController(IAgentFleetService agentFleet, IOptions<SiemServerOptions>? siemOptions = null, IAgentUpdateService? updates = null)
     {
         _agentFleet = agentFleet ?? throw new ArgumentNullException(nameof(agentFleet));
         _siemOptions = siemOptions?.Value ?? new SiemServerOptions();
+        _updates = updates;
     }
 
     /// <summary>
@@ -116,7 +118,7 @@ public sealed class AgentsController : ControllerBase
                 });
             }
 
-            return Ok(updated);
+            return Ok(request == null ? updated : updated with { Update = _updates?.OnHeartbeat(updated, request) });
         }
         catch (ArgumentException ex)
         {

@@ -94,6 +94,33 @@ static class AgentInstallLayout
     public const string MacOsConfigPath = LinuxConfigPath;
     public const string MacOsLogPath = "/var/log/alak-agent.log";
 
+    /// <summary>Whether <paramref name="version"/> is newer than <paramref name="than"/>. False when one of them is not a version.</summary>
+    public static bool IsNewer(string? version, string? than)
+    {
+        string[] a = (version ?? string.Empty).Split('-', 2), b = (than ?? string.Empty).Split('-', 2);
+        if (!Version.TryParse(a[0], out Version? left) || !Version.TryParse(b[0], out Version? right))
+        {
+            return false;
+        }
+
+        if (left != right || a.Length != b.Length)
+        {
+            return left > right || (left == right && a.Length < b.Length);   // 3.0.0 is newer than 3.0.0-rc.1
+        }
+
+        string[] x = a[^1].Split('.'), y = b[^1].Split('.');
+        for (int i = 0; a.Length == 2 && i < Math.Min(x.Length, y.Length); i++)
+        {
+            int order = int.TryParse(x[i], out int m) && int.TryParse(y[i], out int n) ? m.CompareTo(n) : string.CompareOrdinal(x[i], y[i]);
+            if (order != 0)
+            {
+                return order > 0;
+            }
+        }
+
+        return a.Length == 2 && x.Length > y.Length;
+    }
+
     public static string BinaryNameForOs(string os) =>
         string.Equals(os, "windows", StringComparison.OrdinalIgnoreCase)
             ? WindowsBinaryName
