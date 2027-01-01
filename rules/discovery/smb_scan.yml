@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: One Computer Contacts Many Others Over File Sharing
+id: 0b9fd5e1-ed78-49c7-a6ff-e350fe2d63f9
+status: stable
+description: A computer connected to the file sharing port of fifteen or more computers within a minute. Tools that look for shares, signed-in administrators or the next target do this, and so do worms.
+level: high
+tags:
+    - attack.discovery
+    - attack.t1018
+    - attack.t1135
+    - attack.lateral_movement
+    - attack.t1021.002
+correlation:
+    type: value_count
+    rules:
+        - 4efb7812-b2e6-4812-8a69-40f4187fe2b0 # smb_connection_base
+    group-by:
+        - Hostname
+    timespan: 1m
+    condition:
+        field: DestinationIp
+        gte: 15
+    generate: false
+falsepositives:
+    - Management, antivirus and backup servers, and vulnerability scanners

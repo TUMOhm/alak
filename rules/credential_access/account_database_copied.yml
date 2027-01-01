@@ -1,0 +1,60 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Or Domain Password Database Copied
+id: 1c2ee663-fe5a-4ace-af3a-3f6107714ad1
+status: stable
+description: A command, script, file or database event shows a copy of the files that hold the password hashes of this computer (SAM, SECURITY, SYSTEM) or of the whole domain (ntds.dit).
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1003.002
+    - attack.t1003.003
+logsource:
+    product: windows
+detection:
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4103'
+            - '4104'
+            - '800'
+    registry_save:
+        PayloadSanitized|re: '(?i)\breg(\.exe)?"?\s+(save|export)\s+"?(\\\\[^\\\s]+\\)?(HKLM|HKEY_LOCAL_MACHINE)\\"?(sam|security|system)"?\s'
+    ntdsutil:
+        PayloadSanitized|re: '(?i)(ntdsutil|dsdbutil)(\.exe)?["'']?\s.{0,200}(\bifm\b|\bcreate\s+full|\bac\w*\s+(i\w*\s+)?ntds|\bsnapshot)'
+    snapshot_copy:
+        PayloadSanitized|re: '(?i)(HarddiskVolumeShadowCopy|\$SNAP_).{0,160}(ntds\.dit|\\config\\"?(sam|security|system)\b)'
+    copy_tool:
+        PayloadSanitized|re: '(?i)\b(esentutl|copy|xcopy|robocopy|Copy-Item|cp|move|rawcopy|extrac32|makecab|7z|rar|tar)(64)?(\.exe)?["'']?\s.{0,200}(ntds\.dit|\\System32\\config\\"?(sam|security)\b)'
+    backup_tool:
+        PayloadSanitized|re: '(?i)wbadmin(\.exe)?"?\s+start\s+(backup|recovery)\s.{0,200}(ntds|\\config\\(sam|system|security))'
+    file:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+    domain_file:
+        TargetFilename|re: '(?i)\\ntds\.(dit|dit\.bak|zip|7z|rar)$'
+    filter_domain_folder:
+        TargetFilename|re: '(?i)^C:\\(Windows\\(NTDS|WinSxS|System32)|\$WINDOWS\.~BT)\\'
+    filter_domain_service:
+        Image: 'C:\Windows\System32\lsass.exe'
+    local_file:
+        TargetFilename|re: '(?i)\\(sam|security)\.(save|sav|hive|hiv|bak|reg|dmp|dump|copy)$'
+    database_created:
+        # The Windows database engine writes which file it created.
+        EventID: '325'
+        PayloadSanitized|contains: 'ntds.dit'
+    filter_new_controller:
+        PayloadSanitized|contains: 'Data=C:\Windows\NTDS\ntds.dit'
+    database_snapshot:
+        EventID:
+            - '326'
+            - '327'
+        PayloadSanitized|contains|all:
+            - 'ntds.dit'
+            - '\$SNAP_'
+    condition: (source and (registry_save or ntdsutil or snapshot_copy or copy_tool or backup_tool)) or (file and ((domain_file and not filter_domain_folder and not filter_domain_service) or local_file)) or (database_created and not filter_new_controller) or database_snapshot
+falsepositives:
+    - Backup of a domain controller with ntdsutil, and making a new domain controller from a media copy

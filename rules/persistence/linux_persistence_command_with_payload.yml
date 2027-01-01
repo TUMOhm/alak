@@ -1,0 +1,112 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Hidden Or Downloaded Program Set To Start By Itself
+id: 7232368a-4055-4f6d-b161-1ed5cbf0f5d9
+status: stable
+description: A command writes a start entry (cron, systemd unit, shell profile, rc.local, message of the day, udev rule, autostart) whose content loads a program from the internet, decodes one, opens a connection to a shell or starts something from /dev/shm or a hidden temporary folder. Cron running such an entry counts as well.
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1053.003
+    - attack.t1543.002
+    - attack.t1546.004
+    - attack.t1037.004
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName: 'RAW.LOG'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    place:
+        CommandLine|contains|all:
+            - '/'
+        CommandLine|contains:
+            - '/etc/cron'
+            - '/var/spool/cron'
+            - 'crontab'
+            - '/etc/systemd/system/'
+            - '/lib/systemd/system/'
+            - '/run/systemd/system'
+            - '/.config/systemd/user'
+            - '/etc/rc.local'
+            - '/etc/rc.d/'
+            - '/etc/init.d/'
+            - '/etc/profile'
+            - '.bashrc'
+            - '.bash_profile'
+            - '.bash_login'
+            - '.bash_logout'
+            - '.profile'
+            - '.zshrc'
+            - '.zprofile'
+            - '.zshenv'
+            - '/etc/zsh'
+            - '/etc/bash.bashrc'
+            - '/etc/environment'
+            - '/etc/update-motd.d/'
+            - '/etc/udev/rules.d/'
+            - '/.config/autostart/'
+            - '/etc/apt/apt.conf.d/'
+            - '/etc/NetworkManager/dispatcher.d/'
+            - '/etc/network/if-'
+            - '/etc/logrotate.d/'
+            - '/.ssh/rc'
+            - '/etc/ssh/sshrc'
+            - '/.git/hooks/'
+    write:
+        CommandLine|contains:
+            - '>'
+            - 'tee '
+            - 'crontab'
+            - 'sed -i'
+            - 'cp '
+            - 'mv '
+            - 'install '
+        CommandLine|re:
+            - '(?:>>?|\btee\s|\|\s*(?:\S*/)?crontab\b|\bcrontab\s+-(?:\s|$)|sed\s+-\w*i|\bcp\s|\bmv\s|\binstall\s)'
+    payload:
+        CommandLine|contains:
+            - 'curl'
+            - 'wget'
+            - '/dev/'
+            - 'base64'
+            - '/tmp/.'
+            - 'nc '
+            - 'ncat '
+            - 'socat '
+        CommandLine|re:
+            - '(?:(?:curl|wget)\s[^\n]{0,600}\|\s*(?:\S*/)?(?:ba|da|z|)sh|/dev/(?:tcp|udp)/|base64\s+(?:-d|--decode)|/dev/shm/|(?:/var)?/tmp/\.|\b(?:nc|ncat|socat)\s[^\n]*(?:-e|exec:))'
+    cron_line:
+        CommandLine|contains:
+            - ') CMD ('
+    cron_payload:
+        CommandLine|contains:
+            - '/dev/tcp'
+            - '/dev/udp'
+            - 'base64'
+            - '/dev/shm/'
+            - '/tmp/.'
+            - 'nc '
+            - 'ncat '
+            - 'socat '
+        CommandLine|re:
+            - '(?:(?:curl|wget)\s[^\n]{0,600}\|\s*(?:\S*/)?(?:ba|da|z|)sh|/dev/(?:tcp|udp)/|base64\s+(?:-d|--decode)|/dev/shm/|(?:/var)?/tmp/\.|\b(?:nc|ncat|socat)\s[^\n]*(?:-e|exec:))'
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and ((place and write and payload) or (cron_line and cron_payload))
+falsepositives:
+    - None known among ordinary software

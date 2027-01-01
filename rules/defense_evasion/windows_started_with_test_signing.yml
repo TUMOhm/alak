@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Started With Test Signing
+id: 447726fe-ce58-4af4-81c9-7410ee275679
+status: stable
+description: This computer accepts drivers that are signed with a self-made certificate. It stays so until somebody turns test signing off.
+# Medium, because a computer set up for driver tests writes this at every start; the command that turns it on is critical.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1553.006
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: '4826'
+        provider: 'Microsoft-Windows-Security-Auditing'
+        TestSigning: '%%1842'
+    condition: selection
+falsepositives:
+    - Computers and build servers of driver developers

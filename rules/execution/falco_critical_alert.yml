@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Falco Reports An Attack
+id: c4f57d05-38a0-4f73-96ea-9b1e63e8f4c6
+status: stable
+description: Falco on a Linux computer reports an event and rates it critical or worse itself.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1059
+logsource:
+    category: security_product
+    product: tumlog
+detection:
+    event:
+        EventName: 'FALCO.ALERT'
+    rated:
+        PayloadSanitized|re: '^\[falco\] .{1,300}? \((?:Emergency|Alert|Critical)\)(?::|$| \|)'
+    condition: event and rated
+falsepositives:
+    - Falco rules that do not fit the computer

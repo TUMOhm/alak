@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Kernel Reports A Module Without A Valid Signature
+id: 93119efc-1354-4e5b-9e3e-95ba4705fe86
+status: stable
+description: The kernel says that a module from outside its own build, or without a valid signature, was loaded. Graphics, file system and virtualization drivers do this at every start, so it is context for other alerts on the computer.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1547.006
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName: 'RAW.LOG'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    text:
+        CommandLine|contains:
+            - 'module verification failed: signature and/or required key missing'
+            - 'loading out-of-tree module taints kernel'
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (text)
+falsepositives:
+    - Drivers from NVIDIA, VirtualBox, VMware and ZFS

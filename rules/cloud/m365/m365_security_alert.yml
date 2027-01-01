@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Microsoft 365 Raised A High Severity Alert
+id: 0591d2b7-ea15-4a94-adf3-80ce617fb462
+status: stable
+description: The Security and Compliance centre of Microsoft 365 reports an alert that it rates high.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1078.004
+logsource:
+    product: tumlog
+detection:
+    selection:
+        Operation:
+            - 'AlertTriggered'
+            - 'AlertEntityGenerated'
+    high:
+        PayloadSanitized|re: '(?i)"Severity\\*"\s*:\s*\\*"High'
+    condition: selection and high
+falsepositives:
+    - Alerts that Microsoft rates too high for this tenant

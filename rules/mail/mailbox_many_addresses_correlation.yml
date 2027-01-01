@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mailbox Opened From Many Addresses
+id: e819a5d8-98c1-4388-9475-91f93b22367a
+status: stable
+description: One mailbox was opened from eight different addresses within an hour, as happens when its password is sold or used by a botnet.
+level: high
+tags:
+    - attack.initial_access
+    - attack.collection
+    - attack.t1078
+    - attack.t1114.002
+correlation:
+    type: value_count
+    rules:
+        - bd57289c-92c4-43f4-abee-17f1234b8e18 # mailbox_login
+    group-by:
+        - UserId
+    field: ClientIp
+    timespan: 1h
+    condition:
+        gte: 8
+    generate: false
+falsepositives:
+    - A shared mailbox, or a phone that changes networks often

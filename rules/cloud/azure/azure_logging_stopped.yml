@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Entra ID Log Export Or Azure Threat Detection Deleted
+id: d331784e-425b-4374-be0d-4cd1eee99fe0
+status: stable
+description: The export of the Entra ID logs, a Sentinel workspace or the Defender plan was removed. What happens next leaves no trace.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1562.008
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|contains:
+            - 'microsoft.aadiam/diagnosticSettings/delete'
+            - 'Microsoft.SecurityInsights/onboardingStates/delete'
+            - 'Microsoft.SecurityInsights/dataConnectors/delete'
+            - 'Microsoft.Security/workspaceSettings/delete'
+    pricing:
+        PayloadSanitized|contains: 'Microsoft.Security/pricings/write'
+    free:
+        PayloadSanitized|re: '(?i)"pricingTier\\*"\s*:\s*\\*"Free'
+    filter_steps:
+        resultType:
+            - 'Start'
+            - 'Started'
+            - 'Accept'
+            - 'Accepted'
+            - 'Failure'
+            - 'Failed'
+    filter_steps_api:
+        status.value:
+            - 'Started'
+            - 'Accepted'
+            - 'Failed'
+    condition: (selection or (pricing and free)) and not filter_steps and not filter_steps_api
+falsepositives:
+    - A move to another workspace

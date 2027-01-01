@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PowerShell Script Scrambled On Purpose
+id: ed5bb708-8483-4d98-8245-36c0a1e02fa6
+status: stable
+description: A script hides its commands by cutting words into pieces, turning text around or building it from numbers.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1027
+    - attack.t1059.001
+logsource:
+    product: windows
+detection:
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4104'
+            - '800'
+            - '400'
+    call_from_pieces:
+        # Forms such as &('ne'+'w-'+'item') and .("{1}{0}"-f 'X','IE')
+        PayloadSanitized|re: '(?i)([&.]\s*\(\s*[''"][a-z\-]{1,12}[''"]\s*\+\s*[''"]|[&.]\s*\(\s*"(\{\d+\}){2,}"\s*-f|\$(env:ComSpec|PSHome|ShellId|VerbosePreference)(\.ToString\(\))?\[\d+(,\s*|\]\s*\+\s*\$[a-z]+\[)\d+)'
+    reversed:
+        PayloadSanitized|contains:
+            - 'noisserpxE-ekovnI'
+            - 'tcejbO-weN'
+            - 'gnirtSdaolnwoD'
+    numbers:
+        PayloadSanitized|re: '(?i)(\[char\]\s*\(?\s*(0x)?[0-9a-f]{2,3}\)?\s*\+\s*){4}'
+    condition: source and (call_from_pieces or reversed or numbers)
+falsepositives:
+    - Scripts whose maker protects them from being read

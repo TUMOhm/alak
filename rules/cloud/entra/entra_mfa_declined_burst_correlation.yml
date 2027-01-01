@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Second Factor Declined Three Times
+id: e8cc390a-d73a-4a08-bc1e-6c0e87e41860
+status: stable
+description: A user declined three requests for the second factor within an hour. Somebody knows the password and keeps asking.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1621
+correlation:
+    type: event_count
+    rules:
+        - 5a3ef350-e242-4edf-b22a-e61bc045136c # entra_mfa_declined_step1
+    group-by:
+        - UserId
+    timespan: 1h
+    condition:
+        gte: 3
+    generate: false
+falsepositives:
+    - A program of the user that keeps signing in

@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Traces Of Typed Commands Or Connections Deleted
+id: b3748f2a-7d66-48b3-85f5-385b53b7ef0b
+status: stable
+description: The list of commands from the Run window, of Remote Desktop connections, of opened programs or of typed PowerShell commands was deleted. Ordinary users and administrators have no reason to do this.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1070.003
+    - attack.t1112
+logsource:
+    product: windows
+detection:
+    registry:
+        EventType:
+            - 'DeleteKey'
+            - 'DeleteValue'
+        TargetObject|contains:
+            - '\CurrentVersion\Explorer\RunMRU'
+            - '\CurrentVersion\Explorer\TypedPaths'
+            - '\CurrentVersion\Explorer\UserAssist'
+            - '\CurrentVersion\Explorer\RecentDocs'
+            - '\Terminal Server Client\Default'
+            - '\Terminal Server Client\Servers'
+            - '\Session Manager\AppCompatCache'
+    filter_explorer:
+        Image:
+            - 'C:\Windows\explorer.exe'
+            - 'C:\Windows\System32\mstsc.exe'
+            - 'C:\Windows\System32\svchost.exe'
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4103'
+            - '4104'
+            - '800'
+    command_registry:
+        PayloadSanitized|re: '(?i)(\breg(\.exe)?"?\s+delete|Remove-Item(Property)?|Clear-Item(Property)?)\s.{0,200}(Explorer\\(RunMRU|TypedPaths|UserAssist|RecentDocs)|Terminal Server Client\\|AppCompatCache)'
+    command_history:
+        PayloadSanitized|re: '(?i)((\bdel|erase|\brm|Remove-Item|Clear-Content|Out-Null\s*>)\s.{0,200}(ConsoleHost_history|HistorySavePath)|HistorySaveStyle\s+[''"]?SaveNothing)'
+    condition: (registry and not filter_explorer) or (source and (command_registry or command_history))
+falsepositives:
+    - Cleaning programs, and scripts that prepare a shared computer

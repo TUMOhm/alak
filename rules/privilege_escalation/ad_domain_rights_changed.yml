@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Rights On The Domain Or On AdminSDHolder Changed By A Computer Account
+id: 56eb1a68-10e9-4b9f-b5bd-df3925d87917
+status: stable
+description: The access list of the domain itself, or of AdminSDHolder from which all administrator accounts take theirs, was changed by a computer account. This is how a relayed sign-in of an Exchange server (PrivExchange) or of another server gives an attacker the right to read all password hashes. People, not computers, change these lists.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.t1098
+logsource:
+    product: windows
+    service: security
+detection:
+    change:
+        EventID: '5136'
+        AttributeLDAPDisplayName: 'nTSecurityDescriptor'
+        SubjectUserName|endswith: '$'
+    domain:
+        ObjectClass: 'domainDNS'
+    admin_holder:
+        ObjectDN|startswith: 'CN=AdminSDHolder,CN=System,'
+    condition: change and (domain or admin_holder)
+falsepositives:
+    - Unknown

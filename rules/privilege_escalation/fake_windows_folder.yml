@@ -1,0 +1,75 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Runs From A Fake Windows Folder
+id: 8527622b-264e-4b47-b998-7322550228f7
+status: stable
+description: A program, library or file in a folder that only looks like a Windows folder. "C:\Windows \System32" (with a space at the end) makes Windows trust a program and raise its rights without a question, and a system32 folder below a user's own folder is what a changed windir or SystemRoot value leads to. Also finds a Windows program with automatic administrator rights that was copied somewhere else, which is done to load a planted library.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1548.002
+    - attack.t1036.005
+    - attack.t1574.001
+logsource:
+    product: windows
+detection:
+    space_image:
+        Image|contains:
+            - ':\Windows \'
+            - ':\Program Files \'
+            - ':\Program Files (x86) \'
+    space_parent:
+        ParentImage|contains: ':\Windows \'
+    space_file:
+        TargetFilename|contains:
+            - ':\Windows \'
+            - ':\Program Files \'
+            - ':\Program Files (x86) \'
+    space_library:
+        ImageLoaded|contains: ':\Windows \'
+    # Full folder names here: "robocopy C:\Windows \\server\share" also has a space and a backslash after Windows.
+    space_command:
+        CommandLine|contains:
+            - ':\Windows \System32'
+            - ':\Windows \SysWOW64'
+    process:
+        EventID:
+            - '1'
+            - '4688'
+    user_system32:
+        Image|contains:
+            - ':\Users\\*\system32\'
+            - ':\Temp\system32\'
+            - ':\Users\\*\syswow64\'
+    elevated_name:
+        Image|endswith:
+            - '\fodhelper.exe'
+            - '\computerdefaults.exe'
+            - '\CompMgmtLauncher.exe'
+            - '\eventvwr.exe'
+            - '\sdclt.exe'
+            - '\slui.exe'
+            - '\changepk.exe'
+            - '\clipup.exe'
+            - '\WSReset.exe'
+            - '\winsat.exe'
+            - '\consent.exe'
+            - '\cliconfg.exe'
+            - '\iscsicpl.exe'
+            - '\tpminit.exe'
+            - '\bthudtask.exe'
+            - '\dccw.exe'
+            - '\SystemPropertiesAdvanced.exe'
+            - '\SystemSettingsAdminFlows.exe'
+            - '\osk.exe'
+    real_folder:
+        Image|contains:
+            - '\Windows\'
+            - '\Windows.old\'
+            - '\$WINDOWS.~BT\'
+    condition: space_image or space_parent or space_file or space_library or space_command or (process and user_system32) or (process and elevated_name and not real_folder)
+falsepositives:
+    - Unknown

@@ -1,0 +1,52 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Full Access To A System Process From A User's Program Or Script
+id: 66dd502f-7de7-4e2e-89d9-019dc8fc2eb9
+status: stable
+description: A script host, or a program in a user's folder, opened winlogon, services, wininit, the print spooler or the update installer with the right to start a process from it or to write into it. With such a handle a program becomes the child of a SYSTEM process or takes its token. Process viewers do this when an administrator starts them from the download folder. Needs Sysmon event 10.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1134.004
+    - attack.t1055
+logsource:
+    category: process_access
+    product: windows
+detection:
+    access:
+        EventID: '10'
+        TargetImage|endswith:
+            - '\winlogon.exe'
+            - '\services.exe'
+            - '\wininit.exe'
+            - '\spoolsv.exe'
+            - '\TrustedInstaller.exe'
+        GrantedAccess:
+            - '0x1fffff'
+            - '0x1f3fff'
+            - '0x1f1fff'
+            - '0x1f0fff'
+            - '0x143a'
+            - '0x80'
+            - '0x10c0'
+    source:
+        SourceImage|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\cscript.exe'
+            - '\wscript.exe'
+            - '\mshta.exe'
+            - '\rundll32.exe'
+            - '\python.exe'
+    user_folder:
+        SourceImage|contains:
+            - ':\Users\'
+            - ':\Temp\'
+            - ':\ProgramData\Temp\'
+            - ':\PerfLogs\'
+    condition: access and (source or user_folder)
+falsepositives:
+    - Process viewers and debuggers started from a user's folder

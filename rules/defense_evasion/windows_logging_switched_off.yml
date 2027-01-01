@@ -1,0 +1,96 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Logging Switched Off
+id: 70ef658c-c369-4395-ba3e-073eef874a3c
+status: stable
+description: A registry change or command turns off a log that shows attacks, such as PowerShell script logging, the audit policy, the Sysmon or Defender log, event tracing of .NET, or the script check AMSI.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1562.002
+    - attack.t1562.006
+logsource:
+    product: windows
+detection:
+    registry_zero:
+        TargetObject|endswith:
+            - '\PowerShell\ScriptBlockLogging\EnableScriptBlockLogging'
+            - '\PowerShell\ModuleLogging\EnableModuleLogging'
+            - '\PowerShell\Transcription\EnableTranscripting'
+            - '\PowerShellCore\ScriptBlockLogging\EnableScriptBlockLogging'
+            - '\PowerShellCore\ModuleLogging\EnableModuleLogging'
+            - '\Policies\System\Audit\ProcessCreationIncludeCmdLine_Enabled'
+            - '\WINEVT\Channels\Security\Enabled'
+            - '\WINEVT\Channels\Microsoft-Windows-Sysmon/Operational\Enabled'
+            - '\WINEVT\Channels\Microsoft-Windows-PowerShell/Operational\Enabled'
+            - '\WINEVT\Channels\PowerShellCore/Operational\Enabled'
+            - '\WINEVT\Channels\Microsoft-Windows-Windows Defender/Operational\Enabled'
+            - '\WINEVT\Channels\Microsoft-Windows-WMI-Activity/Operational\Enabled'
+            - '\Autologger\EventLog-Security\Start'
+            - '\Autologger\EventLog-System\Start'
+            - '\Autologger\EventLog-Application\Start'
+            - '\Autologger\DefenderApiLogger\Start'
+            - '\Autologger\DefenderAuditLogger\Start'
+            - '\.NETFramework\ETWEnabled'
+            - '\Environment\COMPlus_ETWEnabled'
+            - '\Windows Script\Settings\AmsiEnable'
+        Details:
+            - 'DWORD (0x00000000)'
+            - '0'
+    registry_removed:
+        EventType:
+            - 'DeleteValue'
+            - 'DeleteKey'
+        TargetObject|contains:
+            - '\PowerShell\ScriptBlockLogging'
+            - '\PowerShell\ModuleLogging'
+            - '\PowerShell\Transcription'
+            - '\Microsoft\AMSI\Providers\{2781761E-28E0-4109-99FE-B9D127C57AFE}'
+            - '\Autologger\EventLog-Security'
+            - '\Autologger\EventLog-System'
+    filter_group_policy:
+        # Group Policy removes its own values before it writes them again; Defender renews its provider.
+        Image|startswith:
+            - 'C:\Windows\System32\svchost.exe'
+            - 'C:\Program Files\Windows Defender\'
+            - 'C:\ProgramData\Microsoft\Windows Defender\Platform\'
+    registry_service:
+        TargetObject|endswith:
+            - '\Services\EventLog\Start'
+            - '\Services\SysmonDrv\Start'
+            - '\Services\Sysmon\Start'
+            - '\Services\Sysmon64\Start'
+        Details: 'DWORD (0x00000004)'
+    registry_mininit:
+        # With this key Windows believes it is a setup disc and the event log stops.
+        TargetObject|contains: '\Control\MiniNt'
+        EventType:
+            - 'CreateKey'
+            - 'SetValue'
+    command_registry_name:
+        PayloadSanitized|contains:
+            - 'EnableScriptBlockLogging'
+            - 'EnableModuleLogging'
+            - 'EnableTranscripting'
+            - 'AmsiEnable'
+            - 'ETWEnabled'
+            - 'ProcessCreationIncludeCmdLine_Enabled'
+    command_registry_value:
+        PayloadSanitized|re: '(?i)(/d\s+"?(0x)?0+\b|-Value\s+[''"]?0\b|ETWEnabled[''"]?\s*[=,]\s*[''"]?0\b|\breg(\.exe)?"?\s+delete\s|Remove-Item(Property)?\s)'
+    command_mininit:
+        PayloadSanitized|re: '(?i)(reg(\.exe)?"?\s+add|New-Item|\bni\b).{0,80}\\Control\\MiniNt'
+    command_audit_policy:
+        PayloadSanitized|re: '(?i)auditpol(\.exe)?"?\s+(/clear|/remove\s|/set\s.{0,200}/(success|failure):disable)'
+    command_channel:
+        PayloadSanitized|re: '(?i)wevtutil(\.exe)?"?\s+(sl|set-log)\s.{0,200}/(e|enabled):"?false'
+    command_trace:
+        PayloadSanitized|re: '(?i)(logman(\.exe)?"?\s+(stop|delete|update)\s.{0,60}(EventLog-|Defender|Sysmon|PowerShell)|(Stop|Remove)-EtwTraceSession\s.{0,80}(EventLog-|Defender|Sysmon|PowerShell)|Remove-EtwTraceProvider\s|fltmc(\.exe)?"?\s+unload\s+"?(SysmonDrv|WdFilter))'
+    script_trick:
+        PayloadSanitized|contains:
+            - 'Tracing.PSEtwLogProvider'
+            - 'cachedGroupPolicySettings'
+    condition: registry_zero or (registry_removed and not filter_group_policy) or registry_service or registry_mininit or (command_registry_name and command_registry_value) or command_mininit or command_audit_policy or command_channel or command_trace or script_trick
+falsepositives:
+    - An administrator who turns off a noisy analytic log, and uninstalling the log agent, which puts the audit policy back

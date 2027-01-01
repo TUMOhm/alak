@@ -1,0 +1,46 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Shell Opens A Network Connection Itself
+id: e3a0bb24-4957-45eb-8959-07df1d8ac136
+status: stable
+description: The shell program itself (bash, or a netcat with a shell behind it) holds a connection to a public internet address on a port that is not a web port. Shells start other programs for that; a shell that talks to the network by itself is how a reverse shell works, whatever its command line looks like.
+level: critical
+tags:
+    - attack.command_and_control
+    - attack.t1095
+    - attack.execution
+    - attack.t1059.004
+logsource:
+    product: linux
+    category: network_connection
+detection:
+    shell:
+        EventName: 'NET.CONNECT'
+        Image|endswith:
+            - '/bash'
+            - '/sh'
+            - '/dash'
+            - '/zsh'
+            - '/ksh'
+            - '/ash'
+    # Ports of ordinary downloads: on a very busy computer the name of a short-lived program can be that of the shell that started it.
+    web_port:
+        DestinationPort:
+            - '80'
+            - '443'
+    inside:
+        DestinationIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    condition: shell and not web_port and not inside
+falsepositives:
+    - A script that tests a port of a public server with /dev/tcp

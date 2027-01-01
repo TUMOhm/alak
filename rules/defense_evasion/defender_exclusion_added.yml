@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Defender Exclusion Added
+id: 0cca6d6a-9f29-4221-835c-d7355b832191
+status: stable
+description: A file, folder, program or address was added to the list that Microsoft Defender does not scan. Some software asks for it; malware does it for its own folder.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: windows
+detection:
+    registry:
+        EventID: '13'
+        TargetObject|contains:
+            - '\Windows Defender\Exclusions\Paths\'
+            - '\Windows Defender\Exclusions\Extensions\'
+            - '\Windows Defender\Exclusions\Processes\'
+            - '\Windows Defender\Exclusions\IpAddresses\'
+    event:
+        EventID: '5007'
+        provider: 'Microsoft-Windows-Windows Defender'
+        PayloadSanitized|contains: 'New Value=HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\'
+    command:
+        PayloadSanitized|re: '(?i)(Add|Set)-MpPreference\s.{0,400}-Exclusion(Path|Extension|Process|IpAddress)'
+    condition: registry or event or command
+falsepositives:
+    - Database, mail, backup and development software whose maker recommends an exclusion

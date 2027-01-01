@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Evidence Or Data Location Protection Of This SIEM Weakened
+id: e8ed8fb7-290e-4125-ad48-25e5b8603dd2
+status: stable
+description: Somebody shortened how long this SIEM keeps its sealed log, or used the emergency switch for data residency.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+    - attack.t1070
+logsource:
+    product: tumlog
+detection:
+    selection:
+        EventName:
+            - 'WORM.RETENTION.SHORTENED'
+            - 'RESIDENCY.BREAK_GLASS'
+    condition: selection
+falsepositives:
+    - A planned change, which the administrator can confirm

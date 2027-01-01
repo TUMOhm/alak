@@ -1,0 +1,63 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: System Task Runs A Program From A User's Folder
+id: 4c9ed384-41e2-40f3-9718-0db2ab4a4c14
+status: stable
+description: A scheduled task that runs as SYSTEM and starts something from a user's AppData folder or from the public folder, which ordinary users can replace. Reads the schtasks command line and the task text in Security event 4698 or 4702.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.execution
+    - attack.t1053.005
+logsource:
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        Image|endswith: '\schtasks.exe'
+    create:
+        CommandLine|contains|windash:
+            - '/create'
+            - '/change'
+    as_system:
+        CommandLine|contains|windash:
+            - '/ru system'
+            - '/ru "system"'
+            - '/ru "nt authority\system"'
+            - '/ru nt authority\system'
+            - '/ru "s-1-5-18"'
+            - '/ru s-1-5-18'
+    user_folder:
+        CommandLine|contains:
+            - '\AppData\'
+            - ':\Users\Public\'
+            - '%temp%'
+            - '%tmp%'
+            - '%appdata%'
+            - '%localappdata%'
+            - '%public%'
+    task:
+        EventID:
+            - '4698'
+            - '4702'
+    task_as_system:
+        TaskContent|contains:
+            - '<UserId>S-1-5-18</UserId>'
+            - '<UserId>SYSTEM</UserId>'
+            - '<UserId>NT AUTHORITY\SYSTEM</UserId>'
+    task_user_folder:
+        TaskContent|contains:
+            - '\AppData\'
+            - ':\Users\Public\'
+            - '%temp%'
+            - '%appdata%'
+            - '%localappdata%'
+            - '%public%'
+    condition: (process and create and as_system and user_folder) or (task and task_as_system and task_user_folder)
+falsepositives:
+    - Badly made software that lets a SYSTEM task run from a user's profile, which is itself a way to gain rights

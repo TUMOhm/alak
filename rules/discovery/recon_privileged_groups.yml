@@ -1,0 +1,52 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Groups Or Sessions Listed From The Command Line
+id: 0f07f136-de85-4022-ad16-de7588033ca9
+status: stable
+description: A command lists the members of administrator groups, all computers of the domain, or who is signed in where, or connects to a computer without a name and password.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1069
+    - attack.t1087
+    - attack.t1018
+    - attack.t1033
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process_event:
+        EventID:
+            - 1
+            - 4688
+    net:
+        Image|endswith:
+            - '\net.exe'
+            - '\net1.exe'
+    net_list:
+        CommandLine|re: '(?i)\s(localgroup\s+"?admin|group\s+"?(domain admins|enterprise admins|schema admins|domain controllers|domain computers)|view\s+/(all|domain)|(user|group|accounts)\s+/do|session\b)'
+    filter_change:
+        CommandLine|contains:
+            - ' /add'
+            - ' /del'
+    net_null_session:
+        CommandLine|re: '(?i)\suse\s+\\\\[^\s]+\s+""\s+"?/u(ser)?:"*(\s|$)'
+    sel_nltest:
+        Image|endswith: '\nltest.exe'
+        CommandLine|contains:
+            - '/dclist'
+            - '/dsgetdc'
+            - '/user'
+    sel_sessions:
+        Image|endswith:
+            - '\quser.exe'
+            - '\qwinsta.exe'
+        CommandLine|contains: '/server:'
+    sel_stored:
+        Image|endswith: '\cmdkey.exe'
+        CommandLine|contains: '/list'
+    condition: process_event and ((net and net_list and not filter_change) or (net and net_null_session) or 1 of sel_*)
+falsepositives:
+    - Administrators, sign-in scripts and support tools

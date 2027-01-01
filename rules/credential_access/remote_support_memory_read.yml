@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Memory Of A Remote Access Program Read
+id: 902f9473-0ae7-4d5f-9599-118f26ab136b
+status: stable
+description: A program from a user folder, or a script host, read the memory of a remote support, VPN or SSH program. The session password stands there in clear text.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1555
+logsource:
+    product: windows
+    category: process_access
+detection:
+    selection:
+        EventID: '10'
+        provider: 'Microsoft-Windows-Sysmon'
+        TargetImage|re: '(?i)\\(TeamViewer(_Service)?|AnyDesk|rustdesk|mstsc|winvnc|tvnserver|putty|WinSCP|mRemoteNG|openvpn|vpnui|ScreenConnect\.ClientService)\.exe$'
+        GrantedAccess|re: '(?i)^0x[0-9a-f]*[13579bdf][0-9a-f]$'
+        SourceImage|re: '(?i)(\\(AppData\\Local\\Temp|Users\\Public|Downloads|Desktop|Windows\\Temp|PerfLogs)\\|\\(powershell|pwsh|rundll32|cscript|wscript|mshta)\.exe$)'
+    filter_same_program:
+        # Portable versions open their own helper processes.
+        SourceImage|re: '(?i)\\(TeamViewer(_Service)?|AnyDesk|rustdesk|mRemoteNG)\.exe$'
+    condition: selection and not filter_same_program
+falsepositives:
+    - Process Explorer or a debugger that runs from a download folder

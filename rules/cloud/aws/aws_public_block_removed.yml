@@ -1,0 +1,57 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Protection Against Public Access Removed In AWS
+id: 7c9cf44f-ace7-4ccb-877d-823b79580051
+status: stable
+description: The setting that stops buckets, snapshots or images from becoming public was removed, or a function or database became reachable from the internet.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.exfiltration
+    - attack.t1562.007
+    - attack.t1530
+logsource:
+    product: tumlog
+detection:
+    aws:
+        PayloadSanitized|contains:
+            - 'amazonaws.com"'
+            - '"awsRegion"'
+    selection:
+        PayloadSanitized|contains:
+            - '"DeleteBucketPublicAccessBlock"'
+            - '"DeletePublicAccessBlock"'
+            - '"DeleteAccountPublicAccessBlock"'
+            - '"DisableSnapshotBlockPublicAccess"'
+            - '"DisableImageBlockPublicAccess"'
+    block:
+        PayloadSanitized|contains:
+            - '"PutBucketPublicAccessBlock"'
+            - '"PutPublicAccessBlock"'
+            - '"PutAccountPublicAccessBlock"'
+    off:
+        PayloadSanitized|re: '(?i)"(BlockPublicAcls|BlockPublicPolicy|IgnorePublicAcls|RestrictPublicBuckets)"\s*:\s*"?false'
+    url:
+        PayloadSanitized|contains:
+            - '"CreateFunctionUrlConfig"'
+            - '"UpdateFunctionUrlConfig"'
+            - '"CreateFunctionUrlConfig20211031"'
+            - '"UpdateFunctionUrlConfig20211031"'
+    noauth:
+        PayloadSanitized|re: '(?i)"authType"\s*:\s*"NONE"'
+    db:
+        PayloadSanitized|contains:
+            - '"CreateDBInstance"'
+            - '"ModifyDBInstance"'
+            - '"RestoreDBInstanceFromDBSnapshot"'
+    public:
+        PayloadSanitized|re: '(?i)"publiclyAccessible"\s*:\s*true'
+    failed:
+        errorCode|re: '\S'
+    failed_bus:
+        detail.errorCode|re: '\S'
+    condition: aws and (selection or (block and off) or (url and noauth) or (db and public)) and not failed and not failed_bus
+falsepositives:
+    - A bucket for a public website

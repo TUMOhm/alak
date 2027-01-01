@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Hidden System Task Runs A Shell
+id: 20a43ca9-cff7-434a-8f2b-5e74339057bc
+status: stable
+description: A scheduled task that is hidden from the task list was made or changed to run a command shell or script host as the system account.
+level: high
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1053.005
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - 4698
+            - 4702
+    new_hidden:
+        TaskContent|contains: '<Hidden>true</Hidden>'
+    new_user:
+        TaskContent|re: '(?i)<UserId>\s*(S-1-5-18|(NT AUTHORITY\\)?SYSTEM)\s*</UserId>'
+    new_shell:
+        TaskContent|re: '(?i)<Command>([^<]*[\\"])?(cmd|powershell|pwsh|mshta|wscript|cscript|regsvr32|%comspec%)(\.exe)?"?\s*</Command>'
+    changed_hidden:
+        TaskContentNew|contains: '<Hidden>true</Hidden>'
+    changed_user:
+        TaskContentNew|re: '(?i)<UserId>\s*(S-1-5-18|(NT AUTHORITY\\)?SYSTEM)\s*</UserId>'
+    changed_shell:
+        TaskContentNew|re: '(?i)<Command>([^<]*[\\"])?(cmd|powershell|pwsh|mshta|wscript|cscript|regsvr32|%comspec%)(\.exe)?"?\s*</Command>'
+    filter_windows:
+        TaskName|startswith: '\Microsoft\'
+        SubjectUserName|endswith: '$'
+    condition: event and ((new_hidden and new_user and new_shell) or (changed_hidden and changed_user and changed_shell)) and not filter_windows
+falsepositives:
+    - Software that hides its own maintenance task

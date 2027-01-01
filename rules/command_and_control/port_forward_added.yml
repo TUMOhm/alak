@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Port Forwarding Added
+id: b74e1d94-b2d9-483b-910c-7692664dd4c1
+status: stable
+description: Windows was told to pass incoming connections on to another address or port.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1090.001
+logsource:
+    product: windows
+detection:
+    registry:
+        EventID: '13'
+        TargetObject|contains: '\PortProxy\v'
+    command:
+        PayloadSanitized|re: '(?i)netsh(\.exe)?"?\s+i[a-z]*\s+p[a-z]*\s+(a|ad|add|s|se|set)\s+v[a-z0-9]*\s'
+    condition: registry or command
+falsepositives:
+    - Developers who reach a service in WSL or a virtual machine

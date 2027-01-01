@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Domain, Partner Or Protection Setting Of The Tenant Changed
+id: 954a45bb-8a6d-4cc7-9959-55e23a76b453
+status: stable
+description: A domain or partner tenant was added, a password protection or authorization setting was changed, or an alert of Privileged Identity Management was switched off.
+level: high
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1484.002
+    - attack.t1098.003
+logsource:
+    product: azure
+    service: auditlogs
+detection:
+    selection:
+        EventName:
+            - 'ADD_UNVERIFIED_DOMAIN'
+            - 'ADD_VERIFIED_DOMAIN'
+            - 'VERIFY_DOMAIN'
+            - 'ADD_A_PARTNER_TO_CROSS_TENANT_ACCESS_SETTING'
+            - 'ADD_A_PARTNER_TO_CROSS_TENANT_AC'
+            - 'UPDATE_A_PARTNER_CROSS_TENANT_ACCESS_SETTING'
+            - 'UPDATE_A_PARTNER_CROSS_TENANT_AC'
+            - 'ADD_PARTNER_TO_COMPANY'
+            - 'CREATE_DELEGATED_ADMIN_RELATIONSHIP'
+            - 'CREATE_DELEGATED_ADMIN_RELATIONS'
+            - 'DISABLE_PIM_ALERT'
+            - 'UPDATE_AUTHORIZATION_POLICY'
+            - 'UPDATE_ROLE_SETTING_IN_PIM'
+            - 'UPDATE_AUTHENTICATION_METHODS_POLICY'
+            - 'UPDATE_AUTHENTICATION_METHODS_PO'
+            - 'AUTHENTICATION_METHODS_POLICY_UPDATE'
+            - 'AUTHENTICATION_METHODS_POLICY_UP'
+            - 'DISABLE_DIRECTORY_SYNC'
+            - 'SET_DIRSYNC_ENABLED_FLAG'
+    filter_failed:
+        properties.result|contains: 'fail'
+    condition: selection and not filter_failed
+falsepositives:
+    - Planned changes of the tenant

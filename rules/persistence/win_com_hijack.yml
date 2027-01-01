@@ -1,0 +1,44 @@
+title: Windows Component Replaced For One User By A Foreign Library
+id: 3451d1c2-9e88-4a56-b462-cd11ac6ad215
+status: stable
+description: Detects a COM class registered for one user that points to a file without a library extension, to a library in a shared, temporary, document or download folder, to a script address, or to another class. Programs that look up the class then load the library of the attacker.
+level: critical
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1546.015
+logsource:
+    category: registry_event
+    product: windows
+detection:
+    selection_user_class:
+        EventType: 'SetValue'
+        TargetObject|startswith: 'HKU\'
+        TargetObject|contains: '\CLSID\{'
+    selection_server:
+        TargetObject|re: '(?i)\\(InprocServer32|LocalServer32)\\[({]Default[)}]$'
+    selection_folder:
+        Details|re: '(?i)^"?[a-z]:\\(ProgramData\\[^\\]+\.\w+|Users\\Public\\|Users\\[^\\]+\\(Documents|Downloads|Desktop|Music|Pictures)\\|Users\\[^\\]+\\AppData\\Local\\Temp\\|Windows\\(Temp|Tasks)\\|Temp\\|PerfLogs\\)'
+    selection_extension:
+        Details|re: '(?i)\.(tlb|dat|txt|tmp|log|jpe?g|png|gif|bmp|ico|bin|db|ini)"?$'
+    selection_script:
+        TargetObject|contains: '\ScriptletURL'
+    selection_redirect:
+        TargetObject|re: '(?i)\\TreatAs\\[({]Default[)}]$'
+    # Classes of Windows, Outlook and Office that attackers are known to replace. Nothing registers them for one user.
+    selection_known_class:
+        TargetObject|contains:
+            - '{BCDE0395-E52F-467C-8E3D-C4579291692E}'
+            - '{42aedc87-2188-41fd-b9a3-0c966feabec1}'
+            - '{fbeb8a05-beee-4442-804e-409d6c4515e9}'
+            - '{b5f8350b-0548-48b1-a6ee-88bd00b4a5e7}'
+            - '{0f87369f-a4e5-4cfc-bd3e-73e6154572dd}'
+            - '{0A29FF9E-7F9C-4437-8B11-F424491E3931}'
+            - '{49CBB1C7-97D1-485A-9EC1-A26065633066}'
+            - '{84DA0A92-25E0-11D3-B9F7-00C04F4C8F5D}'
+            - '{F82B4EF1-93A9-4DDE-8015-F7950A1A6E31}'
+            - '{DE434264-8FE9-4C0B-A83B-89EBEEBFF78E}'
+            - '{11DBB47C-A525-400B-9E80-A54615A090C0}'
+    condition: selection_user_class and ((selection_server and (selection_folder or selection_extension or selection_known_class)) or selection_script or selection_redirect)
+falsepositives:
+    - Developers who register a library from their own build folder

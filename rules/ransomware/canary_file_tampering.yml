@@ -11,7 +11,9 @@ logsource:
     product: tumlog
 detection:
     selection:
-        EventName: 'CANARY.TAMPER'
+        EventName:
+            - 'CANARY.TAMPER'
+            - 'CANARY.FILE.TAMPER'
         PayloadSanitized|contains:
             - '.locked'
             - '.encrypted'

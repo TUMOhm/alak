@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Kernel Module Loaded From An Unusual Place
+id: 107b463d-137a-469e-ad6d-8df9806bb315
+status: stable
+description: insmod or modprobe loads a kernel module from a temporary folder, a shared memory folder or a hidden path. A module runs inside the kernel, and rootkits come this way; modules of the system and of drivers lie in /lib/modules.
+level: critical
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1547.006
+    - attack.t1014
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName: 'RAW.LOG'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    temp:
+        CommandLine|contains:
+            - 'insmod'
+            - 'modprobe'
+        CommandLine|re:
+            - '\b(?:insmod|modprobe)\s+(?:-\S+\s+)*[^\n;|&]*?(?:(?:/var)?/tmp/|/dev/shm/|/run/shm/|/\.\w[^\s/]*/?)'
+            - '\b(?:insmod|modprobe)\s[^\n;|&]*(?:diamorphine|reptile|suterusu|adore-?ng|knark|kbeast|azazel|puszek)'
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (temp)
+falsepositives:
+    - A developer of kernel modules who builds in /tmp

@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Event Log Service Crashed
+id: ea3f25bb-bb83-4d57-8ba1-14aed0f4c218
+status: stable
+description: The Windows service that writes every event log stopped with an error. Known attacks crash it on purpose, also from another computer; until it runs again nothing is recorded.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1562.002
+logsource:
+    product: windows
+detection:
+    crash_reporter:
+        Image|endswith: '\WerFault.exe'
+        ParentCommandLine|contains: '-s EventLog'
+    service_manager:
+        EventID:
+            - '7031'
+            - '7034'
+        provider: 'Service Control Manager'
+        param1: 'Windows Event Log'
+    condition: crash_reporter or service_manager
+falsepositives:
+    - A damaged log file or a failing disk

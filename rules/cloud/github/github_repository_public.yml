@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: GitHub Repository Made Public
+id: 070602c7-2852-42f2-94e0-1cdc3f58cc04
+status: stable
+description: A private repository became public, with its whole history and every secret in it.
+level: critical
+tags:
+    - attack.exfiltration
+    - attack.collection
+    - attack.t1213.003
+logsource:
+    product: tumlog
+detection:
+    access:
+        PayloadSanitized|contains:
+            - '"repo.access"'
+            - '"repo.visibility_change"'
+        visibility: 'public'
+    hook:
+        PayloadSanitized|contains:
+            - '"publicized"'
+    feed:
+        type: 'PublicEvent'
+        PayloadSanitized|contains: '"repo"'
+    condition: access or hook or feed
+falsepositives:
+    - A project that is published on purpose

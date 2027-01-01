@@ -1,0 +1,55 @@
+title: Browser, HTA Or Library Host Starts A Command Shell
+id: e8bc7b51-f4b2-4557-b69c-0d0d6309d6b2
+status: stable
+description: Detects a command shell or download tool started by mshta, rundll32, ftp, pcalua, diskshadow, Access or a browser. Some management tools work this way, so the command must be looked at.
+level: high
+tags:
+    - attack.execution
+    - attack.t1204
+    - attack.defense_evasion
+    - attack.t1218
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_parent:
+        ParentImage|endswith:
+            - '\mshta.exe'
+            - '\rundll32.exe'
+            - '\ftp.exe'
+            - '\pcalua.exe'
+            - '\diskshadow.exe'
+            - '\MSACCESS.EXE'
+            - '\iexplore.exe'
+            - '\msedge.exe'
+            - '\chrome.exe'
+            - '\firefox.exe'
+            - '\brave.exe'
+            - '\opera.exe'
+    selection_shell:
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+            - '\bitsadmin.exe'
+            - '\certutil.exe'
+            - '\schtasks.exe'
+            - '\regsvr32.exe'
+    # Browsers start the helper of an extension (password manager, meeting tool) through cmd.exe and two named pipes.
+    filter_extension_helper:
+        CommandLine|contains: 'chrome.nativeMessaging'
+    filter_script_log:
+        EventID:
+            - 400
+            - 403
+            - 600
+            - 800
+            - 4103
+            - 4104
+    condition: (selection_parent and selection_shell and not filter_extension_helper) and not filter_script_log
+falsepositives:
+    - Deployment wizards written as an HTA page
+    - Printer and graphics drivers that run a clean-up command through rundll32

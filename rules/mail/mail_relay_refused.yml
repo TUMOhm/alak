@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail Relay Refused
+id: ddc9620c-e30b-4000-8035-07dcffc7705d
+status: stable
+description: One message that the mail server refused to pass on to a foreign domain. Low on its own; counted by the relay rule.
+level: low
+tags:
+    - attack.reconnaissance
+    - attack.t1595.002
+logsource:
+    product: postfix
+detection:
+    selection:
+        EventName: 'MAIL.REJECTED'
+        reason|contains:
+            - 'Relay access denied'
+            - 'Relaying denied'
+    condition: selection
+falsepositives:
+    - A device with a wrong mail server

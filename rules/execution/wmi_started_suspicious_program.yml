@@ -1,0 +1,77 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: WMI Started A Program That Attackers Use To Run Code
+id: e5223d92-387a-49d7-9a34-673d4c9035b1
+status: stable
+description: The WMI provider host started a Windows tool that can run or fetch code, a hidden or encoded PowerShell, a shell in the quiet mode of remote execution tools, or a program from a folder every user can write to.
+level: high
+tags:
+    - attack.execution
+    - attack.t1047
+    - attack.defense_evasion
+    - attack.t1218
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process_event:
+        EventID:
+            - 1
+            - 4688
+    parent:
+        ParentImage|endswith: '\WmiPrvSE.exe'
+    sel_tool:
+        Image|endswith:
+            - '\mshta.exe'
+            - '\regsvr32.exe'
+            - '\certutil.exe'
+            - '\bitsadmin.exe'
+            - '\installutil.exe'
+            - '\regasm.exe'
+            - '\regsvcs.exe'
+            - '\msbuild.exe'
+            - '\explorer.exe'
+            - '\curl.exe'
+            - '\vssadmin.exe'
+            - '\ntdsutil.exe'
+    sel_rundll:
+        Image|endswith: '\rundll32.exe'
+        CommandLine|contains:
+            - 'FileProtocolHandler'
+            - 'OpenURL'
+            - 'javascript:'
+            - 'comsvcs'
+            - '\Users\'
+            - '\ProgramData\'
+            - '\Temp\'
+            - ',#'
+    sel_quiet_shell:
+        CommandLine|contains:
+            - 'cmd.exe /Q /c '
+            - 'cmd /Q /c '
+    sel_hidden:
+        CommandLine|contains:
+            - ' -enc '
+            - ' -encodedcommand '
+            - ' -e JAB'
+            - ' -w hidden'
+            - ' -windowstyle hidden'
+            - 'FromBase64String'
+            - 'DownloadString'
+    sel_url:
+        Image|endswith: '\cmd.exe'
+        CommandLine|re: '(?i)\bstart\s+[a-z][a-z0-9+.-]{2,40}:'
+    sel_folder:
+        Image|contains:
+            - ':\Users\'
+            - ':\ProgramData\'
+            - ':\PerfLogs\'
+            - ':\Windows\Temp\'
+            - ':\Temp\'
+    filter_defender:
+        Image|startswith: 'C:\ProgramData\Microsoft\Windows Defender\'
+    condition: process_event and (parent and 1 of sel_* and not filter_defender)
+falsepositives:
+    - Software deployment that starts an encoded PowerShell command or an installer through WMI

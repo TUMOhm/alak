@@ -1,0 +1,50 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Kubernetes Events Or Many Objects Deleted
+id: 1c4e3b79-f8fa-4ecf-84b5-2e52a91ef7ca
+status: stable
+description: Someone deletes the events of the cluster, which show what happened, or deletes all volumes, secrets or workloads of a name space with one call.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1070
+    - attack.impact
+    - attack.t1485
+logsource:
+    product: kubernetes
+    service: audit
+detection:
+    worked:
+        http_status|startswith: '2'
+    events:
+        k8s_resource: 'events'
+        k8s_verb:
+            - 'delete'
+            - 'deletecollection'
+    many:
+        k8s_verb: 'deletecollection'
+        k8s_resource:
+            - 'persistentvolumeclaims'
+            - 'persistentvolumes'
+            - 'secrets'
+            - 'deployments'
+            - 'statefulsets'
+            - 'volumesnapshots'
+            - 'backups'
+    filter_system:
+        user|startswith:
+            - 'system:serviceaccount:kube-system:'
+            - 'system:node:'
+            - 'system:kube-'
+            - 'system:apiserver'
+            - 'eks:'
+            - 'aksService'
+            - 'system:masters-'
+    filter_system2:
+        user:
+            - 'system:kube-controller-manager'
+    condition: worked and (events or many) and not filter_system and not filter_system2
+falsepositives:
+    - An administrator who clears a test name space

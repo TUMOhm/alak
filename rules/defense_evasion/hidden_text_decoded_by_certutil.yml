@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Decoded With A Certificate Tool
+id: dc85fe2a-a767-4cd6-bbfa-b3e77414e9be
+status: stable
+description: The Windows certificate tool was used to turn text back into a program or to change the form of a file. Attackers carry programs past filters this way.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1140
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+        PayloadSanitized|re: '(?i)certutil(\.exe)?"?\s+(.{0,60}\s)?[-/](decode|decodehex|encode)\b'
+    condition: start
+falsepositives:
+    - Administrators who convert certificates

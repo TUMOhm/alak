@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Conditional Access Policy Deleted Or Switched Off
+id: 6c982104-77f2-4419-b8a7-252f256cefcd
+status: stable
+description: A policy that decides who may sign in, and when a second factor is needed, was deleted or disabled.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1556.009
+logsource:
+    product: azure
+    service: auditlogs
+detection:
+    deleted:
+        EventName:
+            - 'DELETE_CONDITIONAL_ACCESS_POLICY'
+            - 'DISABLE_SECURITY_DEFAULTS'
+    changed:
+        EventName:
+            - 'UPDATE_CONDITIONAL_ACCESS_POLICY'
+            - 'UPDATE_SECURITY_DEFAULTS'
+            - 'DELETE_NAMED_LOCATION'
+            - 'UPDATE_NAMED_LOCATION'
+    off:
+        PayloadSanitized|re: '(?i)"newValue"\s*:\s*"((?!"oldValue").){0,9000}?("state\\*"\s*:\s*\\*"(disabled|enabledForReportingButNotEnforced)|"isEnabled\\*"\s*:\s*false)'
+    filter_failed:
+        properties.result|contains: 'fail'
+    condition: (deleted or (changed and off)) and not filter_failed
+falsepositives:
+    - An administrator who replaces an old policy

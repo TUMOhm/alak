@@ -1,0 +1,90 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Attack Stopped By A Security Device
+id: 721ecac5-456d-4364-949b-614a903fd9e7
+status: stable
+description: One attack that a firewall or intrusion prevention system blocked. Low on its own, since every address on the internet is attacked all day; other rules count it.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    suricata:
+        logsource.product: 'suricata'
+        EventName: 'IDS.ALERT'
+        alert.action: 'blocked'
+        Severity:
+            - 'Warning'
+            - 'Error'
+    generic:
+        EventName:
+            - 'CEF.ACTION.BLOCK'
+            - 'LEEF.ACTION.BLOCK'
+        Severity:
+            - 'Warning'
+            - 'Error'
+            - 'Critical'
+    generic_attack:
+        PayloadSanitized|contains:
+            - 'exploit'
+            - 'injection'
+            - 'remote code'
+            - 'overflow'
+            - 'malware'
+            - 'trojan'
+            - 'intrusion'
+            - 'vulnerability'
+            - 'CVE-'
+    # Filled once the decoder packs keep the action of the device.
+    vendor_report:
+        logsource.product:
+            - 'fortigate'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'huawei'
+            - 'sangfor'
+            - 'sophos'
+        Severity:
+            - 'Warning'
+            - 'Error'
+            - 'Critical'
+        device_action|contains:
+            - 'block'
+            - 'deny'
+            - 'denied'
+            - 'drop'
+            - 'reset'
+            - 'prevent'
+            - 'reject'
+            - 'quarantin'
+            - 'clean'
+            - 'delet'
+            - 'terminat'
+            - 'sinkhole'
+    vendor_attack_fortigate:
+        fortigate_subtype:
+            - 'ips'
+            - 'waf'
+            - 'anomaly'
+    vendor_attack_paloalto:
+        subtype:
+            - 'vulnerability'
+            - 'flood'
+    vendor_attack_checkpoint:
+        product:
+            - 'SmartDefense'
+            - 'IPS'
+    vendor_attack_name:
+        attack_name|re: '\S'
+    vendor_attack_type:
+        attack_type|re: '\S'
+    vendor_attack_sophos:
+        log_type: 'IDP'
+    condition: suricata or (generic and generic_attack) or (vendor_report and 1 of vendor_attack_*)
+falsepositives:
+    - Signatures that are too strict for the application

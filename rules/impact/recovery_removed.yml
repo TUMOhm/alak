@@ -1,0 +1,68 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Backups Or Windows Recovery Removed
+id: a5a308c4-a03c-4b01-b684-010ac737fe2b
+status: stable
+description: Shadow copies were deleted or squeezed out, backups or the backup catalog were deleted, or Windows recovery was switched off, in ways beyond the plain vssadmin command. Ransomware does this just before it encrypts.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1490
+logsource:
+    product: windows
+detection:
+    process:
+        EventID:
+            - 1
+            - 4688
+    process_resize:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|re: '(?i)\bresize\s+shadowstorage\b.*/maxsize=\s*(\d{1,3}\s*mb|[1-9]%|\d{6,9}(\s|$))'
+    process_wmic:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|re: '(?i)\bshadowcopy\b.*\bdelete\b'
+    process_vssadmin:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|re: '(?i)\bdelete\s+"?shadows\b'
+    process_diskshadow:
+        EventID:
+            - 1
+            - 4688
+        Image|endswith: '\diskshadow.exe'
+        CommandLine|re: '(?i)\bdelete\b'
+    process_wbadmin:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|re: '(?i)\bwbadmin(\.exe)?"?\s.*\bdelete\s+(catalog\b|(systemstatebackup|backup)\b.*-keepversions:0\b)'
+    process_bcdedit:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|re: '(?i)\b(recoveryenabled\s+"?(no|off|0)\b|bootstatuspolicy\s+"?ignoreallfailures)'
+    shadow_class:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|contains:
+            - 'Win32_ShadowCopy'
+            - 'Win32_ShadowStorage'
+    shadow_delete:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|re: '(?i)(\.delete\(|remove-wmiobject|remove-ciminstance|\brwmi\b|\|\s*rcim\b)'
+    catalog_event:
+        EventID: 524
+        provider: 'Microsoft-Windows-Backup'
+    condition: (process and (1 of process_* or (shadow_class and shadow_delete))) or catalog_event
+falsepositives:
+    - Set-up of kiosks and appliances that switch automatic repair off on purpose

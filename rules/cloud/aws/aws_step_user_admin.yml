@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Policy Attached To An AWS User
+id: 8d12f2d7-aeab-42f3-a138-7d72c9e6d0d3
+status: stable
+description: One AWS user received administrator rights. Counted by the rule for a new administrator.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1098.003
+logsource:
+    product: tumlog
+detection:
+    selection:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+        PayloadSanitized|contains:
+            - '"AttachUserPolicy"'
+            - '"PutUserPolicy"'
+            - '"AddUserToGroup"'
+    failed:
+        errorCode|re: '\S'
+    condition: selection and not failed
+falsepositives:
+    - New administrators

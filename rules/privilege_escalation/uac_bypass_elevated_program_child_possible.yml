@@ -1,0 +1,88 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Elevated Windows Program Started An Unusual Program
+id: a51d5a75-215a-4baf-8f9b-21ee55241320
+status: stable
+description: A Windows program that often runs with administrator rights (a management console, the task host, a COM host, the Internet Explorer add-on installer) started a shell or a program from a folder that every user can write to, or a tool was called in the way a UAC bypass calls it (SilentCleanup on demand, cmstp with a profile from a temporary folder, pkgmgr with an answer file from a temporary folder, a console file from a temporary folder). Administrators do some of these by hand, so look at who did it and what came next.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1548.002
+    - attack.t1218.003
+    - attack.t1218.014
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+    parent:
+        ParentImage|endswith:
+            - '\mmc.exe'
+            - '\taskhostw.exe'
+            - '\dllhost.exe'
+            - '\SystemSettingsAdminFlows.exe'
+            - '\odbcad32.exe'
+            - '\printui.exe'
+            - '\netplwiz.exe'
+    shell:
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\powershell_ise.exe'
+            - '\pwsh.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+    console:
+        ParentImage|endswith:
+            - '\mmc.exe'
+            - '\taskhostw.exe'
+    temp_child:
+        Image|contains:
+            - '\AppData\Local\Temp\'
+            - ':\Users\Public\'
+            - ':\Temp\'
+            - ':\Windows\Temp\'
+    addon_installer:
+        ParentImage|endswith: '\ieinstal.exe'
+        Image|contains: '\AppData\Local\Temp\'
+    silent_cleanup:
+        CommandLine|contains: 'SilentCleanup'
+    task_start:
+        CommandLine|contains:
+            - '/run '
+            - '-run '
+            - '/i '
+            - 'Start-ScheduledTask'
+    cmstp:
+        Image|endswith: '\cmstp.exe'
+        CommandLine|contains:
+            - '/au'
+            - '-au'
+            - '/ni'
+            - '-ni'
+    pkgmgr:
+        Image|endswith: '\pkgmgr.exe'
+        CommandLine|contains: '/n:'
+    console_file:
+        Image|endswith: '\mmc.exe'
+        CommandLine|contains: '.msc'
+    user_folder:
+        CommandLine|contains:
+            # Not AppData\Roaming: mmc saves a user's own consoles there.
+            - '\AppData\Local\'
+            - ':\Users\Public\'
+            - '\Downloads\'
+            - ':\Temp\'
+            - '%temp%'
+            - '%localappdata%'
+    condition: process and ((parent and shell) or (console and temp_child) or addon_installer or (silent_cleanup and task_start) or ((cmstp or pkgmgr or console_file) and user_folder))
+falsepositives:
+    - A console task that an administrator set up to start a command prompt
+    - A VPN profile package that installs with cmstp

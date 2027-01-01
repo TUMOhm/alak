@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Entra ID Account, Group Or Application Deleted
+id: 8c5c627d-5cb8-48dd-a1ab-168a97f529b5
+status: stable
+description: One deletion. Low on its own; counted by the rule for mass deletion.
+level: low
+tags:
+    - attack.impact
+    - attack.t1531
+logsource:
+    product: azure
+    service: auditlogs
+detection:
+    selection:
+        EventName:
+            - 'DELETE_USER'
+            - 'HARD_DELETE_USER'
+            - 'DISABLE_ACCOUNT'
+            - 'DELETE_GROUP'
+            - 'DELETE_APPLICATION'
+            - 'REMOVE_SERVICE_PRINCIPAL'
+            - 'DELETE_DEVICE'
+    filter_failed:
+        properties.result|contains: 'fail'
+    condition: selection and not filter_failed
+falsepositives:
+    - Ordinary administration

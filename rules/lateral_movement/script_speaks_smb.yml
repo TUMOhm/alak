@@ -1,0 +1,65 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Shell Or User Program Connects To Windows File Sharing By Itself
+id: 6b7ace65-719c-4547-8722-a7540528502e
+status: stable
+description: A shell, script host or a program in a user or temporary folder connects to port 445. Windows connects to shares through the kernel, so a program that does it alone has its own SMB code, as remote execution, password hash and relay tools have.
+level: high
+tags:
+    - attack.lateral_movement
+    - attack.t1021.002
+    - attack.t1550.002
+logsource:
+    product: windows
+detection:
+    sysmon:
+        EventID: 3
+        Initiated: 'true'
+        DestinationPort: 445
+    sysmon_tool:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\cmd.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+            - '\mshta.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\msbuild.exe'
+            - '\installutil.exe'
+            - '\notepad.exe'
+            - '\w3wp.exe'
+            - '\python.exe'
+    sysmon_folder:
+        Image|re: '(?i)^[a-z]:\\(Users|ProgramData|Temp|PerfLogs|Windows\\Temp|Windows\\Tasks)\\'
+    wfp:
+        EventID: 5156
+        Direction: '%%14593'
+        DestPort: 445
+    wfp_tool:
+        Application|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\cmd.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+            - '\mshta.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\msbuild.exe'
+            - '\installutil.exe'
+            - '\notepad.exe'
+            - '\w3wp.exe'
+            - '\python.exe'
+    wfp_folder:
+        Application|re: '(?i)^\\device\\harddiskvolume\d+\\(users|programdata|temp|perflogs|windows\\temp|windows\\tasks)\\'
+    filter_defender:
+        Image|startswith: 'C:\ProgramData\Microsoft\Windows Defender\'
+    filter_defender_wfp:
+        Application|contains: '\programdata\microsoft\windows defender\'
+    condition: ((sysmon and (sysmon_tool or sysmon_folder)) or (wfp and (wfp_tool or wfp_folder))) and not 1 of filter_*
+falsepositives:
+    - A port test with Test-NetConnection, and network scanners started from a user folder

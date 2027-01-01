@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Google Cloud Log Export Or Alert Changed
+id: 345131ac-5b45-4ba3-bedd-10cfa06937aa
+status: stable
+description: A log export, log bucket, alert or flow log setting was changed or deleted.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.008
+logsource:
+    product: tumlog
+detection:
+    gcp:
+        PayloadSanitized|contains:
+            - 'cloudaudit.googleapis.com'
+            - 'type.googleapis.com/google.cloud.audit.AuditLog'
+            - '"protoPayload"'
+    selection:
+        protoPayload.methodName|contains:
+            - 'ConfigServiceV2.UpdateSink'
+            - 'ConfigServiceV2.UpdateBucket'
+            - 'ConfigServiceV2.UpdateExclusion'
+            - 'AlertPolicyService.DeleteAlertPolicy'
+            - 'MetricsServiceV2.DeleteLogMetric'
+            - 'SecurityCenter.UpdateMuteConfig'
+    failed:
+        protoPayload.status.code|re: '^[1-9]'
+    condition: gcp and (selection) and not failed
+falsepositives:
+    - Infrastructure as code

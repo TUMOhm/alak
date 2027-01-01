@@ -1,0 +1,81 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Antivirus Product Could Not Remove Malware
+id: 75904999-83b7-4ec7-a32b-504ce00f0dcc
+status: stable
+description: An antivirus or endpoint product that reports in the common event format names malware and says that it was not removed, or left it alone.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1204.002
+logsource:
+    product: tumlog
+detection:
+    cef:
+        cef_vendor|contains:
+            - 'Trend Micro'
+            - 'Kaspersky'
+            - 'ESET'
+            - 'Symantec'
+            - 'Broadcom'
+            - 'McAfee'
+            - 'Trellix'
+            - 'Bitdefender'
+            - 'Sophos'
+            - 'Cylance'
+            - 'Carbon Black'
+            - 'VMware'
+            - 'Cybereason'
+            - 'Palo Alto'
+            - 'F-Secure'
+            - 'WithSecure'
+            - 'Malwarebytes'
+            - 'Check Point'
+            - 'Fortinet'
+            - 'FireEye'
+            - 'Microsoft'
+            - 'SentinelOne'
+            - 'CrowdStrike'
+            - 'WatchGuard'
+            - 'Acronis'
+            - 'Panda'
+            - 'Deep Instinct'
+    malware:
+        PayloadSanitized|contains:
+            - 'malware'
+            - 'ransom'
+            - 'virus'
+            - 'trojan'
+            - 'backdoor'
+            - 'rootkit'
+            - 'worm'
+            - 'hacktool'
+            - 'webshell'
+            - 'web shell'
+            - 'spyware'
+    open:
+        PayloadSanitized|contains:
+            - 'not cleaned'
+            - 'unable to clean'
+            - 'cannot clean'
+            - 'clean failed'
+            - 'not disinfected'
+            - 'not deleted'
+            - 'unable to quarantine'
+            - 'quarantine failed'
+            - 'unable to delete'
+            - 'left alone'
+            - 'not quarantined'
+            - 'not processed'
+            - 'action required'
+            - 'act=passed'
+            - 'act=pass '
+            - 'act=none'
+            - 'act=not_mitigated'
+            - 'act=detected only'
+            - 'act=log only'
+    condition: cef and malware and open
+falsepositives:
+    - A file in an archive or on a read-only disk

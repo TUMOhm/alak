@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Named Pipe Of PsExec, PAExec, CSExec Or Winexe
+id: 47c20b2b-ee29-4519-a0c3-060a8031f45e
+status: stable
+description: The service of a well-known remote administration tool runs on this computer or was reached from another one. Administrators use these tools, and attackers use the same ones.
+level: high
+tags:
+    - attack.lateral_movement
+    - attack.t1021.002
+    - attack.execution
+    - attack.t1569.002
+logsource:
+    product: windows
+detection:
+    share:
+        EventID: 5145
+        ShareName|endswith: 'IPC$'
+        RelativeTargetName|startswith:
+            - 'PSEXESVC'
+            - 'PAExec'
+            - 'csexecsvc'
+            - 'winexesvc'
+    sysmon:
+        EventID:
+            - 17
+            - 18
+        channel: 'Microsoft-Windows-Sysmon/Operational'
+        PipeName|startswith:
+            - '\PSEXESVC'
+            - '\PAExec'
+            - '\csexecsvc'
+            - '\winexesvc'
+    condition: share or sysmon
+falsepositives:
+    - Administrators who use these tools

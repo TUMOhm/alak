@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: User Account With A Computer Name
+id: 438f82dd-ad69-451f-88a2-ba0d3163d196
+status: stable
+description: A user account was created or renamed so that its name looks like that of a computer, or a computer account lost its dollar sign. The first stays unseen in many lists, the second is used to pose as a domain controller.
+level: critical
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1136
+    - attack.t1036
+logsource:
+    product: windows
+    service: security
+detection:
+    created:
+        EventID: '4720'
+        provider: 'Microsoft-Windows-Security-Auditing'
+        TargetUserName|endswith: '$'
+    renamed:
+        EventID: '4781'
+        provider: 'Microsoft-Windows-Security-Auditing'
+    old_computer:
+        OldTargetUserName|endswith: '$'
+    new_computer:
+        NewTargetUserName|endswith: '$'
+    condition: created or (renamed and new_computer and not old_computer) or (renamed and old_computer and not new_computer)
+falsepositives:
+    - Setting up a trust between two domains

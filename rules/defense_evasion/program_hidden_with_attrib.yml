@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Or Script Hidden With File Attributes
+id: 5372ccd0-0493-4563-9186-1693d43bba7b
+status: stable
+description: A command marks a program or script as hidden, or as a hidden system file that Explorer never shows.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1564.001
+logsource:
+    product: windows
+detection:
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4103'
+            - '4104'
+            - '800'
+    attrib:
+        PayloadSanitized|re: '(?i)attrib(\.exe)?"?\s+(\+[a-z]\s+)*\+h\s.{0,260}\.(exe|dll|ps1|bat|cmd|vbs|vbe|js|jse|hta|scr|sys|wsf|lnk)\b'
+    script:
+        PayloadSanitized|re: '(?i)\.Attributes\s*(=|\+=|-bor)\s*[^;]{0,60}Hidden'
+    condition: source and (attrib or script)
+falsepositives:
+    - Installers that hide a helper program in their own folder

@@ -471,8 +471,16 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         /// A match that runs out of its time budget twice counts as no match rather than stalling ingestion. Once is not
         /// enough: the budget is wall-clock time, and on a busy CPU a rule would miss an ordinary event.
         /// </summary>
-        private static bool SafeIsMatch(Regex regex, string input)
+        private static bool SafeIsMatch(Regex regex, string[][] required, string input)
         {
+            foreach (string[] words in required)
+            {
+                if (!ContainsAny(input, words) && !input.Contains(SigmaRegexLiterals.KelvinSign))
+                {
+                    return false;
+                }
+            }
+
             try
             {
                 return RegexRetry.Once((regex, input), static x => x.regex.IsMatch(x.input));
@@ -481,6 +489,19 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             {
                 return false;
             }
+        }
+
+        private static bool ContainsAny(string input, string[] words)
+        {
+            foreach (string word in words)
+            {
+                if (input.Contains(word, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool CidrContains(IPNetwork network, string input)

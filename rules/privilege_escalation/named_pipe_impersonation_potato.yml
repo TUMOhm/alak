@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Named Pipe Trap For A System Service
+id: fb6510a0-792f-4205-8fbd-53cbc9ba6503
+status: stable
+description: A named pipe whose name contains a second pipe path that ends in the name of a Windows service interface, such as \x\pipe\spoolss. A service that is asked to connect to "host/pipe/x" adds its own \pipe\ name, so the SYSTEM account opens the attacker's pipe and can be impersonated. PrintSpoofer, EfsPotato, RoguePotato and similar tools need this form whatever they are called. Needs Sysmon events 17 and 18.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1134.001
+    - attack.t1068
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    pipe:
+        EventID:
+            - '17'
+            - '18'
+        PipeName|endswith:
+            - '\pipe\spoolss'
+            - '\pipe\srvsvc'
+            - '\pipe\epmapper'
+            - '\pipe\lsarpc'
+            - '\pipe\lsass'
+            - '\pipe\efsrpc'
+            - '\pipe\samr'
+            - '\pipe\netlogon'
+            - '\pipe\netdfs'
+            - '\pipe\wkssvc'
+            - '\pipe\atsvc'
+            - '\pipe\winreg'
+            - '\pipe\svcctl'
+            - '\pipe\eventlog'
+            - '\pipe\FssagentRpc'
+    condition: pipe
+falsepositives:
+    - Unknown

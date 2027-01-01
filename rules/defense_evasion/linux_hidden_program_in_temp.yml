@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Hidden Program Or Script Run From A Temporary Folder
+id: 245ca58d-44ee-41e3-94c1-175315ba1671
+status: stable
+description: A program or script whose file or folder name begins with a dot is run from /tmp, /var/tmp or /dev/shm, or a shell runs a script from /dev/shm.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1564.001
+    - attack.execution
+    - attack.t1059.004
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    program:
+        Image|startswith:
+            - '/tmp/.'
+            - '/var/tmp/.'
+    script:
+        CommandLine|contains:
+            - '/tmp/.'
+            - '/dev/shm/'
+        CommandLine|re:
+            - '^(?:/\S*/)?(?:(?:ba|da|z|k|a|)sh|python[\d.]*|perl|ruby|php|node|nohup|setsid)\s+(?:-\w+\s+)*(?:(?:/var)?/tmp/\.|/dev/shm/)'
+            - '^(?:/\S*/)?(?:ba|da|z|k|a|)sh\s+-\w*c\s+(?:\S*=\S*\s+|nohup\s+|setsid\s+|exec\s+|cd\s+\S+\s*(?:;|&&)\s*)*(?:(?:/var)?/tmp/\.|/dev/shm/)\S'
+    filter_appimage:
+        Image|startswith:
+            - '/tmp/.mount_'
+    filter_build:
+        Image|re: '^/(?:var/)?tmp/\.(?:tmp[A-Za-z0-9]{6}|net)/'
+    filter_ansible:
+        CommandLine|contains: '/AnsiballZ_'
+    condition: (program or script) and not filter_appimage and not filter_build and not filter_ansible
+falsepositives:
+    - Programs that unpack themselves into a hidden temporary folder

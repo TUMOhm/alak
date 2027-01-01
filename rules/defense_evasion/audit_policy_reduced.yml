@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Audit Policy Records Less Than Before
+id: 95827d30-5410-4423-8c70-024e8405e605
+status: stable
+description: A person, not the computer's own policy refresh, told Windows to stop recording the success or failure of a kind of event.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.002
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: '4719'
+        provider: 'Microsoft-Windows-Security-Auditing'
+        # %%8448 success removed, %%8450 failure removed
+        AuditPolicyChanges|contains:
+            - '%%8448'
+            - '%%8450'
+    filter_computer:
+        SubjectUserName|endswith: '$'
+    condition: selection and not filter_computer
+falsepositives:
+    - An administrator who tunes the audit policy by hand, and uninstalling the log agent

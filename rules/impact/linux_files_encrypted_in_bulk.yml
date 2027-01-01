@@ -1,0 +1,53 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Files Encrypted By A Command
+id: 83a0c905-14d6-481d-ac38-b83cd73acf4b
+status: stable
+description: A command goes through folders and encrypts each file with openssl, gpg, age or a password-protected archive, and removes the originals, or it stops all virtual machines of an ESXi computer as ransomware does before it encrypts them.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1486
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName: 'RAW.LOG'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    loop:
+        CommandLine|contains:
+            - 'openssl'
+            - 'gpg'
+            - 'ccrypt'
+            - '7z'
+            - 'zip '
+            - 'age '
+        CommandLine|re:
+            - '(?:\bfind\s|\bfor\s|\bxargs\b|\bwhile\s)[^\n]*(?:\bopenssl\s+(?:enc\b|aes-|smime|cms|rsautl|pkeyutl)|\bgpg2?\s[^\n]*(?:-c\b|--symmetric|-e\b|--encrypt)|\bccrypt\s+-\w*e|\b7za?\s+a\s[^\n]*-p\S+|\bzip\s[^\n]*-\w*[Pe]\b|\bage\s+-[rpe])[^\n]*(?:\brm\s|\bshred\s|\bunlink|\bmv\s|-sdel|\bzip\s[^\n]*-\w*m|--delete)'
+    esxi:
+        CommandLine|contains:
+            - 'vim-cmd'
+            - 'esxcli'
+        CommandLine|re:
+            - '\bvim-cmd\s+vmsvc/(?:power\.off|snapshot\.removeall)[^\n]*(?:\$|`|xargs)'
+            - '(?:\bfor\s|\bxargs\b|\bwhile\s|\bawk\s)[^\n]*(?:vim-cmd\s+vmsvc/(?:power\.off|snapshot\.removeall)|esxcli\s[^\n]*vm\s+process\s+kill)'
+            - '\besxcli\s[^\n]*vm\s+process\s+kill\s[^\n]*(?:\$|`)'
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (loop or esxi)
+falsepositives:
+    - A script that encrypts exports and deletes the plain copies

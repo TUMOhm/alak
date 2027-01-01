@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Audit Log Of Microsoft 365 Switched Off
+id: 2049c4e8-ac0f-47d4-9e2c-57361492025b
+status: stable
+description: The unified audit log was switched off, or the audit of a mailbox was disabled or bypassed. What happens next leaves no trace.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1562.008
+logsource:
+    product: tumlog
+detection:
+    org:
+        Operation:
+            - 'Set-AdminAuditLogConfig'
+    org_off:
+        PayloadSanitized|re: '(?i)"(Unified|Admin)AuditLog(Ingestion)?Enabled"\s*,\s*"Value"\s*:\s*"?\$?false'
+    bypass:
+        Operation:
+            - 'Set-MailboxAuditBypassAssociation'
+    bypass_on:
+        PayloadSanitized|re: '(?i)"AuditBypassEnabled"\s*,\s*"Value"\s*:\s*"?\$?true'
+    box:
+        Operation:
+            - 'Set-Mailbox'
+            - 'Set-OrganizationConfig'
+    box_off:
+        PayloadSanitized|re: '(?i)"(AuditEnabled"\s*,\s*"Value"\s*:\s*"?\$?false|AuditDisabled"\s*,\s*"Value"\s*:\s*"?\$?true)'
+    retention:
+        Operation:
+            - 'Remove-UnifiedAuditLogRetentionPolicy'
+    condition: (org and org_off) or (bypass and bypass_on) or (box and box_off) or retention
+falsepositives:
+    - None known

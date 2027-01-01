@@ -1,0 +1,38 @@
+title: WMI Definition File Compiled From A User Or Temporary Folder
+id: af47c16d-c2a8-49cd-a47d-0241dd425edb
+status: stable
+description: Detects mofcomp compiling a file from a folder where users can write, or from another computer. A definition file can add an event consumer that runs code after every start.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1546.003
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        Image|endswith: '\mofcomp.exe'
+        CommandLine|contains:
+            - '\Users\'
+            - ':\ProgramData\'
+            - ':\Temp\'
+            - ':\Windows\Temp\'
+            - ' \\\\'
+    filter_installer:
+        ParentImage:
+            - 'C:\Windows\System32\msiexec.exe'
+            - 'C:\Windows\SysWOW64\msiexec.exe'
+    # Only administrators can write to this folder.
+    filter_defender:
+        ParentImage|startswith: 'C:\ProgramData\Microsoft\Windows Defender\Platform\'
+    filter_script_log:
+        EventID:
+            - 400
+            - 403
+            - 600
+            - 800
+            - 4103
+            - 4104
+    condition: (selection and not filter_installer and not filter_defender) and not filter_script_log
+falsepositives:
+    - Installers of database and management software

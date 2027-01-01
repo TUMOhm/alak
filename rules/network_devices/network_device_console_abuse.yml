@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Firewall Or Router Administration Used The Way Known Exploits Use It
+id: c745d326-ec33-4f33-b2da-6d1a65dea6a5
+status: stable
+description: A sign-in or change that the web console of FortiGate or Cisco IOS XE records when an attacker goes around the sign-in, as in CVE-2024-55591 and CVE-2023-20198.
+# Critical: an administrator at work does not cause these records.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.persistence
+    - attack.t1136.001
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    # A browser console always shows the address of the administrator. The exploit writes an invented one.
+    fortigate_event:
+        logsource.product: 'fortigate'
+        fortigate_type: 'event'
+        ui|startswith: 'jsconsole'
+    fortigate_address:
+        srcip:
+            - '127.0.0.1'
+            - '8.8.8.8'
+            - '8.8.4.4'
+            - '1.1.1.1'
+            - '13.73.13.73'
+    fortigate_address_in_name:
+        ui:
+            - 'jsconsole(127.0.0.1)'
+            - 'jsconsole(8.8.8.8)'
+            - 'jsconsole(8.8.4.4)'
+            - 'jsconsole(1.1.1.1)'
+            - 'jsconsole(13.73.13.73)'
+    # Accounts that the attackers created; Cisco does not use these names.
+    cisco_accounts:
+        PayloadSanitized|contains:
+            - 'SEP_webui_wsma_http from console as cisco_tac_admin'
+            - 'SEP_webui_wsma_http from console as cisco_support'
+            - 'SEP_webui_wsma_http from console as cisco_sys_manager'
+    condition: (fortigate_event and (fortigate_address or fortigate_address_in_name)) or cisco_accounts
+falsepositives:
+    - None known

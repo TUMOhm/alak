@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Basic Windows Service Loads An Unsigned Library
+id: 4e327758-95b3-45ff-a4d1-75d2f851b419
+status: stable
+description: The print, fax or another basic Windows service loaded a library without a signature from the Windows folder. Microsoft signs its own libraries, so somebody else put it there.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.privilege_escalation
+    - attack.t1574.001
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    load:
+        EventID: '7'
+        provider: 'Microsoft-Windows-Sysmon'
+        Signed: 'false'
+        Image|endswith:
+            - '\System32\services.exe'
+            - '\System32\winlogon.exe'
+            - '\System32\wininit.exe'
+            - '\System32\fxssvc.exe'
+            - '\System32\msdtc.exe'
+            - '\System32\SearchIndexer.exe'
+            - '\System32\svchost.exe'
+            - '\System32\consent.exe'
+        ImageLoaded|startswith: 'C:\Windows\System32\'
+    condition: load
+falsepositives:
+    - Old drivers and device software without a signature

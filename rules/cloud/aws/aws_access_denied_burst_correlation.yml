@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AWS Refused Many Calls Of One Identity
+id: 67916d50-2c23-4b7d-bea8-71b1a43643f9
+status: stable
+description: One identity was refused 30 times within five minutes. A stolen key is often tried against everything.
+level: high
+tags:
+    - attack.discovery
+    - attack.t1580
+correlation:
+    type: event_count
+    rules:
+        - 45f40f9a-891a-4a38-a60e-6140d7a8bac6 # aws_access_denied
+    group-by:
+        - UserId
+        - ClientIp
+    timespan: 5m
+    condition:
+        gte: 30
+    generate: true
+falsepositives:
+    - A tool that lists the whole account with too few permissions

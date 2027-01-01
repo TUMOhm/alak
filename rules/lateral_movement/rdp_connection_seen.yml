@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Desktop Connection Arrived
+id: 39ae49df-5103-4f7e-b4b7-c32e99e02a66
+status: stable
+description: A client connected to remote desktop, which also records the address and time zone of the client. Normal where remote desktop is in use and kept as context for an investigation.
+level: low
+tags:
+    - attack.lateral_movement
+    - attack.t1021.001
+logsource:
+    product: windows
+    service: microsoft-windows-remotedesktopservices-rdpcorets/operational
+detection:
+    sel_connection:
+        EventID: 131
+        ConnType: 'TCP'
+    sel_time_zone:
+        EventID: 104
+    condition: 1 of sel_*
+falsepositives:
+    - Every remote desktop user

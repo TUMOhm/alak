@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Signed In Over The Network From The Same Computer
+id: 64053e08-3dce-4036-8f8a-2d3bd1d539b5
+status: stable
+description: A Kerberos network sign-in of the built-in Administrator account from 127.0.0.1. Tools that relay the computer's own Kerberos ticket (KrbRelayUp and similar) end with such a sign-in, to start a service as SYSTEM. A person who works on the computer signs in at the screen or by remote desktop, not over the loopback address.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.credential_access
+    - attack.t1557
+logsource:
+    product: windows
+    service: security
+detection:
+    sign_in:
+        EventID: '4624'
+        LogonType: '3'
+        AuthenticationPackageName: 'Kerberos'
+        IpAddress:
+            - '127.0.0.1'
+            - '::1'
+            - '::ffff:127.0.0.1'
+    administrator:
+        TargetUserSid|startswith: 'S-1-5-21-'
+        TargetUserSid|endswith: '-500'
+    condition: sign_in and administrator
+falsepositives:
+    - An administrator who opens a share or a management tool of the same server by its name

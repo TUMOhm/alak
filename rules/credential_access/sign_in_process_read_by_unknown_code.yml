@@ -1,0 +1,56 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in Process Opened In An Unusual Way
+id: 60fdd967-e880-4187-9424-615ba346125d
+status: stable
+description: A program opened lsass.exe, which holds passwords, from a user folder, through the Windows dump library or through code that belongs to no file.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.defense_evasion
+    - attack.t1003.001
+logsource:
+    product: windows
+    category: process_access
+detection:
+    target:
+        EventID: '10'
+        provider: 'Microsoft-Windows-Sysmon'
+        TargetImage|endswith: '\lsass.exe'
+    rights_memory:
+        # An odd second digit from the right holds the right to read memory.
+        GrantedAccess|re: '(?i)^0x[0-9a-f]*[13579bdf][0-9a-f]$'
+    dump_functions:
+        CallTrace|contains:
+            - '\dbghelp.dll+'
+            - '\dbgcore.dll+'
+            - '\comsvcs.dll+'
+    unknown_code:
+        CallTrace|contains: 'UNKNOWN('
+    filter_dotnet:
+        # Programs made with .NET, such as PowerShell listing processes, have such code by design.
+        CallTrace|contains: '.ni.dll+'
+    place:
+        SourceImage|contains:
+            - '\Users\'
+            - '\ProgramData\'
+            - '\Temp\'
+            - '\PerfLogs\'
+    share:
+        SourceImage|startswith: '\\'
+    copy_process:
+        # The right to make a copy of the process or to take over its handles
+        GrantedAccess:
+            - '0x80'
+            - '0x1080'
+            - '0x1480'
+            - '0x14c0'
+            - '0x40'
+            - '0x1040'
+    filter_windows:
+        SourceImage|re: '(?i)^C:\\(Windows\\System32\\(csrss|wininit|services|lsass|svchost)\.exe$|Program Files( \(x86\))?\\|ProgramData\\Microsoft\\Windows Defender\\)'
+    condition: target and not filter_windows and ((rights_memory and (dump_functions or place or share or (unknown_code and not filter_dotnet))) or (copy_process and (place or share)))
+falsepositives:
+    - Process Explorer started from a download folder

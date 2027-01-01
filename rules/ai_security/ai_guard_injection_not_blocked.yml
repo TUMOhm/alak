@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Prompt Injection Seen And Not Blocked
+id: c9602e33-1685-4b30-8f10-6f5bed4a6d4e
+status: stable
+description: The AI guard in an application saw signs of a prompt injection, in a prompt or in the answer of a tool, and let it through because it only watches.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - owasp.llm01
+logsource:
+    product: tumlog
+detection:
+    selection:
+        EventName|startswith: 'AI.GUARD.'
+    signal:
+        PayloadSanitized|contains: ' signal='
+    blocked:
+        PayloadSanitized|contains: 'decision=blocked'
+    condition: selection and signal and not blocked
+falsepositives:
+    - Texts about prompt injection

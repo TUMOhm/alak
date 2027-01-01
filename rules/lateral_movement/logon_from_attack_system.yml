@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-In From A Computer Named Like An Attack System
+id: 232350ad-0ba6-49c7-ad14-183c61a55179
+status: stable
+description: The computer name that the client sent with its sign-in is the default name of a security testing system or tool.
+level: high
+tags:
+    - attack.lateral_movement
+    - attack.t1021
+    - attack.t1078
+logsource:
+    product: windows
+    service: security
+detection:
+    sel_logon:
+        EventID:
+            - 4624
+            - 4625
+        WorkstationName:
+            - 'kali'
+            - 'parrot'
+            - 'blackarch'
+            - 'nmap'
+            - 'commando'
+    sel_ntlm:
+        EventID: 4776
+        Workstation:
+            - 'kali'
+            - 'parrot'
+            - 'blackarch'
+            - 'nmap'
+            - 'commando'
+    condition: 1 of sel_*
+falsepositives:
+    - An ordered security test

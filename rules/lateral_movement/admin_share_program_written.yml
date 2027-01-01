@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Or Script Written To An Admin Share
+id: 392aaa09-1feb-4976-896c-81bd208de7f0
+status: stable
+description: Somebody wrote a program, library or script to the C$, ADMIN$ or another drive share of this computer from the network. Software deployment does this, and so does nearly every tool that runs programs on other computers.
+level: high
+tags:
+    - attack.lateral_movement
+    - attack.t1021.002
+    - attack.t1570
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 5145
+        ShareName|re: '(?i)\\([a-z]|admin)\$$'
+        AccessList|contains: '%%4417'
+        RelativeTargetName|endswith:
+            - '.exe'
+            - '.dll'
+            - '.sys'
+            - '.scr'
+            - '.com'
+            - '.bat'
+            - '.cmd'
+            - '.ps1'
+            - '.vbs'
+            - '.js'
+            - '.hta'
+            - '.msi'
+    filter_local:
+        IpAddress:
+            - '127.0.0.1'
+            - '::1'
+    condition: selection and not filter_local
+falsepositives:
+    - Software deployment and administrators who copy an installer to the computer

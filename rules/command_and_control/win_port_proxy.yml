@@ -1,0 +1,22 @@
+title: Windows Port Proxy Set Up
+id: 7fa3748a-2383-47ae-9c4a-9c028424b626
+status: stable
+description: Detects netsh adding a port proxy, which passes connections of this computer on to another one, or the registry value that it writes. Attackers use it to reach computers behind this one.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.t1090.001
+logsource:
+    product: windows
+detection:
+    selection_command:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|re: '(?i)\b(portproxy|i(nterface)?\s+p(ortproxy)?)\s+(add|a|set)\s+v[46]tov[46]'
+    selection_registry:
+        EventID: 13
+        TargetObject|contains: '\Services\PortProxy\v4tov4\tcp\'
+    condition: selection_command or selection_registry
+falsepositives:
+    - Developers who publish a service of the Windows Subsystem for Linux

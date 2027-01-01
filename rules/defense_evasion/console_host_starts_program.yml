@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Console Window Host Starts A Program
+id: 58d060ad-b392-4a6c-b339-628d1faf6700
+status: stable
+description: The Windows helper that draws a console window for another program started a program itself. It never does that on its own; its memory was changed by an attack.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1055
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    selection:
+        ParentImage|endswith: '\conhost.exe'
+        # The attached console host; "conhost.exe program" is another use that starts programs by design.
+        ParentCommandLine|contains: '0xffffffff'
+    filter_error_report:
+        Image|startswith:
+            - 'C:\Windows\System32\WerFault.exe'
+            - 'C:\Windows\System32\wermgr.exe'
+    condition: start and selection and not filter_error_report
+falsepositives:
+    - None known

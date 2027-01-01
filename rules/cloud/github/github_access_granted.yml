@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: New Administrator, Key, Webhook Or Runner On GitHub
+id: 78dae621-36fd-44ec-bf93-9ec2e991378f
+status: stable
+description: An owner, a deploy key, a webhook, a token, an application or a build machine was added. Each one gives lasting access to the code.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1098
+    - attack.t1195.002
+logsource:
+    product: tumlog
+detection:
+    member:
+        PayloadSanitized|contains:
+            - '"org.add_member"'
+            - '"org.update_member"'
+            - '"repo.add_member"'
+            - '"repo.update_member"'
+    admin:
+        permission:
+            - 'admin'
+            - 'owner'
+    business:
+        PayloadSanitized|contains:
+            - '"business.add_admin"'
+            - '"org.add_outside_collaborator_admin"'
+            - '"role.create"'
+            - '"personal_access_token.access_granted"'
+            - '"deploy_key.create"'
+            - '"public_key.create"'
+            - '"hook.create"'
+            - '"hook.config_changed"'
+            - '"repo.register_self_hosted_runner"'
+            - '"org.register_self_hosted_runner"'
+            - '"enterprise.register_self_hosted_runner"'
+            - '"org_credential_authorization.grant"'
+            - '"oauth_authorization.create"'
+            - '"integration_installation.create"'
+            - '"ssh_certificate_authority.create"'
+            - '"repo.transfer"'
+            - '"repo.transfer_start"'
+    condition: (member and admin) or business
+falsepositives:
+    - Ordinary administration of the organisation

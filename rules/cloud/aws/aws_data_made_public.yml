@@ -1,0 +1,63 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AWS Storage Or Snapshot Made Public
+id: daab0e58-f143-4a64-aa83-87fed58c3e14
+status: stable
+description: A bucket, disk image, snapshot or database backup was opened to everyone.
+level: critical
+tags:
+    - attack.exfiltration
+    - attack.collection
+    - attack.t1530
+    - attack.t1537
+logsource:
+    product: tumlog
+detection:
+    aws:
+        PayloadSanitized|contains:
+            - 'amazonaws.com"'
+            - '"awsRegion"'
+    acl:
+        PayloadSanitized|contains:
+            - '"PutBucketAcl"'
+            - '"PutObjectAcl"'
+            - '"CreateBucket"'
+    everyone:
+        PayloadSanitized|contains:
+            - 'acs.amazonaws.com/groups/global/AllUsers'
+            - 'acs.amazonaws.com/groups/global/AuthenticatedUsers'
+            - '"public-read"'
+            - '"public-read-write"'
+            - '"authenticated-read"'
+    policy:
+        PayloadSanitized|contains:
+            - '"PutBucketPolicy"'
+            - '"SetRepositoryPolicy"'
+            - '"PutResourcePolicy"'
+            - '"PutKeyPolicy"'
+            - '"CreateKey"'
+    anyone:
+        PayloadSanitized|re: '(?i)\\*"(AWS|Principal)\\*"\s*:\s*\[?\s*\\*"\*\\*"'
+    limited:
+        PayloadSanitized|re: '(?i)\\*"Condition\\*"\s*:'
+    image:
+        PayloadSanitized|contains:
+            - '"ModifySnapshotAttribute"'
+            - '"ModifyImageAttribute"'
+    group_all:
+        PayloadSanitized|re: '(?i)"add"\s*:\s*\{[^}]*"(group|groups)"\s*:\s*"all"'
+    rds:
+        PayloadSanitized|contains:
+            - '"ModifyDBSnapshotAttribute"'
+            - '"ModifyDBClusterSnapshotAttribute"'
+    rds_all:
+        PayloadSanitized|re: '(?i)"valuesToAdd"\s*:\s*\[\s*"all"'
+    failed:
+        errorCode|re: '\S'
+    failed_bus:
+        detail.errorCode|re: '\S'
+    condition: aws and ((acl and everyone) or (policy and anyone and not limited) or (image and group_all) or (rds and rds_all)) and not failed and not failed_bus
+falsepositives:
+    - A bucket for a public website

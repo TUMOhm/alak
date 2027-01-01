@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Port Scan From The Internet
+id: 8c0de887-6c88-4601-bcd4-aeca6be27fb4
+status: stable
+description: A firewall refused one internet address at twenty or more different ports within five minutes.
+# Medium: every address on the internet is scanned all day, and the firewall refused it.
+level: medium
+tags:
+    - attack.reconnaissance
+    - attack.t1595.001
+correlation:
+    type: value_count
+    rules:
+        - 2bffb316-4db4-488b-8d82-e11d0f12d04e # firewall_refused_from_outside
+    group-by:
+        - ClientIp
+    field: DestinationPort
+    timespan: 5m
+    condition:
+        gte: 20
+    generate: false
+falsepositives:
+    - Research scanners, which visit every address on the internet

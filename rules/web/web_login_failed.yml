@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Sign-in Refused
+id: c492f285-a18b-4e53-8a81-56fbae16ad47
+status: stable
+description: A sign-in to a web application that the server answered with 401, 403, 422 or 429, or a request with a user name that it answered with 401. Low on its own; web_login_guessing counts them.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110
+logsource:
+    category: webserver
+detection:
+    sel_form:
+        HttpMethod: 'POST'
+        RequestPath|re: '(?i)^(?:https?://[^/]{1,120})?/(?:[^?\s]{0,120}[/_.-])?(?:log-?in|sign-?in|logon|log-?on|signon|auth|authenticate|authentication|session|sessions|token|wp-login\.php|xmlrpc\.php|user_session|j_security_check|j_spring_security_check|do_?login|dologin|checklogin|account/login|password)(?:\.(?:php|aspx?|jsp|do|action|html?|cgi))?/?(?:\?.*)?$'
+        StatusCode:
+            - 401
+            - 403
+            - 422
+            - 429
+    sel_basic:
+        # Without a user name a 401 is only the question for one, as every browser gets it.
+        StatusCode: 401
+        UserId|re: '[^-\s]'
+    condition: sel_form or sel_basic
+falsepositives:
+    - People who mistype their password

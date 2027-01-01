@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Session Pipe Opened From Another Computer
+id: c9b62bb5-bce8-44a9-865d-b8f3f527ecf8
+status: stable
+description: One remote use of the pipe that lists shares, sessions and signed-in users. Counted by several_information_pipes_opened.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1049
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 5145
+        ShareName|endswith: 'IPC$'
+        RelativeTargetName:
+            - 'srvsvc'
+            - 'wkssvc'
+    filter_computer_account:
+        SubjectUserName|endswith: '$'
+    condition: selection and not filter_computer_account
+falsepositives:
+    - Ordinary use of a file server or domain controller

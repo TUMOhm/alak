@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SQL Server Command Shell Used Or Tried
+id: 34fc3c24-1300-4a6a-8c23-a0010761c0ff
+status: stable
+description: SQL Server ran an operating system command for a query, or refused to because the feature is off. Some old jobs need it. For an attacker it turns a database password into control of the server.
+level: high
+tags:
+    - attack.execution
+    - attack.t1059.003
+    - attack.persistence
+    - attack.t1505.001
+logsource:
+    product: windows
+    service: application
+detection:
+    sel_audit:
+        EventID: 33205
+        PayloadSanitized|contains:
+            - 'object_name:xp_cmdshell'
+            - 'object_name:sp_OACreate'
+            - 'object_name:sp_OAMethod'
+            - 'xp_cmdshell '
+    sel_blocked:
+        EventID: 15281
+        PayloadSanitized|contains:
+            - 'xp_cmdshell'
+            - 'sp_OACreate'
+            - 'Ole Automation Procedures'
+    condition: 1 of sel_*
+falsepositives:
+    - Old maintenance jobs that call xp_cmdshell

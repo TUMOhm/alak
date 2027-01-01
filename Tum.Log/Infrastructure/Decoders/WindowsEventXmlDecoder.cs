@@ -252,7 +252,8 @@ namespace Tum.Log.Infrastructure.Decoders
 
                             if (!string.IsNullOrWhiteSpace(dataName) && !string.IsNullOrEmpty(value))
                             {
-                                extracted[dataName.Trim()] = value;
+                                // Defender writes names with spaces ("Threat Name"), which no attribute or rule field can have.
+                                extracted[dataName.Replace(" ", string.Empty, StringComparison.Ordinal)] = value;
                             }
 
                             // The rest of the event, so text rules and searches see what the summary leaves out.
@@ -275,7 +276,11 @@ namespace Tum.Log.Infrastructure.Decoders
                         if (value.Length > 0)
                         {
                             // The System part comes first and wins: a cleared log names itself in a second <Channel>.
-                            extracted.TryAdd(userDataName, value);
+                            if (!extracted.TryAdd(userDataName, value) && string.Equals(userDataName, "Channel", StringComparison.OrdinalIgnoreCase))
+                            {
+                                extracted["ClearedChannel"] = value;
+                            }
+
                             if (value != "-" && !SummaryFields.Contains(userDataName))
                             {
                                 otherData.Append(' ').Append(userDataName).Append('=').Append(value);

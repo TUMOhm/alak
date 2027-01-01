@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Security Policy Pipe Opened From Another Computer
+id: f97b8683-3880-457a-80ba-45e031f4ed61
+status: stable
+description: One remote use of the pipe that turns names into security identifiers. Counted by several_information_pipes_opened.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1087.002
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 5145
+        ShareName|endswith: 'IPC$'
+        RelativeTargetName:
+            - 'lsarpc'
+    filter_computer_account:
+        SubjectUserName|endswith: '$'
+    condition: selection and not filter_computer_account
+falsepositives:
+    - Ordinary use of a file server or domain controller

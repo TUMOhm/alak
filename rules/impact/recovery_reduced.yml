@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Old Backups, Shadow Copies Or The Recovery Environment Removed
+id: d0960864-2334-41ee-8cef-f47ba1db3d4b
+status: stable
+description: Old backups were deleted, the Windows recovery environment was switched off, or a PowerShell script deletes shadow copies. Backup scripts and partition work do this too. Ransomware does it to stop the user from going back.
+level: high
+tags:
+    - attack.impact
+    - attack.t1490
+logsource:
+    product: windows
+detection:
+    sel_wbadmin:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|re: '(?i)\bwbadmin(\.exe)?"?\s.*\bdelete\s+(systemstatebackup|backup)\b'
+    filter_wbadmin:
+        # Deleting everything is in recovery_removed.
+        CommandLine|re: '(?i)-keepversions:0\b'
+    sel_reagent:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|re: '(?i)\breagentc(\.exe)?"?\s+/disable'
+    script:
+        EventID: 4104
+        ScriptBlockText|contains:
+            - 'Win32_ShadowCopy'
+            - 'Win32_ShadowStorage'
+    script_delete:
+        ScriptBlockText|re: '(?i)(\.delete\(|remove-wmiobject|remove-ciminstance|\brwmi\b|\|\s*rcim\b)'
+    condition: (sel_wbadmin and not filter_wbadmin) or sel_reagent or (script and script_delete)
+falsepositives:
+    - Backup scripts that keep only the newest backups, and resizing of the recovery partition

@@ -1,0 +1,59 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Memory Of The Sign-in Process Copied
+id: c9745180-9058-4a4a-9a93-f025a5c0223d
+status: stable
+description: A command, script or file shows that somebody copied the memory of lsass.exe, the Windows process that holds the passwords and tickets of everyone signed in.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1003.001
+logsource:
+    product: windows
+detection:
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4103'
+            - '4104'
+            - '800'
+    minidump_call:
+        PayloadSanitized|contains: 'MiniDumpWriteDump'
+    comsvcs:
+        # By name or by number: comsvcs.dll,#24
+        PayloadSanitized|re: '(?i)comsvcs(\.dll)?["'']?[\s,]+["'']?(MiniDump|#[+\-]?0*24\b|#-?65560)'
+    dump_tool:
+        PayloadSanitized|re: '(?i)((procdump|createdump|rdrleakdiag|sqldumper|dumpminitool|dump64|tttracer|dotnet-dump|minidump|processdump|adplus|cdb|windbg|ntsd)[a-z0-9_.]*"?\s.{0,160}\blsass|\blsass(\.exe)?\b.{0,80}\.dmp\b)'
+    full_dump_option:
+        PayloadSanitized|contains: '/fullmemdmp'
+    known_tools:
+        PayloadSanitized|re: '(?i)\b(nanodump|pypykatz|ppldump|pplkiller|pplblade|handlekatz|safetykatz|sharpkatz|sharpdump|outflank-dumpert|lsassy|physmem2profit|mirrordump|dumpert)\b'
+    exit_command:
+        PayloadSanitized|re: '(?i)(SilentProcessExit\\lsass\.exe|Image File Execution Options\\lsass\.exe.{0,40}GlobalFlag)'
+    filter_lookup:
+        PayloadSanitized|re: '(?i)\breg(\.exe)?"?\s+query\s'
+    file:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+        TargetFilename|re: '(?i)\\([^\\]*lsass[^\\]*\.(dmp|mdmp|zip|rar|7z|dump)|dumpert\.dmp|Andrew\.dmp|mimilsa\.log|kiwissp\.log|kiwidns\.log|kiwifilter\.log)$'
+    exit_monitor:
+        # lsass told to "exit" so that the crash reporter dumps it while it keeps running
+        EventID:
+            - '3000'
+            - '3001'
+        provider: 'Microsoft-Windows-ProcessExitMonitor'
+        PayloadSanitized|contains: 'param1=C:\Windows\System32\lsass.exe'
+    exit_registry:
+        EventID:
+            - '12'
+            - '13'
+        provider: 'Microsoft-Windows-Sysmon'
+        TargetObject|contains:
+            - '\SilentProcessExit\lsass.exe'
+            - '\Image File Execution Options\lsass.exe\GlobalFlag'
+    condition: (source and (minidump_call or comsvcs or dump_tool or full_dump_option or known_tools or (exit_command and not filter_lookup))) or file or exit_monitor or exit_registry
+falsepositives:
+    - Support staff who send a dump to Microsoft after a crash of lsass

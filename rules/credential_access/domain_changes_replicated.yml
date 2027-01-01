@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Domain Changes Requested By A User Account
+id: 546b6874-1dd5-4187-8a70-a41e92637d3c
+status: stable
+description: An account that is not a computer asked a domain controller for its list of changes, with a right that domain controllers and directory synchronisation use.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1003.006
+logsource:
+    product: windows
+    service: security
+detection:
+    request:
+        EventID: '4662'
+        provider: 'Microsoft-Windows-Security-Auditing'
+        AccessMask: '0x100'
+        Properties|contains: '1131f6aa-9c07-11d1'
+    filter_computer:
+        SubjectUserName|endswith: '$'
+    filter_directory_sync:
+        SubjectUserName|startswith: 'MSOL_'
+    condition: request and not filter_computer and not filter_directory_sync
+falsepositives:
+    - SharePoint profile synchronisation and other directory synchronisation products

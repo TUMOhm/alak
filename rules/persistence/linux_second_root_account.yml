@@ -1,0 +1,59 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Second Account With The Rights Of Root
+id: 8986b1d8-7dc8-49d6-8106-6847ac340cd2
+status: stable
+description: An account with user number 0 is made, by useradd or usermod, by a line written into /etc/passwd, or as the system log reports it. Root is the only account that should have that number.
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1136.001
+    - attack.privilege_escalation
+    - attack.t1098
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName: 'RAW.LOG'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    command:
+        CommandLine|contains:
+            - 'useradd'
+            - 'usermod'
+            - 'adduser'
+        CommandLine|re:
+            - '\b(?:useradd|usermod|adduser)\s(?:[^\n;|&]*\s)?(?:-\w*u\s*0|--uid[= ]0)(?:\s|$)'
+    line:
+        CommandLine|contains:
+            - '/etc/passwd'
+        CommandLine|re:
+            - ':0:0:[^\n]*(?:>>?|\btee\b)[^\n]*/etc/passwd'
+    log:
+        CommandLine|contains:
+            - 'UID=0'
+        CommandLine|re:
+            - 'new user: name=[^,]+, UID=0,'
+    log_change:
+        CommandLine|contains:
+            - 'change user'
+        CommandLine|re:
+            - 'change user ''[^'']+'' UID from ''\d+'' to ''0'''
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command or line or log or log_change)
+falsepositives:
+    - A spare root account that an administrator keeps on purpose

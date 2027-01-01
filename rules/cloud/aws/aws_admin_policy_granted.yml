@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Rights Given In AWS
+id: e7fac744-21a7-45fb-99f4-b697eac2b838
+status: stable
+description: A user, group or role received AdministratorAccess or a policy that allows everything.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.t1098.003
+logsource:
+    product: tumlog
+detection:
+    aws:
+        PayloadSanitized|contains:
+            - 'amazonaws.com"'
+            - '"awsRegion"'
+    selection:
+        PayloadSanitized|contains:
+            - '"AttachUserPolicy"'
+            - '"AttachGroupPolicy"'
+            - '"AttachRolePolicy"'
+            - '"PutUserPolicy"'
+            - '"PutGroupPolicy"'
+            - '"PutRolePolicy"'
+            - '"CreatePolicy"'
+            - '"CreatePolicyVersion"'
+            - '"CreateAccountAssignment"'
+            - '"AttachManagedPolicyToPermissionSet"'
+    admin:
+        PayloadSanitized|contains:
+            - '/AdministratorAccess"'
+            - '/IAMFullAccess"'
+            - '/PowerUserAccess"'
+            - '/job-function/SystemAdministrator"'
+    star:
+        PayloadSanitized|re: '(?i)\\*"Action\\*"\s*:\s*\[?\s*\\*"(\*|iam:\*)\\*"'
+    failed:
+        errorCode|re: '\S'
+    failed_bus:
+        detail.errorCode|re: '\S'
+    condition: aws and (selection and (admin or star)) and not failed and not failed_bus
+falsepositives:
+    - New administrators and infrastructure as code

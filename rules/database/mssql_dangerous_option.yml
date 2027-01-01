@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SQL Server May Run Programs Of The Operating System
+id: 56c9e3d0-029d-4cc7-8bb3-443ac8e9624a
+status: stable
+description: The option xp_cmdshell, or one of the options that load foreign code, was switched on.
+level: critical
+tags:
+    - attack.execution
+    - attack.persistence
+    - attack.t1059.003
+    - attack.t1505.001
+logsource:
+    product: tumlog
+detection:
+    changed:
+        PayloadSanitized|contains: 'changed from 0 to 1'
+    option:
+        PayloadSanitized|contains:
+            - '''xp_cmdshell'''
+            - '''Ole Automation Procedures'''
+            - '''Ad Hoc Distributed Queries'''
+            - '''external scripts enabled'''
+    condition: changed and option
+falsepositives:
+    - A setup program or an administrator job that needs the option for a moment

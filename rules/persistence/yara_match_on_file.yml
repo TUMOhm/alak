@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Matches A YARA Rule
+id: c8197990-80a1-40f4-a67d-a7e5a11c0887
+status: stable
+description: The agent checked a new or changed file with the YARA rules that an administrator gave it, and one matched.
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1505.003
+    - attack.execution
+    - attack.t1204.002
+logsource:
+    product: tumlog
+    category: file_event
+detection:
+    event:
+        EventName: 'FIM.YARA_MATCH'
+    condition: event
+falsepositives:
+    - YARA rules that are too wide

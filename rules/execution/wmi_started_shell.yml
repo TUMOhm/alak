@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: WMI Started A Command Shell
+id: 594017e9-f5f1-42e7-a397-dde4183dc6c5
+status: stable
+description: The WMI provider host started a command shell or script host. A command sent over WMI from another computer runs this way, but management and monitoring software does the same, so it is a lead and not an alert.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1047
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process_event:
+        EventID:
+            - 1
+            - 4688
+    selection:
+        ParentImage|endswith: '\WmiPrvSE.exe'
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+    condition: process_event and (selection)
+falsepositives:
+    - Inventory, monitoring, vulnerability scanning and software deployment over WMI

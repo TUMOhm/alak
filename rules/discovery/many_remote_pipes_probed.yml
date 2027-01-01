@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Unrelated Pipes Of A Computer Tried Over The Network
+id: 9a16f0a8-a1ab-4c01-a626-7ca76bfd0fa4
+status: stable
+description: Pipes of Windows services that have nothing to do with each other, some of them hardly ever used remotely, were opened from the network within a minute. A tool is finding out which services the computer runs.
+level: critical
+tags:
+    - attack.discovery
+    - attack.t1046
+    - attack.t1018
+correlation:
+    type: temporal
+    rules:
+        - 3e0406e6-2f56-4695-92ac-a326a9457af6 # pipe_probe_setup
+        - fe5ad74f-150b-4a5a-97b6-26cca696e442 # pipe_probe_helper
+        - fbe736c5-4470-4839-97be-a3f033810bd3 # pipe_probe_control
+    group-by:
+        - Hostname
+    timespan: 1m
+    generate: false
+falsepositives:
+    - Your own vulnerability scanner

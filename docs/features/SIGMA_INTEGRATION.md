@@ -4,15 +4,45 @@
 
 ---
 
-## 1. Built-In Rule Corpus (`54` Baseline Rules)
+## 1. Built-In Rule Corpus (`625` Rules)
 
-The repository ships **54 baseline YAML rules** under `rules/` (including 7 Sigma v2 temporal `event_count` and `value_count` correlation rules handled by `SigmaCorrelationEngine`):
+The repository ships **625 YAML rules** under `rules/`, 53 of them correlation rules (`event_count`, `value_count`, sequences) handled by `SigmaCorrelationEngine`:
+
+| Folder | Rules | About |
+| :--- | ---: | :--- |
+| `ai_security` | 11 | AI agents and language models |
+| `cloud` | 100 | AWS, Azure, Google Cloud, Microsoft 365, Google Workspace, Okta, GitHub, Kubernetes |
+| `command_and_control` | 19 | tunnels, remote access tools, suspicious downloads and DNS queries |
+| `credential_access` | 46 | password and ticket theft |
+| `database` | 6 | SQL Server, PostgreSQL, MySQL and others |
+| `defense_evasion` | 89 | logging or protection switched off, traces deleted, hidden programs |
+| `discovery` | 27 | an intruder looking around |
+| `execution` | 37 | scripts and system programs used to run code |
+| `exfiltration` | 4 | data leaving |
+| `identity` | 20 | sign-ins |
+| `impact` | 14 | deleted backups, encrypted files, miners |
+| `initial_access` | 6 | the first way in |
+| `lateral_movement` | 34 | moving from computer to computer |
+| `mail` | 9 | mail flow rules, mail gateways |
+| `network_devices` | 44 | firewalls, VPN gateways, switches, routers, wireless |
+| `ot` | 6 | industrial controllers |
+| `persistence` | 51 | programs that start again by themselves, new accounts |
+| `privilege_escalation` | 45 | gaining administrator or root rights |
+| `ransomware` | 4 | mass file changes, decoy files |
+| `security_products` | 7 | what protection products report |
+| `siem` | 2 | changes to ALAK itself |
+| `web` | 37 | attacks in web requests |
+| `web_post_exploit` | 7 | a web server that was broken into |
+
+Only a critical rule raises an alert by itself. A high, medium or low rule marks the event and adds to its score, so that an ordinary administrator at work does not fill the alert list. What was measured, and what one event cannot show, is in [What the built-in rules detect](DETECTION_COVERAGE.md).
+
+More about some of the folders:
 - `rules/web/` — SQL injection, path traversal, requests that a WAF refused, and requests whose parameter holds the cloud metadata address (critical; an address that is encoded twice is not seen). `console_scan` and `console_scan_burst_correlation` watch this server's own console: the server hands them requests without a session that look like an attack or a scan, at most 30 a minute from one address and 300 in all. Refused console sign-ins count for the brute-force rule within the same limit. Behind a reverse proxy, every request has the address of the proxy
 - `rules/execution/` — Suspicious PowerShell remote download cradles, reverse shells, Office spawning cmd
 - `rules/credential_access/` — LSASS dumping / Mimikatz, Kerberoasting
 - `rules/identity/` — Rejected passwords from TumLog applications, OpenSSH (`Failed password`, and connections that it refuses after failed sign-ins) and Windows (event 4625 with a remote address). Ten from one address in five minutes raise an alert; five different accounts from one address in ten minutes match the password-spraying rule
 - `rules/security_products/` — Attacks that CrowdStrike, SentinelOne, Microsoft Defender, Suricata, FortiGate, Sangfor, Check Point, Huawei, Sophos or Palo Alto report and rate high or critical themselves (critical). A virus that FortiGate found, and Sophos IPS and ATP records, always carry a low rating and are judged by their other fields. Their medium, low and informational messages, and connections that a firewall policy refused, raise no alert
-- `rules/ransomware/` — Deleted shadow copies (`vssadmin`), and twenty files that get an extra ending within a minute on one computer (critical; only in folders that the agent's file monitoring watches). `canary_file_tampering` waits for the event `CANARY.TAMPER`, which the agent does not send; your own tool has to
+- `rules/ransomware/` — Deleted shadow copies (`vssadmin`), and twenty files that get an extra ending within a minute on one computer (critical; only in folders that the agent's file monitoring watches). `canary_file_tampering` waits for the event `CANARY.TAMPER` or `CANARY.FILE.TAMPER`, which the agent does not send; your own tool has to
 - `rules/exfiltration/` — DNS tunneling, AI prompt injection / credential exfiltration probes
 - `rules/web_post_exploit/` — shell spawned by a web server, PHP-FPM or Java process (critical; needs `ParentImage`: Sysmon, Windows 4688 or a Linux process-lineage source, since auditd gives only the parent pid), shell run as a web service account without a known parent (medium lead; PHP `mail()`, CMS cron and plugins are documented false positives), JVM exploit primitives in Java logs (JNDI, Spring4Shell binding, SpEL/OGNL runtime calls, TemplatesImpl, ysoserial), Java exception bursts (≥ 10 per process — application, host and pid — within 2 minutes), PHP scripts written to upload/media/cache/temp directories (FIM, double extensions included)
 
@@ -56,7 +86,7 @@ Besides the `TumLogEntry` columns (`EventName`, `payload`, `ClientIp`, `RequestP
 ### Boot Defaults & Persistence
 
 - **Boot Defaults (`appsettings.json` / environment variables):** Bound from `Sigma:Engine` (`Sigma:Engine:Mode`, `Sigma:Engine:ForceAuditLinear`, `Sigma:Engine:HybridLinearThreshold`, `Sigma:Engine:GlobalBucketWarningThreshold`, `Sigma:Engine:EnableKeywordPrefilter`, `Sigma:Engine:MaxLogsourceAliases`, `Sigma:Engine:MaxGlobalBucketProducts`, `Sigma:Engine:MaxLogsourceValueLength`, `Sigma:Engine:LogsourceAliases:*`, `Sigma:Engine:GlobalBucketProducts:*`). Invalid boot defaults or out-of-range caps fail closed at startup.
-- **Zero-config defaults:** with no `Sigma:Engine` settings the engine starts in `Hybrid` mode with `HybridLinearThreshold` 100 (linear evaluation up to 100 rules, logsource index above), `GlobalBucketWarningThreshold` 25 and the Aho-Corasick pre-filter on; `product: tumlog` is always in the global (always evaluated) bucket. The shipped `Tum.Siem.Server/appsettings.json` states the same values, and `SigmaGuidedSetupTests.cs` asserts both the in-code and the shipped values. Condition cost ordering and the required-field bitmask are always on (not configurable) and covered by `SigmaAdaptiveCoreTests.cs`. Existing deployments keep their persisted runtime configuration; only an unconfigured engine picks up the new threshold. This open-source edition has no two-tier evaluation mode and no tier-2 interval setting.
+- **Zero-config defaults:** with no `Sigma:Engine` settings the engine starts in `Hybrid` mode with `HybridLinearThreshold` 100 (linear evaluation up to 100 rules, logsource index above), `GlobalBucketWarningThreshold` 25 and the Aho-Corasick pre-filter on; since the built-in rules alone are more than 100, this means the index. The pre-filter also uses the words that a regular expression cannot match without, and the names and exact values of attributes such as `EventID`, so most rules are not evaluated for an event that cannot match them; `product: tumlog` is always in the global (always evaluated) bucket. The shipped `Tum.Siem.Server/appsettings.json` states the same values, and `SigmaGuidedSetupTests.cs` asserts both the in-code and the shipped values. Condition cost ordering and the required-field bitmask are always on (not configurable) and covered by `SigmaAdaptiveCoreTests.cs`. Existing deployments keep their persisted runtime configuration; only an unconfigured engine picks up the new threshold. This open-source edition has no two-tier evaluation mode and no tier-2 interval setting.
 - **Durable Two-Phase Audited Persistence & Startup Recovery:** Runtime edits persist to PostgreSQL (`system_settings`, key `sigma.engine.config`) via `IControlPlaneStore`, or atomically to `{StorageDirectory}/sigma_engine_config.json` when PostgreSQL is not configured. Mutations stage a pending record preserving the last committed value, seal the WORM audit entry, and then commit the new revision — interrupted or canceled edits before audit completion are never activated on restart, and failed first writes roll back absence in PostgreSQL and file storage. Persisted configuration is restored in `UseSiemPipeline()` before rules are loaded; if the store or fallback file is temporarily unavailable at startup, `SigmaEngineConfigSyncWorker` retries in the background, applies the persisted routing once storage recovers, and rebuilds correlation windows from sealed history. If a persisted record violates tightened boot-time caps or omits/mismatches `schemaVersion`, it is rejected and validated boot defaults remain active.
 
 ### REST API Reference (Platform Administrator-Only, Fail-Closed)

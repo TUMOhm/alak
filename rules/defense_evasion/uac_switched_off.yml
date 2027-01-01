@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: User Account Control Switched Off
+id: 4a1fe6d3-7030-4bf5-80d9-b57d9325be2d
+status: stable
+description: Windows no longer asks before a program gets administrator rights, because User Account Control was turned off or set to agree without a question.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.privilege_escalation
+    - attack.t1548.002
+logsource:
+    product: windows
+detection:
+    registry:
+        TargetObject|endswith:
+            - '\CurrentVersion\Policies\System\EnableLUA'
+            - '\CurrentVersion\Policies\System\ConsentPromptBehaviorAdmin'
+        Details: 'DWORD (0x00000000)'
+    command_name:
+        PayloadSanitized|contains:
+            - 'EnableLUA'
+            - 'ConsentPromptBehaviorAdmin'
+    command_value:
+        PayloadSanitized|re: '(?i)(EnableLUA|ConsentPromptBehaviorAdmin)[''"]?\s.{0,120}(/d\s+"?(0x)?0+\b|-Value\s+[''"]?0\b)|(/d\s+"?(0x)?0+\b|-Value\s+[''"]?0\b).{0,160}(EnableLUA|ConsentPromptBehaviorAdmin)'
+    condition: registry or (command_name and command_value)
+falsepositives:
+    - Old software whose installer turns User Account Control off

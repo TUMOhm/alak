@@ -1,0 +1,55 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Basic Windows Program Name In Another Folder
+id: 8f0c1ec9-c9cd-492b-a01f-1ca77a8f2cf7
+status: stable
+description: A program uses the name of a basic part of Windows but does not run from the Windows system folder. Malware takes such names so that nobody looks twice.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1036.005
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    names:
+        Image|endswith:
+            - '\svchost.exe'
+            - '\lsass.exe'
+            - '\lsm.exe'
+            - '\services.exe'
+            - '\csrss.exe'
+            - '\smss.exe'
+            - '\wininit.exe'
+            - '\winlogon.exe'
+            - '\spoolsv.exe'
+            - '\taskhostw.exe'
+            - '\dllhost.exe'
+            - '\conhost.exe'
+            - '\RuntimeBroker.exe'
+            - '\dwm.exe'
+            - '\sihost.exe'
+            - '\fontdrvhost.exe'
+            - '\WmiPrvSE.exe'
+            - '\LogonUI.exe'
+            - '\userinit.exe'
+    explorer:
+        Image|endswith: '\explorer.exe'
+    filter_explorer:
+        Image:
+            - 'C:\Windows\explorer.exe'
+            - 'C:\Windows\SysWOW64\explorer.exe'
+    filter_windows:
+        # Only at the root of a drive; a copy of this folder tree somewhere else does not count.
+        Image|re: '(?i)^(\\SystemRoot\\System32|(\\\\\?\\)?([a-z]:|\\Device\\HarddiskVolume\d+)\\(Windows\\(System32|SysWOW64|WinSxS|SoftwareDistribution|servicing)|\$WINDOWS\.~BT|\$WinREAgent|Windows\.old))\\'
+    full_path:
+        Image|contains: '\'
+    condition: start and full_path and ((names and not filter_windows) or (explorer and not filter_explorer and not filter_windows))
+falsepositives:
+    - Windows installed on a drive with unusual folder names

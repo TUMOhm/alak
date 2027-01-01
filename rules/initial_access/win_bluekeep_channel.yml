@@ -1,0 +1,18 @@
+title: Remote Desktop Client Asked For The Internal MS_T120 Channel
+id: ea16932b-5f98-4864-a205-a9acb60487dc
+status: stable
+description: Detects a remote desktop connection that used the channel MS_T120. Windows keeps this channel for itself; a client that asks for it is testing or attacking the BlueKeep weakness (CVE-2019-0708).
+level: critical
+tags:
+    - attack.initial_access
+    - attack.lateral_movement
+    - attack.t1210
+logsource:
+    product: windows
+detection:
+    selection:
+        channel: 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational'
+        ChannelName: 'MS_T120'
+    condition: selection
+falsepositives:
+    - Vulnerability scanners

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Without Permission Tried sudo
+id: 28e9b778-a99a-4679-915c-401b6b5ca401
+status: stable
+description: sudo refused a command because the account is not in its list or may not run this command, or the password was wrong three times. Mostly a mistake, sometimes the first try of someone who took over the account.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.t1548.003
+logsource:
+    product: linux
+    service: sudo
+detection:
+    sudo:
+        logsource.service: 'sudo'
+        sudo_error|contains:
+            - 'NOT in sudoers'
+            - 'command not allowed'
+            - 'incorrect password'
+    condition: sudo
+falsepositives:
+    - People who mistype

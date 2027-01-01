@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Scheduled Task Runs One Command And Saves Its Output For Collection
+id: de8c6c11-3a81-45c1-898f-7fe1ff397e75
+status: stable
+description: A scheduled task was made or changed to run a command shell whose output goes to a file in the Windows Temp folder. Remote execution tools create such a task, fetch the file and delete both.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1053.005
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - 4698
+            - 4702
+    sel_new:
+        TaskContent|re: '(?is)<Command>[^<]*(cmd|%comspec%)[^<]*</Command>.{0,40}<Arguments>[^<]{0,2000}&gt;\s*"?((%windir%|%systemroot%|[a-z]:\\windows)\\temp\\[^<\\]{1,60}|\\\\127\.0\.0\.1\\[^<]{1,120})\s2&gt;&amp;1'
+    sel_changed:
+        TaskContentNew|re: '(?is)<Command>[^<]*(cmd|%comspec%)[^<]*</Command>.{0,40}<Arguments>[^<]{0,2000}&gt;\s*"?((%windir%|%systemroot%|[a-z]:\\windows)\\temp\\[^<\\]{1,60}|\\\\127\.0\.0\.1\\[^<]{1,120})\s2&gt;&amp;1'
+    condition: event and 1 of sel_*
+falsepositives:
+    - A hand-made maintenance task that logs to the Windows Temp folder

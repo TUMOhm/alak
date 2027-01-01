@@ -1,0 +1,61 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Code Started Inside Another Process
+id: cb724984-7858-491e-b796-816c0405b7f2
+status: stable
+description: A program started a thread in another program, at a place in memory that belongs to no file, or a script host or tool did it. Malware hides this way behind a trusted program.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.privilege_escalation
+    - attack.t1055.002
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    thread:
+        EventID: '8'
+        provider: 'Microsoft-Windows-Sysmon'
+    source_script_host:
+        SourceImage|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+            - '\mshta.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\msbuild.exe'
+            - '\installutil.exe'
+            - '\regasm.exe'
+            - '\regsvcs.exe'
+            - '\winword.exe'
+            - '\excel.exe'
+            - '\powerpnt.exe'
+            - '\outlook.exe'
+            - '\msaccess.exe'
+            - '\certutil.exe'
+            - '\bitsadmin.exe'
+            - '\wmic.exe'
+            - '\notepad.exe'
+            - '\calc.exe'
+    source_user_folder:
+        SourceImage|contains:
+            - '\Users\'
+            - '\ProgramData\'
+            - '\Windows\Temp\'
+            - '\Temp\'
+            - '\PerfLogs\'
+            - '\$Recycle.Bin\'
+    source_share:
+        SourceImage|startswith: '\\'
+    target_windows:
+        TargetImage|startswith: 'C:\Windows\'
+    thread_in_file:
+        # Filled when the thread starts in a loaded library; debuggers and overlays do that.
+        StartModule|re: '\S'
+    condition: thread and not thread_in_file and (source_script_host or ((source_user_folder or source_share) and target_windows))
+falsepositives:
+    - Debuggers and developer tools that run from a user folder

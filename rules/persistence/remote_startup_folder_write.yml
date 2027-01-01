@@ -1,0 +1,62 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Put Into The Startup Folder From Another Computer
+id: 87fe49e8-7e6e-442a-996a-661f231ea76c
+status: stable
+description: A program or script was put into the Startup folder over a network share, or any file was put there through the drive that a remote desktop client shares. It runs at the next sign-in. People do not set up a program this way.
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1547.001
+    - attack.lateral_movement
+    - attack.t1021.001
+    - attack.t1021.002
+logsource:
+    product: windows
+detection:
+    sel_client:
+        EventID: 11
+        Image|endswith: '\mstsc.exe'
+        TargetFilename|contains: '\Start Menu\Programs\Start'
+    sel_sysmon:
+        EventID: 11
+        Image: 'System'
+        TargetFilename|endswith:
+            - '.exe'
+            - '.scr'
+            - '.com'
+            - '.bat'
+            - '.cmd'
+            - '.ps1'
+            - '.vbs'
+            - '.vbe'
+            - '.js'
+            - '.jse'
+            - '.wsf'
+            - '.hta'
+        TargetFilename|re: '(?i)^[a-z]:\\(Users\\[^\\]+\\AppData\\Roaming|ProgramData)\\Microsoft\\Windows\\Start Menu\\Programs\\Start-?Up\\.+'
+    sel_share:
+        EventID: 5145
+        ShareName|re: '(?i)\\[a-z]\$$'
+        AccessList|contains: '%%4417'
+        RelativeTargetName|contains: '\Start Menu\Programs\Start'
+        RelativeTargetName|endswith:
+            - '.exe'
+            - '.scr'
+            - '.com'
+            - '.bat'
+            - '.cmd'
+            - '.ps1'
+            - '.vbs'
+            - '.vbe'
+            - '.js'
+            - '.jse'
+            - '.wsf'
+            - '.hta'
+    filter_ini:
+        TargetFilename|endswith: '\desktop.ini'
+    condition: 1 of sel_* and not filter_ini
+falsepositives:
+    - A file server that keeps the roaming profiles of its users under C:\Users

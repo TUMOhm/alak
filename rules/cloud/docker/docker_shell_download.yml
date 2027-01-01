@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Container Runs A Download Into A Shell Or A Miner
+id: 345d3147-e500-4a03-845c-8cb914bd1d9d
+status: stable
+description: A command in a running container downloads something into a shell, opens a shell to another machine, or a container image is a known crypto miner.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1609
+    - attack.t1496
+logsource:
+    product: tumlog
+detection:
+    exec:
+        PayloadSanitized|contains:
+            - '"exec_create: '
+            - '"exec_start: '
+    kind:
+        PayloadSanitized|contains: '"container"'
+    download:
+        PayloadSanitized|re: '(?i)(curl|wget)\s[^"|]*\|\s*(ba|da|z)?sh\b'
+    reverse:
+        PayloadSanitized|contains:
+            - '/dev/tcp/'
+            - 'nc -e '
+            - 'ncat -e '
+            - 'mkfifo '
+    miner:
+        PayloadSanitized|re: '(?i)"(image|from|name)"\s*:\s*"[^"]*(xmrig|cpuminer|minerd|t-rex-miner|nanominer|kinsing)'
+    condition: kind and ((exec and (download or reverse)) or miner)
+falsepositives:
+    - None known

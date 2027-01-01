@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Planted Windows Or Office Library Loaded From A User Folder
+id: d088b346-55d7-4e92-a32b-7d58a9415956
+status: stable
+description: A program loaded an unsigned library from a user folder although the library has the name of a part of Windows or Office. Attackers bring a harmless signed program and put their own library beside it.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1574.001
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    load:
+        EventID: '7'
+        provider: 'Microsoft-Windows-Sysmon'
+        Signed: 'false'
+        ImageLoaded|contains:
+            - '\Users\'
+            - '\ProgramData\'
+            - '\Temp\'
+            - '\PerfLogs\'
+            - '\$Recycle.Bin\'
+    names:
+        ImageLoaded|re: '(?i)\\(wwlib|mso|outllib|ppcore|cryptbase|cryptsp|userenv|profapi|secur32|sspicli|wtsapi32|netapi32|iphlpapi|dnsapi|cscapi|edputil|propsys|uxtheme|dwmapi|msimg32|mpsvc|mpclient|mscoree|wer|faultrep|rasapi32|samcli|wbemcomn|wldp|fltlib|bcrypt|ncrypt|winhttp|oleacc|duser|dui70|credui|logoncli|umpdc|iertutil|urlmon)\.dll$'
+    condition: load and names
+falsepositives:
+    - Modified games and programs that bring an own unsigned copy of a Windows library

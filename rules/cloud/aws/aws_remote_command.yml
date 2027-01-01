@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Command Or Session On An EC2 Machine Through AWS
+id: 3ee1e26d-f706-4399-a11c-276b0b1c923e
+status: stable
+description: Somebody ran a command or opened a session on a machine through Systems Manager, its serial console, its start script or by reading its Windows password.
+level: medium
+tags:
+    - attack.execution
+    - attack.lateral_movement
+    - attack.t1651
+    - attack.t1021.007
+logsource:
+    product: tumlog
+detection:
+    aws:
+        PayloadSanitized|contains:
+            - 'amazonaws.com"'
+            - '"awsRegion"'
+    selection:
+        PayloadSanitized|contains:
+            - '"SendCommand"'
+            - '"StartSession"'
+            - '"SendSSHPublicKey"'
+            - '"SendSerialConsoleSSHPublicKey"'
+            - '"EnableSerialConsoleAccess"'
+            - '"GetPasswordData"'
+    attribute:
+        PayloadSanitized|contains:
+            - '"ModifyInstanceAttribute"'
+    userdata:
+        PayloadSanitized|contains: '"userData"'
+    failed:
+        errorCode|re: '\S'
+    failed_bus:
+        detail.errorCode|re: '\S'
+    condition: aws and (selection or (attribute and userdata)) and not failed and not failed_bus
+falsepositives:
+    - Administration through Systems Manager

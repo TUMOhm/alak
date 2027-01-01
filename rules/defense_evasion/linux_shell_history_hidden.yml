@@ -1,0 +1,58 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Command History Switched Off Or Deleted
+id: 3926c635-a742-4e82-891c-799a03b22107
+status: stable
+description: A command deletes or empties the history of a shell, links it to nothing, or tells the shell not to keep one.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1070.003
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName: 'RAW.LOG'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    file:
+        CommandLine|contains:
+            - '_history'
+        CommandLine|re:
+            - '\b(?:rm|shred|unlink|truncate|wipe)\s[^\n;|&]*\.(?:bash|zsh|sh|ash|python|mysql|psql)_history\b'
+            - '(?<![>\w&])>\s*\S*\.(?:bash|zsh|sh)_history\b'
+            - '\bln\s+-\w*s\w*\s+/dev/null\s+\S*_history\b'
+            - '\bchattr\s+\+i\s+\S*_history\b'
+    setting:
+        CommandLine|contains:
+            - 'HISTFILE'
+            - 'HISTSIZE=0'
+            - 'HISTFILESIZE=0'
+            - 'history -c'
+            - 'history -cw'
+            - 'set +o history'
+            - 'history -wc'
+        CommandLine|re:
+            - '\bunset\s+(?:\w+\s+)*HISTFILE\b'
+            - '\bHISTFILE=(?:/dev/null|[''\"]{2}|\s|;|$)'
+            - '\bHIST(?:FILE)?SIZE=0\b'
+            - '\bhistory\s+-(?:c|cw|wc)\b'
+            - '\bset\s+\+o\s+history\b'
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (file or setting)
+falsepositives:
+    - Preparation of an image for new virtual computers

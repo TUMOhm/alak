@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Every User May Install With System Rights
+id: 8096a20e-737a-4745-be40-9d17901098b2
+status: stable
+description: The Windows Installer policy AlwaysInstallElevated was switched on. With it in place for the computer and the user, anyone can run a package as SYSTEM. Reads Sysmon event 13, Security event 4657 and the command line.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1548.002
+    - attack.t1218.007
+logsource:
+    product: windows
+detection:
+    registry:
+        EventID: '13'
+        TargetObject|endswith: '\Installer\AlwaysInstallElevated'
+        Details|contains: '0x00000001'
+    audit:
+        EventID: '4657'
+        ObjectValueName: 'AlwaysInstallElevated'
+        NewValue: '1'
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        CommandLine|contains: 'AlwaysInstallElevated'
+    write:
+        CommandLine|contains:
+            - ' add '
+            - 'Set-ItemProperty'
+            - 'New-ItemProperty'
+    condition: registry or audit or (process and write)
+falsepositives:
+    - An old software distribution that depends on this policy, which should be replaced

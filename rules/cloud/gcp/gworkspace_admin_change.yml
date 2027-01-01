@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Google Workspace Administrator Or Second Factor Changed
+id: 7844268e-d629-48b6-a3e9-32e14bf74ef8
+status: stable
+description: A user became administrator, a second factor was no longer required, or an application got access to the whole domain.
+level: high
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1098.003
+    - attack.t1556.006
+logsource:
+    product: tumlog
+detection:
+    method:
+        protoPayload.methodName|contains:
+            - 'AdminService.grantAdminPrivilege'
+            - 'AdminService.assignRole'
+            - 'AdminService.grantDelegatedAdminPrivileges'
+            - 'AdminService.authorizeApiClientAccess'
+            - 'AdminService.enforceStrongAuthentication'
+            - 'AdminService.allowStrongAuthentication'
+            - 'AdminService.turnOff2StepVerification'
+            - 'AdminService.addTrustedDomains'
+            - 'AdminService.createEmailMonitor'
+            - 'LoginService.2svDisable'
+    report:
+        PayloadSanitized|contains:
+            - '"GRANT_ADMIN_PRIVILEGE"'
+            - '"ASSIGN_ROLE"'
+            - '"GRANT_DELEGATED_ADMIN_PRIVILEGES"'
+            - '"AUTHORIZE_API_CLIENT_ACCESS"'
+            - '"TURN_OFF_2_STEP_VERIFICATION"'
+            - '"ADD_TRUSTED_DOMAINS"'
+            - '"CREATE_EMAIL_MONITOR"'
+            - '"2sv_disable"'
+            - '"email_forwarding_out_of_domain"'
+    workspace:
+        PayloadSanitized|contains:
+            - '"admin#reports#activity"'
+            - 'google.admin'
+            - 'google.login'
+    condition: method or (report and workspace)
+falsepositives:
+    - New administrators and new phones

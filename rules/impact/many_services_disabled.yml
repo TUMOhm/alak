@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Services Disabled Within A Minute
+id: 7dc8986e-e6fc-4fb2-89d4-643f84355779
+status: stable
+description: Eight or more services were disabled on one computer within a minute. Ransomware does this to databases, backup and protection software. A hardening script does it once, when a computer is set up.
+level: high
+tags:
+    - attack.impact
+    - attack.t1489
+    - attack.defense_evasion
+    - attack.t1562.001
+correlation:
+    type: event_count
+    rules:
+        - 5f150242-af80-4952-aaef-0e7af26b03aa # service_disabled_base
+    group-by:
+        - Hostname
+    timespan: 1m
+    condition:
+        gte: 8
+    generate: false
+falsepositives:
+    - Hardening and clean-up scripts when a computer is set up
