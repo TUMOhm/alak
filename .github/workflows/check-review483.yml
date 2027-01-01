@@ -1,0 +1,27 @@
+name: Review of the agent change (throwaway)
+on:
+  push:
+    branches: [test/linux-2.1.2]
+    paths: ['tests/linux-check/review483/**', '.github/workflows/check-review483.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: 24c239b6bc325369f5682ed688aafd545b5ed451
+          path: product
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: product/global.json
+      - run: |
+          cp tests/linux-check/review483/*.cs product/tests/Tum.Log.Tests/; cd product
+          dotnet build tests/Tum.Log.Tests/Tum.Log.Tests.csproj -p:TreatWarningsAsErrors=false -v q
+          sudo env "PATH=$PATH" "DOTNET_ROOT=$DOTNET_ROOT" dotnet test tests/Tum.Log.Tests/Tum.Log.Tests.csproj --no-build --filter 'FullyQualifiedName~Zz' --logger 'console;verbosity=detailed'
