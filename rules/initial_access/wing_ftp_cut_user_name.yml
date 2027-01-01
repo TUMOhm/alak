@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Wing FTP Server Wrote A User Name That Breaks Off
+id: 285766c7-faba-5ead-92cb-610c71e79edd
+status: stable
+description: A line in the log of Wing FTP Server ends in the middle of a user name. A zero byte in the name does this, and the exploit of CVE-2025-47812 puts its program behind it.
+references:
+    - https://www.huntress.com/blog/wing-ftp-server-remote-code-execution-cve-2025-47812-exploited-in-wild
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|re: '^\[\d{2}\] \w{3}, \d{1,2} \w{3} \d{4} \d\d:\d\d:\d\d .{0,80}?User \x27[\w.@-]{1,64}\s*$'
+    condition: selection
+falsepositives:
+    - A line that was cut while it was sent

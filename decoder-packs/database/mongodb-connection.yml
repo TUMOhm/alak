@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: mongodb-connection
+version: "1.0.0"
+vendor: MongoDB
+name: MongoDB Connection
+description: Decodes accepted connections in the log of MongoDB, with the address of the client.
+priority: 11
+format: mongodb-connection
+event_name: DATABASE.CONNECTION
+category: AuditTrail
+
+logsource:
+  product: mongodb
+  service: mongod
+
+match:
+  literals:
+    - '"msg":"Connection accepted"'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^\{"t":\{"\$date":"(?<ts>[^"]+)"\},"s":"\w","c":"NETWORK",[^{]*"msg":"Connection accepted","attr":\{[^{]*"remote":"\[?(?<src>[0-9a-fA-F.:]+?)\]?:(?<port>\d{1,5})"'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    client_address: src
+    client_port: port

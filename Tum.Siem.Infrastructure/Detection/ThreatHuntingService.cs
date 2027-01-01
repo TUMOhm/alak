@@ -421,6 +421,7 @@ public sealed class ThreatHuntingService : IThreatHuntingService
             ["T1204.001"] = ("Malicious Link", ["execution"]),
             ["T1204.003"] = ("Malicious Image", ["execution"]),
             ["T1211"] = ("Exploitation for Defense Evasion", ["defense_evasion"]),
+            ["T1212"] = ("Exploitation for Credential Access", ["credential_access"]),
             ["T1222.001"] = ("Windows File and Directory Permissions Modification", ["defense_evasion"]),
             ["T1484"] = ("Domain or Tenant Policy Modification", ["defense_evasion", "privilege_escalation"]),
             ["T1484.001"] = ("Group Policy Modification", ["defense_evasion", "privilege_escalation"]),
