@@ -8,6 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Security;
 using System.Threading.Tasks;
+using Tum.Log.Tests;
 using Tum.Log.Infrastructure.Decoders;
 using Tum.Siem.Agent.Services;
 using Tum.Trust.Security.Core.Models.Logging;

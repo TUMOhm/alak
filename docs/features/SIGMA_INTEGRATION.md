@@ -4,9 +4,9 @@
 
 ---
 
-## 1. Built-In Rule Corpus (`738` Rules)
+## 1. Built-In Rule Corpus (`742` Rules)
 
-The repository ships **738 YAML rules** under `rules/`, 64 of them correlation rules (`event_count`, `value_count`, sequences) handled by `SigmaCorrelationEngine`:
+The repository ships **742 YAML rules** under `rules/`, 64 of them correlation rules (`event_count`, `value_count`, sequences) handled by `SigmaCorrelationEngine`:
 
 | Folder | Rules | About |
 | :--- | ---: | :--- |
@@ -19,19 +19,19 @@ The repository ships **738 YAML rules** under `rules/`, 64 of them correlation r
 | `discovery` | 31 | an intruder looking around |
 | `execution` | 45 | scripts and system programs used to run code |
 | `exfiltration` | 9 | data leaving |
-| `identity` | 20 | sign-ins |
+| `identity` | 21 | sign-ins |
 | `impact` | 18 | deleted backups, encrypted files, miners |
 | `initial_access` | 6 | the first way in |
 | `lateral_movement` | 41 | moving from computer to computer |
 | `mail` | 10 | mail flow rules, mail gateways |
-| `network_devices` | 44 | firewalls, VPN gateways, switches, routers, wireless |
+| `network_devices` | 46 | firewalls, VPN gateways, switches, routers, wireless |
 | `ot` | 6 | industrial controllers |
 | `persistence` | 63 | programs that start again by themselves, new accounts |
 | `privilege_escalation` | 56 | gaining administrator or root rights |
 | `ransomware` | 5 | mass file changes, decoy files |
 | `security_products` | 7 | what protection products report |
 | `siem` | 2 | changes to ALAK itself |
-| `web` | 37 | attacks in web requests |
+| `web` | 38 | attacks in web requests |
 | `web_post_exploit` | 8 | a web server that was broken into |
 
 Only a critical rule raises an alert by itself. A high, medium or low rule marks the event and adds to its score, so that an ordinary administrator at work does not fill the alert list. What was measured, and what one event cannot show, is in [What the built-in rules detect](DETECTION_COVERAGE.md).
