@@ -103,7 +103,7 @@ namespace Tum.Log.Infrastructure.Decoders
                 bool inSystem = false;
                 bool inEventData = false;
                 bool inUserData = false;
-                string? userDataName = null;
+                string userDataName = string.Empty;   // the element of <UserData> that the next text belongs to
 
                 int? eventId = null;
                 int? level = null;
@@ -266,10 +266,10 @@ namespace Tum.Log.Infrastructure.Decoders
                         }
                         else if (inUserData)
                         {
-                            userDataName = reader.IsEmptyElement ? null : localName;
+                            userDataName = reader.IsEmptyElement ? string.Empty : localName;
                         }
                     }
-                    else if (reader.NodeType is XmlNodeType.Text or XmlNodeType.CDATA && inUserData && userDataName != null)
+                    else if (reader.NodeType is XmlNodeType.Text or XmlNodeType.CDATA && userDataName.Length > 0)
                     {
                         // <UserData> names its values by element: <LogFileCleared><SubjectUserName>alice</SubjectUserName>…
                         string value = reader.Value.Trim();
@@ -287,7 +287,7 @@ namespace Tum.Log.Infrastructure.Decoders
                             }
                         }
 
-                        userDataName = null;
+                        userDataName = string.Empty;
                     }
                     else if (reader.NodeType == XmlNodeType.EndElement)
                     {
@@ -303,6 +303,7 @@ namespace Tum.Log.Infrastructure.Decoders
                         else if (string.Equals(localName, "UserData", StringComparison.OrdinalIgnoreCase))
                         {
                             inUserData = false;
+                            userDataName = string.Empty;
                         }
                     }
                 }
