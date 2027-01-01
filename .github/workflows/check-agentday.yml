@@ -1,0 +1,25 @@
+name: A day of ordinary work with the new agent (throwaway)
+on:
+  push:
+    branches: [test/linux-2.1.2]
+    paths: ['.github/workflows/check-agentday.yml']
+permissions:
+  contents: read
+jobs:
+  day:
+    name: Machine ${{ matrix.n }}, ${{ matrix.os }}
+    strategy: { fail-fast: false, matrix: { include: [ { n: 1, os: ubuntu-24.04 } ] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, path: t }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, path: product, ref: 07bf3248b083079ffa5ca1c78c5f78e2caad5aa1 }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { global-json-file: product/global.json }
+      - run: PRODUCT="$PWD/product" bash t/tests/linux-check/agentday/run.sh build
+      - run: sudo env "PATH=$PATH" "DOTNET_ROOT=${DOTNET_ROOT:-}" "PRODUCT=$PWD/product" DAY_SECONDS=600 DAY_SEED=${{ matrix.n }} bash t/tests/linux-check/agentday/run.sh test day
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "agentday-${{ matrix.n }}", path: product/artifacts/agent-live/results, retention-days: 14 }
