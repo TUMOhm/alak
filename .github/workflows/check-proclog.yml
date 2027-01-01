@@ -1,0 +1,48 @@
+name: Process log on Windows (throwaway)
+on:
+  push:
+    branches: [test/linux-2.1.2]
+    paths: ['tests/linux-check/proclog/**', '.github/workflows/check-proclog.yml']
+permissions:
+  contents: read
+env:
+  TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
+  HEAD483: 07bf3248b083079ffa5ca1c78c5f78e2caad5aa1
+jobs:
+  win:
+    name: ${{ matrix.os }}
+    strategy: { fail-fast: false, matrix: { os: [windows-2022, windows-2025, windows-11-arm] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, path: product, ref: "${{ env.HEAD483 }}" }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { global-json-file: product/global.json }
+      - shell: pwsh
+        working-directory: product
+        run: |
+          dotnet publish Tum.Siem.Server -c Release -o "$env:RUNNER_TEMP/server" -v q; if (-not (Test-Path "$env:RUNNER_TEMP/server/rules")) { Copy-Item rules "$env:RUNNER_TEMP/server/rules" -Recurse }
+          dotnet publish Tum.Siem.Agent/Tum.Siem.Agent.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o "$env:RUNNER_TEMP/agent" -v q
+          python -m venv "$env:RUNNER_TEMP/v"; & "$env:RUNNER_TEMP/v/Scripts/python" -m pip install -q pywinpty
+      - shell: powershell
+        run: |
+          $env:AGENTDIR = "$env:RUNNER_TEMP\agent"; $env:SERVER = "$env:RUNNER_TEMP\server"; $env:ASK = 'pty'; $env:PY = "$env:RUNNER_TEMP\v\Scripts\python.exe"; $env:WAIT_MIN = '20'
+          ./tests/linux-check/proclog/proclog.ps1
+      - if: always()
+        shell: pwsh
+        run: Get-Content "$env:RUNNER_TEMP\w\server.err","$env:RUNNER_TEMP\w\ask.txt" -Tail 40 -ErrorAction SilentlyContinue
+  win10:
+    name: Windows 10 in a virtual machine
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, path: product, ref: "${{ env.HEAD483 }}" }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { global-json-file: product/global.json }
+      - run: bash tests/linux-check/proclog/vm.sh one

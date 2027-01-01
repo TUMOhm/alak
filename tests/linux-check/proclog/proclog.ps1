@@ -1,0 +1,80 @@
+# Throwaway: the installer's question about the process log on real Windows, what it changes, what arrives, and what --uninstall puts back.
+$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; $script:Failed = 0
+$PSDefaultParameterValues['Invoke-WebRequest:UseBasicParsing'] = $true
+function Check($What, $Ok) { if ($Ok) { Write-Host "ok   $What" } else { Write-Host "FAIL $What"; $script:Failed = 1 } }
+$W = Join-Path $env:RUNNER_TEMP 'w'; New-Item -ItemType Directory -Force "$W\dl" | Out-Null
+Copy-Item "$env:AGENTDIR\Tum.Siem.Agent.exe" "$W\dl\agent.exe"; $Hash = (Get-FileHash "$W\dl\agent.exe" -Algorithm SHA256).Hash.ToLower()
+Add-Content "$env:SystemRoot\System32\drivers\etc\hosts" "`n127.0.0.1 siem.test"
+[IO.File]::WriteAllText("$W\Caddyfile", "{`n skip_install_trust`n auto_https disable_redirects`n}`nsiem.test {`n tls internal`n handle_path /dl/* {`n  root * `"$($W -replace '\\','/')/dl`"`n  file_server`n }`n handle {`n  reverse_proxy 127.0.0.1:5200`n }`n}`n")
+Invoke-WebRequest 'https://github.com/caddyserver/caddy/releases/download/v2.10.2/caddy_2.10.2_windows_amd64.zip' -OutFile "$W\caddy.zip"; Expand-Archive "$W\caddy.zip" "$W\caddy" -Force
+Start-Process "$W\caddy\caddy.exe" -ArgumentList "run --config `"$W\Caddyfile`" --adapter caddyfile" -RedirectStandardError "$W\caddy.log" -WindowStyle Hidden
+Get-CimInstance Win32_OperatingSystem | ForEach-Object { Write-Host "$($_.Caption) $($_.Version) $($_.OSArchitecture)" }
+$env:ASPNETCORE_ENVIRONMENT = 'Production'; $env:ASPNETCORE_URLS = 'http://127.0.0.1:5200'; $env:Siem__PublicBaseUrl = 'https://siem.test'; $env:Siem__StorageDirectory = "$W\data"
+$env:Siem__SelfMonitoring__Enabled = 'false'; $env:Siem__NtpCheckEnabled = 'false'; $env:Auth__TokenLifetimeSeconds = '90000'
+if (Test-Path "$env:SERVER\Tum.Siem.Server.exe") { Start-Process "$env:SERVER\Tum.Siem.Server.exe" -WorkingDirectory $env:SERVER -RedirectStandardOutput "$W\server.log" -RedirectStandardError "$W\server.err" -WindowStyle Hidden }
+else { Start-Process dotnet -ArgumentList 'Tum.Siem.Server.dll' -WorkingDirectory $env:SERVER -RedirectStandardOutput "$W\server.log" -RedirectStandardError "$W\server.err" -WindowStyle Hidden }
+$B = 'http://127.0.0.1:5200'; foreach ($i in 1..120) { try { Invoke-RestMethod $B/health | Out-Null; break } catch { Start-Sleep 1 } }
+$T = (Invoke-RestMethod "$B/api/auth/login" -Method Post -ContentType application/json -Body (@{ username = 'admin'; password = $env:TUM_ADMIN_PASSWORD } | ConvertTo-Json)).token; $H = @{ Authorization = "Bearer $T" }
+foreach ($i in 1..30) { if (Test-Path "$env:APPDATA\Caddy\pki\authorities\local\root.crt") { break }; try { Invoke-WebRequest https://siem.test/health | Out-Null } catch { }; Start-Sleep 1 }
+Import-Certificate "$env:APPDATA\Caddy\pki\authorities\local\root.crt" -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+$https = $false; foreach ($i in 1..60) { curl.exe -fsS --ssl-no-revoke https://siem.test/health | Out-Null; if ($LASTEXITCODE -eq 0) { $https = $true; break }; Start-Sleep 1 }; Check 'the HTTPS front answers' $https
+$env:TUM_AGENT_BINARY_URL = 'https://siem.test/dl/agent.exe'; $env:TUM_AGENT_SHA256 = $Hash
+$G = '{0CCE922B-69AE-11D9-BED3-505054503030}'; $K = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Audit'; $V = 'ProcessCreationIncludeCmdLine_Enabled'
+function Audit { $f = "$W\a.csv"; Remove-Item $f -ErrorAction SilentlyContinue; auditpol /backup /file:$f | Out-Null; $l = Get-Content $f | Where-Object { $_ -match '0CCE922B' }; [int](($l -split ',')[-1]) }
+function Cmd { $p = Get-ItemProperty $K -ErrorAction SilentlyContinue; if ($p -and $p.PSObject.Properties[$V]) { [string]$p.$V } else { 'absent' } }
+function Base($a, $c) { auditpol /set /subcategory:$G "/success:$(if ($a -band 1) {'enable'} else {'disable'})" "/failure:$(if ($a -band 2) {'enable'} else {'disable'})" | Out-Null; if ($c -eq 'absent') { Remove-ItemProperty $K $V -ErrorAction SilentlyContinue } else { New-Item $K -Force | Out-Null; Set-ItemProperty $K $V ([int]$c) -Type DWord } }
+Write-Host "as Windows came: audit $(Audit), command lines $(Cmd)"
+$Exe = 'C:\Program Files\TumSiemAgent\Tum.Siem.Agent.exe'
+function Script { $r = Invoke-RestMethod "$B/api/agents/enroll" -Method Post -Headers $H -ContentType application/json -Body '{"hostname":"windows-test","osPlatform":"windows"}'; $script:Id = $r.agent.agentId; [IO.File]::WriteAllText("$W\install.ps1", $r.windowsInstallCommand); "$W\install.ps1" }
+function Native($block) { $e = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; try { & $block 2>&1 | ForEach-Object { "$_" } | Out-String } finally { $script:ErrorActionPreference = $e } }
+function Remove { Native { & $Exe --uninstall } | Write-Host; Start-Sleep 3; Remove-Item -Recurse -Force 'C:\Program Files\TumSiemAgent' -ErrorAction SilentlyContinue }
+
+# 1. No answer and nobody to ask.
+Base 0 'absent'; $env:TUM_AGENT_PROCESS_LOG = ''; $s = Script; $t0 = Get-Date
+$o = Native { '' | powershell -NoProfile -ExecutionPolicy Bypass -File $s }; Check "unattended without an answer: installs, asks nothing, changes nothing ($([int]((Get-Date) - $t0).TotalSeconds) s)" ((Test-Path $Exe) -and (Audit) -eq 0 -and (Cmd) -eq 'absent' -and $o -match 'were not changed')
+Check '--status says that starts are not visible' ((Native { & $Exe --status }) -match 'NOT visible')
+# 2. A wrong answer, and Sysmon that is not there.
+$env:TUM_AGENT_PROCESS_LOG = 'yes'; $s = Script; $o = Native { powershell -NoProfile -ExecutionPolicy Bypass -File $s }; Check 'a wrong value is refused and changes nothing' ($o -match 'must be windows, sysmon or none' -and (Audit) -eq 0 -and (Cmd) -eq 'absent')
+$env:TUM_AGENT_PROCESS_LOG = 'sysmon'; $s = Script; $o = Native { powershell -NoProfile -ExecutionPolicy Bypass -File $s }; Check 'Sysmon chosen but not installed: says so, changes nothing' ($o -match 'Sysmon is not installed' -and (Audit) -eq 0 -and (Cmd) -eq 'absent')
+Remove
+# 3. Put back exactly: each start state, on, then uninstall.
+foreach ($x in @(@(0, 'absent'), @(2, '0'), @(1, 'absent'), @(3, '1'))) {
+  Base $x[0] $x[1]; $env:TUM_AGENT_PROCESS_LOG = 'windows'; $s = Script; $o = Native { powershell -NoProfile -ExecutionPolicy Bypass -File $s }; $a = Audit; $c = Cmd
+  Check "from audit $($x[0]) / command lines $($x[1]): turned on (audit $a, command lines $c)" (($a -band 1) -eq 1 -and ($a -band 2) -eq ($x[0] -band 2) -and $c -eq '1' -and $o -match '\[OK\] Windows records every program start')
+  Remove; Check "  and uninstall puts it back (audit $(Audit), command lines $(Cmd))" ((Audit) -eq $x[0] -and (Cmd) -eq $x[1])
+}
+# 4. The question, answered by hand in a real console window.
+Base 0 'absent'; $env:TUM_AGENT_PROCESS_LOG = ''
+foreach ($x in @(@('3', 0), @('', 0), @('9{ENTER}1', 1))) {
+  $s = Script; Remove-Item "$W\done.txt", "$W\ask.txt" -ErrorAction SilentlyContinue
+  [IO.File]::WriteAllText("$W\ask.ps1", "`$host.UI.RawUI.WindowTitle = 'ALAKASK'; Start-Transcript '$W\ask.txt' | Out-Null; try { & '$s' } catch { Write-Host `"ERROR `$_`" }; Stop-Transcript | Out-Null; 'x' | Set-Content '$W\done.txt'")
+  if ($env:ASK -eq 'pty') { Native { & $env:PY "$PSScriptRoot\ask.py" "$W\ask.ps1" ($x[0] -replace '\{ENTER\}', "`r") } | Write-Host }
+  else { $p = Start-Process conhost.exe -ArgumentList "powershell.exe -NoProfile -ExecutionPolicy Bypass -File $W\ask.ps1" -PassThru; Start-Sleep 12; $w = New-Object -ComObject WScript.Shell; $ok = $w.AppActivate('ALAKASK'); Start-Sleep 1; $w.SendKeys("$($x[0]){ENTER}"); Write-Host "window found: $ok" }
+  foreach ($i in 1..90) { if (Test-Path "$W\done.txt") { break }; Start-Sleep 1 }
+  $o = Get-Content "$W\ask.txt" -Raw -ErrorAction SilentlyContinue; Check "the question is asked and '$($x[0])' gives audit $(Audit), command lines $(Cmd)" ($o -match 'How may ALAK see' -and (Audit) -eq $x[1] -and ((Cmd) -eq '1') -eq ($x[1] -eq 1) -and (Test-Path "$W\done.txt"))
+  if ($x[1] -eq 0) { Remove }
+}
+# 5. What arrives, what is hidden, what alerts.
+Write-Host (Native { & $Exe --status }); Start-Sleep 15
+Native { net user alaktmp 'Hunter2zz-A1' /add; net user alaktmp /delete; cmd /c 'set PASS=Hunter2zz&&whoami /all'; curl.exe -s -u bob:Hunter2zz http://127.0.0.1:5200/health; powershell -NoProfile -Command "Get-Date # token=Hunter2zz" } | Out-Null
+function Logs($q) { Invoke-RestMethod "$B/api/logs/query?query=$([Uri]::EscapeDataString($q))&limit=100" -Headers $H | ConvertTo-Json -Depth 8 -Compress }
+$seen = $false; foreach ($i in 1..30) { $r = Logs 'alaktmp'; if ($r -match 'net(1)?(\.exe)?\\?"? +user alaktmp') { $seen = $true; break }; Start-Sleep 2 }
+Check 'a program start arrives with its command line' $seen; if (-not $seen) { Write-Host $r.Substring(0, [Math]::Min(1500, $r.Length)) }
+Start-Sleep 10; $led = (Get-ChildItem "$W\data" -Recurse -Filter 'tumlog_*.jsonl' | ForEach-Object { $fs = [IO.File]::Open($_.FullName, 'Open', 'Read', 'ReadWrite'); $sr = New-Object IO.StreamReader $fs; $sr.ReadToEnd(); $sr.Close() }) -join "`n"
+$n = [regex]::Matches($led, 'Hunter2zz').Count; Check "the made-up password is nowhere in the stored log ($n times)" ($n -eq 0); if ($n) { $led -split "`n" | Where-Object { $_ -match 'Hunter2zz' } | Select-Object -First 4 | ForEach-Object { Write-Host "    $($_.Substring(0, [Math]::Min(900, $_.Length)))" } }
+(Invoke-RestMethod "$B/api/agents" -Headers $H).agents | Where-Object agentId -eq $script:Id | ForEach-Object { Write-Host "COLLECTORS $($_.collectors | ConvertTo-Json -Compress)" }
+function Groups { (Invoke-RestMethod "$B/api/alerts/groups?limit=200" -Headers $H).groups }
+Write-Host 'alerts after these commands:'; $all = @{}; Groups | ForEach-Object { $all[$_.groupId] = 1; Write-Host "  $($_.occurrenceCount)x $($_.title) ($($_.severityBand))" }
+# 6. Ordinary time with the log on.
+$p = Get-Process Tum.Siem.Agent; $c0 = $p.CPU; $t0 = Get-Date; $new = @{}; $e0 = (Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4688; StartTime = $t0.AddMinutes(-1) } -ErrorAction SilentlyContinue | Measure-Object).Count
+while (((Get-Date) - $t0).TotalMinutes -lt [int]$env:WAIT_MIN) { Start-Sleep 20; foreach ($g in Groups) { if (-not $all[$g.groupId]) { $new[$g.groupId] = $g } } }
+$p.Refresh(); $min = ((Get-Date) - $t0).TotalMinutes; $n = (Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4688; StartTime = $t0 } -ErrorAction SilentlyContinue | Measure-Object).Count
+Write-Host ("MEASURED {0:n0} min, {1} program starts: agent {2:n2} % of one core, {3:n0} MB; {4} new alerts" -f $min, $n, (($p.CPU - $c0) / $min / 0.6), ($p.WorkingSet64 / 1MB), $new.Count)
+$new.Values | ForEach-Object { Write-Host "  ALERT $($_.occurrenceCount)x $($_.title) ($($_.severityBand)) $($_ | ConvertTo-Json -Depth 4 -Compress | ForEach-Object { $_.Substring(0, [Math]::Min(700, $_.Length)) })" }
+# 7. 200 program starts as fast as they go.
+$c0 = $p.CPU; $t0 = Get-Date; foreach ($i in 1..200) { cmd /c "rem burst$i" }; $took = ((Get-Date) - $t0).TotalSeconds; Start-Sleep 25; $p.Refresh()
+$led = (Get-ChildItem "$W\data" -Recurse -Filter 'tumlog_*.jsonl' | ForEach-Object { $fs = [IO.File]::Open($_.FullName, 'Open', 'Read', 'ReadWrite'); $sr = New-Object IO.StreamReader $fs; $sr.ReadToEnd(); $sr.Close() }) -join "`n"
+$got = ([regex]::Matches($led, 'rem burst(\d+)') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique).Count
+Check ("200 quick starts in {0:n1} s: {1} arrived; agent used {2:n1} s CPU, {3:n0} MB" -f $took, $got, ($p.CPU - $c0), ($p.WorkingSet64 / 1MB)) ($got -eq 200)
+Remove; Check 'after the last uninstall the settings are as at the start' ((Audit) -eq 0 -and (Cmd) -eq 'absent')
+if ($script:Failed) { Write-Host 'SOME FAILED'; exit 1 }; Write-Host 'ALL OK: process log'; exit 0
