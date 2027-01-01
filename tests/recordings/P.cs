@@ -16,7 +16,9 @@ SigmaRuleEngine New() { if (one == null) { one = new SigmaRuleEngine(); one.Repl
   return one; }
 var eng = New(); Console.WriteLine($"rules {rules.Count}, decoder packs {packs.BuiltInPacks.Count}");
 bool v = args.Contains("-v"); string arg = args.Length > 2 && args[2] != "-v" ? args[2] : "";
-(TumLogEntry, double, List<SigmaMatchResult>) Eval(TumLogEntry e) { int q = e.RequestPath?.IndexOf('?') ?? -1; var th = det.InspectRequest(q < 0 ? e.RequestPath : e.RequestPath[..q], e.HttpMethod, q < 0 ? null : e.RequestPath[q..], e.PayloadSanitized);
+var srv = new TumLogEngine(); var prep = typeof(TumLogEngine).GetMethod("Prepare", F); // what the server does to an event before the rules see it: masks personal data
+TumLogEntry Mask(TumLogEntry e) { prep.Invoke(srv, new object[] { e }); return e; }
+(TumLogEntry, double, List<SigmaMatchResult>) Eval(TumLogEntry e) { Mask(e); int q = e.RequestPath?.IndexOf('?') ?? -1; var th = det.InspectRequest(q < 0 ? e.RequestPath : e.RequestPath[..q], e.HttpMethod, q < 0 ? null : e.RequestPath[q..], e.PayloadSanitized);
   if (TumLogEngine.IsOperatingSystemRecord(e)) th.RemoveAll(x => x.MatchedPattern == TumThreatDetector.SystemFilePattern); // as TumLogEngine does
   e.SecurityThreats = th; var m = eng.Evaluate(e).ToList(); return (e, risk.EvaluateRisk(e, m).Score, m); }
 TumLogEntry Agent(string[] p) { var (n, src, msg) = (p[0], p[1], p[2]); var a = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); bool fim = n.StartsWith("FIM.");
@@ -29,13 +31,12 @@ TumLogEntry Agent(string[] p) { var (n, src, msg) = (p[0], p[1], p[2]); var a = 
 TumLogEntry Dec(string l) => l.Length > 0 && l[0] == '@' ? Agent(l[1..].Split('\t', 3)) : pipe.Decode(l).ToTumLogEntry(null);
 string Verdict(IEnumerable<(TumLogEntry, double s, List<SigmaMatchResult> m)> r) => r.Any(x => x.s >= 70) ? "ALERT" : r.Any(x => x.m.Count > 0) ? "match" : r.Any(x => x.s > 0) ? "score" : "miss";
 string Names(IEnumerable<(TumLogEntry, double s, List<SigmaMatchResult> m)> r) => string.Join("; ", r.SelectMany(x => x.m).GroupBy(x => x.RuleTitle + " [" + x.Level + "]").Select(g => g.Count() + "x " + g.Key));
-string Show(TumLogEntry e) => e.EventName + " " + string.Join(" ", (e.Attributes ?? new()).Where(a => !Regex.IsMatch(a.Key, "^(Hashes|ProcessGuid|ParentProcessGuid|LogonGuid|ProcessId|ParentProcessId|UtcTime|FileVersion|Product|Company|Description|TerminalSessionId|raw_|source_|provider|record|SourceProcessG|TargetProcessG|event_record|computer)", RegexOptions.IgnoreCase) && a.Value != "" && a.Value != "-").Select(a => a.Key + "=" + (a.Value.Length > 900 ? a.Value[..900] + "…" : a.Value)));
+string Show(TumLogEntry e) => e.EventName + " " + string.Join(" ", (e.Attributes ?? new()).Where(a => !Regex.IsMatch(a.Key, "^(Hashes|ProcessGuid|ParentProcessGuid|LogonGuid|ProcessId|ParentProcessId|UtcTime|FileVersion|Product|Company|Description|TerminalSessionId|raw_|source_|provider|record|SourceProcessG|TargetProcessG|event_record|computer)", RegexOptions.IgnoreCase) && a.Value != "" && a.Value != "-").Select(a => a.Key + "=" + (a.Value.Length > 260 ? a.Value[..260] + "…" : a.Value)));
 IEnumerable<string> Gz(string f) { using var r = new StreamReader(new GZipStream(File.OpenRead(f), CompressionMode.Decompress)); while (r.ReadLine() is { } l) yield return l; }
 IEnumerable<string> Xml(string f) => Regex.Matches(File.ReadAllText(f), "<Event[ >].*?</Event>", RegexOptions.Singleline).Select(m => m.Value);
 IEnumerable<string> Split(string raw) { raw = raw.TrimStart('\uFEFF', ' ', '\r', '\n');
   if (raw.Contains("<Event ") || raw.Contains("<Event>")) return Regex.Matches(raw, "<Event[ >].*?</Event>", RegexOptions.Singleline).Select(m => m.Value);
   if (Regex.IsMatch(raw, @"^\d\d/\d\d/\d{4} \d\d:\d\d:\d\d[^\n]*\r?\nLogName=")) return Regex.Split(raw, @"(?m)^(?=\d\d/\d\d/\d{4} \d\d:\d\d:\d\d)").Where(s => s.Length > 5);
-  if (raw[..Math.Min(raw.Length, 300)].Contains("admonEventType=")) return Regex.Split(raw, @"(?m)^(?=\d\d/\d\d/\d{4} \d\d:\d\d:\d\d)").Where(s => s.Length > 5);
   if (raw.StartsWith('[') || raw.StartsWith("{")) try { using var d = JsonDocument.Parse(raw); var e = d.RootElement; foreach (var n in new[] { "Records", "records", "items", "value", "events" }) if (e.ValueKind == JsonValueKind.Object && e.TryGetProperty(n, out var q) && q.ValueKind == JsonValueKind.Array) { e = q; break; }
     return (e.ValueKind == JsonValueKind.Array ? e.EnumerateArray().Select(y => y.GetRawText()) : new[] { e.GetRawText() }).ToList(); } catch (JsonException) { }
   return raw.Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l.Trim().Length > 0); }
@@ -44,6 +45,22 @@ void Quiet(string name, IEnumerable<TumLogEntry> es) { eng = New(); int n = 0, h
   Console.WriteLine($"{(hi > 0 ? "NOISY" : "quiet")} {name}: {n} events, {hi} reach the alert score"); foreach (var b in by.OrderByDescending(b => b.Value.max)) Console.WriteLine($"    {b.Value.n}x {b.Key} score {b.Value.max}: {b.Value.ex[..Math.Min(b.Value.ex.Length, 500)]}"); }
 var J = new JsonSerializerOptions { PropertyNameCaseInsensitive = true }; J.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
 switch (args[1]) {
+  // the two tests of EveryRuleHasASampleTests: samples <rule samples> <counting samples> [all]; files may be .gz
+  case "samples": { var byFile = Directory.GetFiles(root, "*.yml", SearchOption.AllDirectories).ToDictionary(f => Path.GetRelativePath(root, f).Replace('\\', '/'), f => SigmaRuleParser.ParseYaml(File.ReadAllText(f)));
+      IEnumerable<string> Rd(string f) => f.EndsWith(".gz") ? Gz(f) : File.ReadLines(f); int nr = 0, bad = 0; var seen = new HashSet<string>();
+      TumLogEntry En(string l) { if (l[0] != '!') return Dec(l); var d = JsonSerializer.Deserialize<Dictionary<string, string>>(l[1..]); return new TumLogEntry { EventName = d["eventName"], PayloadSanitized = d["payload"], ApplicationName = d.GetValueOrDefault("applicationName", "app"), ClientIp = d.GetValueOrDefault("clientIp", "127.0.0.1"), UserId = d.GetValueOrDefault("userId"), RequestPath = d.GetValueOrDefault("requestPath") }; }
+      var all = new SigmaRuleEngine(); all.ReplaceRules(byFile.Values.Where(r => r.Correlation == null).ToList());
+      foreach (var l in Rd(args[2]).Where(l => l.Trim() != "")) { var p = l.Split('\t', 2); nr++; seen.Add(p[0]); if (!byFile.TryGetValue(p[0], out var ru) || !all.Evaluate(Mask(En(p[1]))).Any(m => m.RuleId == ru.Id)) { bad++; Console.WriteLine($"NO MATCH {p[0]} (line {nr}) {p[1][..Math.Min(330, p[1].Length)]}"); } }
+      foreach (var g in Rd(args[3]).Where(l => l.Trim() != "").Select(l => l.Split('\t', 6)).GroupBy(r => (r[0], r[1], r[2]))) { seen.Add(g.Key.Item1); var ru = byFile[g.Key.Item1]; var en = new SigmaRuleEngine(); en.ReplaceRules(byFile.Values.Where(r => r == ru || ru.Correlation.Rules.Contains(r.Id) || ru.Correlation.Rules.Contains(r.Name ?? r.Id)).ToList());
+        var at = new DateTimeOffset(2026, 12, 31, 3, 0, 0, TimeSpan.Zero); bool fired = false; nr++;
+        foreach (var r in g) for (int n = 1; n <= int.Parse(r[3]); n++) { var e = En(r[5].Replace("{n}", n.ToString())); Mask(e); e.TimestampUtc = at; fired |= en.Evaluate(e).Any(m => m.RuleId == ru.Id); at = at.AddSeconds(double.Parse(r[4], System.Globalization.CultureInfo.InvariantCulture)); }
+        if (fired != (g.Key.Item2 == "fires")) { bad++; Console.WriteLine($"COUNT {g.Key} fired={fired}"); } }
+      if (args.Contains("all")) foreach (var k in byFile.Keys.Where(k => !seen.Contains(k))) Console.WriteLine("no sample: " + k); Console.WriteLine($"samples {nr}, {bad} wrong"); break; }
+  case "golden": { int bad = 0, n = 0; foreach (var l in File.ReadLines(args[2])) { using var d = JsonDocument.Parse(l); var o = d.RootElement; string S(string k) => o.GetProperty(k).ValueKind == JsonValueKind.String ? o.GetProperty(k).GetString() : null;
+      var at = o.GetProperty("a").ValueKind == JsonValueKind.Object ? o.GetProperty("a").EnumerateObject().ToDictionary(y => y.Name, y => y.Value.ToString()) : null; eng = New(); n++;
+      var m = eng.Evaluate(new TumLogEntry { EventName = S("e") ?? "", PayloadSanitized = S("p"), RequestPath = S("r"), Attributes = at }).ToList(); string x = S("x");
+      bool ok = x == "" ? m.Count == 0 : x[0] == '!' ? m.All(y => y.RuleId != x[1..]) : m.Any(y => y.RuleId == x);
+      if (!ok) { bad++; Console.WriteLine($"WRONG {S("id")} expect {x} got {string.Join("; ", m.Select(y => y.RuleTitle + " [" + y.Level + "]"))} | {S("e")} {S("p")}"); } } Console.WriteLine($"golden {n} rows, {bad} wrong"); break; }
   case "attacks": { var t = new SortedDictionary<string, int>();
     foreach (var l in Gz(D + "attacks.jsonl.gz")) { using var d = JsonDocument.Parse(l); string n = d.RootElement.GetProperty("folder") + "/" + d.RootElement.GetProperty("name"); if (arg != "" && !Regex.IsMatch(n, arg, RegexOptions.IgnoreCase)) continue;
       eng = New(); var r = d.RootElement.GetProperty("events").EnumerateArray().Select(x => Eval(Dec(x.GetString()))).ToList(); string w = Verdict(r); t[w] = t.GetValueOrDefault(w) + 1; Console.WriteLine($"{w} | {n} | {Names(r)}");
@@ -52,13 +69,11 @@ switch (args[1]) {
   // det <rules> real <index.json> <i/n> : each downloaded recording by itself
   case "real": { using var ix = JsonDocument.Parse(File.ReadAllText(args[2])); string dir = Path.GetDirectoryName(Path.GetFullPath(args[2])); var (si, sn) = (int.Parse(args[3].Split('/')[0]), int.Parse(args[3].Split('/')[1])); int k = 0;
     foreach (var x in ix.RootElement.EnumerateArray()) { if (x[0].ValueKind == JsonValueKind.Null || k++ % sn != si) continue; string raw; try { raw = File.ReadAllText(dir + "/" + x[0].GetString()); } catch (IOException) { continue; }
-      var ev = Split(raw).Take(int.Parse(Environment.GetEnvironmentVariable("CAP") ?? "1500")).ToList(); eng = New(); int dec = 0; string un = null; var r = new List<(TumLogEntry, double, List<SigmaMatchResult>)>(); var by = new SortedDictionary<string, int>();
+      var ev = Split(raw).Take(1500).ToList(); eng = New(); int dec = 0; string un = null; var r = new List<(TumLogEntry, double, List<SigmaMatchResult>)>(); var by = new SortedDictionary<string, int>();
       foreach (var l in ev) { var d = pipe.Decode(""); try { d = pipe.Decode(l); } catch (Exception e) { Console.WriteLine("CRASH " + e.GetType().Name + " " + x[2].GetString()); continue; }
         string n = d.AppliedDecoders.Count > 0 ? string.Join("+", d.AppliedDecoders) : "none"; by[n] = by.GetValueOrDefault(n) + 1; if (d.AppliedDecoders.Count > 0 && n != "GenericJsonDecoder") dec++; else un ??= l; r.Add(Eval(d.ToTumLogEntry(null))); }
       string P(string s) => s.Replace('\t', ' ').Replace('\n', ' ').Replace('\r', ' ');
-      Console.WriteLine(string.Join("\t", "REAL", r.Count == 0 ? "empty" : Verdict(r), x[2].GetString(), ev.Count, dec, r.Count == 0 ? 0 : r.Max(y => y.Item2), string.Join(",", by.Select(b => b.Key + ":" + b.Value)), P(Names(r)), P(un == null ? "" : un[..Math.Min(un.Length, 400)])));
-      if (Environment.GetEnvironmentVariable("DIGEST") != null && Verdict(r) is not "ALERT") { long at = 0; int i0 = 0; while (i0 < ev.Count && i0 < 1500 && false) i0++;
-        if (r.Count == ev.Count) foreach (var g in r.Skip(i0).GroupBy(y => Regex.Replace(Show(y.Item1), "[0-9a-fA-F]{4,}|[0-9]+", "#")).OrderBy(g => g.Count()).Take(500)) Console.WriteLine($"NEW\t{x[2].GetString()}\t{g.Count()}x\t{P(Show(g.First().Item1))}"); } }
+      Console.WriteLine(string.Join("\t", "REAL", r.Count == 0 ? "empty" : Verdict(r), x[2].GetString(), ev.Count, dec, r.Count == 0 ? 0 : r.Max(y => y.Item2), string.Join(",", by.Select(b => b.Key + ":" + b.Value)), P(Names(r)), P(un == null ? "" : un[..Math.Min(un.Length, 400)]))); }
     break; }
   case "quiet": Quiet("Linux journal", Gz(D + "j.log.gz").Select(Dec)); Quiet("Linux syslog and auth.log", Gz(D + "s.log.gz").Select(Dec));
     foreach (var f in Directory.GetFiles(B + "/../quiet30", "*.xml")) Quiet("Windows " + Path.GetFileNameWithoutExtension(f), Xml(f).Select(Dec));
@@ -83,5 +98,5 @@ switch (args[1]) {
     foreach (var l in Gz(D + "attacks.jsonl.gz")) { using var d = JsonDocument.Parse(l); es.AddRange(d.RootElement.GetProperty("events").EnumerateArray().Select(x => x.GetString())); } foreach (var f in Directory.GetFiles(B + "/new", "*.gz", SearchOption.AllDirectories)) es.AddRange(Gz(f).Where(l => l.Trim() != "")); if (File.Exists(B + "/../t30/small.txt")) es.AddRange(File.ReadLines(B + "/../t30/small.txt").Where(l => l.Trim() != ""));
     var seen = new HashSet<string>(); foreach (var l in es) { TumLogEntry e; try { e = Dec(l); } catch { continue; } foreach (var m in eng.Evaluate(e)) seen.Add(m.RuleId); }
     Console.WriteLine($"{es.Count} samples, {rules.Count(r => seen.Contains(r.Id))} rules matched"); foreach (var r in rules.Where(r => !seen.Contains(r.Id))) Console.WriteLine($"never {r.Id} {r.Title}"); break; }
-  case "lines": foreach (var l in File.ReadLines(arg).Where(l => l.Trim() != "" && l[0] != '#')) { var r = Eval(Dec(l)); Console.WriteLine($"{Verdict(new[] { r })} [{r.Item2}] {Names(new[] { r })} | {(v ? Show(r.Item1) + " path=" + r.Item1.RequestPath + " ip=" + r.Item1.ClientIp : l[..Math.Min(l.Length, 200)])}"); } break;
+  case "lines": var day = new DateTimeOffset(2026, 12, 31, 3, 0, 0, TimeSpan.Zero); foreach (var l in File.ReadLines(arg).Where(l => l.Trim() != "" && l[0] != '#')) { var le = Dec(l); if (args.Contains("apart")) le.TimestampUtc = (day = day.AddDays(1)); var r = Eval(le); Console.WriteLine($"{Verdict(new[] { r })} [{r.Item2}] {Names(new[] { r })} | {(v ? Show(r.Item1) + " path=" + r.Item1.RequestPath + " ip=" + r.Item1.ClientIp : l[..Math.Min(l.Length, 200)])}"); } break;
   case "web": { int i = 10; foreach (var l in File.ReadLines(arg != "" ? arg : B + "/../ren/lx/tests/linux-check/attacks/web_attacks.tsv").Where(l => l.Trim() != "" && l[0] != '#')) { var p = l.Split('\t'); var r = Eval(Dec($"198.51.100.{i++} - - [31/Dec/2026:10:00:00 +0700] \"GET {p[1]} HTTP/1.1\" 200 512 \"-\" \"{(p.Length > 2 ? p[2] : "Mozilla/5.0")}\"")); Console.WriteLine($"{Verdict(new[] { r })} [{r.Item2}] {p[0]} | {Names(new[] { r })}"); } break; } }
