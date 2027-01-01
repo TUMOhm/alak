@@ -223,6 +223,25 @@ public sealed class OtProtocolLogDecoderTests
         });
     }
 
+    [Theory]
+    [InlineData("enip", "ListIdentity", "", "10.9.0.66")]             // asks a device what it is
+    [InlineData("opcua", "ActivateSession", "BadUserAccessDenied", "10.9.0.66")]   // refused
+    [InlineData("modbus", "3", "temp_c", "203.0.113.5")]              // read from the internet
+    public async Task Requests_That_Are_No_Reading_Go_To_The_Rules(string protocol, string function, string metric, string source)
+    {
+        var store = new FakeOtStore();
+        await WithPipeline(store, async (pipeline, _) =>
+        {
+            var result = await pipeline.IngestAsync(Decode(System.Text.Json.JsonSerializer.Serialize(new
+            {
+                ot_protocol = protocol, device_id = "plc-1", function_code = function, metric_name = metric, src_ip = source, dst_ip = "10.9.1.1", ts = "2027-01-02T07:28:01Z"
+            })));
+
+            Assert.NotEmpty(result.TamperProofHash);
+            Assert.Empty(store.Samples);
+        });
+    }
+
     private static readonly string[] ExpectedTelemetryBands = ["Telemetry", "Telemetry"];
 
     [Fact]
