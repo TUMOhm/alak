@@ -8,8 +8,11 @@ jobs:
     steps:
       - run: |
           set +e; sudo apt-get update -q >/dev/null; sudo apt-get install -yqq strace figlet >/dev/null
-          cat /var/lib/man-db/auto-update 2>/dev/null; ls -la /var/lib/man-db || true
-          grep -n "perl" /var/lib/dpkg/info/man-db.postinst || true
+          cat /var/lib/dpkg/info/man-db.postinst | head -n 60
+          sudo debconf-show man-db
+          echo "man-db man-db/auto-update boolean true" | sudo debconf-set-selections; sudo touch /var/lib/man-db/auto-update
           sudo strace -f -s 600 -e trace=execve,openat -o /tmp/t apt-get install -yqq --reinstall figlet >/dev/null 2>&1
-          sudo grep -E 'execve\("[^"]*perl"' /tmp/t | cut -c1-600 || true
           for p in $(sudo grep '/etc/shadow' /tmp/t | cut -d' ' -f1 | sort -u); do echo "SHADOW by $p"; sudo grep -E "^$p +execve" /tmp/t | cut -c1-600; done
+          for d in ubuntu:20.04 ubuntu:22.04 debian:11 debian:12 debian:13; do
+            (docker run --rm $d sh -c 'apt-get update -qq && cd /tmp && apt-get download -qq man-db && dpkg-deb -e man-db*.deb c && grep -n -A4 "perl -e" c/postinst' >/tmp/o.${d/:/-} 2>/dev/null) &
+          done; wait; for f in /tmp/o.*; do echo "FILE $f"; cat -A $f; done
