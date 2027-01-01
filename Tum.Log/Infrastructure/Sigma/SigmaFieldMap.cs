@@ -88,6 +88,12 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 ? commandLine
                 : entry.PayloadSanitized;
 
+        /// <summary>
+        /// Whether a rule value is YAML's null, which in Sigma means "the event has no such field". The parser keeps it as
+        /// text, so a field that really holds the word is matched too.
+        /// </summary>
+        internal static bool IsNullValue(string value) => value is "null" or "Null" or "NULL";
+
         /// <summary>The entry's user, or the <c>User</c> attribute (Sysmon) when the decoder set no user.</summary>
         public static string? GetUser(TumLogEntry entry)
             => entry.UserId ?? TumLogAttributes.Get(entry, "User");
