@@ -511,6 +511,8 @@ export interface AnalyzeAttackRequest {
 }
 
 export interface AiThreatAnalysisResult {
+  /** Finds this analysis and what followed from it in the ledger. */
+  analysisId?: string;
   provider: string;
   model: string;
   isLocalEndpoint: boolean;
@@ -527,6 +529,8 @@ export interface AiThreatAnalysisResult {
   recommendedActions: string[];
   /** AI-recommended containment, pending analyst approval (never executed from model output). */
   containmentProposals?: ContainmentProposal[];
+  containmentWithheld?: number;
+  incidentId?: string | null;
   suggestedRuleYaml?: string | null;
   rawModelOutput: string;
   /** Telemetry fields withheld from the model as possible prompt injection ("logId:field (rules)"). */
@@ -538,6 +542,13 @@ export interface AiThreatAnalysisResult {
   evidenceRefsMissing?: boolean;
   groundingRatio?: number | null;
   hasUngroundedClaims?: boolean;
+  /** Only for the triage agent: what it read. */
+  triage?: AiTriage;
+}
+
+export interface AiTriage {
+  steps: { tool: string; argument: string; outcome: string; detail: string; eventsAdded: number }[];
+  recommendedPlaybook?: { id: string; name: string } | null;
 }
 
 export interface AiEvidenceReference {

@@ -23,6 +23,7 @@ import {
   Settings,
   ShieldAlert,
   X,
+  Search,
 } from 'lucide-react';
 import { siemApi } from '../../api/siemApi';
 import type {
@@ -39,6 +40,9 @@ import type { UserProfile } from '../../types/auth';
 import { fmt, tr, type Language } from '../../i18n/translations';
 import { getQueryParam, setQueryParam } from '../../utils/router';
 import { hasPermission, PERMISSIONS } from '../../utils/permissions';
+import { BUTTON } from '../guardrails/guardrailUi';
+import { AiTriageSteps } from './AiTriageSteps';
+import { AiDecisionRecord } from './AiDecisionRecord';
 import { ContainmentProposalCards } from './ContainmentProposalCards';
 import { buildAnalyzeRequestFromEntries } from '../explorer/explorerState';
 
@@ -177,6 +181,8 @@ export const AiThreatAnalyzerView: React.FC<AiThreatAnalyzerViewProps> = ({
   const canConfigureAi = hasPermission(user, PERMISSIONS.AI_CONFIGURE);
   const canWriteRules = hasPermission(user, PERMISSIONS.RULES_WRITE);
   const canDecideContainment = hasPermission(user, PERMISSIONS.INCIDENTS_WRITE);
+  const canReadLogs = hasPermission(user, PERMISSIONS.LOGS_READ);
+  const canReadDecisions = hasPermission(user, PERMISSIONS.AUDIT_EXPORT);
 
   const [subMode, setSubMode] = useState<SubMode>(() => {
     if (preselectedEvent || !canConfigureAi) return 'analyze';
@@ -397,7 +403,7 @@ export const AiThreatAnalyzerView: React.FC<AiThreatAnalyzerViewProps> = ({
     !analyzing &&
     (scope === 'batch' || Boolean(pickedEvent) || hasManualEvent);
 
-  const handleRunAnalysis = async () => {
+  const showAnswer = async (ask: () => Promise<AiThreatAnalysisResult>, event: AnalyzeAttackRequest['event']) => {
     if (!config?.isConfigured) return;
     setAnalyzing(true);
     setAnalyzeError(null);
@@ -406,37 +412,8 @@ export const AiThreatAnalyzerView: React.FC<AiThreatAnalyzerViewProps> = ({
     setShowRawOutput(false);
 
     try {
-      const request: AnalyzeAttackRequest = {
-        mode: scope,
-        language: lang,
-        customQuestion: customQuestion.trim() !== '' ? customQuestion.trim() : undefined,
-      };
-
-      if (scope === 'batch') {
-        request.recentLimit = recentLimit;
-      } else if (preselectedEvents && preselectedEvents.length > 1) {
-        const multiReq = buildAnalyzeRequestFromEntries(preselectedEvents, lang, customQuestion);
-        request.mode = multiReq.mode;
-        request.logId = multiReq.logId;
-        request.events = multiReq.events;
-        request.customQuestion = multiReq.customQuestion;
-      } else if (pickedEvent) {
-        request.logId = pickedEvent.logId;
-        request.event = mapLogEntryToEventInput(pickedEvent);
-      } else {
-        request.event = {
-          eventName: manualEventName.trim() || 'ManualEventInspection',
-          severity: manualSeverity,
-          clientIp: manualClientIp.trim() || undefined,
-          httpMethod: manualMethod.trim() || undefined,
-          requestPath: manualPath.trim() || undefined,
-          payloadSanitized: manualPayload.trim() || undefined,
-          timestampUtc: new Date().toISOString(),
-        };
-      }
-
-      const res = await siemApi.analyzeThreatsWithAi(request);
-      setAnalyzedEvent(request.event ?? null);
+      const res = await ask();
+      setAnalyzedEvent(event ?? null);
       setAnalysisResult(res);
     } catch (err) {
       setAnalyzeError(err instanceof Error ? err.message : 'Analysis request failed');
@@ -444,6 +421,42 @@ export const AiThreatAnalyzerView: React.FC<AiThreatAnalyzerViewProps> = ({
       setAnalyzing(false);
     }
   };
+
+  const handleRunAnalysis = () => {
+    const request: AnalyzeAttackRequest = {
+      mode: scope,
+      language: lang,
+      customQuestion: customQuestion.trim() !== '' ? customQuestion.trim() : undefined,
+    };
+
+    if (scope === 'batch') {
+      request.recentLimit = recentLimit;
+    } else if (preselectedEvents && preselectedEvents.length > 1) {
+      const multiReq = buildAnalyzeRequestFromEntries(preselectedEvents, lang, customQuestion);
+      request.mode = multiReq.mode;
+      request.logId = multiReq.logId;
+      request.events = multiReq.events;
+      request.customQuestion = multiReq.customQuestion;
+    } else if (pickedEvent) {
+      request.logId = pickedEvent.logId;
+      request.event = mapLogEntryToEventInput(pickedEvent);
+    } else {
+      request.event = {
+        eventName: manualEventName.trim() || 'ManualEventInspection',
+        severity: manualSeverity,
+        clientIp: manualClientIp.trim() || undefined,
+        httpMethod: manualMethod.trim() || undefined,
+        requestPath: manualPath.trim() || undefined,
+        payloadSanitized: manualPayload.trim() || undefined,
+        timestampUtc: new Date().toISOString(),
+      };
+    }
+
+    return showAnswer(() => siemApi.analyzeThreatsWithAi(request), request.event);
+  };
+
+  // The agent starts from one stored event.
+  const triageEvent = canReadLogs && scope !== 'batch' && (preselectedEvents?.length ?? 0) <= 1 ? pickedEvent : null;
 
   const handleRegisterSuggestedRule = async () => {
     const yaml = analysisResult?.suggestedRuleYaml?.trim();
@@ -968,23 +981,37 @@ export const AiThreatAnalyzerView: React.FC<AiThreatAnalyzerViewProps> = ({
                 </span>
               </div>
 
-              <button
-                type="button"
-                onClick={() => void handleRunAnalysis()}
-                disabled={!canRunAnalysis}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-[3px] text-xs font-semibold bg-[var(--accent-dispatch)] hover:bg-[var(--accent-dispatch-hover)] text-[var(--accent-dispatch-ink)] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
-              >
-                {analyzing ? (
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Play className="w-3.5 h-3.5" />
+              <div className="flex flex-wrap items-center gap-2">
+                {triageEvent && (
+                  <button
+                    type="button"
+                    onClick={() => void showAnswer(() => siemApi.triageEventWithAi(triageEvent.logId, lang), mapLogEntryToEventInput(triageEvent))}
+                    disabled={!canRunAnalysis}
+                    title={tr(lang).triageHint}
+                    className={BUTTON}
+                  >
+                    <Search className="w-3.5 h-3.5" />
+                    <span>{tr(lang).triageRun}</span>
+                  </button>
                 )}
-                <span>
-                  {analyzing
-                    ? tr(lang).aiThreatAnalyzerAnalyzingWithModel
-                    : tr(lang).aiThreatAnalyzerAnalyzeWithModel}
-                </span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => void handleRunAnalysis()}
+                  disabled={!canRunAnalysis}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-[3px] text-xs font-semibold bg-[var(--accent-dispatch)] hover:bg-[var(--accent-dispatch-hover)] text-[var(--accent-dispatch-ink)] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                >
+                  {analyzing ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Play className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {analyzing
+                      ? tr(lang).aiThreatAnalyzerAnalyzingWithModel
+                      : tr(lang).aiThreatAnalyzerAnalyzeWithModel}
+                  </span>
+                </button>
+              </div>
             </div>
 
             {analyzeError && (
@@ -1223,6 +1250,14 @@ export const AiThreatAnalyzerView: React.FC<AiThreatAnalyzerViewProps> = ({
                   </div>
                 </div>
 
+                {analysisResult.triage && <AiTriageSteps lang={lang} triage={analysisResult.triage} />}
+
+                {(analysisResult.containmentWithheld ?? 0) > 0 && (
+                  <p className="text-xs text-[var(--ink-secondary)]">{fmt(tr(lang).aiContainmentWithheld, { count: analysisResult.containmentWithheld! })}</p>
+                )}
+                {analysisResult.incidentId && (
+                  <p className="text-xs text-[var(--ink-secondary)]">{fmt(tr(lang).aiIncident, { id: analysisResult.incidentId })}</p>
+                )}
                 {(analysisResult.containmentProposals?.length ?? 0) > 0 && (
                   <ContainmentProposalCards
                     proposals={analysisResult.containmentProposals!}
@@ -1236,6 +1271,10 @@ export const AiThreatAnalyzerView: React.FC<AiThreatAnalyzerViewProps> = ({
                       )
                     }
                   />
+                )}
+
+                {canReadDecisions && analysisResult.analysisId && (
+                  <AiDecisionRecord key={analysisResult.analysisId} lang={lang} analysisId={analysisResult.analysisId} />
                 )}
 
                 {/* Suggested Detection Rule YAML */}

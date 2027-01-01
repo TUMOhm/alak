@@ -58,6 +58,19 @@ public sealed class SiemServerOptions
     /// callbacks (<c>Siem:SoarWebhookSigningKey</c>). Unset: webhooks are sent unsigned and callbacks are refused.
     /// </summary>
     public string? SoarWebhookSigningKey { get; set; }
+
+    /// <summary>
+    /// HMAC-SHA256 key (at least 32 characters) that signs the questions to a tenant's policy service
+    /// (<c>Siem:GuardrailWebhookSigningKey</c>). Not the SOAR key: whoever holds that one can sign SOAR callbacks.
+    /// Unset: no policy service can be saved.
+    /// </summary>
+    public string? GuardrailWebhookSigningKey { get; set; }
+
+    /// <summary>
+    /// Hosts (exact or <c>*.suffix</c>) at which a guardrail policy service may have a private or loopback address.
+    /// Empty by default: only public addresses are reached. Metadata and link-local addresses never are.
+    /// </summary>
+    public System.Collections.Generic.List<string> GuardrailWebhookAllowedHosts { get; set; } = new();
     public double AlertRiskThreshold { get; set; } = 70.0;
     public string NtpServerHost { get; set; } = "pool.ntp.org";
     public string DisplayCalendar { get; set; } = DisplayCalendarSystems.DefaultCalendar;

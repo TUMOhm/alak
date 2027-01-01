@@ -137,6 +137,8 @@ public sealed record AnalyzeAttackRequest
 /// </summary>
 public sealed record AiThreatAnalysisResponse
 {
+    /// <summary>Finds this analysis and what followed from it in the ledger: GET /api/ai/decisions/{id}.</summary>
+    public string AnalysisId { get; init; } = string.Empty;
     public string Provider { get; init; } = string.Empty;
     public string Model { get; init; } = string.Empty;
     public bool IsLocalEndpoint { get; init; }
@@ -163,6 +165,11 @@ public sealed record AiThreatAnalysisResponse
     /// approves each one (POST /api/containment/proposals/{id}/approve) before anything is dispatched.
     /// </summary>
     public IReadOnlyList<ContainmentProposalDto> ContainmentProposals { get; init; } = Array.Empty<ContainmentProposalDto>();
+    /// <summary>How many recommended containment steps were withheld because the tenant's AI autonomy level is "observe".</summary>
+    public int ContainmentWithheld { get; init; }
+
+    /// <summary>The incident case this analysis opened, or the open case that already covers its events (level "assist").</summary>
+    public string? IncidentId { get; init; }
     public string? SuggestedRuleYaml { get; init; }
     public string RawModelOutput { get; init; } = string.Empty;
 
@@ -188,6 +195,57 @@ public sealed record AiThreatAnalysisResponse
 
     /// <summary>True when any citation or indicator is not backed by the evidence, or citations are missing.</summary>
     public bool HasUngroundedClaims { get; init; }
+
+    /// <summary>What the triage agent read to get here; null for an ordinary analysis.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public AiTriageDto? Triage { get; init; }
+}
+
+/// <summary>Asks the read-only triage agent to investigate one stored event.</summary>
+public sealed record AiTriageRequest
+{
+    public string? LogId { get; init; }
+    public string Language { get; init; } = "th";
+}
+
+public sealed record AiTriageDto
+{
+    /// <summary>In the order they ran.</summary>
+    public IReadOnlyList<AiTriageStepDto> Steps { get; init; } = Array.Empty<AiTriageStepDto>();
+
+    /// <summary>One of the enabled playbooks, or null. It is not started.</summary>
+    public AiRecommendedPlaybookDto? RecommendedPlaybook { get; init; }
+}
+
+public sealed record AiTriageStepDto
+{
+    public string Tool { get; set; } = string.Empty;
+
+    /// <summary>What the model asked for, as JSON, redacted.</summary>
+    public string Argument { get; set; } = string.Empty;
+
+    /// <summary>One of <see cref="AiTriageOutcomes"/>.</summary>
+    public string Outcome { get; set; } = string.Empty;
+    public string Detail { get; set; } = string.Empty;
+    public int EventsAdded { get; set; }
+}
+
+public static class AiTriageOutcomes
+{
+    public const string Ok = "ok";
+
+    /// <summary>The tenant's rules or policy service said no.</summary>
+    public const string Refused = "refused";
+
+    /// <summary>The model asked for something the tool does not do.</summary>
+    public const string Invalid = "invalid";
+    public const string Failed = "failed";
+}
+
+public sealed record AiRecommendedPlaybookDto
+{
+    public string Id { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
 }
 
 /// <summary>A model citation: the event it relies on, optionally its timestamp, and the claim it supports.</summary>
@@ -202,6 +260,47 @@ public sealed record AiEvidenceReference
 
     /// <summary>Set by the server: the cited event was in the evidence batch (at the cited time, if one was given).</summary>
     public bool Grounded { get; init; }
+}
+
+/// <summary>One analysis and what followed from it, or the guardrail history, as sealed in the caller's tenant's ledger.</summary>
+public sealed record AiDecisionTrailDto
+{
+    /// <summary>
+    /// Marks the ledger entries of one analysis: their correlation id is this and the analysis id. Only the server writes it;
+    /// ingestion takes it off incoming events.
+    /// </summary>
+    public const string CorrelationPrefix = "ai-decision-";
+
+    /// <summary>The correlation id of guardrail entries that belong to no analysis, such as a playbook's verdicts and rule changes.</summary>
+    public const string RulesCorrelation = CorrelationPrefix + "rules";
+
+    public string AnalysisId { get; init; } = string.Empty;
+
+    /// <summary>Whether the whole ledger verified in the same pass that read these entries.</summary>
+    public bool ChainIntact { get; init; }
+
+    /// <summary>Oldest first; the guardrail history newest first.</summary>
+    public IReadOnlyList<AiDecisionEntryDto> Entries { get; init; } = Array.Empty<AiDecisionEntryDto>();
+}
+
+public sealed record AiDecisionEntryDto
+{
+    public string LogId { get; init; } = string.Empty;
+    public DateTimeOffset TimestampUtc { get; init; }
+    public string EventName { get; init; } = string.Empty;
+    public string? Actor { get; init; }
+    public string Detail { get; init; } = string.Empty;
+    public string TamperProofHash { get; init; } = string.Empty;
+    public string PreviousEntryHash { get; init; } = string.Empty;
+}
+
+/// <summary>Thrown when the ledger refuses the record of an analysis: the answer is withheld and nothing is proposed.</summary>
+public sealed class AiDecisionNotRecordedException : InvalidOperationException
+{
+    public AiDecisionNotRecordedException(Exception innerException)
+        : base("The ledger refused the record of this analysis, so its answer is withheld and nothing was proposed. Try again.", innerException)
+    {
+    }
 }
 
 /// <summary>
