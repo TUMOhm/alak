@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Autostart Of A False Windows System Program
+id: 5686073e-5a67-4127-ae17-e74cf072749f
+status: stable
+description: A Run or RunOnce value starts a file in a user or shared folder that has the name of a basic Windows program, such as svchost.exe or lsass.exe. The real ones are in the Windows folder and never start this way.
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1547.001
+    - attack.defense_evasion
+    - attack.t1036.005
+logsource:
+    product: windows
+detection:
+    sel_sysmon:
+        EventID: 13
+        TargetObject|contains: '\CurrentVersion\Run'
+        Details|re: '(?i)^"?([a-z]:\\(users|programdata|temp|perflogs)|%(appdata|localappdata|temp|tmp|public|programdata|userprofile)%)\\([^"]*\\)?(svchost|lsass|csrss|winlogon|services|smss|wininit|spoolsv|taskhostw?|dllhost|wermgr|lsm)\.exe("|\s|$)'
+    sel_security:
+        EventID: 4657
+        ObjectName|contains: '\CurrentVersion\Run'
+        NewValue|re: '(?i)^"?([a-z]:\\(users|programdata|temp|perflogs)|%(appdata|localappdata|temp|tmp|public|programdata|userprofile)%)\\([^"]*\\)?(svchost|lsass|csrss|winlogon|services|smss|wininit|spoolsv|taskhostw?|dllhost|wermgr|lsm)\.exe("|\s|$)'
+    condition: 1 of sel_*
+falsepositives:
+    - None known

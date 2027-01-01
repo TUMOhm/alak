@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Library Or Script Host Started An Empty Windows Background Program
+id: 8355e30c-3ee6-413b-86f9-2ed3d2be4c24
+status: stable
+description: Rundll32, regsvr32, a script host or an Office program started wermgr, WerFault, dllhost, svchost or a similar program without any option. Windows always gives these programs options, and without them they end at once. Malware starts them this way to put its own code inside.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1055.012
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process_event:
+        EventID:
+            - 1
+            - 4688
+    sel_child:
+        CommandLine|re: '(?i)^"?([a-z]:\\windows\\(system32|syswow64)\\)?(wermgr|werfault|dllhost|svchost|searchprotocolhost|backgroundtaskhost)(\.exe)?"?\s*$'
+    sel_parent:
+        ParentImage|endswith:
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+            - '\mshta.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\winword.exe'
+            - '\excel.exe'
+            - '\powerpnt.exe'
+            - '\outlook.exe'
+    condition: process_event and sel_child and sel_parent
+falsepositives:
+    - None known

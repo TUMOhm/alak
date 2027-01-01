@@ -87,7 +87,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
                     var match = state.IsTemporal
                         ? state.ObserveTemporal(entry, matchedRuleIdentifiers)
-                        : state.Observe(entry);
+                        : state.Observe(entry, matchedRuleIdentifiers);
                     if (match != null)
                     {
                         results.Add(match);
@@ -767,11 +767,26 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 }
             }
 
-            public SigmaMatchResult? Observe(TumLogEntry entry)
+            /// <summary>
+            /// event_count and value_count. With field RuleId the value is the referenced rule that matched: an event
+            /// counts once, as the first rule in the list it matched, so an event that two rules describe (or its
+            /// repeats) is not two signs. The window then stays after firing, and only a further different rule fires again.
+            /// </summary>
+            public SigmaMatchResult? Observe(TumLogEntry entry, ICollection<string> matchedRuleIdentifiers)
             {
+                bool countsRules = Correlation.CountsRules;
+                if (countsRules && !HasCompleteGroupKey(entry))
+                {
+                    return null;   // without a computer name, signs of different computers would be added up
+                }
+
                 var (key, display) = BuildGroupKey(entry);
                 string? value = null;
-                if (Correlation.Type == SigmaCorrelationType.ValueCount)
+                if (countsRules)
+                {
+                    value = Correlation.Rules.First(matchedRuleIdentifiers.Contains);
+                }
+                else if (Correlation.Type == SigmaCorrelationType.ValueCount)
                 {
                     SigmaFieldMap.TryGetValue(entry, Correlation.Field!, out value);
                 }
@@ -794,6 +809,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                         }
                     }
 
+                    bool repeated = countsRules && group.Contains(value!);
                     DateTimeOffset prevNewest = group.Newest;
                     group.Add(entry.TimestampUtc, value);
                     if (group.Newest != prevNewest)
@@ -809,12 +825,16 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                     group.EvictBefore(windowStart);
 
                     long aggregate = group.Aggregate;
-                    if (!Correlation.Condition.IsSatisfiedBy(aggregate))
+                    if (repeated || !Correlation.Condition.IsSatisfiedBy(aggregate))
                     {
                         return null;
                     }
 
-                    _groups.Remove(key); // restart the window: one alert per threshold crossing
+                    if (!countsRules)
+                    {
+                        _groups.Remove(key); // restart the window: one alert per threshold crossing
+                    }
+
                     return new SigmaMatchResult
                     {
                         RuleId = Rule.Id,
@@ -829,6 +849,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                     };
                 }
             }
+
+            private bool HasCompleteGroupKey(TumLogEntry entry)
+                => Correlation.GroupBy.All(field => SigmaFieldMap.TryGetValue(entry, field, out string? v) && !string.IsNullOrWhiteSpace(v));
 
             private (string Key, string Display) BuildGroupKey(TumLogEntry entry)
             {
@@ -941,6 +964,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 : _eventTimestamps!.Count;
 
             public long Aggregate => Count;
+
+            /// <summary>Whether this value (value_count only) is already counted.</summary>
+            public bool Contains(string value) => _latestValueTimestamps!.ContainsKey(value);
 
             public void Add(DateTimeOffset timestamp, string? value)
             {
