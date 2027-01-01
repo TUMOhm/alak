@@ -47,6 +47,21 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
 
     private static readonly Regex Base64Token = new(@"^[A-Za-z0-9+/]{40,}={0,2}$", RegexOptions.Compiled, TimeSpan.FromMilliseconds(100));
     private static readonly Regex HexToken = new(@"^[0-9a-fA-F]{48,}$", RegexOptions.Compiled, TimeSpan.FromMilliseconds(100));
+    /// <summary>What Windows itself writes, each in its exact form and length: the raw bytes that a driver adds to its event (no
+    /// command line can bring that element in, as Windows escapes the brackets there), a GUID in braces, the id of a store app's
+    /// server, the SID of an account as bytes or as text, and the version in the name of a program.</summary>
+    private static readonly Regex WindowsOwnText = new(
+        @"<Binary>[0-9A-Fa-f]*</Binary>|\{[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\}|(?<=\s-ServerName:[\w.]{1,80}\.)AppX[0-9a-hjkmnp-tv-z]{32}(?=\.mca\b)|" +
+        @"\b0105000000000005[0-9A-F]{40}\b|(?<![A-Za-z0-9])S-1-5-21(-[0-9]{1,10}){4}(?![0-9-])|_[0-9]{1,5}(\.[0-9]{1,5}){3}(?=\.exe\b)", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+
+    /// <summary>Edge's updater passes its report to itself in base64. Only an administrator can put a program at this path.</summary>
+    private const string EdgeUpdater = @"C:\Program Files (x86)\Microsoft\EdgeUpdate\MicrosoftEdgeUpdate.exe";
+    private static readonly Regex EdgeReport = new(" /ping PD94bWwg[A-Za-z0-9+/=_-]+", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+
+    /// <summary>The name of an app package, which ends with the 13 characters of its publisher, of a part of Windows itself
+    /// (WinSxS), or of the folder of an error report. All are measured part by part.</summary>
+    private static readonly Regex WindowsPackage = new(@"(_[0-9a-hjkmnp-tv-z]{13}(![\w.]+)?|^(amd64|x86|wow64|arm64|msil)_.+_[0-9a-f]{16}_.+_[0-9a-f]{16}|^(AppCrash|AppHang|Critical|NonCritical)_.+_[0-9a-f]{8}_[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})\z", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+
     // sshd writes the fingerprint of the key at each sign-in. The exact length only: longer text with this prefix is still measured.
     private static readonly Regex KeyFingerprint = new(@"^SHA256:[A-Za-z0-9+/]{43}=?\z", RegexOptions.Compiled, TimeSpan.FromMilliseconds(100));
     private static readonly string[] FailureMarkers = ["FAIL", "DENIED", "INVALID", "UNAUTHORIZED", "REJECT"];
@@ -90,10 +105,23 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
         // What an enrolled agent saw programs do on its computer. They always start at a machine's pace, and name long paths,
         // as Windows' own events and the journal of systemd and containerd do.
         bool isAgent = !string.IsNullOrEmpty(entry.AuthenticatedAgentId);
-        bool programs = isAgent && entry.RequestPath?.StartsWith("kernel://", StringComparison.Ordinal) == true;
-        bool paths = programs || (isAgent && (entry.RequestPath?.StartsWith("winevt://", StringComparison.Ordinal) == true ||
-                                              entry.RequestPath?.StartsWith("journald://", StringComparison.Ordinal) == true));
-        if (HighEntropyToken(entry.PayloadSanitized, entry.RequestPath, paths) is { } blob)
+        // Of a decoded event the server notes the source in source_path; the request path is then what the line says, such as a
+        // URL that a stranger asked for.
+        string? from = entry.Attributes?.GetValueOrDefault("source_path") ?? entry.RequestPath;
+        bool programs = isAgent && from?.StartsWith("kernel://", StringComparison.Ordinal) == true;
+        bool windows = isAgent && from?.StartsWith("winevt://", StringComparison.Ordinal) == true;
+        bool paths = programs || windows || (isAgent && from?.StartsWith("journald://", StringComparison.Ordinal) == true);
+        string? payload = entry.PayloadSanitized;
+        if (windows && payload is not null)
+        {
+            payload = WindowsOwnText.Replace(payload, string.Empty);
+            if (string.Equals(entry.Attributes?.GetValueOrDefault("Image"), EdgeUpdater, StringComparison.OrdinalIgnoreCase))
+            {
+                payload = EdgeReport.Replace(payload, string.Empty, 1);
+            }
+        }
+
+        if (HighEntropyToken(payload, entry.RequestPath, paths) is { } blob)
         {
             findings.Add(new BehavioralFinding
             {
@@ -387,13 +415,23 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
             return;
         }
 
+        if (paths && candidate.Length <= 260 && WindowsPackage.IsMatch(candidate))
+        {
+            foreach (Range part in candidate.Split('_'))
+            {
+                EvaluateCandidateToken(candidate[part], paths: false, ref best);
+            }
+
+            return;
+        }
+
         if (paths && candidate.ContainsAny('/', '\\'))
         {
             // A path is measured name by name, as its length alone gives it many different characters. Base64 may hold a
             // slash too: it is still known as a whole, unless it begins with one, and its parts are long.
             foreach (Range part in candidate.SplitAny('/', '\\'))
             {
-                EvaluateCandidateToken(candidate[part], paths: false, ref best);
+                EvaluateCandidateToken(candidate[part], paths, ref best);
             }
 
             if (candidate[0] == '/' || EncodingOf(candidate.ToString()) == "none")
