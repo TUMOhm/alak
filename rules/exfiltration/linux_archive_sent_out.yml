@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Archive Or Database Copy Sent Out By A Command
+id: d5a7756c-359e-54a7-b1c0-18bfddf25e08
+status: stable
+description: A command on a Linux computer sent an archive or a copy of a database to another computer.
+level: medium
+tags:
+    - attack.exfiltration
+    - attack.t1048
+    - attack.t1567
+
+logsource:
+    product: linux
+    category: process_creation
+
+detection:
+    send:
+        CommandLine|re: '\bcurl\s[^\n]*(?:-T\s*|--upload-file[= ]|-F\s*\S*=@|--form[= ]\S*=@|--data-binary[= ]@)[''\"]?\S*\.(?:tgz|tar|tar\.\w+|zip|7z|rar|gz|sql|dump|bak|db|kdbx|pcap)\b'
+    inside:
+        CommandLine|re: 'https?://(?:[^/@\s]*@)?(?:localhost|127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|[\w-]+[:/])'
+    condition: send and not inside
+
+falsepositives:
+    - A backup script or a build that stores its result

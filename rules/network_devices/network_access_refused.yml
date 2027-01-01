@@ -24,6 +24,8 @@ detection:
             - '5411'
             - '5434'
             - '5440'
+    unknown_device:
+        PayloadSanitized|contains: 'Failed to locate Network Device or AAA Client'
     radius:
         PayloadSanitized|re: '(?:Auth: (?:\(\d+\) )?|\(\d+\) +)(?:Login incorrect|Invalid user)'
     meraki:
@@ -34,8 +36,11 @@ detection:
         logsource.product: 'ruckus'
         message_text|contains: 'fails authentication'
     wlc:
-        PayloadSanitized|contains: 'ADD_TO_BLACKLIST_REASON'
-    condition: ise or radius or meraki or ruckus or wlc
+        PayloadSanitized|contains:
+            - 'ADD_TO_BLACKLIST_REASON'
+            - 'Reason Denied; Blacklisted'
+            - 'Reason Denied; Denylisted'
+    condition: ise or radius or meraki or ruckus or wlc or unknown_device
 
 falsepositives:
     - A telephone with an old password

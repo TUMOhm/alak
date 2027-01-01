@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Storage Or Backup Job Of Proxmox Removed
+id: 8992589d-960b-5fe0-82a7-d62c9f29bcd9
+status: stable
+description: Somebody removed a storage, a backup job, a copy job or saved backups on Proxmox through its web page or interface.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1490
+
+logsource:
+    product: tumlog
+
+detection:
+    request:
+        PayloadSanitized|re: '"DELETE /api2/\w+/(?:storage/[^/"]+|cluster/(?:backup|replication)/[^/"]+|nodes/[^/"]+/storage/[^/"]+/(?:content/|prunebackups)[^"]*) HTTP/[\d.]+" 200'
+    condition: request
+
+falsepositives:
+    - An administrator who tidies up

@@ -22,9 +22,9 @@ detection:
     file:
         TargetFilename|re: '^/(?:etc/(?:shadow|gshadow|sudoers(?:\.d/.*)?|ld\.so\.preload|cron[^/]*(?:/.*)?)|root/\.ssh/.*|home/[^/]+/\.ssh/(?:authorized_keys|id_\w+)|var/run/secrets/.*token|proc/sys/kernel/core_pattern|sys/fs/cgroup/.*release_agent)$'
     call:
-        function_name|re: '(?:sys_|^)(?:setns|init_module|finit_module|ptrace|unshare|pivot_root|mount)$'
+        function_name|re: '(?:sys_|^)(?:setns|init_module|finit_module|ptrace|unshare|pivot_root|mount|security_kernel_module_request|security_kernel_read_file|do_init_module)$'
     normal:
-        Image|re: '^/usr/(?:s?bin)/(?:sshd|sudo|su|passwd|cron|crond|unix_chkpwd|login|runc|containerd\S*|systemd\S*|dockerd|chpasswd|useradd|usermod)$|^/usr/lib/systemd/'
+        Image|re: '^/usr/(?:s?bin)/(?:sshd|sudo|su|passwd|cron|crond|unix_chkpwd|login|runc|containerd\S*|systemd\S*|dockerd|chpasswd|useradd|usermod|modprobe|kmod|mount|snap-confine|unshare)$|^/usr/lib/systemd/'
     condition: event and (file or call) and not normal
 
 falsepositives:

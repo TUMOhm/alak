@@ -59,7 +59,7 @@ detection:
         cef_vendor: 'Ubiquiti'
         cef_name: 'Config Modified'
     infoblox:
-        PayloadSanitized|re: '\b\d{4}-\d\d-\d\d [\d:.]+Z \[[^\]]*\]: (?:Modified (?:Grid|Member|MxRecord|NsRecord|AuthZone|ForwardZone)|(?:Created|Deleted) (?:AuthZone|ForwardZone|DelegatedZone))\b'
+        PayloadSanitized|re: '\b\d{4}-\d\d-\d\d [\d:.]+Z \[[^\]]*\]: (?:Modified (?:Grid|Member|MxRecord|NsRecord|AuthZone|ForwardZone|AdminMember|AdminGroup)|(?:Created|Deleted) (?:AuthZone|ForwardZone|DelegatedZone))\b'
     cisco_ios_program:
         PayloadSanitized|contains: '%SYS-5-CONFIG_P:'
     asa_user:

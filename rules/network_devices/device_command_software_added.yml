@@ -22,7 +22,10 @@ detection:
     command:
         command|re:
             - '(?i)(?:^|; ?)(?:install (?:add|activate|all|remote)|request system software (?:add|in-service|rollback)|archive download-sw|boot (?:system|nxos|kickstart|flash)|startup (?:saved-configuration|system-software|patch)|boot-loader file|patch (?:load|active|install)|software (?:install|update)|extension \S+|upgrade)\b'
-    condition: typed and command
+            - '(?i)(?:^|; ?)(?:delete|erase|del) (?:/\S+ )*\S*\.(?:bin|swi|tgz|ipe|cc|cfg|zip|pkg|rpm)\b'
+    event:
+        PayloadSanitized|contains: '%IM-6-INSTALL_MSG'
+    condition: (typed and command) or event
 
 falsepositives:
     - Every planned update

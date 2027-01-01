@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Signed In To VMware vCenter
+id: 1ffafbb7-8120-5cde-884a-7aa98eb674c8
+status: stable
+description: A script and no browser signed in to vCenter or ESXi. Backup and monitoring do so each hour; a new address is worth a look.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1078
+
+logsource:
+    product: vmware
+
+detection:
+    event:
+        EventName: 'AUTH.LOGIN'
+        user_agent|re: '(?i)python-requests|python-urllib|curl/|go-http-client|impacket|okhttp|libwww'
+    condition: event
+
+falsepositives:
+    - Scripts of your own

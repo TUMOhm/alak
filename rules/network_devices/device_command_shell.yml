@@ -23,12 +23,19 @@ detection:
             - '(?i)^start shell\b'
             - '(?i)(?:^|; ?)(?:run bash|feature bash-shell|run guestshell|guestshell|bash(?: sudo)?)(?:\s|$)'
             - '(?i)(?:^|; ?)(?:system shell|python3?)(?:\s|$)'
+            - '^run(?:$| (?:bash|sh|python|vi|cat|cp|rm|/))'
             - '(?i)^(?:start-shell|_hidecmd|debug system shell|diagnose shell)'
     root:
         PayloadSanitized|contains|all:
             - '-SYSTEM_MSG: pam_unix(su'
             - 'session opened for user root by '
-    condition: (typed and command) or root
+    bsd_su:
+        PayloadSanitized|re: '(?:^|su(?:\[\d+\])?: )[\w.-]+ to root on /dev/'
+    guestshell:
+        PayloadSanitized|contains|all:
+            - '%VMAN-5-VIRT_INST'
+            - 'guestshell'
+    condition: (typed and command) or root or bsd_su or guestshell
 
 falsepositives:
     - A support engineer of the maker

@@ -22,12 +22,12 @@ detection:
         command|re:
             - '(?i)^request system (?:zeroize|software rollback force)'
             - '(?i)(?:^|; ?)(?:write erase|erase (?:startup-config|nvram:|flash:|all)|reset saved-configuration|restore factory-default|load factory-default|factory-reset|write erase boot)'
-            - '(?i)(?:^|; ?)(?:format|delete(?: /\S+)*) (?:/\S+ )*(?:bootflash|flash|nvram|slot0|cfa0|cfcard):?\S*\s*$'
+            - '(?i)(?:^|; ?)(?:format (?:/\S+ )*(?:bootflash|flash|nvram|slot0|cfa0|cfcard|usb0)\S*|delete (?:/\S+ )*(?:bootflash|flash|nvram|cfcard):/?\s*$)'
             - '(?i)^reset factory\b'
     event:
         PayloadSanitized|contains:
             - '%SYS-7-NV_BLOCK_INIT'
-            - '%SYS-7-NV_BLOCK_INIT:'
+            - 'is reset to factory default'
     condition: (typed and command) or event
 
 falsepositives:

@@ -19,6 +19,7 @@ detection:
     event:
         PayloadSanitized|contains:
             - '%TCP-6-BADAUTH'
+            - '-TCP-3-BADAUTH'
             - '%OSPF-4-NOVALIDKEY'
             - '%OSPF-4-ERRRCV'
             - '%HSRP-4-BADAUTH'
@@ -35,6 +36,9 @@ detection:
             - '/OSPF_AUTH'
             - '/VRRP_AUTH_FAILED'
             - 'authentication failure from neighbor'
+            - 'missing MD5 digest'
+            - 'MD5 Hash mismatch'
+            - 'MD5 Hash NOT expected'
     bgp_bad:
         PayloadSanitized|contains: '%BGP-3-NOTIFICATION: sent to neighbor'
     bgp_reason:

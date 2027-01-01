@@ -22,7 +22,7 @@ detection:
             - 'synology'
             - 'qnap'
     change:
-        PayloadSanitized|re: '(?i)(?:ssh|telnet|sftp|rsync|myqnapcloud|quickconnect|upnp) (?:service|connection|server)? ?(?:was|has been|is)? ?(?:enabled|started)|enabled? (?:the )?(?:ssh|telnet|myqnapcloud|upnp)|\[App Center\] Installed|Package \[[^\]]*\] (?:has been|was) (?:successfully )?installed|created (?:a )?(?:new )?scheduled task|task \[[^\]]*\] was created'
+        PayloadSanitized|re: '(?i)guest access: read/write|(?:ssh|telnet|sftp|rsync|myqnapcloud|quickconnect|upnp) (?:service|connection|server)? ?(?:was|has been|is)? ?(?:enabled|started)|enabled? (?:the )?(?:ssh|telnet|myqnapcloud|upnp)|\[App Center\] Installed|Package \[[^\]]*\] (?:has been|was) (?:successfully )?installed|created (?:a )?(?:new )?scheduled task|task \[[^\]]*\] was created'
     condition: product and change
 
 falsepositives:

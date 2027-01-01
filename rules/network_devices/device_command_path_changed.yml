@@ -25,14 +25,14 @@ detection:
         EventName: 'DEVICE.COMMAND'
     command:
         command|re:
-            - '(?i)(?:^|; ?)(?:tunnel (?:destination|source|mode)|interface tunnel|destination \d+\.\d+\.\d+\.\d+$|set interfaces (?:gr|ip|st0|lt)-?\S* )'
+            - '(?i)(?:^|; ?)(?:tunnel (?:destination|source|mode)|tunneled-node-address|tunnel-group|vxlan (?:vtep|flood)|interface tunnel|destination \d+\.\d+\.\d+\.\d+$|set interfaces (?:gr|ip|st0|lt)-?\S* )'
             - '(?i)(?:^|; ?)ip nat inside source static\b'
             - '(?i)^(?:nat server |set security nat destination|nat static )'
             - '(?i)(?:^|; ?)(?:ip route(?:-static)? 0\.0\.0\.0|set routing-options static route 0\.0\.0\.0/0)'
             - '(?i)(?:^|; ?)(?:ip (?:name-server|host)|dns server|set system name-server|set system static-host-mapping)\b'
             - '(?i)(?:^|; ?)(?:tacacs-server host|tacacs server|radius-server host|radius server|set system (?:tacplus-server|radius-server|authentication-order)|hwtacacs-server|radius-server authentication|ldap-server host)\b'
             - '(?i)(?:^|; ?)(?:ip ssh port|ip ssh rsa keypair|ip ssh pubkey-chain|ssh server port|set system services (?:telnet|ftp|rest|web-management http))'
-            - '(?i)(?:^|; ?)(?:event manager (?:applet|policy)|kron policy|job \S+|scheduler (?:job|schedule)|set event-options|set system scripts|alias exec)\b'
+            - '(?i)(?:^|; ?)(?:event manager (?:applet|policy)|event-handler \S+|kron policy|job \S+|scheduler (?:job|schedule)|set event-options|set system scripts|alias exec)\b'
             - '(?i)(?:^|; ?)(?:vstack|vstack basic|feature (?:telnet|nxapi|ssh)|telnet server enable|stelnet server enable|ip http server|restconf|ftp server enable)\s*$'
             - '(?i)(?:^|; ?)(?:permit ip any any|snmp-server community \S+ rw|snmp-agent community write|set snmp community \S+ authorization read-write)'
             - '(?i)(?:^|; ?)(?:ip prefix-list|route-map|router bgp|network \S+ mask|set policy-options|neighbor \S+ remote-as)\b'

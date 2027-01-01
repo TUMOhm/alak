@@ -24,7 +24,7 @@ detection:
             - '(?i)^set (?:forwarding-options (?:port-mirroring|analyzer|packet-capture)|ethernet-switching-options analyzer|services (?:radius-flow-tap|flow-tap))'
             - '(?i)(?:^|; ?)(?:mirroring-group \d|observe-port|observing-port|port-mirroring|mirror session|mirror endpoint|monitor session \d+ type erspan|monitor capture \S+ (?:interface|control-plane|start|export)|packet-capture |ethanalyzer |capture-packet )'
             - '(?i)^monitor traffic interface \S+ .*write-file'
-            - '(?i)(?:^|; ?)monitor session \d+(?:$| (?:source|destination))'
+            - '(?i)(?:^|; ?)monitor session \S+ *(?:$|;|source|destination|type)'
             - '(?i)^(?:ip flow-export destination|lawful-intercept|li-view)\b'
     negated:
         command|startswith:
@@ -34,7 +34,9 @@ detection:
         PayloadSanitized|contains|all:
             - '%PARSER-5-CFGLOG_LOGGEDCMD:'
             - 'monitor session '
-    condition: typed and command and not negated and not old_rule
+    event:
+        PayloadSanitized|contains: '%BUFCAP-6-ENABLE'
+    condition: (typed and command and not negated and not old_rule) or event
 
 falsepositives:
     - A search for a fault, or a sensor that gets a copy of the traffic on purpose

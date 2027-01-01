@@ -31,7 +31,10 @@ detection:
             - 'COMPONENT'
             - 'USER_FEDERATION_PROVIDER'
             - 'GROUP_MEMBERSHIP'
-    condition: event and what
+    new_user:
+        resource_type: 'USER'
+        event_type: 'CREATE'
+    condition: event and (what or new_user)
 
 falsepositives:
     - Planned changes

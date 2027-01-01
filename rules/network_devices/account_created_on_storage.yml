@@ -17,7 +17,7 @@ logsource:
 detection:
     synology:
         logsource.product: 'synology'
-        PayloadSanitized|re: '(?i)created (?:the )?user \[|user \[[^\]]*\] was (?:successfully )?created|enabled? .*\[(?:admin|guest)\]'
+        PayloadSanitized|re: '(?i)created (?:the )?user \[|user \[[^\]]*\] was (?:successfully )?created|enabled? .*\[(?:admin|guest)\]|user \[(?:admin|guest)\] was (?:\w+ )?enabled'
     qnap:
         logsource.product: 'qnap'
         PayloadSanitized|re: '(?i)\[Users\] (?:Created|Enabled|Added) '

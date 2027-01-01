@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Or File Put Into A Virtual Machine Through vCenter
+id: 9ef0aba4-09ad-52b7-a78a-e5dfc115979d
+status: stable
+description: Somebody used vCenter to start a program or to copy a file inside a virtual machine, without a sign-in over the network. Backup products do this too.
+level: low
+tags:
+    - attack.execution
+    - attack.lateral_movement
+    - attack.t1651
+    - attack.t1570
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        event_type|contains: 'guestOperations'
+    condition: event
+
+falsepositives:
+    - Backup products

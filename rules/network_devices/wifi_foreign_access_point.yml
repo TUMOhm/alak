@@ -31,6 +31,8 @@ detection:
             - 'AP Spoofing'
             - 'Valid SSID Violation'
             - 'Evil Twin'
+            - 'Michael MIC failure'
+            - 'TKIP countermeasures'
             - '%WIPS-'
             - 'ROGUE_AP_DETECTED'
             - 'AWIPS_SIGNATURE'

@@ -31,8 +31,12 @@ detection:
             - 'update unsuccessful'
     update:
         EventName: 'DNS.DENIED'
-        dns_request: 'update'
-    condition: version or limit or update
+        dns_request:
+            - 'update'
+            - 'query (cache)'
+    busy:
+        PayloadSanitized|contains: 'Maximum number of concurrent DNS queries reached'
+    condition: version or limit or update or busy
 
 falsepositives:
     - Scanners on the internet; Windows computers that try to register their name

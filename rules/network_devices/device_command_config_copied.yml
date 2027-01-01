@@ -21,7 +21,7 @@ detection:
         EventName: 'DEVICE.COMMAND'
     command:
         command|re:
-            - '(?i)(?:^|; ?)(?:copy|file copy|backup|archive copy|more|request support information)\b.*\b(?:tftp|ftp|scp|sftp|https?)://?'
+            - '(?i)(?:^|; ?)(?:copy|file copy|backup|archive copy|more|request support information)\b.*\b(?:tftp|ftp|scp|sftp|https?):'
             - '(?i)(?:^|; ?)(?:tftp|ftp|scp|sftp) \S+.*\b(?:put|source|\S+\.cfg|\S+\.zip|config)\b'
             - '(?i)(?:^|; ?)(?:copy|backup) (?:running-config|startup-config|run|start)\S* (?:tftp|ftp|scp|sftp|to)\b'
             - '(?i)^tftp-server (?:nvram|flash|bootflash)'

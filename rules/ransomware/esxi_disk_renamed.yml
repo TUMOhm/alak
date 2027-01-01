@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Disk Of A Virtual Machine Gets An Ending Of Ransomware In The ESXi Shell
+id: 39a9d2df-af60-5fe6-a825-36930f6ea320
+status: stable
+description: Somebody at the shell of ESXi gave a file of a virtual machine a second ending behind its own one. Programs that encrypt virtual machines do this; an administrator does not.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1486
+
+logsource:
+    product: tumlog
+
+detection:
+    source:
+        logsource.service: 'esxi-shell'
+    command:
+        CommandLine|re: '(?i)\bmv\s[^;|&]*\.(?:vmdk|vmx|vmxf|vmsn|vmsd|vmem|nvram|vswp)\.(?!(?:bak|old|orig|backup|copy|save|tmp|org|disabled)\d*\b)[a-z0-9_-]{2,20}"?\s*$'
+    condition: source and command
+
+falsepositives:
+    - None known

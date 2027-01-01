@@ -37,9 +37,12 @@ detection:
     audit:
         PayloadSanitized|re: '(?i)(set\s+global\s+(general_log|audit_log[a-z_]*|server_audit_logging)\s*=\s*\W?(0|off|none)|alter\s+system\s+set\s+(log_statement|pgaudit\.log|log_connections)\s*(=|to)\s*\W?(none|off))|uninstall\s+(plugin|component)\s+\W?(server_audit|audit_log)'
     oracle_audit:
-        PayloadSanitized|re: '(?i)\baudit_trail\s*=\s*\W?none|\bnoaudit\s|\btruncate\s+table\s+sys\.(?:aud|fga_log)|delete\s+from\s+sys\.(?:aud|fga_log)'
+        PayloadSanitized|re: '(?i)\baudit_trail\s*=\s*\W?none|\bnoaudit\s|\bdrop\s+(?:user\s+\S+\s+cascade|tablespace\s)|\btruncate\s+table\s+sys\.(?:aud|fga_log)|delete\s+from\s+sys\.(?:aud|fga_log)'
+    mssql:
+        EventID: 33205
+        PayloadSanitized|re: '(?i)statement:drop\s+database\s'
     mongodb:
         msg: 'dropDatabase - starting'
-    condition: (log and (drop or audit or oracle_audit)) or mongodb
+    condition: (log and (drop or audit or oracle_audit)) or mssql or mongodb
 falsepositives:
     - Removal of a test database

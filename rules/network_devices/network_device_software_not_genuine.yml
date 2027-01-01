@@ -21,6 +21,7 @@ detection:
     event:
         PayloadSanitized|contains:
             - '%SIGNATURE-3-NOT_VALID'
+            - '%SIGNATURE-4-NOT_VALID'
             - '%SIGNATURE-3-NOT_ABLE_TO_PROCESS'
             - '%SIGNATURE-3-ABORT_OPER'
             - '%BOOT-3-APOLLO_TRUST'

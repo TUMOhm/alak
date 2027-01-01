@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Oracle Database Got A Door To Files Or Programs
+id: 741c5aef-6aac-5a47-9b69-69057a2c35ee
+status: stable
+description: Somebody gave the Oracle database a folder of the server, a right for Java or the network, or a job that starts a program. Attackers use these to run commands on the server.
+level: medium
+tags:
+    - attack.execution
+    - attack.persistence
+    - attack.t1059
+    - attack.t1505.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'DATABASE.STATEMENT'
+    text:
+        PayloadSanitized|re: '(?i)create\s+(?:or\s+replace\s+)?directory\s|dbms_java\.grant_permission|create\s+(?:or\s+replace\s+)?(?:and\s+\w+\s+)?java\s+source|create\s+(?:or\s+replace\s+)?library\s|dbms_network_acl_admin|job_type\s*=>\s*''+executable'
+    condition: event and text
+
+falsepositives:
+    - The maker of a program who installs it

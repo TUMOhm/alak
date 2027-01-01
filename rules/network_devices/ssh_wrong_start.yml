@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SSH Of A Network Device Got Something Else Than SSH
+id: 3c18efd2-3389-58c0-a67c-93f3c00f5f75
+status: stable
+description: Somebody spoke to the SSH port of a switch or router with another protocol. Scanners do this.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1046
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - '%SSH-3-BAD_PACK_LEN'
+            - '%SSH-3-NO_MATCH'
+            - '%SSH-4-SSH2_UNEXPECTED_MSG'
+            - '/SSHS_VERSION_MISMATCH'
+            - '/SSHS_ALGORITHM_MISMATCH'
+    condition: event
+
+falsepositives:
+    - An old program without newer encryption

@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Index Of Elasticsearch Deleted By A Person
+id: 7474adc0-0e5a-5f14-886f-0792f423fb1c
+status: stable
+description: An account deleted an index of Elasticsearch through its web interface. Attackers do this to open servers and leave a demand for money.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1485
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains|all:
+            - '"access_granted"'
+            - '"origin.type":"rest"'
+        PayloadSanitized|contains:
+            - '"action":"indices:admin/delete'
+            - '"action":"indices:admin/data_stream/delete'
+            - '"action":"cluster:admin/snapshot/delete'
+            - '"action":"cluster:admin/repository/delete'
+    program:
+        PayloadSanitized|contains:
+            - '"user.name":"_'
+            - '"user.name":"kibana_system"'
+    condition: event and not program
+
+falsepositives:
+    - A program of your own that removes old data

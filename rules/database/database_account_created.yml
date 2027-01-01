@@ -30,12 +30,15 @@ detection:
             - '"statement"'
     statement:
         PayloadSanitized|re: '(?i)\b(?:create\s+(?:user|login)\s|create\s+role\s.{1,100}\blogin\b|(?:alter|set)\s+(?:user|password)\s.{0,100}\b(?:identified|password)\b|grant\s.{1,100}\sidentified\s+by\b)'
+    mssql:
+        EventID: 33205
+        PayloadSanitized|re: '(?i)statement:(?:create\s+(?:login|user)\s|alter\s+login\s.{1,120}password)'
     mongodb:
         atype:
             - 'createUser'
             - 'grantRolesToUser'
             - 'updateUser'
-    condition: (log and statement) or mongodb
+    condition: (log and statement) or mssql or mongodb
 
 falsepositives:
     - Setup of a new program

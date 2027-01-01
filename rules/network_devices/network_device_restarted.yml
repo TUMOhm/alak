@@ -22,6 +22,8 @@ detection:
             - '%PLATFORM-2-PFM_SYSTEM_RESET'
             - '/SYS_REBOOT'
             - '/SYS_RESTART'
+            - '/SYSTEM_REBOOT'
+            - '/REBOOT('
     typed:
         EventName: 'DEVICE.COMMAND'
     command:
