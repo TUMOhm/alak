@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Service Made Or Redirected By A Script
+id: 8c54db10-9a25-5939-9b31-c1c891a074a3
+status: stable
+description: A PowerShell script or session makes a Windows service with the command tool, or changes in the registry which program a service starts.
+level: medium
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1543.003
+    - attack.t1574.011
+logsource:
+    product: windows
+detection:
+    script:
+        EventID:
+            - '4104'
+            - '4103'
+    create:
+        PayloadSanitized|re: '(?i)\bsc\.exe"?\s+(\\\\\S+\s+)?(create|config)\s.{0,200}\bbinpath\s*='
+    redirect:
+        PayloadSanitized|re: '(?i)\breg(\.exe)?"?\s+add\s.{0,40}\\Services\\[^\\"]{1,80}"?\s.{0,40}/v\s+"?(ImagePath|ServiceDll)\b'
+    condition: script and (create or redirect)
+falsepositives:
+    - Installation scripts

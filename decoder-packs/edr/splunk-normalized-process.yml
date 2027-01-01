@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: splunk-normalized-process
+version: "1.0.0"
+vendor: Splunk
+name: Splunk Normalized Windows Process (JSON)
+description: Decodes Windows process starts that a Splunk stream processor has rewritten to its own field names.
+priority: 40
+format: splunk-normalized-process
+event_name: PROCESS.CREATE
+category: AuditTrail
+
+logsource:
+  product: windows
+  service: security
+  category: process_creation
+
+match:
+  literals:
+    - '"process"'
+    - '"process_name"'
+    - '"dest_device_id"'
+    - '"_datamodels"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  timestamp: _time
+  hostname: dest_device_primary_artifact
+  user_id: dest_user_primary_artifact
+  message: process
+  attributes:
+    CommandLine: process
+    OriginalFileName: process_name
+    CurrentDirectory: process_path
+    ParentImage: parent_process_name
+    ProcessId: process_id
+    ParentProcessId: parent_process_id

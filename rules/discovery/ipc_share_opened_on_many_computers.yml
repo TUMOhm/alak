@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: One User Opens The Helper Share Of Many Computers
+id: d53a9c9d-ef12-5f3e-aaa6-056dabef4ccb
+status: stable
+description: One user opened the share for questions on ten or more different computers within five minutes, from one address. Tools that map shares, sessions and administrators of a domain do this.
+level: medium
+tags:
+    - attack.discovery
+    - attack.lateral_movement
+    - attack.t1135
+    - attack.t1018
+correlation:
+    type: value_count
+    rules:
+        - 2745153b-7dcd-574c-befe-61348a383e0f # ipc_share_opened_base
+    group-by:
+        - SubjectUserName
+        - IpAddress
+    timespan: 5m
+    condition:
+        field: Hostname
+        gte: 10
+    generate: false
+falsepositives:
+    - Inventory, backup and monitoring accounts

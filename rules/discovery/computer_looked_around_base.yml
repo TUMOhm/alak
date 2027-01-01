@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Command That Shows How This Computer Is Set Up
+id: 6834c4b6-cb32-5d64-967b-2904d91e89e0
+status: stable
+description: Somebody asked with a command for the users, groups, shares, network routes, disks or hardware of this computer. One alone means nothing; intruders run several in a row, which another rule counts.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1016
+    - attack.t1033
+    - attack.t1082
+    - attack.t1083
+    - attack.t1087
+    - attack.t1135
+logsource:
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+    tool:
+        CommandLine|re: '(?i)^"?([a-z]:\\[^"]*\\)?(net1?(\.exe)?"?\s+(view|users?|share|session|use|localgroup|accounts)\b(?!.*/(add|delete))|route(\.exe)?"?(\s+print.*)?\s*$|arp(\.exe)?"?\s+-a|fsutil(\.exe)?"?\s+fsinfo|dxdiag(\.exe)?"?\s+/t|whoami(\.exe)?"?(\s+/\w+)*\s*$|systeminfo(\.exe)?"?\s*$|hostname(\.exe)?"?\s*$|ipconfig(\.exe)?"?\s+/all|netstat(\.exe)?"?\s+-\w+|quser|query(\.exe)?"?\s+(user|session)|subinacl|auditpol(\.exe)?"?\s+/get|wmic(\.exe)?"?\s+useraccount)'
+    powershell:
+        CommandLine|re: '(?i)\bpowershell(\.exe)?"?\s.{0,100}(Get-LocalUser|Get-LocalGroup|Win32_UserAccount|Win32_Group)\b'
+    script:
+        EventID: '4104'
+        ScriptBlockText|re: '(?i)^[\s{&]*(Get-AD(Group|User|Computer|GroupMember|Domain|DomainController)|Get-LocalUser|Get-LocalGroup(Member)?|whoami|hostname|ipconfig|systeminfo|net\s+(user|group|localgroup))\b'
+    filter_service:
+        ParentImage|endswith: '\services.exe'
+    condition: ((process and (tool or powershell)) or script) and not filter_service
+falsepositives:
+    - Administrators, inventory tools and sign-in scripts

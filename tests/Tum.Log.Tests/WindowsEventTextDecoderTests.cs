@@ -41,6 +41,23 @@ namespace Tum.Trust.Security.Tests
         }
 
         [Fact]
+        public void A_Value_Below_Its_Label_Is_Kept()
+        {
+            var fields = Fields(Event("Directory Service", "Microsoft-Windows-ActiveDirectory_DomainService", 1072,
+                "Internal event: The directory service received a request.\n\nDirectory partition:\nCN=anna,CN=Users,DC=example,DC=com"));
+            Assert.Equal("CN=anna,CN=Users,DC=example,DC=com", fields["DirectoryPartition"]);
+        }
+
+        [Fact]
+        public void A_Task_Scheduler_Sentence_Names_The_Task_And_The_User()
+        {
+            var fields = Fields(Event("Microsoft-Windows-TaskScheduler/Operational", "Microsoft-Windows-TaskScheduler", 141,
+                "User \"EXAMPLE\\anna\"  deleted Task Scheduler task \"\\Check\""));
+            Assert.Equal("EXAMPLE\\anna", fields["UserName"]);
+            Assert.Equal("\\Check", fields["TaskName"]);
+        }
+
+        [Fact]
         public void A_Sign_In_Keeps_The_Two_Accounts_Apart()
         {
             var fields = Fields(Event("Security", "Microsoft Windows security auditing.", 4625,

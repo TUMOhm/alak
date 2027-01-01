@@ -195,8 +195,9 @@ namespace Tum.Log.Infrastructure.Decoders
                     source = "Service Control Manager";
                 }
 
-                ReadLabels(id, message, fields);
+                ReadLabels(id, message, fields, valuesOnNextLine: true);
                 ReadServiceSentence(id, source, message, fields);
+                ReadTaskSentence(source, message, fields);
                 fields[string.Empty] = message;
             }
 
@@ -233,9 +234,10 @@ namespace Tum.Log.Infrastructure.Decoders
 
         /// <summary>
         /// Reads "Label:  value" lines. A label alone at the start of a line opens a section ("Subject:", "New Logon:"), which
-        /// says whose name and domain follow. The explanation at the end of a Security event is not read.
+        /// says whose name and domain follow. The explanation at the end of a Security event is not read. In other logs than
+        /// Security the value may stand below its label.
         /// </summary>
-        private static void ReadLabels(int id, string message, Dictionary<string, string> fields)
+        private static void ReadLabels(int id, string message, Dictionary<string, string> fields, bool valuesOnNextLine = false)
         {
             foreach (var (label, end) in LongValues)
             {
@@ -279,6 +281,10 @@ namespace Tum.Log.Infrastructure.Decoders
                     if (last.Length > 0)
                     {
                         fields[last] += " " + content;   // one right or access on each line
+                    }
+                    else if (valuesOnNextLine && section.Length > 0)
+                    {
+                        fields.TryAdd(FieldName(id, string.Empty, section), content);
                     }
 
                     afterEmpty = false;
@@ -390,6 +396,29 @@ namespace Tum.Log.Infrastructure.Decoders
 
                 fields["param" + (i + 1).ToString(CultureInfo.InvariantCulture)] = message[(start + parts[i].Length)..end];
                 at = end;
+            }
+        }
+
+        /// <summary>'User "A" deleted Task Scheduler task "\B"' and the other sentences of the Task Scheduler's log that name a task.</summary>
+        private static void ReadTaskSentence(string source, string message, Dictionary<string, string> fields)
+        {
+            if (source != "Microsoft-Windows-TaskScheduler")
+            {
+                return;
+            }
+
+            Quoted("User \"", "UserName");
+            Quoted("task \"", "TaskName");
+            Quoted("action \"", "ActionName");
+
+            void Quoted(string before, string name)
+            {
+                int start = message.IndexOf(before, StringComparison.Ordinal);
+                int end = start < 0 ? -1 : message.IndexOf('"', start + before.Length);
+                if (end > 0)
+                {
+                    fields[name] = message[(start + before.Length)..end];
+                }
             }
         }
 

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Application Protection Reports An Attack
+id: bdcf0129-7b23-5147-a8c7-232de4d611f8
+status: stable
+description: The protection built into a running application (Cisco Secure Application, AppDynamics) reports an attack on it that is still open.
+level: high
+tags:
+    - attack.initial_access
+    - attack.execution
+    - attack.t1190
+logsource:
+    product: tumlog
+detection:
+    report:
+        attackStatus: 'OPEN'
+        attackOutcome:
+            - 'EXPLOITED'
+            - 'ATTEMPTED'
+            - 'OBSERVED'
+    condition: report
+falsepositives:
+    - A security scan of your own applications

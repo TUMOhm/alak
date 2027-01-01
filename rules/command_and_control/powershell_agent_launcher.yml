@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PowerShell Session Started By The Launcher Of A Remote Control Tool
+id: 8f44efc5-fa11-5f3d-ae27-9fc38d10311c
+status: stable
+description: PowerShell was started without profile, in single-thread mode, in a hidden window and with an encoded command, in the order that remote control tools for attackers such as Empire use. Reads the process start and, if that was not recorded, the line about the host program in the events of the running session.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.execution
+    - attack.t1059.001
+    - attack.t1071.001
+logsource:
+    product: windows
+detection:
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '400'
+            - '403'
+            - '600'
+            - '800'
+            - '4103'
+    launcher:
+        PayloadSanitized|re: '(?i)\s-nop[a-z]*\s+(-noni[a-z]*\s+)?-sta\s+(-noni[a-z]*\s+)?-w[a-z]*\s+(1|hidden)\s+-e[a-z]*\s'
+    condition: source and launcher
+falsepositives:
+    - None known

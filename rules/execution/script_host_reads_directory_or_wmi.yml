@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script File Loads The Directory Or Management Library
+id: 72c3c325-eaf5-5fc1-95a3-0d6bd6e16d1b
+status: stable
+description: A script opened by the Windows script host loaded the library for questions to the domain or for control of computers. Old sign-in scripts do this; so do scripts that arrive by mail.
+level: medium
+tags:
+    - attack.execution
+    - attack.discovery
+    - attack.t1047
+    - attack.t1087.002
+logsource:
+    product: windows
+detection:
+    load:
+        EventID: '7'
+        Image|endswith:
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+        ImageLoaded|endswith:
+            - '\adsldp.dll'
+            - '\adsldpc.dll'
+            - '\wbemdisp.dll'
+            - '\wbemprox.dll'
+            - '\fastprox.dll'
+            - '\wmiutils.dll'
+    condition: load
+falsepositives:
+    - Sign-in and inventory scripts

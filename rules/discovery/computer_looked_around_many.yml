@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Commands In A Row That Show How A Computer Is Set Up
+id: 3741a3fa-38dc-569a-9d44-e6a4c539eabf
+status: stable
+description: Six or more different commands that ask for users, groups, shares, routes or hardware ran on one computer within five minutes. An intruder does this right after getting in. So does a support script.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1016
+    - attack.t1033
+    - attack.t1082
+    - attack.t1087
+    - attack.t1135
+correlation:
+    type: value_count
+    rules:
+        - 6834c4b6-cb32-5d64-967b-2904d91e89e0 # computer_looked_around_base
+    group-by:
+        - Hostname
+    timespan: 5m
+    condition:
+        field: CommandLine
+        gte: 6
+    generate: true
+falsepositives:
+    - Support and inventory scripts

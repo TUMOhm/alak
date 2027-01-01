@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Scheduled Task Made Or Removed
+id: 90835ba5-50a8-56f1-83a2-cf5ff6eae7fa
+status: stable
+description: A person, not the computer itself, made or removed a scheduled task outside the folder of Windows. Counted by another rule.
+level: informational
+tags:
+    - attack.persistence
+    - attack.t1053.005
+logsource:
+    product: windows
+detection:
+    event:
+        EventID:
+            - '4698'
+            - '4699'
+    filter_windows:
+        TaskName|startswith: '\Microsoft\'
+    filter_computer:
+        SubjectUserName|endswith: '$'
+    condition: event and not 1 of filter_*
+falsepositives:
+    - Every installer
