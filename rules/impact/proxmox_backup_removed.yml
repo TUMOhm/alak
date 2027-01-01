@@ -17,7 +17,9 @@ logsource:
 detection:
     request:
         PayloadSanitized|re: '"DELETE /api2/\w+/(?:storage/[^/"]+|cluster/(?:backup|replication)/[^/"]+|nodes/[^/"]+/storage/[^/"]+/(?:content/|prunebackups)[^"]*) HTTP/[\d.]+" 200'
-    condition: request
+    task:
+        PayloadSanitized|re: 'starting task UPID:[^:]+:[^:]+:[^:]+:[^:]+:(?:[^:]+:)?(?:delete_datastore|delete_namespace|forget_group|wipedisk|zfsdestroy|imgdel)'
+    condition: request or task
 
 falsepositives:
     - An administrator who tidies up

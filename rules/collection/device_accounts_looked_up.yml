@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Accounts Of A Network Device Looked Up
+id: 366fddcf-f7f2-5274-8ab8-8a5c9952dd99
+status: stable
+description: A command showed the accounts of a switch or router with their password hashes.
+level: low
+tags:
+    - attack.credential_access
+    - attack.discovery
+    - attack.t1087.001
+    - attack.t1003
+
+logsource:
+    product: tumlog
+
+detection:
+    typed:
+        EventName: 'DEVICE.COMMAND'
+    command:
+        command|re: '(?i)^(?:do )?(?:show|display|more)\s.{0,60}(?:username|user-account|local-user|system login|secret|passwd)\b'
+    condition: typed and command
+
+falsepositives:
+    - An administrator who tidies up accounts

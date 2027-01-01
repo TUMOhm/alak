@@ -42,7 +42,9 @@ detection:
             - 'updateRole'
             - 'updateUser'
     stop:
-        msg: 'Terminating via shutdown command'
+        msg:
+            - 'Terminating via shutdown command'
+            - 'New replica set config in use'
     condition: event or stop
 
 falsepositives:

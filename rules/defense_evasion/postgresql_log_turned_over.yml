@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Log Of PostgreSQL Turned Over Or Counters Emptied
+id: ea96f6d3-72ed-5600-b346-2610e31020cc
+status: stable
+description: A statement began a new log file of PostgreSQL or emptied its counters.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1070
+
+logsource:
+    product: tumlog
+
+detection:
+    log:
+        PayloadSanitized|contains:
+            - 'LOG:  statement:'
+            - 'LOG:  execute '
+            - 'AUDIT: SESSION,'
+    text:
+        PayloadSanitized|re: '(?i)\bpg_(?:rotate_logfile|stat_reset\w*|stat_statements_reset)\s*\('
+    condition: log and text
+
+falsepositives:
+    - A tool for monitoring
