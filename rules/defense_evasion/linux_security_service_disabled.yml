@@ -20,6 +20,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_auditd:
         logsource.service: 'auditd'
     src_sudo:
@@ -65,7 +68,7 @@ detection:
             - 'rm '
         CommandLine|re:
             - '\brm\s+-\w*[rf]\w*\s+[^\n;|&]*(?:/usr/local/(?:aegis|qcloud|cloudmonitor)|/var/ossec|/opt/CrowdStrike|/opt/microsoft/mdatp|/opt/sentinelone|/opt/alak\S*|/etc/audit(?:/|\s|$))'
-    condition: (src_process or src_auditd or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (systemctl or kill or audit or audit_log or audit_boot or files)
+    condition: (src_process or src_title or src_auditd or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (systemctl or kill or audit or audit_log or audit_boot or files)
 falsepositives:
     - Removing one protection product to install another
     - A computer that is taken out of service

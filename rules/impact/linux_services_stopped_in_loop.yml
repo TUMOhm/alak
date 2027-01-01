@@ -19,6 +19,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -41,6 +44,6 @@ detection:
             - '\bfor\s+\w+\s+in\s[^\n]*?\b(?:mysqld?|mariadb|postgres\w*|mongod?|oracle|redis\S*|docker|containerd|nginx|apache2|httpd|veeam\S*|bacula\S*|libvirtd|vmware\S*)\b[^\n]*?\bdo\s[^\n]*(?:\bsystemctl\s+(?:-\S+\s+)*(?:stop|disable|mask|kill)\s|\bservice\s+\S+\s+stop\b|\b(?:pkill|killall)\s)'
             - '\bsystemctl\s+list-units\b[^\n]*\|[^\n]*\bsystemctl\s+(?:-\S+\s+)*(?:stop|disable|mask|kill)\b'
             - '\bdocker\s+(?:stop|kill|rm)\s[^\n;|&]*(?:\$\(|`)\s*docker\s+(?:ps|container\s+ls)\s+-\w*q'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
 falsepositives:
     - Scripts for maintenance and shutdown

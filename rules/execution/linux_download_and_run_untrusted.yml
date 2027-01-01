@@ -21,6 +21,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -104,7 +107,7 @@ detection:
     cron_line:
         CommandLine|contains:
             - ') CMD ('
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and ((download_run and (bare_address or drop_site or cron_line)) or (python_run and (python_address or drop_site)))
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and ((download_run and (bare_address or drop_site or cron_line)) or (python_run and (python_address or drop_site)))
 falsepositives:
     - An administrator who installs from an own server by its public address; use its name instead
     - A cron job that loads its script from a central server on each run

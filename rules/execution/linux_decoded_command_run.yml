@@ -22,6 +22,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -101,6 +104,6 @@ detection:
             - '$'''
         CommandLine|re:
             - '(?:printf|echo\s+-\w*e\w*)\s+[''\"]?(?:\\+x[0-9a-fA-F]{2}|\\+[0-3][0-7]{2}){4,}[^\n]{0,2000}?\|\s*(?:sudo\s+(?:-\S+\s+)*)?(?:env\s+)?(?:[A-Za-z_]\w*=\S*\s+)*(?:nohup\s+|busybox\s+)?(?:/\S*/)?(?:ba|da|z|k|a|)sh(?![\w./=-])'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (pipe or decrypted or inside or brace or python or python_marshal or perl or php or ruby or node or printf_hex)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (pipe or decrypted or inside or brace or python or python_marshal or perl or php or ruby or node or printf_hex)
 falsepositives:
     - Start scripts of cloud servers that pack a script this way

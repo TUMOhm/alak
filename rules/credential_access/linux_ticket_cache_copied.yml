@@ -20,6 +20,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -42,7 +45,7 @@ detection:
         CommandLine|re:
             - '\b(?:cp|mv|cat|base64|xxd|strings|tar|zip|scp|rsync|curl|dd|tdbdump|nc|ncat)\s[^\n;|&]*(?:/krb5cc_?\w*|/etc/krb5\.keytab|/var/lib/sss/(?:db/(?:cache_|ccache_)|secrets/)|/var/lib/samba/private/(?:secrets|passdb)\.tdb)'
             - '\bKRB5CCNAME=(?:FILE:)?/tmp/krb5cc_\w+\s+\S'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
 falsepositives:
     - An administrator who moves a computer to another domain
     - Backup scripts that name these files

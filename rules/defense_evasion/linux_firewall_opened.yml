@@ -19,6 +19,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -50,7 +53,7 @@ detection:
             - '\bip6?tables(?:-legacy|-nft)?\s+(?:-F|--flush)(?:\s+INPUT)?\s*(?:$|[;&|''\"])'
             - '\bip6?tables(?:-legacy|-nft)?\s+(?:-P|--policy)\s+INPUT\s+ACCEPT\b'
             - '\bnft\s+flush\s+ruleset\b'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (service or empty)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (service or empty)
 falsepositives:
     - Set-up of Kubernetes and some databases, whose guides tell people to do this
     - Firewall scripts that empty the rules before they load new ones

@@ -21,6 +21,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -58,6 +61,6 @@ detection:
             - 'uevent_helper'
         CommandLine|re:
             - '(?:>\s*|\btee\s+)\S*uevent_helper\b'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (core or modprobe or release or uevent)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (core or modprobe or release or uevent)
 falsepositives:
     - A crash reporter of a product that is installed by hand

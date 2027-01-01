@@ -21,6 +21,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -98,6 +101,6 @@ detection:
             - 'sh -p'
             - 'dash -p'
             - '-bash -p'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (find or tar or awk or editor or interpreter or others or suid_shell or suid_shell_bare or suid_shell_copy)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (find or tar or awk or editor or interpreter or others or suid_shell or suid_shell_bare or suid_shell_copy)
 falsepositives:
     - A course or exercise on a test computer

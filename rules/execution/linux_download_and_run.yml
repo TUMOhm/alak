@@ -21,6 +21,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -58,7 +61,7 @@ detection:
         CommandLine|contains:
             - 'http://'
             - 'ftp://'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and ((download_run or python_run) and not plain)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and ((download_run or python_run) and not plain)
 falsepositives:
     - Installers such as get.docker.com, rustup or nvm
     - Container image builds and CI jobs

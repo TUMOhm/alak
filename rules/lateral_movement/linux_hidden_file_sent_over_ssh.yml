@@ -20,6 +20,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -42,6 +45,6 @@ detection:
             - '\b(?:scp|rsync)\s[^\n;|&]*\s[\w.@\[\]-]+:(?:(?:/var)?/tmp/\.|/dev/shm/|/run/shm/)'
     filter_ansible:
         CommandLine|contains: '/.ansible/tmp/'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command and not filter_ansible)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command and not filter_ansible)
 falsepositives:
     - Deployment scripts that use /dev/shm for a file that must not stay
