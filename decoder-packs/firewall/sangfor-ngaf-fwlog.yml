@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sangfor-ngaf-fwlog
+version: "1.0.0"
+vendor: Sangfor
+name: Sangfor NGAF (fwlog)
+description: Decodes the security lines that Sangfor NGAF sends to a syslog server.
+priority: 31
+format: sangfor-ngaf-fwlog
+
+logsource:
+  product: sangfor
+  service: ngaf
+  category: firewall
+
+match:
+  literals:
+    - 'Log type: '
+    - 'Log Type: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:fwlog: )?Log [Tt]ype: ?(?<type>[^,]+)(?:, ?policy name: ?(?<rule>[^,]*))?(?:, ?rule ID: ?(?<rid>\d+))?(?:, ?[Uu]ser: ?(?<user>[^,]*))?, ?(?:[Ss]rc )?IP: ?(?<src>[0-9a-fA-F:.]+)(?:, ?[Ss]rc port: ?(?<spt>\d+))?(?:, ?[Dd]st IP: ?(?<dst>[0-9a-fA-F:.]+))?(?:, ?[Dd]st port: ?(?<dpt>\d+))?(?:, ?attack type: ?(?<name>[^,]+))?(?:, ?threat level: ?(?<sev>\w+))?(?:, ?target: ?(?<target>[^,]*))?(?:, ?action: ?(?<act>[^,]+))?(?:, ?URL: ?(?<url>.*))?'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  user_id: user
+  action: act
+  severity: sev
+  attributes:
+    device_action: act
+    log_type: type
+    rule_name: rule
+    rule_id: rid
+    attack_type: name
+    target: target
+    url: url

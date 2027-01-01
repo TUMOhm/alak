@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-ise-admin-login
+version: "1.0.0"
+vendor: Cisco
+name: Cisco ISE Administrator Sign-in
+description: Decodes accepted sign-ins of administrators on Cisco ISE.
+priority: 31
+format: cisco-ise-admin-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: ise
+  category: authentication
+
+match:
+  literals:
+    - 'Administrator authentication succeeded'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?<hts>[A-Z]\w\w +\d+ [\d:]+|2\S+) (?<host>\S+) )?CISE_Administrative_and_Operational_Audit \d+ \d+ \d+ (?<ts>[\d-]+ [\d:.]+ [+-][\d:]+) \d+ (?<code>\d+) \w+ Administrator-Login: Administrator authentication succeeded, (?:[^,]*, )*?(?:AdminName=(?<user>[^,]*), )?AdminIPAddress=(?<src>[0-9a-fA-F:.]+),(?: AdminName=(?<user>[^,]*),)?'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  timestamp: ts
+  hostname: host
+  attributes:
+    client_address: src
+    message_code: code

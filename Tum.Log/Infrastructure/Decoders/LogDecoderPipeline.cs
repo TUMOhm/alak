@@ -4,7 +4,10 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using Tum.Log.Core.Interfaces;
 using Tum.Log.Core.Models;
 using Tum.Log.Infrastructure.Decoders.Packs;
@@ -17,7 +20,7 @@ namespace Tum.Log.Infrastructure.Decoders
     /// Syslog RFC 5424/3164 envelope cascading into specialized decoders, declarative YAML/JSON decoder packs
     /// routed via Aho-Corasick pre-matching, and normalization to <see cref="TumLogEntry"/>.
     /// </summary>
-    public sealed class LogDecoderPipeline : ILogDecoderPipeline
+    public sealed partial class LogDecoderPipeline : ILogDecoderPipeline
     {
         /// <summary>
         /// Maximum raw log character length permitted across the pipeline (32 KB) to prevent ReDoS and memory exhaustion.
@@ -135,6 +138,15 @@ namespace Tum.Log.Infrastructure.Decoders
 
             string trimmed = rawLog.Trim();
 
+            // containerd and CRI-O write "2026-12-30T20:15:00.1+07:00 stdout F " before each line of a pod.
+            Match pod = PodLinePrefix().Match(trimmed);
+            if (pod.Success && !PodLinePrefix().IsMatch(trimmed[pod.Length..]) && Decode(trimmed[pod.Length..]) is { Success: true } podLine)
+            {
+                podLine.TimestampUtc ??= DateTimeOffset.TryParse(pod.Groups[1].Value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset written) ? written.ToUniversalTime() : null;
+                podLine.RawLog = trimmed;
+                return podLine;
+            }
+
             // Capture one atomic pack snapshot for this entire decode call so concurrent reloads never split state.
             DecoderPackSnapshot? packSnapshot = _packProvider?.CurrentSnapshot;
 
@@ -244,6 +256,32 @@ namespace Tum.Log.Infrastructure.Decoders
             return header;
         }
 
+        [GeneratedRegex(@"^(\d{4}-\d\d-\d\dT[\d:.]{8,18}(?:Z|[+-]\d\d:\d\d)) (?:stdout|stderr) F ", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+        private static partial Regex PodLinePrefix();
+
+        /// <summary>A cloud log file posted as one text, {"Records":[...]}: one log for each record. Every other text stays as it is.</summary>
+        public static IReadOnlyList<string> SplitRecords(string? rawLog)
+        {
+            if (rawLog != null && rawLog.TrimStart().StartsWith('{') && rawLog.Contains("\"Records\"", StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    using JsonDocument document = JsonDocument.Parse(rawLog);
+                    if (document.RootElement.EnumerateObject().ToList() is [{ Value.ValueKind: JsonValueKind.Array } records] &&
+                        records.Name.Equals("Records", StringComparison.OrdinalIgnoreCase) && records.Value.GetArrayLength() > 0)
+                    {
+                        return records.Value.EnumerateArray().Select(r => r.GetRawText()).ToList();
+                    }
+                }
+                catch (JsonException)
+                {
+                    // not a batch: the decoders see the text as it came
+                }
+            }
+
+            return new[] { rawLog ?? string.Empty };
+        }
+
         /// <summary>"Dec 30 ..." or "2026-12-30T..."; keeps every other line from the attempt.</summary>
         private static bool StartsWithTime(string line) =>
             line.Length > 16 &&
@@ -336,6 +374,20 @@ namespace Tum.Log.Infrastructure.Decoders
             if (string.IsNullOrWhiteSpace(innerPayload))
             {
                 return null;
+            }
+
+            if (!ReferenceEquals(innerPayload, syslogResult.Message) &&
+                (innerPayload.StartsWith("[junos@", StringComparison.Ordinal) || innerPayload.StartsWith("[source-address=", StringComparison.Ordinal)) &&
+                syslogResult.ExtractedFields.TryGetValue("msg_id", out string? messageId))
+            {
+                // Junos names the event (RT_FLOW_SESSION_DENY) only in the header.
+                innerPayload = messageId + " " + innerPayload;
+            }
+
+            if (AwsOcsfCloudTrail.TryToCloudTrail(innerPayload, out string cloudTrail) &&
+                TryDecodeOrdered(cloudTrail, cloudTrail, skipSyslog: true, packSnapshot) is { LogSourceProduct: "aws" } fromOcsf)
+            {
+                return MergeSyslogEnvelope(originalRawLog, syslogResult, fromOcsf);
             }
 
             string? taggedPayload = !string.IsNullOrWhiteSpace(syslogResult.ApplicationName)

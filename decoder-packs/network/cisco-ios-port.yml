@@ -27,7 +27,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?:\d+: )?(?:[A-Za-z0-9_.-]+: )?(?:\d+: )?[*.]?[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+(?: [A-Za-z]+)?: )?%(?<id>LINK-3-UPDOWN|LINK-5-CHANGED|LINEPROTO-5-UPDOWN): (?:Line protocol on )?Interface (?<if>[^\s,]+), changed state to (?<state>administratively down|up|down)'
+  pattern: '^(?:<\d+>)?(?:(?:\d+: )?(?:[A-Za-z0-9_.-]+: )?(?:\d+: )?(?:[*.]?[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+(?: [A-Za-z]+)?|\d+[ywd]\d+[wdh]): )?%(?<id>LINK-3-UPDOWN|LINK-5-CHANGED|LINEPROTO-5-UPDOWN): (?:Line protocol on )?Interface (?<if>[^\s,]+), changed state to (?<state>administratively down|up|down)'
 
 mappings:
   keep_unmapped: false

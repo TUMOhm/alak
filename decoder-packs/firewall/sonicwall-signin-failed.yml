@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sonicwall-signin-failed
+version: "1.0.0"
+vendor: SonicWall
+name: SonicWall Sign-in Failed
+description: Decodes refused sign-ins of administrators and users on SonicWall firewalls.
+priority: 31
+format: sonicwall-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: sonicwall
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'login denied'
+    - ' sn='
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?<hts>[A-Z]\w\w +\d+ [\d:]+|2\S+) (?<host>\S+) )?(?:[\d.]+)? *id=\S+ sn=(?<sn>\w+) time="(?:(?<ts>[\d-]+ [\d:]+ UTC)|[^"]*)" fw=\S+ pri=(?<pri>\d) c=(?<cat>\d+)(?: gcat=\d+)? m=(?<mid>\d+) msg="(?<why>[^"]*login denied[^"]*)"(?:(?: [\w.-]+=(?:"[^"]*"|[^ "]*))*? usr="(?<user>[^"]*)")?(?: [\w.-]+=(?:"[^"]*"|[^ "]*))*? src=(?<src>[\d.]+)(?::(?<spt>\d*))?(?::(?<sif>[^ :]*))?(?::\S*)?'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  timestamp: [ts, hts]
+  hostname: host
+  attributes:
+    client_address: src
+    reason: why
+    message_id: mid

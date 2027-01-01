@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<134> 12/30/2026:20:15:00 GMT adc-1 0-PPE-0 : default AAA LOGIN_FAILED 4471 0 : User somchai - Client_ip 203.0.113.9 - Failure_reason "Invalid password" - Browser Chrome

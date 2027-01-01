@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: snort-fast-alert
+version: "1.0.0"
+vendor: Snort
+name: Snort and Suricata Alert Line
+description: Decodes the one-line alerts of Snort and of the fast.log of Suricata.
+priority: 32
+format: snort-fast-alert
+event_name: IDS.NOTICE
+category: SecurityThreat
+
+logsource:
+  product: snort
+  service: alert
+  category: ids
+
+match:
+  literals:
+    - '[Priority: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:snort: |suricata: |\d\d/\d\d(?:/\d{2,4})?-[\d:.]+ +)?(?:\[Drop\] )?(?:\[\*\*\] )?\[(?<gid>\d+):(?<sid>\d+):\d+\] (?<rule>.*?)(?: \[\*\*\])?(?: \[Classification: (?<class>[^\]]*)\])? \[Priority: (?<prio>\d)\]:? (?:<\w+> )?\{(?<proto>[\w-]+)\} (?<src>[0-9a-fA-F:.]+?)(?::(?<spt>\d+))? -> (?<dst>[0-9a-fA-F:.]+?)(?::(?<dpt>\d+))?$'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  attributes:
+    generator_id: gid
+    signature_id: sid
+    rule_name: rule
+    alert_category: class
+    rule_priority: prio

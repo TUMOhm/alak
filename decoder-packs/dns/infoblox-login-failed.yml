@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: infoblox-login-failed
+version: "1.0.0"
+vendor: Infoblox
+name: Infoblox NIOS Sign-in Failed
+description: Decodes refused sign-ins on Infoblox NIOS.
+priority: 31
+format: infoblox-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: infoblox
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ']: Login_Denied '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?<hts>[A-Z]\w\w +\d+ [\d:]+|2\S+) (?<host>\S+) )? ?(?:[\w.-]+ )?httpd(?:\[\d*\])?: [\d-]+ [\d:.]+Z \[(?<user>[^\]]*)\]: (?<why>Login_Denied) - - to=\S+ ip=(?<src>[0-9a-fA-F:.]+)'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  hostname: host
+  timestamp: hts
+  attributes:
+    client_address: src
+    reason: why

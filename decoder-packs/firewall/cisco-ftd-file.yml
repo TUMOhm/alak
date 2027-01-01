@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-ftd-file
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Secure Firewall File and Malware (syslog)
+description: Decodes the file and malware events 430004 and 430005 that Cisco Secure Firewall (FTD) sends as text.
+priority: 31
+format: cisco-ftd-file
+event_name: FW.FILE
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: secure_firewall
+  category: firewall
+
+match:
+  literals:
+    - '-430004: '
+    - '-430005: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?<ts>[A-Z]\w+ +\d+ \d{4} [\d:]+|\d+-[\w:.+-]+?):? )?[^%"=]*?(?<host>[\w.-]*)[: ]*%\w+-\d-(?<id>43000[45]): (?:.*?, )??SrcIP: (?<src>[0-9a-fA-F:.]+), DstIP: (?<dst>[0-9a-fA-F:.]+), SrcPort: (?<spt>\d+), \w+: (?<dpt>\d+), Protocol: (?<proto>[^,]+)(?:.*?FileAction: (?<act>[^,]+))?(?:.*?SHA256: (?<sha>\w+))?(?:.*?Disposition: (?<disp>[^,]+))?(?:.*?ThreatName: (?<threat>[^,]+))?(?:.*?FileName: (?<file>[^,]+))?(?:.*?, User: (?:No Auth[^,]*|(?<user>[^,]+)))?'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  user_id: user
+  hostname: host
+  timestamp: ts
+  action: act
+  attributes:
+    device_action: act
+    message_id: id
+    sha256: sha
+    disposition: disp
+    threat_name: threat
+    file_name: file

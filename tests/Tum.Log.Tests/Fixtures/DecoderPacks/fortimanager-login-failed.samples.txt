@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<132>date=2026-12-30 time=20:15:00 tz="+0700" devname=fmg-1 device_id=FMGVMSTM00000001 log_id=0001010019 type=event subtype=system pri=warning desc="User login/logout failed" user="somchai" userfrom="GUI(192.0.2.10)" msg="user 'somchai' login failed from GUI(192.0.2.10)" adom="" session_id=0 operation="login"

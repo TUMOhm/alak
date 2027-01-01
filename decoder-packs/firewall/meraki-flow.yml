@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: meraki-flow
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Meraki Flow
+description: Decodes the flow and firewall lines of Cisco Meraki security appliances and access points.
+priority: 32
+format: meraki-flow
+severity: Information
+
+logsource:
+  product: meraki
+  service: flow
+  category: firewall
+
+match:
+  literals:
+    - ' flows '
+    - ' firewall src='
+    - ' vpn_firewall src='
+    - ' cellular_firewall src='
+    - ' ip_flow_start '
+    - ' ip_flow_end '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?1 (?<ts>\d{9,10}\.\d{1,3})\d* (?<host>\S+) (?<type>\w*flows?\w*|\w*firewall)(?: (?<act>allow|deny))? src=(?<src>[0-9a-fA-F:.]+) dst=(?<dst>[0-9a-fA-F:.]+)(?: mac=(?<mac>\S+))? protocol=(?<proto>\S+)(?: sport=(?<spt>\d+) dport=(?<dpt>\d+))?(?:.* pattern: (?<rule>(?:Group Policy )?(?<act>[Aa]llow|[Dd]eny)?.*))?'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  hostname: host
+  timestamp: ts
+  action: act
+  attributes:
+    event_type: type
+    mac: mac
+    rule_name: rule
+    device_action: act

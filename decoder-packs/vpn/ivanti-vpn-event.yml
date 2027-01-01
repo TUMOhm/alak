@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: ivanti-vpn-event
+version: "1.0.0"
+vendor: Ivanti
+name: Ivanti Connect Secure Event
+description: Decodes the other event lines of Ivanti (Pulse) Connect Secure.
+priority: 32
+format: ivanti-vpn-event
+event_name: VPN.EVENT
+category: AuditTrail
+
+logsource:
+  product: ivanti
+  service: vpn
+  category: vpn
+
+match:
+  literals:
+    - 'PulseSecure:'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^[^\[\]()"=]*?PulseSecure:+ (?:- - - )?[\d-]+ [\d:]+ - (?<node>[^\[\]]*) - \[(?<src>[0-9a-fA-F:.]+)\] (?:[^()]*::)?(?<user>[^()]*)\((?<realm>.*?)\)\[(?<role>[^\]]*)\](?:\[[^\]]*\])? - (?<text>.*)'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  hostname: node
+  attributes:
+    realm: realm
+    role: role
+    message_text: text

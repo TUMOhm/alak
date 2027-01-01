@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<181>Dec 30 20:15:00 ise-1 CISE_Administrative_and_Operational_Audit 0000027385 1 0 2026-12-30 20:15:00.408 +07:00 0000188271 51000 NOTICE Administrator-Login: Administrator authentication failed, ConfigVersionId=2732, AdminInterface=GUI, AdminIPAddress=192.0.2.10, AdminName=somchai, OperationMessageText=Administrator authentication failed,

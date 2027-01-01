@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: fortimanager-event
+version: "1.0.0"
+vendor: Fortinet
+name: Fortinet FortiManager and FortiAnalyzer Event
+description: Decodes the event lines of FortiManager and FortiAnalyzer.
+priority: 33
+format: fortimanager-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: fortinet
+  service: fortimanager
+  category: network
+
+match:
+  literals:
+    - ' device_id=F'
+    - ' log_id='
+    - ' pri='
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:logver=\S+ )?date=(?<d>[\d-]+) time=(?<t>[\d:]+)(?: tz="?(?<z>[+-]\d+)"?)? devname="?(?<host>[^ "]+)"? device_id=F\S+ log_id=(?<id>\d+) type=(?<type>\w+)(?: subtype=(?<sub>\w+))? pri=(?<pri>\w+)(?: desc="(?<desc>[^"]*)")?(?: user="(?<user>[^"]*)")?(?: userfrom="[^"(]*(?:\((?<src>[0-9a-fA-F:.]+)\))?[^"]*")?(?: msg="(?<msg>[^"]*)")?'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  hostname: host
+  timestamp: d+t+z
+  attributes:
+    log_id: id
+    log_type: type
+    log_subtype: sub
+    message_level: pri
+    description: desc
+    message_text: msg

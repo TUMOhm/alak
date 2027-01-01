@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: citrix-adc-connected
+version: "1.0.0"
+vendor: Citrix
+name: Citrix NetScaler Gateway Sign-in
+description: Decodes accepted sign-ins on Citrix NetScaler Gateway.
+priority: 31
+format: citrix-adc-connected
+event_name: VPN.CONNECTED
+category: AuditTrail
+
+logsource:
+  product: citrix
+  service: vpn
+  category: vpn
+
+match:
+  literals:
+    - 'SSLVPN LOGIN '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^[^"=|]*? (?<host>\S+) +\d+-PPE-\d+ : +(?:default )?SSLVPN LOGIN \d+ \d+ : .*?User (?<user>\S+) - Client_ip (?<src>[0-9a-fA-F:.]+) - .*?Vserver (?<vs>\S+)'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  hostname: host
+  attributes:
+    client_address: src
+    virtual_server: vs

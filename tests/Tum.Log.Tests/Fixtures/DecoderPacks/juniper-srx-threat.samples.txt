@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<165>1 2026-12-30T20:15:00.193Z srx-1 RT_IDP - IDP_ATTACK_LOG_EVENT [junos@2636.1.1.1.2.40 epoch-time="1798636500" message-type="SIG" source-address="203.0.113.9" source-port="12345" destination-address="192.0.2.30" destination-port="80" protocol-name="TCP" service-name="SERVICE_IDP" application-name="HTTP" rule-name="3" rulebase-name="IPS" policy-name="Recommended" action="DROP" threat-severity="MEDIUM" attack-name="HTTP:MISC:EXAMPLE"]
