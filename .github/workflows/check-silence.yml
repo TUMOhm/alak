@@ -9,7 +9,8 @@ permissions:
 jobs:
   silence:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { n: [1,2,3,4,5,6] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: { ref: c26a3c531b100cbae5b02790b2eaaa3396e7d3ca, persist-credentials: false }
@@ -28,13 +29,18 @@ jobs:
           export E2E_ADMIN_PASSWORD="CiAdmin!1$(openssl rand -hex 12)" E2E_ANALYST_PASSWORD="CiAnalyst!1$(openssl rand -hex 12)"
           export TUM_ADMIN_PASSWORD="$E2E_ADMIN_PASSWORD" TUM_ANALYST_PASSWORD="$E2E_ANALYST_PASSWORD" Siem__StorageDirectory="$(mktemp -d)"
           (cd Tum.Siem.Web && npm ci --silent && npm run build >/dev/null && npx playwright install --with-deps chromium >/dev/null)
-          dotnet artifacts/server/Tum.Siem.Server.dll --urls http://localhost:5200 --webroot "$PWD/Tum.Siem.Server/wwwroot" > /tmp/s.log 2>&1 &
-          for _ in $(seq 60); do curl -fsS http://localhost:5200/api/status >/dev/null 2>&1 && break; sleep 1; done
           B=http://localhost:5200
-          T="$(curl -fsS -H 'Content-Type: application/json' -d "{\"username\":\"admin\",\"password\":\"$TUM_ADMIN_PASSWORD\"}" $B/api/auth/login | jq -r .token)"
           show() { curl -fsS -H "Authorization: Bearer $T" $B/api/dashboard/summary | jq -c '{crit:.criticalAlertsCount,rules:.activeSigmaRulesCount,g:([.recentRuleAlerts[]|{t:.ruleTitle,l:.level,h:.host,p:.program,c:.clientIp,s:.silenced,r:([.rules[]?.title]|join(","))}]|group_by(.)|map(.[0]+{n:length}))}'; }
-          echo "== before"; show
-          cd Tum.Siem.Web; npx playwright test e2e/decoder-studio.spec.ts e2e/silence.spec.ts --project=chromium --retries=0 || true
-          echo "== after"; show
-          find test-results -name error-context.md | head -2 | xargs -r cat | head -150
-          echo "== server log"; grep -iE "warn|error|fail|exception" -A3 /tmp/s.log | cut -c1-400 | head -60
+          bad=0
+          for k in $(seq 12); do
+            export Siem__StorageDirectory="$(mktemp -d)"
+            dotnet artifacts/server/Tum.Siem.Server.dll --urls $B --webroot "$PWD/Tum.Siem.Server/wwwroot" > /tmp/s.log 2>&1 & P=$!
+            for _ in $(seq 60); do curl -fsS $B/api/status >/dev/null 2>&1 && break; sleep 1; done
+            if (cd Tum.Siem.Web; npx playwright test e2e/decoder-studio.spec.ts e2e/silence.spec.ts --project=chromium --retries=0 >/tmp/p.log 2>&1); then echo "ROUND $k ok"; else
+              bad=$((bad+1)); echo "ROUND $k FAILED"; grep -E "✘|Error:" /tmp/p.log | head -5
+              T="$(curl -fsS -H 'Content-Type: application/json' -d "{\"username\":\"admin\",\"password\":\"$TUM_ADMIN_PASSWORD\"}" $B/api/auth/login | jq -r .token)"
+              show; curl -fsS -H "Authorization: Bearer $T" "$B/api/logs?limit=40" | jq -c '(.items // .)[]?|[.eventName,.severity,.attributes.Hostname,(.securityThreats|length)]' | sort | uniq -c | head -20
+              (cd Tum.Siem.Web; find test-results -name error-context.md | head -1 | xargs -r cat | head -120); grep -iE "warn|error|fail|exception" -A4 /tmp/s.log | cut -c1-500 | tail -40; fi
+            kill $P; wait $P 2>/dev/null || true
+          done
+          echo "TOTAL failed $bad of 12"
