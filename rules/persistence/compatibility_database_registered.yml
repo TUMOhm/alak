@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Compatibility Database Added To Windows
+id: 25ab1cf2-3627-4581-9e44-4c8c18b567ae
+status: stable
+description: A custom compatibility database was written or registered. Administrators do this for old software. Intruders use it to load code into another program.
+level: medium
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1546.011
+logsource:
+    product: windows
+detection:
+
+    registry:
+        EventID: 13
+        TargetObject|contains: '\AppCompatFlags\InstalledSDB\'
+        TargetObject|endswith: '\DatabasePath'
+    file:
+        EventID: 11
+        TargetFilename|contains:
+            - ':\Windows\AppPatch\Custom\'
+            - ':\Windows\AppPatch\CustomSDB\'
+        TargetFilename|endswith: '.sdb'
+    condition: registry or file
+falsepositives:
+    - Compatibility fixes that your administrators roll out
+    - Installers of old business software

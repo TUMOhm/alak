@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: WMI Started A Tool That Lists Or Changes The Computer
+id: 2c8a165c-eb46-489d-8cde-d513a8c3d4d3
+status: stable
+description: The WMI provider host started a Windows tool that lists users, sessions or settings, or changes services, tasks or the registry. Remote commands without a shell look like this. Management software does it too.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1047
+    - attack.discovery
+    - attack.t1082
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+
+    selection:
+        ParentImage|endswith: '\WmiPrvSE.exe'
+        Image|endswith:
+            - '\whoami.exe'
+            - '\net.exe'
+            - '\net1.exe'
+            - '\nltest.exe'
+            - '\quser.exe'
+            - '\qwinsta.exe'
+            - '\query.exe'
+            - '\systeminfo.exe'
+            - '\tasklist.exe'
+            - '\ipconfig.exe'
+            - '\netstat.exe'
+            - '\dsquery.exe'
+            - '\reg.exe'
+            - '\schtasks.exe'
+            - '\sc.exe'
+            - '\netsh.exe'
+            - '\wevtutil.exe'
+            - '\taskkill.exe'
+    condition: process and selection
+falsepositives:
+    - Inventory, monitoring and software deployment over WMI

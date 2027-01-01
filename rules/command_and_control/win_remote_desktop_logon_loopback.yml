@@ -1,7 +1,7 @@
 title: Remote Desktop Sign-In From The Computer Itself
 id: 28222a2d-1239-43f3-a576-6939fa8418f9
 status: stable
-description: Detects a successful remote desktop sign-in whose source address is the computer itself. Nobody opens remote desktop to the computer in front of them, so the session comes through a tunnel.
+description: Detects a remote desktop connection or sign-in whose source address is the computer itself. Nobody opens remote desktop to the computer in front of them, so the session comes through a tunnel.
 level: high
 tags:
     - attack.command_and_control
@@ -10,7 +10,6 @@ tags:
     - attack.t1021.001
 logsource:
     product: windows
-    service: security
 detection:
     selection_logon:
         EventID: 4624
@@ -23,6 +22,28 @@ detection:
         SourceAddress|startswith: '127.'
         DestAddress|startswith: '127.'
         DestPort: 3389
-    condition: selection_logon or selection_filter_platform
+    # The remote desktop logs name the address too, and also when the sign-in event is not there.
+    selection_user_accepted:
+        EventID: 1149
+        channel: 'Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational'
+        Param3|startswith:
+            - '127.'
+            - '::1'
+    selection_session:
+        EventID:
+            - 21
+            - 25
+        channel: 'Microsoft-Windows-TerminalServices-LocalSessionManager/Operational'
+        Address|startswith:
+            - '127.'
+            - '::1'
+    selection_connection:
+        EventID: 131
+        channel: 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational'
+        # A rule reads ClientIP as the address of the whole entry, which this event does not fill.
+        PayloadSanitized|contains:
+            - ' ClientIP=127.'
+            - ' ClientIP=[::1]'
+    condition: 1 of selection_*
 falsepositives:
-    - Cloud services that pass remote desktop through an agent on the computer
+    - Cloud services that pass remote desktop through an agent on the computer, and monitoring that tests the port locally

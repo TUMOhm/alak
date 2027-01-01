@@ -1,0 +1,98 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Old Windows Build Tool Runs A Project From An Odd Place Or Program
+id: e9e2694d-13d8-40b0-8855-d55422ba03a0
+status: stable
+description: The MSBuild of the .NET Framework, which every Windows computer has, was started for a project in a user, temporary or network folder, without any project, by a program that builds nothing, or it started a shell or spoke to the internet. A project file can hold program code, so attackers use it to run code through a program of Microsoft. Developers use the newer MSBuild of Visual Studio.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1127.001
+logsource:
+    product: windows
+detection:
+
+    process:
+        EventID:
+            - '1'
+            - '4688'
+    framework:
+        Image|contains: '\Microsoft.NET\Framework'
+        Image|endswith: '\MSBuild.exe'
+    project_folder:
+        CommandLine|contains:
+            - '\AppData\'
+            - '\Downloads\'
+            - '\Desktop\'
+            - ':\Users\Public\'
+            - ':\ProgramData\'
+            - ':\Windows\Temp\'
+            - ':\Windows\Tasks\'
+            - ':\Temp\'
+            - ':\PerfLogs\'
+            - '%temp%'
+            - ' \\\\'
+            - '"\\\\'
+    no_project:
+        CommandLine|re: '(?i)^"?([a-z]:\\[^"]*\\)?msbuild(\.exe)?"?\s*$'
+    person:
+        ParentImage|endswith:
+            - '\cmd.exe'
+            - '\explorer.exe'
+    any_msbuild:
+        Image|endswith: '\MSBuild.exe'
+    odd_parent:
+        ParentImage|endswith:
+            - '\WINWORD.EXE'
+            - '\EXCEL.EXE'
+            - '\POWERPNT.EXE'
+            - '\OUTLOOK.EXE'
+            - '\MSACCESS.EXE'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+            - '\WmiPrvSE.exe'
+            - '\w3wp.exe'
+            - '\notepad.exe'
+            - '\wsmprovhost.exe'
+    child:
+        ParentImage|contains: '\Microsoft.NET\Framework'
+        ParentImage|endswith: '\MSBuild.exe'
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+            - '\rundll32.exe'
+    build_step:
+        # MSBuild writes each command of a project to such a file and runs it.
+        CommandLine|contains: '.exec.cmd'
+    connection:
+        EventID: 3
+        Initiated: 'true'
+    connection_inside:
+        DestinationIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '127.0.0.0/8'
+            - 'fe80::/10'
+            - 'fc00::/7'
+            - '::1/128'
+    # Tracker.exe of Visual Studio loads any library into a program that it starts.
+    tracker:
+        Image|endswith: '\Tracker.exe'
+        CommandLine|contains|all:
+            - '.dll'
+            - ' /c '
+    tracker_own:
+        CommandLine|contains: 'FileTracker'
+    condition: (process and ((framework and (project_folder or (no_project and not person))) or (any_msbuild and odd_parent) or (child and not build_step) or (tracker and not tracker_own))) or (framework and connection and not connection_inside)
+falsepositives:
+    - Old build servers that use the .NET Framework version of MSBuild with projects in a temporary folder

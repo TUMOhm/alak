@@ -1,0 +1,46 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Administration Tool Started By A Program From A User Folder
+id: a1cdacc6-cba7-49d3-9b77-644637e7f9c1
+status: stable
+description: A program in a download or temporary folder started Task Manager, the event viewer, the system configuration or a management console. Windows gives these administrator rights without a question, and a UAC bypass then takes over their window or their rights.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1548.002
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+
+    target:
+        Image|endswith:
+            - '\Taskmgr.exe'
+            - '\eventvwr.exe'
+            - '\msconfig.exe'
+            - '\mmc.exe'
+            - '\perfmon.exe'
+            - '\resmon.exe'
+            - '\winsat.exe'
+            - '\dccw.exe'
+            - '\colorcpl.exe'
+    folder:
+        ParentImage|contains:
+            - '\Downloads\'
+            - '\Desktop\'
+            - '\AppData\Local\Temp\'
+            - ':\Users\Public\'
+            - ':\ProgramData\'
+            - ':\Windows\Temp\'
+            - ':\Temp\'
+            - ':\PerfLogs\'
+    condition: process and target and folder
+falsepositives:
+    - Portable system tools with a button that opens Task Manager or a console

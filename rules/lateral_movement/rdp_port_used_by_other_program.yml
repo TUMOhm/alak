@@ -1,0 +1,90 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Desktop Port Of Another Computer Used By A Shell, Tunnel Or User Program
+id: afe1fb2d-43bb-407c-9178-d32673572397
+status: stable
+description: A shell, a script host, an SSH server or client, or a program in a download or temporary folder connected to the remote desktop port of another computer. People use the remote desktop client for this; tools that type commands into a session, test passwords or carry remote desktop through a tunnel connect by themselves.
+level: medium
+tags:
+    - attack.lateral_movement
+    - attack.t1021.001
+    - attack.command_and_control
+    - attack.t1572
+logsource:
+    product: windows
+detection:
+
+    sysmon:
+        EventID: 3
+        Initiated: 'true'
+        DestinationPort: 3389
+    sysmon_program:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\cmd.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+            - '\mshta.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\msbuild.exe'
+            - '\installutil.exe'
+            - '\python.exe'
+            - '\w3wp.exe'
+            - '\ssh.exe'
+            - '\sshd.exe'
+            - '\sshd-session.exe'
+            - '\plink.exe'
+    sysmon_folder:
+        Image|contains:
+            - '\Downloads\'
+            - '\Desktop\'
+            - '\AppData\Local\Temp\'
+            - ':\Users\Public\'
+            - ':\ProgramData\'
+            - ':\Windows\Temp\'
+            - ':\Temp\'
+            - ':\PerfLogs\'
+    wfp:
+        EventID: 5156
+        Direction: '%%14593'
+        DestPort: 3389
+    wfp_program:
+        Application|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\cmd.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+            - '\mshta.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\msbuild.exe'
+            - '\installutil.exe'
+            - '\python.exe'
+            - '\w3wp.exe'
+            - '\ssh.exe'
+            - '\sshd.exe'
+            - '\sshd-session.exe'
+            - '\plink.exe'
+    wfp_folder:
+        Application|contains:
+            - '\downloads\'
+            - '\desktop\'
+            - '\appdata\local\temp\'
+            - '\users\public\'
+            - '\programdata\'
+            - '\windows\temp\'
+            - '\perflogs\'
+    filter_defender:
+        Image|startswith: 'C:\ProgramData\Microsoft\Windows Defender\'
+    filter_defender_wfp:
+        Application|contains: '\programdata\microsoft\windows defender\'
+    condition: ((sysmon and (sysmon_program or sysmon_folder)) or (wfp and (wfp_program or wfp_folder))) and not 1 of filter_*
+falsepositives:
+    - A port test with Test-NetConnection
+    - Remote desktop managers that run without an installation
+    - Administrators who reach remote desktop through an SSH server on purpose
