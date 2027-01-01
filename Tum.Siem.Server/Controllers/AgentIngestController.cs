@@ -3,6 +3,7 @@
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
@@ -394,7 +395,8 @@ public sealed class AgentIngestController : ControllerBase
         AppendMetadataField(payloadBuilder, "yaraRules", JoinBounded(submitted.YaraRules, MaxYaraRules));
         AppendMetadataField(payloadBuilder, "yaraTags", JoinBounded(submitted.YaraTags, MaxYaraTags));
 
-        var nativeAttributes = BuildNativeLogSourceAttributes(eventName, submitted.SourcePath, isFimEvent);
+        var nativeAttributes = BuildKernelSensorAttributes(eventName, submitted.SourcePath, submitted.Message)
+            ?? BuildNativeLogSourceAttributes(eventName, submitted.SourcePath, isFimEvent);
 
         return new TumLogEntry
         {
@@ -473,6 +475,68 @@ public sealed class AgentIngestController : ControllerBase
             {
                 TumLogAttributes.SetLogSource(attrs, "linux", "systemd-journald", null);
             }
+        }
+
+        return TumLogAttributes.Normalize(attrs);
+    }
+
+    /// <summary>The agent's kernel sensor marks its events with this source.</summary>
+    private const string KernelSourcePrefix = "kernel://";
+
+    private static readonly Regex KernelToken = new(
+        @"(?<k>[A-Za-z_]+)=(?:""(?<v>[^""]*)""|(?<v>[^\s""]+))", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
+
+    /// <summary>
+    /// The Sigma fields of a kernel sensor event (process start, outbound connection, credential file open), or null when
+    /// the event is something else. The agent writes them as key="value" with no quote inside a value.
+    /// </summary>
+    private static Dictionary<string, string>? BuildKernelSensorAttributes(string eventName, string? sourcePath, string? message)
+    {
+        if (sourcePath?.StartsWith(KernelSourcePrefix, StringComparison.OrdinalIgnoreCase) != true || string.IsNullOrEmpty(message))
+        {
+            return null;
+        }
+
+        string? category = eventName.ToUpperInvariant() switch
+        {
+            "PROCESS.START" => "process_creation",
+            "NET.CONNECT" => "network_connection",
+            "FILE.OPEN" => "file_access",
+            _ => null   // PROCESS.RUNNING only tells the lineage tracker who was there already
+        };
+        if (category is null)
+        {
+            return null;
+        }
+
+        var attrs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        TumLogAttributes.SetLogSource(attrs, "linux", "kernel-sensor", category);
+        try
+        {
+            foreach (Match m in KernelToken.Matches(message))
+            {
+                string? field = m.Groups["k"].Value switch
+                {
+                    "pid" => TumLogAttributes.ProcessId,
+                    "ppid" => TumLogAttributes.ParentProcessId,
+                    "exe" => TumLogAttributes.Image,
+                    "parent_exe" => TumLogAttributes.ParentImage,
+                    "cmd" => "CommandLine",
+                    "user" => "User",
+                    "path" => "TargetFilename",
+                    "dst_ip" => TumLogAttributes.DestinationIp,
+                    "dst_port" => TumLogAttributes.DestinationPort,
+                    _ => null
+                };
+                if (field is not null)
+                {
+                    attrs.TryAdd(field, m.Groups["v"].Value);
+                }
+            }
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            // Keep the fields read so far; the message itself is stored whole.
         }
 
         return TumLogAttributes.Normalize(attrs);

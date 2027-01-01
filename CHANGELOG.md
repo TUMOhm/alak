@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Linux agent:** it can report program starts, outbound connections and opens of credential files as they happen, so that a web server starting a shell raises the critical alert on Linux too. Off by default; program starts and connections need `bpftrace`. Passwords on command lines are masked on the computer. See [Kernel sensor](docs/features/AGENT_KERNEL_SENSOR.md).
+
 ### Changed
 - **.NET 10 LTS:** The server, agent and libraries now build on .NET 10 (`global.json` `10.0.405`). `Tum.Log` also still targets .NET 8 for applications that use it as a package. The container image is now based on Ubuntu 24.04 instead of Debian 12, because Microsoft publishes no Debian image for .NET 10.
 

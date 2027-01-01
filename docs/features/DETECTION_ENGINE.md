@@ -39,7 +39,7 @@ A decoy of the kind `decoy-route` is a random web address that nothing legitimat
 
 ## Process Lineage & LotL Intent Chains (`ProcessLineageTracker`) — `IMPLEMENTED` (in-memory, per instance; ClickHouse lineage `PLANNED`)
 
-**Needs a sensor of your own:** the agent sends no network events with a process id, so its events alone never complete this chain. Send the events in the table below from a tool such as an eBPF sensor. A web server that starts a shell raises an alert without it, by the rule `web_proc_shell_spawn`, from Sysmon or Windows event 4688.
+**Needs the [kernel sensor](AGENT_KERNEL_SENSOR.md) of the Linux agent** (off by default), or a sensor of your own that sends the events in the table below. The Windows agent sends no network events with a process id, so its events alone never complete this chain. A web server that starts a shell raises an alert without it, by the rule `web_proc_shell_spawn`, from Sysmon or Windows event 4688.
 
 Process, file and network events are linked per endpoint (the agent id the ingest controller appends, else `ApplicationName`) through `pid`/`ppid` and reported as one `lotl-intent-chain` behavioral finding (score 90, alerted as `BEHAVIORAL_LOTL_INTENT_CHAIN`) when, within 30 minutes, one process subtree shows:
 
@@ -52,7 +52,7 @@ Steps are classified by binary name and path category, never by flags, so polymo
 
 | Event | Keys |
 | :--- | :--- |
-| `PROCESS.*` | `pid`, `ppid` (or `parent_pid`), `exe` (or `image`/`process`), optional `cmd` |
+| `PROCESS.*` | `pid`, `ppid` (or `parent_pid`), `exe` (or `image`/`process`), optional `cmd`, `comm` (the name the process gave itself), and `started` (when a process that was already running started) |
 | `FILE.READ` / `FILE.OPEN` / `FILE.ACCESS` (or any `FILE.*` with `access`/`op` containing read) | `pid`, `path` |
 | `NET.*` / `NETWORK.*` | `pid`, `dst` and/or `dst_ip` (`dest_ip`/`remote_ip`/`daddr`), optional `result`, `direction` |
 

@@ -35,6 +35,7 @@ public sealed class AgentOptions
     public const int DefaultPosturePollIntervalSeconds = 3600;
     public const int MinPosturePollIntervalSeconds = 60;
     public const int MaxPosturePollIntervalSeconds = 86400;
+    public const int DefaultKernelSensorMaxEventsPerSecond = 200;
 
     public string ServerUrl { get; set; } = "http://localhost:5000";
     public string AgentId { get; set; } = string.Empty;
@@ -115,6 +116,15 @@ public sealed class AgentOptions
 
     /// <summary>Polling interval in seconds for OS posture observations.</summary>
     public int PosturePollIntervalSeconds { get; set; } = DefaultPosturePollIntervalSeconds;
+
+    /// <summary>
+    /// Report process starts, outbound TCP connections and opens of credential files as they happen (Linux, root, off by
+    /// default). Process starts and connections need <c>bpftrace</c> 0.17 or later; credential files do not.
+    /// </summary>
+    public bool EnableKernelSensor { get; set; }
+
+    /// <summary>Kernel sensor events beyond this many per second are dropped, counted and reported.</summary>
+    public int KernelSensorMaxEventsPerSecond { get; set; } = DefaultKernelSensorMaxEventsPerSecond;
     public string? CursorStateDirectory { get; set; }
     public int HttpTimeoutSeconds { get; set; } = DefaultHttpTimeoutSeconds;
     public int MaxRetryAttempts { get; set; } = DefaultMaxRetryAttempts;
@@ -297,6 +307,12 @@ public sealed class AgentOptions
         {
             options.PosturePollIntervalSeconds = parsedPostureInterval;
         }
+
+        string? kernelSensor = Environment.GetEnvironmentVariable("TUM_ENABLE_KERNEL_SENSOR");
+        if (!string.IsNullOrWhiteSpace(kernelSensor) && bool.TryParse(kernelSensor.Trim(), out bool parsedKernelSensor))
+        {
+            options.EnableKernelSensor = parsedKernelSensor;
+        }
     }
 
     private static List<string> SplitCommaOrSemicolonList(string raw, StringComparer comparer)
@@ -427,6 +443,10 @@ public sealed class AgentOptions
             options.PosturePollIntervalSeconds <= 0 ? DefaultPosturePollIntervalSeconds : options.PosturePollIntervalSeconds,
             MinPosturePollIntervalSeconds,
             MaxPosturePollIntervalSeconds);
+        options.KernelSensorMaxEventsPerSecond = Math.Clamp(
+            options.KernelSensorMaxEventsPerSecond <= 0 ? DefaultKernelSensorMaxEventsPerSecond : options.KernelSensorMaxEventsPerSecond,
+            1,
+            10_000);
         if (discoverWebUploads)
         {
             ApplyWebUploadPolicy(options);

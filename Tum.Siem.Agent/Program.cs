@@ -339,6 +339,16 @@ public static class Program
 
         using var client = new SiemServerClient(options);
 
+        // Its own loop and its own sends: a slow heartbeat or inventory round must not hold back an intrusion.
+        using KernelSensor? kernelSensor = KernelSensor.TryCreate(options, out string? kernelSensorProblem);
+        if (kernelSensorProblem is not null)
+        {
+            await Console.Error.WriteLineAsync($"[TUM-AGENT] {kernelSensorProblem}").ConfigureAwait(false);
+        }
+
+        Task kernelSensorTask = kernelSensor?.RunAsync(
+            (events, ct) => SendInBatchesAsync(client, events, options.MaxBatchSize, ct), cancellationToken) ?? Task.CompletedTask;
+
         Console.WriteLine(
             $"[TUM-AGENT] Started agentId={options.AgentId} server={options.ServerUrl} " +
             $"fimPaths={options.FimPaths.Count} (baselined={baselined}) logFiles={options.LogFiles.Count} " +
@@ -400,6 +410,7 @@ public static class Program
         }
         finally
         {
+            await kernelSensorTask.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);   // ends on cancellation, after a bounded last send
             await ShutdownAsync(fim, tailer, winEvtReader, journaldReader, client, options, yara, falcoReader).ConfigureAwait(false);
 
             Console.WriteLine("[TUM-AGENT] Stopped cleanly.");
@@ -900,6 +911,7 @@ public static class Program
         Console.WriteLine("  TUM_AGENT_TOKEN             Enrollment authentication token (sent via X-Agent-Token)");
         Console.WriteLine("  TUM_FIM_PATHS               Semicolon- or comma-separated paths to monitor for SHA-256 FIM");
         Console.WriteLine("  TUM_LOG_FILES               Semicolon- or comma-separated log files to tail");
+        Console.WriteLine("  TUM_ENABLE_KERNEL_SENSOR    Linux: report program starts, connections and credential file opens (default: false)");
         Console.WriteLine("  TUM_HEARTBEAT_INTERVAL_SEC  Heartbeat interval in seconds (default: 30)");
     }
 }
