@@ -40,4 +40,4 @@ cd "$SERVER"; dotnet Tum.Siem.Server.dll >"$W/server.log" 2>&1 &
 export SERVER_PID=$!
 for _ in $(seq 60); do curl -fsS http://127.0.0.1:5200/health >/dev/null 2>&1 && break; sleep 1; done
 R=0; SIGNING_KEY=$KEY DATA="$W/data" python3 "$H/features.py" || R=$?
-echo "--- server log: errors"; grep -E 'fail:|crit:|Unhandled|Exception' -A2 "$W/server.log" | head -60; exit $((R | SEEDED))
+echo "--- server log: errors"; grep -E 'fail:|crit:|Unhandled|Exception' -A2 "$W/server.log" | head -60 || true; exit $((R | SEEDED))
