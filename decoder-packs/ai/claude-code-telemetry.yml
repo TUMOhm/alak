@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: claude-code-telemetry
+version: "1.0.0"
+vendor: Anthropic
+name: Claude Code Telemetry
+description: Decodes the events that Claude Code and Cowork send by OpenTelemetry.
+priority: 32
+format: claude-code-telemetry
+event_name: CLAUDE_CODE.EVENT
+category: AuditTrail
+
+logsource:
+  product: anthropic
+  service: agent
+
+match:
+  literals:
+    - '"permission_mode_changed"'
+    - 'claude_code.'
+    - '"claude-code"'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: [attributes.user.email, user.email]
+  attributes:
+    audit_action: [attributes.event.name, event_name]
+    mode_from: attributes.from_mode
+    mode_to: attributes.to_mode
+    tool_name: attributes.tool_name
+    decision: [attributes.decision, attributes.decision_type]
+    result: attributes.success
+    tool_parameters: attributes.tool_parameters

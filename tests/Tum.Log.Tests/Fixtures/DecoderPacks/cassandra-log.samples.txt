@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+INFO  [main] 2021-07-21 12:18:15,910 YamlConfigurationLoader.java:92 - Configuration location: file:/etc/cassandra/cassandra.yaml

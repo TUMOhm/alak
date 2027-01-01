@@ -1,0 +1,4 @@
+# In the form of lines that others published; names and addresses are made up.
+logger=context userId=0 orgId=0 uname= t=2023-03-14T06:11:26.182430512+02:00 level=error msg="Invalid username or password" error="invalid username or password" remote_addr=203.0.113.1 traceID=
+logger=context userId=0 orgId=0 uname= t=2024-02-07T10:20:19.8927413+02:00 level=info msg=Unauthorized error="[password-auth.failed] failed to authenticate identity: [password-auth.invalid] invalid password" remote_addr=203.0.113.3 traceID=
+logger=context userId=0 orgId=0 uname= t=2025-07-17T13:08:44.734245376Z level=info msg="Request Completed" method=POST path=/login status=401 remote_addr=203.0.113.1 time_ms=10 duration=10.969722ms size=94 referer=https://monitor.example.com:32500/login handler=/login status_source=server errorReason=Unauthorized errorMessageID=password-auth.failed error="failed to authenticate identity: [identity.not-found] no user found: user not found"

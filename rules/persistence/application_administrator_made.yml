@@ -1,0 +1,61 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Right Given In A Business Application
+id: b614f6fd-a0c6-56c9-ad0c-4678c44f1411
+status: stable
+description: A person or group got administrator rights in Jira, Confluence, Bitbucket, Teleport, Claude, ChatGPT or Mattermost. Whoever holds them reads everything in the application and makes further accounts.
+level: medium
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1098.003
+    - attack.t1098
+
+logsource:
+    product: tumlog
+
+detection:
+    atlassian:
+        EventName: 'ATLASSIAN.AUDIT'
+        PayloadSanitized|re: '(?i)"action": ?"(?:User added to (?:user )?group|Group membership added)"'
+    atlassian_group:
+        PayloadSanitized|re: '(?i)"name": ?"(?:[\w -]*admin[\w -]*|sysadmin\w*)","type": ?"GROUP"|"type": ?"GROUP","name": ?"[\w -]*admin|"name": ?"[^"]*admin[^"]*", ?"type": ?"group"'
+    atlassian_right:
+        EventName: 'ATLASSIAN.AUDIT'
+        PayloadSanitized|re: '(?i)"action": ?"Global permission (?:added|granted)".*(?:System Administrators|Jira Administrators|ADMINISTRATECONFLUENCE|SYSTEMADMINISTRATOR|SYS_ADMIN|"ADMIN"|\\"ADMIN\\")|(?:System Administrators|ADMINISTRATECONFLUENCE|SYSTEMADMINISTRATOR|SYS_ADMIN).*"action": ?"Global permission (?:added|granted)"'
+    teleport:
+        EventName: 'TELEPORT.EVENT'
+        audit_action:
+            - 'user.create'
+            - 'user.update'
+            - 'access_list.member.add'
+        PayloadSanitized|re: '"roles": ?\[[^\]]*"(?:admin|editor|access-admin)"'
+    ai:
+        logsource.product:
+            - 'anthropic'
+            - 'openai'
+        audit_action:
+            - 'claude_user_role_updated'
+            - 'user_role_updated'
+            - 'role_assignment_granted'
+            - 'org_user_invite_sent'
+            - 'USER_ROLE_UPDATED'
+            - 'INVITE_SEND'
+            - 'user.updated'
+            - 'invite.sent'
+        role:
+            - 'admin'
+            - 'owner'
+            - 'primary_owner'
+            - 'account-owner'
+            - 'account-admin'
+            - 'manager'
+    owner:
+        logsource.product: 'anthropic'
+        audit_action: 'primary_owner_transferred'
+    condition: (atlassian and atlassian_group) or atlassian_right or teleport or ai or owner
+
+falsepositives:
+    - A new administrator

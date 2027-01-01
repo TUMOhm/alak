@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: authelia-user-unknown
+version: "1.0.0"
+vendor: Authelia
+name: Authelia Sign-in Failed
+description: Decodes sign-ins with an unknown name on Authelia 4.38 and newer.
+priority: 31
+format: authelia-user-unknown
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: authelia
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'for user with username input '''
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^time="?[^" ]+"? level=error msg="Error occurred getting details for user with username input \''(?<user>[^\'']*)\''.*? remote_ip="?(?<src>[0-9a-fA-F:.]+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    client_address: src

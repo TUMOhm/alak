@@ -1,2 +1,3 @@
 # Captured from the real product on a test machine. Names, passwords and addresses are made up.
 <22>Dec 30 20:11:37 lab-host dovecot: imap-login: Logged in: user=<somchai>, method=PLAIN, rip=192.0.2.50, lip=192.0.2.1, mpid=9235, session=<opIlg99jtpLAAAIy>
+Oct 13 09:22:59 mail1 dovecot: pop3-login: Info: Login: user=<malee@example.com>, method=PLAIN, rip=10.0.0.1, lip=10.0.0.2, mpid=18, TLS, session=<PeYcgjjOGOisEQAB>

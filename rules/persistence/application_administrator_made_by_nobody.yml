@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Made By Nobody In Jira Or Confluence
+id: 81112c04-425c-59c6-90fe-84eff7ab6df0
+status: stable
+description: An account was put into an administrator group of Jira, Confluence or Bitbucket, and the record names no person who did it. This happens at the first setup; later it means that somebody called the setup or a faulty interface without signing in.
+level: high
+tags:
+    - attack.persistence
+    - attack.initial_access
+    - attack.privilege_escalation
+    - attack.t1136.001
+    - attack.t1190
+    - attack.t1098
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'ATLASSIAN.AUDIT'
+        PayloadSanitized|re: '(?i)"action": ?"(?:User added to (?:user )?group|Group membership added|Global permission (?:added|granted))"'
+    group:
+        PayloadSanitized|re: '(?i)"name": ?"[\w -]*admin[\w -]*"'
+    nobody:
+        UserId:
+            - 'Anonymous'
+            - 'anonymous'
+            - 'Unknown user'
+    condition: event and group and nobody
+
+falsepositives:
+    - First setup of the product

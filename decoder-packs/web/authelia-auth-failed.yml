@@ -24,6 +24,8 @@ match:
     - 'Unsuccessful TOTP authentication attempt'
     - 'Unsuccessful WebAuthn authentication attempt'
     - 'Unsuccessful Duo authentication attempt'
+    - 'Unsuccessful U2F authentication attempt'
+    - 'Unsuccessful U2F authentication attempt'
   condition: any
 
 parse:

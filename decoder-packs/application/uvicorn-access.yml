@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: uvicorn-access
+version: "1.0.0"
+vendor: Python
+name: Uvicorn Access Log
+description: Decodes the access log of Uvicorn, which FastAPI programs such as LiteLLM, Open WebUI and vLLM use.
+priority: 34
+format: uvicorn-access
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: python
+  service: access
+  category: webserver
+
+match:
+  literals:
+    - 'INFO: '
+    - 'INFO:  '
+    - 'INFO  '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:\S+ )?(?:INFO:?)\s+\[?(?<src>[0-9a-fA-F:.]+)\]?:\d+ - "(?<m>[A-Z]+) (?<path>\S+) HTTP/[\d.]+" (?<st>\d{3})'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  http_method: m
+  request_path: path
+  status_code: st

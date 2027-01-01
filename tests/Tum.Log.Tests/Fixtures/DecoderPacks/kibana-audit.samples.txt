@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+{"event":{"action":"space_get","category":["database"],"outcome":"success"},"user":{"name":"elastic","roles":["superuser"]},"kibana":{"space_id":"default","session_id":"Bv1b"},"trace":{"id":"2eee"},"ecs":{"version":"8.4.0"},"@timestamp":"2022-09-09T13:15:24.041+00:00","message":"User has accessed space [id=default]","log":{"level":"INFO","logger":"plugins.security.audit.ecs"},"process":{"pid":7},"transaction":{"id":"858c"}}

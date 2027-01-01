@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Record Or Warning Of An Application Switched Off
+id: c09607ed-fe69-59ad-bc00-0ac41e4db2fd
+status: stable
+description: The record of use, the audit log or a warning was switched off or deleted in authentik, Claude, Jira, Confluence or Mattermost. Attackers do this before they go on.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.008
+    - attack.t1562.001
+
+logsource:
+    product: tumlog
+
+detection:
+    authentik:
+        EventName: 'AUTHENTIK.EVENT'
+        audit_action: 'model_deleted'
+        target_type:
+            - 'notificationrule'
+            - 'notificationtransport'
+            - 'event'
+    claude:
+        logsource.product: 'anthropic'
+        audit_action: 'org_compliance_api_settings_updated'
+        setting_enabled|re: '(?i)^false$'
+    atlassian:
+        EventName: 'ATLASSIAN.AUDIT'
+        PayloadSanitized|re: '(?i)"action": ?"Audit log (?:configuration|settings|coverage|retention)[^"]{0,40}(?:updated|changed)".*"to": ?"(?:off|none|disabled|false)"|"to": ?"(?:off|none|disabled|false)".*"action": ?"Audit log (?:configuration|settings|coverage|retention)'
+    mattermost:
+        EventName: 'MATTERMOST.AUDIT'
+        PayloadSanitized|re: '(?i)"(?:FileEnabled|SysLogEnabled|EnableFile)": ?false'
+    condition: authentik or claude or atlassian or mattermost
+
+falsepositives:
+    - Tidying of old warnings

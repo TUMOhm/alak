@@ -21,6 +21,7 @@ detection:
             - 'postfix'
             - 'mysql'
             - 'mssql'
+            - 'mongodb'
             - 'postgresql'
     entra:
         logsource.service: 'signinlogs'

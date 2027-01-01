@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Project, Queue Or Account Of An Application Deleted
+id: 3e23f3b3-f62a-5537-811c-a5e8d21ed2ff
+status: stable
+description: A project, group or account of GitLab, a queue of ActiveMQ or a space or project of Confluence or Jira was deleted or emptied; application_contents_deleted_correlation counts it for one person.
+level: low
+tags:
+    - attack.impact
+    - attack.t1485
+
+logsource:
+    product: tumlog
+
+detection:
+    gitlab:
+        EventName: 'GITLAB.EVENT'
+        PayloadSanitized|re: '"message": ?"(?:Project|Group|User) \\"[^"\\]+\\"[^"]{0,120} was (?:deleted|removed)"'
+    activemq:
+        EventName: 'ACTIVEMQ.AUDIT'
+        operation|re: '(?i)(?:purgeDestination|deleteDestination)\.action$|\.(?:purge|removeQueue|removeTopic|removeMatchingMessages)$'
+    atlassian:
+        EventName: 'ATLASSIAN.AUDIT'
+        audit_action|re: '(?i)^(?:Space|Project|Repository|User|Group|Workflow) (?:deleted|removed)$'
+    ai:
+        logsource.product:
+            - 'anthropic'
+            - 'openai'
+        audit_action:
+            - 'org_user_deleted'
+            - 'platform_workspace_archived'
+            - 'project.deleted'
+            - 'project.archived'
+    condition: gitlab or activemq or atlassian or ai
+
+falsepositives:
+    - Tidying

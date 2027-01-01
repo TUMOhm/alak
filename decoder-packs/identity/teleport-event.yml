@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: teleport-event
+version: "1.0.0"
+vendor: Teleport
+name: Teleport Audit
+description: Decodes the other events in the audit log of Teleport.
+priority: 33
+format: teleport-event
+event_name: TELEPORT.EVENT
+category: AuditTrail
+
+logsource:
+  product: teleport
+  service: audit
+
+match:
+  literals:
+    - '"cluster_name"'
+    - '"code"'
+    - '"event"'
+    - '"uid"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: [addr.remote, addr_remote]
+  user_id: [user, login]
+  timestamp: time
+  attributes:
+    audit_action: event
+    event_code: code
+    login: login
+    server: server_hostname
+    target: name
+    role_names: roles.0
+    role_names_2: roles.1

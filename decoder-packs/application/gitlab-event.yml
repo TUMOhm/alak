@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: gitlab-event
+version: "1.0.0"
+vendor: GitLab
+name: GitLab Application And Audit Log
+description: Decodes application_json.log, audit_json.log and auth_json.log of GitLab.
+priority: 33
+format: gitlab-event
+event_name: GITLAB.EVENT
+category: AuditTrail
+
+logsource:
+  product: gitlab
+  service: audit
+
+match:
+  literals:
+    - '"meta.caller_id"'
+    - '"Rack_Attack"'
+    - '"author_name"'
+    - '"meta.feature_category"'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: [meta.remote_ip, remote_ip, ip_address]
+  user_id: [meta.user, author_name, username]
+  timestamp: time
+  severity: severity
+  request_path: path
+  attributes:
+    caller: meta.caller_id
+    message_text: [message, custom_message]
+    change: change
+    change_from: from
+    change_to: to
+    target: target_details
+    target_type: target_type
+    entity_type: entity_type
+    custom_message: custom_message
+    rate_limit: env
+    matched: matched

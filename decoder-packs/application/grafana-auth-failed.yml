@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: grafana-auth-failed
+version: "1.0.0"
+vendor: Grafana
+name: Grafana Sign-in Failed
+description: Decodes refused sign-ins on Grafana.
+priority: 31
+format: grafana-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: grafana
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'error="invalid username or password"'
+    - '[password-auth.failed]'
+    - 'errorMessageID=password-auth.failed'
+    - 'errorMessageID=api-key.'
+    - '[api-key.invalid]'
+    - '[session.token.'
+    - 'too many consecutive incorrect login attempts'
+  condition: any
+  exclude_literals:
+    - 'status=200'
+
+parse:
+  primitive: regex
+  pattern: ' uname=(?<user>\S*) t=.*?(?:error="(?<why>[^"]*)".*?)?remote_addr=\[?(?<src>[0-9a-fA-F:.]+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

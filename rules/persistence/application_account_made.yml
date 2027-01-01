@@ -1,0 +1,51 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Made In A Business Application
+id: 199faf47-ed5c-55b3-b8af-1ed3541ed71a
+status: stable
+description: An account was made, or a person was invited, in GitLab, Jira, Confluence, Bitbucket, authentik, Teleport, Claude or ChatGPT. Normal when somebody joins; an attacker makes one to come back.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1136.001
+
+logsource:
+    product: tumlog
+
+detection:
+    gitlab:
+        EventName: 'GITLAB.EVENT'
+        PayloadSanitized|re: '"message": ?"User \\"[^"\\]+\\" \([^)]*\) was created"'
+    atlassian:
+        EventName: 'ATLASSIAN.AUDIT'
+        audit_action:
+            - 'User created'
+            - 'User created via self-registration'
+    authentik:
+        EventName: 'AUTHENTIK.EVENT'
+        audit_action: 'model_created'
+        target_type: 'user'
+    teleport:
+        EventName: 'TELEPORT.EVENT'
+        audit_action:
+            - 'user.create'
+            - 'bot.create'
+            - 'reset_password_token.create'
+    ai:
+        logsource.product:
+            - 'anthropic'
+            - 'openai'
+        audit_action:
+            - 'org_user_invite_sent'
+            - 'scim_user_created'
+            - 'org_invite_link_generated'
+            - 'org_invite_link_regenerated'
+            - 'org_join_request_instant_approved'
+            - 'INVITE_SEND'
+            - 'invite.sent'
+    condition: gitlab or atlassian or authentik or teleport or ai
+
+falsepositives:
+    - A new employee

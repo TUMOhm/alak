@@ -1,0 +1,4 @@
+# In the form of lines that others published; names and addresses are made up.
+2022-07-08 05:42:10.36 Server      Server process ID is 396.
+2022-07-08 05:42:10.36 spid9s      Starting up database 'master'.
+2022-12-20 12:36:54.17 Logon       Error: 18456, Severity: 14, State: 8.

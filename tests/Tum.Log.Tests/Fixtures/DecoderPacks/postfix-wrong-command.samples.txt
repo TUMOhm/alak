@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+2024-10-31T12:38:21.817327+00:00 mx1 postfix/submission/smtpd[2634372]: warning: non-SMTP command from unknown[203.0.113.1]: GET / HTTP/1.1

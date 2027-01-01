@@ -1,0 +1,60 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Guard Of The Sign-in Removed In An Application
+id: b13c81d3-d2c0-5e7a-9b1c-fa2477ec422a
+status: stable
+description: The second step, the single sign-on or the limit to known addresses was removed or switched off in Teleport, authentik, Claude, GitLab or Nextcloud. Afterwards a stolen password is enough.
+level: medium
+tags:
+    - attack.persistence
+    - attack.credential_access
+    - attack.t1556.006
+    - attack.t1556
+
+logsource:
+    product: tumlog
+
+detection:
+    teleport:
+        EventName: 'TELEPORT.EVENT'
+        audit_action:
+            - 'mfa.delete'
+            - 'login_rule.delete'
+            - 'lock.deleted'
+            - 'recovery_code.used'
+            - 'saml.deleted'
+            - 'oidc.deleted'
+            - 'github.deleted'
+    authentik:
+        EventName: 'AUTHENTIK.EVENT'
+        audit_action|re: 'authenticator_disable$'
+    authentik_model:
+        EventName: 'AUTHENTIK.EVENT'
+        audit_action: 'model_deleted'
+        target_type|re: '(?:device|authenticatorvalidatestage|policybinding|expressionpolicy|geoippolicy|reputationpolicy)$'
+    claude:
+        logsource.product: 'anthropic'
+        audit_action:
+            - 'org_sso_connection_deleted'
+            - 'org_sso_connection_deactivated'
+            - 'org_ip_restriction_deleted'
+            - 'org_directory_sync_deleted'
+    claude_switch:
+        logsource.product: 'anthropic'
+        audit_action:
+            - 'org_sso_toggled'
+            - 'org_magic_link_second_factor_toggled'
+        setting_enabled|re: '(?i)^false$'
+    gitlab:
+        EventName: 'GITLAB.EVENT'
+        PayloadSanitized|re: '(?i)two[- ]factor[^"]{0,40}(?:disabled|removed)|disabled? two[- ]factor'
+    nextcloud:
+        EventName: 'NEXTCLOUD.EVENT'
+        PayloadSanitized|re: '(?i)two[- ]factor[^"]{0,60}(?:disabled|deactivated)'
+    condition: teleport or authentik or authentik_model or claude or claude_switch or gitlab or nextcloud
+
+falsepositives:
+    - A lost telephone
+    - A change of the sign-in service

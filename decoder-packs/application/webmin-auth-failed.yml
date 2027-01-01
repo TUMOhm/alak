@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: webmin-auth-failed
+version: "1.0.0"
+vendor: Webmin
+name: Webmin Sign-in Failed
+description: Decodes refused sign-ins in webmin.log.
+priority: 31
+format: webmin-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: webmin
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'miniserv.pl "failed"'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^[\d.]+ \[(?<ts>[^\]]+)\] (?<user>\S+) (?<sid>\S+) (?<src>[0-9a-fA-F:.]+) (?<mod>\S+) (?<cgi>\S+) "(?<act>failed)" "(?<type>[^"]*)" "(?<obj>[^"]*)"'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: obj
+    client_address: src

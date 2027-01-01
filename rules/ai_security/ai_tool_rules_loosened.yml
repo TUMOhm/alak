@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Tools Or Rules Of An AI Assistant Changed
+id: 2bfcc8e2-f33d-5579-8b56-eb463d7d755f
+status: stable
+description: An outside tool server was added to Claude, or what its tools may do was changed, or a coding agent was told to run every command without asking. A text that the assistant reads can then reach further.
+level: medium
+tags:
+    - attack.execution
+    - attack.defense_evasion
+    - attack.t1059
+    - attack.t1562.001
+
+logsource:
+    product: tumlog
+
+detection:
+    claude:
+        logsource.product: 'anthropic'
+        audit_action:
+            - 'mcp_server_created'
+            - 'mcp_server_updated'
+            - 'mcp_tool_policy_updated'
+            - 'cli_plugin_exec_policy_updated'
+            - 'desktop_extension_unblocked'
+    agent:
+        EventName: 'CLAUDE_CODE.EVENT'
+        audit_action: 'permission_mode_changed'
+        mode_to:
+            - 'bypassPermissions'
+            - 'dontAsk'
+    condition: claude or agent
+
+falsepositives:
+    - A planned new tool

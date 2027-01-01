@@ -25,6 +25,20 @@ detection:
         # Without a user name a 401 is only the question for one, as every browser gets it.
         StatusCode: 401
         UserId|re: '[^-\s]'
-    condition: sel_form or sel_basic
+    sel_ai:
+        # Open WebUI answers 400 to a wrong password; the others are model services asked without a valid key.
+        HttpMethod: 'POST'
+        RequestPath|re: '(?i)^(?:https?://[^/]{1,120})?/(?:api/v1/auths/signin|(?:openai/)?v1/(?:chat/completions|completions|responses|messages|embeddings))/?(?:\?.*)?$'
+        StatusCode:
+            - 400
+            - 401
+            - 403
+    ai_wrong_question:
+        # A 400 of a model service is a question in a wrong form.
+        RequestPath|contains: 'v1/'
+        StatusCode: 400
+    ai_signin:
+        RequestPath|contains: '/auths/signin'
+    condition: sel_form or sel_basic or (sel_ai and (ai_signin or not ai_wrong_question))
 falsepositives:
     - People who mistype their password

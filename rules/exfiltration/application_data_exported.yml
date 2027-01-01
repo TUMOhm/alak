@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Whole Data Of An Application Exported
+id: e7b5f593-f321-5a7b-ab9d-c40a835690e6
+status: stable
+description: Somebody exported all data, the list of members or the audit log of an organization from Claude, or a whole space or site from Jira or Confluence.
+level: medium
+tags:
+    - attack.collection
+    - attack.exfiltration
+    - attack.t1213
+    - attack.t1530
+
+logsource:
+    product: tumlog
+
+detection:
+    claude:
+        logsource.product: 'anthropic'
+        audit_action:
+            - 'org_data_export_started'
+            - 'org_data_export_accessed'
+            - 'org_members_exported'
+            - 'audit_log_export_started'
+            - 'audit_log_export_accessed'
+    atlassian:
+        EventName: 'ATLASSIAN.AUDIT'
+        PayloadSanitized|re: '(?i)"action": ?"(?:Space export|Site export|Full export|Backup|System backup|Audit log export|Data export)[^"]{0,40}"'
+    gitlab:
+        EventName: 'GITLAB.EVENT'
+        PayloadSanitized|re: '(?i)"(?:custom_message|message|export_name)": ?"[^"]{0,80}(?:export file download started|Export CSV|credentials? (?:inventory )?export)'
+    condition: claude or atlassian or gitlab
+
+falsepositives:
+    - Yearly record
+    - Move to another product

@@ -1,0 +1,63 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in By Another Service Added Or Changed In An Application
+id: 8c40cf82-7f76-50a7-82d3-c12b11fd3596
+status: stable
+description: A user directory, a SAML or OpenID connection or a trust was added or changed in Teleport, Confluence, Jira, authentik or Claude. Whoever controls the other side can sign in as anybody.
+level: medium
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1484.002
+    - attack.t1556
+
+logsource:
+    product: tumlog
+
+detection:
+    teleport:
+        EventName: 'TELEPORT.EVENT'
+        audit_action:
+            - 'oidc.created'
+            - 'oidc.updated'
+            - 'saml.created'
+            - 'saml.updated'
+            - 'github.created'
+            - 'github.updated'
+            - 'login_rule.create'
+    atlassian:
+        EventName: 'ATLASSIAN.AUDIT'
+        PayloadSanitized|re: '(?i)"action": ?"(?:User directory (?:created|added|updated)|(?:SAML|SSO|Authentication|Identity provider)[^"]{0,60}(?:added|created|changed|updated|modified)|Application link (?:created|added))"'
+    authentik:
+        EventName: 'AUTHENTIK.EVENT'
+        audit_action:
+            - 'model_created'
+            - 'model_updated'
+        target_type:
+            - 'oauthsource'
+            - 'samlsource'
+            - 'ldapsource'
+            - 'plexsource'
+            - 'kerberossource'
+            - 'scimsource'
+    claude:
+        logsource.product: 'anthropic'
+        audit_action:
+            - 'org_sso_connection_activated'
+            - 'org_sso_group_role_mappings_updated'
+            - 'platform_federation_rule_updated'
+            - 'platform_federation_issuer_updated'
+            - 'platform_federation_rule_workspace_added'
+            - 'org_domain_verified'
+    chatgpt:
+        logsource.product: 'openai'
+        audit_action:
+            - 'DOMAIN_CREATE'
+            - 'SSO_UPDATED'
+            - 'organization.updated'
+    condition: teleport or atlassian or authentik or claude or chatgpt
+
+falsepositives:
+    - A change of the sign-in service

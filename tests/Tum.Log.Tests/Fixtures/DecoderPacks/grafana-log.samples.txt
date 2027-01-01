@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+logger=sqlstore t=2026-12-31T06:11:09.073590975+02:00 level=info msg="Connecting to DB" dbtype=sqlite3

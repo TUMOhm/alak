@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+2021-03-03 19:53:06,536 WARN  [qtp93314457-589:smtp://smtp.example.com:7073/service/admin/soap/] [name=malee@example.com;oip=10.0.7.15;oport=41496;oproto=smtp;soapId=688cb582;] SoapEngine - handler exception

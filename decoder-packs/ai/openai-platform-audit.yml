@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: openai-platform-audit
+version: "1.0.0"
+vendor: OpenAI
+name: OpenAI Platform Audit Log
+description: Decodes the audit log of the OpenAI platform.
+priority: 32
+format: openai-platform-audit
+event_name: OPENAI.AUDIT
+category: AuditTrail
+
+logsource:
+  product: openai
+  service: audit
+
+match:
+  literals:
+    - '"organization.audit_log"'
+    - '"effective_at"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: [request_metadata.client_ip, actor.session.ip_address]
+  user_id: [actor.user_email, actor.session.user.email, actor.redacted_id]
+  timestamp: timestamp
+  attributes:
+    audit_action: type
+    role: [user.updated.changes_requested.role, invite.sent.data.role]
+    target: [user.updated.id, api_key.created.id, project.id]
