@@ -914,8 +914,8 @@ public sealed class AgentFleetService : IAgentFleetService
             BIN_PATH='{{AgentInstallLayout.LinuxBinaryPath}}'
             SERVICE_PATH='{{AgentInstallLayout.LinuxServicePath}}'
             # Up to 2.x these names began with TUM_; both work.
-            ALAK_AGENT_BINARY_URL="${ALAK_AGENT_BINARY_URL:-${TUM_AGENT_BINARY_URL:-}}"
-            ALAK_AGENT_SHA256="${ALAK_AGENT_SHA256:-${TUM_AGENT_SHA256:-}}"
+            ALAK_AGENT_BINARY_URL="${ALAK_AGENT_BINARY_URL:-"${TUM_AGENT_BINARY_URL:-}"}"
+            ALAK_AGENT_SHA256="${ALAK_AGENT_SHA256:-"${TUM_AGENT_SHA256:-}"}"
 
             BINARY_REPLACED=0
             BACKUP_DIR=''
