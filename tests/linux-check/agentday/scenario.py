@@ -539,7 +539,7 @@ def part_decoy():
         p.wait()
     before = alerts.counts()
     subprocess.run(["python3", "-c", "open('/etc/' + 'sha' + 'dow').read()"], check=True)   # the command does not name the file
-    new = wait_for(lambda: [(g, n) for g, n in alerts.since(before) if "Credential and Secret Exfiltration" in g["title"]], 30, 0.1)
+    new = wait_for(lambda: [(g, n) for g, n in alerts.since(before) if "Passwords Or Private Keys" in g["title"]], 30, 0.1)
     check("a script that reads /etc/shadow raises the alert", new, describe(new or []))
     state = collector()
     check("the server shows the sensor as running", state and state["state"] == "running", state)
