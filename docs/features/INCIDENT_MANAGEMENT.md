@@ -71,6 +71,22 @@ A breached SLA target is recorded once in the WORM ledger and then sent through 
 - *Reading the SLA policy.* `GET /api/incidents/sla-config` requires `settings:read`, the update requires `settings:manage`. A custom user with `settings:manage` but without `settings:read` can save the policy but cannot open the editor. An either-permission policy plus the console visibility checks is an RBAC change that is deferred; built-in administrators hold both permissions.
 - *Unreadable incident store in self-monitoring.* While the incident list cannot be read at start-up, a silence condition that has an open case from before the restart is treated as having none until the next successful read, and a new-episode alert may be dispatched again. A distinct "unknown" condition status (and deduplication across restarts) changes the snapshot contract and is deferred.
 
+### Silence an alert (`IMPLEMENTED`)
+
+**Not an attack**, next to an alert on the overview, stops alerts that are ordinary work in your network. It needs `alerts:manage`. Before you confirm, it lists what must be the same:
+
+- **The rules:** all rules of level high and critical that the event matched, or the gravest ones if none is that high. When a later event also matches another rule of that weight, the alert comes as usual.
+- **The computer**, when the event names one.
+- **The program**, as its full path. When it is not known, the source address counts instead.
+
+The button is missing when no rule matched, or when neither computer, program nor address is known: that would silence a rule everywhere.
+
+A silenced alert is not sent to any channel, starts no playbook and leaves the overview. The event itself is stored, can be searched, and still counts in the numbers of the overview. Silencing ends by itself after 30, 90 or 365 days; **Alert again** under **Response & Blocking** ends it at once.
+
+Each silencing is written to the WORM ledger with the name and the reason, and raises the alert `Detection Of This SIEM Changed` (high), because an intruder with an account could use it too.
+
+API: `GET|POST /api/alerts/suppressions`, `PUT|DELETE /api/alerts/suppressions/{id}`. The fields `ruleIds`, `program`, `targetHost` and `sourceIpCidr` are those of the button; all that are set must match. The older `ruleId` silences an alert as soon as one of its rules matches.
+
 ## 3. SOAR Containment Playbooks (`IMPLEMENTED`; multi-tenant case isolation `PLANNED`)
 
 `SoarPlaybookService` runs containment playbooks against live alerts (every alert passes through `SoarTriggerDispatcher` after the alert-storm shield):

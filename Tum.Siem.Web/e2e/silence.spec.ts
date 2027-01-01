@@ -10,7 +10,7 @@ test('an alert marked as not an attack stays away for that computer and program 
   await signIn(page, 'admin', ADMIN_PASSWORD);
   const token = await page.evaluate(() => localStorage.getItem('tum_siem_token'));
   const host = `silence-${Date.now()}`;
-  const program = `/usr/local/bin/../bin/${host}/bash`;
+  const program = `/opt/${host}/bash`;
 
   // Critical, and often enough to be among the three that the overview lists.
   const send = async (image: string, times: number) => {
@@ -19,9 +19,15 @@ test('an alert marked as not an attack stays away for that computer and program 
         headers: { Authorization: `Bearer ${token}` },
         data: {
           eventName: 'PROCESS.EXEC',
-          severity: 'Information',
+          severity: 'Warning',
           payloadSanitized: `${image} -c id`,
-          attributes: { Hostname: host, ParentImage: '/usr/sbin/nginx', Image: image },
+          attributes: {
+            Hostname: host,
+            ParentImage: '/usr/sbin/nginx',
+            Image: image,
+            'logsource.product': 'linux',
+            'logsource.category': 'process_creation',
+          },
         },
       });
       expect(res.ok(), await res.text()).toBeTruthy();

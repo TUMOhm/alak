@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- **"Not an attack":** a button next to each alert on the overview stops that alert for 30, 90 or 365 days. It covers the same rules on the same computer by the same program, or from the same address when the program is not known. If the event also matches another serious rule, the alert still comes. Undo it under "Response & Blocking". See [Silence an alert](docs/features/INCIDENT_MANAGEMENT.md#silence-an-alert-implemented).
 - **Tried with recordings of real attacks:** about 2,300 public recordings were judged, and what they showed was mended. Of the 698 that were set aside for the last check, 160 raise an alert and 303 match a rule (136 and 225 before). See [What the built-in rules detect](docs/features/DETECTION_COVERAGE.md).
 - **Windows events as text:** the form in which a Splunk forwarder sends them is read.
 - **824 new detection rules, 878 in all:** Windows, Linux, firewalls, switches, wireless, VPN, web servers, databases, mail, AWS, Azure, Google Cloud, Microsoft 365, Google Workspace, Okta, GitHub, Kubernetes and industrial controllers. Of 278 recorded Windows attacks, 208 now raise an alert (53 before), and ordinary logs of Windows and Linux computers still raise none. See [What the built-in rules detect](docs/features/DETECTION_COVERAGE.md).
