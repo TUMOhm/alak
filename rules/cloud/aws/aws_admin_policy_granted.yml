@@ -40,7 +40,7 @@ detection:
             - '/job-function/SystemAdministrator"'
             - '/AmazonEKSClusterAdminPolicy"'
     star:
-        PayloadSanitized|re: '(?i)\\*"Action\\*"\s*:\s*\[?\s*\\*"(\*|iam:\*)\\*"'
+        PayloadSanitized|re: '(?i)(\\*"|\\u0022)Action(\\*"|\\u0022)\s*:\s*\[?\s*(\\*"|\\u0022)(\*|iam:\*)(\\*"|\\u0022)'
     failed:
         errorCode|re: '\S'
     failed_bus:

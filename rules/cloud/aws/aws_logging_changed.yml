@@ -5,7 +5,7 @@
 title: AWS Logging Or Detection Changed
 id: 4eb3e569-4346-4e7d-bfce-6e02407083b8
 status: stable
-description: What CloudTrail, the flow logs, GuardDuty, Config, Security Hub, the alarms or the web firewall record was reduced or changed.
+description: What CloudTrail, the flow logs, GuardDuty, Config, Security Hub, the alarms, the web firewall or the guardrails of an AI model record was reduced or changed.
 level: high
 tags:
     - attack.defense_evasion
@@ -37,6 +37,7 @@ detection:
             - '"DeleteWebACL"'
             - '"DeleteLoggingConfiguration"'
             - '"DeleteModelInvocationLoggingConfiguration"'
+            - '"DeleteGuardrail"'
             - '"DisassociateResolverQueryLogConfig"'
             - '"DeleteResolverQueryLogConfig"'
     selectors:

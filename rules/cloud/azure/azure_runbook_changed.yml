@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Code Of An Azure Automation Runbook Changed
+id: 75eab9a9-12e3-55e8-a52e-c205c13c71dc
+status: stable
+description: A runbook was written or published. It runs with the rights of the automation account, often over the whole subscription, and keeps running after passwords were changed.
+level: medium
+tags:
+    - attack.execution
+    - attack.persistence
+    - attack.t1059.009
+    - attack.t1053
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|contains:
+            - 'Microsoft.Automation/automationAccounts/runbooks/write'
+            - 'Microsoft.Automation/automationAccounts/runbooks/draft/write'
+            - 'Microsoft.Automation/automationAccounts/runbooks/publish/action'
+    filter_steps:
+        resultType:
+            - 'Start'
+            - 'Started'
+            - 'Accept'
+            - 'Accepted'
+            - 'Failure'
+            - 'Failed'
+    condition: selection and not filter_steps
+falsepositives:
+    - Administrators and deployments that maintain the runbooks

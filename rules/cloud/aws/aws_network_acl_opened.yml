@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AWS Network Access List Lets The Internet In
+id: 0994c4f9-f3c9-5df6-81f3-94d043f83709
+status: stable
+description: A network access list now allows every address to all ports or to a port for administration or databases. The security groups still decide, so this is only half of an opening.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.007
+logsource:
+    product: tumlog
+detection:
+    aws:
+        PayloadSanitized|contains:
+            - 'amazonaws.com"'
+            - '"awsRegion"'
+    selection:
+        PayloadSanitized|contains:
+            - '"CreateNetworkAclEntry"'
+            - '"ReplaceNetworkAclEntry"'
+    allow:
+        PayloadSanitized|re: '"ruleAction"\s*:\s*"allow"'
+    inbound:
+        PayloadSanitized|re: '"egress"\s*:\s*false'
+    world:
+        PayloadSanitized|contains:
+            - '"0.0.0.0/0"'
+            - '"::/0"'
+    all:
+        PayloadSanitized|re: '"aclProtocol"\s*:\s*"-1"'
+    port:
+        PayloadSanitized|re: '"from"\s*:\s*"?(0|20|21|22|23|135|139|445|1433|1521|2375|2379|3306|3389|5432|5900|5985|5986|6379|6443|9200|10250|11211|27017)\b'
+    failed:
+        errorCode|re: '\S'
+    failed_bus:
+        detail.errorCode|re: '\S'
+    condition: aws and selection and allow and inbound and world and (all or port) and not failed and not failed_bus
+falsepositives:
+    - A new network, whose list allows everything until somebody narrows it

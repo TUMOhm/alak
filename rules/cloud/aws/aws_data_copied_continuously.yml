@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Data Of AWS Copied Continuously To Another Place
+id: 3e894cd6-9fc4-5018-990a-e06a7a10963e
+status: stable
+description: A bucket now replicates itself, or a DataSync task was made that copies a storage. Look whether the target belongs to the company.
+level: medium
+tags:
+    - attack.exfiltration
+    - attack.t1537
+logsource:
+    product: tumlog
+detection:
+    aws:
+        PayloadSanitized|contains:
+            - 'amazonaws.com"'
+            - '"awsRegion"'
+    replication:
+        PayloadSanitized|contains: '"PutBucketReplication"'
+    sync:
+        PayloadSanitized|contains: '"CreateTask"'
+        PayloadSanitized|re: '"datasync\.amazonaws\.com"'
+    failed:
+        errorCode|re: '\S'
+    failed_bus:
+        detail.errorCode|re: '\S'
+    condition: aws and (replication or sync) and not failed and not failed_bus
+falsepositives:
+    - Backup into a second region or account
+    - A planned move

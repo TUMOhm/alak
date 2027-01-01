@@ -29,7 +29,8 @@ mappings:
   timestamp: id.time
   client_ip: ipAddress
   user_id: [actor.email, actor.key]
-  event_name: events.0.name
+  # Some collectors send one record for each event, with "event" in place of the list.
+  event_name: [events.0.name, event.name]
   application_name: id.applicationName
   attributes:
-    event_type: events.0.type
+    event_type: [events.0.type, event.type]

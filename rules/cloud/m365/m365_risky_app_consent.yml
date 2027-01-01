@@ -1,0 +1,49 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Application Received Risky Permissions (Unified Audit Log)
+id: f9a8555e-dd20-523e-90a0-8792a93b69a6
+status: stable
+description: An application may now read or send mail, read files, or change the directory. Attackers ask users for this consent. Read from the unified audit log, for tenants that do not send the Entra ID logs.
+level: high
+tags:
+    - attack.persistence
+    - attack.credential_access
+    - attack.t1528
+    - attack.t1550.001
+logsource:
+    product: m365
+    service: audit
+detection:
+    selection:
+        Operation: 'Consent to application.'
+    risky_text:
+        PayloadSanitized|contains:
+            - 'RoleManagement.ReadWrite'
+            - 'AppRoleAssignment.ReadWrite'
+            - 'Application.ReadWrite'
+            - 'Directory.ReadWrite'
+            - 'Directory.AccessAsUser'
+            - 'Mail.Read'
+            - 'Mail.Send'
+            - 'Mail.ReadWrite'
+            - 'MailboxSettings.ReadWrite'
+            - 'full_access_as_app'
+            - 'Files.Read.All'
+            - 'Files.ReadWrite'
+            - 'Sites.FullControl'
+            - 'Sites.Read.All'
+            - 'Sites.ReadWrite'
+            - 'User.ReadWrite.All'
+            - 'Group.ReadWrite.All'
+            - 'EWS.AccessAsUser'
+            - 'UserAuthenticationMethod.ReadWrite'
+            - 'Policy.ReadWrite'
+            - 'Chat.Read'
+            - 'user_impersonation'
+    filter_failed:
+        ResultStatus|startswith: 'Fail'
+    condition: selection and risky_text and not filter_failed
+falsepositives:
+    - A new business application that an administrator approved

@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: github-webhook
+version: "1.0.0"
+vendor: GitHub
+name: GitHub Webhook (JSON)
+description: Decodes the message that GitHub sends to a webhook, such as an alert, a workflow run or a push.
+priority: 33
+format: GitHub-Webhook-JSON
+category: AuditTrail
+
+logsource:
+  product: github
+  service: webhook
+  category: audit
+
+match:
+  # Every webhook names the repository by its API address and the account that caused it.
+  literals:
+    - "\"repository\""
+    - "\"sender\""
+    - "\"full_name\""
+    - "api.github.com/repos/"
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  user_id: sender.login
+  event_name: [action, state]
+  attributes:
+    repo: repository.full_name
+    visibility: repository.visibility
+    alert_severity: [alert.severity, alert.security_advisory.severity, alert.rule.security_severity_level]
+    alert_id: [alert.ghsa_id, alert.security_advisory.ghsa_id, alert.rule.id]

@@ -15,6 +15,9 @@ correlation:
     rules:
         - 7cdf5c19-015e-4f6b-bbf4-3ee9f4d1ac7a # service_auth_failure
         - 0e5a7c1d-9b34-4f7e-8a26-6d1c3e5f7b90 # network_device_auth_failure
+        - 13d3e0ba-6d8f-51e4-a34f-b65928df71a3 # aws_signin_refused
+        - 28ab30e9-cbb9-57c2-967b-afa3a56a04db # gworkspace_signin_refused
+        - a7a10e1c-3441-51f4-9b92-b6dcc5687ff6 # m365_signin_refused
     group-by:
         - UserId
     field: ClientIp

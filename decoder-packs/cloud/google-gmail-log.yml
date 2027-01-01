@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: google-gmail-log
+version: "1.0.0"
+vendor: Google
+name: Gmail Log (JSON)
+description: Decodes one message of the Gmail log that Google Workspace exports to BigQuery.
+priority: 32
+format: Google-Gmail-Log-JSON
+event_name: MAIL.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: google_workspace
+  service: mail
+  category: audit
+
+match:
+  literals:
+    - "\"rfc2822_message_id\""
+    - "\"connection_info\""
+  condition: all
+
+parse:
+  primitive: json
+
+# The attachments are a list, so they are only in the payload, which stays the whole record.
+mappings:
+  timestamp: [timestamp, message_info.timestamp, event_info.timestamp_usec]
+  client_ip: [connection_info.client_ip, message_info.connection_info.client_ip]
+  user_id: [source.address, message_info.source.address]
+  attributes:
+    mail_from: [source.from_header_address, message_info.source.from_header_address]
+    mail_to: [destination.0.address, message_info.destination.0.address]
+    subject: [subject, message_info.subject]
