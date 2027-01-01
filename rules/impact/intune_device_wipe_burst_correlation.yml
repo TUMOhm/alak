@@ -20,6 +20,6 @@ correlation:
     timespan: 10m
     condition:
         gte: 5
-    generate: false
+    generate: true
 falsepositives:
     - Many returned computers at once

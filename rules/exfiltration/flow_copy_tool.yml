@@ -17,7 +17,7 @@ detection:
         logsource.product: 'cisco'
         logsource.service: 'nvm'
     tool:
-        process_name|re: '(?i)^(?:rclone|megasync|megacmd|restic)(?:\.exe)?$'
+        Image|re: '(?i)(?:^|[/\\])(?:rclone|megasync|megacmd|restic)(?:\.exe)?$'
     condition: flow and tool
 falsepositives:
     - A backup that was set up with such a program

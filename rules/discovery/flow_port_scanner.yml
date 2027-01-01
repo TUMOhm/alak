@@ -17,7 +17,7 @@ detection:
         logsource.product: 'cisco'
         logsource.service: 'nvm'
     tool:
-        process_name|re: '(?i)^(?:advanced_port_scanner|advanced_ip_scanner\w{0,10}|nmap|masscan|zenmap|netscan|naabu|rustscan)(?:\.exe)?$'
+        Image|re: '(?i)(?:^|[/\\])(?:advanced_port_scanner|advanced_ip_scanner\w{0,10}|nmap|masscan|zenmap|netscan|naabu|rustscan)(?:\.exe)?$'
     condition: flow and tool
 falsepositives:
     - The network team

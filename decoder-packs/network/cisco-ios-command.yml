@@ -24,11 +24,12 @@ match:
 
 parse:
   primitive: regex
-  pattern: '%PARSER-5-CFGLOG_LOGGEDCMD: User:(?<user>\S*)\s+logged command:(?<cmd>.*?)\s*$'
+  pattern: '^(?:<\d+>)?[ :]*(?:(?:[*.]?[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+(?: [A-Z]+)?|\d{4}-\d+-[^ ]+|\d+:)[ :]+)*(?:(?<host>[\w.-]+) *:? *(?:(?:[*.]?[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+(?: [A-Z]+)?|\d{4}-\d+-[^ ]+|\d+:)[ :]+)*(?:[\w.-]+ +: )?)?%PARSER-5-CFGLOG_LOGGEDCMD: User:(?<user>\S*)\s+logged command:(?<cmd>.*?)\s*$'
 
 # No message on purpose: the rules read the whole line.
 mappings:
   keep_unmapped: false
+  hostname: host
   user_id: user
   attributes:
     command: cmd

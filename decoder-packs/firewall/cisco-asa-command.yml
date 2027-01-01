@@ -26,11 +26,12 @@ match:
 
 parse:
   primitive: regex
-  pattern: '%(?:ASA|FTD)-(?:[a-z]+-)?\d-(?<id>1110(?:08|09|10)): User ''(?<user>[^'']*)''(?:, running ''(?<run>[^'']*)'' from IP (?<src>[0-9a-fA-F:.]+),)? executed (?:the |cmd: )?''?(?<cmd>.+?)''?(?: command\.?)?\s*$'
+  pattern: '^(?:<\d+>)?[ :]*(?:(?:[*.]?[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+(?: [A-Z]+)?|\d{4}-\d+-[^ ]+|\d+:)[ :]+)*(?:(?<host>[\w.-]+) *:? *(?:(?:[*.]?[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+(?: [A-Z]+)?|\d{4}-\d+-[^ ]+|\d+:)[ :]+)*(?:[\w.-]+ +: )?)?%(?:ASA|FTD)-(?:[a-z]+-)?\d-(?<id>1110(?:08|09|10)): User ''(?<user>[^'']*)''(?:, running ''(?<run>[^'']*)'' from IP (?<src>[0-9a-fA-F:.]+),)? executed (?:the |cmd: )?''?(?<cmd>.+?)''?(?: command\.?)?\s*$'
 
 # No message on purpose: the rules read the whole line.
 mappings:
   keep_unmapped: false
+  hostname: host
   user_id: user
   client_ip: src
   attributes:

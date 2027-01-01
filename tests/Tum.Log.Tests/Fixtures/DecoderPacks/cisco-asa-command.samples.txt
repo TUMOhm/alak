@@ -1,4 +1,4 @@
 # Written by hand after the layout of the product; not captured from a product.
-<165>Dec 31 2026 08:00:00 fw-02 : %ASA-5-111010: User 'somchai', running 'CLI' from IP 192.0.2.50, executed 'show version'
-<165>Dec 31 2026 08:00:00 fw-02 : %ASA-7-111009: User 'somchai' executed cmd: show arp
-<165>Dec 31 2026 08:00:00 fw-02 : %ASA-5-111008: User 'somchai' executed the 'write memory' command.
+<165>Dec 31 08:00:00 fw-02 %ASA-5-111010: User 'somchai', running 'CLI' from IP 192.0.2.50, executed 'show version'
+<165>Dec 31 08:00:00 fw-02 %ASA-7-111009: User 'somchai' executed cmd: show arp
+<165>Dec 31 08:00:00 fw-02 %ASA-5-111008: User 'somchai' executed the 'write memory' command.

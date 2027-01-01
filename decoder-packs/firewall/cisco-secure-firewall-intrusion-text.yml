@@ -20,14 +20,13 @@ logsource:
 
 match:
   literals:
-    - '"IntrusionEvent"'
-    - '"DeviceUUID"'
-    - '"PriorityID":'
-  condition: all
+    - '{"EventType":"IntrusionEvent"'
+    - '{"EventType": "IntrusionEvent"'
+  condition: starts_with
 
 parse:
   primitive: regex
-  pattern: '"InitiatorIP": ?"(?<src>[^"]*)", ?"ResponderIP": ?"(?<dst>[^"]*)", ?"InitiatorPort": ?(?<spt>\d+), ?"ResponderPort": ?(?<dpt>\d+), ?"Protocol": ?"(?<proto>[^"]*)".*?"PriorityID": ?"?(?<prio>\d+).*?"SignatureID": ?"?(?<sid>\d+).*?"Impact": ?"?(?<impact>[\d-]+).*?"IntrusionRuleMessage": ?"(?<rule>[^"]*)", ?"Classification": ?"(?<class>[^"]*)".*?"InlineResult": ?"(?<result>[^"]*)"'
+  pattern: '"InitiatorIP": ?"(?<src>[^"]*)", ?"ResponderIP": ?"(?<dst>[^"]*)", ?"InitiatorPort": ?(?<spt>\d+), ?"ResponderPort": ?(?<dpt>\d+), ?"Protocol": ?"(?<proto>[^"]*)".*?"PriorityID": ?"?(?<prio>\d+).*?"SignatureID": ?"?(?<sid>\d+).*?"IntrusionRuleMessage": ?"(?<rule>[^"]*)", ?"Classification": ?"(?<class>[^"]*)".*?"InlineResult": ?"(?<result>[^"]*)"'
 
 mappings:
   keep_unmapped: false
@@ -40,7 +39,6 @@ mappings:
   attributes:
     rule_priority: prio
     signature_id: sid
-    impact: impact
     rule_name: rule
     alert_category: class
     device_action: result

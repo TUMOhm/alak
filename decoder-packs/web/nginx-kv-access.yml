@@ -19,10 +19,11 @@ logsource:
 
 match:
   literals:
-    - 'uri_path='
-    - 'http_method='
-    - 'status='
-  condition: all
+    - 'site="'
+    - 'time_local="'
+    - 'time=17'
+    - 'time=18'
+  condition: starts_with
 
 parse:
   primitive: kv
