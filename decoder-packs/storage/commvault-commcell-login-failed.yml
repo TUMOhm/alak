@@ -7,7 +7,7 @@ version: "1.0.0"
 vendor: Commvault
 name: Commvault CommCell Sign-in Failed
 description: Decodes refused sign-ins from the audit trail of Commvault in the form with one field after the other.
-priority: 30
+priority: 32
 format: commvault-commcell-login-failed
 event_name: AUTH.FAILED
 severity: Warning
@@ -22,8 +22,6 @@ match:
   literals:
     - 'Operation = {Login Failed}'
   condition: any
-  exclude_literals:
-    - 'AuditTrail: '
 
 parse:
   primitive: regex

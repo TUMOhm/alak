@@ -312,7 +312,10 @@ detection:
     sign_in:
         EventName|startswith: 'AUTH'
         client_address|re: '\S'
-    condition: (((fortinet_state and not fortinet_vpn) or fortinet_fsso or license or ise_level or job_failed or ha_change or down_words or disk_full or cef_system or table_full or (unifi_offline and not unifi_client) or haproxy or fortigate or paloalto or ios or huawei or sophos or sonicwall or mikrotik or aruba or infoblox or syslog_level or asa_number) and not link) and not sign_in
+    # Without an address network_access_refused reports it.
+    vpn_refused:
+        PayloadSanitized|re: '\b(?:pptp|l2tp|sstp|ovpn|pppoe),(?:ppp,)?error:? <\d+>: user \S+ authentication failed'
+    condition: (((fortinet_state and not fortinet_vpn) or fortinet_fsso or license or ise_level or job_failed or ha_change or down_words or disk_full or cef_system or table_full or (unifi_offline and not unifi_client) or haproxy or fortigate or paloalto or ios or huawei or sophos or sonicwall or mikrotik or aruba or infoblox or syslog_level or asa_number) and not link) and not sign_in and not vpn_refused
 falsepositives:
     - Faults of lines, neighbours and time servers
     - Programs that use the network in a way the device does not expect

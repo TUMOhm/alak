@@ -20,16 +20,17 @@ logsource:
 
 match:
   literals:
-    - 'AuditTrail: '
+    - 'Operation = {Login Failed}'
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^AuditTrail: .*?Operation = \{(?<why>Login Failed)\}.*?username: ?\[(?<user>[^\]]*)\], host/ ?device: ?\[(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\](?:, login attempted from: ?\[(?<how>[^\]]*)\])?'
+  pattern: '^(?:<\d+>)?(?:(?:\w{3} +\d+ [\d:]+|\d{4}-\d\d-\d\dT\S+) (?<host>\S+) )?(?:[\w.-]+: )?(?:Opid|Utctimestamp) = .*?Operation = \{(?<why>Login Failed)\}.*?username: ?\[(?<user>[^\]]*)\], host/ ?device: ?\[(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\](?:, login attempted from: ?\[(?<how>[^\]]*)\])?'
 
 mappings:
   keep_unmapped: false
   user_id: user
+  hostname: host
   client_ip: src
   attributes:
     reason: why

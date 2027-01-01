@@ -87,7 +87,10 @@ detection:
     sign_in:
         EventName|startswith: 'AUTH'
         client_address|re: '\S'
-    condition: (device or cef_sender) and words and not traffic and not about_signatures and not sign_in
+    # Without an address network_access_refused reports it.
+    vpn_refused:
+        PayloadSanitized|re: '\b(?:pptp|l2tp|sstp|ovpn|pppoe),(?:ppp,)?error:? <\d+>: user \S+ authentication failed'
+    condition: (device or cef_sender) and words and not traffic and not about_signatures and not sign_in and not vpn_refused
 falsepositives:
     - A person who mistypes a password
     - Messages about the protection itself

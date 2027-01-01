@@ -562,9 +562,10 @@ public sealed class MoreLogSourcePacksTests
             Assert.Contains("password_spraying_correlation", Run(Enumerable.Range(1, 5).Select(i => line.Replace(user, "user" + i, StringComparison.Ordinal)))[4]);
         }
 
+        // network_access_refused: a VPN sign-in that MikroTik refused without naming an address (<476>). It is shown, and not counted for a source.
         foreach (string line in lines.Where((_, i) => expected[i] == '0'))
         {
-            Assert.All(Run(Enumerable.Repeat(line, 12)), m => Assert.Empty(m.Except(["network_device_admin_signin_from_internet"])));
+            Assert.All(Run(Enumerable.Repeat(line, 12)), m => Assert.Empty(m.Except(["network_device_admin_signin_from_internet", "network_access_refused"])));
         }
     }
 

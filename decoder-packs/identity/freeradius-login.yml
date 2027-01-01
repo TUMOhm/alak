@@ -26,7 +26,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:radiusd|freeradius): +(?:(?:Auth|Info|Error): +)?(?:\(\d+\) +)?(?:Auth: +)?(?<text>Login OK|Login incorrect|Invalid user)(?: \((?<why>.*?)\))?: \[(?<user>[^\]]*?)(?:/<[^>\]]*>)?\] \(from client (?<nad>\S+) port \d+(?: cli (?<mac>[^\s)]+))?'
+  pattern: '^(?:(?:radiusd|freeradius): +|\w{3} \w{3} +\d+ [\d:]+ \d{4} : )(?:(?:Auth|Info|Error): +)?(?:\(\d+\) +)?(?:Auth: +)?(?<text>Login OK|Login incorrect|Invalid user)(?: \((?<why>.*?)\))?: \[(?<user>[^\]]*?)(?:/<[^>\]]*>)?\] \(from client (?<nad>\S+) port \d+(?: cli (?<mac>[^\s)]+))?'
 
 mappings:
   keep_unmapped: false

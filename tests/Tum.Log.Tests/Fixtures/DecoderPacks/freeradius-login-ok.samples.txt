@@ -1,2 +1,0 @@
-# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
-<38>Dec 31 10:00:00 radius1 radiusd[811]: (29559) Login OK: [malee] (from client wlan1 port 0)

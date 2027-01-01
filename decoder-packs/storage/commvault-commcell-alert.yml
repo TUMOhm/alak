@@ -22,8 +22,6 @@ match:
     - 'Alertid = {'
     - 'Eventid = {'
   condition: any
-  exclude_literals:
-    - 'Alerts: Alertid = '
 
 parse:
   primitive: regex
