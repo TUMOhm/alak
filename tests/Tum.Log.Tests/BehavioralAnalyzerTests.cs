@@ -109,6 +109,27 @@ public sealed class BehavioralAnalyzerTests
         Assert.Equal(found, new BehavioralAnalyzer(Later).Observe(entry).Any(f => f.Kind == BehavioralFindingKinds.HighEntropyPayload));
     }
 
+    /// <summary>What Windows 10 and its programs write by themselves, and the same text where it does not belong.</summary>
+    [Theory]
+    [InlineData(@"C:\Windows\System32\dllhost.exe", "DllHost.exe /Processid:{7966B4D8-4FDC-4126-A10B-39A3209AD251}", false)]
+    [InlineData(@"C:\Windows\System32\backgroundTaskHost.exe", "backgroundTaskHost.exe -ServerName:microsoft.windowslive.mail.AppXck8wg1kmbyhcav4m1f20qdp9js3rp7e4.mca", false)]
+    [InlineData(@"C:\Windows\System32\backgroundTaskHost.exe", "backgroundTaskHost.exe -ServerName:App.AppXck8wg1kmbyhcav4m1f20qdp9js3rp7e4mtcan0h2tfbfy7k9kn8hbxb6dmzz1zh0.mca", true)]
+    [InlineData(@"C:\Program Files (x86)\Microsoft\EdgeUpdate\Install\CopilotUndockedHost_X64_159.0.4402.78.exe", "x", false)]
+    [InlineData(@"C:\Program Files (x86)\Microsoft\EdgeUpdate\MicrosoftEdgeUpdate.exe", "MicrosoftEdgeUpdate.exe /ping PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48cmVxdWVzdCBwcm90b2NvbD0iMy4wIiB1cGRhdGVyPSJPbWFoYSIgdXBkYXRlcnZlcnNpb249IjEuMy4zMzEuNyIgc2hlbGw_8-PG9zIHBsYXR", false)]
+    [InlineData(@"C:\Users\Public\MicrosoftEdgeUpdate.exe", "MicrosoftEdgeUpdate.exe /ping PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48cmVxdWVzdCBwcm90b2NvbD0iMy4wIiB1cGRhdGVyPSJPbWFoYSIgdXBkYXRlcnZlcnNpb249IjEuMy4zMzEuNyIgc2hlbGw_8-PG9zIHBsYXR", true)]
+    [InlineData(@"C:\Program Files (x86)\Microsoft\EdgeUpdate\MicrosoftEdgeUpdate.exe", "MicrosoftEdgeUpdate.exe /x PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48cmVxdWVzdCBwcm90b2NvbD0iMy4wIiB1cGRhdGVyPSJPbWFoYSIgdXBkYXRlcnZlcnNpb249IjEuMy4zMzEuNyIgc2hlbGw_8-PG9zIHBsYXR", true)]
+    [InlineData(@"C:\Windows\System32\a.exe", "a.exe 010500000000000515000000298A20290E158F5CF02C1936F4010000", false)]
+    [InlineData(@"C:\Windows\System32\a.exe", "a.exe 4D5A00000000000515000000298A20290E158F5CF02C1936F4010000", true)]
+    public async Task Only_The_Exact_Texts_Of_Windows_Itself_Are_Left_Out(string image, string command, bool found)
+    {
+        string xml = "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing'/><EventID>4688</EventID>" +
+            "<Level>0</Level><TimeCreated SystemTime='2026-11-29T08:00:00.0000000Z'/><EventRecordID>7</EventRecordID><Channel>Security</Channel><Computer>pc</Computer></System>" +
+            $"<EventData><Data Name='NewProcessName'>{image}</Data><Data Name='CommandLine'>{command}</Data></EventData></Event>";
+        var entry = Assert.Single(await AgentLogLineDecodingTests.IngestEvent("AGENT.LOG_LINE", xml, "winevt://Security"));
+        Assert.Equal(image, TumLogAttributes.Get(entry, "Image"));
+        Assert.Equal(found, new BehavioralAnalyzer(Later).Observe(entry).Any(f => f.Kind == BehavioralFindingKinds.HighEntropyPayload));
+    }
+
     /// <summary>The address that a stranger asks a web server for does not say where the line comes from.</summary>
     [Fact]
     public async Task A_Request_For_An_Event_Log_Address_Is_Still_Measured()
