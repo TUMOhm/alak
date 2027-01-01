@@ -7,7 +7,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - run: |
-          sudo apt-get update -q >/dev/null; sudo apt-get install -yqq strace figlet >/dev/null
+          set +e; sudo apt-get update -q >/dev/null; sudo apt-get install -yqq strace figlet >/dev/null
           cat /var/lib/man-db/auto-update 2>/dev/null; ls -la /var/lib/man-db || true
           grep -n "perl" /var/lib/dpkg/info/man-db.postinst || true
           sudo strace -f -s 600 -e trace=execve,openat -o /tmp/t apt-get install -yqq --reinstall figlet >/dev/null 2>&1
