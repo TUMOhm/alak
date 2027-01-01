@@ -22,7 +22,7 @@ detection:
         log_type: 'auth'
         message_text|contains: 'User logged in'
     text:
-        PayloadSanitized|re: 'VPN Tunneling: Session started|SAML SSO authenticated for user|^authenticated for user .*?From: (?:[2-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|17[013-9]|19[013-9]|2[01]\d|22[0-3])\.\d{1,3}\.\d{1,3}\.\d{1,3}|-113039: |-722022: |-716001: '
+        PayloadSanitized|re: 'VPN Tunneling: Session started|GlobalProtect (?:gateway|portal) user authentication succeeded|SAML SSO authenticated for user|^authenticated for user .*?From: (?:[2-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|17[013-9]|19[013-9]|2[01]\d|22[0-3])\.\d{1,3}\.\d{1,3}\.\d{1,3}|-113039: |-722022: |-716001: '
     named:
         EventName:
             - 'VPN.CONNECTED'

@@ -17,7 +17,7 @@ logsource:
     product: tumlog
 detection:
     words:
-        PayloadSanitized|re: '%BGP-\d-ADJCHANGE|%OSPF(?:v3)?-\d-ADJCHG|%DUAL-\d-NBRCHANGE|RPD_(?:BGP|OSPF|OSPF3|ISIS)_(?:NEIGHBOR_STATE|NBR\w*|ADJ\w*)|%ASA-\d-(?:336010|418019|318107)|BGP/\d/(?:STATE_CHG|BGP_STATE)|OSPF/\d/NBR_CH|logdesc="(?:BGP|OSPF) neighbor'
+        PayloadSanitized|re: '%BGP-\d-ADJCHANGE|%OSPF(?:v3)?-\d-ADJCHG|%DUAL-\d-NBRCHANGE|%TCP-\d-BADAUTH|RPD_(?:BGP|OSPF|OSPF3|ISIS)_(?:NEIGHBOR_STATE|NBR\w*|ADJ\w*)|%ASA-\d-(?:336010|418019|318107)|BGP/\d/(?:STATE_CHG|BGP_STATE)|OSPF/\d/NBR_CH|logdesc="(?:BGP|OSPF) neighbor'
     condition: words
 falsepositives:
     - A line that failed and came back
