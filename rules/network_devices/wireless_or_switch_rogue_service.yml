@@ -70,6 +70,10 @@ detection:
             - 'Evil twin'
             - 'evil twin'
             - 'Attacker '
+            - 'Fake AP'
+            - 'Broadcasting Deauth'
+            - 'detected as rogue'
+            - 'unauthorized dhcp server'
     condition: device and rogue
 falsepositives:
     - A home router that somebody plugged in

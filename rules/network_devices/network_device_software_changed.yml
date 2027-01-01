@@ -115,6 +115,7 @@ detection:
             - '(?:opnsense|pfSense(?:-base|-kernel\S*)?|os-[\w-]+)\S* (?:up|down)graded: \S+ -> '
     software_words:
         PayloadSanitized|re:
+            - '(?i)^image loaded from\b'
             - '(?i)\bpatch install(?:ation)? (?:initiated|started|succeeded|completed)'
             - '(?i)\b(?:upgrad|downgrad|install|restor|upload)(?:ed|ing) (?:the |a |an )?(?:new )?(?:system |firmware |software |os )?(?:image|firmware|package|plug-?in|hotfix)\b'
             - '(?i)\b(?:image|firmware|package|plug-?in|hotfix) \S* ?(?:was |has been )?(?:successfully )?(?:installed|upgraded|downgraded|uploaded|activated)\b'
