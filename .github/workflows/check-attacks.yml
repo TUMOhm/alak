@@ -57,6 +57,7 @@ jobs:
           global-json-file: product/global.json
       - run: |
           gh run download 52867085634 -R "$GITHUB_REPOSITORY" -n tum-opensiem-release-assets -D assets
+          cp product/global.json global.json   # this folder asks for .NET 8
           dotnet publish product/Tum.Siem.Server -c Release -o server -v q
           cp -r product/rules server/
       - run: |

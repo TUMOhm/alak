@@ -17,6 +17,21 @@ RE |= {"psexec_service_on_host.selection_pipes": ["PipeName=\\mysvc-WKST01-4242-
  "registry_run_key_suspicious_target.selection_wmi": ["Image=C:\\Windows\\system32\\wbem\\wmiprvse.exe TargetObject=HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run\\a"],
  "registry_run_key_suspicious_target.filter_installer": ['TargetObject=HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\wextract_cleanup0 Details=rundll32.exe C:\\Windows\\system32\\advpack.dll,DelNodeRunDLL32 "C:\\Users\\a\\AppData\\Local\\Temp\\IXP000.TMP\\"'],
  "security_product_alert.sangfor": ["SQL Injection"], "security_product_alert.huawei": ["HTTP.SQL.Injection"]}
+for _rule in ("web_account_shell", "web_proc_shell_spawn"):
+    RE |= {_rule + ".filter_php_mail.ParentImage": ["/usr/sbin/php-fpm8.3", "/usr/sbin/apache2", "/usr/sbin/httpd"],
+           _rule + ".filter_php_mail.CommandLine": ["sh -c /usr/sbin/sendmail -t -i", "sh -c -- /usr/sbin/sendmail -t -i -fshop@example.com", "sh -c /usr/sbin/sendmail -bs"]}
+# Whole events, as the Linux agent sends them: what it leaves out, and next to it what it must not. (rule, name, text, alerts)
+P = "pid=7 ppid=1 exe="; O = "pid=7 exe="
+WHOLE = [("ai_agent_credential_exfiltration", "FILE.OPEN", O + '"/usr/sbin/sshd" path="/etc/shadow"', False), ("ai_agent_credential_exfiltration", "FILE.OPEN", O + '"/usr/bin/cat" path="/etc/shadow"', True),
+ ("ai_agent_credential_exfiltration", "FILE.OPEN", O + '"/tmp/sshd" path="/etc/shadow"', True),
+ ("ai_agent_credential_exfiltration", "FILE.OPEN", O + '"/usr/bin/perl" script="/usr/sbin/adduser" path="/etc/shadow"', False), ("ai_agent_credential_exfiltration", "FILE.OPEN", O + '"/usr/bin/perl" path="/etc/shadow"', True),
+ ("ai_agent_credential_exfiltration", "FILE.OPEN", O + '"/usr/bin/perl" script="/tmp/adduser" path="/etc/shadow"', True),
+ ("ai_agent_credential_exfiltration", "FILE.OPEN", O + '"/usr/bin/ssh" path="/home/a/.ssh/id_rsa"', False), ("ai_agent_credential_exfiltration", "FILE.OPEN", O + '"/usr/bin/curl" path="/home/a/.ssh/id_rsa"', True),
+ ("ai_agent_credential_exfiltration", "FILE.OPEN", O + '"" probes=off path="/etc/shadow"', False), ("ai_agent_credential_exfiltration", "FILE.OPEN", O + '"" path="/etc/shadow"', True),
+ ("ai_agent_credential_exfiltration", "PROCESS.START", P + '"/usr/bin/ssh" cmd="ssh -i /home/a/.ssh/id_rsa backup@host uptime"', False), ("ai_agent_credential_exfiltration", "PROCESS.START", P + '"/usr/bin/cat" cmd="cat /home/a/.ssh/id_rsa"', True),
+ ("decoy_file_opened", "FILE.DECOY.OPEN", O + '"/usr/bin/cat" path="/srv/passwords.txt"', True), ("decoy_file_opened", "FILE.OPEN", O + '"/usr/bin/cat" path="/srv/passwords.txt"', False),
+ ("web_path_traversal", "PROCESS.START", P + '"/usr/bin/cat" cmd="cat ../../../../etc/passwd"', False), ("web_path_traversal", "HTTP.REQUEST", "GET /a?f=../../../../etc/passwd", True),
+ ("ai_agent_unauthorized_tool_abuse", "PROCESS.START", P + '"/usr/bin/rm" cmd="rm -rf /tmp/build.x1"', False), ("ai_agent_unauthorized_tool_abuse", "PROCESS.START", P + '"/usr/bin/rm" cmd="rm -rf /etc"', True)]
 FIELDS = {"Severity", "EventName", "PayloadSanitized", "RequestPath", "UserId", "ClientIp", "ApplicationName"}
 def dnf(cond):
     """'a or (b and not c)' -> [[('a',True)], [('b',True),('c',False)]]"""
@@ -42,7 +57,7 @@ def options(slug, name, sel):
     out = []
     for key, v in sel.items():
         f, *mods = key.split("|"); vals = [str(x) for x in (v if isinstance(v, list) else [v])]
-        if "re" in mods: vals = RE.get(f"{slug}.{name}") or sys.exit(f"no sample for the regular expression in {slug}.{name}: add one to RE")
+        if "re" in mods: vals = RE.get(f"{slug}.{name}.{f}") or RE.get(f"{slug}.{name}") or sys.exit(f"no sample for the regular expression in {slug}.{name}: add one to RE")
         elif "cidr" in mods: vals = [x.split("/")[0].replace("127.0.0.0", "127.0.0.9") for x in vals]
         elif "endswith" in mods: vals = ["C:\\x" + x if x.startswith("\\") else "/usr" + x if x.startswith("/") else "x" + x for x in vals]
         elif "startswith" in mods: vals = [x + "x" for x in vals]
@@ -69,10 +84,13 @@ for path in sorted(glob.glob(sys.argv[1] + "/**/*.yml", recursive=True)):
             for v in o: add(f"{'+'.join(pos)}: {v[0]}={v[1][:70]}", True, first[:i] + [v] + first[i + 1:])
         for n, y in term:   # an exception, alone against this term: it must win
             if not y and len(terms) == 1 or not y and slug in ("ad_kerberoasting_service_ticket", "mimikatz_lsass_read"):
-                for v in itertools.chain(*options(slug, n, d[n])): add(f"exception {n}: {v[0]}={v[1][:70]}", False, [p for p in first if p[0] != v[0]] + [v])
+                ex = options(slug, n, d[n]); ex1 = [o[0] for o in ex]; its = {p[0] for p in ex1}   # all its fields together, each value once
+                for i, o in enumerate(ex):
+                    for v in o: add(f"exception {n}: {v[0]}={v[1][:70]}", False, [p for p in first if p[0] not in its] + ex1[:i] + [v] + ex1[i + 1:])
         if len(opts) > 1:   # every part is needed
             for i in range(len(opts)): add(f"{'+'.join(pos)} without {opts[i][0][0]}", None if len(terms) > 1 else False, first[:i] + first[i + 1:])
     add("an ordinary line", False, [("PayloadSanitized", "user somchai opened page 2 of the shop")])
+    for _, name, text, alerts in (w for w in WHOLE if w[0] == slug): cases.append({"rule": r["id"], "slug": slug, "what": f"{name} {text[:90]}", "expect": alerts, "event": {"EventName": name, "attrs": {}, "PayloadSanitized": text}})
 cases = [c for c in cases if c["expect"] is not None]
 json.dump(cases, open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False)
 print(f"{total} rules, {len(cases)} cases: {sum(c['expect'] for c in cases)} must match, {sum(not c['expect'] for c in cases)} must not")
