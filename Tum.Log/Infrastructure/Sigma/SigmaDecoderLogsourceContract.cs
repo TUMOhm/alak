@@ -110,6 +110,23 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "stormshield",
             "synology",
             "watchguard",
+            "atlassian",
+            "bitwarden",
+            "bluecoat",
+            "cloudflare",
+            "eset",
+            "gitlab",
+            "jumpcloud",
+            "kaspersky",
+            "netskope",
+            "onelogin",
+            "onepassword",
+            "salesforce",
+            "slack",
+            "snowflake",
+            "symantec",
+            "trendmicro",
+            "zoom",
         };
 
         private static readonly HashSet<string> ServiceSet = new(StringComparer.OrdinalIgnoreCase)
@@ -252,6 +269,21 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "srx",
             "urls",
             "utm",
+            "central",
+            "endpoint_protection",
+            "endpoint_security",
+            "esa",
+            "guardduty",
+            "item_usage",
+            "protect",
+            "s3access",
+            "signin",
+            "umbrella",
+            "umbrella_ip",
+            "umbrella_proxy",
+            "vision_one",
+            "vpcflow",
+            "zpa_audit",
         };
 
         private static readonly HashSet<string> CategorySet = new(StringComparer.OrdinalIgnoreCase)
@@ -300,6 +332,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "security_product",
             "storage",
             "vpn",
+            "antivirus",
+            "email",
         };
 
         /// <summary>Sorted canonical list of <c>logsource.product</c> values emitted by built-in decoders.</summary>

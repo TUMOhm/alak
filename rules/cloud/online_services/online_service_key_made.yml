@@ -1,0 +1,50 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: New Key, Token Or Machine Account At An Online Service
+id: 765d7362-fa15-561e-83cf-61989855cab5
+status: stable
+description: A new access key, token or account for a program was made at Snowflake, 1Password, GitLab, Cloudflare, JumpCloud, Bitwarden or Atlassian. It keeps working when the password is changed.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1136.003
+    - attack.t1098.001
+logsource:
+    product: tumlog
+detection:
+    snow:
+        logsource.product: 'snowflake'
+        QUERY_TEXT|re: '(?i)^\s*create\s+(?:or\s+replace\s+)?user\b'
+    typ:
+        logsource.product: 'snowflake'
+        QUERY_TYPE: 'CREATE_USER'
+    onep:
+        logsource.product: 'onepassword'
+        audit_action: 'create'
+        object_type:
+            - 'sa'
+            - 'satoken'
+    gitlab:
+        logsource.product: 'gitlab'
+        audit_action|re: '(?i)^(?:personal_access_token|deploy_token|group_deploy_token|deploy_key|project_access_token|group_access_token)_(?:created|added)$'
+    cf:
+        logsource.product: 'cloudflare'
+        resource_type|contains: 'token'
+        audit_action|re: '(?i)create'
+    jc:
+        logsource.product: 'jumpcloud'
+        audit_action|contains:
+            - 'api_key_create'
+            - 'apikey'
+    bw:
+        logsource.product: 'bitwarden'
+        audit_action:
+            - 'ServiceAccount_Created'
+    atl:
+        logsource.product: 'atlassian'
+        audit_action|re: '(?i)(?:api_?(?:token|key)).*created|created.*api_?(?:token|key)'
+    condition: snow or typ or onep or gitlab or cf or jc or bw or atl
+falsepositives:
+    - Ordinary work of developers and administrators

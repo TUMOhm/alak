@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: One Address Attacks A Site Behind A Cloud Web Filter
+id: c31ed88e-c805-5610-a651-5ef68522ff8b
+status: stable
+description: A cloud web filter refused thirty attacks from one address within five minutes.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.reconnaissance
+    - attack.t1190
+    - attack.t1595.002
+correlation:
+    type: event_count
+    rules:
+        - 0dcac952-01d3-59ff-8a25-0822f0ce79ee # cloud_web_filter_attack_stopped
+    group-by:
+        - ClientIp
+    timespan: 5m
+    condition:
+        gte: 30
+    generate: true
+falsepositives:
+    - A scanner that was ordered

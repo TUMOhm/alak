@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Content Of An Online Service Opened To Everybody
+id: 6da44cf0-a734-5112-98e7-299f7a808ac8
+status: stable
+description: A private channel of Slack, a project of GitLab, a space of Atlassian or data of Snowflake was opened to everybody.
+level: medium
+tags:
+    - attack.exfiltration
+    - attack.collection
+    - attack.t1537
+    - attack.t1213
+logsource:
+    product: tumlog
+detection:
+    slack:
+        logsource.product: 'slack'
+        audit_action:
+            - 'private_channel_converted_to_public'
+            - 'public_channel_link_shared'
+            - 'file_public_link_created'
+            - 'external_shared_channel_connected'
+    snow:
+        logsource.product: 'snowflake'
+        GRANTEE_NAME: 'PUBLIC'
+        PRIVILEGE|re: '\S'
+    snow_q:
+        logsource.product: 'snowflake'
+        QUERY_TEXT|re: '(?i)^\s*grant\b.{1,300}\bto\s+(?:role\s+)?"?public"?\s*;?\s*$'
+    gl:
+        logsource.product: 'gitlab'
+        change:
+            - 'visibility'
+            - 'visibility_level'
+        change_to:
+            - 'Public'
+            - 'Internal'
+    atl:
+        logsource.product: 'atlassian'
+        audit_action|contains:
+            - 'anonymous_access'
+            - 'public_link'
+            - 'made_public'
+    condition: slack or snow or snow_q or gl or atl
+falsepositives:
+    - Content that is meant for everybody

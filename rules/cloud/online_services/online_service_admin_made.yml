@@ -1,0 +1,72 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Or Owner Made In An Online Service
+id: 267357f6-8a04-5749-8fec-5c47e3502b32
+status: stable
+description: Somebody received the rights of an administrator, an owner or a privileged group at Slack, Zoom, Netskope, Cloudflare, 1Password, Snowflake, JumpCloud, GitLab or Atlassian.
+level: medium
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1098.003
+logsource:
+    product: tumlog
+detection:
+    slack:
+        logsource.product: 'slack'
+        audit_action:
+            - 'owner_transferred'
+            - 'role_change_to_admin'
+            - 'role_change_to_owner'
+            - 'permissions_assigned'
+    zoom:
+        logsource.product: 'zoom'
+        operation_detail|re: '(?i)change role.*: from .* to (?:co-)?(?:owner|admin)'
+    netskope:
+        logsource.product: 'netskope'
+        audit_log_event|re: '(?i)^(?:create|add|edit|created|added|edited) (?:new )?admin'
+    cloudflare:
+        logsource.product: 'cloudflare'
+        resource_type|contains: 'member'
+        audit_action|re: '(?i)(?:create|update|add|invite)'
+    onepassword:
+        logsource.product: 'onepassword'
+        audit_action:
+            - 'join'
+            - 'role'
+        object_type: 'gm'
+    snowflake:
+        logsource.product: 'snowflake'
+        QUERY_TEXT|re: '(?i)^\s*grant\s+(?:role\s+)?"?(?:accountadmin|securityadmin|orgadmin)"?\s+to\b'
+    jumpcloud:
+        logsource.product: 'jumpcloud'
+        audit_action:
+            - 'admin_create'
+            - 'admin_update'
+    gitlab:
+        logsource.product: 'gitlab'
+        change_to:
+            - 'Owner'
+            - 'Maintainer'
+            - 'Administrator'
+    salesforce:
+        logsource.product: 'salesforce'
+        PayloadSanitized|contains: '"PERMISSION_SET_ASSIGNMENT"'
+    onelogin:
+        logsource.product: 'onelogin'
+        event_type_id:
+            - '72'
+            - '73'
+    atlassian:
+        logsource.product: 'atlassian'
+        audit_action|contains:
+            - 'org_admin'
+            - 'role_assigned'
+            - 'admin_added'
+            - 'granted_role'
+            - 'user_role_granted'
+    condition: slack or zoom or netskope or cloudflare or onepassword or snowflake or jumpcloud or gitlab or salesforce or onelogin or atlassian
+falsepositives:
+    - A new member of the administration

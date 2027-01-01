@@ -1,0 +1,51 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Gateway Stopped A Threat
+id: 5e10aead-63bc-522e-b189-b08df7e2768a
+status: stable
+description: Netskope, Cisco Umbrella or Blue Coat ProxySG stopped malware or a malicious site that a user opened.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.command_and_control
+    - attack.t1566.002
+    - attack.t1071.001
+logsource:
+    product: tumlog
+detection:
+    proxy:
+        logsource.product:
+            - 'netskope'
+            - 'cisco'
+            - 'bluecoat'
+        logsource.category: 'proxy'
+    bad:
+        threat_category|re: '(?i)(?:malware|botnet|command and control|phishing|cryptomin|dns tunneling|malnet|malicious|ransomware|exploit)'
+    named:
+        threat_name|re: '[A-Za-z]{3}'
+    nets:
+        alert_type:
+            - 'Malware'
+            - 'malsite'
+            - 'Malware Detected'
+    open:
+        device_action:
+            - 'ALLOWED'
+            - 'Allowed'
+            - 'allow'
+            - 'alert'
+            - 'OBSERVED'
+            - 'PROXIED'
+            - 'detection'
+    none:
+        threat_name:
+            - 'None'
+            - 'none'
+            - 'N/A'
+            - '-'
+            - 'Unknown'
+    condition: proxy and ((named and not none) or bad or nets) and not open
+falsepositives:
+    - A link that somebody clicked

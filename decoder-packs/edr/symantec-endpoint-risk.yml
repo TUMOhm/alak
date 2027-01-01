@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: symantec-endpoint-risk
+version: "1.0.0"
+vendor: Broadcom
+name: Symantec Endpoint Protection Risk
+description: Decodes the risk log of Symantec Endpoint Protection Manager: malware and what was done with it.
+priority: 32
+format: symantec-endpoint-risk
+category: SecurityThreat
+
+logsource:
+  product: symantec
+  service: endpoint_protection
+  category: antivirus
+
+match:
+  literals:
+    - 'Risk name: '
+    - 'Actual action: '
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '(?<kind>[^,:]+),(?:IP Address: (?<ip>[^,]*),)?Computer name: (?<host>[^,]*),.*?Risk name: (?<risk>[^,]*),(?:.*?File path: (?<file>[^,]*),)?.*?Actual action: (?<act>[^,]*),(?:.*?User Name: (?<user>[^,]*),)?'
+
+mappings:
+  client_ip: ip
+  hostname: host
+  user_id: user
+  event_name: kind
+  action: act
+  attributes:
+    threat_name: risk
+    device_action: act
+    finding_name: kind
+    TargetFilename: file

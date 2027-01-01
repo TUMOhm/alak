@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Second Sign-in Step Switched Off For An Online Service
+id: 6c6ea428-b8b5-537c-a9cc-95ed6bf56a72
+status: stable
+description: The second sign-in step of Slack, Zoom, 1Password or Snowflake was switched off or its rule was changed, so a stolen password is enough from now on.
+level: high
+tags:
+    - attack.credential_access
+    - attack.defense_evasion
+    - attack.t1556.006
+logsource:
+    product: tumlog
+detection:
+    slack:
+        logsource.product: 'slack'
+        audit_action:
+            - 'pref.two_factor_auth_changed'
+    zoom:
+        logsource.product: 'zoom'
+        operation_detail|re: '(?i)two-factor authentication[^:]*: from On to Off'
+    onepassword:
+        logsource.product: 'onepassword'
+        audit_action: 'disblmfa'
+    snowflake:
+        logsource.product: 'snowflake'
+        QUERY_TEXT|re: '(?i)^\s*alter\s+(?:user|account)\b.{0,200}\b(?:disable_mfa|mins_to_bypass_mfa|unset\s+authentication\s+policy)'
+    condition: slack or zoom or onepassword or snowflake
+falsepositives:
+    - A planned move to single sign-on

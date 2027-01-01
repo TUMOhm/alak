@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: gitlab-audit-event
+version: "1.0.0"
+vendor: GitLab
+name: GitLab Audit Event
+description: Decodes audit events of GitLab: the streamed form and the file audit_json.log.
+priority: 32
+format: gitlab-audit-event
+category: AuditTrail
+
+logsource:
+  product: gitlab
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"author_id"'
+    - '"entity_type"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: [created_at, time]
+  client_ip: [ip_address, details.ip_address]
+  user_id: [author_name, details.author_name]
+  event_name: [event_type, details.event_name, event_name, change, details.change, details.add, add]
+  attributes:
+    audit_action: [event_type, details.event_name, event_name, change, details.change, details.add, add]
+    change: [change, details.change]
+    change_from: [from, details.from]
+    change_to: [to, details.to]
+    target_details: [target_details, details.target_details]
+    custom_message: [details.custom_message, custom_message]

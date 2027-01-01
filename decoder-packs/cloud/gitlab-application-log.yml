@@ -1,0 +1,46 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: gitlab-application-log
+version: "1.0.0"
+vendor: GitLab
+name: GitLab Application Log
+description: Decodes the JSON request and protection logs of GitLab (production_json, api_json, auth_json).
+priority: 32
+format: gitlab-application-log
+category: AuditTrail
+
+logsource:
+  product: gitlab
+  service: application
+  category: application
+
+match:
+  literals:
+    - '"correlation_id"'
+    - '"meta.caller_id"'
+    - '"route":"/api/:version'
+    - '"route": "/api/:version'
+  condition: any
+  exclude_literals:
+    - '"author_id"'
+    - '"entity_type"'
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: time
+  client_ip: remote_ip
+  user_id: [username, meta.user]
+  event_name: [message, action]
+  http_method: method
+  request_path: path
+  status_code: status
+  attributes:
+    audit_action: [message, action]
+    throttle_kind: env
+    user_agent: ua
+    matched: matched

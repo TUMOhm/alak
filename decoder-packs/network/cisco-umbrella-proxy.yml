@@ -1,0 +1,76 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-umbrella-proxy
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Umbrella Proxy Log
+description: Decodes the log of the web proxy of Cisco Umbrella (CSV).
+priority: 32
+format: cisco-umbrella-proxy
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: umbrella_proxy
+  category: proxy
+
+match:
+  literals:
+    - '","ALLOWED","'
+    - '","BLOCKED","'
+  condition: any
+
+parse:
+  primitive: delimited
+  delimiter: ','
+  min_columns: 21
+  headers:
+    - time
+    - identity
+    - internal_ip
+    - external_ip
+    - destination_ip
+    - content_type
+    - verdict
+    - url
+    - referer
+    - user_agent
+    - status
+    - request_size
+    - response_size
+    - body_size
+    - sha256
+    - categories
+    - av_detections
+    - puas
+    - amp_disposition
+    - amp_malware
+    - amp_score
+    - identity_type
+    - blocked_categories
+    - identities
+    - identity_types
+    - method
+    - dlp_status
+    - certificate_errors
+    - file_name
+
+mappings:
+  timestamp: time
+  client_ip: [internal_ip, external_ip]
+  destination_ip: destination_ip
+  user_id: identity
+  action: verdict
+  request_path: url
+  status_code: status
+  http_method: method
+  attributes:
+    device_action: verdict
+    threat_name: [av_detections, amp_malware]
+    threat_category: categories
+    blocked_category: blocked_categories
+    amp_disposition: amp_disposition
+    user_agent: user_agent
+    sha256: sha256

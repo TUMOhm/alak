@@ -1,0 +1,54 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in Refused By An Online Service
+id: aa42a128-c708-5e96-a9d7-d5158c8768fe
+status: stable
+description: One refused sign-in at JumpCloud, Salesforce, OneLogin, Netskope, Snowflake, 1Password, Bitwarden, Slack or Cloudflare. Low on its own, since people mistype; the burst and spraying rules count it.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+logsource:
+    product: tumlog
+detection:
+    jumpcloud:
+        logsource.product: 'jumpcloud'
+        success: 'false'
+        audit_action|contains:
+            - 'auth'
+            - 'login'
+    salesforce:
+        logsource.product: 'salesforce'
+        LOGIN_STATUS|startswith: 'LOGIN_ERROR'
+    onelogin:
+        logsource.product: 'onelogin'
+        event_type_id: '6'
+    netskope:
+        logsource.product: 'netskope'
+        audit_log_event: 'Login Failed'
+    snowflake:
+        logsource.product: 'snowflake'
+        IS_SUCCESS: 'NO'
+    onepassword:
+        logsource.product: 'onepassword'
+        signin_result|contains:
+            - 'credentials_failed'
+            - 'mfa_failed'
+            - 'modern_version_failed'
+            - 'sso_failed'
+    bitwarden:
+        logsource.product: 'bitwarden'
+        audit_action|startswith: 'USER_FAILEDLOGIN'
+    slack:
+        logsource.product: 'slack'
+        audit_action:
+            - 'user_login_failed'
+    cloudflare:
+        logsource.product: 'cloudflare'
+        audit_action: 'login'
+        action_result: 'false'
+    condition: jumpcloud or salesforce or onelogin or netskope or snowflake or onepassword or bitwarden or slack or cloudflare
+falsepositives:
+    - Mistyped passwords

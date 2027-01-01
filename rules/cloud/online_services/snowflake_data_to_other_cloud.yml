@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Snowflake Sent Data To Another Cloud
+id: 0a9040e7-9e60-58ce-9005-84f746073be8
+status: stable
+description: Snowflake copied data out to storage of another cloud provider.
+level: low
+tags:
+    - attack.exfiltration
+    - attack.t1537
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'snowflake'
+        SOURCE_CLOUD: 'AWS'
+        TARGET_CLOUD:
+            - 'AZURE'
+            - 'GCP'
+    azure:
+        logsource.product: 'snowflake'
+        SOURCE_CLOUD: 'AZURE'
+        TARGET_CLOUD:
+            - 'AWS'
+            - 'GCP'
+    gcp:
+        logsource.product: 'snowflake'
+        SOURCE_CLOUD: 'GCP'
+        TARGET_CLOUD:
+            - 'AWS'
+            - 'AZURE'
+    condition: aws or azure or gcp
+falsepositives:
+    - Exports that are set up

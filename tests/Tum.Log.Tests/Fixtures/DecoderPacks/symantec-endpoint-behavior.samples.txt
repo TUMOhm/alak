@@ -1,0 +1,2 @@
+# Written by hand after the documented layout; not captured from a product.
+host02.example.com,,Blocked,C:\Program Files\ExampleApp\app.exe,,Begin: 2026-03-12 09:14:02,End Time: 2026-03-12 09:14:02,Rule: Protect client files and registry keys,3310,C:\Tools\helper.exe,0,,C:\Program Files\Symantec\smc.exe,User Name: testuser,Domain Name: EXAMPLE,Action Type: 55,File size (bytes): 1024,Device ID: 

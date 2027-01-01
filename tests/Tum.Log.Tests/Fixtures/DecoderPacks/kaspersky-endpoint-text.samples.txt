@@ -1,0 +1,5 @@
+# Written by hand after the documented layout; not captured from a product.
+Event type: Malicious object detected\r\nResult description: Not processed\r\nType: Trojan\r\nName: Trojan.Win32.Example.a\r\nUser: WS-02\tchen (Initiator)\r\nObject: C:\Temp\invoice_test.exe\r\nReason: Expert analysis\r\nDatabase release date: 03/02/2026 6:00:00 AM\r\nSHA256: A1B2C3D4E5F60718\r\nMD5: 0F1E2D3C
+Result description: Deleted\r\nType: Trojan\r\nName: Trojan.Win32.Example.a\r\nUser: WS-02\tchen (Initiator)\r\nObject: C:\Temp\invoice_test.exe\r\nReason: Expert analysis\r\nDatabase release date: 03/02/2026 6:00:00 AM\r\nSHA256: A1B2C3D4E5F60718\r\nMD5: 0F1E2D3C
+Event type: Object not processed\r\nUser: WS-05\SYSTEM (System user)\r\nComponent: Malware Scan\r\nResult description: Not processed\r\nObject type: File\r\nPath to object: E:\
+Event type: Error verifying application databases and modules\r\nResult description: Error\r\nError: Update files are corrupted\r\nObject type: Web page\r\nObject name: ws-01.example.com\r\nUser: WS-01\mrivera (Active user)

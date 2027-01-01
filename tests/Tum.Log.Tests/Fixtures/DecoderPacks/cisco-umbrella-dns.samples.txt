@@ -1,0 +1,3 @@
+# Written by hand after the documented layout; not captured from a product.
+"2026-09-11 18:46:00","User7","User7,WIN11-HR02","192.0.2.15","203.0.113.40","Blocked","1 (A)","NOERROR","tunnel.example.com.","DNS Tunneling VPN","AD Users","AD Users,Anyconnect Roaming Client","DNS Tunneling VPN"
+"2026-09-11 18:46:00","User7","User7,WIN11-HR02","192.0.2.15","203.0.113.40","Allowed","1 (A)","NOERROR","bad.example.net.","Malware,Newly Seen Domains","AD Users","AD Users,Anyconnect Roaming Client",""

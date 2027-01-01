@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Second Sign-in Step Of One Person Removed
+id: 331e5aaf-deab-5dd7-a62f-deff99c65e1e
+status: stable
+description: At OneLogin, Bitwarden or JumpCloud the second sign-in step of an account was taken away. An intruder does that after a theft of the password.
+level: medium
+tags:
+    - attack.persistence
+    - attack.credential_access
+    - attack.t1556.006
+logsource:
+    product: tumlog
+detection:
+    onelogin:
+        logsource.product: 'onelogin'
+        event_type_id:
+            - '24'
+            - '172'
+    bitwarden:
+        logsource.product: 'bitwarden'
+        audit_action:
+            - 'User_Disabled2fa'
+    jumpcloud:
+        logsource.product: 'jumpcloud'
+        audit_action:
+            - 'mfa_disable'
+            - 'totp_disable'
+            - 'admin_totp_disable'
+            - 'user_totp_disable'
+    condition: onelogin or bitwarden or jumpcloud
+falsepositives:
+    - A lost or new phone

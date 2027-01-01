@@ -1,0 +1,58 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Single Sign-on Of An Online Service Changed
+id: 4738de57-8958-5eb3-ab2c-1bdc1af3f3e2
+status: stable
+description: Somebody changed who vouches for the people of an online service: an identity provider was added, changed or removed, or single sign-on was switched off. With a provider of their own intruders sign in as anybody.
+level: high
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1484.002
+logsource:
+    product: tumlog
+detection:
+    slack:
+        logsource.product: 'slack'
+        audit_action:
+            - 'pref.sso_setting_changed'
+            - 'idp_configuration_added'
+            - 'idp_configuration_deleted'
+            - 'idp_prod_configuration_updated'
+    bitwarden:
+        logsource.product: 'bitwarden'
+        audit_action:
+            - 'Organization_DisabledSso'
+            - 'Organization_DisabledKeyConnector'
+    onepassword:
+        logsource.product: 'onepassword'
+        audit_action:
+            - 'disblsso'
+            - 'chngpsso'
+            - 'addgsso'
+            - 'delgsso'
+    zoom:
+        logsource.product: 'zoom'
+        operation_detail|contains:
+            - 'Single Sign-On'
+            - 'SAML'
+    gitlab:
+        logsource.product: 'gitlab'
+        audit_action|contains:
+            - 'saml_provider_'
+            - 'enforced_sso'
+    cloudflare:
+        logsource.product: 'cloudflare'
+        resource_type|contains:
+            - 'identity_provider'
+            - 'idp'
+            - 'sso'
+    cf_read:
+        audit_action:
+            - 'view'
+            - 'login'
+    condition: (slack or bitwarden or onepassword or zoom or gitlab or cloudflare) and not cf_read
+falsepositives:
+    - A new certificate or a planned change of the identity provider

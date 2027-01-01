@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cloudflare-audit
+version: "1.0.0"
+vendor: Cloudflare
+name: Cloudflare Audit Log
+description: Decodes the audit log of a Cloudflare account, both versions.
+priority: 32
+format: cloudflare-audit
+category: AuditTrail
+
+logsource:
+  product: cloudflare
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"ActionType"'
+    - '"ActorType"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: [ActionTimestamp, When]
+  client_ip: [ActorIPAddress, ActorIP]
+  user_id: [ActorEmail, ActorTokenName, ActorID]
+  event_name: ActionType
+  attributes:
+    audit_action: ActionType
+    resource_type: [ResourceType, ResourceProduct]
+    action_description: ActionDescription
+    action_result: ActionResult
+    interface: [Interface, ActorContext]

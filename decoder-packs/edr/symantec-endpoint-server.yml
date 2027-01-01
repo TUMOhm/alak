@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: symantec-endpoint-server
+version: "1.0.0"
+vendor: Broadcom
+name: Symantec Endpoint Protection Manager Server
+description: Decodes the system and administration log of Symantec Endpoint Protection Manager.
+priority: 33
+format: symantec-endpoint-server
+event_name: SEP.SERVER
+category: AuditTrail
+
+logsource:
+  product: symantec
+  service: endpoint_protection
+  category: antivirus
+
+match:
+  literals:
+    - 'Site: '
+    - ',Server Name: '
+    - ',Domain Name: '
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: 'Site: (?<site>[^,]*),Server Name: (?<server>[^,]*),Domain Name: (?<domain>[^,]*),(?:Admin: (?<admin>[^,]*),)?(?:Event Description: )?(?<text>[^,]+)'
+
+mappings:
+  hostname: server
+  user_id: admin
+  attributes:
+    finding_name: text
+    site: site

@@ -21,7 +21,7 @@ detection:
     gd_high:
         detail.severity|re: '^([7-9]|10)(\.|$)'
     gd_high_file:
-        severity|re: '^([7-9]|10)(\.|$)'
+        finding_severity|re: '^([7-9]|10)(\.|$)'
     gd_archived:
         PayloadSanitized|re: '"archived"\s*:\s*true'
     hub:

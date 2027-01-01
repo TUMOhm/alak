@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: netskope-alert
+version: "1.0.0"
+vendor: Netskope
+name: Netskope Alert
+description: Decodes alerts of Netskope: malware, malicious sites, data protection, anomalies and leaked passwords.
+priority: 32
+format: netskope-alert
+category: SecurityThreat
+
+logsource:
+  product: netskope
+  service: alert
+  category: proxy
+
+match:
+  literals:
+    - '"alert_type"'
+    - '"alert_name"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: timestamp
+  client_ip: srcip
+  destination_ip: dstip
+  user_id: user
+  hostname: hostname
+  application_name: app
+  event_name: alert_type
+  action: action
+  request_path: url
+  attributes:
+    audit_action: alert_type
+    alert_type: alert_type
+    alert_name: alert_name
+    device_action: action
+    threat_name: malware_name
+    threat_class: malware_type
+    activity: activity
+    malsite_category: malsite_category

@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: netskope-audit
+version: "1.0.0"
+vendor: Netskope
+name: Netskope Administrator Audit
+description: Decodes what administrators do in the Netskope console.
+priority: 32
+format: netskope-audit
+category: AuditTrail
+
+logsource:
+  product: netskope
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"audit_log_event"'
+    - '"supporting_data"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: timestamp
+  user_id: user
+  event_name: audit_log_event
+  attributes:
+    audit_action: audit_log_event
+    audit_log_event: audit_log_event
+    data_type: supporting_data.data_type

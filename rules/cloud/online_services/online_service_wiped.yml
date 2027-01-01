@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Large Part Of An Online Service Deleted
+id: e3450366-60e1-5187-8266-1e4249f64bd9
+status: stable
+description: A whole workspace, organisation or vault was deleted, or ten thousand records of Salesforce in one go.
+level: high
+tags:
+    - attack.impact
+    - attack.t1485
+logsource:
+    product: tumlog
+detection:
+    slack:
+        logsource.product: 'slack'
+        audit_action:
+            - 'organization_deleted'
+            - 'workspace_deleted'
+    sf:
+        logsource.product: 'salesforce'
+        OPERATION_TYPE:
+            - 'delete'
+            - 'hardDelete'
+        RECORDS_PROCESSED|re: '^\d{5,}$'
+    bw:
+        logsource.product: 'bitwarden'
+        audit_action:
+            - 'Organization_PurgedVault'
+    op:
+        logsource.product: 'onepassword'
+        audit_action: 'delete'
+        object_type: 'account'
+    condition: slack or sf or bw or op
+falsepositives:
+    - The end of a project
+    - Old records that are cleared

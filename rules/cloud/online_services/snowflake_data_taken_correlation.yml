@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Table Of Snowflake Copied Out And Fetched
+id: bf1d21aa-620e-5b5a-9523-0310730cfa2d
+status: stable
+description: The same account wrote a table to files and then fetched the files to a computer within an hour, the way in which the data of many companies was stolen in 2024.
+level: critical
+tags:
+    - attack.collection
+    - attack.exfiltration
+    - attack.t1530
+    - attack.t1567
+correlation:
+    type: temporal_ordered
+    rules:
+        - c1c930cc-7776-525c-9562-45efaff39078 # snowflake_table_written_out
+        - 37dfb2c3-f840-5250-bd89-36ce8f1ec492 # snowflake_files_fetched
+    group-by:
+        - UserId
+    timespan: 1h
+    generate: true
+falsepositives:
+    - An analyst who exports a large table

@@ -1,0 +1,61 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-umbrella-dns
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Umbrella DNS Log
+description: Decodes the DNS log that Cisco Umbrella writes to a bucket (CSV).
+priority: 32
+format: cisco-umbrella-dns
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: umbrella
+  category: dns
+
+match:
+  literals:
+    - '","NOERROR","'
+    - '","NXDOMAIN","'
+    - '","SERVFAIL","'
+    - '","REFUSED","'
+  condition: any
+
+parse:
+  primitive: delimited
+  delimiter: ','
+  min_columns: 12
+  headers:
+    - time
+    - identity
+    - identities
+    - internal_ip
+    - external_ip
+    - verdict
+    - query_type
+    - response_code
+    - domain
+    - categories
+    - identity_type
+    - identity_types
+    - blocked_categories
+    - rule_id
+    - country
+    - org_id
+
+mappings:
+  timestamp: time
+  client_ip: [internal_ip, external_ip]
+  user_id: identity
+  event_name: verdict
+  action: verdict
+  attributes:
+    QueryName: domain
+    dns_query: domain
+    threat_category: categories
+    blocked_category: blocked_categories
+    dns_decision: verdict
+    external_ip: external_ip
