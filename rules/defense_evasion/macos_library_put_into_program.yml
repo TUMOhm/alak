@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Library Put Into A Program On A Mac
+id: 4082171e-093b-59c0-9f49-94e91cbc6691
+status: stable
+description: A program was started with a library that changes what it does.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.privilege_escalation
+    - attack.t1574.006
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|re:
+            - 'DYLD_(?:INSERT_LIBRARIES|FORCE_FLAT_NAMESPACE)\s*='
+            - '(?i)\blaunchctl\s{1,3}setenv\s{1,3}DYLD_'
+    usual:
+        CommandLine|re:
+            - 'DYLD_INSERT_LIBRARIES\s*=\s*["\'']?(?:/usr/lib/lib|/Applications/Xcode|\S{0,120}(?:libgmalloc|libclang_rt|jemalloc))'
+    condition: mac and command and not usual
+falsepositives:
+    - Developers who look for faults in their own program

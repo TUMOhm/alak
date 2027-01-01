@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Fetched With nscurl On A Mac
+id: 6a75b7ef-6e6d-5b4a-a685-1f351f85fc36
+status: stable
+description: A file was fetched with nscurl. The program is meant for tests of connections, and what it fetches gets no download warning.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1105
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|re:
+            - '(?i)\bnscurl\b.{0,200}\s(?:-o|--output|-dl|--download|-dir)\b'
+    condition: mac and command
+falsepositives:
+    - Developers of Mac programs

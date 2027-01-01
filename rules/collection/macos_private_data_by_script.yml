@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Gathers Notes, Messages Or Mail On A Mac
+id: d9c0eeae-fdf5-54a3-8f9f-9b490c2e9188
+status: stable
+description: A command copied the notes, messages or mail of a user from the place where the programs of macOS keep them.
+level: high
+tags:
+    - attack.collection
+    - attack.t1005
+    - attack.t1114.001
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|re:
+            - '(?i)\bosascript\b.{0,900}(?:group\.com\.apple\.notes|NoteStore\.sqlite)'
+            - '(?i)(?:^|[\s/;&|(])(?:cp|ditto|tar|zip|rsync|sqlite3|curl)\s.{0,300}(?:group\.com\.apple\.notes|NoteStore\.sqlite|/Library/Messages(?:/chat\.db|[\s"]|$)|/Library/Mail(?:/V\d+)?(?:[\s"]|$))'
+    condition: mac and command
+falsepositives:
+    - Moving a user to a new Mac by hand
