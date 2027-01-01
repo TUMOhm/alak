@@ -27,6 +27,10 @@ Parallel.ForEach(loaded, new ParallelOptions { MaxDegreeOfParallelism = 4 }, x =
     bool lf = one.EvaluateLinear(ev).Count > 0, hf = one.Evaluate(ev).Count > 0, ln = one.EvaluateLinear(neg).Count > 0, hn = one.Evaluate(neg).Count > 0;
     row["lf"] = lf; row["hf"] = hf; row["lneg"] = !ln; row["hneg"] = !hn; row["s2"] = !lf || !hf ? "false_negative" : (ln || hn) && !wanted ? "false_positive" : "fired";
     if (!lf || !hf || (ln || hn) != wanted) { row["event"] = kv; row["cond"] = r.Condition; }
+    // one field at a time: the event no longer fits the rule, so the rule has to stay quiet
+    var near = new List<string>(); int tried = 0;
+    foreach (var k in kv.Keys) { var m = new Dictionary<string, string>(kv) { [k] = Benign }; if (Synth.Expected(r, m)) continue; tried++; var e = Synth.Entry(r, m, out string lost); if (one.EvaluateLinear(e).Count > 0 || one.Evaluate(e).Count > 0) near.Add(k); }
+    row["near"] = tried; if (near.Count > 0) { row["near_fp"] = near; row["event"] = kv; row["cond"] = r.Condition; }
     lock (events) events.Add((ev, r));
 });
 engineRules.AddRange(loaded.Where(x => x.r.Correlation == null).Select(x => x.r));
@@ -43,6 +47,7 @@ double Time(Action<TumLogEntry> f) { var runs = new List<double>(); for (int i =
 double lin = Time(e => all.EvaluateLinear(e)), hyb = Time(e => all.Evaluate(e));
 Save(lin, hyb); void Save(double lin, double hyb) => File.WriteAllText(args[1], JsonSerializer.Serialize(new { files = files.Length, exceptions, loadMs, buildMs, disc, own, lin, hyb, rows }));
 Console.WriteLine($"files={files.Length} loaded={loaded.Count} skipped={rows.Count - loaded.Count} exceptions={exceptions} loadMs={loadMs} buildMs={buildMs} own_rule_fired_among_all={own} discrepancies={disc} linear={lin:F3} hybrid={hyb:F3} ms/event");
+Console.WriteLine($"  one field changed: {rows.Sum(x => x.TryGetValue("near", out var n) ? (int)n : 0)} events, fired anyway in {rows.Count(x => x.ContainsKey("near_fp"))} rules");
 foreach (var g in rows.GroupBy(x => x.GetValueOrDefault("s2") ?? "not loaded")) Console.WriteLine($"  {g.Key}: {g.Count()}");
 foreach (var g in rows.Where(x => x.ContainsKey("why")).GroupBy(x => ((string)x["why"]).Split(':')[0])) Console.WriteLine($"  why {g.Key}: {g.Count()}");
 
