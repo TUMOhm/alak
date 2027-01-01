@@ -19,8 +19,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Tum.Siem.Application.Contracts.Identity;
+using Tum.Siem.Application.Ports.Endpoint;
 using Tum.Siem.Domain.Configuration;
+using Tum.Siem.Domain.Entities.Detection;
 using Tum.Siem.Domain.Entities.Operations;
+using Tum.Siem.Infrastructure.Detection;
 using Tum.Siem.Infrastructure.Operations;
 using Tum.Siem.Server.Controllers;
 using Tum.Siem.Server.Extensions;
@@ -153,14 +156,150 @@ public sealed class SoarPlaybookTests : IAsyncLifetime
         }
     }
 
-    private (SoarPlaybookService Soar, SoarTriggerDispatcher Dispatcher, Recorder Channels, Webhook Hook, Clock Clock) Build(string? dir = null, ITamperProofLogStorage? ledger = null, string? signingKey = null)
+    private (SoarPlaybookService Soar, SoarTriggerDispatcher Dispatcher, Recorder Channels, Webhook Hook, Clock Clock) Build(string? dir = null, ITamperProofLogStorage? ledger = null, string? signingKey = null, IAgentFleetService? fleet = null)
     {
         var hook = new Webhook();
         var clock = new Clock(T0);
         var soar = new SoarPlaybookService(ledger ?? _app!.Services.GetRequiredService<ITamperProofLogStorage>(), new Factory(hook),
-            Options.Create(new SiemServerOptions { StorageDirectory = dir ?? Path.Combine(_dir, Guid.NewGuid().ToString("N")), SoarWebhookSigningKey = signingKey }), NullLogger<SoarPlaybookService>.Instance, clock);
+            Options.Create(new SiemServerOptions { StorageDirectory = dir ?? Path.Combine(_dir, Guid.NewGuid().ToString("N")), SoarWebhookSigningKey = signingKey }), NullLogger<SoarPlaybookService>.Instance, clock, agentFleet: fleet);
         var channels = new Recorder();
         return (soar, new SoarTriggerDispatcher(channels, soar, NullLogger<SoarTriggerDispatcher>.Instance), channels, hook, clock);
+    }
+
+    private async Task<(ContainmentApprovalService Cards, ContainmentProposalDto Card)> AiCard(SoarPlaybookService soar, string action, string target)
+    {
+        var cards = new ContainmentApprovalService(_app!.Services.GetRequiredService<ITamperProofLogStorage>(), soar);
+        var registered = await cards.RegisterAsync(new AiThreatAnalysisResponse
+        {
+            PromptSha256 = new string('a', 64),
+            ContainmentProposals = [new ContainmentProposalDto { Action = action, Target = target, Reason = "Many refused sign-ins" }]
+        }, "analyst");
+        return (cards, registered.ContainmentProposals[0]);
+    }
+
+    private const string Why = "Confirmed with the network team";
+
+    [Fact]
+    public async Task An_Approved_Ai_Card_Blocks_The_Address_Through_The_Playbook_And_Can_Be_Unblocked()
+    {
+        var (soar, _, _, hook, _) = Build();
+        soar.UpsertPlaybook(Containment, "admin");
+        var (cards, card) = await AiCard(soar, ContainmentActionKinds.BlockIndicator, "203.0.113.77");
+        Assert.Equal("Block SQLi source", card.ExecutesVia);
+        Assert.Empty(hook.Bodies);                                               // nothing is sent before approval
+
+        var decided = await cards.ApproveAsync(card.Id, "analyst", Why);
+
+        Assert.Equal(ContainmentStatuses.Executed, decided.Status);
+        string body = Assert.Single(hook.Bodies);                                // only the card's action, not the playbook's other step
+        Assert.Contains("\"action\":\"block-ip\"", body, StringComparison.Ordinal);
+        Assert.Contains("\"target\":\"203.0.113.77\"", body, StringComparison.Ordinal);
+        Assert.Contains("\"approvedBy\":\"analyst\"", body, StringComparison.Ordinal);
+        var block = Assert.Single(soar.GetBlocks());
+        Assert.Equal("203.0.113.77", block.Ip);
+        Assert.Equal(SoarRunStatuses.Completed, Assert.Single(soar.GetRuns()).Status);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => cards.ApproveAsync(card.Id, "analyst", Why));
+        Assert.Single(hook.Bodies);
+
+        Assert.NotNull((await soar.ReleaseBlockAsync(block.RunId, "analyst")).ReleasedAtUtc);
+        Assert.Contains("unblock-ip", hook.Bodies[^1], StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(ContainmentActionKinds.BlockIndicator, "bad.example.test", true)]    // block-ip takes an address
+    [InlineData(ContainmentActionKinds.BlockIndicator, "203.0.113.0/24", true)]
+    [InlineData(ContainmentActionKinds.IsolateHost, "web-01", true)]                 // the playbook has no such step
+    [InlineData(ContainmentActionKinds.BlockIndicator, "203.0.113.77", false)]       // the playbook is off
+    public async Task An_Ai_Card_That_No_Playbook_Can_Do_Is_Recorded_And_Says_So(string action, string target, bool enabled)
+    {
+        var (soar, _, _, hook, _) = Build();
+        soar.UpsertPlaybook(Containment with { Enabled = enabled }, "admin");
+        var (cards, card) = await AiCard(soar, action, target);
+        Assert.Null(card.ExecutesVia);
+
+        var decided = await cards.ApproveAsync(card.Id, "analyst", Why);
+
+        Assert.Equal(ContainmentStatuses.ApprovedAwaitingExecutor, decided.Status);
+        Assert.Contains("not executed", decided.Outcome, StringComparison.Ordinal);
+        Assert.Empty(hook.Bodies);
+    }
+
+    [Fact]
+    public async Task An_Ai_Card_Shows_The_Playbook_That_Is_There_Now()
+    {
+        var (soar, _, _, _, _) = Build();
+        var (cards, card) = await AiCard(soar, ContainmentActionKinds.BlockIndicator, "203.0.113.77");
+        Assert.Null(card.ExecutesVia);
+
+        soar.UpsertPlaybook(Containment, "admin");
+
+        Assert.Equal("Block SQLi source", Assert.Single(cards.List(ContainmentStatuses.Pending)).ExecutesVia);
+    }
+
+    [Theory]
+    [InlineData("0.0.0.0")]
+    [InlineData("127.0.0.1")]
+    [InlineData("::1")]
+    [InlineData("224.0.0.1")]
+    [InlineData("255.255.255.255")]
+    [InlineData("198.51.100.20")]                                                    // on the never-block list
+    public async Task An_Address_That_A_Model_Must_Not_Name_Is_Never_Sent(string target)
+    {
+        var (soar, _, _, hook, _) = Build();
+        soar.UpsertPlaybook(Containment with
+        {
+            Steps = [new SoarStepDto { Action = SoarActionKinds.BlockIp, Target = SoarTargets.ClientIp }],
+            AutoBlock = new SoarAutoBlockDto { Mode = SoarAutoBlockModes.Trial, NeverBlock = ["198.51.100.0/24"] }
+        }, "admin");
+        var (cards, card) = await AiCard(soar, ContainmentActionKinds.BlockIndicator, target);
+
+        var decided = await cards.ApproveAsync(card.Id, "analyst", Why);
+
+        Assert.Equal(ContainmentStatuses.ExecutionFailed, decided.Status);
+        Assert.Contains("Nothing was sent", decided.Outcome, StringComparison.Ordinal);
+        Assert.Empty(hook.Bodies);
+        Assert.Empty(soar.GetBlocks());
+    }
+
+    [Fact]
+    public async Task An_Ai_Card_That_The_Automation_Refuses_Is_Shown_As_Failed()
+    {
+        var (soar, _, _, hook, _) = Build();
+        soar.UpsertPlaybook(Containment, "admin");
+        hook.Status = HttpStatusCode.Forbidden;
+        var (cards, card) = await AiCard(soar, ContainmentActionKinds.BlockIndicator, "203.0.113.77");
+
+        var decided = await cards.ApproveAsync(card.Id, "analyst", Why);
+
+        Assert.Equal(ContainmentStatuses.ExecutionFailed, decided.Status);
+        Assert.Contains("403", decided.Outcome, StringComparison.Ordinal);
+        Assert.Empty(soar.GetBlocks());
+    }
+
+    [Fact]
+    public async Task An_Ai_Card_Isolates_Only_A_Computer_With_An_Agent_And_Revokes_The_Named_User()
+    {
+        var fleet = _app!.Services.GetRequiredService<IAgentFleetService>();
+        fleet.EnrollAgent(new EnrollAgentRequest { Hostname = "web-01" });
+        var (soar, _, _, hook, _) = Build(fleet: fleet);
+        soar.UpsertPlaybook(Containment with
+        {
+            Steps = [new SoarStepDto { Action = SoarActionKinds.IsolateHost, Target = SoarTargets.Host }, new SoarStepDto { Action = SoarActionKinds.RevokeSessions, Target = SoarTargets.User }]
+        }, "admin");
+
+        var (cards, unknown) = await AiCard(soar, ContainmentActionKinds.IsolateHost, "sshd");
+        Assert.Equal(ContainmentStatuses.ExecutionFailed, (await cards.ApproveAsync(unknown.Id, "analyst", Why)).Status);
+        Assert.Empty(hook.Bodies);
+
+        (cards, var host) = await AiCard(soar, ContainmentActionKinds.IsolateHost, "WEB-01");
+        Assert.Equal(ContainmentStatuses.Executed, (await cards.ApproveAsync(host.Id, "analyst", Why)).Status);
+        Assert.Contains("\"target\":\"web-01\"", hook.Bodies[^1], StringComparison.Ordinal);
+
+        (cards, var user) = await AiCard(soar, ContainmentActionKinds.RevokeSession, "mallory");
+        Assert.Equal(ContainmentStatuses.Executed, (await cards.ApproveAsync(user.Id, "analyst", Why)).Status);
+        Assert.Contains("\"action\":\"revoke-sessions\"", hook.Bodies[^1], StringComparison.Ordinal);
+        Assert.Contains("\"target\":\"mallory\"", hook.Bodies[^1], StringComparison.Ordinal);
     }
 
     [Fact]

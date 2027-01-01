@@ -1224,18 +1224,20 @@ export const AiThreatAnalyzerView: React.FC<AiThreatAnalyzerViewProps> = ({
                 </div>
 
                 {(analysisResult.containmentProposals?.length ?? 0) > 0 && (
-                  <ContainmentProposalCards
-                    proposals={analysisResult.containmentProposals!}
-                    canDecide={canDecideContainment}
-                    lang={lang}
-                    onDecided={(updated) =>
-                      setAnalysisResult((prev) =>
-                        prev
-                          ? { ...prev, containmentProposals: prev.containmentProposals?.map((p) => (p.id === updated.id ? updated : p)) }
-                          : prev,
-                      )
-                    }
-                  />
+                  <div className="pt-4 border-t border-[var(--border-hairline)]">
+                    <ContainmentProposalCards
+                      proposals={analysisResult.containmentProposals!}
+                      canDecide={canDecideContainment}
+                      lang={lang}
+                      onDecided={(updated) =>
+                        setAnalysisResult((prev) =>
+                          prev
+                            ? { ...prev, containmentProposals: prev.containmentProposals?.map((p) => (p.id === updated.id ? updated : p)) }
+                            : prev,
+                        )
+                      }
+                    />
+                  </div>
                 )}
 
                 {/* Suggested Detection Rule YAML */}

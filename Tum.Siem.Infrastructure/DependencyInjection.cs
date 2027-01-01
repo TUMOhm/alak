@@ -394,6 +394,7 @@ public static class DependencyInjection
             .ConfigurePrimaryHttpMessageHandler(() => OutboundHttpSecurity.CreateSsrfProtectedHandler());
         services.AddSingleton<SoarPlaybookService>();
         services.AddSingleton<ISoarPlaybookService>(sp => sp.GetRequiredService<SoarPlaybookService>());
+        services.TryAddSingleton<IContainmentExecutor>(sp => sp.GetRequiredService<SoarPlaybookService>());   // approved AI proposals
         services.AddHostedService<SoarSlaMonitor>();
         services.AddHttpClient(OidcFederationService.HttpClientName)
             .ConfigurePrimaryHttpMessageHandler(() => OutboundHttpSecurity.CreateSsrfProtectedHandler());
