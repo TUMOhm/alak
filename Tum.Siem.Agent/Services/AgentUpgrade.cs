@@ -31,7 +31,7 @@ public sealed record AgentPlace(string Binary, string ConfigDir, string Service,
 /// </summary>
 public sealed class AgentUpgrade(
     AgentPlace old, AgentPlace current, string self, string version, TextWriter log,
-    Func<string, string, Task<(int ExitCode, string Output)>> run, TimeSpan patience)
+    Func<string, string, Task<(int ExitCode, string Output)>> run, TimeSpan patience, bool windows)
 {
     private const string NewSuffix = ".new";
     private const string OldSuffix = ".old";
@@ -59,7 +59,7 @@ public sealed class AgentUpgrade(
         try
         {
             return await new AgentUpgrade(AgentPlace.Old, AgentPlace.Current, self, AgentCliSupport.GetAgentVersion(),
-                log, host.RunCommandAsync, TimeSpan.FromSeconds(120)).RunAsync(!offline).ConfigureAwait(false);
+                log, host.RunCommandAsync, TimeSpan.FromSeconds(120), OperatingSystem.IsWindows()).RunAsync(!offline).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)   // before anything was changed
         {
@@ -80,7 +80,7 @@ public sealed class AgentUpgrade(
 
         string fresh = current.Binary + NewSuffix;
         string config = await File.ReadAllTextAsync(from.ConfigFile).ConfigureAwait(false);
-        string? task = OperatingSystem.IsWindows() ? null : await File.ReadAllTextAsync(from.Unit).ConfigureAwait(false);
+        string? task = windows ? null : await File.ReadAllTextAsync(from.Unit).ConfigureAwait(false);
         Directory.CreateDirectory(Path.GetDirectoryName(current.Binary)!);
         File.Copy(self, fresh, overwrite: true);   // a full disk fails here, while the old agent still runs
         MakeExecutable(fresh);
@@ -126,7 +126,7 @@ public sealed class AgentUpgrade(
 
         await RetryAsync(() => Directory.Move(old.ConfigDir, current.ConfigDir)).ConfigureAwait(false);   // keeps owner and permissions
         await WriteInPlaceAsync(current.ConfigFile, Renamed(config)).ConfigureAwait(false);
-        if (unit is not null && !OperatingSystem.IsWindows())
+        if (unit is not null)
         {
             await File.WriteAllTextAsync(current.Unit, Renamed(unit).Replace("TUM-OpenSIEM", "ALAK", StringComparison.Ordinal)).ConfigureAwait(false);
             if (Directory.Exists(old.Unit + ".d"))   // the administrator's own additions
@@ -135,7 +135,10 @@ public sealed class AgentUpgrade(
                 foreach (string file in Directory.GetFiles(old.Unit + ".d"))
                 {
                     await File.WriteAllTextAsync(Path.Combine(current.Unit + ".d", Path.GetFileName(file)), Renamed(await File.ReadAllTextAsync(file).ConfigureAwait(false))).ConfigureAwait(false);
-                    File.SetUnixFileMode(Path.Combine(current.Unit + ".d", Path.GetFileName(file)), File.GetUnixFileMode(file));   // it may hold a password
+                    if (!OperatingSystem.IsWindows())
+                    {
+                        File.SetUnixFileMode(Path.Combine(current.Unit + ".d", Path.GetFileName(file)), File.GetUnixFileMode(file));   // it may hold a password
+                    }
                 }
             }
         }
@@ -215,9 +218,9 @@ public sealed class AgentUpgrade(
     }
 
     /// <summary>On Windows the program has a folder of its own.</summary>
-    private static void RemoveEmptyFolder(AgentPlace place)
+    private void RemoveEmptyFolder(AgentPlace place)
     {
-        if (OperatingSystem.IsWindows() && Path.GetDirectoryName(place.Binary) is { } folder && Directory.Exists(folder) && !Directory.EnumerateFileSystemEntries(folder).Any())
+        if (windows && Path.GetDirectoryName(place.Binary) is { } folder && Directory.Exists(folder) && !Directory.EnumerateFileSystemEntries(folder).Any())
         {
             Directory.Delete(folder);
         }
@@ -225,7 +228,7 @@ public sealed class AgentUpgrade(
 
     private async Task ForgetServiceAsync(AgentPlace place)
     {
-        if (OperatingSystem.IsWindows())
+        if (windows)
         {
             _ = await run("schtasks", $"/Delete /TN \"{place.Service}\" /F").ConfigureAwait(false);
         }
@@ -244,7 +247,7 @@ public sealed class AgentUpgrade(
 
     private async Task StopAsync(AgentPlace place)
     {
-        if (!OperatingSystem.IsWindows())
+        if (!windows)
         {
             _ = await run("systemctl", $"stop {place.Service}").ConfigureAwait(false);
             return;
@@ -265,7 +268,7 @@ public sealed class AgentUpgrade(
 
     private async Task StartAsync(AgentPlace place)
     {
-        if (OperatingSystem.IsWindows())
+        if (windows)
         {
             if (place == current)
             {
@@ -322,7 +325,7 @@ public sealed class AgentUpgrade(
 
     private async Task<bool> IsRunningAsync()
     {
-        if (!OperatingSystem.IsWindows())
+        if (!windows)
         {
             return (await run("systemctl", $"is-active --quiet {current.Service}").ConfigureAwait(false)).ExitCode == 0;
         }

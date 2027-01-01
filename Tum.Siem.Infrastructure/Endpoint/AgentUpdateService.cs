@@ -17,7 +17,7 @@ namespace Tum.Siem.Infrastructure.Endpoint;
 /// ten minutes, and the rollout stops by itself when it goes wrong. The server only hands out files: an agent installs
 /// nothing that was not signed when the release was built, and never an older version.
 /// </summary>
-public sealed class AgentUpdateService
+public sealed class AgentUpdateService : IAgentUpdateService
 {
     public const string ManifestFile = "agent-manifest.json";
     public const string SignatureFile = ManifestFile + ".sig";
@@ -94,7 +94,7 @@ public sealed class AgentUpdateService
         return release;
     }
 
-    /// <summary>A file of the release for an agent: the manifest, its signature, or the program for a runtime. Null when there is none.</summary>
+    /// <inheritdoc />
     public string? FindFile(string name)
     {
         string? file = name is ManifestFile or SignatureFile ? name
@@ -104,7 +104,7 @@ public sealed class AgentUpdateService
         return _release.Value != null && file != null && File.Exists(path) ? path : null;
     }
 
-    /// <summary>Notes what an agent reported and says whether it should update now.</summary>
+    /// <inheritdoc />
     public AgentUpdateOffer? OnHeartbeat(AgentSummaryDto agent, AgentHeartbeatRequest heartbeat)
     {
         ArgumentNullException.ThrowIfNull(agent);
@@ -263,8 +263,7 @@ public sealed class AgentUpdateService
         _logger.LogInformation("Update of {Count} agent(s) to {Version} started by {Actor}.", waiting, release.Version, LogText.Sanitize(actor));
     }
 
-    /// <summary>Starts, or after a stop starts again.</summary>
-    /// <exception cref="InvalidOperationException">There is nothing to update.</exception>
+    /// <inheritdoc />
     public void Start(string actor)
     {
         lock (_lock)
@@ -367,7 +366,7 @@ public sealed class AgentUpdateService
         try
         {
             string? json = _store != null ? _store.LoadSettingJson(StateKey)?.SettingValueJson : File.Exists(_stateFile) ? File.ReadAllText(_stateFile) : null;
-            _state = json == null ? null : JsonSerializer.Deserialize(json, SiemInfrastructureJsonContext.Default.AgentUpdateState);
+            _state = json == null ? null : AotJson.Deserialize<State>(json);
         }
         catch (JsonException ex)
         {
@@ -380,7 +379,7 @@ public sealed class AgentUpdateService
 
     private void Save(State state)
     {
-        string json = JsonSerializer.Serialize(state, SiemInfrastructureJsonContext.Default.AgentUpdateState);
+        string json = AotJson.Serialize(state);
         if (_store != null)
         {
             _store.UpsertSettingJson(StateKey, json, null, _time.GetUtcNow());
