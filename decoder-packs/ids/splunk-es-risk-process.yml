@@ -24,12 +24,10 @@ match:
     - ', process_name="'
     - '.exe"'
   condition: all
-  exclude_literals:
-    - 'CEF:0|'
-    - 'LEEF:'
 
 parse:
   primitive: kv
+  prefix: '^search_name='
 
 mappings:
   keep_unmapped: false

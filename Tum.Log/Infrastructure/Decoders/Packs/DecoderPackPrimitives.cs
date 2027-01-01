@@ -56,7 +56,16 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
             baseDecodedResult = null;
             ReadOnlySpan<char> span = trimmedRawLog.AsSpan();
 
-            if (_prefix is not null)
+            if (_prefix is ['^', _, ..])
+            {
+                // "^name=": the line begins with this pair, after a time in digits at most. A line that only quotes one does not.
+                span = span.TrimStart("0123456789., ");
+                if (!span.StartsWith(_prefix.AsSpan(1), StringComparison.Ordinal))
+                {
+                    return false;
+                }
+            }
+            else if (_prefix is not null)
             {
                 int idx = span.IndexOf(_prefix.AsSpan(), StringComparison.Ordinal);
                 if (idx < 0)
