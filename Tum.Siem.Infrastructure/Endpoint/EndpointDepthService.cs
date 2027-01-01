@@ -739,7 +739,7 @@ public sealed class EndpointDepthService : IEndpointDepthService
                           $"New-Item -ItemType Directory -Force '{AgentInstallLayout.WindowsBinDir}' -ErrorAction Stop | Out-Null; " +
                           $"{AgentInstallLayout.WindowsStopAgentCommand}; " +
                           AgentInstallLayout.WindowsReplaceBinaryCommand($"Copy-Item -Force -LiteralPath $Src -Destination '{AgentInstallLayout.WindowsBinaryPath}' -ErrorAction Stop")
-                        : "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " +
+                        : "$ProgressPreference = 'SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " +
                           "$TmpDir = Join-Path $env:TEMP ('tum-agent-' + [Guid]::NewGuid().ToString('N')); " +
                           "New-Item -ItemType Directory -Path $TmpDir -ErrorAction Stop | Out-Null; " +
                           $"try {{ $TmpBin = Join-Path $TmpDir '{AgentInstallLayout.WindowsBinaryName}'; " +
@@ -839,6 +839,19 @@ public sealed class EndpointDepthService : IEndpointDepthService
                         {{AgentInstallLayout.WindowsRegisterTaskCommand}}
                         & schtasks /Run /TN '{{AgentInstallLayout.WindowsTaskName}}'
                         if ($LASTEXITCODE -ne 0) { throw "schtasks /Run failed with exit code $LASTEXITCODE" }
+                        """
+                },
+                new()
+                {
+                    StepNumber = 6,
+                    Title = "Choose How Program Starts Are Recorded (Optional)",
+                    Description = "Windows does not record which programs start unless its own process log (Security event 4688) or Sysmon is on. Remove the # in front of one choice; as copied, nothing is changed. The process log includes command lines, which can contain passwords: they are written to the Security log and sent to ALAK. The Security log also grows faster. --uninstall puts the earlier settings back.",
+                    CommandSnippet = $$"""
+                        # Turn on Windows' own process log with command lines:
+                        # & '{{AgentInstallLayout.WindowsBinaryPath}}' --process-log windows
+                        # Or use Sysmon, if it is already installed (nothing is downloaded or changed):
+                        # & '{{AgentInstallLayout.WindowsBinaryPath}}' --process-log sysmon
+                        & '{{AgentInstallLayout.WindowsBinaryPath}}' --status
                         """
                 }
             },

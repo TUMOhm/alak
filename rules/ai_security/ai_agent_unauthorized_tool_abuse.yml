@@ -28,8 +28,13 @@ detection:
         # quoted, after other targets or before another command too. So does anything in /var/log: that hides evidence. Below
         # /home, /opt, /srv, the rest of /var, /usr/local and /usr/src it does not.
         EventName: 'SEC.PRIVILEGE_CHANGE'
+    filter_program_start:
+        # A program start as the Linux agent reports it: package tools and build scripts delete their own temporary folders
+        # this way all day. The system folders below still match.
+        EventName: 'PROCESS.START'
+        PayloadSanitized|re: '^pid=\d+ ppid=\d+ exe="'
     selection_delete_system:
         PayloadSanitized|re: '(?i)rm\s+-rf\s([^;&|]*\s)?[\\"'']*/+(\*|(etc|usr(?!/(local|src)/[^\s\\"'';&|*])|bin|sbin|lib|lib64|boot|root|var/log)(/[^\s\\"'';&|<>)`]*)?|(home|var|opt|srv)(/\*?)?)?([\s\\"'';&|<>)`]|$)'
-    condition: selection or (selection_delete and not filter_sudo) or selection_delete_system
+    condition: selection or (selection_delete and not filter_sudo and not filter_program_start) or selection_delete_system
 falsepositives:
     - DevOps automated cleanup jobs running with explicit elevated infrastructure tokens

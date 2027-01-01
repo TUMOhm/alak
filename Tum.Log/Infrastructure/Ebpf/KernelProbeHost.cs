@@ -21,8 +21,21 @@ namespace Tum.Log.Infrastructure.Ebpf;
 /// ponytail: bpftrace instead of a libbpf loader + clang-built objects: no BPF toolchain in the build, one runtime
 /// dependency (bpftrace >= 0.17, CAP_BPF/CAP_PERFMON or root). Swap in libbpf if per-event cost ever matters.
 /// </summary>
-public sealed class KernelProbeHost : IAsyncDisposable
+#if TUM_AGENT
+internal   // the endpoint agent compiles this file in; it does not reference Tum.Log
+#else
+public
+#endif
+sealed class KernelProbeHost : IAsyncDisposable
 {
+    /// <summary>
+    /// str() limit passed as BPFTRACE_MAX_STRLEN / BPFTRACE_STRLEN (default 64). 200 is bpftrace's ceiling
+    /// (strings live on the 512-byte BPF stack).
+    /// </summary>
+    public const int MaxStrLen = 200;
+
+    private static readonly Version MinVersion = new(0, 17);
+
     private readonly string _bpftrace;
     private readonly string _script;
     private readonly Action<string> _onEvent;
@@ -77,9 +90,11 @@ public sealed class KernelProbeHost : IAsyncDisposable
         };
         // 1024 pages per CPU for the kernel->user event buffer (bpftrace default: 64): fewer drops under bursts.
         start.Environment["BPFTRACE_PERF_RB_PAGES"] = "1024";
-        string maxStrLen = KernelProbeScripts.MaxStrLen.ToString(CultureInfo.InvariantCulture);
+        string maxStrLen = MaxStrLen.ToString(CultureInfo.InvariantCulture);
         start.Environment["BPFTRACE_MAX_STRLEN"] = maxStrLen;   // bpftrace >= 0.20
         start.Environment["BPFTRACE_STRLEN"] = maxStrLen;       // bpftrace 0.17-0.19 (Debian 12 Bookworm)
+        start.Environment["BPFTRACE_MAX_MAP_KEYS"] = "65536";   // bpftrace >= 0.20; the default 4096 can be filled by one program
+        start.Environment["BPFTRACE_MAP_KEYS_MAX"] = "65536";   // bpftrace 0.17-0.19
         start.ArgumentList.Add("-B");
         start.ArgumentList.Add("line");   // a pipe would otherwise hold a few events in bpftrace's 4 KB stdout buffer
         start.ArgumentList.Add("-f");
@@ -108,13 +123,51 @@ public sealed class KernelProbeHost : IAsyncDisposable
             IsAttached = true;
             Interlocked.Exchange(ref _startedTicks, Stopwatch.GetTimestamp());
             Status = "attached";
-            return true;
+            if (_reader.IsCompleted)
+            {
+                IsAttached = false;   // it ended between "ready" and here; the reader could not know that we were attached
+                Status = "stopped (bpftrace exited)";
+            }
+
+            return IsAttached;
         }
 
         await StopAsync().ConfigureAwait(false);
         string why = (await stderr.ConfigureAwait(false)).Trim();
-        Status = "unavailable: " + (why.Length > 0 ? why[..Math.Min(why.Length, 500)] : "probes did not attach in time (needs root or CAP_BPF + CAP_PERFMON)");
+        Status = "unavailable: " + (await ReadVersionAsync().ConfigureAwait(false) is { } version && TooOld(version) is { } old ? old : why.Length > 0 ? why[..Math.Min(why.Length, 500)] : "probes did not attach in time (needs root or CAP_BPF + CAP_PERFMON)");
         return false;
+    }
+
+    /// <summary>
+    /// Why this bpftrace cannot run the scripts, or null if its version is not the reason. Ubuntu 22.04 has 0.14, which
+    /// answers with an error about the kernel's types that helps nobody. Public for tests.
+    /// </summary>
+    public static string? TooOld(string versionOutput)
+    {
+        ArgumentNullException.ThrowIfNull(versionOutput);
+        string number = versionOutput.Trim().Split(' ')[^1].TrimStart('v').Split('-')[0].Trim();
+        return Version.TryParse(number, out Version? version) && version < MinVersion
+            ? $"bpftrace {number} is too old; {MinVersion} or later is needed"
+            : null;
+    }
+
+    private async Task<string?> ReadVersionAsync()
+    {
+        try
+        {
+            using Process? process = Process.Start(new ProcessStartInfo(_bpftrace, "--version") { RedirectStandardOutput = true, UseShellExecute = false });
+            if (process is null)
+            {
+                return null;
+            }
+
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            return await process.StandardOutput.ReadLineAsync(limit.Token).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or OperationCanceledException)
+        {
+            return null;
+        }
     }
 
     private async Task ReadLoopAsync(Process process, TaskCompletionSource<bool> attached)
@@ -197,6 +250,30 @@ public sealed class KernelProbeHost : IAsyncDisposable
             IsAttached = false;
             Status = "stopped";
         }
+    }
+
+    /// <summary>
+    /// Decodes bpftrace %r output: \xHH is a byte, anything else is itself. bpftrace escapes only bytes that cannot be
+    /// printed and leaves '\' alone, so \x41 is those four characters as someone typed them, not an "A".
+    /// </summary>
+    public static byte[] Unescape(string s)
+    {
+        var bytes = new List<byte>(s.Length);
+        for (int i = 0; i < s.Length; i++)
+        {
+            if (s[i] == '\\' && i + 3 < s.Length && s[i + 1] == 'x'
+                && byte.TryParse(s.AsSpan(i + 2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte b) && b is < 0x20 or > 0x7e)
+            {
+                bytes.Add(b);
+                i += 3;
+            }
+            else
+            {
+                bytes.AddRange(System.Text.Encoding.UTF8.GetBytes(s[i].ToString()));
+            }
+        }
+
+        return bytes.ToArray();
     }
 
     public async ValueTask DisposeAsync() => await StopAsync().ConfigureAwait(false);

@@ -33,6 +33,8 @@ public sealed class ProcessLineageTracker
     public const int MaxProcessesPerHost = 20_000;
     public const int MaxHosts = 5_000;
     private const int MaxDepth = 12;
+    private static readonly TimeSpan PidReuseMargin = TimeSpan.FromSeconds(5);   // a process may start its program a moment after it was forked
+    private static readonly TimeSpan ClockSlack = TimeSpan.FromSeconds(1);   // "started" comes from a coarser clock than event times
 
     private static readonly Regex Token = new(@"(?<k>[A-Za-z_]+)=(?<v>""[^""]*""|[^\s|]+)", RegexOptions.Compiled, TimeSpan.FromMilliseconds(100));
 
@@ -65,8 +67,10 @@ public sealed class ProcessLineageTracker
         public int Pid;
         public int Ppid;
         public string Exe = string.Empty;
-        public DateTimeOffset StartedAt;   // when this instance (and so its parent link) was observed starting
-        public DateTimeOffset? ParentStartedAt;   // the parent instance this process was started under (PID-reuse proof)
+        public bool NamedAsService;   // only by the name the process gave itself, which any process can choose
+        public DateTimeOffset StartedAt;   // when it began to run a program: what makes the link part of an episode
+        public DateTimeOffset Born;   // when the process was made, if the sender says so, else StartedAt: tells instances of a PID apart
+        public DateTimeOffset? ParentBorn;   // the parent instance this process was started under (PID-reuse proof)
         public DateTimeOffset? CredentialReadAt;
         public string? CredentialPath;
     }
@@ -112,6 +116,8 @@ public sealed class ProcessLineageTracker
             var h = HostFor(host, now);
             bool isStart = isProcess && (name.Contains("START", StringComparison.OrdinalIgnoreCase) || name.Contains("CREATE", StringComparison.OrdinalIgnoreCase) ||
                                          name.Contains("EXEC", StringComparison.OrdinalIgnoreCase) || name.Contains("SPAWN", StringComparison.OrdinalIgnoreCase));
+            DateTimeOffset? born = isProcess && Get(kv, "started") is { } startedText &&
+                DateTimeOffset.TryParse(startedText, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var parsed) && parsed <= at ? parsed : null;
             if (!h.Procs.TryGetValue(pid, out var proc) || isStart)
             {
                 if (proc == null && h.Procs.Count >= MaxProcessesPerHost)
@@ -122,8 +128,41 @@ public sealed class ProcessLineageTracker
                     }
                 }
 
-                proc = new Proc { Pid = pid, StartedAt = at };   // a confirmed start is a new instance: no evidence carries over
+                // A confirmed start is a new instance and no evidence carries over, unless the sender says when the process
+                // was made: "curl -d @- host < secret" opens the secret first and then becomes curl, in the same process.
+                var before = proc;
+                proc = new Proc { Pid = pid, StartedAt = at, Born = born ?? at };
+                if (isStart && born is { } made && before != null)
+                {
+                    if (before.CredentialReadAt >= made)
+                    {
+                        proc.CredentialReadAt = before.CredentialReadAt;
+                        proc.CredentialPath = before.CredentialPath;
+                    }
+
+                    if (LotlBinaries.Contains(before.Exe) && before.StartedAt >= made && at - before.StartedAt <= Window)
+                    {
+                        proc.StartedAt = before.StartedAt;
+                    }
+                }
+
                 h.Procs[pid] = proc;
+            }
+
+            // A process reported as already running says when it really started: an old link must not look like a new one,
+            // and a later start than the one on record is another process with the same pid.
+            if (!isStart && born is { } started)
+            {
+                if (proc.Exe.Length > 0 && started > proc.Born + PidReuseMargin)
+                {
+                    proc = new Proc { Pid = pid };
+                    h.Procs[pid] = proc;
+                }
+
+                if (proc.Exe.Length == 0)
+                {
+                    proc.StartedAt = proc.Born = started;
+                }
             }
 
             if (isProcess)
@@ -134,7 +173,7 @@ public sealed class ProcessLineageTracker
                     {
                         // Bound to the parent instance that exists when the child starts (and started no later than it).
                         proc.Ppid = ppid;
-                        proc.ParentStartedAt = h.Procs.TryGetValue(ppid, out var parent) && parent != proc && parent.StartedAt <= at ? parent.StartedAt : null;
+                        proc.ParentBorn = h.Procs.TryGetValue(ppid, out var parent) && parent != proc && parent.Born <= at ? parent.Born : null;
                     }
                     else if (proc.Ppid == 0)
                     {
@@ -145,6 +184,8 @@ public sealed class ProcessLineageTracker
                 if (Get(kv, "exe", "image", "process", "comm") is { } exe)
                 {
                     proc.Exe = BaseName(exe);
+                    // gunicorn and others run as python: the name the process gave itself then says which service it is.
+                    proc.NamedAsService = Get(kv, "comm") is { } comm && ServiceBinaries.Contains(BaseName(comm));
                 }
 
                 // A process may name its own credential target on the command line (cat ~/.aws/credentials).
@@ -185,6 +226,7 @@ public sealed class ProcessLineageTracker
         var lineage = new List<Proc>();
         var seen = new HashSet<int>();
         Proc? root = null;
+        Proc? named = null;
         for (Proc? p = connector; p != null && lineage.Count < MaxDepth && seen.Add(p.Pid); p = ParentOf(h, p))
         {
             lineage.Add(p);
@@ -194,10 +236,22 @@ public sealed class ProcessLineageTracker
                 break;
             }
 
+            // A chosen name is believed only when no real service is above it: an intruder's own process can take one too.
+            if (p.NamedAsService && p != connector)
+            {
+                named ??= p;
+            }
+
             if (!InEpisode(p.StartedAt))
             {
-                return null;   // a stale link: not one episode
+                break;   // a stale link: not one episode
             }
+        }
+
+        if (root == null && named != null)
+        {
+            root = named;
+            lineage.RemoveRange(lineage.IndexOf(named) + 1, lineage.Count - lineage.IndexOf(named) - 1);
         }
 
         if (root == null)
@@ -210,7 +264,7 @@ public sealed class ProcessLineageTracker
             h.Reported.Remove(expired);
         }
 
-        if (h.Reported.TryGetValue((root.Pid, root.StartedAt), out _))
+        if (h.Reported.TryGetValue((root.Pid, root.Born), out _))
         {
             return null;   // this service instance already reported this episode
         }
@@ -230,18 +284,19 @@ public sealed class ProcessLineageTracker
             return null;
         }
 
-        h.Reported[(root.Pid, root.StartedAt)] = at;
+        h.Reported[(root.Pid, root.Born)] = at;
+        string service = root.Exe;
         string chain = string.Join(" -> ", Enumerable.Reverse(lineage).Select(p => $"{(p.Exe.Length > 0 ? p.Exe : "?")}({p.Pid})"));
         return new BehavioralFinding
         {
             Kind = Kind,
             Source = host,
             Score = 90,
-            Summary = $"{root.Exe} subtree: {lotl.Exe}({lotl.Pid}) ran, {credential.Exe}({credential.Pid}) read {credential.CredentialPath}, then {connector.Exe}({connector.Pid}) connected to {peer}: {chain}",
+            Summary = $"{service} subtree: {lotl.Exe}({lotl.Pid}) ran, {credential.Exe}({credential.Pid}) read {credential.CredentialPath}, then {connector.Exe}({connector.Pid}) connected to {peer}: {chain}",
             Features = new Dictionary<string, string>
             {
                 ["host"] = host,
-                ["service"] = root.Exe,
+                ["service"] = service,
                 ["lotlBinary"] = $"{lotl.Exe}({lotl.Pid})",
                 ["credentialPath"] = credential.CredentialPath!,
                 ["credentialReader"] = $"{credential.Exe}({credential.Pid})",
@@ -254,7 +309,7 @@ public sealed class ProcessLineageTracker
 
     /// <summary>A child belongs to the parent instance it started under, not to a later process reusing that PID.</summary>
     private static bool IsChildOf(Proc child, Proc parent)
-        => child.Ppid == parent.Pid && (child.ParentStartedAt is { } ps ? ps == parent.StartedAt : parent.StartedAt <= child.StartedAt);
+        => child.Ppid == parent.Pid && (child.ParentBorn is { } pb ? pb == parent.Born : parent.Born <= child.Born + ClockSlack);
 
     private static Proc? ParentOf(Host h, Proc p)
         => h.Procs.TryGetValue(p.Ppid, out var parent) && IsChildOf(p, parent) ? parent : null;
@@ -428,7 +483,11 @@ public sealed class ProcessLineageTracker
     {
         string name = exe.Replace('\\', '/');
         name = name[(name.LastIndexOf('/') + 1)..];
-        return name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;
+        name = name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;
+
+        // php-fpm8.2, python3.11: the version is not part of the name the lists know (but apache2 is a name).
+        string bare = name.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.');
+        return !ServiceBinaries.Contains(name) && !LotlBinaries.Contains(name) && (ServiceBinaries.Contains(bare) || LotlBinaries.Contains(bare)) ? bare : name;
     }
 
     private static string? CredentialPathIn(string text)

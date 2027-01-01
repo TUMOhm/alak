@@ -9,6 +9,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Xml.Linq;
 using Tum.Siem.Agent.Models;
+using Tum.Siem.Agent.Security;
 
 namespace Tum.Siem.Agent.Services;
 
@@ -35,7 +36,9 @@ public sealed partial class WindowsEventLogReader
     private readonly Dictionary<string, long> _lastRecordIds = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, long> _pendingRecordIds = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _lock = new();
+    private readonly Dictionary<string, int> _channelErrors = new(StringComparer.OrdinalIgnoreCase);   // channel -> Windows error of its last poll
     private int _nextChannelIndex;
+    private long _unreadableEvents;
 
     public WindowsEventLogReader(IEnumerable<string> channels, string? cursorDirectory = null)
     {
@@ -58,6 +61,33 @@ public sealed partial class WindowsEventLogReader
     }
 
     public IReadOnlyList<string> ConfiguredChannels => _channels;
+
+    /// <summary>
+    /// Running while at least one channel can be read: some, such as Sysmon, are missing on many computers. A channel
+    /// that was read before (it has a cursor) and now is not means the reader has stopped, also when others still work.
+    /// </summary>
+    public AgentCollectorStatus GetStatus()
+    {
+        const string name = "Windows Event Log";
+        lock (_lock)
+        {
+            string[] failed = _channels.Where(_channelErrors.ContainsKey).ToArray();
+            if (_channels.Count == 0)
+            {
+                return AgentCollectorStatus.Off(name, "No channels configured.");
+            }
+
+            if (failed.Length == 0)
+            {
+                return AgentCollectorStatus.Running(name, _unreadableEvents);
+            }
+
+            string reason = "Cannot be read: " + string.Join(", ", failed.Select(c => $"{c} (Windows error {_channelErrors[c]})")) + ".";
+            return failed.Any(_lastRecordIds.ContainsKey) ? AgentCollectorStatus.Stopped(name, reason, _unreadableEvents)
+                : failed.Length == _channels.Count ? AgentCollectorStatus.Unavailable(name, reason, _unreadableEvents)
+                : AgentCollectorStatus.Running(name, _unreadableEvents, reason);
+        }
+    }
 
     public long? GetCommittedRecordId(string channel)
     {
@@ -191,8 +221,11 @@ public sealed partial class WindowsEventLogReader
         IntPtr hQuery = EvtQuery(IntPtr.Zero, channel, query, EvtQueryChannelPath);
         if (hQuery == IntPtr.Zero)
         {
+            _channelErrors[channel] = Marshal.GetLastWin32Error();
             return;
         }
+
+        _channelErrors.Remove(channel);
 
         try
         {
@@ -210,6 +243,7 @@ public sealed partial class WindowsEventLogReader
                         string? xml = RenderEventXml(hEvent);
                         if (xml is null)
                         {
+                            _unreadableEvents++;
                             continue;
                         }
 
@@ -222,6 +256,10 @@ public sealed partial class WindowsEventLogReader
                         if (dto is not null)
                         {
                             results.Add(dto);
+                        }
+                        else
+                        {
+                            _unreadableEvents++;
                         }
                     }
                     finally
@@ -258,6 +296,13 @@ public sealed partial class WindowsEventLogReader
             if (sys is null)
             {
                 return (null, null);
+            }
+
+            // Before anything is copied or cut: a password on a command line must not leave the computer.
+            foreach (var d in root.Descendants(ns + "Data").Where(d => d.Attribute("Name")?.Value is "CommandLine" or "ParentCommandLine" && d.Value.Length > 0))
+            {
+                // The event is cut to less than this later; masking a longer text only costs time.
+                d.Value = CommandLineMasker.MaskText(d.Value.Length > 8192 ? d.Value[..8192] : d.Value, windows: true);
             }
 
             string channel = sys.Element(ns + "Channel")?.Value ?? fallbackChannel;

@@ -76,7 +76,39 @@ public sealed record AgentHeartbeatRequest
     public double? MemoryUsagePercent { get; init; }
     public double? DiskUsagePercent { get; init; }
     public int? InstalledPackagesCount { get; init; }
+
+    /// <summary>State of each collector; null from an agent that does not report it (or not yet), which changes nothing.</summary>
+    public IReadOnlyList<AgentCollectorStatusDto>? Collectors { get; init; }
 }
+
+public static class AgentCollectorStates
+{
+    public const string Running = "running";
+    public const string Stopped = "stopped";
+    public const string Unavailable = "unavailable";
+    public const string Off = "off";
+}
+
+/// <summary>One collector inside an agent (Windows Event Log reader, file integrity, ...), as the agent last reported it.</summary>
+public sealed record AgentCollectorStatusDto
+{
+    public string? Name { get; init; }
+
+    /// <summary>One of <see cref="AgentCollectorStates"/>.</summary>
+    public string? State { get; init; }
+
+    /// <summary>Why it is not running, or what it cannot read; null when there is nothing to say.</summary>
+    public string? Reason { get; init; }
+
+    /// <summary>Events lost since the agent started.</summary>
+    public long LostEvents { get; init; }
+
+    /// <summary>Since when it is running, not running or off. Set by the server; ignored in a heartbeat.</summary>
+    public DateTimeOffset? SinceUtc { get; init; }
+}
+
+/// <summary>A collector that stopped working and has not been alerted yet.</summary>
+public sealed record AgentCollectorAlert(AgentSummaryDto Agent, string Collector, string Detail);
 
 public sealed record AgentSummaryDto
 {
@@ -93,6 +125,9 @@ public sealed record AgentSummaryDto
     public int? InstalledPackagesCount { get; init; }
     public DateTimeOffset EnrolledAtUtc { get; init; }
     public DateTimeOffset? LastHeartbeatUtc { get; init; }
+
+    /// <summary>State of each collector; null when the agent never reported it.</summary>
+    public IReadOnlyList<AgentCollectorStatusDto>? Collectors { get; init; }
 
     /// <summary>The tenant that enrolled the agent; its events go to that tenant's stores.</summary>
     public string TenantId { get; init; } = Tum.Siem.Domain.Entities.Identity.TenantIds.Default;

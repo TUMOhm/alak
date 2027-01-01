@@ -31,7 +31,7 @@ public static class KernelProbeScripts
     /// str() limit passed as BPFTRACE_MAX_STRLEN / BPFTRACE_STRLEN (default 64). 200 is bpftrace's ceiling
     /// (strings live on the 512-byte BPF stack), so paths keep 199 bytes; a path that reaches it is flagged PathTruncated.
     /// </summary>
-    public const int MaxStrLen = 200;
+    public const int MaxStrLen = KernelProbeHost.MaxStrLen;
 
     /// <summary>
     /// File syscalls (openat only with O_WRONLY | O_RDWR | O_CREAT | O_TRUNC = 0x243, i.e. opens that can change a file). Paths are the syscall arguments as given (relative paths stay relative).
@@ -176,29 +176,8 @@ public static class KernelProbeScripts
         return (f[1], frame);
     }
 
-    /// <summary>
-    /// Decodes bpftrace %r output: \xHH is a byte, anything else is itself.
-    /// ponytail: a literal "\x41" inside a name decodes to "A" (bpftrace does not escape '\'); affects display only.
-    /// </summary>
-    public static byte[] Unescape(string s)
-    {
-        var bytes = new List<byte>(s.Length);
-        for (int i = 0; i < s.Length; i++)
-        {
-            if (s[i] == '\\' && i + 3 < s.Length && s[i + 1] == 'x'
-                && byte.TryParse(s.AsSpan(i + 2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte b))
-            {
-                bytes.Add(b);
-                i += 3;
-            }
-            else
-            {
-                bytes.AddRange(System.Text.Encoding.UTF8.GetBytes(s[i].ToString()));
-            }
-        }
-
-        return bytes.ToArray();
-    }
+    /// <summary>Decodes bpftrace %r output; see <see cref="KernelProbeHost.Unescape"/>.</summary>
+    public static byte[] Unescape(string s) => KernelProbeHost.Unescape(s);
 
     private static string CString(byte[] bytes)
     {

@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Tum.Siem.Agent.Services;
 using Xunit;
@@ -34,11 +35,13 @@ public sealed class AgentCliLifecycleTests : IDisposable
         public Dictionary<int, string?> ProcessPaths { get; } = new();
         public HashSet<string> Directories { get; } = new(StringComparer.OrdinalIgnoreCase);
         public HashSet<string> Files { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, string> Contents { get; } = new(StringComparer.OrdinalIgnoreCase);
         public List<int> KilledPids { get; } = new();
         public List<string> DeletedDirectories { get; } = new();
         public List<string> DeletedFiles { get; } = new();
         public List<(string FileName, string Arguments)> Commands { get; } = new();
         public Func<string, string, (int ExitCode, string Output)>? CommandHandler { get; set; }
+        public Exception? WriteException { get; set; }
         public Func<int, Exception?>? KillException { get; set; }
         public Func<string, Exception?>? DeleteDirException { get; set; }
         public Func<string, Exception?>? DeleteFileException { get; set; }
@@ -55,6 +58,15 @@ public sealed class AgentCliLifecycleTests : IDisposable
 
         public bool DirectoryExists(string path) => Directories.Contains(path);
         public bool FileExists(string path) => Files.Contains(path);
+        public string ReadFile(string path) => Contents.TryGetValue(path, out string? text) ? text : throw new FileNotFoundException(path);
+
+        public void WriteFile(string path, string content)
+        {
+            if (WriteException is not null) throw WriteException;
+            Files.Add(path);
+            Contents[path] = content;
+        }
+
 
         public void DeleteDirectory(string path)
         {
@@ -302,6 +314,239 @@ public sealed class AgentCliLifecycleTests : IDisposable
         using var statusSw = new StringWriter();
         Assert.Equal(0, await AgentCliSupport.RunStatusAsync(statusSw, unknownQueryWin));
         Assert.Contains("Unknown (schtasks exited -1", statusSw.ToString(), StringComparison.Ordinal);
+    }
+
+    /// <summary>A pretend Windows: auditpol, reg and wevtutil work on these fields. Nothing real is called.</summary>
+    private sealed class FakeWindowsSettings
+    {
+        // German, as auditpol translates everything but the GUID and the number.
+        private const string AuditLine = "PC1,System,Prozesserstellung,{0cce922b-69ae-11d9-bed3-505054503030},Erfolg,,";
+
+        public int Audit { get; set; }
+        public int? CommandLine { get; set; }
+        public bool SysmonInstalled { get; set; }
+        public bool SysmonRecords { get; set; }
+        public bool AuditUnreadable { get; set; }
+        public bool AuditIgnoresChanges { get; set; }
+        public bool ChangesFail { get; set; }
+        public FakeAgentHostEnvironment Host { get; }
+
+        public FakeWindowsSettings()
+        {
+            Host = new FakeAgentHostEnvironment { IsWindows = true, IsAdmin = true, CommandHandler = Run };
+            Host.Directories.Add(AgentCliSupport.WindowsProgramDataDir);
+        }
+
+        public IEnumerable<string> Changes => Host.Commands
+            .Where(c => c.Arguments.StartsWith("/set", StringComparison.Ordinal) || c.Arguments.StartsWith("add", StringComparison.Ordinal) || c.Arguments.StartsWith("delete", StringComparison.Ordinal))
+            .Select(c => $"{c.FileName} {c.Arguments}");
+
+        public static string AuditCsv(int value) => "Machine Name,Policy Target,Subcategory,Subcategory GUID,Inclusion Setting,Exclusion Setting,Setting Value\r\n" +
+            "PC1,System,Anmelden,{0cce9215-69ae-11d9-bed3-505054503030},Erfolg und Fehler,,3\r\n" + AuditLine + value + "\r\n";
+
+        private (int ExitCode, string Output) Run(string fileName, string arguments)
+        {
+            if (ChangesFail && (arguments.StartsWith("/set", StringComparison.Ordinal) || arguments.StartsWith("add", StringComparison.Ordinal) || arguments.StartsWith("delete", StringComparison.Ordinal)))
+            {
+                return (5, "Access denied");
+            }
+
+            switch (fileName)
+            {
+                case "auditpol" when arguments.StartsWith("/backup", StringComparison.Ordinal):
+                    if (AuditUnreadable) return (1, "error");
+                    Host.WriteFile(arguments.Split('"')[1], AuditCsv(Audit));
+                    return (0, "");
+                case "auditpol" when arguments == "/set /subcategory:{0CCE922B-69AE-11D9-BED3-505054503030} /success:enable":
+                    if (!AuditIgnoresChanges) Audit |= 1;
+                    return (0, "");
+                case "auditpol" when arguments == "/set /subcategory:{0CCE922B-69AE-11D9-BED3-505054503030} /success:disable":
+                    Audit &= ~1;
+                    return (0, "");
+                case "reg" when arguments.Contains(@"\Policies\System\Audit"" /v ProcessCreationIncludeCmdLine_Enabled", StringComparison.Ordinal):
+                    if (arguments.StartsWith("query", StringComparison.Ordinal))
+                    {
+                        return CommandLine is null ? (1, "ERROR") : (0, $"    ProcessCreationIncludeCmdLine_Enabled    REG_DWORD    0x{CommandLine:x}");
+                    }
+
+                    CommandLine = arguments.StartsWith("delete", StringComparison.Ordinal) ? null : int.Parse(arguments.Split("/d ")[1].Split(' ')[0]);
+                    return (0, "");
+                case "wevtutil" when !SysmonInstalled:
+                    return (15007, "The specified channel could not be found.");
+                case "wevtutil":
+                    return (0, arguments.StartsWith("qe", StringComparison.Ordinal) && SysmonRecords ? "<Event xmlns='x'/>" : "");
+                case "schtasks":
+                    return (1, "ERROR: The system cannot find the file specified.");
+                default:
+                    throw new InvalidOperationException($"Unexpected command: {fileName} {arguments}");
+            }
+        }
+    }
+
+    private static async Task<(int Code, string Text)> ProcessLog(string choice, FakeAgentHostEnvironment host)
+    {
+        using var sw = new StringWriter();
+        return (await AgentCliSupport.RunProcessLogAsync(choice, sw, host), sw.ToString());
+    }
+
+    private static async Task<string> Status(FakeAgentHostEnvironment host)
+    {
+        using var sw = new StringWriter();
+        await AgentCliSupport.RunStatusAsync(sw, host);
+        return sw.ToString();
+    }
+
+    [Theory]
+    [InlineData(0, null)]   // nothing set before
+    [InlineData(2, 0)]      // failures were recorded, command lines switched off on purpose
+    [InlineData(1, null)]   // the administrator had the log on already, without command lines
+    [InlineData(3, 1)]      // everything was on already
+    public async Task ProcessLog_Windows_TurnsOnBothSettings_AndUninstallPutsBackOnlyThose(int audit, int? commandLine)
+    {
+        var pc = new FakeWindowsSettings { Audit = audit, CommandLine = commandLine };
+
+        (int code, string text) = await ProcessLog("windows", pc.Host);
+
+        Assert.Equal(0, code);
+        Assert.Equal((audit | 1, 1), (pc.Audit, pc.CommandLine));
+        Assert.Equal(((audit & 1) == 0 ? 1 : 0) + (commandLine == 1 ? 0 : 1), pc.Changes.Count());
+        Assert.Contains("can contain passwords", text, StringComparison.Ordinal);
+        Assert.Contains("Security log grows", text, StringComparison.Ordinal);
+        Assert.Equal(commandLine == 0, text.Contains("switched off on purpose", StringComparison.Ordinal));
+        Assert.DoesNotContain("Group Policy manages", text, StringComparison.Ordinal);
+        Assert.Contains("Visible through Windows process log (event 4688, with command lines)", await Status(pc.Host), StringComparison.Ordinal);
+
+        // A second run (re-enrollment) must not take our own values for the earlier ones.
+        await ProcessLog("windows", pc.Host);
+
+        using var sw = new StringWriter();
+        Assert.Equal(0, await AgentCliSupport.RunUninstallAsync(sw, pc.Host));
+        Assert.Equal((audit, commandLine), (pc.Audit, pc.CommandLine));
+        Assert.Contains(AgentCliSupport.WindowsProgramDataDir, pc.Host.DeletedDirectories);
+    }
+
+    [Fact]
+    public async Task ProcessLog_SecondRunAfterAnInterruptedOne_KeepsTheFirstEarlierValues()
+    {
+        var pc = new FakeWindowsSettings { Audit = 0, CommandLine = 0 };
+        await ProcessLog("windows", pc.Host);
+        string first = pc.Host.Contents[WindowsProcessLog.PreviousValuesPath];
+
+        pc.CommandLine = null;   // removed by somebody
+        await ProcessLog("windows", pc.Host);
+
+        Assert.Equal("audit=0\ncommandline=0\n", first);
+        Assert.Equal(first, pc.Host.Contents[WindowsProcessLog.PreviousValuesPath]);
+    }
+
+    [Theory]
+    [InlineData("none", 0)]
+    [InlineData("sysmon", 0)]
+    [InlineData("yes", 2)]
+    public async Task ProcessLog_OtherChoices_ChangeNothing(string choice, int expectedCode)
+    {
+        var pc = new FakeWindowsSettings();
+        (int code, string text) = await ProcessLog(choice, pc.Host);
+
+        Assert.Equal(expectedCode, code);
+        Assert.Empty(pc.Changes);
+        Assert.DoesNotContain(WindowsProcessLog.PreviousValuesPath, pc.Host.Files);
+        Assert.Equal(choice == "sysmon", text.Contains("Microsoft Sysinternals", StringComparison.Ordinal));
+        Assert.Contains("NOT visible", await Status(pc.Host), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ProcessLog_Sysmon_SaysWhetherItReallyRecords()
+    {
+        var pc = new FakeWindowsSettings { SysmonInstalled = true };
+        Assert.Contains("recorded no program start", (await ProcessLog("sysmon", pc.Host)).Text, StringComparison.Ordinal);
+        Assert.Contains("NOT visible", await Status(pc.Host), StringComparison.Ordinal);
+
+        pc.SysmonRecords = true;
+        Assert.Contains("[OK] Sysmon records", (await ProcessLog("sysmon", pc.Host)).Text, StringComparison.Ordinal);
+        Assert.Contains("Visible through Sysmon", await Status(pc.Host), StringComparison.Ordinal);
+
+        pc.Audit = 1;
+        Assert.Contains("4688, WITHOUT command lines) and Sysmon", await Status(pc.Host), StringComparison.Ordinal);
+        Assert.Empty(pc.Changes);
+    }
+
+    [Fact]
+    public async Task ProcessLog_ChangesNothing_WithoutAdministrator_OffWindows_OrWhenTheEarlierValuesCannotBeKept()
+    {
+        var user = new FakeWindowsSettings();
+        user.Host.IsAdmin = false;
+        Assert.Equal(1, (await ProcessLog("windows", user.Host)).Code);
+        Assert.Contains("Unknown (run --status as Administrator)", await Status(user.Host), StringComparison.Ordinal);
+
+        var linux = new FakeWindowsSettings();
+        linux.Host.IsWindows = false;
+        linux.Host.IsLinux = true;
+        Assert.Equal(1, (await ProcessLog("windows", linux.Host)).Code);
+
+        var unreadable = new FakeWindowsSettings { AuditUnreadable = true };
+        Assert.Equal(1, (await ProcessLog("windows", unreadable.Host)).Code);
+        Assert.Contains("Unknown (could not read", await Status(unreadable.Host), StringComparison.Ordinal);
+
+        // The settings can be read, but the file with the earlier values cannot be written.
+        var full = new FakeWindowsSettings();
+        Func<string, string, (int, string)> run = full.Host.CommandHandler!;
+        full.Host.CommandHandler = (file, args) =>
+        {
+            full.Host.WriteException = null;
+            (int, string) result = run(file, args);
+            full.Host.WriteException = new IOException("disk full");
+            return result;
+        };
+        (int code, string text) = await ProcessLog("windows", full.Host);
+        Assert.Equal(1, code);
+        Assert.Contains("disk full", text, StringComparison.Ordinal);
+
+        Assert.All(new[] { user, linux, unreadable, full }, pc => Assert.Empty(pc.Changes));
+    }
+
+    [Fact]
+    public async Task ProcessLog_SaysSo_WhenGroupPolicyHoldsTheSetting()
+    {
+        var held = new FakeWindowsSettings { AuditIgnoresChanges = true };
+        (int code, string text) = await ProcessLog("windows", held.Host);
+        Assert.Equal(1, code);
+        Assert.Contains("not fully on after the change. Group Policy", text, StringComparison.Ordinal);
+        Assert.Contains("Group Policy or someone turned it off", await Status(held.Host), StringComparison.Ordinal);
+
+        foreach ((string policy, bool warns) in new[] { (FakeWindowsSettings.AuditCsv(0), true), (FakeWindowsSettings.AuditCsv(1), false), ("other,lines\r\n", true) })
+        {
+            var managed = new FakeWindowsSettings();
+            managed.Host.WriteFile(WindowsProcessLog.PolicyAuditPath, policy);
+            (code, text) = await ProcessLog("windows", managed.Host);
+            Assert.Equal(0, code);
+            Assert.Equal(warns, text.Contains("next policy refresh can turn it off again", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public async Task Uninstall_ReportsWhatItCouldNotPutBack_AndLeavesAValueSomebodyElseChanged()
+    {
+        var failing = new FakeWindowsSettings();
+        await ProcessLog("windows", failing.Host);
+        failing.ChangesFail = true;
+        using var sw = new StringWriter();
+        Assert.Equal(1, await AgentCliSupport.RunUninstallAsync(sw, failing.Host));
+        Assert.Contains("Run this as Administrator: auditpol /set /subcategory:{0CCE922B-69AE-11D9-BED3-505054503030} /success:disable", sw.ToString(), StringComparison.Ordinal);
+        Assert.Contains("Run this as Administrator: reg delete", sw.ToString(), StringComparison.Ordinal);
+
+        var changed = new FakeWindowsSettings();
+        await ProcessLog("windows", changed.Host);
+        changed.CommandLine = 0;
+        using var changedSw = new StringWriter();
+        Assert.Equal(0, await AgentCliSupport.RunUninstallAsync(changedSw, changed.Host));
+        Assert.Equal((0, 0), (changed.Audit, changed.CommandLine));
+
+        // Never touched by us: nothing to put back.
+        var untouched = new FakeWindowsSettings { Audit = 1, CommandLine = 1 };
+        using var untouchedSw = new StringWriter();
+        Assert.Equal(0, await AgentCliSupport.RunUninstallAsync(untouchedSw, untouched.Host));
+        Assert.Empty(untouched.Changes);
     }
 
     [Fact]

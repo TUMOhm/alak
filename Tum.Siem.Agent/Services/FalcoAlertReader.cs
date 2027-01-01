@@ -48,6 +48,7 @@ public sealed class FalcoAlertReader
     private long _windowStartSecond = long.MinValue;
     private int _windowCount;
     private long _oversized;
+    private long _retryEventsDropped;
     private long _reportedOversized;
     private long _reportedMalformed;
     private long _reportedRateLimited;
@@ -120,6 +121,10 @@ public sealed class FalcoAlertReader
             options.FalcoMaxEventsPerSecond);
     }
 
+    /// <summary>Whether the alert file can be read. It does not tell whether Falco itself is running.</summary>
+    public AgentCollectorStatus GetStatus()
+        => _tailer.GetStatus("Falco") with { LostEvents = OversizedLines + MalformedLines + RateLimitedDropped + _retryEventsDropped };
+
     public static bool IsValidPriority(string? priority) => PriorityRank(priority) >= 0;
 
     /// <summary>Starts at the end of the alert file so alerts from before the agent started are not replayed.</summary>
@@ -144,6 +149,7 @@ public sealed class FalcoAlertReader
                 while (_pendingRetryEvents.Count > _maxPendingRetryEvents)
                 {
                     _pendingRetryEvents.Dequeue();
+                    _retryEventsDropped++;
                 }
             }
         }

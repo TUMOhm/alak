@@ -87,7 +87,13 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
             at = now + MaxFutureSkew;
         }
 
-        if (HighEntropyToken(entry.PayloadSanitized, entry.RequestPath) is { } blob)
+        // What an enrolled agent saw programs do on its computer. They always start at a machine's pace, and name long paths,
+        // as Windows' own events and the journal of systemd and containerd do.
+        bool isAgent = !string.IsNullOrEmpty(entry.AuthenticatedAgentId);
+        bool programs = isAgent && entry.RequestPath?.StartsWith("kernel://", StringComparison.Ordinal) == true;
+        bool paths = programs || (isAgent && (entry.RequestPath?.StartsWith("winevt://", StringComparison.Ordinal) == true ||
+                                              entry.RequestPath?.StartsWith("journald://", StringComparison.Ordinal) == true));
+        if (HighEntropyToken(entry.PayloadSanitized, entry.RequestPath, paths) is { } blob)
         {
             findings.Add(new BehavioralFinding
             {
@@ -110,13 +116,17 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
             var state = StateFor(source, at);
             state.LastSeen = now;   // observation time: a backfilled event must not make an active source look idle to eviction
 
-            state.Recent.Enqueue(at);
+            if (!programs)
+            {
+                state.Recent.Enqueue(at);
+            }
+
             while (state.Recent.Count > CadenceWindow)
             {
                 state.Recent.Dequeue();
             }
 
-            if (state.Recent.Count == CadenceWindow &&
+            if (!programs && state.Recent.Count == CadenceWindow &&
                 (state.CadenceReportedUntil is null || at > state.CadenceReportedUntil) &&
                 Cadence(state.Recent) is { } cadence)
             {
@@ -293,15 +303,15 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
 
     /// <summary>The most suspicious token: one at or above the entropy threshold, or a long base64/hex blob (encoded
     /// data such as UTF-16 PowerShell has lower per-char entropy but is still an obfuscation signal).</summary>
-    private static (string Token, int Length, double Entropy, string Encoding)? HighEntropyToken(string? primary, string? secondary)
+    private static (string Token, int Length, double Entropy, string Encoding)? HighEntropyToken(string? primary, string? secondary, bool paths)
     {
         (string Token, int Length, double Entropy, string Encoding)? best = null;
-        ScanHighEntropyTokens(primary, ref best);
-        ScanHighEntropyTokens(secondary, ref best);
+        ScanHighEntropyTokens(primary, paths, ref best);
+        ScanHighEntropyTokens(secondary, paths, ref best);
         return best;
     }
 
-    private static void ScanHighEntropyTokens(string? text, ref (string Token, int Length, double Entropy, string Encoding)? best)
+    private static void ScanHighEntropyTokens(string? text, bool paths, ref (string Token, int Length, double Entropy, string Encoding)? best)
     {
         if (string.IsNullOrEmpty(text) || text.Length < MinTokenLength)
         {
@@ -352,20 +362,46 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
                     break;
                 }
 
-                EvaluateCandidateToken(outer.Slice(subStart, j - subStart), ref best);
+                EvaluateCandidateToken(outer.Slice(subStart, j - subStart), paths, ref best);
                 subStart = eqEnd;
                 j = eqEnd;
             }
 
-            EvaluateCandidateToken(outer.Slice(subStart), ref best);
+            EvaluateCandidateToken(outer.Slice(subStart), paths, ref best);
         }
     }
 
     private static bool IsTokenDelimiter(char c)
         => char.IsWhiteSpace(c) || c is '"' or '\'' or '<' or '>' or '(' or ')' or ',' or ';' or '&' or '|' or '?';
 
-    private static void EvaluateCandidateToken(ReadOnlySpan<char> candidate, ref (string Token, int Length, double Entropy, string Encoding)? best)
+    private static void EvaluateCandidateToken(ReadOnlySpan<char> candidate, bool paths, ref (string Token, int Length, double Entropy, string Encoding)? best)
     {
+        if (paths && IsSystemdUnit(candidate))
+        {
+            // The unit of a mount is its path with '-' for '/': var-lib-docker-overlay2-<id>-merged.mount
+            foreach (Range part in candidate.SplitAny('-', '/', '\\'))
+            {
+                EvaluateCandidateToken(candidate[part], paths: false, ref best);
+            }
+
+            return;
+        }
+
+        if (paths && candidate.ContainsAny('/', '\\'))
+        {
+            // A path is measured name by name, as its length alone gives it many different characters. Base64 may hold a
+            // slash too: it is still known as a whole, unless it begins with one, and its parts are long.
+            foreach (Range part in candidate.SplitAny('/', '\\'))
+            {
+                EvaluateCandidateToken(candidate[part], paths: false, ref best);
+            }
+
+            if (candidate[0] == '/' || EncodingOf(candidate.ToString()) == "none")
+            {
+                return;
+            }
+        }
+
         if (candidate.Length < MinTokenLength || candidate[0] == '[' /* redaction markers */)
         {
             return;
@@ -383,6 +419,13 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
         {
             best = (token, token.Length, h, encoding);
         }
+    }
+
+    private static bool IsSystemdUnit(ReadOnlySpan<char> candidate)
+    {
+        candidate = candidate.TrimEnd(":.");
+        return candidate.EndsWith(".mount", StringComparison.Ordinal) || candidate.EndsWith(".scope", StringComparison.Ordinal) ||
+               candidate.EndsWith(".service", StringComparison.Ordinal) || candidate.EndsWith(".slice", StringComparison.Ordinal);
     }
 
     private static string EncodingOf(string token)

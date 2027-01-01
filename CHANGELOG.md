@@ -8,11 +8,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Linux agent:** it can report program starts, outbound connections and opens of credential files as they happen, so that a web server starting a shell raises the critical alert on Linux too. Off by default; program starts and connections need `bpftrace`. Passwords on command lines are masked on the computer, on Windows too. See [Kernel sensor](docs/features/AGENT_KERNEL_SENSOR.md).
+- **Decoy files (Linux):** name a file in `decoyFiles` and the agent fills it with made-up passwords; whoever opens it raises a critical alert. None by default. This adds one rule, 54 in all.
+- **Program starts on Windows:** the agent installer asks whether to turn on Windows' own process log (event 4688 with command lines), use a Sysmon that is already installed, or change nothing. Nothing is turned on without an answer; an unattended install answers with `TUM_AGENT_PROCESS_LOG`. `--process-log` changes the choice later, `--status` shows whether program starts are visible, and `--uninstall` puts the earlier settings back.
+- **Faster install on Windows:** the install commands download the agent without PowerShell's progress bar, which slowed Windows PowerShell 5.1 many times.
+- **Alert when part of an agent stops:** the agent now reports the state of each of its collectors (Windows Event Log, systemd journal, log files, file integrity, YARA, Falco, network connections, kernel sensor, decoy files). If one that worked stops while the agent goes on, you get one alert. Needs the new agent; see [Log Ingestion](docs/features/LOG_INGESTION.md#7-silent-agents-and-stopped-collectors-implemented).
+
 ### Changed
+- **Alert titles:** an event that matches several rules is now named after the gravest one. Before, a critical alert could carry the title of a lead.
+- **Rules for secret files and deletions:** what the Linux agent sees programs do in ordinary work no longer matches "AI Agent Unauthorized Credential and Secret Exfiltration Probe", "Autonomous AI Agent Unauthorized Tool and Command Abuse" or "Web Directory and Path Traversal Probe": a sign-in or `sudo` that opens `/etc/shadow`, `ssh` that uses its key, a package tool that deletes its temporary folder. Printing or sending such a file, and deleting a system folder, still match.
+- **Web servers that start a shell:** ordinary mail that a PHP program sends through `/usr/sbin/sendmail` no longer raises this alert or the lead "Shell Run As A Web Service Account". Any other option or command in it still does.
 - **.NET 10 LTS:** The server, agent and libraries now build on .NET 10 (`global.json` `10.0.405`). `Tum.Log` also still targets .NET 8 for applications that use it as a package. The container image is now based on Ubuntu 24.04 instead of Debian 12, because Microsoft publishes no Debian image for .NET 10.
 
 ### Fixed
 - **Your own Sigma rules:** a `startswith` value with an escaped character, such as `'\\\\server'` or `'\*'`, matched every event that has the field. It now matches only text that starts with it. No rule that ships with ALAK has such a value.
+- **AI on a busy server:** an analysis could fail with "Pseudonymization timed out" when the server was short of CPU. The step is now tried a second time, as the other checks before sending already were.
 
 ---
 

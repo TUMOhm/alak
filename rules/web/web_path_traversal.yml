@@ -22,6 +22,13 @@ detection:
         # Any account may read this file, and Ubuntu logs it whenever AppArmor stops a confined program such as "who".
         # Only the kernel's own line, as the journal, syslog files and auditd write it, and only for reading.
         PayloadSanitized|re: '^(([A-Z][a-z]{2} [ 0-9]\d [0-9:]{8}|\d{4}-\d\d-\d\dT[0-9:.+Z-]+) \S+ )?(kernel: )?(\[ *[0-9.]+\] )?(audit: type=1400 |type=AVC msg=)audit\([0-9.:]+\): apparmor="(DENIED|ALLOWED)" operation="[a-z_]+" [^\r\n]*name="/etc/passwd" [^\r\n]*requested_mask="r" '
-    condition: selection or (selection_passwd and not filter_passwd_apparmor)
+    filter_agent_program:
+        # What a program does on a computer with the Linux agent is not a web request.
+        EventName:
+            - 'PROCESS.START'
+            - 'FILE.OPEN'
+            - 'FILE.DECOY.OPEN'
+        PayloadSanitized|re: '^pid=\d+ (ppid=\d+ )?exe="'
+    condition: (selection or (selection_passwd and not filter_passwd_apparmor)) and not filter_agent_program
 falsepositives:
     - Legitimate path queries in specialized file management tools
