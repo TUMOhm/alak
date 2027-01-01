@@ -10,7 +10,7 @@ The sensor only reports. It never stops a program and never cuts off a computer.
 ## Turn it on
 
 1. Run the agent as root, as its installer sets it up.
-2. Install `bpftrace` 0.17 or later from your distribution. The agent does not install it.
+2. Install `bpftrace` 0.17 or later. The agent does not install it. Debian 12 and 13 and Ubuntu 24.04 have a new enough one. Ubuntu 22.04 has 0.14, which is too old: there the agent reports that it cannot see program starts and connections, unless you install a newer `bpftrace` yourself.
 3. Set `"enableKernelSensor": true` in the agent's configuration, or `TUM_ENABLE_KERNEL_SENSOR=true`, and restart the agent.
 
 | Setting | Default | Meaning |

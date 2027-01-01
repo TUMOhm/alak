@@ -136,6 +136,18 @@ public sealed partial class KernelProbeTests(Xunit.Abstractions.ITestOutputHelpe
         Assert.Equal("redis", ev.DnsQuery);
     }
 
+    /// <summary>Ubuntu 22.04 has 0.14: the reason must say so, and no newer or unknown version may be blamed.</summary>
+    [Theory]
+    [InlineData("bpftrace v0.14.0", "bpftrace 0.14.0 is too old; 0.17 or later is needed")]
+    [InlineData("bpftrace v0.16.0-45-gabc\n", "bpftrace 0.16.0 is too old; 0.17 or later is needed")]
+    [InlineData("bpftrace v0.17.0", null)]
+    [InlineData("bpftrace v0.20.2", null)]
+    [InlineData("bpftrace v1.0.0-rc1", null)]
+    [InlineData("bpftrace unknown", null)]
+    [InlineData("", null)]
+    public void An_Old_Bpftrace_Is_Named_As_The_Reason(string output, string? reason)
+        => Assert.Equal(reason, KernelProbeHost.TooOld(output));
+
     [Fact]
     public void Probe_Output_Counts_Events_And_Kernel_Drops_And_Ignores_Noise()
     {

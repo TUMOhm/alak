@@ -34,6 +34,8 @@ sealed class KernelProbeHost : IAsyncDisposable
     /// </summary>
     public const int MaxStrLen = 200;
 
+    private static readonly Version MinVersion = new(0, 17);
+
     private readonly string _bpftrace;
     private readonly string _script;
     private readonly Action<string> _onEvent;
@@ -132,8 +134,40 @@ sealed class KernelProbeHost : IAsyncDisposable
 
         await StopAsync().ConfigureAwait(false);
         string why = (await stderr.ConfigureAwait(false)).Trim();
-        Status = "unavailable: " + (why.Length > 0 ? why[..Math.Min(why.Length, 500)] : "probes did not attach in time (needs root or CAP_BPF + CAP_PERFMON)");
+        Status = "unavailable: " + (await ReadVersionAsync().ConfigureAwait(false) is { } version && TooOld(version) is { } old ? old : why.Length > 0 ? why[..Math.Min(why.Length, 500)] : "probes did not attach in time (needs root or CAP_BPF + CAP_PERFMON)");
         return false;
+    }
+
+    /// <summary>
+    /// Why this bpftrace cannot run the scripts, or null if its version is not the reason. Ubuntu 22.04 has 0.14, which
+    /// answers with an error about the kernel's types that helps nobody. Public for tests.
+    /// </summary>
+    public static string? TooOld(string versionOutput)
+    {
+        ArgumentNullException.ThrowIfNull(versionOutput);
+        string number = versionOutput.Trim().Split(' ')[^1].TrimStart('v').Split('-')[0].Trim();
+        return Version.TryParse(number, out Version? version) && version < MinVersion
+            ? $"bpftrace {number} is too old; {MinVersion} or later is needed"
+            : null;
+    }
+
+    private async Task<string?> ReadVersionAsync()
+    {
+        try
+        {
+            using Process? process = Process.Start(new ProcessStartInfo(_bpftrace, "--version") { RedirectStandardOutput = true, UseShellExecute = false });
+            if (process is null)
+            {
+                return null;
+            }
+
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            return await process.StandardOutput.ReadLineAsync(limit.Token).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or OperationCanceledException)
+        {
+            return null;
+        }
     }
 
     private async Task ReadLoopAsync(Process process, TaskCompletionSource<bool> attached)
