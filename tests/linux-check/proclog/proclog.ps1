@@ -49,7 +49,7 @@ foreach ($x in @(@('3', 0), @('', 0), @('9{ENTER}1', 1))) {
   $s = Script; Remove-Item "$W\done.txt", "$W\ask.txt" -ErrorAction SilentlyContinue
   [IO.File]::WriteAllText("$W\ask.ps1", "`$host.UI.RawUI.WindowTitle = 'ALAKASK'; Start-Transcript '$W\ask.txt' | Out-Null; try { & '$s' } catch { Write-Host `"ERROR `$_`" }; Stop-Transcript | Out-Null; 'x' | Set-Content '$W\done.txt'")
   if ($env:ASK -eq 'pty') { Native { & $env:PY "$PSScriptRoot\ask.py" "$W\ask.ps1" ($x[0] -replace '\{ENTER\}', "`r") } | Write-Host }
-  else { $p = Start-Process conhost.exe -ArgumentList "powershell.exe -NoProfile -ExecutionPolicy Bypass -File $W\ask.ps1" -PassThru; Start-Sleep 12; $w = New-Object -ComObject WScript.Shell; $ok = $w.AppActivate('ALAKASK'); Start-Sleep 1; $w.SendKeys("$($x[0]){ENTER}"); Write-Host "window found: $ok" }
+  else { $p = Start-Process conhost.exe -ArgumentList "powershell.exe -NoProfile -ExecutionPolicy Bypass -File $W\ask.ps1" -PassThru; $keys = New-Object -ComObject WScript.Shell; $ok = $false; foreach ($i in 1..60) { if ($keys.AppActivate('ALAKASK')) { $ok = $true; break }; Start-Sleep 2 }; Start-Sleep 15; $ok = $keys.AppActivate('ALAKASK'); Start-Sleep 1; $keys.SendKeys("$($x[0]){ENTER}"); Write-Host "window found: $ok" }
   foreach ($i in 1..90) { if (Test-Path "$W\done.txt") { break }; Start-Sleep 1 }
   $o = Get-Content "$W\ask.txt" -Raw -ErrorAction SilentlyContinue; Check "the question is asked and '$($x[0])' gives audit $(Audit), command lines $(Cmd)" ($o -match 'How may ALAK see' -and (Audit) -eq $x[1] -and ((Cmd) -eq '1') -eq ($x[1] -eq 1) -and (Test-Path "$W\done.txt"))
   if ($x[1] -eq 0) { Remove }

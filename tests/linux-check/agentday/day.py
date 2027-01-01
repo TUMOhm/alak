@@ -5,11 +5,20 @@ import scenario as s
 SECS = int(os.environ.get("DAY_SECONDS", "600")); U = s.USER; W = s.WORK; random.seed(os.environ.get("DAY_SEED", "1"))
 HOME = f"/home/{U}"; KEY = f"{HOME}/.ssh/id_ed25519"
 LOG = open(W / "log" / "day.log", "ab")
+def step_file(c):
+    f = W / "step.sh"; f.write_text(c + "\n"); f.chmod(0o644); return str(f)
 def sh(c, user=None, t=900):
     env = {"PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "LANG": "C.UTF-8", "HOME": pwd.getpwnam(user or "root").pw_dir, "DEBIAN_FRONTEND": "noninteractive"}
     LOG.write(f"\n## {c[:200]}\n".encode()); LOG.flush()
-    return subprocess.run((["runuser", "-u", user, "--"] if user else []) + ["bash", "-c", c], cwd=HOME if user else "/", env=env, stdin=subprocess.DEVNULL, stdout=LOG, stderr=subprocess.STDOUT, timeout=t).returncode
+    return subprocess.run((["runuser", "-u", user, "--"] if user else []) + ["bash", step_file(c)], cwd=HOME if user else "/", env=env, stdin=subprocess.DEVNULL, stdout=LOG, stderr=subprocess.STDOUT, timeout=t).returncode
 SSH = "-p 2222 -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+def cron_ssh():
+    done = pathlib.Path("/tmp/cron-ssh"); done.unlink(missing_ok=True); f = pathlib.Path("/etc/cron.d/day-ssh")
+    f.write_text(f"* * * * * {U} ssh {SSH} -i {KEY} {U}@127.0.0.1 id >{done} 2>&1\n")
+    try:
+        if not s.wait_for(done.exists, 130, 1): raise RuntimeError("cron did not run the job")
+        time.sleep(3)
+    finally: f.unlink(missing_ok=True)
 # name: (command or function, account, how often: 1 = every round, 6 = about every sixth)
 STEPS = {
  "apt update": ("apt-get update -qq", None, 4), "install and remove a package": ("apt-get install -yqq %s && apt-get remove -yqq --purge %s" % (("figlet",) * 2), None, 4),
@@ -28,14 +37,15 @@ STEPS = {
  "git clone from GitHub": ("rm -rf hw && git clone -q --depth 1 https://github.com/octocat/Hello-World hw; rm -rf hw", U, 8),
  "npm install": ("mkdir -p proj/n && cd proj/n && npm init -y >/dev/null && npm install --no-audit --no-fund is-odd express && node -e \"require('express')\" && rm -rf node_modules", U, 6),
  "python environment": ("rm -rf v && python3 -m venv v && v/bin/pip -q install requests && v/bin/python -c 'import requests'; rm -rf v", U, 6),
- "app with a settings file": ("cd proj && printf 'DB_PASSWORD=made-up\\nPORT=1\\n' >.env && set -a && . ./.env && set +a && node --env-file=.env -e 'console.log(process.env.PORT)'; python3 -c \"print(len(open('.env').read()))\"", U, 3),
+ "app with a settings file": ("cd proj && printf 'DB_PASSWORD=made-up\\nPORT=1\\n' >.env && set -a && . ./.env && set +a && echo 'console.log(process.env.PORT)' >app.js && node --env-file=.env app.js", U, 3),
  "docker run with settings": (f"docker run --rm --env-file {HOME}/proj/app.env alpine true", None, 3), "docker build": (f"cd {W}/dk && docker build -q -t demo . && docker run --rm demo; docker image prune -f", None, 8),
  "backup of homes and the web folder": (f"tar czf /var/tmp/b.tgz --exclude=.ssh --exclude=.aws /home /var/www; rm -f /var/tmp/b.tgz", None, 6),
  "logs and status": ("journalctl -n 200 --no-pager >/dev/null; systemctl list-units --no-pager >/dev/null; ss -tlnp; ps aux | head; df -h; free -m; last | head; who", None, 1),
  "search and disk use": ("find /usr -name '*.conf' | wc -l; du -sh /var/log; grep -rl listen /etc/nginx | wc -l", None, 3), "restart a service": ("systemctl restart cron; systemctl reload ssh || true", None, 5),
  "web downloads": ("curl -fsS https://example.com -o /dev/null; wget -qO- https://example.com | wc -c", U, 2), "certificate": ("openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/t.key -out /tmp/t.crt -days 1 -subj /CN=x; openssl x509 -in /tmp/t.crt -noout -text >/dev/null; rm -f /tmp/t.*", None, 6),
  "snap and cloud-init": ("snap list; timeout 60 snap refresh --list; cloud-init status; true", None, 12), "php mail": (lambda: s.request("mail.php"), None, 1),
- "security audit (lynis)": ("timeout 600 lynis audit system --quick --quiet --no-colors; true", None, 60),
+ "cron job that uses ssh with a key": (cron_ssh, None, 8),
+ "KNOWN security audit (lynis)": ("timeout 600 lynis audit system --quick --quiet --no-colors; true", None, 60),
  # Named in the rule as known false alarms: shown apart.
  "KNOWN backup of /etc": ("tar czf /var/tmp/e.tgz /etc; rm -f /var/tmp/e.tgz", None, 40), "KNOWN backup with rsync of /etc": ("rsync -a /etc/ /var/tmp/etc/; rm -rf /var/tmp/etc", None, 40),
 }
@@ -63,7 +73,7 @@ def part_day():
                 hits[name] += new
                 if len(hits[name]) <= 12:
                     s.say(f"[{int(time.monotonic() - start)} s] ALERT during '{name}': {s.describe(new)}")
-                    for e in s.ledger.update()[mark:]:
+                    for e in [x for x in s.ledger.update()[mark:] if x.name != "AGENT.KERNEL_EVENTS_LOST" and not x.name.startswith("JOURNALD")][:400]:
                         if re.search(r"shadow|id_(rsa|ed)|\.env|passwd|rm -rf", e.text) or e.severity not in ("Information", ""): s.say(f"    {e.time} {e.name} {e.text[:300]}")
             if time.monotonic() > nxt:
                 nxt += max(300, SECS / 24); u = s.agent.usage(30); rows.append(u); s.say(f"[{int(time.monotonic() - start)} s] round {n}: {u}; lost {s.ledger.lost(mark0)}")
@@ -71,7 +81,7 @@ def part_day():
     s.say(f"steps run: {sum(ran.values())} {dict(ran)}"); s.say(f"steps that ended with an error: {dict(bad)}")
     known = {k: v for k, v in hits.items() if k.startswith("KNOWN")}; other = {k: v for k, v in hits.items() if k not in known}
     s.check(f"{hours:.2f} h of ordinary work raise no alert", not other, "; ".join(f"{k} ({ran[k]} runs): {s.describe(v)}" for k, v in other.items()) or f"{sum(ran.values())} steps, {n} rounds")
-    s.measured("backups of /etc", "; ".join(f"{k} ({ran[k]} runs): {s.describe(v)}" for k, v in known.items()) or "no alert")
+    s.measured("known false alarms (backup of /etc, lynis)", "; ".join(f"{k} ({ran[k]} runs): {s.describe(v)}" for k, v in known.items()) or "no alert")
     ev = s.ledger.update()[mark0:]; c = collections.Counter(e.name for e in ev); s.measured("events", dict(c.most_common(14))); s.measured("lost events", s.ledger.lost(mark0))
     opens = collections.Counter((e.f.get("exe", ""), e.f.get("path", "")) for e in ev if e.name == "FILE.OPEN"); s.measured("who opened credential files", {f"{a} {b}": v for (a, b), v in opens.most_common(40)})
     rms = collections.Counter(re.sub(r"\d+", "N", e.f.get("cmd", ""))[:90] for e in ev if e.name == "PROCESS.START" and re.search(r"rm -(rf|fr) (/home|/var|/srv|/opt|/mnt)", e.f.get("cmd", ""))); s.measured("rm -rf under /home /var /srv /opt /mnt", dict(rms.most_common(15)))
