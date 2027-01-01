@@ -275,6 +275,26 @@ public sealed class ExternalNotificationServiceTests : IDisposable
         Assert.All(wormEntries, e => Assert.Equal("NOTIFICATION_DELIVERY", e.StandardAction));
     }
 
+    /// <summary>A channel whose alerts are refused must not pass its test.</summary>
+    [Theory]
+    [InlineData("http://10.0.0.5/hook", false)]
+    [InlineData("https://10.0.0.5/hook", true)]
+    public async Task The_Test_Of_A_Channel_Agrees_With_The_Delivery_Of_An_Alert(string url, bool sent)
+    {
+        var handler = new StubHttpHandler((_, _, _) => new HttpResponseMessage(HttpStatusCode.OK));
+        var opts = new ExternalNotificationOptions { InitialBackoffMs = 0, AllowedHosts = ["10.0.0.5"] };
+        var mgr = CreateChannelManager(handler, opts);
+        var (channel, error) = mgr.CreateChannel(new CreateAlertChannelRequest { Name = "Hook", Type = "webhook", EndpointUrl = url });
+        Assert.Null(error);
+
+        var (test, _) = await mgr.TestChannelAsync(channel!.Id);
+        Assert.Equal(sent, test!.Success);
+        Assert.Equal(!sent, test.Message.Contains("HTTPS", StringComparison.Ordinal));
+
+        var svc = new ExternalNotificationService(mgr, directHttpClient: new HttpClient(handler), options: Options.Create(opts));
+        Assert.Equal(sent ? 1 : 0, await svc.DispatchAsync("default", new AlertNotification { AlertId = "a", Title = "t", Description = "d", RiskScore = 90, SeverityBand = RiskSeverityBand.Critical }));
+    }
+
     [Fact]
     public async Task DispatchAsync_MasksIdentifiersOfAnInstalledJurisdictionPack()
     {

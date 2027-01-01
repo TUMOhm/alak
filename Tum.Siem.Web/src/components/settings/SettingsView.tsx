@@ -2041,6 +2041,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <input
                     type="url"
                     required
+                    pattern="https://.+"
+                    title="https://..."
                     value={chUrl}
                     onChange={(e) => setChUrl(e.target.value)}
                     placeholder="https://discord.com/api/webhooks/..."
