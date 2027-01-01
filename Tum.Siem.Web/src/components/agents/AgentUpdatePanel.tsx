@@ -62,7 +62,7 @@ export const AgentUpdatePanel: React.FC<{ lang: Language; canManage: boolean }> 
   const current = count('current');
   const waiting = count('outdated') + count('updating') + count('failed');
   const byHand = agents.filter((a) => a.state === 'by-hand');
-  const failed = agents.filter((a) => a.state === 'failed');
+  const failed = agents.filter((a) => a.state === 'failed' && !rollout?.stoppedReason?.startsWith(`${a.hostname}: `));
   const running = !!rollout && !rollout.stoppedReason && waiting > 0;
   const commands = [
     { label: 'Linux', text: status.linuxCommand },
@@ -72,7 +72,7 @@ export const AgentUpdatePanel: React.FC<{ lang: Language; canManage: boolean }> 
   return (
     <section className="dispatch-surface p-4 space-y-3" aria-label={t.agentUpdateTitle}>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1 min-w-0">
+        <div className="space-y-1 min-w-0 flex-1 basis-64">
           <h2 className="text-sm font-semibold text-[var(--ink-primary)]">{t.agentUpdateTitle}</h2>
           <p className="text-xs text-[var(--ink-secondary)]" aria-live="polite">
             {current === agents.length
