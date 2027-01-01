@@ -172,5 +172,22 @@ namespace Tum.Trust.Security.Core.Models.Logging
         /// </summary>
         [System.Text.Json.Serialization.JsonIgnore]
         public string? AuthenticatedAgentId { get; set; }
+
+        /// <summary>
+        /// For a value that masking changed: the masked text, and a keyed hash of what it was. Counting rules use the
+        /// hash, or "user1@..." and "user21@..." would count as one person. It never leaves the process.
+        /// </summary>
+        internal Dictionary<string, string>? MaskedValueKeys { get; private set; }
+
+        internal void RememberMasked(string original, string masked)
+        {
+            if (!string.Equals(original, masked, System.StringComparison.Ordinal))
+            {
+                (MaskedValueKeys ??= new Dictionary<string, string>(System.StringComparer.Ordinal)).TryAdd(masked, System.Convert.ToHexString(
+                    System.Security.Cryptography.HMACSHA256.HashData(MaskKey, System.Text.Encoding.UTF8.GetBytes(original)), 0, 16));
+            }
+        }
+
+        private static readonly byte[] MaskKey = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
     }
 }

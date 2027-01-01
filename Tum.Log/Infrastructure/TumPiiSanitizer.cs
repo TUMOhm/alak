@@ -25,7 +25,8 @@ namespace Tum.Trust.Security.Infrastructure.Logging
         // Instead of \b and \w: to .NET a Thai letter is a word character too, so there is no \b between it and a value
         // written without a space, as Thai is. Fullwidth ones count, so the canonical pass sees such a value whole.
         private const string WordChar = @"[A-Za-z0-9_\uFF10-\uFF19\uFF21-\uFF3A\uFF3F\uFF41-\uFF5A]";
-        private static readonly Regex PassportRegex = new($@"(?<!{WordChar})[A-Z]{{1,2}}\d{{7,8}}(?!{WordChar}|\d)", RegexOptions.Compiled, RegexTimeout);
+        // Not the first part of a GUID, such as E3514235-4B06-11D1-...: rules look for well-known ones.
+        private static readonly Regex PassportRegex = new($@"(?<!{WordChar})[A-Z]{{1,2}}\d{{7,8}}(?!{WordChar}|\d|-[0-9A-Fa-f]{{4}}-)", RegexOptions.Compiled, RegexTimeout);
         private static readonly Regex ThaiPhoneRegex = new($@"(?:(?<!\d)0[689](?:[ .-]?\d){{8}}|(?<!{WordChar})\+66[ .-]?[689](?:[ .-]?\d){{8}})(?!\d)", RegexOptions.Compiled, RegexTimeout);   // separators anywhere after the 0/+66 prefix digit
         private static readonly Regex PhoneSeparatorRegex = new(@"[ .+-]", RegexOptions.Compiled, RegexTimeout);
         private static readonly Regex EmailRegex = new($@"(?<!{WordChar})(?={WordChar})[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{{2,}}(?!{WordChar})", RegexOptions.Compiled, RegexTimeout);

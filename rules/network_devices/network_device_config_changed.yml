@@ -113,7 +113,7 @@ detection:
             - 'CONFIG.CHANGED'
         command|re: '\S'
     more_command_read:
-        command|re: '(?i)^(?:show|sh|display|perfmon|enable|write mem|write$|copy running-config startup|clear counters|no debug|debug|undebug|list|get|exit|quit|end|ping|traceroute|telnet|ssh|monitor|terminal|help|cd|pwd|ls|dir|top|up|run show|configure|edit|commit check|login|SUCCESSFUL_LOG(?:IN|OUT)|logout|save ns config|save /?sys config|CONFIG START|CONFIG END|HA |SYSTEM (?:DATE|PROPERTY|SESSION)|MONITOR|modify cli|create cli|delete cli|update)\b'
+        command|re: '(?i)^(?:viewed|show|sh|display|perfmon|enable|write mem|write$|copy running-config startup|clear counters|no debug|debug|undebug|list|get|exit|quit|end|ping|traceroute|telnet|ssh|monitor|terminal|help|cd|pwd|ls|dir|top|up|run show|configure|edit|commit check|login|SUCCESSFUL_LOG(?:IN|OUT)|logout|save ns config|save /?sys config|CONFIG START|CONFIG END|HA |SYSTEM (?:DATE|PROPERTY|SESSION)|MONITOR|modify cli|create cli|delete cli|update)\b'
     more_command_system:
         command|re: '(?i)(?:ntp|clock|time (?:was )?(?:changed|set)|login|logged|link (?:up|down)|update|router was rebooted|started)'
     more_umbrella:

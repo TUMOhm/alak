@@ -162,7 +162,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
         }
 
         /// <summary>Steps 1-6 of <see cref="LogAsync"/>: everything before the hand-off to the sinks.</summary>
-        private void Prepare(TumLogEntry entry)
+        internal void Prepare(TumLogEntry entry)
         {
             // 1. Standardize Event Name & Action Taxonomy (ISO 27001 standard length limit)
             entry.EventName = StandardEventAction.Normalize(entry.EventName, _options.MaxEventNameLength);
@@ -238,6 +238,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                 if (!string.IsNullOrEmpty(entry.UserId))
                 {
                     var (sanitizedUser, userDetections) = _piiSanitizer.SanitizeText(entry.UserId);
+                    entry.RememberMasked(entry.UserId, sanitizedUser);
                     entry.UserId = sanitizedUser;
                     entry.PiiRedactedCount += userDetections.Count;
                     entry.RedactedDetails.AddRange(userDetections);
@@ -259,6 +260,12 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                         }
 
                         var (sanitizedValue, attributeDetections) = _piiSanitizer.SanitizeText(kvp.Value);
+                        if (attributeDetections.Count == 0 && kvp.Value.AsSpan().IndexOfAny('\u202D', '\u202E') >= 0)
+                        {
+                            // The character that shows a file name backwards is the evidence: cleaning would remove it.
+                            sanitizedValue = kvp.Value;
+                        }
+
                         int kvRedacted = 0;
                         if (_options.MaskSecretsAndPasswords && !string.IsNullOrEmpty(sanitizedValue))
                         {
@@ -269,6 +276,7 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                         {
                             sanitizedUpdates ??= new List<(string Key, string Value)>();
                             sanitizedUpdates.Add((kvp.Key, sanitizedValue));
+                            entry.RememberMasked(kvp.Value, sanitizedValue);
                             if (attributeDetections.Count > 0 || kvRedacted > 0)
                             {
                                 entry.PiiRedactedCount += attributeDetections.Count + kvRedacted;

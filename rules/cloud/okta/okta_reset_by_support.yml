@@ -17,7 +17,10 @@ detection:
         logsource.product: 'okta'
         PayloadSanitized|contains: '"user.account.reset_password"'
     sup:
-        PayloadSanitized|contains: '"system@okta.com"'
+        # As it came, and after the mask for addresses
+        PayloadSanitized|contains:
+            - '"system@okta.com"'
+            - '"s***m@okta.com"'
     condition: okta and sup
 falsepositives:
     - A case that the administrators opened at Okta

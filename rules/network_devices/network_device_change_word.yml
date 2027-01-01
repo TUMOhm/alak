@@ -91,6 +91,8 @@ detection:
             - 'LOGIN'
             - 'AUTH.'
             - 'VPN.'
+            # Two other rules name these
+            - 'DEVICE.COMMAND'
     noise:
         PayloadSanitized|re: '(?i)\b(?:lease|dhcp\w*|xlate|translation|session|tunnel|connection|neighbou?r|interface \S+ |link|station|client|cache|route \S+ (?:added|removed)|signature|definition|license|log(?:ged)? (?:in|out))\b'
     condition: nvram_wiped or netskope_client or fabric or busybox or (device or cef_sender) and word and actor and not traffic and not noise

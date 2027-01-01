@@ -16,7 +16,7 @@ logsource:
     product: tumlog
 detection:
     selection:
-        PayloadSanitized|re: 'C0000005; CSUSSHSocket::ProcessReceive'
+        PayloadSanitized|re: 'EXCEPTION: C0[0-9*]{5,6}; CSUSSHSocket::ProcessReceive'
     condition: selection
 falsepositives:
     - A faulty SSH program of a partner
