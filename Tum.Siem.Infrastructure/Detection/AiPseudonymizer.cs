@@ -97,13 +97,18 @@ internal sealed partial class AiPseudonymizer
             return text ?? string.Empty;
         }
 
+        return OrRefuse(() => ReplaceAll(text));
+    }
+
+    /// <summary>Fail closed: text that could not be checked is not sent.</summary>
+    internal static string OrRefuse(Func<string> replace)
+    {
         try
         {
-            return Retrying(() => ReplaceAll(text));
+            return Retrying(replace);
         }
         catch (RegexMatchTimeoutException)
         {
-            // Fail closed: text that could not be checked is not sent.
             throw new InvalidOperationException("Pseudonymization timed out; the text was not sent.");
         }
     }
