@@ -21,11 +21,14 @@ detection:
             - 'vim.event.VmClonedEvent'
             - 'vim.event.VmExportEvent'
     name:
-        event_text|re: '(?i)(?:^Cloning |^Clone of |^Export\S* |^)[\w.-]*(?:\bdc\d*\b|\bad\d*\b|[-_]dc\d*\b|[-_]ad\d*\b|domain ?controller|pdc|vcsa|vcenter|vault|keepass|adcs|\bca\d*\b)'
+        event_text|re: '(?i)(?:^Cloning |^Clone of |^Export\S* |^File or directory (?:\[[^\]]*\] )?|^)[\w.-]*(?:\bdc\d*\b|\bad\d*\b|[-_]dc\d*\b|[-_]ad\d*\b|domain ?controller|pdc|vcsa|vcenter|vault|keepass|adcs|\bca\d*\b)'
     foreign_disk:
         event_type: 'vim.event.VmReconfiguredEvent'
         event_text|re: '(?s)^Reconfigured (\S+) on .*Added:.*"\[[^\]]+\] (?!\1/)[^"/]*(?:\bdc\d*\b|[-_]dc\d*\b|\bad\d*\b|pdc|vcsa|vcenter)[^"/]*/[^"]+\.vmdk'
-    condition: (vmware and name) or foreign_disk
+    shell:
+        logsource.service: 'esxi-shell'
+        CommandLine|re: '(?i)\b(?:vmkfstools\s.*(?:-i|--clonevirtualdisk)|cp|scp|tar|dd)\s[^;|&]*/[^/]*(?:\bdc\d*\b|[-_]dc\d*\b|\bad\d*\b|pdc|vcsa|vcenter)[^/]*/[^/]*\.(?:vmdk|vmem|vmsn)'
+    condition: (vmware and name) or foreign_disk or shell
 
 falsepositives:
     - A backup product that clones; an administrator who tests an update

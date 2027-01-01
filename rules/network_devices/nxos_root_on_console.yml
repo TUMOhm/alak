@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Root Signed In At The Console Of A Cisco Switch
+id: a4581c31-ed88-57d8-9b43-a7ce294218db
+status: stable
+description: The user root of the system below Cisco NX-OS signed in. Ordinary work never needs it.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.t1078.003
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains: 'SYSTEM_MSG: '
+        PayloadSanitized|re: '(?i)\broot login on\b'
+    condition: event
+
+falsepositives:
+    - A support engineer of Cisco

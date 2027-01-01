@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Plan Of A Switched Network Disturbed
+id: d6466150-37d2-5cd7-8caf-da59e061f91d
+status: stable
+description: Another switch became the centre of the network, or sent a list of the virtual networks that does not fit. An attacker on a port can do this to see the traffic of others.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.impact
+    - attack.t1557
+    - attack.t1498
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - '%SPANTREE-5-ROOTCHANGE'
+            - '%SPANTREE-6-ROOTCHANGE'
+            - '%SW_VLAN-4-VTP_USER_NOTIFICATION'
+            - '%SW_VLAN-6-VTP_MODE_CHANGE'
+            - '/ROOT_CHANGED'
+            - '/ROOTPORT_LOST'
+    condition: event
+
+falsepositives:
+    - Maintenance of a switch; a switch that failed

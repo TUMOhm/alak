@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Device Poses As Another One
+id: 2e051608-b339-5dfb-b371-0ae6f9c21180
+status: stable
+description: Cisco ISE saw a device that suddenly behaves like another kind of device. Somebody may use a copied hardware address to get on the network.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.defense_evasion
+    - attack.t1200
+    - attack.t1036
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - 'AnomalousBehaviour=true'
+            - 'AnomalousBehaviour=1'
+    condition: event
+
+falsepositives:
+    - A telephone after an update

@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Kubernetes Namespace Deleted
+id: 3e37fe30-4721-5261-8620-ebba456e1de1
+status: stable
+description: Somebody deleted a namespace with everything in it.
+level: low
+tags:
+    - attack.impact
+    - attack.t1485
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        k8s_resource: 'namespaces'
+        k8s_verb: 'delete'
+    condition: event
+
+falsepositives:
+    - Developers and test systems that tidy up

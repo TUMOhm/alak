@@ -19,6 +19,11 @@ logsource:
 detection:
     event:
         PayloadSanitized|contains:
+            - '%SW_DAI-4-INVALID_ARP'
+            - '%SISF-4-PAK_DROP'
+            - '%SISF-4-MAC_THEFT'
+            - '%SISF-4-IP_THEFT'
+            - '%SISF-4-MAC_AND_IP_THEFT'
             - 'ARP_SRC_MAC_FOUND_ATTACK'
             - 'ARP/5/ARP_INSPECTION'
             - '/PORTSEC_VIOLATION'

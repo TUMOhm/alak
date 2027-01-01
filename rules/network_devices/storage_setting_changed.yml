@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Setting, Account Or Task Of A Storage Device Changed
+id: 816aad9c-b753-54a9-b66a-a0d8150b5545
+status: stable
+description: Somebody changed an account, a password, a right, a task or a setting of a Synology or QNAP storage device. This is the trace of who changed what; rules of their own judge the dangerous changes.
+level: low
+tags:
+    - attack.persistence
+    - attack.impact
+    - attack.t1098
+    - attack.t1531
+    - attack.t1562
+
+logsource:
+    product: tumlog
+
+detection:
+    product:
+        EventName: 'STORAGE.EVENT'
+    change:
+        PayloadSanitized|re: '(?i)Content: \[[^\]]+\] (?:added|changed|created|deleted|disabled|enabled|modified|removed|renamed|reset|restored|set|updated|stopped|started)\b|\b(?:user|group|task|folder|password|privilege|rule|certificate|service|setting|settings|package|account)\b.{0,80} (?:was|were|has been|have been) (?:successfully )?(?:added|changed|created|deleted|disabled|enabled|modified|removed|renamed|reset|set|updated|stopped)\b'
+    condition: product and change
+
+falsepositives:
+    - Every planned change

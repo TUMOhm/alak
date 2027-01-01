@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^[\w-]+: Event\|(?<id>\d+)\|LOG_\w+\|[^|]*\|[^|]*\|User (?<user>\S+) logged in from (?<src>[0-9a-fA-F:.]+) through (?<how>\w+)'
+  pattern: '^[\w-]+: Event\|(?<id>\d+)\|LOG_\w+\|[^|]*\|[^|]*\|User (?<user>\S+) logged in from (?<src>[0-9a-fA-F:.]+) through (?<how>[\w-]+)'
 
 mappings:
   keep_unmapped: false

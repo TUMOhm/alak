@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Database Stopped By A Statement
+id: 90d4fa49-0aa8-5784-860c-80854c08dc62
+status: stable
+description: Somebody stopped a database with a statement. Ransomware groups do this so that they can encrypt its files.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1489
+
+logsource:
+    product: tumlog
+
+detection:
+    oracle:
+        EventName: 'DATABASE.STATEMENT'
+        statement|re: '(?i)^\s*shutdown\b'
+    mssql:
+        EventID: 33205
+        PayloadSanitized|re: '(?i)statement:\s*shutdown\b'
+    mysql:
+        PayloadSanitized|re: '(?i)\d+ (?:Query|Execute)\s+shutdown\s*;?\s*$'
+    mongodb:
+        atype: 'shutdown'
+    condition: oracle or mssql or mysql or mongodb
+
+falsepositives:
+    - Planned work

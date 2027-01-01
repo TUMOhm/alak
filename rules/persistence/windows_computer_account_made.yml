@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Computer Account Made By A Person
+id: 17148f75-9417-51aa-ad3c-8529a750a52f
+status: stable
+description: A person made an account for a computer in the domain. Everybody may do this for ten computers, and attackers use such an account to act as others.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1136.002
+
+logsource:
+    product: windows
+    service: security
+
+detection:
+    event:
+        EventID: 4741
+    machine:
+        SubjectUserName|endswith: '$'
+    condition: event and not machine
+
+falsepositives:
+    - Somebody who puts a new computer into the domain

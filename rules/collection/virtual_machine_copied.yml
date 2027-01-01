@@ -22,12 +22,18 @@ detection:
             - 'vim.event.VmClonedEvent'
             - 'vim.event.VmBeingClonedNoFolderEvent'
             - 'vim.event.VmExportEvent'
+            - 'vim.event.DatastoreFileDownloadEvent'
+            - 'vim.event.DatastoreFileCopiedEvent'
+            - 'vim.event.DatastoreFileDownloadEvent'
     proxmox:
         EventName: 'PROXMOX.TASK'
         event_type:
             - 'qmclone'
             - 'vzclone'
-    condition: vmware or proxmox
+    esxi:
+        logsource.service: 'esxi-shell'
+        CommandLine|re: '(?i)\bvmkfstools\s.*(?:-i|--clonevirtualdisk)\s|\b(?:scp|curl|ftpput)\s[^;|&]*\.(?:vmdk|vmem|vmsn)\b'
+    condition: vmware or proxmox or esxi
 
 falsepositives:
     - Templates and backups

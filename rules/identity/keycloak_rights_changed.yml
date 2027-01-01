@@ -5,7 +5,7 @@
 title: Rights Or Sign-in Rules Of Keycloak Changed
 id: 522f8186-54ea-59a5-a656-f19b0bd31fc4
 status: stable
-description: An administrator gave a role, changed a sign-in flow, a provider of accounts, the keys or the recording of events in Keycloak.
+description: An administrator gave a role, set a password, changed a program that signs people in, a sign-in flow, a provider of accounts, the keys or the recording of events in Keycloak.
 level: medium
 tags:
     - attack.persistence
@@ -33,8 +33,19 @@ detection:
             - 'GROUP_MEMBERSHIP'
     new_user:
         resource_type: 'USER'
-        event_type: 'CREATE'
-    condition: event and (what or new_user)
+        event_type:
+            - 'CREATE'
+            - 'DELETE'
+    password:
+        resource_type: 'USER'
+        resource_path|re: '/(?:reset-password|disable-credential-types|credentials/)'
+    program:
+        resource_type:
+            - 'CLIENT'
+            - 'CLIENT_SCOPE'
+            - 'CLIENT_SECRET'
+            - 'PROTOCOL_MAPPER'
+    condition: event and (what or new_user or password or program)
 
 falsepositives:
     - Planned changes

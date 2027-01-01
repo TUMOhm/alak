@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administration Port Of Caddy Used Over The Network
+id: 63c2b552-0733-5bbf-a84c-d1c1debcf84e
+status: stable
+description: Somebody who is not on the same computer used the administration port of Caddy. The port has no password; who reaches it can read and change every setting.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1190
+    - attack.t1562
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.service: 'admin.api'
+        msg: 'received request'
+        remote_ip|re: '\S'
+    own:
+        remote_ip|startswith:
+            - '127.'
+            - '::1'
+    condition: event and not own
+
+falsepositives:
+    - A program of your own that steers Caddy

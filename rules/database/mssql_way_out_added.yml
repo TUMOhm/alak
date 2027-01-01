@@ -21,7 +21,7 @@ detection:
     event:
         EventID: 33205
     text:
-        PayloadSanitized|re: '(?i)sp_addlinkedserver|sp_addlinkedsrvlogin|sp_serveroption.{0,100}rpc|sp_add_jobstep.{0,400}(?:cmdexec|powershell|activescripting)|sp_add_external_library|create\s+assembly'
+        PayloadSanitized|re: '(?i)sp_addlinkedserver|sp_addlinkedsrvlogin|sp_serveroption.{0,100}rpc|sp_add_jobstep.{0,400}(?:cmdexec|powershell|activescripting)|sp_add_external_library|create\s+assembly|\bxp_(?:dirtree|fileexist|subdirs|regwrite|regdeletevalue)\b'
     condition: event and text
 
 falsepositives:

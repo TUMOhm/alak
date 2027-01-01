@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows DNS Server Loaded A Foreign Library
+id: a23e7c3f-3052-5a68-a0f9-8609e0e17248
+status: stable
+description: The DNS service of a Windows server loaded a library that somebody set as its plug-in. It runs with the rights of the domain controller.
+level: critical
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1543
+    - attack.t1574.002
+
+logsource:
+    product: windows
+
+detection:
+    event:
+        EventID: 770
+        logsource.service: 'dns server'
+    other_log:
+        EventID: 541
+        PayloadSanitized|contains: 'ServerLevelPluginDll'
+    condition: event or other_log
+
+falsepositives:
+    - A few products for filtering names

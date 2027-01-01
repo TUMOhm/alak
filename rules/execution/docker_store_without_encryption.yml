@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Docker Fetches Images Without Encryption
+id: 5593f897-5389-5fcf-97d0-b9c35957ec5e
+status: stable
+description: The Docker daemon speaks to a store of images without encryption, or its certificate does not fit. Somebody on the way can put in another image.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1195.002
+    - attack.t1525
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - 'server gave HTTP response to HTTPS client'
+            - 'insecure registry'
+        PayloadSanitized|contains|all:
+            - 'level='
+            - 'msg='
+    condition: event
+
+falsepositives:
+    - A store of images in your own network

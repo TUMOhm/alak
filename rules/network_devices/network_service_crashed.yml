@@ -18,7 +18,7 @@ logsource:
 
 detection:
     event:
-        PayloadSanitized|re: '(?:\(PID \d+\) (?:terminated by signal number \d+|exited with status=\d+).*[Cc]ore dumped|\b\w+\.c:\d+: (?:REQUIRE|INSIST|ENSURE|RUNTIME_CHECK)\(.*failed|%SYSMGR-2-SERVICE_CRASHED|%OS-SYSMGR-3-ERROR : .*terminated|%PROCMGR-3-PROCESS_CRASH|dnsmasq\[\d+\]: segfault|%PROCMGR-\d-PROCESS_(?:RESTART|TERMINATED).*signal)'
+        PayloadSanitized|re: '(?:\(PID \d+\) (?:terminated by signal number \d+|exited with status=\d+).*[Cc]ore dumped|\b\w+\.c:\d+: (?:REQUIRE|INSIST|ENSURE|RUNTIME_CHECK)\(.*failed|exiting \(due to assertion failure\)|%SYSMGR-2-SERVICE_CRASHED|%OS-SYSMGR-3-ERROR : .*terminated|%PROCMGR-3-PROCESS_CRASH|%SYS-2-(?:CRASHED|BADSHARE|MALLOCFAIL|CHUNKBADMAGIC|WATCHDOG)|%SYS-3-(?:OVERRUN|BADFREEMAGIC)|%SYS-5-RESTART.*\bcrash|esx\.problem\.\w+\.core\.dumped|dnsmasq\[\d+\]: segfault|%PROCMGR-\d-PROCESS_(?:RESTART|TERMINATED).*signal)'
     condition: event
 
 falsepositives:

@@ -16,7 +16,7 @@ logsource:
 
 detection:
     bind:
-        PayloadSanitized|re: 'received control channel command \x27(?:querylog(?: off)?|stop|halt|trace 0|notrace|flush|delzone .*|dnstap .*)\x27'
+        PayloadSanitized|re: 'received control channel command \x27(?:querylog(?: off)?|stop|halt|trace 0|notrace|flush|(?:add|mod|del)zone .*|dumpdb.*|secroots|nta .*|dnstap .*)\x27'
     kea:
         PayloadSanitized|re: 'COMMAND_RECEIVED Received command \x27(?:config-set|config-write|shutdown|dhcp-disable|lease\d-wipe|lease\d-del)\x27'
     condition: bind or kea

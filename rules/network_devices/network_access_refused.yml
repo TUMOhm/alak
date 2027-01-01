@@ -32,6 +32,8 @@ detection:
         event_type:
             - '8021x_eap_failure'
             - '8021x_auth_failure'
+            - 'anyconnect_vpn_auth_failure'
+            - 'vpn_auth_failure'
     ruckus:
         logsource.product: 'ruckus'
         message_text|contains: 'fails authentication'

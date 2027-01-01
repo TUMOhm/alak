@@ -28,6 +28,9 @@ detection:
         EventName: 'DNS.EVENT'
         message_text|contains:
             - 'rate limit '
+            - 'refused notify from non-master'
+            - 'no more recursive clients'
+            - 'recursive-clients soft limit'
             - 'update unsuccessful'
     update:
         EventName: 'DNS.DENIED'
@@ -35,7 +38,10 @@ detection:
             - 'update'
             - 'query (cache)'
     busy:
-        PayloadSanitized|contains: 'Maximum number of concurrent DNS queries reached'
+        PayloadSanitized|contains:
+            - 'Maximum number of concurrent DNS queries reached'
+            - 'ip_ratelimit exceeded '
+            - 'notice: ratelimit exceeded '
     condition: version or limit or update or busy
 
 falsepositives:

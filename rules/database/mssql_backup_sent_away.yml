@@ -16,13 +16,16 @@ logsource:
     product: tumlog
 
 detection:
+    audit:
+        EventID: 33205
+        PayloadSanitized|re: '(?i)\bbackup\s+(?:database|log)\s.{1,200}\sto\s+(?:disk|url)\s*=\s*N?\x27(?:https?://|\\\\(?!(?:10|127|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.)\d+\.\d+\.\d+\.\d+\\)'
     text:
         PayloadSanitized|contains: 'Database backed up. Database: '
     target:
         PayloadSanitized|re: '\{\x27(?:\\\\\d+\.\d+\.\d+\.\d+\\|https?://)'
     own:
         PayloadSanitized|re: '\{\x27\\\\(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)'
-    condition: text and target and not own
+    condition: (text and target and not own) or audit
 
 falsepositives:
     - A backup to your own account in the cloud

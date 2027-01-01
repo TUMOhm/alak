@@ -20,11 +20,12 @@ logsource:
 match:
   literals:
     - '/SHELL_LOGIN: '
+    - '/LOGIN_SUCC: '
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?[^%"=]*%%10SHELL/\d/SHELL_LOGIN: (?<user>\S+) logged in from (?<src>[0-9a-fA-F:.]+?)\.?\s*$'
+  pattern: '^(?:<\d+>)?[^%"=]*%%10(?:SHELL|LOGIN)/\d/(?:SHELL_LOGIN|LOGIN_SUCC): (?<user>\S+) logged in from (?<src>[0-9a-fA-F:.]+?)\.?\s*$'
 
 mappings:
   keep_unmapped: false

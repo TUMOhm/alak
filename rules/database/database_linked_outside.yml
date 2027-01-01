@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Database Connects To Or Copies Itself To Another Server
+id: 4c474b5f-94a2-577a-987a-5f0cd159ae9b
+status: stable
+description: A statement makes a database copy itself from or to another server or opens a connection to one. Check that the address is yours.
+level: medium
+tags:
+    - attack.exfiltration
+    - attack.lateral_movement
+    - attack.t1020
+    - attack.t1048
+    - attack.t1210
+
+logsource:
+    product: tumlog
+
+detection:
+    log:
+        PayloadSanitized|contains:
+            - 'LOG:  statement:'
+            - 'LOG:  execute '
+            - 'STATEMENT:  '
+            - 'AUDIT: SESSION,'
+            - 'AUDIT: OBJECT,'
+            - " Query\t"
+            - ' Query '
+            - " Execute\t"
+            - '"sqltext"'
+            - '"sql_text"'
+            - '"statement"'
+            - '"query"'
+            - ',QUERY,'
+            - 'Oracle Audit['
+            - 'Oracle Unified Audit['
+    mssql:
+        EventID: 33205
+    text:
+        PayloadSanitized|re: '(?i)\b(?:change\s+(?:master|replication\s+source)\s+to\s|start\s+(?:slave|replica|group_replication)\b|create\s+(?:subscription|publication|server|foreign\s+table|(?:shared\s+|public\s+)*database\s+link)\s|dblink(?:_connect|_exec|_send_query)?\s*\(|utl_(?:http|tcp|smtp|inaddr)\.|httpuritype\s*\(|select\s.*\bengine\s*=\s*federated)'
+    openrowset:
+        PayloadSanitized|re: '(?i)\b(?:openrowset|opendatasource)\s*\('
+    condition: (log and text) or (mssql and openrowset)
+
+falsepositives:
+    - A planned copy of the database

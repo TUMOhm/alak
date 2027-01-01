@@ -2,10 +2,10 @@
 # Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
-title: Server, Alarm Or Local Account Of VMware vCenter Changed
+title: Server, Alarm, Port Mirror Or Account Of VMware vCenter Changed
 id: 84bad77a-630f-52dc-b70f-01358c4fe3b5
 status: stable
-description: A server was taken out of vCenter, an alarm was deleted, or the password of a local account of a server was changed. Ransomware groups do the last two before they encrypt.
+description: A server was taken out of vCenter, an alarm was deleted, traffic is copied to another port, or the password of a local account of a server was changed. Ransomware groups do the last two before they encrypt.
 level: medium
 tags:
     - attack.defense_evasion
@@ -30,11 +30,17 @@ detection:
             - 'vim.event.AccountRemovedEvent'
             - 'vim.event.RoleAddedEvent'
             - 'vim.event.RoleUpdatedEvent'
+    mirror:
+        event_type: 'vim.event.DvsReconfiguredEvent'
+        event_text|contains: 'vspanSession'
+    password:
+        event_type: 'com.vmware.sso.PrincipalManagement'
+        event_text|re: '(?i)^(?:Resetting password|Creating local person user|Deleting principals|Enabling|Unlocking)'
     text:
         event_text|re: '^Account \S+ was (?:updated|removed) on host'
     own:
         event_text|contains: 'vpxuser'
-    condition: (event or text) and not own
+    condition: (event or text or mirror or password) and not own
 
 falsepositives:
     - Planned work

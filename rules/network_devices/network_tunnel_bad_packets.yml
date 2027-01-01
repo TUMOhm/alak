@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Packets That Do Not Fit Reach The VPN Of A Router
+id: 8ac497af-afac-5482-bd91-7c2e7292d39f
+status: stable
+description: A Cisco router got malformed packets for its VPN, or packets of a tunnel a second time. Scanners do the first; a bad line does the second.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.t1040
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - '%CRYPTO-4-IKMP_BAD_MESSAGE'
+            - '%CRYPTO-4-IKMP_NO_SA'
+            - '%CRYPTO-4-RECVD_PKT_INV_SPI'
+            - '%CRYPTO-4-RECVD_PKT_MAC_ERR'
+            - '%IPSEC-3-REPLAY_ERROR'
+            - '%IPSEC-3-HMAC_ERROR'
+            - '%CRYPTO-4-PKT_REPLAY_ERR'
+    condition: event
+
+falsepositives:
+    - A tunnel whose other end was restarted

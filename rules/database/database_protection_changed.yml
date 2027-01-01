@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Password Rules, Sign-in Rules Or Recording Of A Database Changed
+id: 1d65c2f2-373e-5e47-9e4a-634944f7bb98
+status: stable
+description: A statement weakened a database. It took away the check of passwords, changed who may sign in from where, deleted the record of changes or switched off part of the recording.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1562.001
+    - attack.t1556
+    - attack.t1070
+
+logsource:
+    product: tumlog
+
+detection:
+    log:
+        PayloadSanitized|contains:
+            - 'LOG:  statement:'
+            - 'LOG:  execute '
+            - 'STATEMENT:  '
+            - 'AUDIT: SESSION,'
+            - 'AUDIT: OBJECT,'
+            - " Query\t"
+            - ' Query '
+            - " Execute\t"
+            - '"sqltext"'
+            - '"sql_text"'
+            - '"statement"'
+            - '"query"'
+            - ',QUERY,'
+            - 'Oracle Audit['
+            - 'Oracle Unified Audit['
+    mssql:
+        EventID: 33205
+    text:
+        PayloadSanitized|re: '(?i)\b(?:uninstall\s+(?:plugin|component)\s|reset\s+(?:master|binary\s+logs)|purge\s+(?:binary|master)\s+logs|set\s+(?:(?:global|persist|session)\s+|@@\w+\.)?(?:validate_password\S*|sql_log_bin|skip_grant_tables|secure_file_priv|local_infile|require_secure_transport|log_error_verbosity)\s*=|alter\s+system\s+set\s+(?:hba_file|ident_file|log_directory|log_filename|logging_collector|log_min_messages|password_encryption|ssl|listen_addresses|sec_case_sensitive_logon|remote_login_passwordfile|o7_dictionary_accessibility|audit_sys_operations)\b|alter\s+profile\s+\S+\s+limit\s.*(?:unlimited|null)|password_verify_function\s+null)'
+    mongodb:
+        atype: 'setParameter'
+        PayloadSanitized|re: '"(?:audit\w*|enableLocalhostAuthBypass|authenticationMechanisms|logLevel|quiet)"'
+    condition: ((log or mssql) and text) or mongodb
+
+falsepositives:
+    - Planned changes; a backup program that removes old logs

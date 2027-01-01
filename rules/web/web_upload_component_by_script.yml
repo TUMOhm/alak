@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Upload Component Of A Web Site Called By A Script
+id: 09b226d8-4e3d-50f5-85ee-2dfe947b9930
+status: stable
+description: A script and no browser called the upload part of a component that had bad faults, such as Telerik.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+
+logsource:
+    category: webserver
+
+detection:
+    request:
+        RequestPath|re: '(?i)(?:Telerik\.Web\.UI\.(?:WebResource|DialogHandler)\.a\w+|/DialogHandler\.aspx|/elfinder/|/kcfinder/|/fckeditor/|/ckfinder/|/ueditor/|/plupload|/jquery-file-upload/|/uploadify)'
+    script:
+        UserAgent|re: '(?i)^(?:python|curl|wget|go-http|java/|okhttp|libwww|ruby|perl|-?$)'
+    script_raw:
+        user_agent|re: '(?i)^(?:python|curl|wget|go-http|java/|okhttp|libwww|ruby|perl|-?$)'
+    condition: request and (script or script_raw)
+
+falsepositives:
+    - A test of your own

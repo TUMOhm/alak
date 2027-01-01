@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^[\w-]+: Event\|(?<id>\d+)\|LOG_\w+\|[^|]*\|[^|]*\|User (?<user>\S+) (?<why>login from (?<src>[0-9a-fA-F:.]+) for \w+ session has failed)'
+  pattern: '^[\w-]+: Event\|(?<id>\d+)\|LOG_\w+\|[^|]*\|[^|]*\|User (?<user>\S+) (?<why>login from (?<src>[0-9a-fA-F:.]+) for [\w-]+ session has failed)'
 
 # No message on purpose: the rules read the whole line.
 mappings:

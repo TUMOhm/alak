@@ -196,6 +196,13 @@ public sealed class LinuxAndKubernetesFieldTests
             (Field(result, "k8s_privileged"), Field(result, "k8s_host_pid"), Field(result, "k8s_host_network"), Field(result, "k8s_host_path"), Field(result, "k8s_added_capabilities")));
     }
 
+    [Theory]
+    [InlineData("[{\"apiGroups\":[\"*\"],\"resources\":[\"*\"],\"verbs\":[\"*\"]}]", "true")]
+    [InlineData("[{\"resources\":[\"pods\"],\"verbs\":[\"*\"]},{\"resources\":[\"*\"],\"verbs\":[\"get\"]}]", null)]
+    [InlineData("[1,{\"resources\":\"*\",\"verbs\":\"*\"}]", null)]
+    public void A_Role_That_May_Do_Everything_Is_Marked(string rules, string? expected) =>
+        Assert.Equal(expected, Field(Kubernetes("{\"rules\":" + rules + "}"), "k8s_role_allows_all"));
+
     [Fact]
     public void The_Role_Of_A_Binding_And_The_User_Acted_As_Are_Fields()
     {

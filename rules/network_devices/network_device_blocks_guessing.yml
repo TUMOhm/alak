@@ -22,7 +22,10 @@ detection:
             - 'LOGIN_BLOCKED'
             - '/SSH_IPLOCK'
             - '/USERLOCK'
+            - 'AAA/4/LOCALUSER_LOCKED'
+            - 'LOCAL_ACCOUNT_LOCKOUT'
             - 'LOGIN/4/LOGIN_LOCK'
+            - 'is locked out due to too many failed login'
             - 'esx.audit.account.locked'
     condition: event
 

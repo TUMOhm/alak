@@ -20,7 +20,9 @@ detection:
         logsource.product: 'hostapd'
         wifi_state|startswith: 'authentication failed'
     wrong_answer:
-        PayloadSanitized|contains: 'WPA: invalid MIC in msg 2/4 of 4-Way Handshake'
+        PayloadSanitized|contains:
+            - 'WPA: invalid MIC in msg 2/4 of 4-Way Handshake'
+            - 'WPA: received EAPOL-Key with invalid MIC'
     condition: wrong_key or wrong_account or wrong_answer
 falsepositives:
     - A device with an old password

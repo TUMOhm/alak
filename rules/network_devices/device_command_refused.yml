@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Command On A Network Device Refused For Missing Rights
+id: 2c9e11d1-69fc-50d6-814e-2942d6ce2b56
+status: stable
+description: Somebody typed a command on a switch or router that the account may not use. One is a mistake; many show somebody who tries what a stolen account can do.
+level: low
+tags:
+    - attack.privilege_escalation
+    - attack.discovery
+    - attack.t1078
+
+logsource:
+    product: tumlog
+
+detection:
+    ise:
+        logsource.service: 'ise'
+        message_code:
+            - '13025'
+            - '13024'
+    nxos:
+        EventName: 'DEVICE.COMMAND'
+        outcome: 'FAILURE'
+    text:
+        PayloadSanitized|contains:
+            - 'Command failed to match a Permit rule'
+            - 'SHELL_CMD_MATCHFAIL'
+            - 'UI_AUTH_BAD_COMMAND'
+            - '%PARSER-4-NOT_AUTHORIZED'
+    typing:
+        command|re: '^\s*(?:show|ping)\b'
+    condition: ise or (nxos and not typing) or text
+
+falsepositives:
+    - A person who learns the commands

@@ -24,6 +24,7 @@ detection:
             - '(?i)^(?:local-user|mgmt-user|management user) \S+ (?:class manage|password|privilege|service-type|authorization-attribute|root|admin)'
             - '(?i)^(?:user \S+ group administrators|username \S+ group administrators)'
             - '(?i)^set system root-authentication\b'
+            - '(?i)(?:^|; ?)(?:username \S+ (?:sshkey|ssh-key|sshkey file|ssh-cert-dn)|ssh user \S+ assign|ssh authorization-type|set system login user \S+ authentication ssh-)'
     old_rule:
         PayloadSanitized|contains: '%PARSER-5-CFGLOG_LOGGEDCMD:'
     event:

@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text.Json;
 using Tum.Log.Core.Interfaces;
 using Tum.Log.Core.Models;
@@ -205,6 +206,11 @@ namespace Tum.Log.Infrastructure.Decoders
                 fields["k8s_role_ref"] = roleName;
             }
 
+            foreach (JsonElement rule in Items(Get(request, "rules")))
+            {
+                if (HasStar(rule, "verbs") && HasStar(rule, "resources")) fields["k8s_role_allows_all"] = "true";
+            }
+
             if (Get(Get(request, "spec"), "type") is { ValueKind: JsonValueKind.String } serviceType)
             {
                 fields["k8s_service_type"] = serviceType.GetString()!;
@@ -255,6 +261,9 @@ namespace Tum.Log.Infrastructure.Decoders
             if (hostPaths.Count > 0) fields["k8s_host_path"] = string.Join(',', hostPaths);
             if (capabilities.Count > 0) fields["k8s_added_capabilities"] = string.Join(',', capabilities);
         }
+
+        private static bool HasStar(JsonElement rule, string list) =>
+            Items(Get(rule, list)).Any(item => item.ValueKind == JsonValueKind.String && item.ValueEquals("*"));
 
         /// <summary>The images of a pod or workload; for a message of a node, the image that it fetches.</summary>
         private static void AddImages(JsonElement request, Dictionary<string, string> fields)

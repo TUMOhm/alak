@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?[^%"=]*%%01(?:SHELL/\d/LOGIN\(\w+\)[^ ]* ?login from (?<src>[\d.]+), .*UserName=(?<user>[^,).]*)|SSH/\d/SSH_USER_LOGIN\(\w+\)[^(]*\([^)]*UserName=(?<user>[^,]*), User(?:Address|IP)=(?<src>[\d.]+))'
+  pattern: '^(?:<\d+>)?[^%"=]*%%01(?:SHELL/\d/LOGIN\(\w+\)[^ ]* ?login from (?<src>[\d.]+), .*UserName=(?<user>[^,).]*)|SHELL/\d/LOGIN\(\w+\)[^(]*\(UserType=(?<how>\w+), UserName=(?<user>[^,]*), .*Ip=(?<src>[\d.]+)|SSH/\d/SSH_USER_LOGIN\(\w+\)[^(]*\([^)]*UserName=(?<user>[^,]*), User(?:Address|IP)=(?<src>[\d.]+))'
 
 mappings:
   keep_unmapped: false
