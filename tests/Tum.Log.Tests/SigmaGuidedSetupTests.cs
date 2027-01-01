@@ -223,7 +223,8 @@ public sealed class SigmaGuidedSetupTests : IDisposable
         var rules = new[]
         {
             Rule("p1", "k8s"), Rule("p2", "kube"), Rule("p3", "win32"),
-            Rule("s1", service: "ssh"),
+            // "ssh" itself is a log of Zeek since 3.0, so it is no unmapped value any more.
+            Rule("s1", service: "openssh"),
             Rule("c1", category: "proc_creation")
         };
 
@@ -233,7 +234,7 @@ public sealed class SigmaGuidedSetupTests : IDisposable
         Assert.Contains(suggestions, s => s is { Dimension: "product", From: "k8s", To: "kubernetes", RuleCount: 1 });
         Assert.Contains(suggestions, s => s is { Dimension: "product", From: "kube", To: "kubernetes" });
         Assert.Contains(suggestions, s => s is { Dimension: "product", From: "win32", To: "windows" });
-        Assert.Contains(suggestions, s => s is { Dimension: "service", From: "ssh", To: "sshd" });
+        Assert.Contains(suggestions, s => s is { Dimension: "service", From: "openssh", To: "sshd" });
         Assert.Contains(suggestions, s => s is { Dimension: "category", From: "proc_creation", To: "process_creation" });
     }
 
@@ -263,8 +264,8 @@ public sealed class SigmaGuidedSetupTests : IDisposable
     [Fact]
     public void Suggestions_AllowlistedButTargetNotKnownToDecoders_IsNotProposed()
     {
-        // openresty -> nginx is a known synonym, but no built-in decoder emits the product 'nginx', so aliasing would route nowhere.
-        var report = SigmaUnmappedLogsourceAnalyzer.Analyze(new[] { Rule("h", "openresty") }, Routing());
+        // kube_api -> kube-apiserver is a known synonym, but no built-in decoder emits that service, so aliasing would route nowhere.
+        var report = SigmaUnmappedLogsourceAnalyzer.Analyze(new[] { Rule("h", service: "kube_api") }, Routing());
 
         Assert.Single(report.Items);
         Assert.Empty(report.Suggestions);

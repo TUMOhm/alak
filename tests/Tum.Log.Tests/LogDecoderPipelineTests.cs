@@ -560,7 +560,7 @@ namespace Tum.Trust.Security.Tests
                 // 1. GET /api/decoders
                 var invResult = Assert.IsType<OkObjectResult>(controller.GetDecoders());
                 var inv = Assert.IsType<DecoderInventoryResponse>(invResult.Value);
-                Assert.Equal(14, inv.TotalDecoders);
+                Assert.Equal(15, inv.TotalDecoders);
                 Assert.Equal(DecodersController.MaxBatchSize, inv.MaxBatchSize);
 
                 // 2. POST /api/decoders/parse (dry-run PII-sanitized preview; must NOT write to WORM)
@@ -675,7 +675,7 @@ namespace Tum.Trust.Security.Tests
                 Assert.Equal(HttpStatusCode.OK, listResp.StatusCode);
                 var inv = await listResp.Content.ReadFromJsonAsync<DecoderInventoryResponse>();
                 Assert.NotNull(inv);
-                Assert.Equal(14, inv!.TotalDecoders);
+                Assert.Equal(15, inv!.TotalDecoders);
 
                 // POST /api/decoders/ingest with Nginx SQLi log
                 var ingestHttpResp = await client.PostAsJsonAsync("/api/decoders/ingest", new IngestRawLogsRequest
