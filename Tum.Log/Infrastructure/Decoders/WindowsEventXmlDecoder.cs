@@ -103,6 +103,7 @@ namespace Tum.Log.Infrastructure.Decoders
                 bool inSystem = false;
                 bool inEventData = false;
                 bool inUserData = false;
+                string? userDataName = null;
 
                 int? eventId = null;
                 int? level = null;
@@ -262,19 +263,26 @@ namespace Tum.Log.Infrastructure.Decoders
                                 otherData.Append(' ').Append(label).Append('=').Append(value);
                             }
                         }
-                        else if (inUserData && !reader.IsEmptyElement)
+                        else if (inUserData)
                         {
-                            // Capture leaf elements inside <UserData> (e.g. <LogFileCleared><SubjectUserName>...</SubjectUserName>)
-                            if (IsKnownUserDataLeaf(localName))
+                            userDataName = reader.IsEmptyElement ? null : localName;
+                        }
+                    }
+                    else if (reader.NodeType is XmlNodeType.Text or XmlNodeType.CDATA && inUserData && userDataName != null)
+                    {
+                        // <UserData> names its values by element: <LogFileCleared><SubjectUserName>alice</SubjectUserName>…
+                        string value = reader.Value.Trim();
+                        if (value.Length > 0)
+                        {
+                            // The System part comes first and wins: a cleared log names itself in a second <Channel>.
+                            extracted.TryAdd(userDataName, value);
+                            if (value != "-" && !SummaryFields.Contains(userDataName))
                             {
-                                string value = reader.ReadElementContentAsString().Trim();
-                                advance = false;
-                                if (!string.IsNullOrEmpty(value))
-                                {
-                                    extracted[localName] = value;
-                                }
+                                otherData.Append(' ').Append(userDataName).Append('=').Append(value);
                             }
                         }
+
+                        userDataName = null;
                     }
                     else if (reader.NodeType == XmlNodeType.EndElement)
                     {
@@ -323,16 +331,6 @@ namespace Tum.Log.Infrastructure.Decoders
                 return false;
             }
         }
-
-        private static bool IsKnownUserDataLeaf(string localName) =>
-            localName.Equals("SubjectUserName", StringComparison.OrdinalIgnoreCase) ||
-            localName.Equals("SubjectDomainName", StringComparison.OrdinalIgnoreCase) ||
-            localName.Equals("SubjectUserSid", StringComparison.OrdinalIgnoreCase) ||
-            localName.Equals("SubjectLogonId", StringComparison.OrdinalIgnoreCase) ||
-            localName.Equals("ClientProcessId", StringComparison.OrdinalIgnoreCase) ||
-            localName.Equals("BackupPath", StringComparison.OrdinalIgnoreCase) ||
-            localName.Equals("TargetUserName", StringComparison.OrdinalIgnoreCase) ||
-            localName.Equals("IpAddress", StringComparison.OrdinalIgnoreCase);
 
         private DecodedLogResult BuildResult(
             string rawXml,

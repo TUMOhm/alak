@@ -491,7 +491,7 @@ public class AgentNativeReadersTests
 
             File.WriteAllText(cfgFile, """{"WindowsEventChannels":null,"JournaldUnits":null}""");
             var loaded = AgentOptions.Load(cfgFile);
-            Assert.Equal(4, loaded.WindowsEventChannels.Count);
+            Assert.Equal(AgentOptions.DefaultWindowsEventChannels, loaded.WindowsEventChannels);
             Assert.NotNull(loaded.JournaldUnits);
 
             var clampedArgs = SystemdJournaldReader.BuildJournalctlArgs(0, null, ["a.service", "b.service"]);
