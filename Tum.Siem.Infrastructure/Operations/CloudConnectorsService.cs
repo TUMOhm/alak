@@ -5,21 +5,29 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Tum.Log.Core.Interfaces;
+using Tum.Log.Infrastructure.Decoders;
 using Tum.Trust.Security.Core.Interfaces.Logging;
 using Tum.Trust.Security.Core.Models.Logging;
+using Tum.Trust.Security.Infrastructure.Logging;
+using Tum.Siem.Application.Contracts.Ingestion;
+using Tum.Siem.Application.Ports.Ingestion;
 using Tum.Siem.Application.Ports.Operations;
 using Tum.Siem.Domain.Configuration;
 using Tum.Siem.Domain.Entities.Identity;
@@ -45,6 +53,16 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
 
     internal const int MaxResponseBytes = 8 * 1024 * 1024;
     private const int MaxItemCharacters = 256 * 1024;
+    internal const int MaxItemsPerSync = 1_000;
+
+    /// <summary>Items read from one response. Below <see cref="MaxSeenItems"/>, so that none of them is forgotten while it is still returned.</summary>
+    internal const int MaxItemsRead = 5_000;
+    private const int MaxSeenItems = 10_000;
+
+    private static readonly string[] EventNameFields = ["eventName", "protoPayload.methodName"];
+    private static readonly string[] TimeFields = ["eventTime", "createdDateTime", "@timestamp", "created_at", "timestamp"];
+    private static readonly string[] AddressFields = ["sourceIPAddress", "actor_ip", "protoPayload.requestMetadata.callerIp"];
+    private static readonly string[] UserFields = ["userIdentity.userName", "userIdentity.arn", "actor.login", "protoPayload.authenticationInfo.principalEmail"];
 
     /// <summary>Query parameters that carry a credential. The endpoint is stored and shown as plain text.</summary>
     private static readonly HashSet<string> SecretQueryNames = new(StringComparer.OrdinalIgnoreCase)
@@ -68,6 +86,9 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         public DateTimeOffset? LastSyncUtc { get; set; }
         public int LastSyncedEventsCount { get; set; }
         public DateTimeOffset? UpdatedAtUtc { get; set; }
+
+        /// <summary>Hashes of the items ingested before, the latest last.</summary>
+        public List<string>? SeenItems { get; set; }
     }
 
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -86,6 +107,8 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
     private readonly IReadOnlyList<string> _allowedHosts;
     private readonly string _storePath;
     private readonly Dictionary<string, IConnectorPack> _packs;
+    private readonly IServiceScopeFactory? _scopes;
+    private readonly SemaphoreSlim _ingestGate = new(1, 1);
     private readonly object _lock = new();
     private readonly Dictionary<string, PersistedConnectorConfig> _configs = new(StringComparer.OrdinalIgnoreCase);
 
@@ -97,8 +120,9 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         ITumPiiSanitizer? piiSanitizer = null,
         TimeProvider? timeProvider = null,
         SecretProtector? secretProtector = null,
-        IEnumerable<IConnectorPack>? packs = null)
-        : this(options, wormStorage, logger, piiSanitizer, timeProvider, secretProtector, packs)
+        IEnumerable<IConnectorPack>? packs = null,
+        IServiceScopeFactory? scopes = null)
+        : this(options, wormStorage, logger, piiSanitizer, timeProvider, secretProtector, packs, scopes)
     {
         _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
     }
@@ -111,8 +135,9 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         ITumPiiSanitizer? piiSanitizer = null,
         TimeProvider? timeProvider = null,
         SecretProtector? secretProtector = null,
-        IEnumerable<IConnectorPack>? packs = null)
-        : this(options, wormStorage, logger, piiSanitizer, timeProvider, secretProtector, packs)
+        IEnumerable<IConnectorPack>? packs = null,
+        IServiceScopeFactory? scopes = null)
+        : this(options, wormStorage, logger, piiSanitizer, timeProvider, secretProtector, packs, scopes)
     {
         _directHttpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
     }
@@ -124,8 +149,10 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         ITumPiiSanitizer? piiSanitizer,
         TimeProvider? timeProvider,
         SecretProtector? secretProtector,
-        IEnumerable<IConnectorPack>? packs)
+        IEnumerable<IConnectorPack>? packs,
+        IServiceScopeFactory? scopes)
     {
+        _scopes = scopes;
         _packs = IndexPacks(packs ?? BuiltInConnectorPack.All);
         var opts = options?.Value ?? new SiemServerOptions();
         string storageDir = Path.IsPathRooted(opts.StorageDirectory)
@@ -320,41 +347,21 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
             }
 
             var samples = ExtractSummarySamples(pack, body);
-            int ingested = 0;
-
-            if (ingestEvents)
-            {
-                foreach (string sample in samples.Take(50))
-                {
-                    string safeText = _piiSanitizer != null ? _piiSanitizer.SanitizeText(sample).SanitizedText : sample;
-                    await _wormStorage.AppendEntryAsync(new TumLogEntry
-                    {
-                        ApplicationName = $"connector:{snapshot.ConnectorId}",
-                        Environment = "Production",
-                        EventName = $"CLOUD.{snapshot.ConnectorId.ToUpperInvariant().Replace('-', '_')}.EVENT",
-                        Category = LogCategory.AuditTrail,
-                        Severity = "Information",
-                        ClientIp = "127.0.0.1",
-                        TimestampUtc = _timeProvider.GetUtcNow(),
-                        StandardAction = "CLOUD.CONNECTOR.SYNC",
-                        PayloadSanitized = safeText
-                    }, cancellationToken).ConfigureAwait(false);
-                    ingested++;
-                }
-            }
+            var sync = ingestEvents ? await IngestItemsAsync(pack, body, cancellationToken).ConfigureAwait(false) : default;
+            bool ok = sync.Ingested > 0 || sync.Failed == 0;
 
             string okMsg = ingestEvents
-                ? $"Synced {ingested} authentic record(s) from {snapshot.DisplayName} ({sw.ElapsedMilliseconds} ms)."
+                ? SyncMessage(sync, snapshot.DisplayName, sw.ElapsedMilliseconds)
                 : $"Verified connectivity to {snapshot.DisplayName} (HTTP {code}, {samples.Count} sample item(s)).";
 
-            UpdateConnectorStatus(snapshot.ConnectorId, "Connected", okMsg, ingestEvents ? _timeProvider.GetUtcNow() : null, ingested);
+            UpdateConnectorStatus(snapshot.ConnectorId, ok ? "Connected" : "Unavailable", okMsg, ingestEvents && ok ? _timeProvider.GetUtcNow() : null, sync.Ingested);
 
             return new CloudConnectorSyncResult
             {
-                Success = true,
+                Success = ok,
                 ConnectorId = snapshot.ConnectorId,
-                StatusCode = code,
-                EventsIngested = ingested,
+                StatusCode = ok ? code : 503,
+                EventsIngested = sync.Ingested,
                 LatencyMs = sw.ElapsedMilliseconds,
                 Message = okMsg,
                 CheckedAtUtc = _timeProvider.GetUtcNow(),
@@ -382,6 +389,245 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
                 CheckedAtUtc = _timeProvider.GetUtcNow()
             };
         }
+    }
+
+    /// <param name="Repeated">Ingested by an earlier sync.</param>
+    /// <param name="Waiting">New, but over the limit for one sync.</param>
+    /// <param name="LeftOut">Too large, or too far down the response to be read.</param>
+    /// <param name="Failed">Not stored; the next sync tries again.</param>
+    /// <param name="Unevaluated">Counted in <paramref name="Ingested"/>, but the detection rules did not finish.</param>
+    private readonly record struct SyncCounts(int Ingested, int Repeated, int Waiting, int LeftOut, int Failed, int Unevaluated);
+
+    private string SyncMessage(SyncCounts n, string source, long elapsedMs)
+        => $"Synced {n.Ingested} authentic record(s) from {source} ({elapsedMs} ms)." +
+           (n.Repeated > 0 ? $" {n.Repeated} were ingested before and skipped." : string.Empty) +
+           (n.Waiting > 0 ? $" {n.Waiting} more are over the limit of {MaxItemsPerSync} per sync: sync again to take them." : string.Empty) +
+           (n.LeftOut > 0 ? $" {n.LeftOut} were left out: longer than {MaxItemCharacters / 1024}K characters, or after the first {MaxItemsRead} of the response." : string.Empty) +
+           (n.Failed > 0 ? $" {n.Failed} could not be stored; the next sync tries them again. The server log has the cause." : string.Empty) +
+           (n.Unevaluated > 0 ? $" {n.Unevaluated} were stored, but the detection rules did not run on them." : string.Empty);
+
+    /// <summary>
+    /// Hands the new items of a response to the ingestion pipeline, which masks, stores and evaluates them in the caller's
+    /// tenant. Without a pipeline (no scope factory given) they are masked and stored only.
+    /// </summary>
+    private async Task<SyncCounts> IngestItemsAsync(IConnectorPack pack, string body, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+        {
+            return default;
+        }
+
+        // Two syncs at once would both find the same items new.
+        await _ingestGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await using var scope = _scopes?.CreateAsyncScope();
+            var pipeline = scope?.ServiceProvider.GetRequiredService<IEventIngestionPipeline>();
+            var decoders = scope?.ServiceProvider.GetService<ILogDecoderPipeline>() ?? LogDecoderPipeline.CreateDefault();
+
+            HashSet<string> seen;
+            lock (_lock)
+            {
+                seen = new HashSet<string>(_configs[pack.ConnectorId].SeenItems ?? [], StringComparer.Ordinal);
+            }
+
+            var returned = new HashSet<string>(StringComparer.Ordinal);
+            var fresh = new List<(string Key, TumLogEntry Entry)>();
+            int read = 0, repeated = 0, waiting = 0, leftOut = 0;
+            using (var doc = JsonDocument.Parse(body))
+            {
+                foreach (var item in Items(pack, doc.RootElement))
+                {
+                    if (++read > MaxItemsRead)
+                    {
+                        leftOut++;
+                        continue;
+                    }
+
+                    _ = Describe(pack, item, pack.Summarize);   // an item the pack cannot read fails the sync before anything is stored
+                    if (item.ValueKind == JsonValueKind.Object && !item.EnumerateObject().Any())
+                    {
+                        continue;   // "{}" is how some sources say that there is nothing
+                    }
+
+                    string raw = item.GetRawText();
+                    if (raw.Length > MaxItemCharacters)
+                    {
+                        leftOut++;
+                        continue;
+                    }
+
+                    string key = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(Describe(pack, item, pack.ItemKey) ?? raw)), 0, 16);
+                    if (!returned.Add(key) || seen.Contains(key))
+                    {
+                        repeated++;
+                    }
+                    else if (fresh.Count == MaxItemsPerSync)
+                    {
+                        waiting++;
+                    }
+                    else
+                    {
+                        fresh.Add((key, ToEntry(pack, decoders, item, raw)));
+                    }
+                }
+            }
+
+            fresh = fresh.OrderBy(f => f.Entry.TimestampUtc).ToList();   // sources list the newest first; correlation rules need the order of events
+            var entries = fresh.Select(f => f.Entry).ToList();
+            // Not the caller's token from here on: a closed browser must not leave records stored but not evaluated.
+            var results = pipeline != null
+                ? await pipeline.IngestBatchAsync(entries, CancellationToken.None).ConfigureAwait(false)
+                : await StoreOnlyAsync(entries).ConfigureAwait(false);
+
+            int ingested = 0, failed = 0, unevaluated = 0;
+            for (int i = 0; i < results.Count; i++)
+            {
+                if (results[i].Error is { } error && results[i].SealedEntry == null)
+                {
+                    failed++;
+                    _logger.LogError(error, "Could not store a record of cloud connector '{ConnectorId}'.", pack.ConnectorId);
+                    continue;
+                }
+
+                ingested++;
+                seen.Add(fresh[i].Key);
+                if (pipeline == null || !await FinishAsync(pipeline, entries[i], results[i], pack.ConnectorId).ConfigureAwait(false))
+                {
+                    unevaluated++;
+                }
+            }
+
+            lock (_lock)
+            {
+                // What the source still returns goes last, so that the limit never drops it and it is not ingested again.
+                var cfg = _configs[pack.ConnectorId];
+                cfg.SeenItems = (cfg.SeenItems ?? []).Where(k => !returned.Contains(k)).Concat(returned.Where(seen.Contains)).TakeLast(MaxSeenItems).ToList();
+            }
+
+            return new SyncCounts(ingested, repeated, waiting, leftOut, failed, unevaluated);
+        }
+        finally
+        {
+            _ingestGate.Release();
+        }
+    }
+
+    /// <summary>A record that was stored but not evaluated is finished here: ingesting it again would store it twice.</summary>
+    private async Task<bool> FinishAsync(IEventIngestionPipeline pipeline, TumLogEntry raw, IngestBatchResult result, string connectorId)
+    {
+        if (result.SealedEntry is not { } sealedEntry || result.Error == null)
+        {
+            return true;
+        }
+
+        try
+        {
+            await pipeline.ResumeSealedAsync(raw, sealedEntry, CancellationToken.None).ConfigureAwait(false);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Record {LogId} of cloud connector '{ConnectorId}' was stored, but the detection rules did not finish on it.", sealedEntry.LogId, connectorId);
+            return false;
+        }
+    }
+
+    private async Task<IReadOnlyList<IngestBatchResult>> StoreOnlyAsync(List<TumLogEntry> entries)
+    {
+        var results = new List<IngestBatchResult>(entries.Count);
+        foreach (var storing in new TumLogEngine(_piiSanitizer, storage: _wormStorage).LogMany(entries))
+        {
+            try
+            {
+                await storing.ConfigureAwait(false);
+                results.Add(new IngestBatchResult(null, null));
+            }
+            catch (Exception ex)
+            {
+                results.Add(new IngestBatchResult(null, ex));
+            }
+        }
+
+        return results;
+    }
+
+    /// <summary>Decodes an item like any other raw log. What the decoder found stays; the connector fills in the rest.</summary>
+    private TumLogEntry ToEntry(IConnectorPack pack, ILogDecoderPipeline decoders, JsonElement item, string raw)
+    {
+        var decoded = decoders.Decode(raw);
+        if (!decoded.Success || decoded.DecoderName == nameof(GenericJsonDecoder))
+        {
+            // Plain JSON to the decoders, so the names that cloud audit logs use are read here.
+            if (FirstText(item, EventNameFields) is { } name)
+            {
+                decoded.EventName = decoded.StandardAction = name;
+            }
+            else if (decoded.EventName is "JSON.EVENT" or "JSON.ERROR" or "RAW.LOG" or "RAW.OVERSIZED")
+            {
+                decoded.EventName = $"CLOUD.{pack.ConnectorId.ToUpperInvariant().Replace('-', '_')}.EVENT";
+                decoded.StandardAction = "CLOUD.CONNECTOR.SYNC";
+            }
+
+            decoded.TimestampUtc ??= ParseTime(FirstText(item, TimeFields));
+            decoded.UserId ??= FirstText(item, UserFields);
+            if (string.IsNullOrWhiteSpace(decoded.ClientIp) && IPAddress.TryParse(FirstText(item, AddressFields), out var address))
+            {
+                decoded.ClientIp = address.ToString();   // CloudTrail also puts names there, such as "ec2.amazonaws.com"
+            }
+
+            if (pack.LogSource is { } source)
+            {
+                (decoded.LogSourceProduct, decoded.LogSourceService) = source;
+            }
+        }
+
+        // The whole record, also when the decoder took only its title or cut it at its own limit.
+        decoded.Message = !decoded.Success || decoded.Message == raw ? raw : $"{decoded.Message} {raw}";
+        decoded.TimestampUtc ??= _timeProvider.GetUtcNow();
+        var entry = decoded.ToTumLogEntry();
+        if (!string.IsNullOrWhiteSpace(decoded.ApplicationName))
+        {
+            (entry.Attributes ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase))["source_app"] = decoded.ApplicationName;
+        }
+
+        entry.ApplicationName = $"connector:{pack.ConnectorId}";
+        return entry;
+    }
+
+    private static string? FirstText(JsonElement item, string[] paths)
+    {
+        foreach (string path in paths)
+        {
+            var at = item;
+            if (path.Split('.').All(name => at.ValueKind == JsonValueKind.Object && at.TryGetProperty(name, out at)) &&
+                at.ValueKind is JsonValueKind.String or JsonValueKind.Number)
+            {
+                try
+                {
+                    if (at.ToString() is { Length: > 0 } text)
+                    {
+                        return text;
+                    }
+                }
+                catch (InvalidOperationException)
+                {
+                    // Half a surrogate pair: not text, and no reason to fail the other records.
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static DateTimeOffset? ParseTime(string? text)
+    {
+        if (long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out long ms))   // GitHub's audit log counts milliseconds
+        {
+            return ms <= DateTimeOffset.MaxValue.ToUnixTimeMilliseconds() ? DateTimeOffset.FromUnixTimeMilliseconds(ms) : null;
+        }
+
+        return DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var time) ? time : null;
     }
 
     private void UpdateConnectorStatus(
@@ -501,23 +747,9 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         try
         {
             using var doc = JsonDocument.Parse(body);
-            JsonElement root = doc.RootElement;
-            JsonElement list = root;
-            if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty(pack.ItemsProperty, out var inner))
+            foreach (var item in Items(pack, doc.RootElement).Take(50))
             {
-                list = inner;
-            }
-
-            if (list.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var el in list.EnumerateArray().Take(50))
-                {
-                    items.Add(SanitizeAndTruncate(Summarize(pack, el) ?? el.GetRawText(), 300));
-                }
-            }
-            else if (root.ValueKind == JsonValueKind.Object)
-            {
-                items.Add(SanitizeAndTruncate(Summarize(pack, root) ?? root.GetRawText(), 300));
+                items.Add(SanitizeAndTruncate(Describe(pack, item, pack.Summarize) ?? item.GetRawText(), 300));
             }
         }
         catch (JsonException)
@@ -528,11 +760,30 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         return items;
     }
 
-    private static string? Summarize(IConnectorPack pack, JsonElement item)
+    private static IEnumerable<JsonElement> Items(IConnectorPack pack, JsonElement root)
+    {
+        if (root.ValueKind == JsonValueKind.Array)
+        {
+            return root.EnumerateArray();
+        }
+
+        if (root.ValueKind != JsonValueKind.Object)
+        {
+            return [];
+        }
+
+        // "value" too: relays were built for it before a pack could name another property.
+        return (root.TryGetProperty(pack.ItemsProperty, out var list) && list.ValueKind == JsonValueKind.Array) ||
+               (root.TryGetProperty("value", out list) && list.ValueKind == JsonValueKind.Array)
+            ? list.EnumerateArray()
+            : [root];
+    }
+
+    private static string? Describe(IConnectorPack pack, JsonElement item, Func<JsonElement, string?> describe)
     {
         try
         {
-            return pack.Summarize(item);
+            return describe(item);
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException or FormatException)
         {
@@ -715,7 +966,8 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
                 LastStatusMessage = src.LastStatusMessage,
                 LastSyncUtc = src.LastSyncUtc,
                 LastSyncedEventsCount = src.LastSyncedEventsCount,
-                UpdatedAtUtc = src.UpdatedAtUtc
+                UpdatedAtUtc = src.UpdatedAtUtc,
+                SeenItems = src.SeenItems
             };
         }
 
