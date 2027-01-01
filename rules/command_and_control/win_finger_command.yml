@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Old Finger Command Asks A Remote Computer
+id: 4e5a98d9-b554-58fc-9037-e5f5ef352333
+status: stable
+description: The old command finger asks another computer for the details of a user. Nobody uses this service any more; the answer can carry a script, so attackers use it as a hidden download.
+level: critical
+tags:
+    - attack.command_and_control
+    - attack.t1105
+    - attack.t1071
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        Image|endswith: '\finger.exe'
+        CommandLine|re: '\S*@\S+'
+    condition: start and command
+falsepositives:
+    - None known

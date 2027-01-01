@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<36>2026:12:30-20:15:00 utm-1 aua[4567]: id="3005" severity="warn" sys="System" sub="auth" name="Authentication failed" srcip="203.0.113.9" host="" user="admin" caller="webadmin" reason="DENIED"

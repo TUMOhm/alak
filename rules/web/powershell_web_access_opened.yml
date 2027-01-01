@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PowerShell Web Access Opened In A Browser
+id: 93b575f9-1af8-5615-b6bb-86f1f0a072e1
+status: stable
+description: Somebody opens the sign-in page of PowerShell Web Access, which gives a command line on Windows servers in a browser. Few organisations use it, and intruders have installed it to come back.
+level: low
+tags:
+    - attack.lateral_movement
+    - attack.t1021
+    - attack.persistence
+    - attack.t1133
+logsource:
+    category: webserver
+detection:
+    request:
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
+    path:
+        RequestPath|re: '(?i)^/pswa/(?:[a-z-]{2,7}/)?logon\.aspx'
+    condition: request and path
+falsepositives:
+    - Administrators who installed it

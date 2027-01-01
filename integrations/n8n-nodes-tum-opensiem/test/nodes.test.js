@@ -49,6 +49,7 @@ function triggerContext(body, headers) {
     getResponseObject: () => ({ status(code) { response.code = code; return { json(b) { response.body = b; } }; } }),
     getCredentials: async () => creds,
     getNodeParameter: (_name, fallback) => fallback,
+    getWorkflow: () => ({ id: 'w1' }),
     helpers: { returnJsonArray: (items) => items.map((json) => ({ json })) },
   };
 }
@@ -61,6 +62,9 @@ test('trigger passes a signed webhook on and answers 401 to a forged one', async
   const good = triggerContext(body, { 'x-tum-timestamp': ts, 'x-tum-signature': sign(KEY, ts, body) });
   const result = await trigger.webhook.call(good);
   assert.deepEqual(result.workflowData[0][0].json, JSON.parse(body));
+
+  const again = await trigger.webhook.call(good);
+  assert.equal(again.workflowData, undefined, 'the same order again starts nothing');
 
   const forged = triggerContext(body, { 'x-tum-timestamp': ts, 'x-tum-signature': sign('other-key', ts, body) });
   assert.deepEqual(await trigger.webhook.call(forged), { noWebhookResponse: true });

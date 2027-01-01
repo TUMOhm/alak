@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Scheduled Task Registered Or Removed (Task Scheduler Log)
+id: e1c4d9f3-a811-54c6-84c0-287016f6a9fe
+status: stable
+description: The log of the task scheduler names a task that a user registered or removed outside the folder of Windows. Kept as context, also for computers where the Security log does not record tasks.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1053.005
+logsource:
+    product: windows
+detection:
+    event:
+        EventID:
+            - '106'
+            - '141'
+        provider: 'Microsoft-Windows-TaskScheduler'
+    filter_windows:
+        TaskName|startswith: '\Microsoft\'
+    condition: event and not filter_windows
+falsepositives:
+    - Every installer and updater

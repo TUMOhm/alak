@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Configuration Manager Server Starts A Shell Or Gets A Foreign Library
+id: dc32938c-c018-504e-90ea-744632bf4001
+status: stable
+description: The main service of Microsoft Configuration Manager started a command shell, or a library appeared in its program folder that no setup wrote. Whoever controls this server can run programs on every computer.
+level: high
+tags:
+    - attack.execution
+    - attack.persistence
+    - attack.t1072
+    - attack.t1574.002
+logsource:
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        ParentImage|endswith: '\smsexec.exe'
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\rundll32.exe'
+            - '\whoami.exe'
+            - '\net.exe'
+    library:
+        EventID: '11'
+        TargetFilename|re: '(?i)\\Microsoft Configuration Manager\\bin\\x64\\[^\\]+\.dll$'
+    filter_setup:
+        Image|re: '(?i)\\(msiexec|setup\w*|cmupdate|hman|trustedinstaller|tiworker)\.exe$'
+    condition: process or (library and not filter_setup)
+falsepositives:
+    - Scripts that a site administrator runs on the server as a status filter action

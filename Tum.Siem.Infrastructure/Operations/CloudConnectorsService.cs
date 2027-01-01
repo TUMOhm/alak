@@ -59,6 +59,16 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
     internal const int MaxItemsRead = 5_000;
     private const int MaxSeenItems = 10_000;
 
+    /// <summary>For a source read page by page: it must hold everything of the <see cref="Overlap"/>, which is read twice.</summary>
+    private const int MaxSeenItemsPaged = 100_000;
+    private const int MaxPagesPerSync = 25;
+
+    /// <summary>How far back the first sync of a source read page by page goes.</summary>
+    internal static readonly TimeSpan FirstWindow = TimeSpan.FromHours(24);
+
+    /// <summary>Read again each time, because cloud logs show some records late.</summary>
+    internal static readonly TimeSpan Overlap = TimeSpan.FromHours(2);
+
     private static readonly string[] EventNameFields = ["eventName", "protoPayload.methodName"];
     private static readonly string[] TimeFields = ["eventTime", "createdDateTime", "@timestamp", "created_at", "timestamp"];
     private static readonly string[] AddressFields = ["sourceIPAddress", "actor_ip", "protoPayload.requestMetadata.callerIp"];
@@ -89,6 +99,18 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
 
         /// <summary>Hashes of the items ingested before, the latest last.</summary>
         public List<string>? SeenItems { get; set; }
+
+        /// <summary>The page to go on with. Null: start a new window.</summary>
+        public string? NextPage { get; set; }
+
+        /// <summary>End of the window that <see cref="NextPage"/> belongs to.</summary>
+        public DateTimeOffset? WindowUntil { get; set; }
+
+        /// <summary>Everything up to here has been read.</summary>
+        public DateTimeOffset? ReadUntil { get; set; }
+
+        /// <summary>The source asked to be left alone until then (HTTP 429).</summary>
+        public DateTimeOffset? RetryAtUtc { get; set; }
     }
 
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -221,6 +243,12 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
                 throw new ArgumentException("Cannot retain existing AccessToken when EndpointUrl changes; provide a new AccessToken or set ClearAccessToken=true.");
             }
 
+            if (!string.Equals(cfg.EndpointUrl, endpoint, StringComparison.Ordinal) || cfg.TargetScope != (request.TargetScope ?? string.Empty).Trim())
+            {
+                cfg.NextPage = null;   // another source: how far the old one was read says nothing about it
+                cfg.WindowUntil = cfg.ReadUntil = cfg.RetryAtUtc = null;
+            }
+
             cfg.Enabled = request.Enabled;
             cfg.EndpointUrl = endpoint;
             cfg.TargetScope = (request.TargetScope ?? string.Empty).Trim();
@@ -272,7 +300,11 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
                 TargetScope = src.TargetScope,
                 // A token saved for an earlier version of the pack is not sent once the pack no longer takes one.
                 AccessToken = pack.ConfigSchema.Properties.ContainsKey(ConnectorConfigSchema.AccessToken) ? src.AccessToken : null,
-                Enabled = src.Enabled
+                Enabled = src.Enabled,
+                NextPage = src.NextPage,
+                WindowUntil = src.WindowUntil,
+                ReadUntil = src.ReadUntil,
+                RetryAtUtc = src.RetryAtUtc
             };
         }
 
@@ -289,12 +321,21 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         }
 
         string probeUrl;
+        bool paged;
+        DateTimeOffset started = _timeProvider.GetUtcNow();
         try
         {
             // The saved settings (or the defaults, when none are saved) must satisfy the pack, as they must when it is enabled.
             var saved = new UpdateCloudConnectorRequest { Enabled = true, EndpointUrl = snapshot.EndpointUrl, TargetScope = snapshot.TargetScope };
             ValidateAgainstSchema(pack.ConfigSchema, saved, snapshot.EndpointUrl, hasStoredToken: !string.IsNullOrWhiteSpace(snapshot.AccessToken));
-            probeUrl = pack.BuildRequestUrl(snapshot.EndpointUrl, snapshot.TargetScope);
+            string? window = pack.BuildWindowUrl(snapshot.EndpointUrl, snapshot.TargetScope, snapshot.ReadUntil - Overlap ?? started - FirstWindow, started);
+            paged = window != null;
+            if (snapshot.NextPage == null)
+            {
+                snapshot.WindowUntil = started;
+            }
+
+            probeUrl = (paged ? snapshot.NextPage : null) ?? window ?? pack.BuildRequestUrl(snapshot.EndpointUrl, snapshot.TargetScope);
         }
         catch (ArgumentException ex)
         {
@@ -314,44 +355,86 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
         EnsureSameOrigin(snapshot.EndpointUrl, probeUrl);
 
         var sw = Stopwatch.StartNew();
+        SyncCounts sync = default;
+        CloudConnectorSyncResult SourceFailure(int code, string reason) => new()
+        {
+            Success = false,
+            ConnectorId = snapshot.ConnectorId,
+            SourceFailed = true,
+            StatusCode = code,
+            EventsIngested = sync.Ingested,
+            LatencyMs = sw.ElapsedMilliseconds,
+            Message = reason,
+            CheckedAtUtc = _timeProvider.GetUtcNow()
+        };
+        if (snapshot.RetryAtUtc > started)
+        {
+            return SourceFailure(429, $"{snapshot.DisplayName} asked to wait. {WaitUntil(snapshot.RetryAtUtc.Value)}");
+        }
+
         try
         {
             HttpClient client = _directHttpClient ?? _httpClientFactory!.CreateClient(_allowedHosts.Count > 0 ? HttpClientName : RestrictedHttpClientName);
-            using var req = new HttpRequestMessage(HttpMethod.Get, probeUrl);
-            req.Headers.UserAgent.ParseAdd("TUM-OpenSIEM/2.0");
-            req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-            if (!string.IsNullOrWhiteSpace(snapshot.AccessToken))
+            List<string> samples = [];
+            int code, pages = 0;
+            bool more = false;
+            do
             {
-                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", snapshot.AccessToken);
-            }
-
-            using var resp = await client.SendAsync(req, cancellationToken).ConfigureAwait(false);
-            string body = await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-            sw.Stop();
-
-            int code = (int)resp.StatusCode;
-            if (!resp.IsSuccessStatusCode)
-            {
-                string errMsg = $"Upstream {snapshot.DisplayName} endpoint returned HTTP {code}.";
-                UpdateConnectorStatus(snapshot.ConnectorId, "Unavailable", errMsg, null, 0);
-                return new CloudConnectorSyncResult
+                using var req = new HttpRequestMessage(HttpMethod.Get, probeUrl);
+                req.Headers.UserAgent.ParseAdd("TUM-OpenSIEM/2.0");
+                req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+                if (!string.IsNullOrWhiteSpace(snapshot.AccessToken))
                 {
-                    Success = false,
-                    ConnectorId = snapshot.ConnectorId,
-                    SourceFailed = true,
-                    StatusCode = code,
-                    LatencyMs = sw.ElapsedMilliseconds,
-                    Message = errMsg,
-                    CheckedAtUtc = _timeProvider.GetUtcNow()
-                };
-            }
+                    req.Headers.Authorization = new AuthenticationHeaderValue(pack.AuthorizationScheme, snapshot.AccessToken);
+                }
 
-            var samples = ExtractSummarySamples(pack, body);
-            var sync = ingestEvents ? await IngestItemsAsync(pack, body, cancellationToken).ConfigureAwait(false) : default;
+                using var resp = await client.SendAsync(req, cancellationToken).ConfigureAwait(false);
+                string body = await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+
+                code = (int)resp.StatusCode;
+                if (!resp.IsSuccessStatusCode)
+                {
+                    string errMsg = $"Upstream {snapshot.DisplayName} endpoint returned HTTP {code}.{NoteSourceFailure(snapshot, resp, paged)}{StoredBefore(sync)}";
+                    UpdateConnectorStatus(snapshot.ConnectorId, "Unavailable", errMsg, null, 0);
+                    return SourceFailure(code, errMsg);
+                }
+
+                string? next = null;
+                bool caughtUp = true;
+                if (paged)
+                {
+                    (next, caughtUp) = NextPage(pack, resp, body);
+                    if (next != null)
+                    {
+                        // The source chose this address, and the token is sent to it. Checked before the page is stored.
+                        ValidateConnectorEndpointUrl(next, "Next page", _allowedHosts);
+                        EnsureSameOrigin(snapshot.EndpointUrl, next);
+                    }
+                }
+
+                if (pages == 0)
+                {
+                    samples = ExtractSummarySamples(pack, body);
+                }
+
+                if (!ingestEvents)
+                {
+                    break;
+                }
+
+                var page = await IngestItemsAsync(pack, body, paged, cancellationToken).ConfigureAwait(false);
+                sync += page;
+                // A page that was not stored whole is read again by the next sync, which skips what was stored.
+                more = paged && page.Failed == 0 && page.Waiting == 0 && SavePosition(snapshot, next, caughtUp, started) && !caughtUp;
+                probeUrl = next ?? probeUrl;
+            }
+            while (more && ++pages < MaxPagesPerSync && sync.Ingested < MaxItemsPerSync);
+
+            sw.Stop();
             bool ok = sync.Ingested > 0 || sync.Failed == 0;
 
             string okMsg = ingestEvents
-                ? SyncMessage(sync, snapshot.DisplayName, sw.ElapsedMilliseconds)
+                ? SyncMessage(sync, snapshot.DisplayName, sw.ElapsedMilliseconds) + (more ? " The source has more: sync again to go on." : string.Empty)
                 : $"Verified connectivity to {snapshot.DisplayName} (HTTP {code}, {samples.Count} sample item(s)).";
 
             UpdateConnectorStatus(snapshot.ConnectorId, ok ? "Connected" : "Unavailable", okMsg, ingestEvents && ok ? _timeProvider.GetUtcNow() : null, sync.Ingested);
@@ -377,13 +460,14 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
             string reason = ex is OidcFederationValidationException
                 ? ex.Message
                 : "the endpoint could not be reached, took too long or sent a response that cannot be used. The server log has the details.";
-            string errMsg = $"Connector probe failed closed: {reason}";
+            string errMsg = $"Connector probe failed closed: {reason}{StoredBefore(sync)}";
             UpdateConnectorStatus(snapshot.ConnectorId, "Unavailable", errMsg, null, 0);
             return new CloudConnectorSyncResult
             {
                 Success = false,
                 ConnectorId = snapshot.ConnectorId,
                 StatusCode = 503,
+                EventsIngested = sync.Ingested,
                 LatencyMs = sw.ElapsedMilliseconds,
                 Message = errMsg,
                 CheckedAtUtc = _timeProvider.GetUtcNow()
@@ -396,7 +480,98 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
     /// <param name="LeftOut">Too large, or too far down the response to be read.</param>
     /// <param name="Failed">Not stored; the next sync tries again.</param>
     /// <param name="Unevaluated">Counted in <paramref name="Ingested"/>, but the detection rules did not finish.</param>
-    private readonly record struct SyncCounts(int Ingested, int Repeated, int Waiting, int LeftOut, int Failed, int Unevaluated);
+    private readonly record struct SyncCounts(int Ingested, int Repeated, int Waiting, int LeftOut, int Failed, int Unevaluated)
+    {
+        public static SyncCounts operator +(SyncCounts a, SyncCounts b) => new(
+            a.Ingested + b.Ingested, a.Repeated + b.Repeated, a.Waiting + b.Waiting, a.LeftOut + b.LeftOut, a.Failed + b.Failed, a.Unevaluated + b.Unevaluated);
+    }
+
+    private static string StoredBefore(SyncCounts n)
+        => n.Ingested > 0 ? $" {n.Ingested} record(s) were stored before that; the next sync goes on after them." : string.Empty;
+
+    private static string WaitUntil(DateTimeOffset time)
+        => $"Sync again after {time.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)} UTC; it goes on where the last one stopped.";
+
+    /// <summary>
+    /// The address of the page after this one, and whether the source has nothing more for now. Graph leaves the link out
+    /// on the last page and may send an empty page before it. Okta always sends a link, and an empty page is the end.
+    /// </summary>
+    private static (string? Next, bool CaughtUp) NextPage(IConnectorPack pack, HttpResponseMessage resp, string body)
+    {
+        using var doc = JsonDocument.Parse(body);
+        if (doc.RootElement.ValueKind == JsonValueKind.Object &&
+            doc.RootElement.TryGetProperty("@odata.nextLink", out var link) && link.ValueKind == JsonValueKind.String)
+        {
+            return (link.GetString(), false);
+        }
+
+        string? next = resp.Headers.TryGetValues("Link", out var links)
+            ? links.Select(l => Regex.Match(l, "<([^<>]+)>\\s*;\\s*rel=\"?next\"?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1)))
+                .FirstOrDefault(m => m.Success)?.Groups[1].Value
+            : null;
+        return (next, next == null || !Items(pack, doc.RootElement).Any());
+    }
+
+    /// <summary>
+    /// Writes down how far the source was read, in the same file write as the items taken. False when another sync has
+    /// moved on or the settings were changed meanwhile: then this one stops.
+    /// </summary>
+    private bool SavePosition(PersistedConnectorConfig snapshot, string? next, bool caughtUp, DateTimeOffset started)
+    {
+        lock (_lock)
+        {
+            var cfg = _configs[snapshot.ConnectorId];
+            if (cfg.EndpointUrl != snapshot.EndpointUrl || cfg.TargetScope != snapshot.TargetScope || cfg.NextPage != snapshot.NextPage)
+            {
+                return false;
+            }
+
+            cfg.NextPage = snapshot.NextPage = next;
+            if (caughtUp)
+            {
+                cfg.ReadUntil = snapshot.WindowUntil;
+                snapshot.WindowUntil = started;   // Okta's pages go on without a new window
+            }
+
+            cfg.WindowUntil = snapshot.WindowUntil;
+            PersistAtomically();
+            return true;
+        }
+    }
+
+    /// <summary>Remembers what the next sync must know about a refusal, and says what the operator can do. The caller saves.</summary>
+    private string NoteSourceFailure(PersistedConnectorConfig snapshot, HttpResponseMessage resp, bool paged)
+    {
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        lock (_lock)
+        {
+            var cfg = _configs[snapshot.ConnectorId];
+            switch ((int)resp.StatusCode)
+            {
+                case 401 when !string.IsNullOrWhiteSpace(snapshot.AccessToken):
+                    return " The access token is wrong, expired or revoked: save a new one.";
+
+                case 429:
+                    // Graph sends Retry-After. Okta sends the time, by its own clock, at which its limit starts anew.
+                    TimeSpan? wait = resp.Headers.RetryAfter?.Delta ?? (resp.Headers.RetryAfter?.Date - now);
+                    if (wait == null && resp.Headers.TryGetValues("X-Rate-Limit-Reset", out var reset) &&
+                        long.TryParse(reset.First(), NumberStyles.None, CultureInfo.InvariantCulture, out long seconds))
+                    {
+                        wait = TimeSpan.FromSeconds(Math.Clamp(seconds - (resp.Headers.Date ?? now).ToUnixTimeSeconds(), 1, 3600));
+                    }
+
+                    cfg.RetryAtUtc = now + TimeSpan.FromSeconds(Math.Clamp((wait ?? TimeSpan.FromMinutes(1)).TotalSeconds, 1, 3600));
+                    return $" It asked to wait. {WaitUntil(cfg.RetryAtUtc.Value)}";
+
+                case 400 or 404 or 410 when paged && snapshot.NextPage != null && cfg.NextPage == snapshot.NextPage:
+                    cfg.NextPage = null;   // sources forget old page addresses
+                    return " It no longer knows the page to go on with. The next sync reads that time range again and skips what was stored.";
+
+                default:
+                    return string.Empty;
+            }
+        }
+    }
 
     private string SyncMessage(SyncCounts n, string source, long elapsedMs)
         => $"Synced {n.Ingested} authentic record(s) from {source} ({elapsedMs} ms)." +
@@ -410,7 +585,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
     /// Hands the new items of a response to the ingestion pipeline, which masks, stores and evaluates them in the caller's
     /// tenant. Without a pipeline (no scope factory given) they are masked and stored only.
     /// </summary>
-    private async Task<SyncCounts> IngestItemsAsync(IConnectorPack pack, string body, CancellationToken cancellationToken)
+    private async Task<SyncCounts> IngestItemsAsync(IConnectorPack pack, string body, bool paged, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(body))
         {
@@ -450,7 +625,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
                         continue;   // "{}" is how some sources say that there is nothing
                     }
 
-                    string raw = item.GetRawText();
+                    string raw = Describe(pack, item, pack.ToRecord) ?? item.GetRawText();
                     if (raw.Length > MaxItemCharacters)
                     {
                         leftOut++;
@@ -502,7 +677,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
             {
                 // What the source still returns goes last, so that the limit never drops it and it is not ingested again.
                 var cfg = _configs[pack.ConnectorId];
-                cfg.SeenItems = (cfg.SeenItems ?? []).Where(k => !returned.Contains(k)).Concat(returned.Where(seen.Contains)).TakeLast(MaxSeenItems).ToList();
+                cfg.SeenItems = (cfg.SeenItems ?? []).Where(k => !returned.Contains(k)).Concat(returned.Where(seen.Contains)).TakeLast(paged ? MaxSeenItemsPaged : MaxSeenItems).ToList();
             }
 
             return new SyncCounts(ingested, repeated, waiting, leftOut, failed, unevaluated);
@@ -735,7 +910,7 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
     {
         if (Uri.Compare(new Uri(endpointUrl), new Uri(requestUrl), UriComponents.SchemeAndServer, UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) != 0)
         {
-            throw new OidcFederationValidationException("The connector pack built a request URL outside the configured endpoint's host.");
+            throw new OidcFederationValidationException("The next address to read is outside the configured endpoint's host.");
         }
     }
 
@@ -967,7 +1142,11 @@ public sealed class CloudConnectorsService : ICloudConnectorsService
                 LastSyncUtc = src.LastSyncUtc,
                 LastSyncedEventsCount = src.LastSyncedEventsCount,
                 UpdatedAtUtc = src.UpdatedAtUtc,
-                SeenItems = src.SeenItems
+                SeenItems = src.SeenItems,
+                NextPage = src.NextPage,
+                WindowUntil = src.WindowUntil,
+                ReadUntil = src.ReadUntil,
+                RetryAtUtc = src.RetryAtUtc
             };
         }
 

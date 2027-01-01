@@ -1,0 +1,70 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Several Different Suspicious Signs On One Linux Computer
+id: d6314543-c1db-48e6-80d8-7c167c033a80
+status: stable
+description: Two or more different rules with a high level matched on the same Linux or VMware ESXi computer within half an hour. Each of these signs alone can have a harmless reason; two different ones so close together seldom do. Look at the other alerts and matches of this computer at that time.
+level: critical
+tags:
+    - attack.execution
+correlation:
+    type: value_count
+    # Left out on purpose, because one ordinary piece of work sets off several of them: what setting up a server does (firewall,
+    # keys and accounts for administrators, containers with many rights, drivers), backups, and what a check of the security settings
+    # reads (password file). Of rules that see the same act, only one is here.
+    rules:
+        - dd7f9b79-5823-481d-a5a4-ce6d1fdfd510 # linux_deleted_program_connects_out
+        - 2bd18323-6d53-5072-95f9-15b777222e78 # linux_download_address_disguised
+        - 78823ee2-7be3-49fa-a1ee-79023b9c0c5c # linux_download_to_hidden_place
+        - 7612c7e8-1c4b-441a-a17d-53e248ed406e # linux_interpreter_to_shell_port
+        - 8f4e6569-457f-48d4-aef7-64d62589e107 # linux_temp_program_connects_out
+        - 87fd0307-7670-4f2b-8dff-46175b8925e9 # linux_tunnel_out
+        - eb0fad2c-6b47-47c4-8eb5-10aff9c3b817 # linux_browser_passwords_copied
+        - f39053f8-9380-4ca7-ba02-253d76d3a4a7 # linux_keyboard_recorded
+        - 6681213c-fe42-42c7-8e7c-0409be48a630 # linux_password_guessing_tool
+        - c4b6f0ab-07be-4b3b-9c26-5a4f14ae409b # linux_sign_in_module_replaced
+        - 859f8989-ec7a-4a56-827d-8e8b0e9b99fc # linux_ticket_cache_copied
+        - 093ca24a-abd6-5774-9688-ce56f82d7045 # esxi_protection_switched_off
+        - 4ae9625d-c5b0-41c2-a40d-fd2b5c832f6c # linux_file_protected_from_change
+        - 245ca58d-44ee-41e3-94c1-175315ba1671 # linux_hidden_program_in_temp
+        - f71409f2-13df-4136-ada2-a0eeb7fd18d2 # linux_program_in_key_folder
+        - 2b8c1851-6e6c-4179-946f-7e3c278d0ee5 # linux_rootkit_signal_sent
+        - 24e0c571-b9d4-4f46-a89b-d96a65ff2eac # linux_security_service_stopped
+        - 3926c635-a742-4e82-891c-799a03b22107 # linux_shell_history_hidden
+        - 5892a639-2299-4105-b3a1-6020e19ea0b6 # linux_system_name_elsewhere
+        - d122eee6-8099-4d8d-b9e9-409c0b3d35f0 # linux_rights_searched
+        - 041c7dec-0c2e-49b6-a187-6748c74d1d5e # linux_bare_shell_made_terminal
+        - f1f4a032-e4b0-4cc2-b5ac-6c37eb9db40e # linux_download_and_run_plain_http
+        - bd3b5c62-c408-4873-b4d0-a9a55b0de020 # web_account_fetches_or_builds
+        - 07035d8a-0df3-452e-b1dc-8a721b8a3446 # linux_copy_to_anonymous_cloud
+        - 8093815f-b105-41cd-a020-55566a27d77b # linux_data_in_dns_names
+        - bb3f56d7-6e5e-44ac-a214-6384a5950e5b # linux_data_packed_in_hidden_file
+        - d0437376-bcfe-4216-9632-b09a8d9c40b6 # linux_data_piped_out
+        - 1fac3afa-f7bb-40e3-91ab-b0754cbe1d79 # linux_file_sent_to_drop_site
+        - ef67eeac-c53d-4a23-b143-2885462ba4f1 # linux_miner_preparation
+        - e221d8dc-bf94-4698-aed7-28f192a0a118 # linux_virtual_disks_encrypted
+        - c2b10efa-3d6b-5e74-8f35-f3ae359af35b # esxi_root_signin_from_internet
+        - 86fad02e-2e34-4a12-a7f7-c4a73f3ad9ad # linux_borrowed_ssh_agent
+        - 6b3d5b7f-d0c4-4c63-a47f-fa4c0310106b # linux_hidden_file_sent_over_ssh
+        - 1b3152a5-fa83-4000-8bad-94948c75090c # linux_temp_program_connects_inside
+        - 8c5d563c-286a-4018-9473-2d178d956ab7 # linux_account_made_by_service
+        - a29fd035-a8a0-4464-a076-5a4a11751261 # linux_cron_program_in_odd_folder
+        - 81caf279-b3f2-5c7d-905a-bfbf2600c15f # linux_hidden_file_in_library_folder
+        - 3f84711c-ed57-4c22-b165-c4d2debf0f77 # linux_library_built_into_system
+        - c8a2830b-e8b0-52ed-a5c1-474aeb955013 # linux_library_forced_into_root_program
+        - cd8b154c-7878-5628-9dbc-cfd158ba55c8 # linux_apparmor_profile_borrowed
+        - e8cead5f-df7b-47ae-ad6c-43415dcab6f5 # linux_kernel_reports_exploit
+        - b20a7898-488a-5aa3-90c1-b38651f01899 # node_server_looks_around
+    group-by:
+        - Hostname
+    timespan: 30m
+    # RuleId counts the rules above that matched, not a field of the event. Repeats of one rule count once.
+    field: RuleId
+    condition:
+        gte: 2
+    generate: true
+falsepositives:
+    - An ordered security test
+    - An administrator who cleans up after a break-in

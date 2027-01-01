@@ -1,0 +1,21 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Shares Looked Up On A Mac
+id: 00aa193d-124c-5bb7-9a3a-7aa8f8b44380
+status: stable
+description: Somebody asks with smbutil which shares a server offers or which are connected.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1135
+logsource:
+    product: macos
+    category: process_creation
+detection:
+    selection:
+        CommandLine|re: '(?i)\bsmbutil\s{1,3}(?:view|lookup|statshares|status|dfs)\b'
+    condition: selection
+falsepositives:
+    - Support staff

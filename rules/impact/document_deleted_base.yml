@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Document Deleted
+id: 683ecb0f-01db-582c-86f6-7757cbecf8db
+status: stable
+description: A document or picture was deleted. Counted by another rule.
+level: informational
+tags:
+    - attack.impact
+    - attack.t1485
+logsource:
+    product: windows
+detection:
+    file:
+        EventID:
+            - '23'
+            - '26'
+        TargetFilename|re: '(?i)\.(docx?|xlsx?|pptx?|pdf|rtf|csv|txt|jpe?g|png|zip|7z|bak|mdb|accdb|sql|pst|vhdx?|vmdk)$'
+    filter_temporary:
+        TargetFilename|re: '(?i)\\(~\$|AppData\\|Windows\\|ProgramData\\|Program Files|\$Recycle)'
+    condition: file and not filter_temporary
+falsepositives:
+    - Every deleted document

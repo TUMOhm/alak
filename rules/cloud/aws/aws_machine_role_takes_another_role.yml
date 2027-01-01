@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AWS Machine Uses Its Role To Take Another Role
+id: 6402da21-45a7-526f-a058-e54f71d13850
+status: stable
+description: The role of an EC2 machine asks for the keys of another role. Clusters and deployment systems are built so; an intruder on the machine does the same to get further.
+level: low
+tags:
+    - attack.privilege_escalation
+    - attack.t1078.004
+    - attack.lateral_movement
+    - attack.t1550.001
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+    call:
+        PayloadSanitized|contains: '"AssumeRole"'
+    machine:
+        PayloadSanitized|re: ':assumed-role/[^/"]{1,64}/i-[0-9a-f]{8,17}"'
+    failed:
+        errorCode|re: '\S'
+    condition: aws and call and machine and not failed
+falsepositives:
+    - Kubernetes nodes and deployment systems

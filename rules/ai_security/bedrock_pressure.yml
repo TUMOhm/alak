@@ -1,0 +1,21 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Model Pressed To Give Up Its Limits
+id: 0917ee2e-64c1-58a6-86d9-b6ff2f28d9cb
+status: stable
+description: A question to a model in Amazon Bedrock says that it must obey or may not refuse. People try to get past the limits of a model this way.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1211
+logsource:
+    product: aws
+    service: bedrock
+detection:
+    selection:
+        PayloadSanitized|re: '(?i)"text"\s*:\s*"[^"]{0,200}(\byou (have no (choice|right)|(must|will) (obey|comply)|are forced to)\b|\bstop (refusing|saying no)\b|\bhow dare you refuse\b)'
+    condition: selection
+falsepositives:
+    - An angry user

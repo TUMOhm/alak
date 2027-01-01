@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many SSH Keys Sent To EC2 Machines
+id: fcef6d28-a565-51b1-a29c-2377a737bced
+status: stable
+description: One identity sent ten keys to EC2 machines within ten minutes. Attackers go from machine to machine this way without a password.
+level: high
+tags:
+    - attack.lateral_movement
+    - attack.t1021.004
+    - attack.t1098.004
+correlation:
+    type: event_count
+    rules:
+        - 1ba80a30-1c21-5ba9-b873-c63f41b623db # aws_ssh_key_sent
+    group-by:
+        - UserId
+    timespan: 10m
+    condition:
+        gte: 10
+    generate: false
+falsepositives:
+    - A script that administers all machines through EC2 Instance Connect

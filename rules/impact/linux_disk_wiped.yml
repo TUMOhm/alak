@@ -40,14 +40,15 @@ detection:
         CommandLine|contains:
             - 'dd '
         CommandLine|re:
-            - '\bdd\s(?=[^\n;|&]*\bif=/dev/(?:zero|u?random)\b)[^\n;|&]*\bof=/dev/(?:sd[a-z]|nvme\d+n\d+|vd[a-z]|xvd[a-z]|mapper/\S+|md\d+)(?:\s|$)(?![^\n;|&]*\bcount=[1-9]\d?(?:\s|$))'
+            - '\bdd\s(?=[^\n;|&]*\bif=/dev/(?:zero|u?random)\b)[^\n;|&]*\bof=/dev/(?:(?:sd|vd|xvd|hd)[a-z]\d*|nvme\d+n\d+(?:p\d+)?|mmcblk\d+(?:p\d+)?|mtd(?:block)?\d+|mapper/\S+|md\d+)(?:\s|$)(?![^\n;|&]*\bcount=[1-9]\d?(?:\s|$))'
     shred:
         CommandLine|contains:
             - 'shred '
             - 'wipefs '
             - 'blkdiscard '
         CommandLine|re:
-            - '\b(?:shred|blkdiscard)\s[^\n;|&]*/dev/(?:sd[a-z]|nvme\d+n\d+|vd[a-z]|xvd[a-z])(?:\s|$)'
+            - '\b(?:shred|blkdiscard)\s[^\n;|&]*/dev/(?:(?:sd|vd|xvd|hd)[a-z]\d*|nvme\d+n\d+(?:p\d+)?|mmcblk\d+(?:p\d+)?|mtd(?:block)?\d+)(?:\s|$)'
+            - '\bshred\s[^\n;|&]*\s/(?:boot|bin|sbin|lib|lib64|usr|var/lib/(?:mysql|postgresql|docker|libvirt))(?:/|\s|$)'
     shred_all:
         CommandLine|contains|all:
             - 'find '

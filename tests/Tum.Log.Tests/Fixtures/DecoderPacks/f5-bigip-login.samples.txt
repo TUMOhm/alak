@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<133>Dec 30 20:15:00 bigip-1 notice httpd[3064]: 01070417:5: AUDIT - user somchai - RAW: httpd(mod_auth_pam): user=somchai(somchai) partition=[All] level=Administrator tty=/usr/bin/tmsh host=192.0.2.10 attempts=1 start="Wed Dec 30 20:15:00 2026".

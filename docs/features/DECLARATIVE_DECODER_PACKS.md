@@ -56,7 +56,7 @@ Pack files are read strictly. A pack is a single YAML document (an optional lead
 
 | Primitive | Options | Behavior |
 | :--- | :--- | :--- |
-| `kv` | `delimiter` (default whitespace), `kv_separator` (default `=`), `quote` (default `"`), `prefix` (optional) | Span-based `key=value` scanner supporting single/double quoting and `\"`/`\\` escapes. Fails closed on unterminated quotes. |
+| `kv` | `delimiter` (default whitespace), `kv_separator` (default `=`), `quote` (default `"`), `prefix` (optional: reading begins after this text; `^name=` instead demands that the line begins with this pair, after a time in digits at most) | Span-based `key=value` scanner supporting single/double quoting and `\"`/`\\` escapes. Fails closed on unterminated quotes. |
 | `cef_leef` | `variant`: `auto` (default), `cef`, `leef` | Reuses existing `CefLogDecoder` and `LeefLogDecoder` parsers, then overlays pack mappings and canonical `logsource`. |
 | `delimited` | `headers` (required, `1..64` unique column names), `delimiter` (default `,`; use `"\t"` for TSV), `quote` (default `"`), `trim_fields` (default `true`), `min_columns` (default `min(2, headers.Count)`), `strict_columns` (default `false`), `expect_column` + `expect_value` (optional; the parsed column must equal the value, case-insensitive) | Span-based RFC 4180 CSV/TSV parser supporting quoted fields and `""` escapes. Fails closed on unclosed quotes or malformed quoting. |
 | `json` | *(none)* | Reuses `GenericJsonDecoder`'s bounded `JsonDocument` flattening (`MaxDepth=6`) with explicit priority extraction of mapped dotted paths (e.g. `network.source.ip`, `actor.role.name`). |

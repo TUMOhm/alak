@@ -1,2 +1,2 @@
 # Written by hand after the layout of the product; not captured from a product.
-{"event_simpleName":"DnsRequest","event_platform":"Win","timestamp":"1798704000000","aid":"00000000000000000000000000000000","DomainName":"www.example.com","ComputerName":"pc-sales-07"}
+{"event_simpleName":"FileOpenInfo","event_platform":"Win","timestamp":"1798704000000","aid":"00000000000000000000000000000000","ComputerName":"pc-sales-07"}

@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Kubernetes Refused A Request
+id: 3f813792-1332-5019-aee6-907806405e35
+status: stable
+description: A person, or someone who did not sign in, asked the API server for something that is not allowed. The start page and the health pages, which load balancers and Internet scanners ask for, are left out.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1613
+    - attack.t1046
+logsource:
+    product: kubernetes
+    service: audit
+detection:
+    refused:
+        http_status:
+            - '401'
+            - '403'
+    anonymous:
+        user: 'system:anonymous'
+    path:
+        request_uri|re: '^/[^?]'
+    filter_health:
+        request_uri|startswith:
+            - '/healthz'
+            - '/livez'
+            - '/readyz'
+            - '/version'
+            - '/metrics'
+            - '/favicon.ico'
+            - '/robots.txt'
+    filter_system:
+        user|startswith: 'system:'
+    filter_cloud:
+        user|startswith:
+            - 'eks:'
+            - 'aksService'
+    condition: refused and path and not filter_health and (anonymous or (not filter_system and not filter_cloud))
+falsepositives:
+    - A user who tries something without the right
+    - Scanners, if the API server is open to the Internet

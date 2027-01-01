@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: juniper-srx-deny
+version: "1.0.0"
+vendor: Juniper
+name: Juniper SRX Session Denied
+description: Decodes the sessions that Juniper SRX firewalls deny.
+priority: 32
+format: juniper-srx-deny
+event_name: FIREWALL.ACTION.BLOCK
+category: AuditTrail
+
+logsource:
+  product: juniper
+  service: srx
+  category: firewall
+
+match:
+  literals:
+    - 'RT_FLOW: RT_FLOW_SESSION_DENY'
+  condition: starts_with
+
+parse:
+  primitive: kv
+  prefix: '['
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: source-address
+  destination_ip: destination-address
+  source_port: source-port
+  destination_port: destination-port
+  protocol: protocol-id
+  user_id: username
+  attributes:
+    rule_name: policy-name
+    src_zone: source-zone-name
+    dst_zone: destination-zone-name
+    service: service-name
+    reason: reason
+    bytes_sent: bytes-from-client
+    BytesReceived: bytes-from-server

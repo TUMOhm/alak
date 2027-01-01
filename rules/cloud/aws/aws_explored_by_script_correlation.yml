@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AWS Account Explored With A Script
+id: a731b756-c10d-5389-a1a0-9ef21549d19f
+status: stable
+description: One identity asked five different questions about users, storage, machines and protection within five minutes, with a script or the command line. This is the first step with a stolen key.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1526
+    - attack.t1580
+    - attack.t1087.004
+correlation:
+    type: value_count
+    rules:
+        - fb5c1b00-de06-5ff4-86a6-046031c68d2c # aws_read_by_script
+    group-by:
+        - UserId
+    field: EventName
+    timespan: 5m
+    condition:
+        gte: 5
+    generate: false
+falsepositives:
+    - Inventory, audit and cost programs
+    - An administrator at work on the command line

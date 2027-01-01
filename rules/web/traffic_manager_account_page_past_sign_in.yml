@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Page Of A Traffic Manager Opened Through Its Error Page
+id: 07d35489-fd0e-59f4-a520-52ef7917a107
+status: stable
+description: A request opens the page for local users of an Ivanti or Pulse Virtual Traffic Manager and says that an error had happened. In versions without the update of August 2024 the server then skips the sign-in, and anybody can add an administrator (CVE-2024-7593).
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.persistence
+    - attack.t1136
+logsource:
+    product: tumlog
+detection:
+    page:
+        PayloadSanitized|re: '(?i)\bsection=Access(?:\+|%20)Management(?:%3A|:)LocalUsers'
+    error:
+        PayloadSanitized|re: '(?i)[?&"]error=1\b'
+    condition: page and error
+falsepositives:
+    - An administrator who sees an error on that page

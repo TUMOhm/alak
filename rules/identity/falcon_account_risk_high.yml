@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Falcon Rates The Risk Of An Account As High
+id: 7e598526-9034-5cb1-b109-c61aa50b3150
+status: stable
+description: CrowdStrike Falcon Identity Protection rates an account as a high risk, from what it knows about its password, its rights and its behaviour.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1078
+logsource:
+    product: crowdstrike
+    category: edr
+    service: falcon
+detection:
+    selection:
+        EventName: 'IDENTITY.RISK'
+        risk_level:
+            - 'HIGH'
+            - 'CRITICAL'
+    condition: selection
+falsepositives:
+    - An administrator account that the product has always rated so

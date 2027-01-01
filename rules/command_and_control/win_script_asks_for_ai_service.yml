@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Or Unknown Program Asks For An AI Service
+id: a51a7160-6be5-5ef7-bd92-d22865e21f94
+status: stable
+description: A script engine or a program in a user folder looks up the interface of a language model. Developers do this every day; newer malware lets a language model write its commands.
+level: low
+tags:
+    - attack.command_and_control
+    - attack.t1071.001
+    - attack.t1102
+logsource:
+    product: windows
+    category: dns_query
+detection:
+    event:
+        EventID: '22'
+        provider: 'Microsoft-Windows-Sysmon'
+    site:
+        QueryName|re: '(?i)^(router\.huggingface\.co|api-inference\.huggingface\.co|api\.(openai|anthropic|deepseek|mistral|groq|together|x)\.(com|ai|xyz)|generativelanguage\.googleapis\.com|dashscope[\w-]*\.aliyuncs\.com|openrouter\.ai)$'
+    program:
+        Image|endswith:
+            - '\python.exe'
+            - '\pythonw.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+            - '\curl.exe'
+    user_program:
+        Image|contains:
+            - '\AppData\Local\Temp\'
+            - '\AppData\Roaming\'
+            - ':\Users\Public\'
+            - '\Downloads\'
+            - '\Desktop\'
+            - ':\ProgramData\'
+            - ':\Temp\'
+            - ':\Windows\Temp\'
+            - ':\PerfLogs\'
+    filter_browser:
+        Image|re: '(?i)\\(chrome|msedge|firefox|brave|opera|vivaldi|iexplore|msedgewebview2|chromium|svchost|MsMpEng|OUTLOOK|Teams|ms-teams|slack|thunderbird|qqbrowser|safari|waterfox|librewolf|Discord|Telegram|WhatsApp|Line)\.exe$'
+    condition: event and site and (program or user_program) and not filter_browser
+falsepositives:
+    - Developers and programs with an AI function

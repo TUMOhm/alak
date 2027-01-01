@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Microsoft Sign-in From PowerShell Stopped
+id: 6739b1f8-9308-5d27-aed6-4af2365aec29
+status: stable
+description: A sign-in to Microsoft 365 or Entra ID with a password from PowerShell was stopped, mostly because the second factor was missing. Counted by the rule for sweeps.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110
+    - attack.t1078.004
+logsource:
+    product: tumlog
+detection:
+    audit:
+        logsource.product: 'm365'
+        logsource.service: 'audit'
+        Operation: 'UserLoginFailed'
+    signin:
+        logsource.product: 'azure'
+        logsource.service: 'signinlogs'
+    signin_ok:
+        error_code: '0'
+    agent:
+        PayloadSanitized|contains: 'WindowsPowerShell'
+    agent_signin:
+        properties.userAgent|contains: 'WindowsPowerShell'
+    condition: (audit and agent) or (signin and agent_signin and not signin_ok)
+falsepositives:
+    - An old script or device

@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: User Program Writes A Registry Key Named Like A Checksum
+id: 5740fb14-43bc-5930-b023-95ff266971b4
+status: stable
+description: A program in a user folder writes to a key directly under the software settings of the user whose name is 32 hexadecimal digits. The remote control malware njRAT and its copies keep their plug-ins and keystrokes there.
+level: high
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1112
+    - attack.t1027.011
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+    value:
+        TargetObject|re: '(?i)^HK(U\\[^\\]+|CU|LM)\\SOFTWARE\\[0-9a-f]{32}(\\|$)'
+    user_program:
+        Image|contains:
+            - ':\Users\'
+            - ':\ProgramData\'
+            - ':\Temp\'
+            - ':\Windows\Temp\'
+    condition: event and value and user_program
+falsepositives:
+    - Copy protection of a few programs installed for one user

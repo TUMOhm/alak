@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: barracuda-waf-network
+version: "1.0.0"
+vendor: Barracuda
+name: Barracuda WAF Network Firewall
+description: Decodes the network firewall lines of Barracuda Web Application Firewall.
+priority: 32
+format: barracuda-waf-network
+severity: Information
+
+logsource:
+  product: barracuda
+  service: waf
+  category: firewall
+
+match:
+  literals:
+    - ' NF '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?[\d-]+ [\d:.]+ [+-]\d{4} +(?<host>\S+) NF (?<lvl>\w+) (?<proto>\w+) (?<src>[\d.]+) (?<spt>\d+) (?<dst>[\d.]+) (?<dpt>\d+) (?<act>\w+) (?<rule>\S+)'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  hostname: host
+  action: act
+  attributes:
+    device_action: act
+    rule_name: rule
+    message_level: lvl

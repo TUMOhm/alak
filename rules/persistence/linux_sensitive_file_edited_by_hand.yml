@@ -1,0 +1,67 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Settings For Sign-In Or Start Edited By Hand
+id: 89890e23-0c52-47bc-b41b-650e698c25f9
+status: stable
+description: Somebody opened the sudo rules, the cron table, a sign-in or start script, the account files, SSH keys or the audit settings in an editor. Administrators do this; it gives context to other alerts on the same computer.
+level: low
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1548.003
+    - attack.t1053.003
+    - attack.t1546.004
+    - attack.t1098.004
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    tool:
+        CommandLine|contains:
+            - 'crontab '
+        CommandLine|re:
+            - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?crontab\s+(?:-u\s*\S+\s+)?-[er](?:\s|$)'
+    appended:
+        CommandLine|contains:
+            - '/.bash'
+            - '/.profile'
+            - '/.zshrc'
+            - '/.zshenv'
+        CommandLine|re:
+            - '(?:>>?|\btee\s+(?:-a\s+)?)\s*[''"]?\S*/\.(?:bashrc|bash_profile|bash_login|bash_logout|profile|zshrc|zshenv)\b'
+    editor:
+        CommandLine|contains:
+            - '/etc/'
+            - '/.ssh/'
+            - '/.bash'
+            - '/.profile'
+            - '/.zshrc'
+            - '/var/spool/cron'
+        CommandLine|re:
+            - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?(?:vi|n?vim(?:\.\w+)?|nano|pico|emacs|micro|joe|ed|mcedit)\s+[^\n;|&]*(?:/etc/(?:passwd|shadow|group|sudoers|doas\.conf|profile|bash\.?\w*rc|environment|crontab|cron\.|rc\.local|ld\.so\.|pam\.d/|ssh/sshd?_config|audit/|systemd/system/|selinux/config)|/var/spool/cron|/\.ssh/authorized_keys|/\.(?:bashrc|bash_profile|bash_login|bash_logout|profile|zshrc|zshenv)(?:\s|$))'
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (tool or editor or appended)
+falsepositives:
+    - Administrators, every day, and installers that add a folder to the search path

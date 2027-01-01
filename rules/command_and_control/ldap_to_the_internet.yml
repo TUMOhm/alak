@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Directory Query Sent To The Internet
+id: 778102ec-dd04-5c1f-bef1-72db968a1b5a
+status: stable
+description: A computer inside speaks LDAP with an address on the internet. Directories stand inside; a server that asks a foreign one is most often running an injected address of the Log4j kind.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1071
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    product: tumlog
+detection:
+    flow:
+        EventName:
+            - 'NET.FLOW'
+            - 'NET.CONNECT'
+            - 'FW.CONNECTION'
+            - 'FIREWALL.ACTION.ALLOW'
+            - 'IDS.FLOW'
+    port:
+        DestinationPort:
+            - '389'
+            - '636'
+            - '1389'
+            - '3268'
+    inside:
+        DestinationIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - '224.0.0.0/4'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    condition: flow and port and not inside
+falsepositives:
+    - A directory service that is rented outside

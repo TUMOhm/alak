@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program In A User Folder Opens A Shortened Link
+id: c190744d-b695-5478-b084-11f6a6eb8404
+status: stable
+description: A program in a user folder looks up a service for short links. Loaders hide the address of the next stage behind one.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1105
+    - attack.t1071.004
+logsource:
+    product: windows
+    category: dns_query
+detection:
+    event:
+        EventID: '22'
+        provider: 'Microsoft-Windows-Sysmon'
+    site:
+        QueryName|re: '(?i)^(www\.)?(tinyurl\.com|bit\.ly|is\.gd|t\.ly|cutt\.ly|rebrand\.ly|shorturl\.at|rb\.gy|v\.gd|ow\.ly|goo\.su|tiny\.cc)$'
+    program:
+        Image|contains:
+            - '\AppData\Local\Temp\'
+            - '\AppData\Roaming\'
+            - ':\Users\Public\'
+            - '\Downloads\'
+            - '\Desktop\'
+            - ':\ProgramData\'
+            - ':\Temp\'
+            - ':\Windows\Temp\'
+            - ':\PerfLogs\'
+            - '\AppData\Local\Temp'
+    filter_browser:
+        Image|re: '(?i)\\(chrome|msedge|firefox|brave|opera|vivaldi|iexplore|msedgewebview2|chromium|svchost|MsMpEng|OUTLOOK|Teams|ms-teams|slack|thunderbird|qqbrowser|safari|waterfox|librewolf|Discord|Telegram|WhatsApp|Line)\.exe$'
+    condition: event and site and program and not filter_browser
+falsepositives:
+    - Installers that open a web page through a short link

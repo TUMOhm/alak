@@ -397,7 +397,9 @@ public sealed class AgentIngestController : ControllerBase
         AppendMetadataField(payloadBuilder, "yaraTags", JoinBounded(submitted.YaraTags, MaxYaraTags));
 
         var nativeAttributes = BuildKernelSensorAttributes(eventName, submitted.SourcePath, submitted.Message)
-            ?? BuildNativeLogSourceAttributes(eventName, submitted.SourcePath, isFimEvent);
+            ?? BuildNativeLogSourceAttributes(eventName, submitted.SourcePath, isFimEvent)
+            ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        nativeAttributes[TumLogAttributes.Hostname] = agent.Hostname;   // rules that count per computer group by it, as for a log line
 
         return new TumLogEntry
         {

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Trusted Certificate Added From A Temporary File
+id: a2059d5d-4c50-5bd8-8ce8-f61ea4a89e89
+status: stable
+description: The command certutil makes Windows trust an issuer whose certificate lies in a temporary file or public folder.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1553.004
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        Image|endswith: '\certutil.exe'
+        CommandLine|re: '(?i)[-/]addstore\s+(-\w+\s+)*"?(root|ca|authroot)\b.{0,20}([a-z]:\\(Users\\[^"]{1,80}\\Temp|Users\\Public|Temp|Windows\\Temp|ProgramData)\\|%temp%)'
+    condition: start and command
+falsepositives:
+    - Setup programs that unpack their certificate into a temporary folder

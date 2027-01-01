@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Product Key Of Windows Read By A Script
+id: 6d92a80f-71f3-5fa8-a34f-88b8b85b355e
+status: stable
+description: A shell or script opened the registry place of the Windows product key. Malware sends the key along with the description of the computer; stock-taking tools read it too.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1012
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '4656'
+            - '4663'
+        ObjectName|contains: '\CurrentVersion\SoftwareProtectionPlatform'
+    tool:
+        ProcessName|re: '(?i)\\(cmd|powershell|pwsh|wscript|cscript|mshta|reg|python\w*)\.exe$'
+    condition: event and tool
+falsepositives:
+    - Stock-taking scripts

@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: openvpn-tls-error
+version: "1.0.0"
+vendor: OpenVPN
+name: OpenVPN TLS Error
+description: Decodes connections that OpenVPN refuses before the sign-in: wrong key, wrong certificate, no handshake.
+priority: 32
+format: openvpn-tls-error
+event_name: VPN.REFUSED
+category: AuditTrail
+
+logsource:
+  product: openvpn
+  service: server
+  category: vpn
+
+match:
+  literals:
+    - 'TLS Error: '
+    - 'VERIFY ERROR: '
+    - 'TLS Auth Error: Auth Certificate'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:openvpn: )?(?:\d{4}-\d\d-\d\d [\d:]+ )?(?:[\w.@-]+/)?(?:(?:udp|tcp)[46]?(?:-server)?:)?(?:\[(?<src>[0-9a-fA-F:.]+)\]|(?<src>[\d.]+)):(?<spt>\d+) (?<why>(?:TLS Error|VERIFY ERROR|TLS Auth Error): [^\[]*)'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  source_port: spt
+  attributes:
+    reason: why

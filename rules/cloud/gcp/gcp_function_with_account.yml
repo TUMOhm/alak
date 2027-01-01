@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Google Cloud Function Deployed With A Service Account
+id: f24845b8-8869-5e3e-bfe3-db965b617a9b
+status: stable
+description: A function was created that runs as a service account. Whoever may do this gets the rights of that account.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.t1078.004
+    - attack.t1648
+logsource:
+    product: tumlog
+detection:
+    gcp:
+        PayloadSanitized|contains: '"protoPayload"'
+    call:
+        PayloadSanitized|contains:
+            - 'CloudFunctionsService.CreateFunction'
+            - 'FunctionService.CreateFunction'
+            - '"cloudfunctions.functions.create"'
+    account:
+        PayloadSanitized|contains: '"serviceAccountEmail"'
+    failed:
+        protoPayload.status.code|re: '^[1-9]'
+    condition: gcp and call and account and not failed
+falsepositives:
+    - Every release of a new function

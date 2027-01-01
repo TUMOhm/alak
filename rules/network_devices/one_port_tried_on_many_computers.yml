@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: One Computer Reaches The Same Service On Many Others
+id: 8e0d3f2f-baed-5738-832e-f41128e912c4
+status: stable
+description: One address connects to the same service port on fifty different computers within five minutes. The firewall lets it through, so the rules for refused connections do not see it. Worms, scanners and ransomware look for their next victims so.
+level: high
+tags:
+    - attack.discovery
+    - attack.t1046
+    - attack.lateral_movement
+    - attack.t1021
+correlation:
+    type: value_count
+    rules:
+        - a4aa69e9-3933-5a16-a6c7-b8dfed54a0e3 # service_port_reached_step
+    group-by:
+        - ClientIp
+        - DestinationPort
+    timespan: 5m
+    field: DestinationIp
+    condition:
+        gte: 50
+    generate: false
+falsepositives:
+    - A monitoring server, an inventory tool or a vulnerability scanner

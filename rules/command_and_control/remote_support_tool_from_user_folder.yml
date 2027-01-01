@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Support Tool Run From A Download Or Temporary Folder
+id: 4923c016-da81-52f6-becf-944d4500295b
+status: stable
+description: A program for remote help ran without being installed. A help desk uses this; so do people who call and pretend to be one, and intruders who want a door that looks harmless.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1219
+logsource:
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        Image|re: '(?i)^[A-Z]:\\(Users|Temp|Tmp|ProgramData|Perflogs|Windows\\Temp)\\.*\\(TeamViewer(QS)?|AnyDesk|ScreenConnect[\w.]*|ConnectWise[\w.]*|RustDesk|Supremo|UltraViewer\w*|AteraAgent|Ammyy\w*|AA_v\d\w*|Splashtop\w*|LogMeIn\w*|GoToAssist\w*|QuickAssist|RemotePC\w*|dwagent|dwagsvc|NetSupport|client32|tacticalrmm|meshagent\d*)[\w .()-]{0,40}\.exe$'
+    condition: process
+falsepositives:
+    - Agreed help by a support company

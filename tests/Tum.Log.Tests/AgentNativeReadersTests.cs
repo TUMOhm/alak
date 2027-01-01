@@ -476,6 +476,7 @@ public class AgentNativeReadersTests
     [InlineData("Microsoft-Windows-PrintService/Operational", 42, "*[(System[EventID=316]) and System[EventRecordID>42]]")]
     [InlineData("Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational", 42,
         "*[(System[(EventID=104 or EventID=131 or EventID=140 or EventID=168)] or (System[EventID=148] and EventData[Data[@Name='ChannelName']='MS_T120'])) and System[EventRecordID>42]]")]
+    [InlineData("Microsoft-Windows-CAPI2/Operational", 42, "*[(System[EventID=70 or (EventID=81 and Level=2)]) and System[EventRecordID>42]]")]
     public void BuildQuery_LeavesOutEventsThatNoRuleNeeds(string channel, long after, string expected)
         => Assert.Equal(expected, WindowsEventLogReader.BuildQuery(channel, after));
 

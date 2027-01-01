@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Keys That Open An Encrypted Disk Deleted
+id: 4a7dd2c0-d115-5b66-9fb0-008ed434b1d8
+status: stable
+description: The keys (protectors) of a disk encrypted with BitLocker are deleted by command. Without them nobody opens the disk any more; blackmailers do this after they encrypted it.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1486
+    - attack.t1490
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)manage-bde(\.exe|\.wsf)?"?\s+-protectors\s+-delete\s'
+    one_kind:
+        # Swapping one kind of key, usual when a computer is set up.
+        CommandLine|re: '(?i)\s-(type|t|id)\s'
+    condition: start and command and not one_kind
+falsepositives:
+    - Somebody who removes the encryption of a disk on purpose, step by step

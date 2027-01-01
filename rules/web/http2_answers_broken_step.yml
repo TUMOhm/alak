@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: HTTP/2 Request Broken Off With A Protocol Error
+id: e07e195c-8241-5121-9924-419477d5ba9f
+status: stable
+description: Suricata sees an HTTP/2 request that the server ends with a protocol error. Counted by another rule; a single one comes from a bad line.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    product: suricata
+    category: webserver
+    service: eve
+detection:
+    selection:
+        PayloadSanitized|contains: 'ProtocolError'
+    condition: selection
+falsepositives:
+    - A bad connection

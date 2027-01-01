@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Passwords Read From A Copy Of The Domain Database
+id: 62137b6c-e233-5796-9597-6a4a4f0f682d
+status: stable
+description: A PowerShell command reads the accounts with their password hashes out of a copied domain database or straight from a domain controller. Whoever runs it has the passwords of the whole domain.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1003.003
+    - attack.t1003.006
+logsource:
+    product: windows
+detection:
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4103'
+            - '4104'
+            - '800'
+    read:
+        PayloadSanitized|re: '(?i)\bGet-AD(DBAccount|ReplAccount|DBBackupKey|ReplBackupKey|DBDomainController)\s[^|;\r\n]{0,300}-(DBPath|DatabasePath|All|Server|BootKey|SamAccountName)\b'
+    condition: source and read
+falsepositives:
+    - An agreed password audit with the DSInternals module

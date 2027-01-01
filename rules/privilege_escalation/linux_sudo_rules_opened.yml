@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Rules Of sudo Opened For Editing
+id: 4647650c-39d0-49dc-95cd-f3dbec97ac0b
+status: stable
+description: The working copy that visudo makes of the rules of sudo, or the copy of an editor beside it, was written or removed. Administrators edit these rules at times; it gives context to other alerts on the same computer.
+level: low
+tags:
+    - attack.privilege_escalation
+    - attack.t1548.003
+logsource:
+    product: tumlog
+detection:
+    event:
+        EventName:
+            - 'FILE.CREATE'
+            - 'FILE.DELETE'
+            - 'FILE.PATH'
+            - 'FIM.FILE_CREATED'
+            - 'FIM.FILE_DELETED'
+    file:
+        TargetFilename|re: '^/etc/(?:\.?sudoers\.tmp(?:\.swp)?|sudoers\.d/[^/]+\.tmp)$'
+    watched_file:
+        RequestPath|re: '^/etc/(?:\.?sudoers\.tmp(?:\.swp)?|sudoers\.d/[^/]+\.tmp)$'
+    condition: event and (file or watched_file)
+falsepositives:
+    - Administrators who edit the rules

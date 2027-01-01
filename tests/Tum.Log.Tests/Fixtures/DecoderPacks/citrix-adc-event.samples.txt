@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<134> 12/30/2026:20:15:00 GMT adc-1 0-PPE-0 : default TCP CONN_TERMINATE 100200300 0 : Source 192.0.2.10:53723 - Destination 198.51.100.20:443 - Start Time 30/12/2026:20:14:00 GMT - End Time 30/12/2026:20:15:00 GMT - Total_bytes_send 10 - Total_bytes_recv 20

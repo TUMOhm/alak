@@ -1,0 +1,2 @@
+# Written in the form of the product. Names and addresses are made up.
+{"event_simpleName":"NetworkConnectIP4","event_platform":"Win","aid":"aaaabbbb","aip":"203.0.113.9","ComputerName":"PC-07","timestamp":"1796040000000","LocalAddressIP4":"192.0.2.15","LocalPort":"50111","RemoteAddressIP4":"203.0.113.80","RemotePort":"443","Protocol":"6","ContextBaseFileName":"chrome.exe"}

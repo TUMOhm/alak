@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Browser Started Without Its Protections Or Window
+id: 58931285-92ed-5cd0-9782-dd42755a257d
+status: stable
+description: A shell, script or unknown program starts a browser without window, sandbox, logging or extensions, or hides that it crashed. Test automation does the same, so this is one sign among others.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1185
+    - attack.t1497
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    browser:
+        Image|endswith:
+            - '\chrome.exe'
+            - '\msedge.exe'
+            - '\brave.exe'
+            - '\opera.exe'
+            - '\vivaldi.exe'
+    option:
+        CommandLine|contains:
+            - '--headless'
+            - '--no-sandbox'
+            - '--disable-logging'
+            - '--disable-extensions'
+            - '--disable-web-security'
+            - '--hide-crash-restore-bubble'
+            - '--remote-debugging-port'
+            - '--disable-popup-blocking'
+            - '--mute-audio'
+    filter_child:
+        CommandLine|contains: ' --type='
+    condition: start and browser and option and not filter_child
+falsepositives:
+    - Test automation, programs that print web pages, kiosk computers

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many System Files Deleted In One Minute
+id: fe6b55d5-d80d-4477-a2cc-f1e7f8d77908
+status: stable
+description: More than a hundred files vanished within a minute from the folders for settings, start files, programs or the homes of a Linux computer, and not through the package manager. Wipers such as AcidRain and AwfulShred leave this trace.
+level: high
+tags:
+    - attack.impact
+    - attack.t1485
+correlation:
+    type: event_count
+    rules:
+        - 0ad38d51-a5b9-4e2d-b404-67a5cee6bf94 # linux_many_system_files_deleted_step
+    group-by:
+        - Hostname
+    timespan: 1m
+    condition:
+        gte: 100
+    generate: false
+falsepositives:
+    - A user who removes a large folder from the own home
+    - Removal of a large program that was installed without a package

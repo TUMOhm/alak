@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: apache-error-process
+version: "1.0.0"
+vendor: Apache
+name: Apache Error Log, lines about the server itself
+description: Decodes Apache error log lines that name no client, such as a process that crashed.
+priority: 34
+format: apache-error-process
+event_name: WEB.SERVER
+category: SystemDiagnostic
+
+logsource:
+  product: apache
+  service: webserver
+  category: application
+
+match:
+  literals:
+    - '] [pid '
+    - '] AH'
+  condition: all
+  exclude_literals:
+    - '] [client '
+    - '] [remote '
+
+parse:
+  primitive: regex
+  pattern: '^(?:\[[^\]]+\] )?\[(?<mod>[a-z0-9_]+):(?<sev>[a-z]+)\] \[pid [^\]]+\] (?<code>AH\d{5}): (?<msg>.*)$'
+
+mappings:
+  keep_unmapped: false
+  severity: sev
+  message: msg
+  attributes:
+    error_code: code
+    module: mod

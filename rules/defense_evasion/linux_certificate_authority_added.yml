@@ -1,0 +1,49 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Certificate Authority Added By A Command
+id: 83d5c1eb-1bff-4eb1-aa77-23ce5ce33b45
+status: stable
+description: A command adds a certificate to those that the computer trusts. Companies do this with their own authority; an intruder can then read encrypted traffic or sign his own programs. It gives context to other alerts on the same computer.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1553.004
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    command:
+        CommandLine|contains:
+            - 'ca-certificates'
+            - 'ca-trust'
+            - 'trust anchor'
+        CommandLine|re:
+            - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?(?:cp|mv|install|tee|curl|wget)\s[^\n;|&]*/(?:usr/local/share/ca-certificates|etc/pki/ca-trust/source/anchors|etc/ca-certificates/trust-source/anchors)/'
+            - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?trust\s+anchor\s'
+            - '>\s*/(?:usr/local/share/ca-certificates|etc/pki/ca-trust/source/anchors)/'
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and command
+falsepositives:
+    - Companies with an authority of their own

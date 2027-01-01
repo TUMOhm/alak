@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Build Workflow Written By A Script Or Package Tool
+id: 6f148c0e-a610-515c-a4da-f3708592dc6b
+status: stable
+description: A shell, a package tool or a script runtime wrote a workflow file for the build service of GitHub into a project. People write these files in an editor or get them with git; a worm in a code package writes one to steal the secrets of the project.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.persistence
+    - attack.t1195.001
+    - attack.t1195.002
+logsource:
+    product: tumlog
+detection:
+    file:
+        EventID: '11'
+        TargetFilename|re: '(?i)[\x5c/]\.github[\x5c/]workflows[\x5c/][^\x5c/]+\.ya?ml$'
+        Image|re: '(?i)[\x5c/](node|npm|npx|bun|deno|yarn|pnpm|python[\d.]*|ruby|sh|bash|dash|zsh|cmd|powershell|pwsh|curl|wget|unzip|tar)(\.exe)?$'
+    condition: file
+falsepositives:
+    - Tools that make a new project from a template

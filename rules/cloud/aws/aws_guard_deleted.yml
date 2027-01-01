@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AWS Policy Or Network Rule Deleted
+id: 2f0da4d1-050f-558e-906a-19bfa07173c2
+status: stable
+description: A permission policy or a rule of a network access list was deleted. If it was the one that forbids something, more is allowed now.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1098
+    - attack.t1562.007
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+    selection:
+        PayloadSanitized|contains:
+            - '"DeletePolicy"'
+            - '"DeleteNetworkAcl"'
+            - '"DeleteNetworkAclEntry"'
+            - '"DeleteUserPermissionsBoundary"'
+            - '"DeleteRolePermissionsBoundary"'
+    failed:
+        errorCode|re: '\S'
+    condition: aws and selection and not failed
+falsepositives:
+    - Removal of an environment

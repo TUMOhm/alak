@@ -75,6 +75,10 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "nginx",
             "osquery",
             "pingid",
+            "moveit",
+            "splunk",
+            "teamcity",
+            "windchill",
             "zeek",
             "zscaler"
         };
@@ -154,6 +158,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "cloudfront",
             "conn",
             "dce_rpc",
+            "audittrail",
+            "risk",
+            "stream",
             "falcon-sensor",
             "http",
             "http_body",

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Several Different Browsers Closed By Force
+id: 30900c49-84df-55ec-9067-cbfeb8ee2b32
+status: stable
+description: Three or more different browsers are closed by force on one computer within ten minutes. Programs that steal saved passwords do this, because an open browser locks its files.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1555.003
+correlation:
+    type: value_count
+    rules:
+        - a7ea6a2c-ea89-5a6b-bcec-2ec64db52e64 # win_browser_forced_to_close
+    group-by:
+        - Hostname
+    timespan: 10m
+    field: CommandLine
+    condition:
+        gte: 3
+    generate: true
+falsepositives:
+    - An update script for all browsers of a computer

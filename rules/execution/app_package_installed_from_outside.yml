@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: App Package Installed From A File Or Web Address
+id: 0953a313-2a05-59b9-ab4b-331716b6b273
+status: stable
+description: Windows was told to install an app package from a web address, a download folder or a shared folder, not from the store. Criminals offer such packages through advertisements. Needs the log of the app deployment service, which has to be collected on purpose.
+level: low
+tags:
+    - attack.execution
+    - attack.t1204.002
+    - attack.t1553.005
+logsource:
+    product: windows
+detection:
+    event:
+        provider|contains: 'AppXDeployment'
+        EventID:
+            - '854'
+            - '400'
+            - '401'
+            - '603'
+    place:
+        PayloadSanitized|re: '(?i)\bPath\W{1,3}(https?:|ms-appinstaller:|\\\\|[a-z]:\\(Users|Temp)\\)'
+    condition: event and place
+falsepositives:
+    - Companies that give out their own packages

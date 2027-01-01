@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: fortimail-log
+version: "1.0.0"
+vendor: Fortinet
+name: Fortinet FortiMail
+description: Decodes the mail, virus, spam and event lines of FortiMail.
+priority: 32
+format: fortimail-log
+event_name: MAIL.EVENT
+category: AuditTrail
+
+logsource:
+  product: fortinet
+  service: fortimail
+  category: mail
+
+match:
+  literals:
+    - ',device_id=FE'
+    - ',log_id='
+    - ',type='
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?date=(?<d>[\d-]+),time=(?<t>[\d:.]+),device_id=(?<dev>FE\w+),log_id=(?<id>\d+),type=(?<type>\w+)(?:,subtype=(?<sub>[\w-]+))?,pri=(?<pri>\w+)(?:, ?session_id=["''][^"'']*["''])?(?:, ?user="?(?<user>[^,"]*)"?)?(?:,client_name="[^"]*")?(?:,client_ip="(?<src>[^"]*)")?(?:,dst_ip="(?<dst>[^"]*)")?(?:,endpoint="[^"]*")?(?:,from="(?<from>[^"]*)")?(?:,to="(?<to>[^"]*)")?(?:,src="?(?<src>[0-9a-fA-F:.]+)"?)?'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  user_id: user
+  attributes:
+    log_id: id
+    log_type: type
+    log_subtype: sub
+    message_level: pri
+    sender: from
+    recipient: to

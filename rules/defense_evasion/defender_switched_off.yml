@@ -60,7 +60,7 @@ detection:
     preference:
         PayloadSanitized|contains: 'MpPreference'
     preference_value:
-        PayloadSanitized|re: '(?i)(-Disable[a-z]+[\s:]+"?(\$true|true|1)\b|-(Unknown|Low|Moderate|High|Severe)ThreatDefaultAction[\s:]+"?(Allow|NoAction|6|9)\b|-MAPSReporting[\s:]+"?(Disabled|0)\b)'
+        PayloadSanitized|re: '(?i)(-Disable[a-z]+[\s:]+"?(\$true|true|1)\b|-(Unknown|Low|Moderate|High|Severe)ThreatDefaultAction[\s:]+"?(Allow|NoAction|6|9)\b|-ThreatIDDefaultAction_Actions[\s:]+"?(Allow|NoAction|6|9)\b|-MAPSReporting[\s:]+"?(Disabled|0)\b)'
     remove_signatures:
         PayloadSanitized|contains|all:
             - 'MpCmdRun'

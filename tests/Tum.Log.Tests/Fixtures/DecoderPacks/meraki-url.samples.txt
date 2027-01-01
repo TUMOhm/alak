@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<134>1 1798636500.348215340 MX84 urls src=192.0.2.29:60336 dst=198.51.100.156:80 mac=00:00:5E:00:53:18 request: GET http://www.example.com/news

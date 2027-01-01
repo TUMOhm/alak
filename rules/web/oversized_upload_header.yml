@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Very Long File Header In An Upload
+id: 516c3bac-30e3-5916-bf2e-954e245b44ed
+status: stable
+description: The header that names an uploaded file is longer than a thousand characters. File names are short; such a header is meant to fill the memory of the program that reads it.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    product: zeek
+    category: network
+    service: zeek
+detection:
+    header:
+        header_name|re: '(?i)^(?:content-disposition|content-type)$'
+    long:
+        value_bytes|re: '^\d{4,}$'
+    condition: header and long
+falsepositives:
+    - A file name in a script that needs many bytes for each letter

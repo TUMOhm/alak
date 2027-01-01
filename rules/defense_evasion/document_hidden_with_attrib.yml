@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Hidden With Attrib
+id: a2ecd52c-8ee9-50b8-9e13-148f7d710af1
+status: stable
+description: The command attrib hid a file or folder, or showed hidden ones again. Kept as context; another rule has a higher level when a program or script is hidden.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1564.001
+logsource:
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        Image|endswith: '\attrib.exe'
+    hide:
+        CommandLine|re: '(?i)\s[+-]h\b'
+    condition: process and hide
+falsepositives:
+    - Installers and backup scripts

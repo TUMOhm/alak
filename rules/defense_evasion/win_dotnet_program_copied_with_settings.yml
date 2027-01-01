@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Program Of .NET Copied To A Public Folder With A Settings File
+id: 3c0909a7-4a8b-55cc-8969-7a8b12d94d01
+status: stable
+description: A settings file for a .NET program of Windows, or the program itself, is written outside its own folder. With such a settings file the signed program of Windows loads a foreign library.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1574.014
+logsource:
+    product: windows
+    category: file_event
+detection:
+    event:
+        EventID: '11'
+    file:
+        TargetFilename|re: '(?i)\\(aspnet_compiler|aspnet_wp|aspnet_state|installutil|msbuild|regasm|regsvcs|addinprocess|addinprocess32|applaunch|dfsvc|csc|vbc|jsc|uevappmonitor|presentationhost|tzsync|ieexec|microsoft\.workflow\.compiler)\.exe(\.config)?$'
+    filter_place:
+        TargetFilename|re: '(?i)^[a-z]:\\(Windows|Program Files|Program Files \(x86\)|\$WINDOWS\.~BT|\$WinREAgent)\\'
+    filter_installer:
+        Image|endswith:
+            - '\msiexec.exe'
+            - '\TiWorker.exe'
+            - '\poqexec.exe'
+            - '\setup.exe'
+            - '\dotnet.exe'
+            - '\nuget.exe'
+    filter_packages:
+        TargetFilename|contains:
+            - '\.nuget\'
+            - '\packages\'
+            - '\node_modules\'
+            - '\Package Cache\'
+    condition: event and file and not filter_place and not filter_installer and not filter_packages
+falsepositives:
+    - Portable developer tools that bring their own copy

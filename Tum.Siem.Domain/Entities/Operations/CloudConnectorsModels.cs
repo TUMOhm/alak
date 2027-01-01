@@ -15,6 +15,9 @@ public static class CloudConnectorIds
     public const string MicrosoftGraph = "ms-graph-security";
     public const string AwsCloudTrail = "aws-cloudtrail";
     public const string GcpLogging = "gcp-logging";
+    public const string OktaSystemLog = "okta-system-log";
+    public const string EntraAudit = "entra-audit";
+    public const string EntraSignIns = "entra-signins";
 }
 
 /// <summary>

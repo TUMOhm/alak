@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Commands To Look Around On One Linux Computer In One Minute
+id: c29d27f8-17f9-4d08-85ed-9f7df2722ebb
+status: stable
+description: Signed-in users of a computer watched by auditd or Sysmon started ten or more different programs that show the account, the system, the network and the processes within a minute, as an intruder or a collecting script does right after the break-in.
+level: high
+tags:
+    - attack.discovery
+    - attack.t1082
+    - attack.t1033
+    - attack.t1016
+correlation:
+    type: value_count
+    rules:
+        - 62ddf82c-d987-42bd-9be4-a76ba98e23d2 # linux_look_around_command_in_log
+    group-by:
+        - Hostname
+    timespan: 1m
+    condition:
+        field: Image
+        gte: 10
+    generate: false
+falsepositives:
+    - Support scripts that collect the state of a computer, such as sosreport

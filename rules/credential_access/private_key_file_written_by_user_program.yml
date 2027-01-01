@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Certificate With Private Key Written By A Program In A User Folder
+id: f6a756e8-d139-5ab9-ada0-92ea45d31cad
+status: stable
+description: A program that lies in a user folder wrote a file of the kind that holds a certificate with its private key. Tools that steal certificates leave such files next to themselves.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1552.004
+    - attack.t1649
+logsource:
+    product: windows
+detection:
+    file:
+        EventID: '11'
+        TargetFilename|endswith:
+            - '.pfx'
+            - '.p12'
+        Image|re: '(?i)^[A-Z]:\\(Users\\[^\\]+\\(Downloads|Desktop|Documents|AppData\\Local\\Temp)|Users\\Public|Temp|Windows\\Temp)\\'
+    condition: file
+falsepositives:
+    - A portable tool of an administrator that makes certificates

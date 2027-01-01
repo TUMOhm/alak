@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: splunk-stream-flow
+version: "1.0.0"
+vendor: Splunk
+name: Splunk Stream, connections
+description: Decodes connections that Splunk Stream reads from the network.
+priority: 34
+format: splunk-stream-flow
+event_name: NET.FLOW
+category: AuditTrail
+
+logsource:
+  product: splunk
+  service: stream
+  category: network_connection
+
+match:
+  literals:
+    - '"endtime":"'
+    - '"timestamp":"'
+    - '"dest_ip":'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: timestamp
+  client_ip: src_ip
+  destination_ip: dest_ip
+  source_port: src_port
+  destination_port: dest_port
+  protocol: transport
+  application_name: app
+  attributes:
+    service: app
+    bytes_sent: bytes_in
+    BytesReceived: bytes_out
+    flow_id: flow_id

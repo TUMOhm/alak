@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: S3 Object Fetched By A User With A Script
+id: 6d801757-c00a-5220-858a-e54426bbab18
+status: stable
+description: An IAM user, not a role of a program, fetched an object with a script or the command line. Counted by the rule for many objects.
+level: low
+tags:
+    - attack.collection
+    - attack.t1530
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+    selection:
+        EventName: 'GETOBJECT'
+    user:
+        PayloadSanitized|re: '"type"\s*:\s*"IAMUser"'
+    agent:
+        userAgent|contains:
+            - 'boto'
+            - 'aws-cli'
+            - 'aws-sdk'
+            - 'python-requests'
+    filter_agent:
+        userAgent|contains:
+            - 'terraform'
+            - 'hashicorp'
+            - 'console'
+            - 'aws-internal'
+    failed:
+        errorCode|re: '\S'
+    condition: aws and selection and user and agent and not filter_agent and not failed
+falsepositives:
+    - Every download

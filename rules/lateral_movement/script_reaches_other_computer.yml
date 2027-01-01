@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PowerShell Command Typed Against Another Computer
+id: d64629ce-3e37-5683-8edc-089be54d1d96
+status: stable
+description: A short PowerShell command reads from or runs on another computer, or opens this computer for such commands. Normal for administrators and kept as context.
+level: low
+tags:
+    - attack.lateral_movement
+    - attack.discovery
+    - attack.t1021.006
+    - attack.t1047
+logsource:
+    product: windows
+detection:
+    script:
+        EventID: '4104'
+    remote:
+        ScriptBlockText|re: '(?i)^[\s{&]*(Get-CimInstance|gcim|Get-WmiObject|gwmi|Invoke-CimMethod|Invoke-WmiMethod|Invoke-Command|icm|Enter-PSSession|New-PSSession|New-CimSession|Get-Service|Get-Process|Get-WinEvent|Get-EventLog|Restart-Computer|Stop-Computer)\s[^\r\n]{0,300}-(Computer(Name)?|Cn)\s'
+    session:
+        ScriptBlockText|re: '(?i)^[\s{&]*(Enable-PSRemoting|Set-WSManQuickConfig|(Enter|New)-PSSession\s+[\w.$-]+)'
+    condition: script and (remote or session)
+falsepositives:
+    - Every administrator who works with PowerShell

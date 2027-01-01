@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Device Enrolled At Okta
+id: 7c1f5ca6-050b-55c5-ae74-a255a1a42ff6
+status: stable
+description: A phone or computer was registered for an Okta account. An attacker who has the password does this to keep the account.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1098.005
+logsource:
+    product: okta
+    service: okta
+detection:
+    selection:
+        EventName: 'DEVICE.ENROLLMENT.CREATE'
+        outcome.result: 'SUCCESS'
+    condition: selection
+falsepositives:
+    - A new phone or computer

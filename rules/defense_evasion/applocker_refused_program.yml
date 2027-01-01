@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AppLocker Refused A Program Or Script
+id: fc4865f2-1295-56eb-828b-28af88acee10
+status: stable
+description: AppLocker did not let somebody start a program, script, installer or library, because no rule allows it. Shows an attempt that failed, or a missing rule.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562
+    - attack.execution
+logsource:
+    product: windows
+detection:
+    event:
+        provider: 'Microsoft-Windows-AppLocker'
+        EventID:
+            - '8004'
+            - '8007'
+            - '8022'
+            - '8025'
+    condition: event
+falsepositives:
+    - Ordinary programs for which a rule is missing

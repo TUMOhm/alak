@@ -6,6 +6,9 @@
 
 const { verify } = require('../../lib/signature');
 
+// Orders taken while their timestamp is still good. ALAK signs every attempt anew, so the same signature again is a recording.
+const taken = new Map();
+
 /** Starts a workflow from a TUM-OpenSIEM SOAR webhook, only when its signature and timestamp check out. */
 class TumOpenSiemTrigger {
   constructor() {
@@ -48,6 +51,12 @@ class TumOpenSiemTrigger {
       this.getResponseObject().status(401).json({ message: 'Invalid or stale TUM-OpenSIEM signature' });
       return { noWebhookResponse: true };
     }
+
+    const now = Date.now();
+    for (const [order, until] of taken) if (until < now) taken.delete(order);
+    const order = `${this.getWorkflow().id} ${req.headers['x-tum-signature']}`;
+    if (taken.has(order)) return { webhookResponse: { message: 'This order was taken already' } };
+    taken.set(order, now + 2000 * this.getNodeParameter('toleranceSeconds', 300));
 
     // deliveryId ({runId}.{stepIndex}) is the same on every retry of a step: dedupe on it downstream.
     return { workflowData: [this.helpers.returnJsonArray([JSON.parse(body)])] };

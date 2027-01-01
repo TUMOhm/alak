@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Meeting Or Chat Program Starts A Command Shell
+id: adb1506b-ab9a-5481-93ee-a998a2dc3b76
+status: stable
+description: A program for meetings or chat started a command shell or a script host. This happens after a weakness of the program was used, and rarely during an update.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1203
+logsource:
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        ParentImage|endswith:
+            - '\zoom.exe'
+            - '\webexmta.exe'
+            - '\ciscocollabhost.exe'
+            - '\slack.exe'
+            - '\skype.exe'
+            - '\lync.exe'
+            - '\telegram.exe'
+            - '\whatsapp.exe'
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+            - '\rundll32.exe'
+    condition: process
+falsepositives:
+    - Updates and helpers of the meeting program

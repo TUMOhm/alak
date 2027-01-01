@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: New Application In Entra ID
+id: 674b4876-d344-56dd-a732-c095ea6ef074
+status: stable
+description: Somebody added an application or a service principal, an account for programs. Counted by the rule for many of them.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1136.003
+logsource:
+    product: tumlog
+detection:
+    audit:
+        logsource.product: 'azure'
+        logsource.service: 'auditlogs'
+        EventName: 'ADD_SERVICE_PRINCIPAL'
+        properties.result: 'success'
+        UserId|contains: '@'
+    unified:
+        logsource.product: 'm365'
+        logsource.service: 'audit'
+        Operation:
+            - 'Add service principal.'
+            - 'Add service principal'
+        ResultStatus: 'Success'
+        UserId|contains: '@'
+    condition: audit or unified
+falsepositives:
+    - A new application that the company uses

@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program In A User Folder Opens The Windows Password Store
+id: facf6a63-dc10-5aee-a8ef-8c050e5a63c2
+status: stable
+description: A program that lies in a temporary or user folder loads the library of the Windows password store (Credential Manager). Password thieves read it with this library.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1555.004
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '7'
+        provider: 'Microsoft-Windows-Sysmon'
+    library:
+        ImageLoaded|endswith: '\vaultcli.dll'
+        Image|contains:
+            - '\AppData\Local\Temp\'
+            - '\AppData\Roaming\'
+            - ':\Users\Public\'
+            - '\Downloads\'
+            - '\Desktop\'
+            - ':\ProgramData\'
+            - ':\Temp\'
+            - ':\Windows\Temp\'
+            - ':\PerfLogs\'
+    filter_installer:
+        Image|re: '(?i)\\Temp\\(\d+\\)?(is-\w+\.tmp\\|ns\w+\.tmp\\)|\\AppData\\Roaming\\(Zoom|Spotify|Telegram Desktop)\\'
+    condition: event and library and not filter_installer
+falsepositives:
+    - Portable browsers and mail programs

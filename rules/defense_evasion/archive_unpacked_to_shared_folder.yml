@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Cabinet File Unpacked To A Shared Folder
+id: 167e0ed9-55ca-5942-b645-288edd49f662
+status: stable
+description: The program expand unpacked an archive into a folder where every user can write. Installers do this too; loaders use it to bring their files.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1140
+logsource:
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        Image|endswith: '\expand.exe'
+    place:
+        CommandLine|re: '(?i)(ProgramData|\\Users\\Public|\\Temp\\|%temp%|%public%|PerfLogs)'
+    condition: process and place
+falsepositives:
+    - Installers and driver packages

@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program That Opens Text Files Or Programs Changed
+id: 79bfd4ae-31d1-58ed-8668-e72018b412b2
+status: stable
+description: The command that Windows runs to open text files, programs or scripts was changed to something outside the folders for programs. Malware puts itself there to be started with every file that is opened.
+level: medium
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1546.001
+logsource:
+    product: windows
+detection:
+    value:
+        EventID: '13'
+        TargetObject|re: '(?i)\\(txtfile|exefile|batfile|cmdfile|comfile|scrfile|piffile)\\shell\\(open|runas)\\command'
+    filter_known:
+        Details|re: '(?i)^"?(%1|(%SystemRoot%|%windir%|%ProgramFiles%|[a-z]:\\Windows|[a-z]:\\Program Files( \(x86\))?)\\)'
+    filter_empty:
+        Details:
+            - ''
+            - '(Empty)'
+    condition: value and not 1 of filter_*
+falsepositives:
+    - Editors that are installed for one person only

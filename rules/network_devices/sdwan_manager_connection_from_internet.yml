@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SD-WAN Controller Got A Manager Connection From The Internet
+id: 0803f542-e012-4342-9c26-5757fa0a0d9f
+status: stable
+description: A Cisco SD-WAN controller reports that a peer that calls itself the manager connected from a public address. In most networks the manager sits inside; attackers who use a hole in the controller join as a false manager.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.persistence
+    - attack.t1098
+logsource:
+    product: tumlog
+detection:
+    up:
+        PayloadSanitized|contains|all:
+            - 'control-connection-state-change'
+            - 'new-state:up'
+            - 'peer-type:vmanage'
+    public:
+        PayloadSanitized|re: '\bpublic-ip:(?!10\.|127\.|0\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)\d{1,3}(?:\.\d{1,3}){3}\b'
+    condition: up and public
+falsepositives:
+    - A manager in a cloud that reaches the controller over its public address

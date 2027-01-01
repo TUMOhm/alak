@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: f5-afm-network
+version: "1.0.0"
+vendor: F5
+name: F5 BIG-IP Network Firewall
+description: Decodes the network firewall lines of F5 BIG-IP AFM.
+priority: 32
+format: f5-afm-network
+severity: Information
+
+logsource:
+  product: f5
+  service: afm
+  category: firewall
+
+match:
+  literals:
+    - '[F5@12276 acl_policy_name='
+  condition: starts_with
+
+parse:
+  primitive: kv
+  prefix: '['
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: source_ip
+  destination_ip: dest_ip
+  source_port: source_port
+  destination_port: dest_port
+  protocol: [ip_protocol, protocol]
+  hostname: hostname
+  action: action
+  attributes:
+    device_action: action
+    rule_name: acl_rule_name
+    policy_name: acl_policy_name
+    context: context_name

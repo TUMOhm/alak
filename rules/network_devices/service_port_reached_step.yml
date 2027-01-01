@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Connection To A Service Port That Spreads Attacks
+id: a4aa69e9-3933-5a16-a6c7-b8dfed54a0e3
+status: stable
+description: One connection to a port on which attackers look for the next computer. Counted by another rule and not reported on its own.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1046
+logsource:
+    product: tumlog
+detection:
+    flow:
+        EventName:
+            - 'NET.FLOW'
+            - 'NET.CONNECT'
+            - 'FW.CONNECTION'
+            - 'FIREWALL.ACTION.ALLOW'
+            - 'IDS.FLOW'
+    port:
+        DestinationPort:
+            - '21'
+            - '22'
+            - '23'
+            - '445'
+            - '1433'
+            - '3306'
+            - '3389'
+            - '5900'
+            - '5985'
+            - '6379'
+    condition: flow and port
+falsepositives:
+    - Every connection of this kind

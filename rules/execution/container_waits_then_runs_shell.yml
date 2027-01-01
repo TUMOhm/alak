@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Container Waits For Minutes And Then Starts A Shell
+id: d0a6503f-8111-5cb3-8ffc-86be44a6e6f7
+status: stable
+description: A command line sleeps for a minute or longer and then starts a new shell or fetches something. Attackers wait so that an automatic check of a new container ends before anything happens.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1497.003
+    - attack.execution
+    - attack.t1059.004
+logsource:
+    category: process_creation
+detection:
+    selection:
+        CommandLine|re: '(?i)\bsleep\s{1,3}(?:\d{3,}|[6-9]\d|\d+[mh])\s{0,3}(?:;|&&)\s{0,3}(?:/(?:usr/)?bin/)?(?:ba|da|a|z)?(?:sh\s{1,3}-|curl\s|wget\s)'
+    condition: selection
+falsepositives:
+    - Start scripts that wait for another service

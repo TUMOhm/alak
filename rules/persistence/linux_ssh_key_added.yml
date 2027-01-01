@@ -40,6 +40,7 @@ detection:
             - 'authorized_keys'
         CommandLine|re:
             - '(?:>>?|\btee\s+(?:-a\s+)?)\s*[''\"]?\S*authorized_keys'
+            - '\b(?:cp|mv|install|ln)\s[^\n;|&]*\s[''"]?\S*/\.ssh/authorized_keys2?[''"]?\s*(?:$|[;|&])'
     lock:
         CommandLine|contains:
             - 'chattr +i'

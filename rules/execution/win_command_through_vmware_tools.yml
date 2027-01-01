@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Shell Started Through VMware Tools
+id: 081d08d6-8265-5cdd-bcb9-34365eac05cc
+status: stable
+description: The service of VMware Tools starts a shell with a command inside the virtual computer. Somebody with rights on the VMware host did this, without signing in to Windows. Backup programs do it too.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1059.003
+    - attack.t1675
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        ParentImage|endswith: '\vmtoolsd.exe'
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+    filter_state_scripts:
+        # Scripts of VMware Tools itself at start, stop and suspend.
+        CommandLine|re: '(?i)VMware Tools\\(poweron|poweroff|resume|suspend)-vm-default\.bat'
+    condition: start and command and not filter_state_scripts
+falsepositives:
+    - Backup programs and administrators of the VMware host

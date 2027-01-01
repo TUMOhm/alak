@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Library Runner Starts A File That Does Not Look Like A Library
+id: 27a0c6e9-ed7f-53ff-b2bb-1c6626279399
+status: stable
+description: The program rundll32 is given a file with an ending that Windows does not use for libraries, and the name of a function in it. Malware renames its library so that nobody takes it for a program.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1218.011
+    - attack.t1036.008
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    runner:
+        Image|endswith: '\rundll32.exe'
+        CommandLine|re: '(?i)rundll32(\.exe)?"?\s+"?[^",]{1,260}\.\w{1,8}"?\s*,\s*#?\w'
+    usual_type:
+        CommandLine|re: '(?i)rundll32(\.exe)?"?\s+"?[^",]{1,260}\.(dll|cpl|ocx|drv|exe|tmp|inf|sys|nls|mui|ax|acm|tsp|ime|scr|tlb|url|rll|dll_\w*)"?\s*,'
+    condition: start and runner and not usual_type
+falsepositives:
+    - A program that ships a library with an ending of its own

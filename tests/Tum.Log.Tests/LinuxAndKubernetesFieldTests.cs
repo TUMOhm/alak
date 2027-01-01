@@ -214,6 +214,20 @@ public sealed class LinuxAndKubernetesFieldTests
         Assert.DoesNotContain(Kubernetes(request).ExtractedFields.Keys, k => k.StartsWith("k8s_host", StringComparison.Ordinal) ||
             k is "k8s_privileged" or "k8s_added_capabilities" or "k8s_role_ref" or "k8s_impersonated_user");
 
+    [Theory]
+    [InlineData("{\"spec\":{\"type\":\"NodePort\"}}", "k8s_service_type", "NodePort")]
+    [InlineData("{\"spec\":{\"containers\":[{\"image\":\"b:1\"}],\"initContainers\":[{\"image\":\"a:1\"}]}}", "k8s_image", "a:1,b:1")]
+    [InlineData("{\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"image\":\"a:1\"},{\"image\":5}]}}}}", "k8s_image", "a:1")]
+    [InlineData("{\"reason\":\"Pulling\",\"message\":\"Pulling image \\\"a:1\\\"\"}", "k8s_image", "a:1")]
+    public void The_Type_Of_A_Service_And_The_Images_Are_Fields(string request, string field, string expected) =>
+        Assert.Equal(expected, Field(Kubernetes(request), field));
+
+    [Theory]
+    [InlineData("{\"spec\":{\"type\":5},\"message\":\"Pulling image \\\"\"}")]
+    [InlineData("{\"spec\":{\"containers\":[{\"image\":null}]},\"message\":\"Pulled\"}")]
+    public void Odd_Services_And_Images_Have_None_Of_These_Fields(string request) =>
+        Assert.DoesNotContain(Kubernetes(request).ExtractedFields.Keys, k => k is "k8s_service_type" or "k8s_image");
+
     [Fact]
     public void Many_Containers_Cannot_Hide_The_Setting_That_Matters()
     {

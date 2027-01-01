@@ -45,6 +45,9 @@ detection:
             - 'userdel'
             - 'deluser'
             - 'chpasswd'
+            - 'passwd'
+            - 'usermod '
+            - 'chage '
             - 'newusers'
             - 'new user: name='
             - 'delete user '''
@@ -54,6 +57,7 @@ detection:
             - '^(?:useradd\S*: )?new user: name='
             - '^(?:userdel\S*: )?delete user '''
             - 'chauthtok\): password changed for \S'
+            - '^(?:/\S*/)?(?:sudo\s+(?:-\S+\s+)*)?(?:/\S*/)?(?:passwd(?:\s+(?:-[dleuSf]\s+)*[\w.\-]+)?|usermod\s+\S.*|chage\s+-[MEImWd]\s*\S.*)$'
     condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and command
 falsepositives:
     - Administrators and packages

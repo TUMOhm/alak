@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Coin Mining Program
+id: f99563ee-ad23-5fe4-9b87-dbc32c2d9e5a
+status: stable
+description: A well-known program for mining digital coins ran, or wrote its files. On a company computer it steals power and computing time, and often came in through a weakness that is still open.
+level: high
+tags:
+    - attack.impact
+    - attack.t1496
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+        Image|re: '(?i)\\(xmrig[\w-]*|minergate[\w-]*|nicehash\w*|phoenixminer|nbminer|lolminer|t-rex|ethminer|cpuminer[\w-]*|minerd|srbminer[\w-]*|cgminer|bfgminer|gminer|teamredminer|nanominer|claymore\w*)\.exe$'
+    other:
+        EventID:
+            - '3'
+            - '11'
+            - '22'
+        Image|re: '(?i)\\(xmrig[\w-]*|minergate[\w-]*|nicehash\w*|phoenixminer|nbminer|lolminer|t-rex|ethminer|cpuminer[\w-]*|minerd|srbminer[\w-]*|cgminer|bfgminer|gminer|teamredminer|nanominer|claymore\w*)\.exe$'
+    pool:
+        CommandLine|re: '(?i)stratum\+(tcp|ssl|tls)://'
+    condition: start or other or pool
+falsepositives:
+    - Somebody who mines coins on purpose

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File That Python Runs At Every Start Written
+id: a8b073ac-a961-5c47-842a-58a651b1b3c5
+status: stable
+description: A file with the ending .pth, or sitecustomize.py, was written into the library folder of Python. Python runs the lines in it at every start. A few packages need such a file.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1546.018
+logsource:
+    product: windows
+    category: file_event
+detection:
+    event:
+        EventID: '11'
+    file:
+        TargetFilename|re: '(?i)\\(site|dist)-packages\\([^\\]+\.pth|sitecustomize\.py|usercustomize\.py)$'
+    filter_known:
+        TargetFilename|re: '(?i)\\(distutils-precedence|easy-install|__editable__[^\\]*|pywin32|matplotlib[^\\]*|a1_coverage|protobuf[^\\]*|google[^\\]*|zope[^\\]*|setuptools|virtualenv|_virtualenv|conda|vision|ruamel[^\\]*)\.pth$'
+    condition: event and file and not filter_known
+falsepositives:
+    - Packages that a developer installs for editing, and a few packages that need such a file

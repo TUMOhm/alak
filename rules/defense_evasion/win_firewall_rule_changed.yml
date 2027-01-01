@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Rule Of The Windows Firewall Added, Changed Or Deleted
+id: 1e1233ca-d7c1-592a-bb29-6e6f4ed6c3b5
+status: stable
+description: Windows wrote down that a rule of its firewall was added, changed or deleted. Installers do this all the time; it helps to understand other alerts.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1562.004
+logsource:
+    product: windows
+detection:
+    event:
+        provider: 'Microsoft-Windows-Security-Auditing'
+        EventID:
+            - '4946'
+            - '4947'
+            - '4948'
+    registry:
+        EventID:
+            - '12'
+            - '13'
+        provider: 'Microsoft-Windows-Sysmon'
+        TargetObject|contains: '\SharedAccess\Parameters\FirewallPolicy\FirewallRules\'
+    condition: event or registry
+falsepositives:
+    - Installers, updates and Windows itself

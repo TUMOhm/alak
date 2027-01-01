@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Service Program Not Started By The Service Manager
+id: f313b5dc-7b74-55b0-b176-e955753b75b9
+status: stable
+description: The search indexer or the print service was started by another program than the service manager of Windows. Malware starts such a program to hide its own code inside.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1055
+    - attack.t1036
+logsource:
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        Image|endswith:
+            - '\System32\SearchIndexer.exe'
+            - '\SysWOW64\SearchIndexer.exe'
+            - '\System32\spoolsv.exe'
+            - '\System32\msdtc.exe'
+    parent_known:
+        ParentImage|contains: '\'
+    filter_services:
+        ParentImage|endswith: '\System32\services.exe'
+    condition: process and parent_known and not filter_services
+falsepositives:
+    - None known

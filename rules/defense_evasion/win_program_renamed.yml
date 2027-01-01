@@ -1,0 +1,57 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Known Tool Started Under Another Name
+id: 70e2bb18-e133-56e7-bea2-095d9cd7fcbd
+status: stable
+description: The program says in its own version data that it is a debugger, script engine or system tool, but the file has another name and lies in a folder that a user may write to. Malware renames such tools to get past simple lists.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1036.003
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID: '1'
+    names:
+        OriginalFileName:
+            - 'windbg.exe'
+            - 'cdb.exe'
+            - 'ntsd.exe'
+            - 'x32dbg.exe'
+            - 'x64dbg.exe'
+            - 'py.exe'
+            - 'python.exe'
+            - 'pythonw.exe'
+            - 'node.exe'
+            - 'AutoIt3.exe'
+            - 'AutoHotkey.exe'
+            - 'psexec.c'
+            - 'PsExec.exe'
+            - 'msbuild.exe'
+            - 'InstallUtil.exe'
+            - 'rclone.exe'
+            - 'curl.exe'
+            - '7z.exe'
+            - 'ProcDump'
+            - 'plink'
+    folder:
+        Image|contains:
+            - ':\Users\'
+            - ':\ProgramData\'
+            - ':\Temp\'
+            - ':\Windows\Temp\'
+            - ':\PerfLogs\'
+    same_name:
+        Image|re: '(?i)\\(windbgx?|cdb|ntsd|x(32|64|96)dbg|py|pyw|venvlauncher|pythonw?\d*(\.\d+)?|nodew?|autoit3(_x64)?|autohotkey\w*|psexec(64)?|msbuild|installutil|rclone|curl|7z[ar]?|procdump(64)?|plink)\.exe$'
+    filter_pip:
+        # The package manager of Python gives every tool a copy of its starter.
+        Image|contains:
+            - '\Scripts\pip'
+            - '\Scripts\easy_install'
+    condition: start and names and folder and not same_name and not filter_pip
+falsepositives:
+    - Programs that carry a renamed interpreter in their own folder

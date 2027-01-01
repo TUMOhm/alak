@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Virtual Computer Added Or Started In The Shell Of ESXi
+id: afa2259e-1299-4eb1-b780-850c392c3dc5
+status: stable
+description: A command in the shell of VMware ESXi adds a virtual computer from its file or starts one. Attackers run a virtual computer of their own this way, which vCenter does not show; administrators mostly use the web page or vCenter.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1564.006
+    - attack.persistence
+logsource:
+    product: linux
+    service: esxi-shell
+    category: process_creation
+detection:
+    command:
+        CommandLine|contains:
+            - 'solo/registervm'
+            - 'vmsvc/power.on'
+            - '/bin/vmx'
+        CommandLine|re:
+            - '\bvim-cmd\s+(?:solo/registervm|vmsvc/power\.on)\b'
+            - '^/bin/vmx\s'
+    condition: command
+falsepositives:
+    - An administrator who works without the web page

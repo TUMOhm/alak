@@ -43,6 +43,24 @@ public sealed partial class WindowsEventLogReader
             "System[(EventID=104 or EventID=131 or EventID=140 or EventID=168)] or (System[EventID=148] and EventData[Data[@Name='ChannelName']='MS_T120'])",
         // 316 driver added
         ["Microsoft-Windows-PrintService/Operational"] = "System[EventID=316]",
+        // 1072 one account copied to another domain controller
+        ["Directory Service"] = "System[EventID=1072]",
+        // Program refused. What AppLocker allowed is as many events as programs started.
+        ["Microsoft-Windows-AppLocker/EXE and DLL"] = "System[EventID=8004]",
+        ["Microsoft-Windows-AppLocker/MSI and Script"] = "System[EventID=8007]",
+        ["Microsoft-Windows-AppLocker/Packaged app-Execution"] = "System[EventID=8022]",
+        ["Microsoft-Windows-AppLocker/Packaged app-Deployment"] = "System[EventID=8025]",
+        // App package added, with the place it came from
+        ["Microsoft-Windows-AppXDeploymentServer/Operational"] = "System[(EventID=400 or EventID=401 or EventID=603 or EventID=854)]",
+        // 70 private key of a certificate used, 81 signature check failed (level 2 only)
+        ["Microsoft-Windows-CAPI2/Operational"] = "System[EventID=70 or (EventID=81 and Level=2)]",
+        // 1007 certificate exported
+        ["Microsoft-Windows-CertificateServicesClient-Lifecycle-System/Operational"] = "System[EventID=1007]",
+        ["Microsoft-Windows-CertificateServicesClient-Lifecycle-User/Operational"] = "System[EventID=1007]",
+        // 106 task registered, 141 task deleted
+        ["Microsoft-Windows-TaskScheduler/Operational"] = "System[(EventID=106 or EventID=141)]",
+        // The address this computer connects to
+        ["Microsoft-Windows-TerminalServices-RDPClient/Operational"] = "System[(EventID=1024 or EventID=1026 or EventID=1102)]",
     };
 
     private readonly IReadOnlyList<string> _channels;

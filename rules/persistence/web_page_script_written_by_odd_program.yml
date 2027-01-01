@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Page Written To A Web Server Folder
+id: 2f9437c8-44ef-5aeb-96f1-3f6146f4d2fa
+status: stable
+description: A page with program code appeared in the folder of a web server, written by the web server itself, a shell, a database or over the network. That is how an intruder leaves a door behind in Exchange, MOVEit, SharePoint and other web applications.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1505.003
+logsource:
+    product: windows
+detection:
+    file:
+        EventID: '11'
+        TargetFilename|re: '(?i)\\(wwwroot|inetpub|htdocs|webapps|HttpProxy\\(owa|ecp)|ClientAccess|TEMPLATE\\LAYOUTS)\\.*\.(aspx?|ashx|asmx|asax|jspx?|php\d?|phtml|cfm|war)$'
+    writer:
+        Image: 'System'
+    writer_program:
+        Image|re: '(?i)\\(w3wp|cmd|powershell|pwsh|wscript|cscript|mshta|certutil|bitsadmin|curl|sqlservr|java|tomcat\d*|php|php-cgi|httpd|nginx|umworkerprocess|msexchange\w*)\.exe$'
+    filter_compiled:
+        TargetFilename|contains: 'Temporary ASP.NET Files'
+    condition: file and (writer or writer_program) and not filter_compiled
+falsepositives:
+    - Publishing a website by copying it over the network or with a script

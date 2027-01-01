@@ -24,7 +24,8 @@ detection:
     sysmon:
         EventName: 'FILE.CREATE'
     file:
-        TargetFilename|re: '^/etc/(?:doas\.conf|sudoers|sudoers\.d/[^/.][^/]*|ssh/sshd?_config(?:\.d/[^/]+)?)$'
+        # An editor works in the folder, so the audit log has the bare name.
+        TargetFilename|re: '^(?:/etc/(?:doas\.conf|sudoers|sudoers\.d/[^/.][^/]*|ssh/sshd?_config(?:\.d/[^/]+)?)|(?:doas\.conf|sudoers|sshd?_config))$'
     fim:
         EventName:
             - 'FIM.FILE_CREATED'

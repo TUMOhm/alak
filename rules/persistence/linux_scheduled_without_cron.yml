@@ -43,7 +43,7 @@ detection:
             - 'batch'
             - 'systemd-run'
         CommandLine|re:
-            - '^(?:/\S*/)?at\s+(?:-\S+\s+)*(?:now|\d|noon|midnight|teatime|tomorrow)'
+            - '(?:^|\bsudo\s+)(?:/\S*/)?at\s+(?:-[fqt]\s+\S+\s+|-\S+\s+)*(?:now|\d|noon|midnight|teatime|tomorrow)'
             - '\|\s*at\s+(?:now|\d|noon|midnight)'
             - '\bsystemd-run\s[^\n]*--on-(?:calendar|active|boot|startup|unit-active|unit-inactive)'
     condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)

@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Okta Refused Access To An Application
+id: b91849ec-e6ae-5048-a1f4-a3342f98a6f9
+status: stable
+description: A user tried to open an application without having been given it. Counted by the rule for many of them.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1538
+    - attack.t1078.004
+logsource:
+    product: okta
+    service: okta
+detection:
+    selection:
+        EventName|startswith: 'APP.GENERIC.UNAUTH_APP_ACCESS'
+    condition: selection
+falsepositives:
+    - An old bookmark

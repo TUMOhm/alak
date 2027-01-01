@@ -497,7 +497,7 @@ public sealed class ConnectorPackTests : IDisposable
         Service(new FeedPack()).UpdateConnector("acme-feed", Settings());
 
         var without = Service(null);
-        Assert.Equal(5, without.GetConnectors().Count);
+        Assert.Equal(BuiltInConnectorPack.All.Count, without.GetConnectors().Count);
         Assert.Throws<ArgumentException>(() => without.UpdateConnector("acme-feed", Settings()));
 
         Assert.True(Assert.Single(Service(new FeedPack()).GetConnectors()).HasAccessToken);

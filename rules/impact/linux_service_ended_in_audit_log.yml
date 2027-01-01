@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Access, Scheduler, Web Or Database Service Ended
+id: e6a4eda9-bef2-4d2a-9113-f680bc376b14
+status: stable
+description: The audit log says that systemd ended the SSH server, a scheduler, a web server or a database. This also happens at every restart; it gives context to other alerts on the same computer.
+level: low
+tags:
+    - attack.impact
+    - attack.t1489
+logsource:
+    product: linux
+    service: auditd
+detection:
+    ended:
+        EventName: 'SERVICE.STOP'
+    service:
+        service_name|re: '^(?:sshd?|crond?|atd|anacron|apache2|httpd|nginx|mysqld?|mariadb|postgresql(?:@\S+)?|docker|networking|NetworkManager|systemd-networkd)$'
+    condition: ended and service
+falsepositives:
+    - Restarts, updates and shutdowns

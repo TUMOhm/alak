@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Outlook Turned Into A Remote Control Speaks With Its Operator
+id: 3afa9cee-fcd1-5f31-a137-67a7ca74bfdc
+status: stable
+description: A web request carries the name Specula in the field for the browser. Specula is a tool that changes the start page of Outlook and then gives orders through it. No ordinary program writes this name there.
+level: critical
+tags:
+    - attack.command_and_control
+    - attack.t1071.001
+    - attack.persistence
+    - attack.t1137
+logsource:
+    category: webserver
+detection:
+    request:
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
+    agent:
+        cs-user-agent|contains: 'Specula; Microsoft Outlook'
+    condition: request and agent
+falsepositives:
+    - An authorised test
