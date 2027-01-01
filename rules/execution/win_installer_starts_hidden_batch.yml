@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Installer Started A Minimized Batch File
+id: e6fd02e1-394f-5340-9b66-038452e9fef4
+status: stable
+description: An installer package started a batch file in a window that the user does not see. Fake installers from advertisements do this.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1218.007
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    installer:
+        ParentImage|endswith: '\msiexec.exe'
+    command:
+        CommandLine|re: '(?i)/c\s+"?start\s+(?:"[^"]*"\s+)?/(?:min|b)\s+.{0,20}"?[^"\s]{1,80}\.(?:cmd|bat|vbs|js|ps1)\b'
+    condition: start and installer and command
+falsepositives:
+    - A badly made installer

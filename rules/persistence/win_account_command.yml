@@ -23,6 +23,11 @@ detection:
         CommandLine|re: '(?i)\bnet1?(\.exe)?"?\s+user\s+"?guest"?\s.*/active:y'
     selection_hide:
         CommandLine|contains: 'SpecialAccounts\UserList'
+    selection_domain_account:
+        # A new account of the domain with its password in the command
+        CommandLine|re: '(?i)\bnet1?(\.exe)?"?\s+user\s+"?[^\s"/]+"?\s+(?!/)\S+\s.*/add\b.*/dom|\bnet1?(\.exe)?"?\s+user\s+"?[^\s"/]+"?\s+(?!/)\S+\s.*/dom\S*\s.*/add\b'
+    selection_administrator:
+        CommandLine|re: '(?i)\bnet1?(\.exe)?"?\s+user\s+"?(?:administrat(?:or|eur)|administrador)"?\s.*/active:y'
     filter_script_log:
         EventID:
             - 400
@@ -31,6 +36,6 @@ detection:
             - 800
             - 4103
             - 4104
-    condition: (((selection_net or selection_powershell) and selection_group) or selection_guest or selection_hide) and not filter_script_log
+    condition: (((selection_net or selection_powershell) and selection_group) or selection_guest or selection_domain_account or selection_administrator or selection_hide) and not filter_script_log
 falsepositives:
     - Administrators who set up a computer with a script

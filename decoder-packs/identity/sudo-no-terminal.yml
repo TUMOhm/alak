@@ -27,7 +27,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^sudo: *(?<user>[^\s:;]+) *: *(?:(?<err>[^;=]+?) *; *)?(?:HOST=[^;]* ; )?(?:TTY=[^;]* ; )?(?:(?:CHROOT|GROUP)=[^;]* ; )?PWD=(?<pwd>[^;]*) ; USER=(?<tgt>[^;]*) ; (?:(?:GROUP|TSID|ENV)=[^;]* ; )*COMMAND=(?<cmd>.+)$'
+  pattern: '^sudo: *(?<user>[^\s:;]+) *: *(?:(?<err>[^;=]+?) *; *)?(?:HOST=[^;]* ; )?(?:TTY=[^;]* ; )?(?:CHROOT=(?<root>[^;]*) ; )?PWD=(?<pwd>[^;]*) ; USER=(?<tgt>[^;]*) ; (?:(?:GROUP|TSID|ENV)=[^;]* ; )*COMMAND=(?<cmd>.+)$'
 
 mappings:
   keep_unmapped: false
@@ -37,3 +37,4 @@ mappings:
     target_user: tgt
     command: cmd
     sudo_error: err
+    sudo_chroot: root

@@ -36,6 +36,8 @@ detection:
             - ':\PerfLogs\'
             - ':\$Recycle.Bin\'
             - '%public%'
+            - '%ALLUSERSPROFILE%\'
+            - '%ProgramData%\'
             - 'GLOBALROOT'
     filter_script_log:
         EventID:

@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Started With The Options Of A Known Ransomware
+id: 75031ac0-5318-590b-ad6d-e8625302338d
+status: stable
+description: The command has the options that only the encrypting programs of Akira, Lynx, LockBit or INC understand. Encryption starts now: take the computer off the network.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1486
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re:
+            # Akira, Lynx, LockBit, INC and Gentlemen, by the options of their Windows programs
+            - '(?i)\s-p=(?:[a-z]:\\|\\\\)\S*\s+(?:-\w+(?:=\S+)?\s+)*-n=\d{1,3}\b'
+            - '(?i)\s-n=\d{1,3}\s+netonly\b'
+            - '(?i)\s--dir\s+"?(?:[a-z]:\\|\\\\)\S*\s.{0,60}--mode\s+(?:fast|medium|slow|entire)\b'
+            - '(?i)\s--mode\s+(?:fast|medium|slow|entire)\s.{0,60}--noprint\b'
+            - '(?i)\s-path\s+"?(?:[a-z]:\\|\\\\)\S*\s+-pass\s+[0-9a-f]{32}\b'
+            - '(?i)\s-pass\s+[0-9a-f]{32}(?:\s+-(?:path|safe|wall|gspd|psex|gdel|del)\b|\s*$)'
+            - '(?i)\.exe"?\s+-(?:psex|gspd)\s*$'
+    condition: start and command
+falsepositives:
+    - None known
