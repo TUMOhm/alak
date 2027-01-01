@@ -80,7 +80,24 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "teamcity",
             "windchill",
             "zeek",
-            "zscaler"
+            "zscaler",
+            "aruba",
+            "barracuda",
+            "citrix",
+            "exchange",
+            "f5",
+            "fortinet",
+            "infoblox",
+            "ivanti",
+            "juniper",
+            "meraki",
+            "qnap",
+            "snort",
+            "sonicwall",
+            "sophos_utm",
+            "stormshield",
+            "synology",
+            "watchguard",
         };
 
         private static readonly HashSet<string> ServiceSet = new(StringComparer.OrdinalIgnoreCase)
@@ -177,7 +194,30 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "ssl",
             "tetragon",
             "zeek",
-            "zia"
+            "zia",
+            "active-directory-monitor",
+            "adc",
+            "afm",
+            "aoscx",
+            "bigip",
+            "doas",
+            "events",
+            "fireware",
+            "flow",
+            "fortimail",
+            "fortimanager",
+            "ise",
+            "nios",
+            "other",
+            "qulog",
+            "security_event",
+            "securityhub",
+            "server",
+            "sns",
+            "sonicos",
+            "srx",
+            "urls",
+            "utm",
         };
 
         private static readonly HashSet<string> CategorySet = new(StringComparer.OrdinalIgnoreCase)
@@ -223,7 +263,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "network",
             "proxy",
             "waf",
-            "security_product"
+            "security_product",
+            "storage",
+            "vpn",
         };
 
         /// <summary>Sorted canonical list of <c>logsource.product</c> values emitted by built-in decoders.</summary>

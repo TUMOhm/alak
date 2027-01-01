@@ -10,8 +10,6 @@ level: low
 tags:
     - attack.defense_evasion
     - attack.t1647
-    - attack.persistence
-    - attack.t1547.011
 logsource:
     product: macos
     category: process_creation

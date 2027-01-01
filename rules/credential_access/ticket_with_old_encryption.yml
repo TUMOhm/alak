@@ -19,11 +19,6 @@ detection:
         EventID: '4768'
         TicketEncryptionType: '0x17'
         Status: '0x0'
-    service_ticket:
-        EventID: '4769'
-        TicketEncryptionType: '0x17'
-        Status: '0x0'
-        ServiceName|endswith: '$'
-    condition: first_ticket or service_ticket
+    condition: first_ticket
 falsepositives:
     - Accounts whose password is many years old, and systems older than Windows Vista
