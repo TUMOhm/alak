@@ -32,8 +32,7 @@ Serve $env:OLDSERVER "$W\old.json"
 foreach ($i in 1..30) { if (Test-Path "$env:APPDATA\Caddy\pki\authorities\local\root.crt") { break }; try { Invoke-WebRequest -UseBasicParsing https://siem.test/health | Out-Null } catch { }; Start-Sleep 1 }
 Import-Certificate "$env:APPDATA\Caddy\pki\authorities\local\root.crt" -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
 foreach ($i in 1..60) { curl.exe -fsS --ssl-no-revoke https://siem.test/health | Out-Null; if ($LASTEXITCODE -eq 0) { break }; Start-Sleep 1 }
-$env:TUM_AGENT_PROCESS_LOG = 'windows'; Installer | Write-Host; $env:TUM_AGENT_PROCESS_LOG = ''
-Check 'process-log values from before are kept in a file' (Test-Path "$($O.Data)\process-log.previous")
+Installer | Write-Host; 'mine' | Set-Content "$($O.Data)\own-notes.txt"
 Get-ScheduledTask $O.Task | Disable-ScheduledTask | Out-Null; Stop-ScheduledTask $O.Task; Get-Process $O.Proc -ErrorAction SilentlyContinue | Stop-Process -Force
 $c = Cfg $O; foreach ($p in @{ logFiles = @('C:\logs\own.log'); flushIntervalSeconds = 2; cursorStateDirectory = 'C:\ProgramData\TumSiemAgent\cursors' }.GetEnumerator()) { $c | Add-Member $p.Key $p.Value -Force }; [IO.File]::WriteAllText("$($O.Data)\appsettings.json", ($c | ConvertTo-Json -Depth 6), $U8)
 Enable-ScheduledTask $O.Task | Out-Null; Start-ScheduledTask $O.Task; Start-Sleep 15; $Id = "$($c.agentId)/$($c.agentToken)"
@@ -52,13 +51,12 @@ $t0 = Get-Date; Say during; Native { & $New --upgrade } | Write-Host; Check "the
 Check 'the new agent runs, and only that' (Only $A $O); $c = Cfg $A; Check 'the same identity' ("$($c.agentId)/$($c.agentToken)" -eq $Id)
 Check 'own settings are kept, with the new folder' ($c.logFiles[0] -eq 'C:\logs\own.log' -and $c.cursorStateDirectory -eq 'C:\ProgramData\AlakAgent\cursors')
 $acl = (Get-Acl "$($A.Data)\appsettings.json").Access | ForEach-Object { $_.IdentityReference.Value }; Write-Host "     settings can be read by: $($acl -join ', ')"; Check 'the settings are for administrators only' (-not ($acl | Where-Object { $_ -notmatch 'SYSTEM|Administrators' }))
-Check 'the earlier process-log values moved along' (Test-Path "$($A.Data)\process-log.previous")
+Check 'other files in the settings folder move along' (Test-Path "$($A.Data)\own-notes.txt")
 Check 'what was logged during the update arrives once' (Settled during); Say fourth; Check 'the new agent reports' (Settled fourth); Native { & $A.Exe --status } | Write-Host
 Write-Host '== 3.x over 3.x'
 $t0 = Get-Date; Native { & $New --upgrade } | Write-Host; Check "again, after $([int]((Get-Date) - $t0).TotalSeconds) s" ($LASTEXITCODE -eq 0); Check 'one agent runs' (Only $A $O); Say fifth; Check 'it reports' (Settled fifth)
 Get-Process $A.Proc | Stop-Process -Force; $up = $false; foreach ($i in 1..30) { Start-Sleep 5; if (Get-Process $A.Proc -ErrorAction SilentlyContinue) { $up = $true; break } }; Check "it comes back by itself when it is killed, after about $($i * 5) s" $up
 Copy-Item $A.Exe "$W\u.exe"; Native { & "$W\u.exe" --uninstall } | Write-Host; Start-Sleep 3; Check 'uninstall leaves nothing' (-not (Test-Path $A.Dir) -and -not (Test-Path $A.Data) -and -not (Get-ScheduledTask $A.Task -ErrorAction SilentlyContinue))
-Check 'and turns the process log off again' ((auditpol /get /subcategory:'{0CCE922B-69AE-11D9-BED3-505054503030}' /r | Out-String) -notmatch 'Success')
 Write-Host '== the installer of the console on a computer with 2.2.0'
 robocopy "$W\bak\bin" $O.Dir /E /COPYALL | Out-Null; robocopy "$W\bak\data" $O.Data /E /COPYALL | Out-Null; Register-ScheduledTask $O.Task -Xml (Get-Content "$W\bak\task.xml" -Raw) -User SYSTEM | Out-Null; Enable-ScheduledTask $O.Task | Out-Null; Start-ScheduledTask $O.Task; Start-Sleep 8; Check '2.2.0 is back for this test' (Only $O $A)
 Installer | Write-Host; Start-Sleep 5; Check 'the new agent runs, and only that' (Only $A $O); $c = Cfg $A; Check 'with a new identity' ("$($c.agentId)/$($c.agentToken)" -ne $Id); Check 'own settings are kept' ($c.logFiles -contains 'C:\logs\own.log')

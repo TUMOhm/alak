@@ -59,7 +59,7 @@ say during & S=$(date +%s); if sudo dl/alak-agent-3.0.0-linux-x64 --upgrade; the
 expect "the new agent runs, and only that" only_new; expect "the same identity" test "$(field $NC agentId)/$(field $NC agentToken)" = "$ID/$TOKEN"
 expect "own settings are kept, with the new folder" bash -c "[[ \"\$(sudo jq -c '[.logFiles,.cursorStateDirectory]' $NC/appsettings.json)\" == '[[\"/var/log/own.log\"],\"/etc/alak-agent/cursors\"]' ]]"
 expect "the settings are for root only" bash -c "[[ \"\$(sudo stat -c '%a %U' $NC/appsettings.json $NC /etc/systemd/system/$NU.service.d/own.conf | tr '\n' ' ')\" == '600 root 750 root 600 root ' ]]"; sudo stat -c '%a %U %n' $NC/appsettings.json $NC /etc/systemd/system/$NU.service.d/own.conf
-expect "the administrator's own additions to the service are kept" bash -c "sudo tr '\0' '\n' </proc/\$(pgrep -f '^$NB --config')/environ | grep -q '^OWN_MARK=1'"; cat /etc/systemd/system/$NU.service
+expect "the administrator's own additions to the service are kept" bash -c "sudo cat /proc/\$(pgrep -f '^$NB --config')/environ | tr '\0' '\n' | grep -q '^OWN_MARK=1'"; cat /etc/systemd/system/$NU.service
 expect "what was logged during the update arrives once" settled during; say fourth; expect "the new agent reports" settled fourth; $NB --status | head -20
 echo "== 3.x over 3.x"
 S=$(date +%s); if sudo dl/alak-agent-3.0.0-linux-x64 --upgrade; then ok "again, after $(($(date +%s) - S)) s"; else bad "again"; fi; expect "one agent runs" only_new; say fifth; expect "it reports" settled fifth
