@@ -912,7 +912,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 return false;
             }
 
-            var none = rule.Selections.Keys.ToDictionary(
+            var none = rule.Selections.Keys.Distinct(StringComparer.OrdinalIgnoreCase).ToDictionary(
                 k => k, k => new SigmaSelectorTrace { SelectorName = k, Predicates = [] }, StringComparer.OrdinalIgnoreCase);
             return EvaluateAstNode(ast, none).Matched ||
                    EvaluateAstNode(ast, EvaluateAllSelectors(new TumLogEntry(), rule, normalized: false, null)).Matched;
