@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Desktop Controlled By A Program Instead Of A Person
+id: 17641550-bf07-4830-9337-24de2332ad6c
+status: stable
+description: The remote desktop client library was loaded by a program outside the Windows and program folders.
+level: high
+tags:
+    - attack.lateral_movement
+    - attack.t1021.001
+logsource:
+    product: windows
+detection:
+    sel_library:
+        EventID: 7
+        ImageLoaded|endswith:
+            - '\mstscax.dll'
+            - '\AxInterop.MSTSCLib.dll'
+    filter_folder:
+        Image|startswith:
+            - 'C:\Windows\'
+            - 'C:\Program Files\'
+            - 'C:\Program Files (x86)\'
+            - 'C:\ProgramData\Microsoft\Windows Defender\'
+    filter_store_app:
+        Image|contains: '\AppData\Local\Apps\Remote Desktop\'
+    condition: sel_library and not 1 of filter_*
+falsepositives:
+    - Portable remote desktop managers that were never installed

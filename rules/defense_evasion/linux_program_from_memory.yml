@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Run From Memory Or Shared Memory
+id: c54d8678-dc77-4c91-aa82-ef41801d482f
+status: stable
+description: A program runs from /dev/shm, from /run/shm or from a file that exists only in memory (memfd). Nothing is left on the disk for an investigator or a scanner. Container runtimes do this with a sealed copy of themselves, which is left out.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1620
+    - attack.execution
+    - attack.t1059.004
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    shared_memory:
+        Image|startswith:
+            - '/dev/shm/'
+            - '/run/shm/'
+    memfd:
+        Image|contains: 'memfd:'
+    filter_runtime:
+        Image|contains: 'memfd:runc_cloned'
+        ParentImage|startswith:
+            - '/usr/'
+            - '/bin/'
+            - '/opt/containerd/'
+            - '/snap/docker/'
+            - '/var/lib/rancher/'
+            - '/memfd:runc_cloned'
+            - 'memfd:runc_cloned'
+    filter_crun:
+        Image|contains: 'memfd:crun'
+        ParentImage|startswith: '/usr/'
+    condition: shared_memory or (memfd and not filter_runtime and not filter_crun)
+falsepositives:
+    - Scientific programs that build and run parts of themselves in /dev/shm

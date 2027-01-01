@@ -1,0 +1,52 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mailbox Rule Hides Mail About Money Or Security
+id: e7e676de-c5a3-43b9-b28c-56f63bde69ad
+status: stable
+description: A mailbox rule deletes mail or moves it out of sight when it speaks of invoices, payments, passwords or security. Attackers set it up in a stolen mailbox so that the owner sees no warning.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.collection
+    - attack.t1564.008
+logsource:
+    product: tumlog
+detection:
+    selection:
+        Operation:
+            - 'New-InboxRule'
+            - 'Set-InboxRule'
+            - 'Enable-InboxRule'
+            - 'UpdateInboxRules'
+    hide:
+        PayloadSanitized|contains:
+            - '"DeleteMessage"'
+            - '"SoftDeleteMessage"'
+            - 'RSS Feeds'
+            - 'RSS Subscriptions'
+            - 'Conversation History'
+            - 'Junk Email'
+            - ':\\Archive'
+    words:
+        PayloadSanitized|contains:
+            - 'invoice'
+            - 'payment'
+            - 'bank'
+            - 'wire transfer'
+            - 'password'
+            - 'security'
+            - 'phish'
+            - 'hacked'
+            - 'fraud'
+            - 'docusign'
+            - 'mfa'
+            - 'helpdesk'
+            - 'payroll'
+            - 'ใบแจ้งหนี้'
+            - 'โอนเงิน'
+            - 'รหัสผ่าน'
+    condition: selection and hide and words
+falsepositives:
+    - A user who files such mail away on purpose

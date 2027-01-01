@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PostgreSQL Runs A Command That It Does Not Need
+id: 52801af3-bc9a-467f-9de8-8b27c5b4ddfa
+status: stable
+description: PostgreSQL starts a shell that downloads, connects out, decodes text or looks around, as an intruder does with COPY FROM PROGRAM. Archive and backup commands of the database are not touched.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1059.004
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    service:
+        ParentImage|endswith:
+            - '/postgres'
+            - '/postmaster'
+    shell:
+        Image|endswith:
+            - '/sh'
+            - '/bash'
+            - '/dash'
+    command:
+        CommandLine|contains:
+            - 'sh '
+        CommandLine|re:
+            - '^(?:/\S*/)?(?:sh|bash|dash)\s+-c\s[^\n]*(?:\b(?:curl|wget|nc|ncat|socat|whoami|uname|python[\d.]*|perl|nohup)\b|/dev/tcp/|base64\s+(?:-d|--decode)|/etc/passwd|/tmp/|/dev/shm)'
+            - '^(?:/\S*/)?(?:sh|bash|dash)\s+-c\s+(?:--\s+)?(?:id|whoami|hostname|ls|pwd|ps|w|ip|ss|netstat|env)(?:\s|$)'
+    condition: service and shell and command
+falsepositives:
+    - An archive command that uses curl, or that writes to /tmp

@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Desktop Turned On
+id: 72a1b633-3d2e-4c7c-9792-5477ebdb392c
+status: stable
+description: This computer now accepts Remote Desktop connections.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.lateral_movement
+    - attack.t1021.001
+logsource:
+    product: windows
+detection:
+    registry:
+        TargetObject|endswith: '\Terminal Server\fDenyTSConnections'
+        Details: 'DWORD (0x00000000)'
+    command:
+        PayloadSanitized|re: '(?i)fDenyTSConnections[''"]?\s.{0,120}(/d\s+"?(0x)?0+\b|-Value\s+[''"]?0\b)'
+    condition: registry or command
+falsepositives:
+    - Administrators who set up remote access

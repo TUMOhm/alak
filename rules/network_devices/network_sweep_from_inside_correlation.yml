@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Inside Computer Tries One Computer After Another
+id: f29e977e-3fda-4e9d-bf09-a52baf51b7a3
+status: stable
+description: A firewall refused an inside address at twenty or more different computers within five minutes, each time at a port for remote administration, file sharing or a database. Worms and attackers who look for the next victim do this.
+# Critical so that one sweep alerts. Tools that do this for a living are normally allowed by the firewall and then not counted.
+level: critical
+tags:
+    - attack.discovery
+    - attack.t1046
+    - attack.lateral_movement
+    - attack.t1021
+correlation:
+    type: value_count
+    rules:
+        - e4d34d4e-beaa-437f-99b2-ca541df5f346 # firewall_refused_from_inside_admin_port
+    group-by:
+        - ClientIp
+    field: DestinationIp
+    timespan: 5m
+    condition:
+        gte: 20
+    generate: false
+falsepositives:
+    - A vulnerability scanner or an inventory tool whose address the firewall does not allow

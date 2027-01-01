@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Google Cloud Protection Or Backup Removed
+id: 6ca3e92f-8a9f-41c7-acf2-2638d00a1eb2
+status: stable
+description: An organisation policy or a perimeter was changed or deleted, an encryption key was destroyed, or a backup was deleted.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.impact
+    - attack.t1562.001
+    - attack.t1485
+logsource:
+    product: tumlog
+detection:
+    gcp:
+        PayloadSanitized|contains:
+            - 'cloudaudit.googleapis.com'
+            - 'type.googleapis.com/google.cloud.audit.AuditLog'
+            - '"protoPayload"'
+    selection:
+        protoPayload.methodName|contains:
+            - 'OrgPolicy.DeletePolicy'
+            - 'OrgPolicy.UpdatePolicy'
+            - 'SetOrgPolicy'
+            - 'ClearOrgPolicy'
+            - 'DeleteServicePerimeter'
+            - 'DeleteAccessPolicy'
+            - 'DestroyCryptoKeyVersion'
+            - 'cloudsql.backupRuns.delete'
+            - 'DeleteBackupVault'
+            - 'DeleteBackupPlan'
+            - 'DeleteProject'
+    failed:
+        protoPayload.status.code|re: '^[1-9]'
+    condition: gcp and (selection) and not failed
+falsepositives:
+    - Planned changes by the administrators

@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Switch Turned Off A Port Or Refused A Device
+id: c032b8fd-a199-41b8-9a97-0bb81ad0ffd3
+status: stable
+description: A Cisco switch turned a port off, saw another switch where only computers belong, or refused a device that could not sign in to the network.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1200
+logsource:
+    product: cisco
+detection:
+    selection:
+        PayloadSanitized|contains:
+            - '%SPANTREE-2-BLOCK_BPDUGUARD'
+            - '%SPANTREE-2-ROOTGUARD_BLOCK'
+            - '%PM-4-ERR_DISABLE'
+            - '%DOT1X-5-FAIL'
+            - '%MAB-5-FAIL'
+            - '%AUTHMGR-5-FAIL'
+            - '%SW_MATM-4-MACFLAP_NOTIF'
+            - '-106021: Deny '
+    condition: selection
+falsepositives:
+    - A small switch that somebody plugged in
+    - A cable fault or a loop

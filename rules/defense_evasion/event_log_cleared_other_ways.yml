@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Event Logs Emptied Or Deleted By Command
+id: 8951ece6-89e2-455a-af54-e036cc172d97
+status: stable
+description: A command or script empties event logs, deletes their files or deletes the change journal of the disk. Intruders do this to hide their traces.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1070.001
+logsource:
+    product: windows
+detection:
+    script:
+        PayloadSanitized|contains:
+            - 'Clear-WinEvent'
+            - 'GlobalSession.ClearLog('
+            - 'EventLogSession]::new().ClearLog('
+            - 'call ClearEventLog'
+            - '.ClearEventLog()'
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4103'
+            - '4104'
+            - '800'
+    log_files:
+        PayloadSanitized|contains: 'winevt\Logs'
+    delete:
+        PayloadSanitized|re: '(?i)\b(del|erase|rm|Remove-Item|move|Move-Item|sdelete(64)?(\.exe)?|shred)"?\s[^|&;]{0,200}winevt\\Logs'
+    journal:
+        PayloadSanitized|re: '(?i)fsutil(\.exe)?"?\s+usn\s+deletejournal\s'
+    condition: script or (source and log_files and delete) or journal
+falsepositives:
+    - Preparing a computer image, and an administrator who empties a full log

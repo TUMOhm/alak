@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SID History Added To An Account
+id: c479587b-3f38-4332-a51b-a3c5b3be1575
+status: stable
+description: SID history was added to an account, or an attempt to do so failed. Ordinary only while accounts are moved from another domain with a migration tool.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1134.005
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '4765'
+            - '4766'
+    condition: event
+falsepositives:
+    - A planned domain migration

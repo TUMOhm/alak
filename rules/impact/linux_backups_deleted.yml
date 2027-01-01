@@ -1,0 +1,72 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Backups Or Snapshots Deleted
+id: 8103ef02-aebe-41a5-81cd-f98e227156f2
+status: stable
+description: A command deletes a whole backup folder, the snapshots of a disk or a backup store, as ransomware does before it encrypts. Backup programs remove single old copies with other commands.
+level: high
+tags:
+    - attack.impact
+    - attack.t1490
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName: 'RAW.LOG'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    folder:
+        CommandLine|contains:
+            - 'rm '
+            - 'shred '
+            - 'find '
+        CommandLine|re:
+            - '\b(?:rm|shred)\s+-\w*[rRf]\w*\s+(?:-\S+\s+)*(?:[^\n;|&]*\s)?/(?:[\w.-]+/){0,3}(?:backups?|\.?snapshots?|bak|borg|restic|rsnapshot|timeshift|veeam)/?\*?(?:\s|$|[;&|''\"])'
+            - '\bfind\s+/\s[^\n]*(?:\.bak|backup|\.vmdk|\.vmsn|\.vbk)[^\n]*(?:-delete|-exec\s+rm)'
+    snapshots:
+        CommandLine|contains:
+            - 'lvremove'
+            - 'zfs '
+            - 'btrfs '
+            - 'vgremove'
+            - 'timeshift'
+            - 'tmutil'
+        CommandLine|re:
+            - '\b(?:lvremove|vgremove)\s[^\n;|&]*-\w*(?:f|y)'
+            - '\bzfs\s+(?:list[^\n]*(?:xargs|while)[^\n]*zfs\s+)?destroy\s+(?:-\w+\s+)*-\w*[rR]'
+            - '\btimeshift\s+--delete-all'
+            - '\bbtrfs\s+subvolume\s+(?:list|delete)[^\n]*(?:xargs|\*)'
+    store:
+        CommandLine|contains:
+            - 'borg '
+            - 'restic '
+            - 'aws '
+            - 'gsutil '
+            - 'rclone '
+            - 'vzdump'
+            - 'vssadmin'
+            - 'mc '
+        CommandLine|re:
+            - '\bborg\s+delete\s(?![^\n]*::)'
+            - '\brestic\s[^\n]*\bforget\s[^\n]*(?:--keep-last[= ]0|--unsafe-allow-remove-all)'
+            - '\baws\s+s3\s+r[bm]\s[^\n]*(?:--force|--recursive)[^\n]*(?:backup|bak|snapshot)|\baws\s+s3\s+r[bm]\s[^\n]*(?:backup|bak|snapshot)[^\n]*(?:--force|--recursive)'
+            - '\bgsutil\s[^\n]*\brm\s+-r\s[^\n]*(?:backup|bak)'
+            - '\brclone\s+purge\s'
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (folder or snapshots or store)
+falsepositives:
+    - An administrator who clears up by hand

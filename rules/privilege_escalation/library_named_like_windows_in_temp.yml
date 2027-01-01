@@ -1,0 +1,55 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Library With A Windows Name Written To A Temporary Folder
+id: f3740de4-47d5-474a-aa2d-b63f7e11ca58
+status: stable
+description: A library with the name of a Windows library was written directly into a user's temporary folder. UAC bypass and hijacking tools prepare the library there before they move it next to a trusted program. Installers unpack into a folder of their own below the temporary folder, which does not match.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1574.001
+    - attack.t1036.005
+logsource:
+    product: windows
+    category: file_event
+detection:
+    written:
+        EventID: '11'
+    name:
+        TargetFilename|endswith:
+            - '\AppData\Local\Temp\cryptbase.dll'
+            - '\AppData\Local\Temp\cryptsp.dll'
+            - '\AppData\Local\Temp\ntwdblib.dll'
+            - '\AppData\Local\Temp\comctl32.dll'
+            - '\AppData\Local\Temp\dismcore.dll'
+            - '\AppData\Local\Temp\mscoree.dll'
+            - '\AppData\Local\Temp\gdiplus.dll'
+            - '\AppData\Local\Temp\osksupport.dll'
+            - '\AppData\Local\Temp\wow64log.dll'
+            - '\AppData\Local\Temp\phoneinfo.dll'
+            - '\AppData\Local\Temp\version.dll'
+            - '\AppData\Local\Temp\dwmapi.dll'
+            - '\AppData\Local\Temp\uxtheme.dll'
+            - '\AppData\Local\Temp\propsys.dll'
+            - '\AppData\Local\Temp\winmm.dll'
+            - '\AppData\Local\Temp\dbgcore.dll'
+            - '\AppData\Local\Temp\profapi.dll'
+            - '\AppData\Local\Temp\wbemcomn.dll'
+            - '\AppData\Local\Temp\bcrypt.dll'
+            - '\AppData\Local\Temp\ntmarta.dll'
+            - '\AppData\Local\Temp\powrprof.dll'
+            - '\AppData\Local\Temp\edputil.dll'
+            - '\AppData\Local\Temp\slc.dll'
+            - '\AppData\Local\Temp\duser.dll'
+            - '\AppData\Local\Temp\userenv.dll'
+            - '\AppData\Local\Temp\wtsapi32.dll'
+            - '\AppData\Local\Temp\secur32.dll'
+            - '\AppData\Local\Temp\netutils.dll'
+            - '\AppData\Local\Temp\npmproxy.dll'
+            - '\AppData\Local\Temp\AppVTerminator.dll'
+    condition: written and name
+falsepositives:
+    - A simple installer that unpacks straight into the temporary folder

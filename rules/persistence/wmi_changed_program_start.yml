@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: WMI Changed What Windows Starts For A File Type Or Service
+id: ca057af1-b500-4db8-a420-b1b10146e589
+status: stable
+description: The WMI provider host wrote the command that runs when a file or link type is opened, the program of a service, or a program that replaces another one. Attackers use the WMI registry provider for this from another computer.
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1546.001
+    - attack.execution
+    - attack.t1047
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    writer:
+        EventID: 13
+        Image|endswith: '\wmiprvse.exe'
+    sel_target:
+        TargetObject|contains:
+            - '\shell\open\command'
+            - '\shell\runas\command'
+            - '\Image File Execution Options\'
+            - '\Winlogon\Shell'
+            - '\Winlogon\Userinit'
+    sel_service:
+        TargetObject|contains: '\Services\'
+        TargetObject|endswith: '\ImagePath'
+    condition: writer and 1 of sel_*
+falsepositives:
+    - Configuration management that sets these values over WMI

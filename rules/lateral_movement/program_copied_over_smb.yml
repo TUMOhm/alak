@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Or Library Copied To This Computer Over The Network
+id: 1cdc2d4f-a6bc-40e7-835b-d8b2bc6e7eef
+status: stable
+description: The Windows kernel, which writes files for people who connect over SMB, created a program, library or script in a system, program data or user folder. File servers keep shared files elsewhere.
+level: high
+tags:
+    - attack.lateral_movement
+    - attack.t1570
+    - attack.t1021.002
+logsource:
+    product: windows
+    category: file_event
+detection:
+    selection:
+        EventID: 11
+        Image: 'System'
+        TargetFilename|re: '(?i)^C:\\(Windows|ProgramData|Users|Temp|PerfLogs)\\.*\.(exe|dll|scr|com|bat|cmd|ps1|vbs|js|hta|msi)$'
+    condition: selection
+falsepositives:
+    - Software deployment that copies its installer to an admin share

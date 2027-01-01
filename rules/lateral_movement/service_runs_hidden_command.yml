@@ -1,0 +1,88 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Service Created To Run A Shell Command
+id: fed5c9d0-b4ea-4b79-927e-284b1e35143b
+status: stable
+description: A service was created whose program is a bare command shell, a hidden or encoded PowerShell, a command sent to a pipe, a file on an admin share, or an eight-letter program straight in the Windows folder. Remote execution tools and attack frameworks create such services to run one command as the system account.
+level: critical
+tags:
+    - attack.lateral_movement
+    - attack.t1021.002
+    - attack.execution
+    - attack.t1569.002
+    - attack.persistence
+    - attack.t1543.003
+logsource:
+    product: windows
+detection:
+    system_event:
+        EventID: 7045
+        provider: 'Service Control Manager'
+    system_command:
+        ImagePath|contains:
+            - '%COMSPEC%'
+            - ' /c echo '
+            - '/b /min powershell'
+            - ' -w hidden'
+            - ' -windowstyle hidden'
+            - ' -enc '
+            - ' -encodedcommand '
+            - 'FromBase64String'
+            - 'DownloadString'
+            - '.\pipe\'
+            - '\127.0.0.1\'
+            - '\localhost\'
+            - '\ADMIN$\'
+    system_bare:
+        ImagePath|re: '(?i)^("?[a-z]:\\windows\\(system32|syswow64)\\(windowspowershell\\v1\.0\\)?)?"?(cmd|powershell|pwsh)(\.exe)?"?$'
+    system_random:
+        ImagePath|re: '(?i)^%systemroot%\\[a-z]{8}\.exe$'
+    security_event:
+        EventID: 4697
+    security_command:
+        ServiceFileName|contains:
+            - '%COMSPEC%'
+            - ' /c echo '
+            - '/b /min powershell'
+            - ' -w hidden'
+            - ' -windowstyle hidden'
+            - ' -enc '
+            - ' -encodedcommand '
+            - 'FromBase64String'
+            - 'DownloadString'
+            - '.\pipe\'
+            - '\127.0.0.1\'
+            - '\localhost\'
+            - '\ADMIN$\'
+    security_bare:
+        ServiceFileName|re: '(?i)^("?[a-z]:\\windows\\(system32|syswow64)\\(windowspowershell\\v1\.0\\)?)?"?(cmd|powershell|pwsh)(\.exe)?"?$'
+    security_random:
+        ServiceFileName|re: '(?i)^%systemroot%\\[a-z]{8}\.exe$'
+    registry_event:
+        EventID: 13
+        TargetObject|contains: '\Services\'
+        TargetObject|endswith: '\ImagePath'
+    registry_command:
+        Details|contains:
+            - '%COMSPEC%'
+            - ' /c echo '
+            - '/b /min powershell'
+            - ' -w hidden'
+            - ' -windowstyle hidden'
+            - ' -enc '
+            - ' -encodedcommand '
+            - 'FromBase64String'
+            - 'DownloadString'
+            - '.\pipe\'
+            - '\127.0.0.1\'
+            - '\localhost\'
+            - '\ADMIN$\'
+    registry_bare:
+        Details|re: '(?i)^("?[a-z]:\\windows\\(system32|syswow64)\\(windowspowershell\\v1\.0\\)?)?"?(cmd|powershell|pwsh)(\.exe)?"?$'
+    registry_random:
+        Details|re: '(?i)^%systemroot%\\[a-z]{8}\.exe$'
+    condition: (system_event and (system_command or system_bare or system_random)) or (security_event and (security_command or security_bare or security_random)) or (registry_event and (registry_command or registry_bare or registry_random))
+falsepositives:
+    - None known

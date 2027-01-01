@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Pipe Opened From Another Computer
+id: 3df543be-be55-4efe-89a2-28d27329c009
+status: stable
+description: One remote use of the pipe that answers questions about accounts and groups, or of the remote registry. Counted by several_information_pipes_opened.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1087.002
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 5145
+        ShareName|endswith: 'IPC$'
+        RelativeTargetName:
+            - 'samr'
+            - 'winreg'
+    filter_computer_account:
+        SubjectUserName|endswith: '$'
+    condition: selection and not filter_computer_account
+falsepositives:
+    - Ordinary use of a file server or domain controller

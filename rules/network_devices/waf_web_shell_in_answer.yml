@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Shell Seen By A Web Application Firewall
+id: d83b0c38-540d-4a3e-aa07-a97f202567d1
+status: stable
+description: The answer of a web server contains the page of a known web shell. An attacker already controls the server.
+# Critical whether the firewall withheld the page or not: the web shell is on the server.
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1505.003
+logsource:
+    category: waf
+detection:
+    selection:
+        EventName:
+            - 'WAF.DETECT'
+            - 'WAF.BLOCK'
+        rule_id|startswith: '955'
+    condition: selection
+falsepositives:
+    - A page about web shells

@@ -1,0 +1,146 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Security Device Reports A Severe Attack Or Malware That It Did Not Stop
+id: c4d7eaf1-8661-4cb3-bcc5-44045e665e7c
+status: stable
+description: A device that sends CEF or LEEF, a Cisco FTD, a Huawei firewall or a Check Point gateway rates an attack or a malware file high or critical, and the record does not say that it was blocked.
+# Critical so that one report alerts; a high rule on its own stays below the alert threshold.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    generic_event:
+        EventName:
+            - 'CEF.ACTION.ALLOW'
+            - 'CEF.SECURITY.ALERT'
+            - 'LEEF.ACTION.ALLOW'
+            - 'LEEF.SECURITY.ALERT'
+        Severity:
+            - 'Error'
+            - 'Critical'
+    attack_name:
+        cef_name|contains:
+            - 'exploit'
+            - 'injection'
+            - 'remote code'
+            - 'RCE'
+            - 'overflow'
+            - 'web shell'
+            - 'webshell'
+            - 'backdoor'
+            - 'malware'
+            - 'malicious'
+            - 'trojan'
+            - 'ransom'
+            - 'intrusion'
+            - 'CVE-'
+    attack_leef:
+        leef_event_id|contains:
+            - 'exploit'
+            - 'injection'
+            - 'remote code'
+            - 'RCE'
+            - 'overflow'
+            - 'web shell'
+            - 'webshell'
+            - 'backdoor'
+            - 'malware'
+            - 'malicious'
+            - 'trojan'
+            - 'ransom'
+            - 'intrusion'
+            - 'CVE-'
+    attack_category:
+        cat|contains:
+            - 'vulnerability'
+            - 'intrusion'
+            - 'malware'
+            - 'exploit'
+            - 'virus'
+            - 'spyware'
+    # The field of the action only: an attacker can write "act=block" into an address, and the text would show it.
+    stopped:
+        act|contains:
+            - 'block'
+            - 'deny'
+            - 'denied'
+            - 'drop'
+            - 'reset'
+            - 'prevent'
+            - 'reject'
+            - 'quarantin'
+            - 'clean'
+            - 'delet'
+            - 'terminat'
+            - 'sinkhole'
+    about_the_product:
+        cef_name|contains:
+            - 'definition'
+            - 'database update'
+            - 'signature update'
+            - 'license'
+            - 'scan completed'
+    ftd_intrusion:
+        PayloadSanitized|contains|all:
+            - '-430001: '
+            - 'Priority: 1,'
+    ftd_malware:
+        PayloadSanitized|contains|all:
+            - '-430005: '
+            - 'SHA_Disposition: Malware'
+    ftd_stopped:
+        PayloadSanitized|contains:
+            - 'InlineResult: Blocked'
+            - 'InlineResult: Dropped'
+            - 'InlineResult: Block'
+            - 'FileAction: Malware Block'
+            - 'FileAction: Block'
+    huawei_virus:
+        logsource.product: 'huawei'
+        virus-name|re: '\S'
+        Severity:
+            - 'Error'
+            - 'Critical'
+    huawei_stopped:
+        PayloadSanitized|contains: 'action=block'
+    checkpoint_virus:
+        logsource.product: 'checkpoint'
+        product:
+            - 'New Anti Virus'
+            - 'New Anti-Virus'
+            - 'Anti Malware'
+        Severity:
+            - 'Error'
+            - 'Critical'
+    paloalto_virus:
+        logsource.product: 'paloalto'
+        log_type: 'THREAT'
+        subtype: 'ml-virus'
+        Severity:
+            - 'Error'
+            - 'Critical'
+    # Filled once the decoder packs keep the action of the device.
+    device_stopped:
+        device_action|contains:
+            - 'block'
+            - 'deny'
+            - 'denied'
+            - 'drop'
+            - 'reset'
+            - 'prevent'
+            - 'reject'
+            - 'quarantin'
+            - 'clean'
+            - 'delet'
+            - 'terminat'
+            - 'sinkhole'
+    condition: (generic_event and 1 of attack_* and not stopped and not about_the_product) or (1 of ftd_* and not ftd_stopped) or (huawei_virus and not huawei_stopped and not device_stopped) or ((checkpoint_virus or paloalto_virus) and not device_stopped)
+falsepositives:
+    - Vulnerability scanners and penetration tests
+    - Signatures that the product rates too high for this network

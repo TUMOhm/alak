@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: System Restore Or Windows Backup Switched Off In The Registry
+id: 2e70976a-1193-41b4-b67b-0888edf98cca
+status: stable
+description: A registry value that switches off System Restore or Windows backup was set. Ransomware sets it to stop the user from going back.
+level: high
+tags:
+    - attack.impact
+    - attack.t1490
+logsource:
+    product: windows
+detection:
+    sel_registry:
+        EventID: 13
+        TargetObject|endswith:
+            - '\SystemRestore\DisableSR'
+            - '\SystemRestore\DisableConfig'
+            - '\Backup\Client\DisableBackupToDisk'
+            - '\Backup\Client\DisableSystemBackupUI'
+            - '\Backup\Client\DisableRestoreUI'
+        Details: 'DWORD (0x00000001)'
+    sel_command:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|re: '(?i)\b(DisableSR|DisableBackupToDisk|DisableSystemBackupUI|DisableRestoreUI)\b.*(/d\s+"?(0x)?1\b|-value\s+"?1\b)'
+    sel_powershell:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|contains: 'Disable-ComputerRestore'
+    condition: 1 of sel_*
+falsepositives:
+    - Company settings that switch off System Restore on purpose

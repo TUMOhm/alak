@@ -1,0 +1,36 @@
+title: Command Line Gives An Account Administrator Or Remote Desktop Rights
+id: 77b8e913-8643-4112-9622-0b229fc14efa
+status: stable
+description: Detects net or PowerShell adding an account to the administrators or remote desktop group, switching on the guest account, or hiding an account from the sign-in screen.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1098.007
+    - attack.t1564.002
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_net:
+        CommandLine|re: '(?i)\bnet1?(\.exe)?"?\s+(localgroup|group)\s.*/add'
+    selection_group:
+        CommandLine|re: '(?i)(admin|remote desktop users|remote management users|S-1-5-32-(544|555|580))'
+    selection_powershell:
+        CommandLine|contains:
+            - 'Add-LocalGroupMember'
+            - 'Add-ADGroupMember'
+    selection_guest:
+        CommandLine|re: '(?i)\bnet1?(\.exe)?"?\s+user\s+"?guest"?\s.*/active:y'
+    selection_hide:
+        CommandLine|contains: 'SpecialAccounts\UserList'
+    filter_script_log:
+        EventID:
+            - 400
+            - 403
+            - 600
+            - 800
+            - 4103
+            - 4104
+    condition: (((selection_net or selection_powershell) and selection_group) or selection_guest or selection_hide) and not filter_script_log
+falsepositives:
+    - Administrators who set up a computer with a script

@@ -1,0 +1,66 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Times Of A Startup Or System File Changed
+id: 85500929-6c05-4196-8ee3-f1430b7bbb1b
+status: stable
+description: The creation time of a program or script in the startup folder or in the Windows system folder was set to another date. Intruders do this so that their file seems to have been there for years.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1070.006
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    changed:
+        EventID: '2'
+        provider: 'Microsoft-Windows-Sysmon'
+    program_file:
+        TargetFilename|endswith:
+            - '.exe'
+            - '.dll'
+            - '.sys'
+            - '.scr'
+            - '.ps1'
+            - '.vbs'
+            - '.vbe'
+            - '.js'
+            - '.jse'
+            - '.wsf'
+            - '.hta'
+            - '.bat'
+            - '.cmd'
+            - '.aspx'
+            - '.asp'
+            - '.jsp'
+            - '.php'
+    startup:
+        TargetFilename|contains: '\Start Menu\Programs\Startup\'
+    web_folder:
+        TargetFilename|contains:
+            - '\inetpub\wwwroot\'
+            - '\htdocs\'
+            - '\FrontEnd\HttpProxy\'
+    system_folder:
+        TargetFilename|startswith:
+            - 'C:\Windows\System32\'
+            - 'C:\Windows\SysWOW64\'
+    by_user_program:
+        Image|contains:
+            - '\Users\'
+            - '\ProgramData\'
+            - '\Windows\Temp\'
+    by_script_host:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\cmd.exe'
+            - '\rundll32.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+    condition: changed and program_file and (startup or (by_script_host and (system_folder or web_folder)) or (system_folder and by_user_program))
+falsepositives:
+    - An administrator who copies an own script into the startup folder from an archive

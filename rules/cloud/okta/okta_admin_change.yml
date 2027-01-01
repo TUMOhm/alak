@@ -1,0 +1,49 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Okta Administrator, Token, Factor Or Policy Changed
+id: 664390ce-8aa1-4803-a19d-2cadc335c1f6
+status: stable
+description: Administrator rights or an API token were given, all factors of a user were reset, an administrator took over a session, or a sign-in policy was weakened.
+level: high
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1098.003
+    - attack.t1556.006
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|contains:
+            - '"user.account.privilege.grant"'
+            - '"group.privilege.grant"'
+            - '"iam.resourceset.bindings.add"'
+            - '"system.api_token.create"'
+            - '"user.mfa.factor.reset_all"'
+            - '"user.mfa.factor.deactivate"'
+            - '"user.session.impersonation.initiate"'
+            - '"user.session.impersonation.grant"'
+            - '"policy.lifecycle.deactivate"'
+            - '"policy.lifecycle.delete"'
+            - '"policy.rule.deactivate"'
+            - '"policy.rule.delete"'
+            - '"application.policy.sign_on.update"'
+            - '"zone.deactivate"'
+            - '"zone.delete"'
+            - '"system.log_stream.lifecycle.deactivate"'
+            - '"system.log_stream.lifecycle.delete"'
+            - '"app.oauth2.client.privilege.grant"'
+        outcome.result:
+            - 'SUCCESS'
+            - 'ALLOW'
+            - 'CHALLENGE'
+            - 'UNANSWERED'
+    threat:
+        PayloadSanitized|contains:
+            - '"security.threat.detected"'
+            - '"security.attack.start"'
+    condition: selection or threat
+falsepositives:
+    - Help desk work and planned changes

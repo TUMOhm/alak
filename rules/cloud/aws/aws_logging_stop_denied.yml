@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Attempt To Stop AWS Logging Refused
+id: 7373c8c8-52c6-41e2-a664-02132d4af779
+status: stable
+description: Somebody without the permission tried to stop or delete the logging or threat detection of AWS.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.008
+logsource:
+    product: tumlog
+detection:
+    aws:
+        PayloadSanitized|contains:
+            - 'amazonaws.com"'
+            - '"awsRegion"'
+    selection:
+        PayloadSanitized|contains:
+            - '"StopLogging"'
+            - '"DeleteTrail"'
+            - '"DeleteEventDataStore"'
+            - '"StopEventDataStoreIngestion"'
+            - '"DeleteDetector"'
+            - '"DisassociateFromMasterAccount"'
+            - '"DisassociateFromAdministratorAccount"'
+            - '"StopMonitoringMembers"'
+            - '"StopConfigurationRecorder"'
+            - '"DeleteConfigurationRecorder"'
+            - '"DisableSecurityHub"'
+            - '"DisableMacie"'
+            - '"LeaveOrganization"'
+            - '"DisableOrganizationAdminAccount"'
+            - '"DeletePublishingDestination"'
+    denied:
+        errorCode|contains:
+            - 'AccessDenied'
+            - 'UnauthorizedOperation'
+    denied_bus:
+        detail.errorCode|contains:
+            - 'AccessDenied'
+            - 'UnauthorizedOperation'
+    condition: aws and selection and (denied or denied_bus)
+falsepositives:
+    - A script with too few permissions

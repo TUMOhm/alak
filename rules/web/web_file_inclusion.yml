@@ -1,0 +1,75 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Request For System Files Or Through A File Wrapper
+id: 2cefea52-3aac-4dfd-94f9-657f31e92704
+status: stable
+description: A request tries to make the application read a file of the system or of its own configuration, or to run code through a PHP wrapper or an XML entity. The server did not turn the request away.
+# The long groups such as %(?:25)*27 stand for one character, here the quote, in plain, encoded and repeatedly encoded form.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.discovery
+    - attack.t1083
+logsource:
+    category: webserver
+detection:
+    sel_request:
+        EventName: 'HTTP.REQUEST'
+    sel_line:
+        # Lines of servers without a decoder of their own (IIS, the error log of Nginx, JSON) arrive as plain text, so the text has to be a request.
+        EventName|startswith:
+            - 'RAW.'
+            - 'SYSLOG.'
+            - 'JSON.'
+            - 'WEB.ERROR'
+        PayloadSanitized|re:
+            - '(?:"|\x5cx22|request )(?:GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS|PROPFIND|SEARCH|TRACE|CONNECT)\s{1,3}(?:/|https?://|\*)'
+            - '^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S.{0,200}?\s(?:GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS|PROPFIND|SEARCH|TRACE|CONNECT)\s/\S*\s\S+\s\d{1,5}\s'
+            - '"(?:method|request_method|http_method)":\s?"(?:GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS|PROPFIND|SEARCH|TRACE|CONNECT)"'
+    sel_unusual:
+        # Only for speed: most requests have none of these characters, and every expression below needs at least one.
+        PayloadSanitized|re:
+            - '[%''$<>{|`\x5c*]'
+            - '\.\.'
+            - ';[a-z]'
+            - '(?i)"(?:[A-Z]{3,9}\s|https?://)[^\s"?]*\?[^\s"]*(?:[;(+:@,]|=/|__|=rO0|=AAEAA|=aced0|classloader)'
+            - '^\d{4}-\d\d-\d\d\s'
+    sel_attack:
+        PayloadSanitized|re:
+            - '(?i)(?:(?:(?:\.|%(?:25)*(?:2e|c0%(?:25)*ae))){2,4}(?:;|%(?:25)*3b)?(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)){1,3})(?:(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))){0,3}(?:(?:[\w.-]{1,40})(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)){1,3}){0,2}(?:etc(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)){1,3}(?:passwd|shadow|group|hosts|hostname|issue|crontab|sudoers|my\.cnf|mysql(?:/|%(?:25)*2f)|ssh(?:/|%(?:25)*2f)|nginx(?:/|%(?:25)*2f)|apache2?(?:/|%(?:25)*2f)|httpd(?:/|%(?:25)*2f)|fstab|motd|os-release|resolv\.conf|profile|environment|redis|kubernetes)|proc(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)){1,3}(?:self|version|cmdline|net|\d|mounts|cpuinfo|sched_debug)|var(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)){1,3}(?:log|www|lib|run|spool)(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))|root(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)){1,3}\.|home(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)){1,3}\w+(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))\.|(?:windows|winnt)(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)){1,3}(?:win\.ini|system\.ini|system32|repair|debug|php\.ini|panther)|win(?:dows)?(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))win\.ini|boot(?:\.|%(?:25)*(?:2e|c0%(?:25)*ae))ini|inetpub(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))|web-inf(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))|(?:\w+(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))){0,3}(?:web(?:\.|%(?:25)*(?:2e|c0%(?:25)*ae))config|wp-config(?:(?:\.|%(?:25)*(?:2e|c0%(?:25)*ae))php)?|(?:\.|%(?:25)*(?:2e|c0%(?:25)*ae))env|(?:\.|%(?:25)*(?:2e|c0%(?:25)*ae))ssh(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))|(?:\.|%(?:25)*(?:2e|c0%(?:25)*ae))aws(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))|(?:\.|%(?:25)*(?:2e|c0%(?:25)*ae))git(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))|(?:\.|%(?:25)*(?:2e|c0%(?:25)*ae))htpasswd|appsettings(?:\.\w+)?\.json|configuration\.php|settings\.py|database\.yml|id_rsa|config\.php)|(?:usr(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)))?s?bin(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))(?:\w*sh|id|cat)|dev(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))(?:tcp|shm|fd))'
+            - '(?i)(?:php|phar|expect|zip|glob|ogg|rar|ssh2|compress\.(?:zlib|bzip2))(?::|%(?:25)*3a)(?:/|%(?:25)*2f)(?:/|%(?:25)*2f)(?:filter|input|fd|temp|memory|stdin|id|whoami|ls|(?:/|%(?:25)*2f)|[^&\s"]{1,120}?(?:\.(?:jpe?g|png|gif|zip|phar|txt|log)|resource))'
+            - '(?i)=(?:[\s+]|%(?:25)*(?:20|0[9a-d]|a0)|/\*\w{1,40}\*/|(?:/|%(?:25)*2f)(?:\*|%(?:25)*2a)!?\d{0,6}|(?:\*|%(?:25)*2a)(?:/|%(?:25)*2f)){0,8}data(?::|%(?:25)*3a)(?:(?:/|%(?:25)*2f)(?:/|%(?:25)*2f))?text(?:/|%(?:25)*2f)(?:plain|x-php|php)[^&\s"]{0,60}?(?:base64|(?:<|%(?:25)*3c|\x5cx3c))'
+            - '(?i)(?:file|netdoc|jar)(?::|%(?:25)*3a)(?:file(?::|%(?:25)*3a))?(?:/|%(?:25)*2f){1,4}(?:localhost(?:/|%(?:25)*2f))?(?:etc(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)){1,3}(?:passwd|shadow|group|hosts|hostname|issue|crontab|sudoers|my\.cnf|mysql(?:/|%(?:25)*2f)|ssh(?:/|%(?:25)*2f)|nginx(?:/|%(?:25)*2f)|apache2?(?:/|%(?:25)*2f)|httpd(?:/|%(?:25)*2f)|fstab|motd|os-release|resolv\.conf|profile|environment|redis|kubernetes)|proc(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)){1,3}(?:self|version|cmdline|net|\d|mounts|cpuinfo|sched_debug)|var(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)){1,3}(?:log|www|lib|run|spool)(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))|root(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))|home(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)){1,3}\w+(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))\.|(?:windows|winnt)(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)){1,3}(?:win\.ini|system\.ini|system32|repair|debug|php\.ini|panther)|win(?:dows)?(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))win\.ini|boot(?:\.|%(?:25)*(?:2e|c0%(?:25)*ae))ini|inetpub(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))|web-inf(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))|(?:\w+(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))){0,3}(?:web(?:\.|%(?:25)*(?:2e|c0%(?:25)*ae))config|wp-config(?:(?:\.|%(?:25)*(?:2e|c0%(?:25)*ae))php)?|(?:\.|%(?:25)*(?:2e|c0%(?:25)*ae))env|(?:\.|%(?:25)*(?:2e|c0%(?:25)*ae))ssh(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))|(?:\.|%(?:25)*(?:2e|c0%(?:25)*ae))aws(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))|(?:\.|%(?:25)*(?:2e|c0%(?:25)*ae))git(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))|(?:\.|%(?:25)*(?:2e|c0%(?:25)*ae))htpasswd|appsettings(?:\.\w+)?\.json|configuration\.php|settings\.py|database\.yml|id_rsa|config\.php)|(?:usr(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)))?s?bin(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))(?:\w*sh|id|cat)|dev(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))(?:tcp|shm|fd))'
+            - '(?i)file(?::|%(?:25)*3a)(?:/|%(?:25)*2f){2,3}c(?:(?::|%(?:25)*3a)|%(?:25)*7c)?(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))(?:windows|winnt|inetpub|users(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))\w+(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))\.)'
+            - '(?i)[?&\s][\w.\[\]%-]{1,60}=(?:[\s+]|%(?:25)*(?:20|0[9a-d]|a0)|/\*\w{1,40}\*/|(?:/|%(?:25)*2f)(?:\*|%(?:25)*2a)!?\d{0,6}|(?:\*|%(?:25)*2a)(?:/|%(?:25)*2f)){0,8}(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))(?:(?:etc(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)){1,3}(?:passwd|shadow|group|hosts|issue|sudoers|crontab|my\.cnf|fstab|(?:ssh|nginx|apache2?|httpd|mysql|php|redis)(?:/|%(?:25)*2f)))|proc(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)){1,3}(?:self|version|cmdline)|var(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))log(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))|root(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))\.|dev(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))tcp)'
+            - '(?i)[?&\s][\w.\[\]%-]{1,60}=(?:[\s+]|%(?:25)*(?:20|0[9a-d]|a0)|/\*\w{1,40}\*/|(?:/|%(?:25)*2f)(?:\*|%(?:25)*2a)!?\d{0,6}|(?:\*|%(?:25)*2a)(?:/|%(?:25)*2f)){0,8}(?:[c-e](?::|%(?:25)*3a))(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)){1,3}(?:windows|winnt|boot\.ini|inetpub)'
+            - '(?i)(?:<|%(?:25)*3c|\x5cx3c)(?:!|%(?:25)*21)(?:entity|doctype)(?:[\s+]|%(?:25)*(?:20|0[9a-d]|a0)|/\*\w{1,40}\*/|(?:/|%(?:25)*2f)(?:\*|%(?:25)*2a)!?\d{0,6}|(?:\*|%(?:25)*2a)(?:/|%(?:25)*2f)){1,8}[^&]{0,120}?(?:system|public)(?:[\s+]|%(?:25)*(?:20|0[9a-d]|a0)|/\*\w{1,40}\*/|(?:/|%(?:25)*2f)(?:\*|%(?:25)*2a)!?\d{0,6}|(?:\*|%(?:25)*2a)(?:/|%(?:25)*2f)){1,8}(?:(?:''|`|\x5cx2[27]|\x5c"|%(?:25)*(?:27|22|60))|")'
+    filter_refused:
+        # The server turned the request away or the address does not exist. web_attack_refused reports those, at a lower level.
+        StatusCode:
+            - 400
+            - 401
+            - 403
+            - 404
+            - 405
+            - 406
+            - 410
+            - 414
+            - 429
+            - 444
+            - 301
+            - 308
+            - 501
+    filter_refused_line:
+        # The same for lines without a decoder: the number after the request, the three numbers at the end of an IIS line, or JSON.
+        PayloadSanitized|re:
+            - '(?<!\x5c)"\s(?:400|401|403|404|405|406|410|414|429|444|301|308|501)\s(?:\d+|-)(?:\s|$)'
+            - '\s(?:400|401|403|404|405|406|410|414|429|444|301|308|501)\s\d+\s\d+\s\d+(?:\s\d+){0,2}\s*$'
+            - '"status":\s?"?(?:400|401|403|404|405|406|410|414|429|444|301|308|501)\b'
+    condition: (sel_request or sel_line) and sel_unusual and sel_attack and not filter_refused and not filter_refused_line
+falsepositives:
+    - Your own vulnerability scanner or an authorised test
+    - File managers and log viewers that take a full system path as parameter

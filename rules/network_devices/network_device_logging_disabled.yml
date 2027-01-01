@@ -1,0 +1,106 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Logging Turned Off On A Network Device
+id: 6133c9b6-442e-4855-b8f7-1db5bd0ac4fc
+status: stable
+description: Somebody turned off logging on a firewall, router or switch, removed its log server or cleared its log. Attackers do this before the rest of their work, and this system goes blind for the device.
+# Critical so that one change alerts: from here on the device may be silent.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+    - attack.t1070
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    # Lines that hold a command typed on the device: Cisco ASA, Cisco IOS with command logging, Huawei.
+    cli_cisco_asa:
+        PayloadSanitized|contains:
+            - '-111008: User '
+            - '-111010: User '
+    cli_cisco_ios:
+        PayloadSanitized|contains: '%PARSER-5-CFGLOG_LOGGEDCMD:'
+    cli_huawei:
+        PayloadSanitized|contains: '/CMDRECORD'
+
+    command:
+        PayloadSanitized|contains:
+            # Cisco. "no logging console" and "no logging monitor" are ordinary and not listed.
+            - 'no logging enable'
+            - 'no logging host'
+            - 'no logging trap'
+            - 'no logging on'
+            - 'no logging buffered'
+            - 'command:no logging 1'
+            - 'command:no logging 2'
+            - 'no archive'
+            - 'clear logging'
+            - 'clear config logging'
+            # Huawei
+            - 'undo info-center enable'
+            - 'undo info-center loghost'
+            - 'reset logbuffer'
+    cisco_host_stopped:
+        PayloadSanitized|contains|all:
+            - '-LOGGINGHOST_STARTSTOP: Logging to host '
+            - ' stopped - CLI initiated'
+    fortigate_log_path:
+        logsource.product: 'fortigate'
+        fortigate_type: 'event'
+        cfgpath|startswith: 'log.'
+    fortigate_log_off:
+        cfgattr|contains: 'status[enable->disable]'
+    fortigate_log_cleared:
+        logsource.product: 'fortigate'
+        fortigate_type: 'event'
+        logdesc|contains:
+            - 'log cleared'
+            - 'logs cleared'
+            - 'Disk log deleted'
+    sophos_admin:
+        logsource.product: 'sophos'
+        log_type: 'Event'
+        log_subtype: 'Admin'
+        PayloadSanitized|contains: 'syslog server'
+    sophos_deleted:
+        PayloadSanitized|contains:
+            - 'was deleted'
+            - 'was turned off'
+            - 'was disabled'
+    paloalto_delete:
+        PayloadSanitized|contains|all:
+            - ',CONFIG,'
+            - ',delete,'
+    paloalto_log:
+        PayloadSanitized|contains:
+            - 'log-settings'
+            - 'syslog'
+    paloalto_cleared:
+        logsource.product: 'paloalto'
+        log_type: 'SYSTEM'
+        PayloadSanitized|contains:
+            - 'log cleared by user'
+            - 'logs cleared by user'
+    mikrotik:
+        PayloadSanitized|contains:
+            - 'system,info log rule removed by'
+            - 'system,info log action removed by'
+            - 'system,info: log rule removed by'
+            - 'system,info: log action removed by'
+    opnsense:
+        PayloadSanitized|contains|all:
+            - ' changed configuration to '
+            - '/api/syslog/settings/del_destination'
+    checkpoint_object:
+        logsource.product: 'checkpoint'
+        operation: 'Delete Object'
+        objecttype|contains:
+            - 'syslog'
+            - 'log_server'
+            - 'log exporter'
+    condition: (1 of cli_* and command) or cisco_host_stopped or (fortigate_log_path and fortigate_log_off) or fortigate_log_cleared or (sophos_admin and sophos_deleted) or (paloalto_delete and paloalto_log) or paloalto_cleared or mikrotik or opnsense or checkpoint_object
+falsepositives:
+    - An administrator who moves the logs to another server; the change should be announced

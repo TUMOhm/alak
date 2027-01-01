@@ -1,0 +1,52 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Application Received Permissions
+id: b49b01ad-1be4-4b37-871f-9e840848f533
+status: stable
+description: A user or administrator gave an application permissions, and the record does not name a risky one.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1528
+logsource:
+    product: azure
+    service: auditlogs
+detection:
+    selection:
+        EventName:
+            - 'CONSENT_TO_APPLICATION'
+            - 'ADD_DELEGATED_PERMISSION_GRANT'
+            - 'ADD_OAUTH2PERMISSIONGRANT'
+            - 'ADD_APP_ROLE_ASSIGNMENT_TO_SERVICE_PRINCIPAL'
+            - 'ADD_APP_ROLE_ASSIGNMENT_TO_SERVI'
+    risky_text:
+        PayloadSanitized|contains:
+            - 'RoleManagement.ReadWrite'
+            - 'AppRoleAssignment.ReadWrite'
+            - 'Application.ReadWrite'
+            - 'Directory.ReadWrite'
+            - 'Directory.AccessAsUser'
+            - 'Mail.Read'
+            - 'Mail.Send'
+            - 'Mail.ReadWrite'
+            - 'MailboxSettings.ReadWrite'
+            - 'full_access_as_app'
+            - 'Files.Read.All'
+            - 'Files.ReadWrite'
+            - 'Sites.FullControl'
+            - 'Sites.Read.All'
+            - 'Sites.ReadWrite'
+            - 'User.ReadWrite.All'
+            - 'Group.ReadWrite.All'
+            - 'EWS.AccessAsUser'
+            - 'UserAuthenticationMethod.ReadWrite'
+            - 'Policy.ReadWrite'
+            - 'Chat.Read'
+            - 'user_impersonation'
+    filter_failed:
+        properties.result|contains: 'fail'
+    condition: selection and not risky_text and not filter_failed
+falsepositives:
+    - Every new application

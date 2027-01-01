@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Desktop Settings Loosened
+id: 2f2be65b-b14c-41d4-8d8a-e605bbbba17c
+status: stable
+description: Remote Desktop was made easier to use for an intruder, by watching sessions without consent, several sessions at once or another port.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1112
+logsource:
+    product: windows
+detection:
+    shadow:
+        TargetObject|endswith: '\Terminal Services\Shadow'
+        Details:
+            - 'DWORD (0x00000002)'
+            - 'DWORD (0x00000004)'
+    sessions:
+        TargetObject|endswith: '\Terminal Server\Licensing Core\EnableConcurrentSessions'
+        Details: 'DWORD (0x00000001)'
+    port:
+        EventID: '13'
+        TargetObject|endswith: '\WinStations\RDP-Tcp\PortNumber'
+    port_default:
+        Details: 'DWORD (0x00000d3d)'
+    condition: shadow or sessions or (port and not port_default)
+falsepositives:
+    - Help desk settings for watching sessions, and an administrator who moves Remote Desktop to another port

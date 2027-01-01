@@ -1,0 +1,93 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Endpoint Protection Finding Of Medium Severity Left Open
+id: 67dd485d-91e7-435a-a1c6-c9b8869e6cb7
+status: stable
+description: CrowdStrike, SentinelOne or Microsoft Defender reports something suspicious with a medium rating and did not stop it.
+level: high
+tags:
+    - attack.execution
+    - attack.t1204
+logsource:
+    product: tumlog
+detection:
+    endpoint:
+        logsource.product:
+            - 'crowdstrike'
+            - 'sentinelone'
+            - 'm365'
+    medium:
+        Severity: 'Warning'
+    stage_falcon:
+        mitre_tactic:
+            - 'Credential Access'
+            - 'Lateral Movement'
+            - 'Exfiltration'
+            - 'Impact'
+            - 'Command and Control'
+            - 'Privilege Escalation'
+    stage_defender:
+        threat_category:
+            - 'Ransomware'
+            - 'CredentialAccess'
+            - 'LateralMovement'
+            - 'Exfiltration'
+            - 'Impact'
+            - 'CommandAndControl'
+            - 'PrivilegeEscalation'
+            - 'SecurityServerSoftwareAttack'
+            - 'Backdoor'
+            - 'CredentialStealing'
+            - 'CredentialTheft'
+        logsource.product: 'm365'
+    stage_sentinelone:
+        classification|contains:
+            - 'Ransom'
+            - 'Backdoor'
+            - 'Exploit'
+            - 'Infostealer'
+            - 'Rootkit'
+            - 'Miner'
+            - 'Remote shell'
+            - 'Lateral'
+            - 'Hacktool'
+            - 'Trojan'
+        logsource.product: 'sentinelone'
+    blocked_falcon:
+        event.PatternDispositionDescription|contains:
+            - 'Prevention'
+            - 'killed'
+            - 'quarantined'
+            - 'blocked'
+    blocked_falcon_v2:
+        event.Disposition|contains:
+            - 'killed'
+            - 'blocked'
+            - 'quarantin'
+            - 'prevent'
+    blocked_sentinelone:
+        mitigation_status:
+            - 'mitigated'
+            - 'blocked'
+            - 'marked_as_benign'
+            - 'suspicious_resolved'
+    blocked_defender:
+        detection_status:
+            - 'blocked'
+            - 'prevented'
+        logsource.product: 'm365'
+    closed_defender:
+        status:
+            - 'resolved'
+        logsource.product: 'm365'
+    harmless_defender:
+        classification:
+            - 'falsePositive'
+            - 'benignPositive'
+            - 'informationalExpectedActivity'
+        logsource.product: 'm365'
+    condition: endpoint and medium and not stage_falcon and not stage_defender and not stage_sentinelone and not blocked_falcon and not blocked_falcon_v2 and not blocked_sentinelone and not blocked_defender and not closed_defender and not harmless_defender
+falsepositives:
+    - Unusual but harmless programs

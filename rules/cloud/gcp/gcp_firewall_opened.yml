@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Google Cloud Opens An Unusual Port To The Internet
+id: 43ed0322-bb0a-4950-9550-52ff1fe87586
+status: stable
+description: A firewall rule lets every address reach a port other than 80 and 443.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.007
+logsource:
+    product: tumlog
+detection:
+    gcp:
+        PayloadSanitized|contains:
+            - 'cloudaudit.googleapis.com'
+            - 'type.googleapis.com/google.cloud.audit.AuditLog'
+            - '"protoPayload"'
+    selection:
+        protoPayload.methodName|contains:
+            - 'compute.firewalls.insert'
+            - 'compute.firewalls.patch'
+            - 'compute.firewalls.update'
+    world:
+        PayloadSanitized|contains:
+            - '"0.0.0.0/0"'
+            - '"::/0"'
+    port:
+        PayloadSanitized|re: '(?i)"ports"\s*:\s*\[[^\]]*"(0-65535|(20|21|22|23|135|139|445|1433|1521|2375|2379|3306|3389|5432|5900|5985|5986|6379|6443|9200|10250|11211|27017)("|-))|"IPProtocol"\s*:\s*"all"'
+    web:
+        PayloadSanitized|re: '(?i)"ports"\s*:\s*\[\s*"(80|443)"(\s*,\s*"(80|443)")?\s*\]'
+    deny:
+        PayloadSanitized|contains: '"denieds"'
+    egress:
+        PayloadSanitized|contains: '"EGRESS"'
+    failed:
+        protoPayload.status.code|re: '^[1-9]'
+    condition: gcp and (selection and world and not port and not web and not deny and not egress) and not failed
+falsepositives:
+    - A public service on a port of its own

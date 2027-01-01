@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Risky Sign-in To Entra ID Succeeded
+id: ccd0f808-19fd-4fcb-91cb-3803831c3134
+status: stable
+description: Entra ID rated a sign-in as high risk (stolen password, token theft, impossible travel, known attacker address) and it still went through.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.credential_access
+    - attack.t1078.004
+logsource:
+    product: azure
+    service: signinlogs
+detection:
+    success:
+        error_code: '0'
+    high:
+        risk_level: 'high'
+    state:
+        properties.riskState:
+            - 'atRisk'
+            - 'confirmedCompromised'
+    state_level:
+        properties.riskLevelAggregated: 'high'
+    filter_settled:
+        properties.riskState:
+            - 'remediated'
+            - 'dismissed'
+            - 'confirmedSafe'
+    condition: success and (high or (state and state_level)) and not filter_settled
+falsepositives:
+    - A traveller or a new VPN service that Entra ID rates as high risk

@@ -1,0 +1,58 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script In An Upload Folder Called
+id: e112eb33-b921-4e41-84a4-abcaea638f41
+status: stable
+description: A web server answered a request for a script inside a folder for uploaded files, where no script belongs. Often a dropped web shell.
+# The long groups such as %(?:25)*27 stand for one character, here the quote, in plain, encoded and repeatedly encoded form.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1505.003
+logsource:
+    category: webserver
+detection:
+    sel_request:
+        EventName: 'HTTP.REQUEST'
+    sel_line:
+        # Lines of servers without a decoder of their own (IIS, the error log of Nginx, JSON) arrive as plain text, so the text has to be a request.
+        EventName|startswith:
+            - 'RAW.'
+            - 'SYSLOG.'
+            - 'JSON.'
+            - 'WEB.ERROR'
+        PayloadSanitized|re:
+            - '(?:"|\x5cx22|request )(?:GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS|PROPFIND|SEARCH|TRACE|CONNECT)\s{1,3}(?:/|https?://|\*)'
+            - '^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S.{0,200}?\s(?:GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS|PROPFIND|SEARCH|TRACE|CONNECT)\s/\S*\s\S+\s\d{1,5}\s'
+            - '"(?:method|request_method|http_method)":\s?"(?:GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS|PROPFIND|SEARCH|TRACE|CONNECT)"'
+    sel_attack:
+        PayloadSanitized|re:
+            - '(?i)(?<=(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)))(?:uploads?|userfiles|attachments?|avatars?|wp-content(?:/|%(?:25)*2f)uploads)(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))[^?\s"]{0,120}?\.(?:php\d?|phtml|phar|pht|jspx?|aspx?|ashx|cfm)(?=[?\s"/;]|$)'
+            - '(?i)(?<=(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216)))(?:files?|media|images?|img|css|fonts?|tmp|temp|cache|pictures|photos)(?:(?:/|%(?:25)*2f)|(?:\x5cx5c|\x5c|%(?:25)*5c)|%(?:25)*(?:c0%(?:25)*af|u2215|u2216))[^?\s"]{0,120}?\.(?:php[3-8]|phtml|phar|pht|jspx?|ashx)(?=[?\s"/;]|$)'
+    filter_refused:
+        # The server turned the request away or the address does not exist. web_attack_refused reports those, at a lower level.
+        StatusCode:
+            - 400
+            - 401
+            - 403
+            - 404
+            - 405
+            - 406
+            - 410
+            - 414
+            - 429
+            - 444
+            - 301
+            - 308
+            - 501
+    filter_refused_line:
+        # The same for lines without a decoder: the number after the request, the three numbers at the end of an IIS line, or JSON.
+        PayloadSanitized|re:
+            - '(?<!\x5c)"\s(?:400|401|403|404|405|406|410|414|429|444|301|308|501)\s(?:\d+|-)(?:\s|$)'
+            - '\s(?:400|401|403|404|405|406|410|414|429|444|301|308|501)\s\d+\s\d+\s\d+(?:\s\d+){0,2}\s*$'
+            - '"status":\s?"?(?:400|401|403|404|405|406|410|414|429|444|301|308|501)\b'
+    condition: (sel_request or sel_line) and sel_attack and not filter_refused and not filter_refused_line
+falsepositives:
+    - Applications that keep their own scripts in such a folder, or an index.php there that only blocks the listing

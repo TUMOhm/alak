@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Administrator Rights For Local Accounts Turned On
+id: 00e965be-6475-4266-a73b-20ccc7621bd2
+status: stable
+description: Local administrator accounts get their full rights over the network, which lets a stolen local password or hash be used on other computers.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.lateral_movement
+    - attack.t1112
+logsource:
+    product: windows
+detection:
+    registry:
+        TargetObject|endswith: '\CurrentVersion\Policies\System\LocalAccountTokenFilterPolicy'
+        Details: 'DWORD (0x00000001)'
+    command:
+        PayloadSanitized|re: '(?i)LocalAccountTokenFilterPolicy.{0,120}(/d\s+"?(0x)?0*1\b|-Value\s+[''"]?1\b)'
+    condition: registry or command
+falsepositives:
+    - Remote management set up with winrm quickconfig, Ansible or a monitoring product

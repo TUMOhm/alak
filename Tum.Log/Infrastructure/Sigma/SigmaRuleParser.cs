@@ -1204,7 +1204,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         {
             return level.ToLowerInvariant() switch
             {
-                "low" => SigmaRuleLevel.Low,
+                "low" or "informational" => SigmaRuleLevel.Low,
                 "high" => SigmaRuleLevel.High,
                 "critical" => SigmaRuleLevel.Critical,
                 _ => SigmaRuleLevel.Medium

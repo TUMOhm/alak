@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: General Tool Connects To The Cloud's Metadata Address
+id: 38c6afbe-5828-4d70-aab4-e0978942795c
+status: stable
+description: The agent saw curl, wget, a shell, an interpreter or netcat connect to the metadata address of the cloud. Start scripts do, and so do intruders who look for keys.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1552.005
+    - attack.discovery
+    - attack.t1580
+logsource:
+    product: linux
+    category: network_connection
+detection:
+    address:
+        DestinationIp|startswith:
+            - '169.254.169.254'
+            - '169.254.170.2'
+            - '100.100.100.200'
+    tool:
+        Image|endswith:
+            - '/curl'
+            - '/wget'
+            - '/bash'
+            - '/nc'
+            - '/ncat'
+            - '/perl'
+            - '/php'
+            - '/ruby'
+    condition: address and tool
+falsepositives:
+    - Start scripts and monitoring of cloud servers

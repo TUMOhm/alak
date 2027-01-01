@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Files Of This Computer Opened Through An Admin Share
+id: e7b6ef04-6da5-4b4c-ac72-df0410e8e36e
+status: stable
+description: Somebody looked through or changed files of this computer over C$, ADMIN$ or another drive share. Only administrators can, so it is normal in some companies. It also is how an attacker with an administrator password looks for and copies files.
+level: low
+tags:
+    - attack.lateral_movement
+    - attack.t1021.002
+    - attack.discovery
+    - attack.t1083
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID:
+            - 5145
+            - 5140
+        ShareName|re: '(?i)\\([a-z]|admin)\$$'
+    filter_computer_account:
+        SubjectUserName|endswith: '$'
+    filter_local:
+        IpAddress:
+            - '127.0.0.1'
+            - '::1'
+    condition: selection and not 1 of filter_*
+falsepositives:
+    - Administrators, backup and software deployment

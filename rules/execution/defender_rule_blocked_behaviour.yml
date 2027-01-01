@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Microsoft Defender Blocked A Dangerous Behaviour
+id: f6ef03aa-de3c-4234-98c1-c73202c29425
+status: stable
+description: An attack surface reduction rule, exploit protection, network protection or controlled folder access of Microsoft Defender blocked a program.
+level: high
+tags:
+    - attack.execution
+    - attack.t1204
+logsource:
+    product: windows
+    service: windefend
+detection:
+    selection:
+        provider: 'Microsoft-Windows-Windows Defender'
+        EventID:
+            - '1121'
+            - '1123'
+            - '1126'
+    filter_lsass_rule:
+        # The rule for lsass blocks many ordinary programs that only list processes.
+        PayloadSanitized|contains: '9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2'
+    condition: selection and not filter_lsass_rule
+falsepositives:
+    - Own programs that the rules do not know yet

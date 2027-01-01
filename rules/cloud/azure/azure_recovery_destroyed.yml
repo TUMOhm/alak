@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Azure Backup, Lock Or Key Vault Removed
+id: 91cef5fb-fa9e-4810-8532-4a88353b3e02
+status: stable
+description: A backup, a lock that prevents deletion, or a key vault was deleted, or the access to a vault was changed. Extortion in the cloud starts like this.
+level: high
+tags:
+    - attack.impact
+    - attack.t1490
+    - attack.t1485
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|contains:
+            - 'Microsoft.Authorization/locks/delete'
+            - 'Microsoft.KeyVault/vaults/delete'
+            - 'Microsoft.KeyVault/vaults/purge/action'
+            - 'Microsoft.RecoveryServices/vaults/delete'
+            - 'Microsoft.DataProtection/backupVaults/delete'
+            - 'protectedItems/delete'
+            - 'backupInstances/delete'
+            - 'Microsoft.Compute/restorePointCollections/delete'
+            - 'Microsoft.KeyVault/vaults/accessPolicies/write'
+    filter_steps:
+        resultType:
+            - 'Start'
+            - 'Started'
+            - 'Accept'
+            - 'Accepted'
+            - 'Failure'
+            - 'Failed'
+    filter_steps_api:
+        status.value:
+            - 'Started'
+            - 'Accepted'
+            - 'Failed'
+    condition: (selection) and not filter_steps and not filter_steps_api
+falsepositives:
+    - An environment that is being removed

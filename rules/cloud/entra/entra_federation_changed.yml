@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Federation Of A Domain Changed
+id: 4edb740d-7436-4612-a9d8-1a0356eeef89
+status: stable
+description: The sign-in of a domain was handed to another identity provider. Its owner can then sign in as any user.
+level: critical
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1484.002
+logsource:
+    product: azure
+    service: auditlogs
+detection:
+    selection:
+        EventName:
+            - 'SET_FEDERATION_SETTINGS_ON_DOMAIN'
+            - 'SET_FEDERATION_SETTINGS_ON_DOMAI'
+            - 'SET_DOMAIN_AUTHENTICATION'
+            - 'ADD_IDENTITY_PROVIDER'
+            - 'CREATE_IDENTITY_PROVIDER'
+    filter_failed:
+        properties.result|contains: 'fail'
+    condition: selection and not filter_failed
+falsepositives:
+    - Renewal of the AD FS certificate, or a planned change of the identity provider

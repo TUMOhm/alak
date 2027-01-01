@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Database Dropped Or Audit Switched Off
+id: 53968012-091a-48a4-abcd-86798586888e
+status: stable
+description: A whole database was deleted, or the log of the statements was switched off.
+level: high
+tags:
+    - attack.impact
+    - attack.defense_evasion
+    - attack.t1485
+    - attack.t1562.008
+logsource:
+    product: tumlog
+detection:
+    log:
+        PayloadSanitized|contains:
+            - 'LOG:  statement:'
+            - 'LOG:  execute '
+            - 'STATEMENT:  '
+            - 'AUDIT: SESSION,'
+            - 'AUDIT: OBJECT,'
+            - ' Query	'
+            - ' Query '
+            - ' Execute	'
+            - '"sqltext"'
+            - '"sql_text"'
+            - '"statement"'
+            - '"query"'
+    drop:
+        PayloadSanitized|re: '(?i)[\s,"]drop\s+(database|schema)\s'
+    audit:
+        PayloadSanitized|re: '(?i)(set\s+global\s+(general_log|audit_log[a-z_]*|server_audit_logging)\s*=\s*\W?(0|off|none)|alter\s+system\s+set\s+(log_statement|pgaudit\.log|log_connections)\s*(=|to)\s*\W?(none|off))|uninstall\s+(plugin|component)\s+\W?(server_audit|audit_log)'
+    condition: log and (drop or audit)
+falsepositives:
+    - Removal of a test database

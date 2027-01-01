@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AWS Resource Deleted
+id: 82fbe048-a557-4f28-9c00-f86f78c2b4f3
+status: stable
+description: One deletion of data or machines. Low on its own; counted by the rule for mass deletion.
+level: low
+tags:
+    - attack.impact
+    - attack.t1485
+logsource:
+    product: tumlog
+detection:
+    selection:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+        PayloadSanitized|contains:
+            - '"DeleteBucket"'
+            - '"DeleteDBInstance"'
+            - '"DeleteDBCluster"'
+            - '"DeleteDBSnapshot"'
+            - '"DeleteSnapshot"'
+            - '"TerminateInstances"'
+            - '"DeleteVolume"'
+            - '"DeleteFileSystem"'
+            - '"DeleteTable"'
+            - '"DeleteStack"'
+            - '"DeleteFunction"'
+            - '"DeleteCluster"'
+    failed:
+        errorCode|re: '\S'
+    condition: selection and not failed
+falsepositives:
+    - Ordinary administration

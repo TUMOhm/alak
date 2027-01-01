@@ -1,0 +1,78 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Microsoft Defender Switched Off By Registry Or Command
+id: 7c9d7083-7efe-4411-959d-fea6b69a43cb
+status: stable
+description: A program other than Defender itself turned off Microsoft Defender or one of its protections, through the registry, a service command or its PowerShell commands. Attackers do this just before they run their tools.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: windows
+detection:
+    registry_off:
+        TargetObject|contains: '\Windows Defender\'
+        TargetObject|endswith:
+            - '\DisableAntiSpyware'
+            - '\DisableAntiVirus'
+            - '\DisableRealtimeMonitoring'
+            - '\DisableBehaviorMonitoring'
+            - '\DisableOnAccessProtection'
+            - '\DisableScanOnRealtimeEnable'
+            - '\DisableIOAVProtection'
+            - '\DisableScriptScanning'
+            - '\DisableIntrusionPreventionSystem'
+            - '\DisableBlockAtFirstSeen'
+        Details: 'DWORD (0x00000001)'
+    registry_tamper_protection:
+        TargetObject|endswith: '\Windows Defender\Features\TamperProtection'
+        Details:
+            - 'DWORD (0x00000000)'
+            - 'DWORD (0x00000004)'
+    registry_service:
+        TargetObject|endswith:
+            - '\Services\WinDefend\Start'
+            - '\Services\WdNisSvc\Start'
+            - '\Services\WdNisDrv\Start'
+            - '\Services\WdFilter\Start'
+            - '\Services\WdBoot\Start'
+            - '\Services\Sense\Start'
+            - '\Services\SecurityHealthService\Start'
+        Details: 'DWORD (0x00000004)'
+    filter_defender_itself:
+        Image|startswith:
+            - 'C:\Program Files\Windows Defender\'
+            - 'C:\ProgramData\Microsoft\Windows Defender\Platform\'
+    registry_command:
+        PayloadSanitized|contains:
+            - 'DisableAntiSpyware'
+            - 'DisableAntiVirus'
+            - 'DisableRealtimeMonitoring'
+            - 'DisableBehaviorMonitoring'
+            - 'DisableOnAccessProtection'
+            - 'DisableScanOnRealtimeEnable'
+            - 'DisableIOAVProtection'
+    registry_command_value:
+        PayloadSanitized|re: '(?i)(/d\s+"?(0x)?0*1\b|-Value\s+"?1\b)'
+    preference:
+        PayloadSanitized|contains: 'MpPreference'
+    preference_value:
+        PayloadSanitized|re: '(?i)(-Disable[a-z]+[\s:]+"?(\$true|true|1)\b|-(Unknown|Low|Moderate|High|Severe)ThreatDefaultAction[\s:]+"?(Allow|NoAction|6|9)\b|-MAPSReporting[\s:]+"?(Disabled|0)\b)'
+    remove_signatures:
+        PayloadSanitized|contains|all:
+            - 'MpCmdRun'
+            - '-RemoveDefinitions'
+    remove_feature:
+        PayloadSanitized|contains:
+            - 'Uninstall-WindowsFeature -Name Windows-Defender'
+            - 'Uninstall-WindowsFeature Windows-Defender'
+            - 'Remove-WindowsFeature Windows-Defender'
+            - '/FeatureName:Windows-Defender /Disable-Feature'
+            - '/Disable-Feature /FeatureName:Windows-Defender'
+            - '/FeatureName:"Windows-Defender'
+    condition: ((registry_off or registry_tamper_protection or registry_service) and not filter_defender_itself) or (registry_command and registry_command_value) or (preference and preference_value) or remove_signatures or remove_feature
+falsepositives:
+    - A company that runs another antivirus and turns Defender off by policy or in its computer image

@@ -226,6 +226,46 @@ public sealed class SigmaRuleReaderTests
             $"<Data Name='EventType'>{type}</Data><Data Name='TargetObject'>HKU\\Software\\Example</Data>")));
     }
 
+    [Theory]
+    [InlineData("image_load", 7, true)]
+    [InlineData("create_remote_thread", 8, true)]
+    [InlineData("pipe_created", 17, true)]
+    [InlineData("pipe_created", 18, true)]
+    [InlineData("wmi_event", 20, true)]
+    [InlineData("dns_query", 22, true)]
+    [InlineData("image_load", 8, false)]
+    [InlineData("process_creation", 7, false)]
+    public void Sysmon_Events_Have_Their_Sigma_Category(string category, int id, bool expected)
+    {
+        string yaml = Yaml(One("RuleName: 'x'"), $"    product: windows\n    category: {category}");
+        Assert.Equal(expected, Matches(yaml, WindowsEvent("Microsoft-Windows-Sysmon/Operational", id, "<Data Name='RuleName'>x</Data>")));
+    }
+
+    /// <summary>Only 4688 has its program under another name; other Security events keep it in ProcessName.</summary>
+    [Theory]
+    [InlineData(4663, "ProcessName", "ProcessName", true)]
+    [InlineData(4688, "NewProcessName", "ProcessName", true)]
+    [InlineData(4688, "NewProcessName", "Image", true)]
+    [InlineData(4663, "ProcessName", "Image", false)]
+    public void ProcessName_Reads_The_Program_Of_Every_Security_Event(int id, string data, string field, bool expected)
+    {
+        string yaml = Yaml(One($@"{field}|endswith: '\tool.exe'"), "    product: windows\n    service: security");
+        Assert.Equal(expected, Matches(yaml, WindowsEvent("Security", id, $@"<Data Name='{data}'>C:\Users\alice\tool.exe</Data>")));
+    }
+
+    [Fact]
+    public void Values_Under_UserData_Are_Fields()
+    {
+        var entry = LogDecoderPipeline.CreateDefault().Decode(
+            "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='P'/><EventID>1149</EventID>" +
+            "<Channel>Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational</Channel><Computer>pc</Computer></System>" +
+            "<UserData><EventXML xmlns='Event_NS'><Param1>alice</Param1><Param2/><Param3>203.0.113.9</Param3><Channel>Other</Channel></EventXML></UserData></Event>").ToTumLogEntry();
+        Assert.True(Matches(Yaml(One("Param3: '203.0.113.9'"), "    product: windows"), entry));
+        Assert.Contains("Param1=alice", entry.PayloadSanitized);
+        Assert.Null(TumLogAttributes.Get(entry, "Param2"));
+        Assert.Equal("Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational", TumLogAttributes.Get(entry, "channel"));
+    }
+
     [Fact]
     public void An_Uploaded_Rule_Means_The_Same_After_A_Restart()
     {

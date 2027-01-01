@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Unusual Modbus Or MQTT Request
+id: 6193cbf1-d9bd-451f-9efe-738e7403d7bf
+status: stable
+description: A Modbus diagnostic, identification, file or programming request, or an MQTT client that wants to read every topic. Attackers use them to explore or reprogram a plant.
+level: high
+tags:
+    - attack.discovery
+    - ics.t0846
+    - ics.t0836
+    - ics.t0843
+logsource:
+    product: tumlog
+    category: ot
+detection:
+    selection:
+        EventName:
+            - 'OT.COMMAND.WRITE'
+            - 'OT.SETPOINT.CHANGE'
+    modbus:
+        ot_protocol: 'modbus'
+        function_code:
+            - '7'
+            - '8'
+            - '11'
+            - '12'
+            - '17'
+            - '20'
+            - '21'
+            - '43'
+            - '90'
+            - '91'
+            - '100'
+            - '125'
+            - '126'
+    mqtt:
+        ot_protocol: 'mqtt'
+        function_code: 'SUBSCRIBE'
+        register_or_topic:
+            - '#'
+            - '$SYS/#'
+            - '+/#'
+    condition: selection and (modbus or mqtt)
+falsepositives:
+    - Engineering software of the supplier

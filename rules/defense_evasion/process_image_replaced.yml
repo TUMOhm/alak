@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Running Program Replaced In Memory
+id: 677aecbb-b6c8-4226-8b79-a25133de8eeb
+status: stable
+description: Sysmon found that the code of a Windows program in memory no longer matches its file. This is process hollowing, in which malware runs under a trusted name.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1055.012
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    selection:
+        EventID: '25'
+        provider: 'Microsoft-Windows-Sysmon'
+        Type: 'Image is replaced'
+        Image|startswith: 'C:\Windows\'
+    condition: selection
+falsepositives:
+    - None known for programs of Windows

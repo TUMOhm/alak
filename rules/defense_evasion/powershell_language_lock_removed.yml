@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PowerShell Language Lock Removed
+id: 5afb61ac-7409-4e01-9336-1dc5d4cced8a
+status: stable
+description: The setting that keeps PowerShell in its restricted language mode was deleted or changed, which gives scripts full access to Windows again.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+    - attack.t1059.001
+logsource:
+    product: windows
+detection:
+    registry:
+        TargetObject|endswith: '\Environment\__PSLockdownPolicy'
+    registry_removed:
+        EventType:
+            - 'DeleteValue'
+            - 'RenameValue'
+    registry_full:
+        Details:
+            - '0'
+            - '8'
+            - 'DWORD (0x00000000)'
+            - 'DWORD (0x00000008)'
+    command:
+        PayloadSanitized|re: '(?i)(Remove-Item(Property)?|\breg(\.exe)?"?\s+delete)\s.{0,200}__PSLockdownPolicy'
+    script:
+        PayloadSanitized|re: '(?i)LanguageMode\s*=\s*([''"]?FullLanguage|\[[a-z.]*PSLanguageMode\]::FullLanguage)'
+    condition: (registry and (registry_removed or registry_full)) or command or script
+falsepositives:
+    - An administrator who ends a test of the restricted language mode

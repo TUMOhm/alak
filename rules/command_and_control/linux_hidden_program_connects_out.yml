@@ -1,0 +1,56 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Hidden Or Temporary Program Connects To An Unusual Port
+id: 2d11b0e4-77bb-4947-b737-808678c74ee8
+status: stable
+description: A program that runs from memory, from /dev/shm or from a temporary folder holds a connection to a public address on a port that is not a web port. Miners, bots and remote control programs look like this; installers use web ports.
+level: critical
+tags:
+    - attack.command_and_control
+    - attack.t1571
+    - attack.t1095
+logsource:
+    product: linux
+    category: network_connection
+detection:
+    program:
+        Image|startswith:
+            - '/tmp/'
+            - '/var/tmp/'
+            - '/dev/'
+            - '/run/shm/'
+            - '/memfd:'
+            - 'memfd:'
+    filter_tools:
+        Image|startswith:
+            - '/tmp/.mount_'
+            - '/tmp/go-build'
+            - '/tmp/appimage_'
+    common_port:
+        DestinationPort:
+            - '80'
+            - '443'
+            - '53'
+            - '123'
+            - '853'
+    memory:
+        Image|contains:
+            - '/dev/shm/'
+            - 'memfd:'
+            - '/run/shm/'
+    inside:
+        DestinationIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    condition: program and not inside and not filter_tools and (memory or not common_port)
+falsepositives:
+    - A program under development that a developer runs from /tmp and that talks to a server on its own port

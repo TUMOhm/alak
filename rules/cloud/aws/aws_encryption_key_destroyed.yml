@@ -1,0 +1,49 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AWS Encryption Key Or Backup Destroyed
+id: 8266d891-22a8-4405-b252-82a9345dcf56
+status: stable
+description: An encryption key was disabled or set to be deleted, versioning of a bucket was switched off, or backups were deleted. Extortion in the cloud starts like this.
+level: high
+tags:
+    - attack.impact
+    - attack.t1485
+    - attack.t1490
+logsource:
+    product: tumlog
+detection:
+    aws:
+        PayloadSanitized|contains:
+            - 'amazonaws.com"'
+            - '"awsRegion"'
+    selection:
+        PayloadSanitized|contains:
+            - '"ScheduleKeyDeletion"'
+            - '"DisableKey"'
+            - '"DeleteBackupVault"'
+            - '"DeleteBackupPlan"'
+            - '"DeleteRecoveryPoint"'
+            - '"DeleteBackupVaultLockConfiguration"'
+            - '"DeleteDBClusterAutomatedBackup"'
+            - '"DeleteDBInstanceAutomatedBackup"'
+            - '"DeleteImportedKeyMaterial"'
+    versioning:
+        PayloadSanitized|contains:
+            - '"PutBucketVersioning"'
+    suspended:
+        PayloadSanitized|contains: '"Suspended"'
+    nolastsnap:
+        PayloadSanitized|contains:
+            - '"DeleteDBInstance"'
+            - '"DeleteDBCluster"'
+    skip:
+        PayloadSanitized|re: '(?i)"skipFinalSnapshot"\s*:\s*true'
+    failed:
+        errorCode|re: '\S'
+    failed_bus:
+        detail.errorCode|re: '\S'
+    condition: aws and (selection or (versioning and suspended) or (nolastsnap and skip)) and not failed and not failed_bus
+falsepositives:
+    - An environment that is being removed

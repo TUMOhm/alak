@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Preload File Of The Linux Loader Created Or Changed
+id: 96716c77-3836-4cd8-bf85-c34689a28f86
+status: stable
+description: File integrity monitoring sees /etc/ld.so.preload appear or change. Every program then loads the libraries it names. Distributions ship without this file; user-mode rootkits such as those that hide miners need it.
+level: critical
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1574.006
+logsource:
+    product: tumlog
+    category: file_event
+detection:
+    changed:
+        EventName:
+            - 'FIM.FILE_CREATED'
+            - 'FIM.FILE_MODIFIED'
+            - 'FIM.FILE_RENAMED'
+    file:
+        RequestPath: '/etc/ld.so.preload'
+    condition: changed and file
+falsepositives:
+    - A monitoring product that installs itself this way, once at its installation

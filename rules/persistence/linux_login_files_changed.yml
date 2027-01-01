@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Files That Decide Who May Sign In Changed
+id: ad920618-a841-422c-8d40-c60a0a53d6aa
+status: stable
+description: File integrity monitoring sees a change of root's authorized SSH keys, the settings of PAM or the SSH server's own settings. Whoever changes these can keep coming back.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1098.004
+    - attack.t1556.003
+logsource:
+    product: tumlog
+    category: file_event
+detection:
+    changed:
+        EventName:
+            - 'FIM.FILE_CREATED'
+            - 'FIM.FILE_MODIFIED'
+            - 'FIM.FILE_RENAMED'
+    root_keys:
+        RequestPath:
+            - '/root/.ssh/authorized_keys'
+            - '/root/.ssh/authorized_keys2'
+            - '/root/.ssh/rc'
+            - '/etc/ssh/sshrc'
+    system_account_keys:
+        RequestPath|re: '^/(?:bin|sbin|dev|var/(?:www|lib/(?:mysql|postgresql|redis|mongodb|nginx|tomcat\d*)|spool/\w+|cache/\w+)|usr/(?:sbin|bin|games)|home/www-data)/\.ssh/authorized_keys2?$'
+    pam_or_sshd:
+        EventName: 'FIM.FILE_MODIFIED'
+        RequestPath:
+            - '/etc/pam.d/sshd'
+            - '/etc/pam.d/sudo'
+            - '/etc/pam.d/su'
+            - '/etc/pam.d/login'
+            - '/etc/pam.d/common-auth'
+            - '/etc/pam.d/system-auth'
+            - '/etc/pam.d/password-auth'
+            - '/etc/ssh/sshd_config'
+    condition: (changed and (root_keys or system_account_keys)) or pam_or_sshd
+falsepositives:
+    - Configuration management that rolls out keys or settings
+    - Upgrades of the PAM or SSH packages

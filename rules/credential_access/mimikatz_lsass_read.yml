@@ -38,6 +38,15 @@ detection:
         SourceImage|startswith:
             - 'C:\Program Files\Windows Defender\'
             - 'C:\ProgramData\Microsoft\Windows Defender\'
-    condition: selection or (selection_access and not filter_access and not filter_defender)
+    filter_installed:
+        # Installed programs, such as other protection products; an account without administrator rights cannot write there.
+        SourceImage|startswith:
+            - 'C:\Program Files\'
+            - 'C:\Program Files (x86)\'
+    filter_managed_code:
+        # Programs written in .NET, such as the task manager of some vendors, list processes with these rights.
+        GrantedAccess: '0x1410'
+        CallTrace|contains: '.ni.dll+'
+    condition: selection or (selection_access and not filter_access and not filter_defender and not filter_installed and not filter_managed_code)
 falsepositives:
     - Kernel memory diagnostics executed by authorized administrators

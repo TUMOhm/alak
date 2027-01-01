@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Accounts Or Groups Of The Domain Read
+id: ed9c848c-d6b6-4a9c-9d33-bd01eea5c4f7
+status: stable
+description: A user read the domain administrators, another built-in high group or the built-in administrator account through the old account interface, as "net group" and mapping tools do.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1069.002
+    - attack.t1087.002
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 4661
+        ObjectType:
+            - 'SAM_USER'
+            - 'SAM_GROUP'
+            - 'SAM_ALIAS'
+        ObjectName|re: '^S-1-5-21-[\d-]+-(500|502|512|516|518|519|520)$'
+    filter_computer_account:
+        SubjectUserName|endswith: '$'
+    condition: selection and not filter_computer_account
+falsepositives:
+    - Administrators who look at or change these groups

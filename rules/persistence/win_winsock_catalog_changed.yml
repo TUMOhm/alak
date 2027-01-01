@@ -1,0 +1,16 @@
+title: Network Provider Added To The Winsock Catalog
+id: ca9e5e5d-c190-462d-a458-f2b4cd00aa00
+status: stable
+description: Detects a change of the list of network providers. Windows loads such a library into every program that uses the network, so an unknown name here needs a check. VPN and security software also add one.
+level: medium
+tags:
+    - attack.persistence
+logsource:
+    product: windows
+detection:
+    selection:
+        channel: 'Microsoft-Windows-Winsock-WS2HELP/Operational'
+        EventID: 1
+    condition: selection
+falsepositives:
+    - VPN, proxy and security software

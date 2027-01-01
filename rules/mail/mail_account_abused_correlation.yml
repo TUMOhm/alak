@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail Account Sends From Many Addresses
+id: 9138292b-2920-4e08-9268-51dcd3c7297d
+status: stable
+description: One account sent mail from six different addresses within an hour. A botnet uses a stolen mailbox to send spam.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1078
+correlation:
+    type: value_count
+    rules:
+        - d74c9a2d-0aea-4480-af5e-2f544bc963e3 # mail_sent_signed_in
+    group-by:
+        - UserId
+    field: ClientIp
+    timespan: 1h
+    condition:
+        gte: 6
+    generate: false
+falsepositives:
+    - An account that several servers share

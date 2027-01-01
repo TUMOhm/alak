@@ -72,13 +72,23 @@ public sealed class AgentOptions
     public List<string> LogFiles { get; set; } = new();
     public int LogTailMaxLinesPerPoll { get; set; } = DefaultLogTailMaxLinesPerPoll;
     public bool EnableWindowsEventLog { get; set; } = true;
-    public List<string> WindowsEventChannels { get; set; } =
+
+    /// <summary>The logs in which attacks show. A log that a computer does not have, such as Sysmon's, is skipped.</summary>
+    public static IReadOnlyList<string> DefaultWindowsEventChannels { get; } =
     [
         "Security",
         "System",
         "Application",
         "Microsoft-Windows-Sysmon/Operational",
+        "Microsoft-Windows-Windows Defender/Operational",
+        "Microsoft-Windows-PowerShell/Operational",
+        "Microsoft-Windows-TerminalServices-LocalSessionManager/Operational",
+        "Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational",
+        "Microsoft-Windows-WinRM/Operational",
+        "Microsoft-Windows-WMI-Activity/Operational",
+        "Microsoft-Windows-Bits-Client/Operational",
     ];
+    public List<string> WindowsEventChannels { get; set; } = [.. DefaultWindowsEventChannels];
     public bool EnableJournald { get; set; } = true;
     public List<string> JournaldUnits { get; set; } = new();
 
@@ -434,13 +444,7 @@ public sealed class AgentOptions
         options.FimPaths ??= new List<string>();
         options.LogFiles ??= new List<string>();
         options.FimWebRoots ??= new List<string>();
-        options.WindowsEventChannels ??= new List<string>
-        {
-            "Security",
-            "System",
-            "Application",
-            "Microsoft-Windows-Sysmon/Operational",
-        };
+        options.WindowsEventChannels ??= [.. DefaultWindowsEventChannels];
         options.JournaldUnits ??= new List<string>();
         options.FalcoMaxLineBytes = Math.Clamp(options.FalcoMaxLineBytes <= 0 ? DefaultFalcoMaxLineBytes : options.FalcoMaxLineBytes, 1024, MaxFalcoLineBytes);
         options.FalcoMaxEventsPerSecond = Math.Clamp(options.FalcoMaxEventsPerSecond <= 0 ? DefaultFalcoMaxEventsPerSecond : options.FalcoMaxEventsPerSecond, 1, 10_000);

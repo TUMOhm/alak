@@ -1,0 +1,32 @@
+title: Renamed Script Host Or Unsigned Library In The Update Client
+id: 9b4c13f7-19ec-4c65-b0e0-b9083e20fdc3
+status: stable
+description: Detects, in Sysmon library events, the Windows Update client loading an unsigned library, and the old Internet Explorer script engine loaded by a program in a shared folder, which means a script host was copied there under another name.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1036.003
+    - attack.t1218
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    selection_update_client:
+        EventID: 7
+        Image|endswith: '\wuauclt.exe'
+        Signed: 'false'
+    selection_engine:
+        EventID: 7
+        ImageLoaded|endswith:
+            - '\jscript9.dll'
+            - '\jscript.dll'
+            - '\vbscript.dll'
+            - '\scrobj.dll'
+        Image|contains:
+            - ':\ProgramData\'
+            - ':\Users\Public\'
+            - ':\Windows\Temp\'
+            - '\AppData\Local\Temp\'
+    condition: selection_update_client or selection_engine
+falsepositives:
+    - Installers that run a script from their temporary folder

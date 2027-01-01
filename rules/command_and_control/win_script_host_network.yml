@@ -1,0 +1,40 @@
+title: Script Host Or Helper Program Opens A Network Connection
+id: 7f477b01-f763-4b58-8b29-64b6f6748d66
+status: stable
+description: Detects mshta, regsvr32, wmic, msxsl, cmstp, Notepad or Calculator of the Windows folder opening a network connection. They do so only when they load a remote script or when foreign code runs inside them.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.defense_evasion
+    - attack.t1218
+    - attack.t1071.001
+logsource:
+    category: network_connection
+    product: windows
+detection:
+    selection:
+        Initiated: 'true'
+        Protocol: 'tcp'
+        Image|endswith:
+            - '\mshta.exe'
+            - '\regsvr32.exe'
+            - '\msxsl.exe'
+            - '\cmstp.exe'
+            - '\System32\notepad.exe'
+            - '\System32\calc.exe'
+            - '\odbcconf.exe'
+            - '\wermgr.exe'
+    selection_wmic:
+        Initiated: 'true'
+        Image|endswith: '\wbem\WMIC.exe'
+        DestinationPort:
+            - 80
+            - 443
+            - 8080
+            - 8443
+    filter_error_reports:
+        Image: 'C:\Windows\System32\wermgr.exe'
+        DestinationPort: 443
+    condition: (selection or selection_wmic) and not filter_error_reports
+falsepositives:
+    - In-house HTA pages that read data from a server

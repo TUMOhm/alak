@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Very Many Sign-ins To A Web Application From One Source
+id: 9ce07add-5575-4a05-8f53-36152d21ef17
+status: stable
+description: Forty or more sign-in forms sent from one address within five minutes, for applications that answer 200 or 302 to a wrong password.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1110
+correlation:
+    type: event_count
+    rules:
+        - 6933274d-9265-4f91-9fac-2c143413f5b9 # web_login_sent
+    group-by:
+        - ClientIp
+    timespan: 5m
+    condition:
+        gte: 40
+    generate: true
+falsepositives:
+    - A large office behind one address at the start of work
+    - Load tests and monitoring that sign in

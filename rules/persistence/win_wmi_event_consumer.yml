@@ -1,0 +1,44 @@
+title: WMI Event Consumer That Runs A Command Or Script
+id: 534fe2aa-2cab-4c06-8e6f-242466aaf781
+status: stable
+description: Detects a WMI event consumer that runs a command line or script when an event happens, from Sysmon or from the command line that creates it. It survives a restart and leaves no file in the usual autostart places.
+level: critical
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1546.003
+logsource:
+    product: windows
+detection:
+    selection_sysmon:
+        EventID: 20
+        EventType: 'WmiConsumerEvent'
+        Type:
+            - 'Command Line'
+            - 'Script'
+        Operation:
+            - 'Created'
+            - 'Modified'
+    selection_process:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|contains:
+            - 'CommandLineEventConsumer'
+            - 'ActiveScriptEventConsumer'
+            - '__FilterToConsumerBinding'
+    selection_script:
+        EventID: 4104
+        ScriptBlockText|contains:
+            - 'CommandLineEventConsumer'
+            - 'ActiveScriptEventConsumer'
+    selection_create:
+        PayloadSanitized|contains:
+            - ' create '
+            - 'Set-WmiInstance'
+            - 'New-CimInstance'
+            - '.Put()'
+            - 'CreateInstance('
+    condition: selection_sysmon or ((selection_process or selection_script) and selection_create)
+falsepositives:
+    - Hardware management software of some computer makers

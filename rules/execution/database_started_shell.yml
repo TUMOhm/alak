@@ -1,0 +1,51 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Database Server Started A Shell
+id: d4d9feb9-ea7b-4352-bec4-7f428e7501cf
+status: stable
+description: A database server program started a command shell, a script host or a download tool. This is a query running operating system commands.
+level: high
+tags:
+    - attack.execution
+    - attack.t1059.003
+    - attack.persistence
+    - attack.t1505.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process_event:
+        EventID:
+            - 1
+            - 4688
+    sel_parent:
+        ParentImage|endswith:
+            - '\sqlservr.exe'
+            - '\mysqld.exe'
+            - '\mariadbd.exe'
+            - '\postgres.exe'
+            - '\oracle.exe'
+    sel_child:
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+            - '\certutil.exe'
+            - '\bitsadmin.exe'
+            - '\curl.exe'
+            - '\whoami.exe'
+            - '\net.exe'
+    filter_postgres:
+        # PostgreSQL runs its configured archive and restore commands through cmd /c copy.
+        ParentImage|startswith: 'C:\Program Files\PostgreSQL\'
+        CommandLine|re: '(?i)^("?[a-z]:\\windows\\system32\\)?cmd(\.exe)?"? /c "?copy "[^"&|<>]+" "[^"&|<>]+""?$'
+    condition: process_event and (sel_parent and sel_child and not filter_postgres)
+falsepositives:
+    - Old maintenance jobs that call xp_cmdshell

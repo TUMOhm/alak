@@ -1,0 +1,49 @@
+title: Rundll32 Used As A Launcher For Another Program
+id: af42d3ef-cfe2-4619-b4bc-6926d29842bc
+status: stable
+description: Detects rundll32 calling a library function whose only effect is to start another program, for example RouteTheCall, LaunchApplication, RegisterOCX, or OpenURL with a file instead of a web address. Attackers use it so that the new program does not appear to come from their own process.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1218.011
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_image:
+        Image|endswith: '\rundll32.exe'
+    selection_function:
+        CommandLine|contains:
+            - 'RouteTheCall'
+            - 'pcwutl.dll,LaunchApplication'
+            - 'pcwutl,LaunchApplication'
+            - 'RegisterOCX'
+            - 'SetupInfObjectInstallAction'
+            - 'ShOpenVerbApplication http'
+            - 'InstallScreenSaver'
+    selection_shell_exec:
+        CommandLine|re: '(?i)ShellExec_RunDLL\w*\s.*(cmd|powershell|pwsh|mshta|wscript|cscript|regsvr32|msiexec|\\Users\\Public\\|\\AppData\\|\\ProgramData\\|\\Temp\\)'
+    selection_open:
+        CommandLine|contains:
+            - 'FileProtocolHandler'
+            - ',OpenURL'
+            - ', OpenURL'
+    # Opening a web page or a shortcut of the user this way is ordinary; a program, or a file from a shared folder, is not.
+    selection_open_target:
+        CommandLine|re: '(?i)(FileProtocolHandler|OpenURLA?)\s+"?(?!https?:|mailto:|ms-[a-z-]+:|tel:)[^"]*(\.(exe|hta|bat|cmd|vbs|js|wsf|ps1|scr|msi)\b|\\Temp\\|\\ProgramData\\|\\Users\\Public\\)'
+    selection_inf:
+        CommandLine|re: '(?i)(LaunchINFSection\w*|InstallHinfSection)\s.*(https?:|\.sct|\\AppData\\|\\Users\\Public\\|\\ProgramData\\|\\Temp\\|\\Downloads\\)'
+    # The old handler for opening a ZIP archive with a double click.
+    filter_zip:
+        CommandLine|re: '(?i)RouteTheCall\s+"?[^"]*\.zip"?\s*$'
+    filter_script_log:
+        EventID:
+            - 400
+            - 403
+            - 600
+            - 800
+            - 4103
+            - 4104
+    condition: (selection_image and (selection_function or selection_shell_exec or (selection_open and selection_open_target) or selection_inf) and not filter_zip) and not filter_script_log
+falsepositives:
+    - Installers that open a local help page or install a driver file from their temporary folder

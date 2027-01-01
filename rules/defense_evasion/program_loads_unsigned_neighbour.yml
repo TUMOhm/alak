@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Often Replaced Library Loaded Unsigned From A User Folder
+id: 0a87d604-7931-4da0-9f5c-c2a3959022c0
+status: stable
+description: A library that attackers often replace beside a signed program was loaded without a signature from a user folder. Portable versions of the same software look alike.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1574.001
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    load:
+        EventID: '7'
+        provider: 'Microsoft-Windows-Sysmon'
+        Signed: 'false'
+        ImageLoaded|contains:
+            - '\AppData\Local\Temp\'
+            - '\AppData\Roaming\'
+            - '\Users\Public\'
+            - '\Downloads\'
+            - '\Desktop\'
+            - '\ProgramData\'
+            - '\Windows\Temp\'
+    names:
+        ImageLoaded|re: '(?i)\\(jli|version|winmm|dbghelp|dbgcore|goopdate|chrome_elf|mozglue|vcruntime140|msvcp140|libcurl|vmtools|log|rastls|hha|vsodscpl|lmiguardiandll|mcutil|sbiedll)\.dll$'
+    condition: load and names
+falsepositives:
+    - Portable Java, portable browsers and modified games

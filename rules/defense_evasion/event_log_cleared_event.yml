@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Event Log Other Than Security Cleared
+id: 1f84f960-271d-4f23-a4e1-14b9aac8df0d
+status: stable
+description: Somebody emptied the System, Application or another event log. Intruders do this to hide their traces.
+# High, not critical - the event does not say here which log it was, and preparing a computer image clears all of them.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1070.001
+logsource:
+    product: windows
+    service: system
+detection:
+    selection:
+        EventID: '104'
+        provider: 'Microsoft-Windows-Eventlog'
+    condition: selection
+falsepositives:
+    - Preparing a computer image, and an administrator who empties a full log

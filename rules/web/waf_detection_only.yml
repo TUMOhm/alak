@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Application Firewall Let An Attack Through
+id: 2879e5cc-2490-49d7-b479-e03caddaae30
+status: stable
+description: The anomaly score of a request was over the limit, but the firewall only reported it (detection only), so the application received the request.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    category: waf
+detection:
+    selection:
+        EventName: 'WAF.DETECT'
+        rule_id:
+            - '949110'
+            - '949111'
+    condition: selection
+falsepositives:
+    - A firewall that is still being tuned
+    - Your own vulnerability scanner or an authorised test

@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Known PowerShell Attack Tool
+id: 6c1b6941-83ef-4d66-bc45-5c02eabdcbee
+status: stable
+description: A script or command uses a function of a well-known PowerShell attack tool, such as Mimikatz, PowerSploit, PowerView, Nishang, Empire or PowerUpSQL.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1059.001
+logsource:
+    product: windows
+detection:
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4103'
+            - '4104'
+            - '800'
+            - '400'
+    invoke:
+        PayloadSanitized|re: '(?i)\bInvoke-(Mimikatz|Mimidogz|Kerberoast|BloodHound|SharpHound|DCSync|NinjaCopy|TokenManipulation|CredentialInjection|ReflectivePEInjection|DllInjection|Shellcode|PSInject|PsUaCme|BypassUAC|EventVwrBypass|FodHelperBypass|AllChecks|PowerShellTcp|PowerShellUdp|PoshRat|Obfuscation|Inveigh|InveighRelay|Tater|Rubeus|Certify|PowerDump|SMBExec|TheHash|SessionGopher|LaZagne|WCMDump|PasswordSpray|DomainPasswordSpray|SMBAutoBrute|Portscan|UserHunter|ShareFinder|ACLScanner|Phant0m|CredentialPhisher|LoginPrompt|PrivescCheck|WinEnum|Nightmare|noPac)\b'
+    other:
+        PayloadSanitized|re: '(?i)\b(Get-(GPPPassword|GPPAutologon|VaultCredential|KeePassDatabaseKey|KeePassConfigTrigger|ChromeDump|FoxDump|LAPSPasswords|PassHashes|PassHints|LSASecret|TimedScreenshot|Keystrokes|DecryptedCpassword)|Find-(AVSignature|InterestingDomainAcl|LocalAdminAccess|DomainUserLocation)|Out-(Minidump|CompressedDll|EncryptedScript)|Add-(DomainObjectAcl|ScrnSaveBackdoor|RegBackdoor)|Install-SSP|New-ElevatedPersistenceOption|Set-(DomainObjectOwner|MacAttribute)|Write-(HijackDll|ServiceBinary)|New-InMemoryModule|Do-Exfiltration|PowerUpSQL|PowerSploit|PowerView\.ps1|PowerUp\.ps1|ADRecon\.ps1)\b'
+    condition: source and (invoke or other)
+falsepositives:
+    - Tests by a security team

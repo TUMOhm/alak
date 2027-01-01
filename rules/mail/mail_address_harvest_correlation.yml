@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail Addresses Guessed
+id: 5b8f84fa-d62d-4bf8-8d6a-0b8d1d2df768
+status: stable
+description: One address tried 20 recipients that do not exist within ten minutes, to find out which ones do.
+level: high
+tags:
+    - attack.reconnaissance
+    - attack.t1589.002
+correlation:
+    type: event_count
+    rules:
+        - e7219f5b-d7df-4721-b0bc-9d75685cdb64 # mail_unknown_recipient
+    group-by:
+        - ClientIp
+    timespan: 10m
+    condition:
+        gte: 20
+    generate: true
+falsepositives:
+    - A newsletter with an old list of recipients

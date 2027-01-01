@@ -1,0 +1,59 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Linux Command That Shows The Computer's State
+id: 0e51e86e-3007-40f9-afb2-aa4bb7405ac6
+status: stable
+description: One program that shows the account, the system, the network or the processes, started by a shell. Alone it means nothing; linux_look_around_burst counts them.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1082
+    - attack.t1033
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    tool:
+        Image|endswith:
+            - '/whoami'
+            - '/id'
+            - '/uname'
+            - '/hostname'
+            - '/ps'
+            - '/netstat'
+            - '/ss'
+            - '/ifconfig'
+            - '/ip'
+            - '/w'
+            - '/who'
+            - '/last'
+            - '/lastlog'
+            - '/arp'
+            - '/route'
+            - '/env'
+            - '/printenv'
+            - '/lscpu'
+            - '/lsblk'
+            - '/df'
+            - '/mount'
+            - '/groups'
+            - '/getent'
+            - '/crontab'
+            - '/sudo'
+            - '/lsmod'
+            - '/dmidecode'
+            - '/getcap'
+            - '/nproc'
+    parent:
+        ParentImage|endswith:
+            - '/bash'
+            - '/sh'
+            - '/dash'
+            - '/zsh'
+    sensor:
+        logsource.service: 'kernel-sensor'
+    condition: tool and parent and sensor
+falsepositives:
+    - Every administrator and many scripts

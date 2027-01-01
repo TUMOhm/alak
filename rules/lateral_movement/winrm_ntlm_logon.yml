@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Management Sign-In With NTLM Instead Of Kerberos
+id: 06a75773-9dc5-4bca-9563-e34ff4038a1c
+status: stable
+description: Somebody signed in to Windows Remote Management with NTLM. Computers of a domain use Kerberos here. NTLM means a local account, an IP address instead of a name, or a stolen password hash.
+level: medium
+tags:
+    - attack.lateral_movement
+    - attack.t1021.006
+    - attack.t1550.002
+logsource:
+    product: windows
+    service: microsoft-windows-winrm/operational
+detection:
+    selection:
+        EventID: 169
+        authenticationMechanism: 'NTLM'
+    condition: selection
+falsepositives:
+    - Workgroup computers and deployment tools that connect by IP address

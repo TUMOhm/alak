@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Application Firewall Saw An Attack
+id: a5f0e7c4-a97b-4c0a-b025-d98a79096d05
+status: stable
+description: ModSecurity or Coraza with the OWASP rules recognised an attack by its kind. The line alone does not say whether the request was refused; with blocking on, a WAF.BLOCK event of the same transaction follows.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    category: waf
+detection:
+    sel_event:
+        EventName: 'WAF.DETECT'
+    sel_kind:
+        # The OWASP rules for file access, remote files, commands, PHP, applications, scripts, SQL, sessions and Java.
+        rule_id|re: '^9(?:3[0-4]|4[1-4])\d{3}$'
+    condition: sel_event and sel_kind
+falsepositives:
+    - A rule that is too strict for the application
+    - Your own vulnerability scanner or an authorised test

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PHP Error Caused By An Attack
+id: 4b424b8b-8299-4979-bc87-381638844587
+status: stable
+description: A PHP error names a wrapper, a climb out of the folder or injected code. The attack reached the code of the application, so unlike a line in the access log this shows that the input is used without a check.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    category: application
+detection:
+    sel_event:
+        EventName|startswith: 'PHP.'
+    sel_attack:
+        PayloadSanitized|re:
+            - '(?i)(?:include|require)(?:_once)?\([^)]{0,200}?(?:php://|data:|expect://|phar://|https?://|\.\./\.\./|/etc/|/proc/)'
+            - '(?i)(?:file_get_contents|fopen|readfile|file|highlight_file|simplexml_load_\w{4,6}|loadxml)\([^)]{0,200}?(?:php://(?:filter|input)|expect://|\.\./\.\./\.\./|/etc/(?:passwd|shadow)|/proc/self|169\.254\.169\.254)'
+            - '(?i)eval\(\)''d code[^\r\n]{0,300}?(?:system|passthru|shell_exec|assert|base64_decode)'
+            - '(?i)(?:system|exec|shell_exec|passthru|popen|proc_open)\(\): (?:unable to fork|cannot execute a blank command)[^\r\n]{0,200}?(?:[;|`]|\$\()'
+    condition: sel_event and sel_attack
+falsepositives:
+    - Your own vulnerability scanner or an authorised test

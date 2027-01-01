@@ -1,0 +1,99 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Command Line Prepares A UAC Bypass In The User's Registry
+id: 3929541d-3542-4748-8879-07cd22e63e76
+status: stable
+description: A command line that writes the per-user registry values behind the known UAC bypasses (ms-settings, mscfile, exefile, the Store and system settings types, App Paths for control.exe, or a windir or SystemRoot value in the user's environment). Needs only a process log with command lines, such as Windows event 4688.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1548.002
+    - attack.t1112
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+    user_hive:
+        CommandLine|contains:
+            - 'HKCU'
+            - 'HKEY_CURRENT_USER'
+            - 'HKEY_USERS'
+            - 'HKU\'
+            - 'HKU:'
+            - 'Registry::'
+            - 'CurrentUser'
+    writes:
+        CommandLine|contains:
+            - ' add '
+            - ' copy '
+            - ' import '
+            - 'New-Item'
+            - 'Set-Item'
+            - 'sp HK'
+            - 'ni HK'
+            - 'SetValue'
+            - 'CreateSubKey'
+            - 'RegWrite'
+            - 'SetStringValue'
+    class:
+        CommandLine|contains:
+            - '\ms-settings\'
+            - '\mscfile\'
+            - '\exefile\shell'
+            - '\exefile\CurVer'
+            - '\Launcher.SystemSettings\'
+            - '\AppX82a6gwre4fdg3bt635tn5ctqjf8msdd2\'
+            - '\App Paths\control.exe'
+    folder:
+        CommandLine|contains: '\Folder\shell\open\command'
+    folder_runs_shell:
+        CommandLine|contains:
+            - 'cmd.exe'
+            - 'powershell'
+            - 'pwsh'
+            - 'mshta'
+            - 'rundll32'
+            - 'wscript'
+            - 'cscript'
+            - '\Temp\'
+            - '\Users\Public\'
+    folder_argument:
+        CommandLine|contains:
+            - '%1'
+            - '%V'
+            - '%L'
+    environment:
+        CommandLine|contains: '\Environment'
+    environment_value:
+        CommandLine|contains:
+            - '/v windir'
+            - '/v "windir'
+            - '-v windir'
+            - '/v SystemRoot'
+            - '/v "SystemRoot'
+            - '-v SystemRoot'
+            - 'Name windir'
+            - 'Name "windir'
+            - "Name 'windir"
+            - 'Name SystemRoot'
+            - 'Name "SystemRoot'
+            - "Name 'SystemRoot"
+    setx:
+        Image|endswith: '\setx.exe'
+        CommandLine|contains:
+            - 'setx windir '
+            - 'setx.exe windir '
+            - 'setx.exe" windir '
+            - 'setx SystemRoot '
+            - 'setx.exe SystemRoot '
+            - 'setx.exe" SystemRoot '
+    condition: process and (setx or (user_hive and writes and (class or (folder and folder_runs_shell and not folder_argument) or (environment and environment_value))))
+falsepositives:
+    - Scripts that test detection rules

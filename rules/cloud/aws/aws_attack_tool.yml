@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AWS Called By An Attack Tool
+id: 5f375b09-9726-454f-ae80-12e68354274e
+status: stable
+description: The program that called AWS names itself as an attack tool or runs on a system made for attacks.
+level: critical
+tags:
+    - attack.discovery
+    - attack.t1580
+    - attack.t1087.004
+logsource:
+    product: tumlog
+detection:
+    aws:
+        PayloadSanitized|contains:
+            - 'amazonaws.com"'
+            - '"awsRegion"'
+    agent:
+        userAgent|contains:
+            - 'pacu'
+            - 'trufflehog'
+            - 'kali'
+            - 'parrot'
+            - 'pentoo'
+            - 'cloudfox'
+            - 'weirdaal'
+            - 'aws_consoler'
+            - 'enumerate-iam'
+            - 'cloudgoat'
+            - 'stratus-red-team'
+    agent_bus:
+        detail.userAgent|contains:
+            - 'pacu'
+            - 'trufflehog'
+            - 'kali'
+            - 'parrot'
+            - 'pentoo'
+            - 'cloudfox'
+            - 'weirdaal'
+            - 'aws_consoler'
+            - 'enumerate-iam'
+            - 'stratus-red-team'
+    condition: aws and (agent or agent_bus)
+falsepositives:
+    - An authorised security test

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: One Source Writes To Many Industrial Controllers
+id: 7ab63210-4216-41cc-a7c9-2dd0b43619eb
+status: stable
+description: One address wrote to ten different controllers within a minute.
+level: high
+tags:
+    - attack.impact
+    - ics.t0855
+    - ics.t0806
+correlation:
+    type: value_count
+    rules:
+        - d4d3b576-e7b5-4b17-89f9-44eb378d886f # ot_write
+    group-by:
+        - ClientIp
+    field: DestinationIp
+    timespan: 1m
+    condition:
+        gte: 10
+    generate: false
+falsepositives:
+    - The control system at a change of shift or a planned start

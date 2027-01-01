@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Management Console Used By Automation Or Starting A Shell
+id: 2e9dab12-a6ed-4443-bb84-3022ee3dd870
+status: stable
+description: The management console was started as an automation object by the DCOM launcher, or it started a command shell. This is seldom needed. Attackers use the console object to run programs on another computer, and shells under the console also show up when User Account Control is bypassed.
+level: high
+tags:
+    - attack.lateral_movement
+    - attack.t1021.003
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process_event:
+        EventID:
+            - 1
+            - 4688
+    sel_automation:
+        Image|endswith: '\mmc.exe'
+        CommandLine|endswith: '-Embedding'
+        ParentImage|endswith: '\svchost.exe'
+    sel_child:
+        ParentImage|endswith: '\mmc.exe'
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\mshta.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+    condition: process_event and (1 of sel_*)
+falsepositives:
+    - Console taskpads that start a command, and server consoles with an entry that opens a shell

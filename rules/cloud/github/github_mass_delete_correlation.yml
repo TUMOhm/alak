@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Several GitHub Repositories Deleted
+id: 7b2a5477-242b-4a35-a5a2-edbbef04daed
+status: stable
+description: One account deleted five repositories within ten minutes.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1485
+correlation:
+    type: event_count
+    rules:
+        - 7d0a23a7-084c-4739-bc34-c1e263e5546e # github_delete
+    group-by:
+        - UserId
+    timespan: 10m
+    condition:
+        gte: 5
+    generate: true
+falsepositives:
+    - A planned clean-up

@@ -1,0 +1,77 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Protection Weakened Or Access Opened On A Network Device
+id: 2b29ed8c-f4e9-469e-b52d-09274e39b0b7
+status: stable
+description: Somebody allowed all traffic, took attack protection off a policy, turned on an unsafe service or started to copy traffic on a firewall, router or switch.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.004
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    # Lines that hold a command typed on the device: Cisco ASA, Cisco IOS with command logging, Huawei.
+    cli_cisco_asa:
+        PayloadSanitized|contains:
+            - '-111008: User '
+            - '-111010: User '
+    cli_cisco_ios:
+        PayloadSanitized|contains: '%PARSER-5-CFGLOG_LOGGEDCMD:'
+    cli_huawei:
+        PayloadSanitized|contains: '/CMDRECORD'
+
+    command:
+        PayloadSanitized|contains:
+            - 'permit ip any any'
+            - 'permit ip any4 any4'
+            - 'transport input telnet'
+            - 'transport input all'
+            - 'monitor session '
+            - 'no threat-detection'
+            - 'no ip dhcp snooping'
+            - 'no ip arp inspection'
+            - 'no switchport port-security'
+            - 'no aaa authentication'
+            - 'no dot1x system-auth-control'
+            - 'undo ips '
+            - 'undo firewall defend'
+            - 'telnet server enable'
+    command_community:
+        PayloadSanitized|contains: 'snmp-server community '
+    command_write:
+        PayloadSanitized|contains: ' RW'
+    command_show:
+        PayloadSanitized|contains:
+            - 'show '
+            - 'no monitor session'
+    # A profile name before the arrow and nothing behind it: the profile was taken off.
+    fortigate_policy:
+        logsource.product: 'fortigate'
+        fortigate_type: 'event'
+        cfgpath: 'firewall.policy'
+    fortigate_profile_removed:
+        cfgattr|contains:
+            - 'utm-status[enable->disable]'
+            - 'ips-sensor[*->]'
+            - 'av-profile[*->]'
+            - 'dnsfilter-profile[*->]'
+            - 'webfilter-profile[*->]'
+    paloalto_profile:
+        PayloadSanitized|contains|all:
+            - ',CONFIG,'
+            - ',delete,'
+            - 'profile-setting'
+    mikrotik_service:
+        PayloadSanitized|contains:
+            - 'system,info socks config changed by'
+            - 'system,info: socks config changed by'
+            - 'system,info new script scheduled by'
+            - 'system,info: new script scheduled by'
+            - 'system,info sniffer'
+    condition: (1 of cli_* and (command or (command_community and command_write)) and not command_show) or (fortigate_policy and fortigate_profile_removed) or paloalto_profile or mikrotik_service
+falsepositives:
+    - Planned changes, for example while a fault is searched

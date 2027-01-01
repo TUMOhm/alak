@@ -1,0 +1,54 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Firewall Of A Linux Computer Switched Off Or Emptied
+id: c903b05c-10d0-4235-9e22-3c20293a412c
+status: stable
+description: A command switches off the local firewall, deletes all its rules or lets everything in by default.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.004
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName: 'RAW.LOG'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    service:
+        CommandLine|contains:
+            - 'ufw'
+            - 'firewalld'
+            - 'nftables'
+            - 'iptables'
+        CommandLine|re:
+            - '\bufw\s+(?:--force\s+)?(?:disable|reset)\b'
+            - '\bsystemctl\s+(?:-\S+\s+)*(?:stop|disable|mask)\s+[^\n;|&]*?(?<![\w-])(?:firewalld|ufw|nftables|iptables|netfilter-persistent)\b'
+            - '\bservice\s+(?:iptables|ip6tables|firewalld|ufw)\s+stop\b'
+    empty:
+        CommandLine|contains:
+            - 'iptables'
+            - 'nft '
+        CommandLine|re:
+            - '\bip6?tables(?:-legacy|-nft)?\s+(?:-F|--flush)(?:\s+INPUT)?\s*(?:$|[;&|''\"])'
+            - '\bip6?tables(?:-legacy|-nft)?\s+(?:-P|--policy)\s+INPUT\s+ACCEPT\b'
+            - '\bnft\s+flush\s+ruleset\b'
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (service or empty)
+falsepositives:
+    - Set-up of Kubernetes and some databases, whose guides tell people to do this
+    - Firewall scripts that empty the rules before they load new ones

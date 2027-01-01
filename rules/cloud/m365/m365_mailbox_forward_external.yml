@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mailbox Forwards All Mail To An Internet Address
+id: 9b4d2348-c304-4d3c-94a7-de7f12667346
+status: stable
+description: The forwarding address of a whole mailbox was set to an SMTP address.
+level: critical
+tags:
+    - attack.collection
+    - attack.exfiltration
+    - attack.t1114.003
+logsource:
+    product: tumlog
+detection:
+    selection:
+        Operation:
+            - 'Set-Mailbox'
+            - 'New-Mailbox'
+    forward:
+        PayloadSanitized|re: '(?i)"Name"\s*:\s*"ForwardingSmtpAddress"\s*,\s*"Value"\s*:\s*"[^"]*@|"Value"\s*:\s*"[^"]*@[^"]*"\s*,\s*"Name"\s*:\s*"ForwardingSmtpAddress"'
+    condition: selection and forward
+falsepositives:
+    - The mailbox of a person who left, when an administrator sends its mail elsewhere

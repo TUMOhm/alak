@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Registered To Start On A Windows Management Event
+id: c6df4baf-55bf-4ebd-873f-c060712669af
+status: stable
+description: A permanent subscription of Windows Management Instrumentation that runs a command or a script was registered. It survives a restart and leaves no file in the autostart places.
+level: critical
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1546.003
+logsource:
+    product: windows
+detection:
+    selection:
+        EventID: '5861'
+        channel: 'Microsoft-Windows-WMI-Activity/Operational'
+    runs_something:
+        PayloadSanitized|contains:
+            - 'CommandLineEventConsumer'
+            - 'ActiveScriptEventConsumer'
+    filter_windows:
+        # Older Windows versions come with this one, for the power test of the kernel team.
+        PayloadSanitized|contains|all:
+            - 'BVTConsumer'
+            - 'KernCap.vbs'
+    condition: selection and runs_something and not filter_windows
+falsepositives:
+    - Management products that use such a subscription on purpose

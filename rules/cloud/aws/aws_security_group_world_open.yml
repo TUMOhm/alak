@@ -1,0 +1,46 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AWS Security Group Opens Administration Or Database Ports To The Internet
+id: a340bed5-643c-4ee9-bbc8-1e35ffc4fe46
+status: stable
+description: Every address on the internet may now reach remote administration, a database or all ports.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.initial_access
+    - attack.t1562.007
+logsource:
+    product: tumlog
+detection:
+    aws:
+        PayloadSanitized|contains:
+            - 'amazonaws.com"'
+            - '"awsRegion"'
+    selection:
+        PayloadSanitized|contains:
+            - '"AuthorizeSecurityGroupIngress"'
+            - '"ModifySecurityGroupRules"'
+            - '"CreateNetworkAclEntry"'
+            - '"ReplaceNetworkAclEntry"'
+            - '"AuthorizeDBSecurityGroupIngress"'
+    world:
+        PayloadSanitized|contains:
+            - '"0.0.0.0/0"'
+            - '"::/0"'
+    port:
+        PayloadSanitized|re: '(?i)"fromPort"\s*:\s*"?(0|20|21|22|23|135|139|445|1433|1521|2375|2379|3306|3389|5432|5900|5985|5986|6379|6443|9200|10250|11211|27017)\b'
+    all:
+        PayloadSanitized|re: '(?i)"ipProtocol"\s*:\s*"?-1'
+    acl_default:
+        PayloadSanitized|contains:
+            - '"CreateNetworkAclEntry"'
+            - '"ReplaceNetworkAclEntry"'
+    failed:
+        errorCode|re: '\S'
+    failed_bus:
+        detail.errorCode|re: '\S'
+    condition: aws and (selection and world and not acl_default and (port or all)) and not failed and not failed_bus
+falsepositives:
+    - A test environment without data

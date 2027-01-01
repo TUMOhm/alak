@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: User Reported A Second Factor Request As Fraud
+id: af5ede7d-3749-4095-914f-8f22b686b1b5
+status: stable
+description: The user told Entra ID that a request for the second factor was not theirs. The attacker has the password.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1621
+    - attack.t1078.004
+logsource:
+    product: tumlog
+detection:
+    signin:
+        logsource.product: 'azure'
+        logsource.service: 'signinlogs'
+        properties.status.additionalDetails|contains: 'fraud'
+    audit:
+        logsource.product: 'azure'
+        logsource.service: 'auditlogs'
+        EventName|startswith:
+            - 'FRAUD_REPORTED'
+            - 'SUSPICIOUS_ACTIVITY_REPORTED'
+    condition: signin or audit
+falsepositives:
+    - The user pressed the wrong button

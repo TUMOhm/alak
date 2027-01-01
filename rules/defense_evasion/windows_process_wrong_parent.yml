@@ -1,0 +1,57 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Basic Windows Process Started By The Wrong Program
+id: 2f8d1d5f-3847-4321-b7d0-e18a6edb0360
+status: stable
+description: A process with the name of a basic part of Windows was started by a program that never starts it. Malware starts such a process to hide its own code in it, or to look harmless.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1036.009
+    - attack.t1055.012
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    parent_known:
+        ParentImage|contains: '\'
+    svchost:
+        Image|endswith: '\svchost.exe'
+    svchost_parent:
+        ParentImage|endswith:
+            - '\System32\services.exe'
+            - '\System32\svchost.exe'
+            - '\MsMpEng.exe'
+            - '\MRT.exe'
+            - '\System32\rpcnet.exe'
+            - '\System32\ngen.exe'
+            - '\TiWorker.exe'
+    lsass:
+        Image|endswith:
+            - '\lsass.exe'
+            - '\services.exe'
+            - '\lsaiso.exe'
+        Image|startswith: 'C:\Windows\'
+    lsass_parent:
+        ParentImage|endswith:
+            - '\System32\wininit.exe'
+            - '\System32\winlogon.exe'
+    wininit:
+        Image|endswith:
+            - '\System32\wininit.exe'
+            - '\System32\winlogon.exe'
+            - '\System32\csrss.exe'
+            - '\System32\smss.exe'
+    wininit_parent:
+        ParentImage|endswith: '\System32\smss.exe'
+    parent_system:
+        ParentImage: 'System'
+    condition: start and parent_known and not parent_system and ((svchost and not svchost_parent) or (lsass and not lsass_parent) or (wininit and not wininit_parent))
+falsepositives:
+    - Crash reports that copy the process lsass, and some installers of old software

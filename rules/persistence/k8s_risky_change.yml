@@ -1,0 +1,66 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Risky Change In A Kubernetes Cluster
+id: 919f63f0-f4e9-4ed1-814b-d6ab556f09e2
+status: stable
+description: Someone who is not a part of Kubernetes itself adds a webhook that sees or changes every new object, signs a client certificate, starts a program on every node in the name space of the system, makes a static token for an account there, or runs a command through a node.
+level: high
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1098.006
+    - attack.t1610
+    - attack.t1546
+logsource:
+    product: kubernetes
+    service: audit
+detection:
+    worked:
+        http_status|startswith: '2'
+    creates:
+        k8s_verb:
+            - 'create'
+            - 'update'
+            - 'patch'
+    filter_system:
+        user|startswith:
+            - 'system:serviceaccount:kube-system:'
+            - 'system:node:'
+            - 'system:kube-'
+            - 'system:apiserver'
+            - 'eks:'
+            - 'aksService'
+            - 'system:masters-'
+    service_account:
+        user|startswith: 'system:serviceaccount:'
+    webhook:
+        k8s_verb: 'create'
+        k8s_resource:
+            - 'mutatingwebhookconfigurations'
+            - 'validatingwebhookconfigurations'
+    certificate:
+        k8s_resource: 'certificatesigningrequests'
+        k8s_subresource: 'approval'
+    system_workload:
+        k8s_verb: 'create'
+        k8s_namespace:
+            - 'kube-system'
+            - 'kube-public'
+        k8s_resource:
+            - 'pods'
+            - 'daemonsets'
+            - 'deployments'
+            - 'cronjobs'
+            - 'jobs'
+    token:
+        k8s_resource: 'serviceaccounts'
+        k8s_subresource: 'token'
+        k8s_namespace: 'kube-system'
+    node_command:
+        k8s_resource: 'nodes'
+        k8s_subresource: 'proxy'
+    condition: worked and creates and not filter_system and ((webhook and not service_account) or certificate or (system_workload and not service_account) or token or node_command)
+falsepositives:
+    - Installation of cluster add-ons by an administrator

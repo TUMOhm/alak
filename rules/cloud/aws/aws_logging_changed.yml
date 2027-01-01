@@ -1,0 +1,52 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AWS Logging Or Detection Changed
+id: 4eb3e569-4346-4e7d-bfce-6e02407083b8
+status: stable
+description: What CloudTrail, the flow logs, GuardDuty, Config, Security Hub, the alarms or the web firewall record was reduced or changed.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.008
+logsource:
+    product: tumlog
+detection:
+    aws:
+        PayloadSanitized|contains:
+            - 'amazonaws.com"'
+            - '"awsRegion"'
+    selection:
+        PayloadSanitized|contains:
+            - '"UpdateTrail"'
+            - '"PutEventSelectors"'
+            - '"PutInsightSelectors"'
+            - '"DeleteFlowLogs"'
+            - '"DeleteMembers"'
+            - '"DisassociateMembers"'
+            - '"CreateIPSet"'
+            - '"UpdateIPSet"'
+            - '"DeleteDeliveryChannel"'
+            - '"DeleteConfigRule"'
+            - '"DisableImportFindingsForProduct"'
+            - '"BatchDisableStandards"'
+            - '"DeleteAlarms"'
+            - '"DisableAlarmActions"'
+            - '"DeleteSubscriptionFilter"'
+            - '"DeleteRuleGroup"'
+            - '"DeleteWebACL"'
+            - '"DeleteLoggingConfiguration"'
+    finding_filter:
+        PayloadSanitized|contains:
+            - '"CreateFilter"'
+            - '"UpdateFilter"'
+    archive:
+        PayloadSanitized|contains: '"ARCHIVE"'
+    failed:
+        errorCode|re: '\S'
+    failed_bus:
+        detail.errorCode|re: '\S'
+    condition: aws and (selection or (finding_filter and archive)) and not failed and not failed_bus
+falsepositives:
+    - Infrastructure as code that builds or removes an environment

@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Industrial Controller Reached From The Internet
+id: bfca57be-5bde-4f37-aa93-ca5b0c147c2d
+status: stable
+description: A device outside the private networks sends Modbus, BACnet or MQTT commands to a controller. These protocols have no password.
+level: critical
+tags:
+    - attack.initial_access
+    - ics.t0883
+    - ics.t0855
+logsource:
+    product: tumlog
+    category: ot
+detection:
+    selection:
+        EventName:
+            - 'OT.COMMAND.WRITE'
+            - 'OT.SETPOINT.CHANGE'
+    address:
+        ClientIp|contains:
+            - '.'
+            - ':'
+    private:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '127.0.0.0/8'
+            - '169.254.0.0/16'
+            - '100.64.0.0/10'
+            - '0.0.0.0/32'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    condition: selection and address and not private
+falsepositives:
+    - A plant that uses public addresses inside

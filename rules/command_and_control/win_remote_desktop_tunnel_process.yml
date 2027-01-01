@@ -1,0 +1,39 @@
+title: Port Forward Or Tunnel To Remote Desktop Or An Internal Service
+id: b8793d7e-2f80-48b0-8255-893255a25d09
+status: stable
+description: Detects ssh, plink and similar programs that forward a port for remote desktop, file sharing or remote management, or open a reverse tunnel with the password on the command line, and tunnel programs such as chisel, ngrok or frp publishing such a port.
+level: critical
+tags:
+    - attack.command_and_control
+    - attack.t1572
+    - attack.t1090
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_forward:
+        CommandLine|re: '(?i)\s-(R|L)\s*"?([\w.*\[\]:-]+:)?\d{1,5}:[\w.\[\]:-]+:(3389|445|5985|5986|22|1433)\b'
+    selection_reverse_password:
+        CommandLine|re: '(?i)\s-R\s*"?[\w.:]*\d{1,5}[:\s].*\s-pw\s'
+    selection_chisel:
+        CommandLine|re: '(?i)\s(client|server)\s.*(\bR:[\w.:]*(\d{2,5}|socks)|--reverse\b|:socks\b)'
+    selection_ngrok:
+        CommandLine|re: '(?i)\b(tcp|tunnel)\s+(\S+\s+)*?([\w.]+:)?(3389|445|22|5985|5900)\b'
+        Image|contains:
+            - 'ngrok'
+            - 'bore'
+            - 'pinggy'
+            - 'cloudflared'
+    selection_cloudflared:
+        CommandLine|re: '(?i)tunnel\s.*--url\s+"?(rdp|tcp|ssh|smb)://'
+    filter_script_log:
+        EventID:
+            - 400
+            - 403
+            - 600
+            - 800
+            - 4103
+            - 4104
+    condition: (selection_forward or selection_reverse_password or selection_chisel or selection_ngrok or selection_cloudflared) and not filter_script_log
+falsepositives:
+    - Administrators who reach remote desktop through an SSH server

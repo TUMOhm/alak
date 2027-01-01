@@ -1,0 +1,85 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Started Through A Remote-Controlled Windows Application (DCOM)
+id: e7acdc3c-57bc-4208-9492-540cc8e69ea1
+status: stable
+description: The management console, started as an automation object, launched a program, or mshta was started as an automation object, or Explorer, mshta or an Office program answered a network connection as only a DCOM server does, or another computer was refused one of the objects used for this. Attackers start programs on other computers this way.
+level: critical
+tags:
+    - attack.lateral_movement
+    - attack.t1021.003
+logsource:
+    product: windows
+detection:
+    sel_mmc_child:
+        EventID:
+            - 1
+            - 4688
+        ParentImage|endswith: '\mmc.exe'
+        ParentCommandLine|contains: '-Embedding'
+    filter_mmc_child:
+        Image:
+            - 'C:\Windows\System32\mmc.exe'
+            - 'C:\Windows\System32\WerFault.exe'
+            - 'C:\Windows\System32\conhost.exe'
+    sel_mshta:
+        EventID:
+            - 1
+            - 4688
+        Image|endswith: '\mshta.exe'
+        CommandLine|contains: '-Embedding'
+    sel_sysmon_inbound:
+        EventID: 3
+        Image|endswith:
+            - '\explorer.exe'
+            - '\mshta.exe'
+            - '\EXCEL.EXE'
+            - '\WINWORD.EXE'
+            - '\POWERPNT.EXE'
+            - '\VISIO.EXE'
+        Initiated: 'false'
+        Protocol: 'tcp'
+        # A DCOM server listens on a port from the dynamic range, and the caller comes from a high port too.
+        SourcePort|re: '^(49[1-9]\d\d|[56]\d{4})$'
+        DestinationPort|re: '^\d{5}$'
+    filter_sysmon_loopback:
+        SourceIp|startswith:
+            - '127.'
+            - '::1'
+            - '0:0:0:0:0:0:0:1'
+    sel_wfp_inbound:
+        EventID: 5156
+        Direction: '%%14592'
+        Protocol: '6'
+        Application|endswith:
+            - '\windows\explorer.exe'
+            - '\system32\mshta.exe'
+            - '\excel.exe'
+            - '\winword.exe'
+            - '\powerpnt.exe'
+        SourcePort|re: '^(49[1-9]\d\d|[56]\d{4})$'
+        DestPort|re: '^\d{5}$'
+    filter_wfp_loopback:
+        SourceAddress|startswith:
+            - '127.'
+            - '::1'
+            - '0:0:0:0:0:0:0:1'
+    sel_refused:
+        EventID: 10016
+        param2: 'Remote'
+        # MMC20.Application, ShellWindows, ShellBrowserWindow, Excel, Outlook, Word, HTA file, Internet Explorer, control panel item
+        param4|contains:
+            - '49B2791A-B1AE-4C90-9B8E-E860BA07F889'
+            - '9BA05972-F6A8-11CF-A442-00A0C90A8F39'
+            - 'C08AFD90-F2A1-11D1-8455-00A0C91F3880'
+            - '00024500-0000-0000-C000-000000000046'
+            - '0006F03A-0000-0000-C000-000000000046'
+            - '000209FF-0000-0000-C000-000000000046'
+            - '3050F4D8-98B5-11CF-BB82-00AA00BDCE0B'
+            - '0002DF01-0000-0000-C000-000000000046'
+            - '06622D85-6856-4460-8DE1-A81921B41C4B'
+    condition: (sel_mmc_child and not filter_mmc_child) or sel_mshta or (sel_sysmon_inbound and not filter_sysmon_loopback) or (sel_wfp_inbound and not filter_wfp_loopback) or sel_refused
+falsepositives:
+    - Old in-house software that drives Office or the management console on another computer

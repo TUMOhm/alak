@@ -103,6 +103,7 @@ namespace Tum.Log.Infrastructure.Decoders
                 bool inSystem = false;
                 bool inEventData = false;
                 bool inUserData = false;
+                string? userDataName = null;
 
                 int? eventId = null;
                 int? level = null;
@@ -251,7 +252,8 @@ namespace Tum.Log.Infrastructure.Decoders
 
                             if (!string.IsNullOrWhiteSpace(dataName) && !string.IsNullOrEmpty(value))
                             {
-                                extracted[dataName.Trim()] = value;
+                                // Defender writes names with spaces ("Threat Name"), which no attribute or rule field can have.
+                                extracted[dataName.Replace(" ", string.Empty, StringComparison.Ordinal)] = value;
                             }
 
                             // The rest of the event, so text rules and searches see what the summary leaves out.
@@ -262,19 +264,30 @@ namespace Tum.Log.Infrastructure.Decoders
                                 otherData.Append(' ').Append(label).Append('=').Append(value);
                             }
                         }
-                        else if (inUserData && !reader.IsEmptyElement)
+                        else if (inUserData)
                         {
-                            // Capture leaf elements inside <UserData> (e.g. <LogFileCleared><SubjectUserName>...</SubjectUserName>)
-                            if (IsKnownUserDataLeaf(localName))
+                            userDataName = reader.IsEmptyElement ? null : localName;
+                        }
+                    }
+                    else if (reader.NodeType is XmlNodeType.Text or XmlNodeType.CDATA && inUserData && userDataName != null)
+                    {
+                        // <UserData> names its values by element: <LogFileCleared><SubjectUserName>alice</SubjectUserName>…
+                        string value = reader.Value.Trim();
+                        if (value.Length > 0)
+                        {
+                            // The System part comes first and wins: a cleared log names itself in a second <Channel>.
+                            if (!extracted.TryAdd(userDataName, value) && string.Equals(userDataName, "Channel", StringComparison.OrdinalIgnoreCase))
                             {
-                                string value = reader.ReadElementContentAsString().Trim();
-                                advance = false;
-                                if (!string.IsNullOrEmpty(value))
-                                {
-                                    extracted[localName] = value;
-                                }
+                                extracted["ClearedChannel"] = value;
+                            }
+
+                            if (value != "-" && !SummaryFields.Contains(userDataName))
+                            {
+                                otherData.Append(' ').Append(userDataName).Append('=').Append(value);
                             }
                         }
+
+                        userDataName = null;
                     }
                     else if (reader.NodeType == XmlNodeType.EndElement)
                     {
@@ -323,16 +336,6 @@ namespace Tum.Log.Infrastructure.Decoders
                 return false;
             }
         }
-
-        private static bool IsKnownUserDataLeaf(string localName) =>
-            localName.Equals("SubjectUserName", StringComparison.OrdinalIgnoreCase) ||
-            localName.Equals("SubjectDomainName", StringComparison.OrdinalIgnoreCase) ||
-            localName.Equals("SubjectUserSid", StringComparison.OrdinalIgnoreCase) ||
-            localName.Equals("SubjectLogonId", StringComparison.OrdinalIgnoreCase) ||
-            localName.Equals("ClientProcessId", StringComparison.OrdinalIgnoreCase) ||
-            localName.Equals("BackupPath", StringComparison.OrdinalIgnoreCase) ||
-            localName.Equals("TargetUserName", StringComparison.OrdinalIgnoreCase) ||
-            localName.Equals("IpAddress", StringComparison.OrdinalIgnoreCase);
 
         private DecodedLogResult BuildResult(
             string rawXml,
@@ -546,21 +549,36 @@ namespace Tum.Log.Infrastructure.Decoders
             return null;
         }
 
+        /// <summary>The Sigma category of a Sysmon event.</summary>
+        public static string? SysmonCategory(int eventId) => eventId switch
+        {
+            1 => "process_creation",
+            2 => "file_change",
+            3 => "network_connection",
+            5 => "process_termination",
+            6 => "driver_load",
+            7 => "image_load",
+            8 => "create_remote_thread",
+            9 => "raw_access_thread",
+            10 => "process_access",
+            11 => "file_event",
+            12 or 13 or 14 => "registry_event",
+            15 => "create_stream_hash",
+            17 or 18 => "pipe_created",
+            19 or 20 or 21 => "wmi_event",
+            22 => "dns_query",
+            23 or 26 => "file_delete",
+            25 => "process_tampering",
+            _ => null
+        };
+
         private static string? ResolveWindowsLogSourceCategory(string? channel, string? providerName, int eventId)
         {
             bool isSysmon = (channel != null && channel.Contains("Sysmon", StringComparison.OrdinalIgnoreCase)) ||
                             (providerName != null && providerName.Contains("Sysmon", StringComparison.OrdinalIgnoreCase));
             if (isSysmon)
             {
-                return eventId switch
-                {
-                    1 => "process_creation",
-                    3 => "network_connection",
-                    10 => "process_access",
-                    11 => "file_event",
-                    12 or 13 or 14 => "registry_event",
-                    _ => null
-                };
+                return SysmonCategory(eventId);
             }
 
             bool isSecurity = string.Equals(channel, "Security", StringComparison.OrdinalIgnoreCase) ||

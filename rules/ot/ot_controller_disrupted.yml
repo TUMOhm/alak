@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Industrial Controller Restarted, Silenced Or Reprogrammed
+id: d5849fbd-b8d7-4d16-ba18-962da38cc8dc
+status: stable
+description: A command restarts a controller, tells it to stop answering, deletes an object or changes its program. Operators do not do this through the control system.
+level: critical
+tags:
+    - attack.impact
+    - ics.t0816
+    - ics.t0858
+    - ics.t0843
+logsource:
+    product: tumlog
+    category: ot
+detection:
+    selection:
+        EventName:
+            - 'OT.COMMAND.WRITE'
+            - 'OT.SETPOINT.CHANGE'
+    bacnet:
+        ot_protocol: 'bacnet'
+        function_code:
+            - 'reinitializeDevice'
+            - 'deviceCommunicationControl'
+            - 'atomicWriteFile'
+            - 'deleteObject'
+    condition: selection and bacnet
+falsepositives:
+    - Maintenance by the supplier of the controller

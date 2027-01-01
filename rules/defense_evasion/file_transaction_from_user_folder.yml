@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program In A User Folder Uses File Transactions
+id: e1d08158-5901-44ec-a63c-094a51ede257
+status: stable
+description: A program in a folder that every user can write to changed a file in a transaction. Hardly any program does so; a known trick starts malware from a file that is then rolled back and never exists on disk.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1055.013
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: '4985'
+        provider: 'Microsoft-Windows-Security-Auditing'
+        PayloadSanitized|re: '(?i) ProcessName=[^=]{0,200}\\(Users|ProgramData|Temp|PerfLogs)\\'
+    condition: selection
+falsepositives:
+    - Installers that replace files in a transaction

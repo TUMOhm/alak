@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Flood Of DHCP Requests
+id: 7b614191-19cd-476c-9e7c-f896f82f46d0
+status: stable
+description: A DHCP server received 500 or more requests for an address within one minute. Attack tools do this to use up all addresses and then answer in the place of the server.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1557.003
+correlation:
+    type: event_count
+    rules:
+        - 863b4afd-288d-44a6-a834-6d328c501f00 # dhcp_request_seen
+    group-by:
+        - Hostname
+    timespan: 1m
+    condition:
+        gte: 500
+    generate: false
+falsepositives:
+    - A very large network that starts again after a power cut

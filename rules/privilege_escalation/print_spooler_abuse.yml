@@ -1,0 +1,100 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Print Spooler Made To Load Or Write A Program
+id: d1c2664c-474f-4f22-9b72-a635c9bc32aa
+status: stable
+description: A printer setting or a file of the print spooler that leads to code running as SYSTEM. A printer port whose name is a library, program or script, a library in the CopyFiles setting of a printer that lies in the driver folder, a spool folder inside the driver folder, an unsigned library loaded from driver folder 4, or the spooler writing a program outside its own folders (CVE-2020-1030, CVE-2020-1048, CVE-2020-1337, SpoolFool and later variants).
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+logsource:
+    product: windows
+detection:
+    registry:
+        EventID: '13'
+    port:
+        TargetObject|contains: '\Windows NT\CurrentVersion\Ports\'
+        TargetObject|endswith:
+            - '.dll'
+            - '.exe'
+            - '.sys'
+            - '.bat'
+            - '.cmd'
+            - '.ps1'
+            - '.vbs'
+            - '.js'
+            - '.hta'
+            - '.aspx'
+            - '.asp'
+            - '.php'
+            - '.jsp'
+            - '.lnk'
+    copy_files:
+        TargetObject|contains: '\Print\Printers\\*\CopyFiles\'
+        TargetObject|endswith: '\Module'
+    copy_files_target:
+        Details|contains:
+            - '\spool\drivers\x64\4\'
+            - '\spool\drivers\W32X86\4\'
+            - '\spool\drivers\ARM64\4\'
+            - 'AppVTerminator.dll'
+            - ':\Users\'
+            - ':\ProgramData\'
+            - ':\Temp\'
+            - ':\Windows\Temp\'
+            - '\\\\*\'
+    spool_folder:
+        TargetObject|contains: '\Print\Printers\'
+        TargetObject|endswith: '\SpoolDirectory'
+        Details|contains: '\spool\drivers\'
+    load:
+        EventID: '7'
+        Image|endswith: '\spoolsv.exe'
+        Signed: 'false'
+        ImageLoaded|contains:
+            - '\spool\drivers\x64\4\'
+            - '\spool\drivers\W32X86\4\'
+            - '\spool\drivers\ARM64\4\'
+    spooler_file:
+        EventID: '11'
+        Image|endswith: '\spoolsv.exe'
+        TargetFilename|endswith:
+            - '.dll'
+            - '.exe'
+            - '.sys'
+            - '.bat'
+            - '.cmd'
+            - '.ps1'
+            - '.vbs'
+            - '.aspx'
+    windows_folder:
+        TargetFilename|contains: ':\Windows\'
+    # A program of the user, not the spooler, puts a library into the driver folder.
+    planted_driver:
+        EventID: '11'
+        TargetFilename|contains:
+            - '\spool\drivers\x64\4\'
+            - '\spool\drivers\W32X86\4\'
+            - '\spool\drivers\ARM64\4\'
+        TargetFilename|endswith: '.dll'
+    spooler:
+        Image|endswith: '\Windows\System32\spoolsv.exe'
+    process:
+        EventID:
+            - '1'
+            - '4688'
+    port_command:
+        CommandLine|contains: 'Add-PrinterPort'
+    port_command_target:
+        CommandLine|contains:
+            - '.dll'
+            - '.exe'
+            - '.bat'
+            - '.ps1'
+            - '.aspx'
+    condition: (registry and (port or (copy_files and copy_files_target) or spool_folder)) or load or (spooler_file and not windows_folder) or (planted_driver and not spooler) or (process and port_command and port_command_target)
+falsepositives:
+    - Unknown

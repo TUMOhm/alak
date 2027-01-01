@@ -175,6 +175,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         private static readonly MethodInfo GetCommandLineMethod = typeof(SigmaFieldMap).GetMethod(nameof(SigmaFieldMap.GetCommandLine))!;
 
         private static readonly MethodInfo GetUserMethod = typeof(SigmaFieldMap).GetMethod(nameof(SigmaFieldMap.GetUser))!;
+        private static readonly MethodInfo GetProcessNameMethod = typeof(SigmaFieldMap).GetMethod(nameof(SigmaFieldMap.GetProcessName))!;
 
         private static readonly MethodInfo GetWebFieldMethod = typeof(SigmaFieldMap).GetMethod(nameof(SigmaFieldMap.GetWebField))!;
 
@@ -1430,7 +1431,57 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             }
 
             ulong combinedMask = raw.RequiredFieldsMask & normalizedForm.RequiredFieldsMask;
+            if (TryGetFieldsToNormalize(rule, out string[] fields))
+            {
+                // Most text has nothing to undo. Then both forms compare the same strings, and one pass is enough.
+                return (entry => raw.Evaluator!(entry) || (AnyNormalizes(entry, fields) && normalizedForm.Evaluator(entry)), combinedMask, raw.EstimatedCost, raw.PrefilterFormula);
+            }
+
             return (entry => raw.Evaluator!(entry) || normalizedForm.Evaluator(entry), combinedMask, raw.EstimatedCost, raw.PrefilterFormula);
+        }
+
+        /// <summary>
+        /// The fields that the normalized form of a rule reads differently. False when one of the rule's own values changes
+        /// too ("%24%7Bjndi:"): that form then looks for other words, also in text with nothing to undo.
+        /// </summary>
+        private static bool TryGetFieldsToNormalize(SigmaRule rule, out string[] fields)
+        {
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            fields = [];
+            foreach (var (key, values) in rule.Selections.Values.Where(s => s != null).SelectMany(s => s))
+            {
+                string[] parts = key.Split('|');
+                if (!parts.Skip(1).Any(m => m.Trim().Equals("contains", StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
+
+                // Any other modifier can make new text out of the value.
+                if (parts.Length != 2 || values.Any(v => !IsCanonical(v) || !IsCanonical(v.Replace("\\", string.Empty, StringComparison.Ordinal))))
+                {
+                    return false;
+                }
+
+                names.Add(parts[0].Trim());
+            }
+
+            fields = [.. names];
+            return true;
+        }
+
+        private static bool IsCanonical(string value) => string.Equals(SigmaEvasionNormalizer.Normalize(value), value, StringComparison.Ordinal);
+
+        private static bool AnyNormalizes(TumLogEntry entry, string[] fields)
+        {
+            foreach (string field in fields)
+            {
+                if (SigmaFieldMap.TryGetValue(entry, field, out string? value) && value != null && !ReferenceEquals(SigmaEvasionNormalizer.Normalize(value), value))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private (Func<TumLogEntry, bool>? Evaluator, ulong RequiredFieldsMask, int EstimatedCost, SigmaPreFilterFormula PrefilterFormula) CompileRuleExpression(
@@ -1817,6 +1868,10 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 {
                     return Expression.Call(GetUserMethod, entryParam);
                 }
+                if (string.Equals(mappedName, SigmaFieldMap.ProcessNameProperty, StringComparison.Ordinal))
+                {
+                    return Expression.Call(GetProcessNameMethod, entryParam);
+                }
                 if (SigmaFieldMap.IsWebField(attrKey))
                 {
                     return Expression.Call(GetWebFieldMethod, entryParam, Expression.Constant(attrKey));
@@ -1891,7 +1946,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                             return null;
                         }
 
-                        matchExpr = Expression.Call(SigmaModifiers.RegexIsMatchMethod, Expression.Constant(regex), propExpr);
+                        matchExpr = Expression.Call(SigmaModifiers.RegexIsMatchMethod, Expression.Constant(regex), Expression.Constant(SigmaRegexLiterals.Required(value).ToArray()), propExpr);
                         break;
                     case SigmaMatch.Cidr:
                         if (!System.Net.IPNetwork.TryParse(value.Trim(), out var network))

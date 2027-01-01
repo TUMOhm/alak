@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Change Journal Deleted Or Free Space Overwritten
+id: 0588c0e4-8074-4497-a0dc-6cca21bfc15a
+status: stable
+description: The record of file changes was deleted or the free space of a drive was overwritten, which makes it impossible to see or bring back deleted files.
+level: high
+tags:
+    - attack.impact
+    - attack.t1485
+    - attack.defense_evasion
+    - attack.t1070
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    process_event:
+        EventID:
+            - 1
+            - 4688
+    sel_journal:
+        CommandLine|re: '(?i)\busn\s+deletejournal\b'
+    sel_cipher:
+        Image|endswith: '\cipher.exe'
+        CommandLine|re: '(?i)\s/w:'
+    condition: process_event and (1 of sel_*)
+falsepositives:
+    - An administrator who wipes a drive before it is given away

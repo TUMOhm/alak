@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Switch Port Security Refused A Device Or A Forged Packet
+id: dbf2f5d3-36b7-4d92-b1e4-697cf212fe4f
+status: stable
+description: A Cisco switch or firewall saw an unknown device on a protected port, a forged ARP answer, a DHCP server where none belongs, or a packet with a false sender address.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1557
+    - attack.initial_access
+    - attack.t1200
+logsource:
+    product: cisco
+detection:
+    selection:
+        PayloadSanitized|contains:
+            - '%PORT_SECURITY-2-PSECURE_VIOLATION'
+            - '%PORT_SECURITY-2-PSECURE_VIOLATION_VLAN'
+            - '%SW_DAI-4-DHCP_SNOOPING_DENY'
+            - '%SW_DAI-4-ACL_DENY'
+            - '%DHCP_SNOOPING-5-DHCP_SNOOPING_UNTRUSTED_PORT'
+            - '%DHCP_SNOOPING-5-DHCP_SNOOPING_FAKE_INTERFACE'
+            - '%DHCP_SNOOPING-5-DHCP_SNOOPING_MATCH_MAC_FAIL'
+            - '-106017: Deny IP due to Land Attack'
+            - '-106016: Deny IP spoof'
+    condition: selection
+falsepositives:
+    - A replaced computer or a device with a fixed address on a port that expects another one

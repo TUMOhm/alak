@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sysmon Removed Or Given Another Configuration
+id: 8401673b-ae52-4d1c-95aa-0944a7c0a28d
+status: stable
+description: A command uninstalls Sysmon or replaces its configuration. An intruder does it to work unseen; an administrator does it at an update.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    uninstall:
+        CommandLine|re: '(?i)sysmon(64a?)?(\.exe)?"?\s+(-|/)u(ninstall)?(\s|$)'
+    reset:
+        CommandLine|re: '(?i)sysmon(64a?)?(\.exe)?"?\s+(-|/)c\s+--\s*$'
+    condition: start and (uninstall or reset)
+falsepositives:
+    - An update of Sysmon by an administrator

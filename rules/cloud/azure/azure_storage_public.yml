@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Azure Storage Container Made Public
+id: 4df1ce7c-5a5d-40fa-8b9c-7ba19a6a79d2
+status: stable
+description: A container of a storage account can be read by everyone without signing in.
+level: critical
+tags:
+    - attack.exfiltration
+    - attack.collection
+    - attack.t1530
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|contains:
+            - 'Microsoft.Storage/storageAccounts/blobServices/containers/write'
+    public:
+        PayloadSanitized|re: '(?i)"publicAccess\\*"\s*:\s*\\*"(Blob|Container)'
+    filter_steps:
+        resultType:
+            - 'Start'
+            - 'Started'
+            - 'Accept'
+            - 'Accepted'
+            - 'Failure'
+            - 'Failed'
+    filter_steps_api:
+        status.value:
+            - 'Started'
+            - 'Accepted'
+            - 'Failed'
+    condition: (selection and public) and not filter_steps and not filter_steps_api
+falsepositives:
+    - Files for a public website

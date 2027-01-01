@@ -46,7 +46,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             propertyName = fieldName?.Trim().ToLowerInvariant() switch
             {
                 "parentimage" or "parent_image" or "parentprocessname" or "parent_process" => AttributePrefix + TumLogAttributes.ParentImage,
-                "image" or "processname" or "process_name" or "newprocessname" => AttributePrefix + TumLogAttributes.Image,
+                "processname" => ProcessNameProperty,
+                "image" or "process_name" or "newprocessname" => AttributePrefix + TumLogAttributes.Image,
                 "destinationip" or "destination_ip" or "dst_ip" or "dest_ip" => AttributePrefix + TumLogAttributes.DestinationIp,
                 "destinationport" or "destination_port" or "dst_port" or "dest_port" => AttributePrefix + TumLogAttributes.DestinationPort,
                 "bytesreceived" or "bytes_received" or "bytes_in" => AttributePrefix + TumLogAttributes.BytesReceived,
@@ -78,6 +79,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
         internal const string CommandLineProperty = AttributePrefix + "CommandLine";
         internal const string UserProperty = AttributePrefix + "User";
+        internal const string ProcessNameProperty = AttributePrefix + "ProcessName";
 
         /// <summary>
         /// The command line a decoder kept on its own, so <c>endswith</c> and exact values work; the whole message when there
@@ -97,6 +99,10 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         /// <summary>The entry's user, or the <c>User</c> attribute (Sysmon) when the decoder set no user.</summary>
         public static string? GetUser(TumLogEntry entry)
             => entry.UserId ?? TumLogAttributes.Get(entry, "User");
+
+        /// <summary>The program: <c>Image</c>, or the event's own <c>ProcessName</c> (Windows Security events other than 4688).</summary>
+        public static string? GetProcessName(TumLogEntry entry)
+            => TumLogAttributes.Get(entry, TumLogAttributes.Image) ?? TumLogAttributes.Get(entry, "ProcessName");
 
         /// <summary>A name in the style of the W3C extended log format, which SigmaHQ web and proxy rules use.</summary>
         internal static bool IsWebField(string name)
@@ -155,6 +161,10 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 else if (string.Equals(property, UserProperty, System.StringComparison.Ordinal))
                 {
                     value = GetUser(entry);
+                }
+                else if (string.Equals(property, ProcessNameProperty, System.StringComparison.Ordinal))
+                {
+                    value = GetProcessName(entry);
                 }
                 else if (IsWebField(attrKey))
                 {

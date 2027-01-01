@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in Accepted By Mail, A Database Or The Cloud
+id: 712f0740-ec56-4ae6-93d8-112dc6140c82
+status: stable
+description: One accepted sign-in. Only used by the rule for a guessed password.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1078
+logsource:
+    category: authentication
+    product: tumlog
+detection:
+    service:
+        EventName: 'AUTH.LOGIN'
+        logsource.product:
+            - 'dovecot'
+            - 'postfix'
+            - 'mysql'
+            - 'mssql'
+            - 'postgresql'
+    entra:
+        logsource.service: 'signinlogs'
+        error_code: '0'
+        category: 'SignInLogs'
+    aws:
+        logsource.product: 'aws'
+        EventName: 'CONSOLELOGIN'
+        PayloadSanitized|re: '"ConsoleLogin"\s*:\s*"Success"'
+    condition: service or entra or aws
+falsepositives:
+    - Every ordinary sign-in

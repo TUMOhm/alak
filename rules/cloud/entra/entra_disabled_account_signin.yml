@@ -1,0 +1,21 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in To A Disabled Entra ID Account
+id: 25df73f7-dade-47fa-abb8-a10f24580858
+status: stable
+description: The password was right but the account is disabled. Somebody uses the credentials of a person who left.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1078.004
+logsource:
+    product: azure
+    service: signinlogs
+detection:
+    selection:
+        error_code: '50057'
+    condition: selection
+falsepositives:
+    - A phone or program of a former user that still has the password

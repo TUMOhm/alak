@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Desktop Session Of Another User Taken Over Or Watched
+id: 10b52eae-087d-46a2-92fc-4edd9f99b6ea
+status: stable
+description: A session was moved to another connection with tscon, or a session is watched or may be watched without asking its user.
+level: high
+tags:
+    - attack.lateral_movement
+    - attack.t1563.002
+logsource:
+    product: windows
+detection:
+    sel_tscon:
+        EventID:
+            - 1
+            - 4688
+        Image|endswith: '\tscon.exe'
+        CommandLine|contains: '/dest:'
+    filter_console:
+        # Keeps an own session open on the console, as test automation does.
+        CommandLine|contains: '/dest:console'
+    sel_shadow:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|contains|all:
+            - '/shadow:'
+            - '/noconsentprompt'
+    sel_setting:
+        EventID: 13
+        TargetObject|endswith: '\Terminal Services\Shadow'
+        Details:
+            - 'DWORD (0x00000002)'
+            - 'DWORD (0x00000004)'
+    sel_setting_command:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|re: '(?i)\\Terminal Services\b.*\bShadow\b.*(/d\s+"?[24]\b|-value\s+"?[24]\b)'
+    condition: (sel_tscon and not filter_console) or sel_shadow or sel_setting or sel_setting_command
+falsepositives:
+    - A help desk that is allowed to watch sessions without asking

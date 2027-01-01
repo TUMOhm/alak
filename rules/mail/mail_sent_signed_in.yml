@@ -1,0 +1,20 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail Sent By A Signed-in User
+id: d74c9a2d-0aea-4480-af5e-2f544bc963e3
+status: stable
+description: One SMTP session with a password. Only used by the rule for stolen mail accounts.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1078
+logsource:
+    product: postfix
+detection:
+    selection:
+        EventName: 'AUTH.LOGIN'
+    condition: selection
+falsepositives:
+    - Every ordinary message

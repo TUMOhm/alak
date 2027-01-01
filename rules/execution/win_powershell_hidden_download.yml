@@ -1,0 +1,115 @@
+title: PowerShell Command That Hides, Decodes Or Downloads Its Code
+id: 678d27ae-fb44-4a7f-b268-aecf1be7109b
+status: stable
+description: Detects PowerShell command lines that run text from a Base64 string or a network socket, hidden windows that download a file, and encoded commands that contain a download, a decoder or a network socket. The encoded words are searched in all three positions that Base64 allows.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1059.001
+    - attack.t1027
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_run:
+        CommandLine|contains:
+            - 'iex '
+            - 'iex('
+            - '|iex'
+            - 'Invoke-Expression'
+            - '.Invoke()'
+            - '[scriptblock]::Create'
+    selection_decode:
+        CommandLine|contains:
+            - 'FromBase64String'
+            - 'GzipStream'
+            - 'DeflateStream'
+    selection_socket:
+        CommandLine|contains: 'Net.Sockets.TCPClient'
+    selection_socket_use:
+        CommandLine|contains:
+            - 'GetStream'
+            - 'iex'
+            - 'cmd.exe'
+    selection_hidden:
+        CommandLine|contains:
+            - '-w hidden'
+            - '-wi hidden'
+            - '-win hidden'
+            - '-windowstyle hidden'
+            - '-windowstyle h '
+            - '-w h '
+            - '-w 1 '
+            - '-windowstyle 1 '
+    selection_download:
+        CommandLine|contains:
+            - 'Invoke-WebRequest'
+            - 'Invoke-RestMethod'
+            - 'iwr '
+            - 'irm '
+            - 'DownloadFile'
+            - 'DownloadData'
+            - 'DownloadString'
+            - 'Start-BitsTransfer'
+            - 'curl '
+            - 'wget '
+    selection_address:
+        CommandLine|contains:
+            - 'http:'
+            - 'https:'
+    selection_encoded:
+        CommandLine|contains:
+            - 'RABvAHcAbgBsAG8AYQBkAFMAdAByAGkAbgBnA'
+            - 'QAbwB3AG4AbABvAGEAZABTAHQAcgBpAG4AZw'
+            - 'EAG8AdwBuAGwAbwBhAGQAUwB0AHIAaQBuAGcA'
+            - 'RABvAHcAbgBsAG8AYQBkAEYAaQBsAGUA'
+            - 'QAbwB3AG4AbABvAGEAZABGAGkAbABlA'
+            - 'EAG8AdwBuAGwAbwBhAGQARgBpAGwAZQ'
+            - 'RABvAHcAbgBsAG8AYQBkAEQAYQB0AGEA'
+            - 'QAbwB3AG4AbABvAGEAZABEAGEAdABhA'
+            - 'EAG8AdwBuAGwAbwBhAGQARABhAHQAYQ'
+            - 'RgByAG8AbQBCAGEAcwBlADYANABTAHQAcgBpAG4AZw'
+            - 'YAcgBvAG0AQgBhAHMAZQA2ADQAUwB0AHIAaQBuAGcA'
+            - 'GAHIAbwBtAEIAYQBzAGUANgA0AFMAdAByAGkAbgBnA'
+            - 'TgBlAHQALgBXAGUAYgBDAGwAaQBlAG4AdA'
+            - '4AZQB0AC4AVwBlAGIAQwBsAGkAZQBuAHQA'
+            - 'OAGUAdAAuAFcAZQBiAEMAbABpAGUAbgB0A'
+            - 'SQBuAHYAbwBrAGUALQBXAGUAYgBSAGUAcQB1AGUAcwB0A'
+            - 'kAbgB2AG8AawBlAC0AVwBlAGIAUgBlAHEAdQBlAHMAdA'
+            - 'JAG4AdgBvAGsAZQAtAFcAZQBiAFIAZQBxAHUAZQBzAHQA'
+            - 'SQBuAHYAbwBrAGUALQBFAHgAcAByAGUAcwBzAGkAbwBuA'
+            - 'kAbgB2AG8AawBlAC0ARQB4AHAAcgBlAHMAcwBpAG8Abg'
+            - 'JAG4AdgBvAGsAZQAtAEUAeABwAHIAZQBzAHMAaQBvAG4A'
+            - 'UwBvAGMAawBlAHQAcwAuAFQAQwBQAEMAbABpAGUAbgB0A'
+            - 'MAbwBjAGsAZQB0AHMALgBUAEMAUABDAGwAaQBlAG4AdA'
+            - 'TAG8AYwBrAGUAdABzAC4AVABDAFAAQwBsAGkAZQBuAHQA'
+            - 'VgBpAHIAdAB1AGEAbABBAGwAbABvAGMA'
+            - 'YAaQByAHQAdQBhAGwAQQBsAGwAbwBjA'
+            - 'WAGkAcgB0AHUAYQBsAEEAbABsAG8AYw'
+            - 'SQBFAFgAIAAoA'
+            - 'kARQBYACAAKA'
+            - 'JAEUAWAAgACgA'
+            - 'SQBFAFgAKA'
+            - 'kARQBYACgA'
+            - 'JAEUAWAAoA'
+            - 'ZABvAHcAbgBsAG8AYQBkAHMAdAByAGkAbgBnA'
+            - 'QAbwB3AG4AbABvAGEAZABzAHQAcgBpAG4AZw'
+            - 'kAG8AdwBuAGwAbwBhAGQAcwB0AHIAaQBuAGcA'
+            - 'bgBlAHQALgB3AGUAYgBjAGwAaQBlAG4AdA'
+            - '4AZQB0AC4AdwBlAGIAYwBsAGkAZQBuAHQA'
+            - 'uAGUAdAAuAHcAZQBiAGMAbABpAGUAbgB0A'
+    selection_encoded_image:
+        CommandLine|contains:
+            - ' -e'
+            - ' /e'
+    filter_script_log:
+        EventID:
+            - 400
+            - 403
+            - 600
+            - 800
+            - 4103
+            - 4104
+    condition: ((selection_run and selection_decode) or (selection_socket and selection_socket_use) or (selection_hidden and selection_download and selection_address) or (selection_encoded and selection_encoded_image)) and not filter_script_log
+falsepositives:
+    - Management agents that send their scripts compressed and encoded

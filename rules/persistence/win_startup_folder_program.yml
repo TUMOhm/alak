@@ -1,0 +1,37 @@
+title: Program Or Script Put Into The Startup Folder
+id: 461be5c6-f5e2-4a0d-b3f1-07cb81dc1cc9
+status: stable
+description: Detects a program or script file written directly into a startup folder. Installers put a shortcut there and not the program itself.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1547.001
+logsource:
+    product: windows
+detection:
+    selection_file:
+        EventID: 11
+        TargetFilename|contains: '\Start Menu\Programs\Startup\'
+        TargetFilename|endswith:
+            - '.exe'
+            - '.scr'
+            - '.com'
+            - '.pif'
+            - '.bat'
+            - '.cmd'
+            - '.vbs'
+            - '.vbe'
+            - '.js'
+            - '.jse'
+            - '.wsf'
+            - '.hta'
+            - '.ps1'
+            - '.dll'
+    selection_command:
+        EventID:
+            - 1
+            - 4688
+        CommandLine|re: '(?i)\b(copy|xcopy|robocopy|move|echo|Copy-Item|Move-Item|Out-File|Set-Content|curl|Invoke-WebRequest|CreateShortcut)\b.*\\Start Menu\\Programs\\Startup\b'
+    condition: selection_file or selection_command
+falsepositives:
+    - Administrators who place a script in the startup folder of all users

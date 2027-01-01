@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mass Deletion In AWS
+id: 7427099c-3543-4cac-8a36-104d46c980d2
+status: stable
+description: One identity deleted 15 machines, disks, databases or buckets within ten minutes.
+level: high
+tags:
+    - attack.impact
+    - attack.t1485
+correlation:
+    type: event_count
+    rules:
+        - 82fbe048-a557-4f28-9c00-f86f78c2b4f3 # aws_resource_deleted
+    group-by:
+        - UserId
+    timespan: 10m
+    condition:
+        gte: 15
+    generate: true
+falsepositives:
+    - Infrastructure as code that removes an environment
+    - Automatic removal of old snapshots

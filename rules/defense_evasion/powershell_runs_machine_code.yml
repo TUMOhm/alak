@@ -1,0 +1,57 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PowerShell Runs Machine Code In Memory
+id: dfc5c71f-c2ec-41b6-ac06-bb65b8dac1ba
+status: stable
+description: A script gets memory from Windows, makes it executable and starts it. This is how scripts load attack tools without writing a file.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.execution
+    - attack.t1055
+    - attack.t1059.001
+    - attack.t1620
+logsource:
+    product: windows
+detection:
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4103'
+            - '4104'
+            - '800'
+            - '400'
+    memory:
+        PayloadSanitized|contains:
+            - 'VirtualAlloc'
+            - 'VirtualProtect'
+            - 'NtAllocateVirtualMemory'
+            - 'NtMapViewOfSection'
+            - 'HeapCreate'
+            - 'WriteProcessMemory'
+            - 'NtWriteVirtualMemory'
+    run:
+        PayloadSanitized|contains:
+            - 'CreateThread'
+            - 'CreateRemoteThread'
+            - 'RtlCreateUserThread'
+            - 'QueueUserAPC'
+            - 'SetThreadContext'
+            - 'NtUnmapViewOfSection'
+            - 'GetDelegateForFunctionPointer'
+            - 'EnumSystemLocales'
+            - 'CallWindowProc'
+    resolver:
+        PayloadSanitized|contains|all:
+            - 'GetProcAddress'
+            - 'GetDelegateForFunctionPointer'
+    resolver_hidden:
+        PayloadSanitized|contains|all:
+            - 'GetProcAddress'
+            - 'Microsoft.Win32.UnsafeNativeMethods'
+    condition: source and ((memory and run) or resolver or resolver_hidden)
+falsepositives:
+    - A few low-level administration modules

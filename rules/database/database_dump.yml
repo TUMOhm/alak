@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Whole Table Copied Out Of A Database
+id: 741b2117-ab98-4439-bb4f-75a58b20d716
+status: stable
+description: A statement that copies a complete table, as pg_dump, mysqldump and bulk export do. Ordinary at the time of the backup; otherwise look who did it.
+level: medium
+tags:
+    - attack.collection
+    - attack.t1213.006
+logsource:
+    product: tumlog
+detection:
+    log:
+        PayloadSanitized|contains:
+            - 'LOG:  statement:'
+            - 'LOG:  execute '
+            - 'STATEMENT:  '
+            - 'AUDIT: SESSION,'
+            - 'AUDIT: OBJECT,'
+            - ' Query	'
+            - ' Query '
+            - ' Execute	'
+            - '"sqltext"'
+            - '"sql_text"'
+            - '"statement"'
+            - '"query"'
+    pg:
+        PayloadSanitized|re: '(?i)\bcopy\s.{1,2000}\sto\s+stdout\b'
+    mysql:
+        PayloadSanitized|contains: 'SELECT /*!40001 SQL_NO_CACHE */'
+    outfile:
+        PayloadSanitized|re: '(?i)\bselect\s.{1,1000}into\s+outfile\s'
+    condition: log and (pg or mysql or outfile)
+falsepositives:
+    - Every backup

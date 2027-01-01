@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SQL Server May Now Run Windows Commands
+id: 6247facc-0150-40b0-a3de-3981f2bcb53c
+status: stable
+description: The setting of SQL Server that lets a database query run Windows commands (xp_cmdshell) or create Windows objects was turned on. Attackers turn it on, run their commands and turn it off.
+level: critical
+tags:
+    - attack.execution
+    - attack.persistence
+    - attack.t1505.001
+    - attack.t1059.003
+logsource:
+    product: windows
+detection:
+    changed:
+        EventID: '15457'
+        PayloadSanitized|re: '(?i)(Data=(xp_cmdshell|Ole Automation Procedures) Data=0 Data=1|(xp_cmdshell|Ole Automation Procedures)\W{1,3}\s?changed from 0 to 1)'
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4104'
+    command:
+        PayloadSanitized|re: '(?i)sp_configure\s+[''"]*(xp_cmdshell|Ole Automation Procedures)[''"]*\s*,\s*[''"]?1'
+    condition: changed or (source and command)
+falsepositives:
+    - An old maintenance job that needs Windows commands

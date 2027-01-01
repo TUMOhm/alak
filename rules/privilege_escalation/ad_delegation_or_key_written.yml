@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Directory Setting That Lets One Account Act As Another
+id: 0cdccc73-7673-44f5-9743-31bd146f23b9
+status: stable
+description: A directory setting was written that lets somebody sign in as another account. Resource-based delegation on a computer (also the step of KrbRelayUp and of NTLM relay), a key for password-less sign-in added to an account (shadow credentials), a certificate mapping, the access list of the domain or AdminSDHolder, or a delegated service account that takes over an older account. Each has an ordinary use by administrators or by Windows Hello, so look at who wrote it.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.credential_access
+    - attack.t1098
+    - attack.t1558
+logsource:
+    product: windows
+    service: security
+detection:
+    change:
+        EventID: '5136'
+    added:
+        OperationType:
+            - '%%14674'
+            - 'Value Added'
+    setting:
+        AttributeLDAPDisplayName:
+            - 'msDS-AllowedToActOnBehalfOfOtherIdentity'
+            - 'altSecurityIdentities'
+            - 'msDS-ManagedAccountPrecededByLink'
+            - 'msDS-DelegatedMSAState'
+    key:
+        AttributeLDAPDisplayName: 'msDS-KeyCredentialLink'
+    # Entra Connect writes the keys of Windows Hello users.
+    sync_account:
+        SubjectUserName|startswith: 'MSOL_'
+    rights:
+        AttributeLDAPDisplayName: 'nTSecurityDescriptor'
+    domain:
+        ObjectClass: 'domainDNS'
+    admin_holder:
+        ObjectDN|startswith: 'CN=AdminSDHolder,CN=System,'
+    condition: change and added and (setting or (key and not sync_account) or (rights and (domain or admin_holder)))
+falsepositives:
+    - Administrators who set up delegation for a cluster or Hyper-V
+    - Windows Hello for Business enrolment
+    - Installing Exchange or Entra Connect, which changes the rights on the domain

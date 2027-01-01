@@ -16,6 +16,9 @@ detection:
             - 'ALL=(ALL) NOPASSWD: ALL'
             - 'echo "%wheel ALL=(ALL) NOPASSWD'
             - 'chmod 777 /etc/sudoers'
-    condition: selection
+    filter_check:
+        # "visudo -c" only checks the file. Installers run it after each change.
+        PayloadSanitized|re: '^(?!.*(NOPASSWD|chmod|[;|&>`]\s*\w)).*\bvisudo["'']? (-[a-z]*c|--check)[^\r\n]*$'
+    condition: selection and not filter_check
 falsepositives:
     - Systems administration automation tools like Ansible or Puppet updating root configs

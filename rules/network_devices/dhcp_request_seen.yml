@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: DHCP Request From A Client
+id: 863b4afd-288d-44a6-a834-6d328c501f00
+status: stable
+description: One computer that asks a DHCP server for an address. Counted by another rule and not reported on its own.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1557.003
+logsource:
+    category: dhcp
+    product: tumlog
+detection:
+    selection:
+        EventName:
+            - 'DHCPDISCOVER'
+            - 'DHCP4_LEASE_OFFER'
+    condition: selection
+falsepositives:
+    - Every computer that starts

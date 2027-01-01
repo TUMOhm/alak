@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AI Agent Keeps Trying Tools Without Permission
+id: d008253f-1f9e-4214-adb4-6cfeb1a05df7
+status: stable
+description: The tool calls of one AI agent were refused five times within ten minutes. Something steers it.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1698
+correlation:
+    type: event_count
+    rules:
+        - 7b2e9c41-3d5a-4f86-b0c2-9e1a4d7f3c18 # ai_agent_unauthorized_tool_call
+    group-by:
+        - ClientIp
+        - UserId
+    timespan: 10m
+    condition:
+        gte: 5
+    generate: true
+falsepositives:
+    - An agent with a wrong list of tools

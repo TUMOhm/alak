@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Commands To Look Around In One Minute
+id: d5f19d15-c03b-423c-9fa6-9a918b789d47
+status: stable
+description: The shells of one account on one computer started ten or more different programs that show the account, the system, the network and the processes within a minute, as an intruder or a collecting script does right after the break-in.
+level: high
+tags:
+    - attack.discovery
+    - attack.t1082
+    - attack.t1033
+    - attack.t1016
+correlation:
+    type: value_count
+    rules:
+        - 0e51e86e-3007-40f9-afb2-aa4bb7405ac6 # linux_look_around_command
+    group-by:
+        - ApplicationName
+        - User
+        - ParentImage
+    timespan: 1m
+    condition:
+        field: Image
+        gte: 10
+    generate: true
+falsepositives:
+    - Support scripts that collect the state of a computer, such as sosreport

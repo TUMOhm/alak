@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Google Cloud Logging Stopped
+id: 6a482769-c641-416f-a53a-f1c51631b21e
+status: stable
+description: A log export, log bucket or log was deleted, records are now left out, or the audit configuration was reduced.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1562.008
+logsource:
+    product: tumlog
+detection:
+    gcp:
+        PayloadSanitized|contains:
+            - 'cloudaudit.googleapis.com'
+            - 'type.googleapis.com/google.cloud.audit.AuditLog'
+            - '"protoPayload"'
+    selection:
+        protoPayload.methodName|contains:
+            - 'ConfigServiceV2.DeleteSink'
+            - 'ConfigServiceV2.DeleteBucket'
+            - 'ConfigServiceV2.CreateExclusion'
+            - 'LoggingServiceV2.DeleteLog'
+            - 'SecurityCenter.DeleteNotificationConfig'
+            - 'SecurityCenter.CreateMuteConfig'
+    iam:
+        protoPayload.methodName|contains: 'SetIamPolicy'
+    audit_removed:
+        PayloadSanitized|re: '(?i)"auditConfigDeltas"\s*:\s*\[[^\]]*"REMOVE"'
+    failed:
+        protoPayload.status.code|re: '^[1-9]'
+    condition: gcp and (selection or (iam and audit_removed)) and not failed
+falsepositives:
+    - A move of the logs to another project

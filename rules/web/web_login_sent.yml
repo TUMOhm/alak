@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Sign-in Sent
+id: 6933274d-9265-4f91-9fac-2c143413f5b9
+status: stable
+description: A sign-in form sent to a web application, whatever the answer was. Many applications answer a wrong password with 200 or 302, like a right one, so only the number tells. Low on its own; web_login_flood counts them.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110
+logsource:
+    category: webserver
+detection:
+    selection:
+        HttpMethod: 'POST'
+        RequestPath|re: '(?i)^(?:https?://[^/]{1,120})?/(?:[^?\s]{0,120}[/_.-])?(?:log-?in|sign-?in|logon|log-?on|signon|authenticate|authentication|wp-login\.php|xmlrpc\.php|user_session|j_security_check|j_spring_security_check|do_?login|dologin|checklogin|account/login|password)(?:\.(?:php|aspx?|jsp|do|action|html?|cgi))?/?(?:\?.*)?$'
+        StatusCode:
+            - 200
+            - 302
+            - 303
+    condition: selection
+falsepositives:
+    - Every ordinary sign-in (this rule only feeds the correlation)

@@ -1,0 +1,56 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Protection Process Opened For Pausing Or Ending
+id: 0e49a312-2d1b-4ed5-bbc7-64618eb752c4
+status: stable
+description: A program from a user folder opened an antivirus, Sysmon or the log agent with rights that let it pause, end or change it.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: windows
+    category: process_access
+detection:
+    target:
+        TargetImage|endswith:
+            - '\MsMpEng.exe'
+            - '\MsSense.exe'
+            - '\NisSrv.exe'
+            - '\Sysmon.exe'
+            - '\Sysmon64.exe'
+            - '\alak-agent.exe'
+            - '\SentinelAgent.exe'
+            - '\CSFalconService.exe'
+            - '\CylanceSvc.exe'
+            - '\ekrn.exe'
+            - '\elastic-endpoint.exe'
+            - '\cb.exe'
+            - '\RepMgr.exe'
+    rights:
+        GrantedAccess:
+            - '0x1'
+            - '0x800'
+            - '0x801'
+            - '0x1001'
+            - '0x1800'
+            - '0x1fffff'
+            - '0x1f3fff'
+            - '0x1f1fff'
+            - '0x1f0fff'
+            - '0x143a'
+            - '0x147a'
+            - '0x38'
+            - '0x28'
+    source_user_folder:
+        SourceImage|contains:
+            - '\Users\'
+            - '\Windows\Temp\'
+            - '\PerfLogs\'
+    source_share:
+        SourceImage|startswith: '\\'
+    condition: target and rights and (source_user_folder or source_share)
+falsepositives:
+    - An administrator who ends the process with a tool from the own folder

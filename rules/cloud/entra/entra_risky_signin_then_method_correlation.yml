@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Risky Sign-in Followed By A New Second Factor
+id: 3b6b1a79-775c-4d1d-838c-4855d514bd59
+status: stable
+description: After a risky sign-in the same account got a new sign-in method or device within a day. That is how an attacker keeps a stolen account.
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1098.005
+    - attack.t1556.006
+correlation:
+    type: temporal_ordered
+    rules:
+        - ffcb3660-f86b-499c-b4ff-1ce803b0f164 # entra_signin_at_risk
+        - 32fb7c63-ec99-4625-be1e-e550e9a9504f # entra_security_info_registered
+    group-by:
+        - UserId
+    timespan: 1d
+    generate: true
+falsepositives:
+    - A traveller who sets up a new phone

@@ -1,0 +1,42 @@
+title: Scheduled Task With A Suspicious Action Registered
+id: bccbf2e6-707d-41a8-bc4f-e3800e6e66c5
+status: stable
+description: Detects a new or changed scheduled task in the Security log whose action is a script host with a web address or encoded text, a program in a shared or temporary folder, or a command whose output is written to a temporary file, which is how remote command tools use the task scheduler.
+level: critical
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1053.005
+logsource:
+    product: windows
+    service: security
+detection:
+    selection_event:
+        EventID:
+            - 4698
+            - 4702
+    selection_action:
+        PayloadSanitized|contains:
+            - 'mshta'
+            - 'javascript:'
+            - 'vbscript:'
+            - 'FromBase64String'
+            - '-enc '
+            - '-EncodedCommand'
+            - 'DownloadString'
+            - 'Invoke-WebRequest'
+            - 'scrobj'
+            - '<Command>C:\Users\Public\'
+            - '<Command>"C:\Users\Public\'
+            - '<Command>C:\Windows\Temp\'
+            - '<Command>"C:\Windows\Temp\'
+            - '<Command>C:\Windows\Tasks\'
+            - '<Command>C:\PerfLogs\'
+            - '<Command>C:\Temp\'
+            - 'GLOBALROOT'
+    # cmd.exe /C <command> > %windir%\Temp\<name>.tmp 2>&1
+    selection_output:
+        PayloadSanitized|re: '(?i)(cmd(\.exe)?|powershell(\.exe)?|%comspec%)"?</Command>\s*<Arguments>[^<]*(&gt;|>)\s*"?(%windir%|%systemroot%|[a-z]:\\windows)\\Temp\\'
+    condition: selection_event and (selection_action or selection_output)
+falsepositives:
+    - Management tools that run encoded PowerShell from a task

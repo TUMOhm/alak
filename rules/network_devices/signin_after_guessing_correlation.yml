@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in Accepted After Repeated Failures
+id: fb87886e-de54-4721-a26e-377da69ab073
+status: stable
+description: A VPN or network device refused five or more sign-ins from one address and then accepted one, all within ten minutes.
+# High and not critical: users who forget their password do this too. Ten failures alert on their own.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+    - attack.initial_access
+    - attack.t1078
+correlation:
+    type: temporal_ordered
+    rules:
+        - c83c902c-7398-494c-a4d2-57e804446325 # signin_guessing_step_1
+        - d3593b72-99f5-4ee1-83be-d88acace51d7 # signin_guessing_step_2
+        - 12a2fd4f-4c6c-4345-8c17-c325fec41df6 # signin_guessing_step_3
+        - 4bc0e92e-5fdd-44b0-a450-f16b2d32ac67 # signin_guessing_step_4
+        - e959d6e6-33bc-4b21-9ec4-d1bbba3276dd # signin_guessing_step_5
+        - 0def8153-b226-4f29-9103-13f9dcc4a141 # network_device_signin_accepted
+    group-by:
+        - ClientIp
+    timespan: 10m
+    condition:
+        gte: 6
+    generate: false
+falsepositives:
+    - A user who forgot the password, or a VPN client that kept trying an old one until the user changed it

@@ -137,6 +137,8 @@ correlation:
             Assert.Contains("timespan", Problem(c => c.Timespan = TimeSpan.Zero));
             Assert.Contains("absence", Problem(c => c.Condition = new SigmaCorrelationCondition { Lt = 3 }));
             Assert.Contains("group-by", Problem(c => c.GroupBy.Add("NoSuchField")));
+            Assert.Null(Problem(c => c.GroupBy.Add("SubjectUserName")));
+            Assert.Null(Problem(c => { c.Type = SigmaCorrelationType.ValueCount; c.Field = "TargetUserName"; }));
             Assert.Contains("field", Problem(c => c.Type = SigmaCorrelationType.ValueCount));
             Assert.Contains("NoSuchField", Problem(c => { c.Type = SigmaCorrelationType.ValueCount; c.Field = "NoSuchField"; }));
         }

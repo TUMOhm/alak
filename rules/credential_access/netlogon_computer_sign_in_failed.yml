@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Computer Failed To Sign In To The Domain Controller
+id: bd8bde46-d5a8-494a-9a93-ad77334b5684
+status: stable
+description: A domain controller refused the sign-in of a computer account. Usually the computer lost its trust to the domain; a try to break in through Netlogon leaves the same event.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1210
+logsource:
+    product: windows
+    service: system
+detection:
+    selection:
+        EventID: '5805'
+        provider: 'NETLOGON'
+    condition: selection
+falsepositives:
+    - Computers restored from an old backup or cloned
