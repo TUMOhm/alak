@@ -26,7 +26,7 @@ match:
 parse:
   primitive: regex
   # time,server,user,client,connection,query,FAILED_CONNECT,database,TLS version,error number. To syslog it is written without the time.
-  pattern: '^(?:\d{8} [\d:]+,|[\w.-]*: ?(?:[\w.-]+ )?)?[^,]*,(?<user>[^,]*),(?:(?<src>\d+\.\d+\.\d+\.\d+)(?::\d+)?|\[?(?<src6>[0-9a-fA-F]*:[0-9a-fA-F:.]+)(?:\]:\d+)?|(?<host>[^,]*)),\d+,\d+,FAILED_CONNECT,[^,]*,[^,]*,(?<why>\d+)$'
+  pattern: '^(?:\d{8} [\d:]+,|[\w.-]*: ?(?:[\w.-]+ )?)?[\w.-]*,(?<user>[^,]*),(?:(?<src>\d+\.\d+\.\d+\.\d+)(?::\d+)?|\[?(?<src6>[0-9a-fA-F]*:[0-9a-fA-F:.]+)(?:\]:\d+)?|(?<host>[^,]*)),\d+,\d+,FAILED_CONNECT,[^,]*,[^,]*,(?<why>\d+)$'
 
 mappings:
   keep_unmapped: false

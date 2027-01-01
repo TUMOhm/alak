@@ -25,8 +25,9 @@ match:
 
 parse:
   primitive: regex
+  # A message that begins with "[client" is ModSecurity's and one that begins with "user" is a refused sign-in: both have their own pack.
   # The address is the one behind the last ", client: ": what stands before it can quote the request.
-  pattern: '^\d{4}/\d\d/\d\d [\d:]+ \[(?<sev>[a-z]+)\] \d+#\d+: (?:\*\d+ )?(?<msg>.*), client: (?<src>[0-9a-fA-F:.]+), server: (?<vhost>[^ ,"]*)(?:, request: "(?:(?<method>[A-Z]{3,12}) (?<path>[^ "]+)[^"]*|[^"]*)")?(?:, [a-z]+: "[^"]*")*\s*$'
+  pattern: '^\d{4}/\d\d/\d\d [\d:]+ \[(?<sev>[a-z]+)\] \d+#\d+: (?:\*\d+ )?(?<msg>(?:[^\[*u]|u[^s]).*), client: (?<src>[0-9a-fA-F:.]+), server: (?<vhost>[^ ,"]*)(?:, request: "(?:(?<method>[A-Z]{3,12}) (?<path>[^ "]+)[^"]*|[^"]*)")?(?:, (?:subrequest|upstream|host|referrer): "[^"]*")*\s*$'
 
 # No message on purpose: the rules read the whole line, with the request in it.
 mappings:

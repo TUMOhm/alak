@@ -1,2 +1,2 @@
 # Written by hand after the documented layout; not captured from a product.
-<166>Jan 01 2027 10:00:00 fw1 : %ASA-6-315011: SSH session from 203.0.113.8 on interface outside for user "bob" disconnected by SSH server, reason: "Rejected by server" (0x0d)
+<166>Jan 01 10:00:00 fw1 : %ASA-6-315011: SSH session from 203.0.113.8 on interface outside for user "bob" disconnected by SSH server, reason: "Rejected by server" (0x0d)
