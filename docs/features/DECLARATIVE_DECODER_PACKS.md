@@ -143,7 +143,7 @@ The Web Console (`DecodersView` -> **Decoder Packs** tab) displays the read-only
 
 ## 6. Built-In Vendor Packs
 
-91 packs ship in [`decoder-packs/`](../../decoder-packs/) and load by default. They are copied next to the server binaries at build and publish time and into the container image.
+94 packs ship in [`decoder-packs/`](../../decoder-packs/) and load by default. They are copied next to the server binaries at build and publish time and into the container image.
 
 - **Syslog headers:** a line can come from the network or from a syslog file. RFC 5424, `Dec 30 20:15:00 host program[pid]: ` and `2026-12-30T20:15:00.123456+07:00 host program[pid]: ` are taken off before a pack sees the message, with or without the `<priority>`. `Dec 30 20:15:00` has no time zone: it is taken as UTC in a line from the network, unless the pack sets `timezone`, and in a line of a file the time of receipt is used. Prefer the ISO 8601 time.
 - **Override:** set `Siem:DecoderPacks:Directory` to your own directory. It replaces the built-in set, so copy over any built-in packs you still want.
@@ -223,6 +223,9 @@ The Web Console (`DecodersView` -> **Decoder Packs** tab) displays the read-only
 | `azure-activity` | `json` | `azure` / `activitylogs` / `audit` | `timestamp`, `client_ip`, `user_id`, `event_name` | `resultType`, `resource_id` |
 | `gcp-audit` | `json` | `gcp` / `gcp.audit` / `audit` | `timestamp`, `client_ip`, `user_id`, `event_name`, `application_name` | `protoPayload.methodName`, `protoPayload.status.code` |
 | `m365-unified-audit` | `json` | `m365` / `audit` / `audit` | `timestamp`, `client_ip`, `user_id`, `event_name`, `application_name` | `Operation`, `object_id` |
+| `okta-system-log` | `json` | `okta` / `okta` / `audit` | `timestamp`, `client_ip`, `user_id`, `event_name` | `outcome.result`, `outcome.reason`, `target_user` |
+| `github-audit` | `json` | `github` / `audit` / `audit` | `timestamp`, `client_ip`, `user_id`, `event_name` | `permission`, `visibility`, `repo`, `target_user` |
+| `google-workspace-reports` | `json` | `google_workspace` / `audit` / `audit` | `timestamp`, `client_ip`, `user_id`, `event_name`, `application_name` | `event_type` |
 | `cisco-asa-vpn-connected` | `regex` | `cisco` / `vpn` / `authentication` | `hostname`, `user_id`, `client_ip` | `cisco_message_id`, `vpn_group`, `vpn_address` |
 | `cisco-asa-vpn-failed` | `regex` | `cisco` / `auth` / `authentication` | `hostname`, `user_id`, `client_ip` | `cisco_message_id`, `client_address`, `vpn_group` |
 | `cisco-asa-user-rejected` | `regex` | `cisco` / `auth` / `authentication` | `hostname`, `user_id`, `client_ip` | `cisco_message_id`, `client_address`, `reason` |

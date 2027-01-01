@@ -5,17 +5,24 @@
 title: Document Opened To Everyone With The Link
 id: ee51e109-14c1-4b2e-bd99-1edfebf70e50
 status: stable
-description: One document on SharePoint or OneDrive can be read without signing in. Ordinary in many companies; counted by the rule for many documents.
+description: One document on SharePoint, OneDrive or Google Drive can be read without signing in. Ordinary in many companies; counted by the rule for many documents.
 level: low
 tags:
     - attack.exfiltration
     - attack.t1567.002
 logsource:
-    product: m365
-    service: audit
+    product: tumlog
 detection:
-    selection:
+    m365:
+        logsource.product: 'm365'
         Operation: 'AnonymousLinkCreated'
-    condition: selection
+    drive:
+        logsource.product: 'google_workspace'
+        EventName:
+            - 'CHANGE_DOCUMENT_VISIBILITY'
+            - 'CHANGE_DOCUMENT_ACCESS_SCOPE'
+    public:
+        PayloadSanitized|re: '"(visibility|new_value)"\s*,\s*"(multiV|v)alue"\s*:\s*\[?\s*"(people_with_link|public_on_the_web)"'
+    condition: m365 or (drive and public)
 falsepositives:
     - Everyday sharing

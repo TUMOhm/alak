@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Application May Read All Mail Or Files Of A Google Account
+id: 06568385-6e42-4d4a-8f8c-e2c3ba4c0f55
+status: stable
+description: A user let an application read and change all of the mailbox or the Drive.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1528
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|contains: '"authorize"'
+        logsource.product: 'google_workspace'
+    scope:
+        PayloadSanitized|contains:
+            - '"https://mail.google.com/"'
+            - 'googleapis.com/auth/gmail.modify"'
+            - 'googleapis.com/auth/gmail.readonly"'
+            - 'googleapis.com/auth/gmail.settings.sharing"'
+            - 'googleapis.com/auth/drive"'
+            - 'googleapis.com/auth/admin.directory.user"'
+    condition: selection and scope
+falsepositives:
+    - Mail programs such as Thunderbird
+    - Backup and CRM programs

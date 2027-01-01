@@ -1,0 +1,2 @@
+# Written by hand after the documented layout; not captured from a product.
+{"actor":{"id":"00uabc1","type":"User","alternateId":"somchai@example.com","displayName":"Somchai"},"client":{"ipAddress":"192.0.2.50","device":"Computer"},"displayMessage":"User login to Okta","eventType":"user.session.start","outcome":{"result":"FAILURE","reason":"INVALID_CREDENTIALS"},"published":"2026-12-30T08:05:00.000Z","severity":"INFO","legacyEventType":"core.user_auth.login_failed","uuid":"x","version":"0","target":null}

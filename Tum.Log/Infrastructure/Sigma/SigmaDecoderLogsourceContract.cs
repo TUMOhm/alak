@@ -60,7 +60,10 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "squid",
             "strongswan",
             "aws",
-            "gcp"
+            "gcp",
+            "github",
+            "google_workspace",
+            "okta"
         };
 
         private static readonly HashSet<string> ServiceSet = new(StringComparer.OrdinalIgnoreCase)
@@ -120,7 +123,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "wifi",
             "cloudtrail",
             "activitylogs",
-            "gcp.audit"
+            "gcp.audit",
+            "okta"
         };
 
         private static readonly HashSet<string> CategorySet = new(StringComparer.OrdinalIgnoreCase)

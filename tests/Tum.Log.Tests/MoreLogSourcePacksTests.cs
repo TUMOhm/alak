@@ -95,6 +95,9 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("azure-activity", "MICROSOFT.KEYVAULTVAULTSDELETE", "192.0.2.50", "somchai", "resource_id=/SUBSCRIPTIONS/1/RESOURCEGROUPS/RG")]
     [InlineData("gcp-audit", "DELETESINK", "192.0.2.50", "somchai@example.com", "protoPayload.status.code=7")]
     [InlineData("m365-unified-audit", "NEW_INBOXRULE", "192.0.2.50", "somchai@example.com", "object_id=rule1")]
+    [InlineData("okta-system-log", "USER.SESSION.START", "192.0.2.50", "somchai@example.com", "outcome.result=FAILURE;outcome.reason=INVALID_CREDENTIALS")]
+    [InlineData("github-audit", "REPO.DOWNLOAD_ZIP", "192.0.2.50", "somchai", "repo=example/app")]
+    [InlineData("google-workspace-reports", "LOGIN_FAILURE", "192.0.2.50", "somchai@example.com", "event_type=login")]
     public void First_Sample_Gives_The_Event_The_Address_And_The_Fields(string pack, string eventName, string? ip, string? user, string fields)
     {
         DecodedLogResult result = Pipeline.Decode(Samples(pack)[0]);

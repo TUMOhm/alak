@@ -127,7 +127,7 @@ namespace Tum.Log.Infrastructure.Decoders
                     string? procId = NilToNull(m5424.Groups["proc"].Value);
                     string? msgId = NilToNull(m5424.Groups["msgid"].Value);
                     string? sd = NilToNull(m5424.Groups["sd"].Value);
-                    string msg = m5424.Groups["msg"].Success ? m5424.Groups["msg"].Value.Trim() : string.Empty;
+                    string msg = m5424.Groups["msg"].Success ? m5424.Groups["msg"].Value.Trim().TrimStart('\uFEFF') : string.Empty;   // RFC 5424 allows a byte order mark before UTF-8 text
 
                     DateTimeOffset? timestampUtc = null;
                     if (tsRaw != "-" && DateTimeOffset.TryParse(

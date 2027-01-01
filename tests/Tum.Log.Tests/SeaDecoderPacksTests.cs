@@ -40,7 +40,7 @@ namespace Tum.Log.Tests;
 /// </summary>
 public sealed class SeaDecoderPacksTests
 {
-    public const int ExpectedBuiltInPackCount = 91;
+    public const int ExpectedBuiltInPackCount = 94;
 
     private static readonly (string PackId, string FixtureFile, string Product, string Service, string Category)[] PackExpectations =
     [
@@ -131,6 +131,9 @@ public sealed class SeaDecoderPacksTests
         ("azure-activity", "azure-activity.samples.txt", "azure", "activitylogs", "audit"),
         ("gcp-audit", "gcp-audit.samples.txt", "gcp", "gcp.audit", "audit"),
         ("m365-unified-audit", "m365-unified-audit.samples.txt", "m365", "audit", "audit"),
+        ("okta-system-log", "okta-system-log.samples.txt", "okta", "okta", "audit"),
+        ("github-audit", "github-audit.samples.txt", "github", "audit", "audit"),
+        ("google-workspace-reports", "google-workspace-reports.samples.txt", "google_workspace", "audit", "audit"),
     ];
 
     private static DecoderPackStore CreateBuiltInStore()
@@ -839,6 +842,9 @@ public sealed class SeaDecoderPacksTests
             ["azure-activity"] = "{\"category\":\"Administrative\",\"operationName\":\"MICROSOFT.KEYVAULT/VAULTS/DELETE\",\"identity\":{",
             ["gcp-audit"] = "{\"protoPayload\":{\"@type\":\"type.googleapis.com/google.cloud.audit.AuditLog\",\"methodName\":",
             ["m365-unified-audit"] = "{\"CreationTime\":\"2026-12-30T08:05:05\",\"Operation\":\"New-InboxRule\",\"Workload\":\"Exchange\",\"Parameters\":[",
+            ["okta-system-log"] = "{\"displayMessage\":\"User login to Okta\",\"eventType\":\"user.session.start\",\"legacyEventType\":",
+            ["github-audit"] = "{\"@timestamp\":1798617900000,\"_document_id\":\"x\",\"action\":",
+            ["google-workspace-reports"] = "{\"kind\":\"admin#reports#activity\",\"actor\":{",
         };
 
         Assert.Equal(ExpectedBuiltInPackCount, malformedByPack.Count);
