@@ -372,12 +372,15 @@ public sealed class KernelSensor : IDisposable
             {
                 // A decoy first: what is left of the limits is for the processes above it.
                 string exe = Clean(ReadImage(pid) ?? string.Empty);
-                if (!_scripts.ContainsKey(pid) && ReadCommandLine(pid) is { Length: > 0 } running)
+                byte[] running = _scripts.ContainsKey(pid) ? [] : ReadCommandLine(pid) ?? [];
+                if (running.Length > 0)
                 {
                     SetScript(pid, exe, Encoding.UTF8.GetString(running));   // started before the agent
                 }
 
-                string blind = exe.Length == 0 && !_probe.IsAttached ? NoProbes : string.Empty;
+                // Without a name, or a perl that ended before its script could be read.
+                bool unknown = exe.Length == 0 || (running.Length == 0 && exe.StartsWith("/usr/bin/perl", StringComparison.Ordinal) && !_scripts.ContainsKey(pid));
+                string blind = unknown && !_probe.IsAttached ? NoProbes : string.Empty;
                 bool reported = Report(decoy ? DecoyOpen : FileOpen, "open", at, pid, $"pid={pid} exe=\"{exe}\"{blind} path=\"{Clean(path)}\"", decoy ? Share.Decoy : Share.Secret);
                 AnnounceWithParents(pid, at, Share.Secret);
                 if (reported)
