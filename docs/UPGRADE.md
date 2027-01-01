@@ -10,7 +10,7 @@ Run this in the folder that you started the appliance from, with the version you
 
 ```bash
 git fetch --tags
-git checkout v2.2.0
+git checkout v3.0.0
 ./scripts/upgrade.sh
 ```
 

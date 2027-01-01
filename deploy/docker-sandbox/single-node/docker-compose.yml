@@ -108,7 +108,7 @@ services:
     build:
       context: ../../..
       dockerfile: Dockerfile
-    image: tum-trust/tum-opensiem-sandbox:2.2.0
+    image: tum-trust/tum-opensiem-sandbox:3.0.0
     container_name: tum-sandbox-siem-server
     hostname: tum-siem-server
     restart: unless-stopped
