@@ -5,7 +5,7 @@
 title: Volume, Pool, Snapshots Or Backup Task Removed On A Storage System
 id: 29162bc2-2314-50ad-ad5f-6258cca42f17
 status: stable
-description: Somebody deleted or switched off a volume, a pool, a server of files, snapshots, or the task that makes snapshots and copies, on a TrueNAS, NetApp, Dell PowerStore, Nutanix, Ceph or MinIO storage system.
+description: Somebody deleted or switched off a volume, a pool, a server of files, snapshots, or the task that makes snapshots and copies, on a TrueNAS, NetApp, Dell PowerStore or PowerScale, Nutanix, Ceph or MinIO storage system.
 level: high
 tags:
     - attack.impact
@@ -61,7 +61,15 @@ detection:
             - 'DeleteBucket'
             - 'DeleteBucketReplicationConfig'
             - 'RemoveRemoteTargetHandler'
-    condition: netapp or truenas or powerstore or nutanix or ((ceph or ceph_disk_key) and not ceph_refused) or minio
+    powerscale:
+        EventName: 'POWERSCALE.CONFIG'
+        operation: 'DELETE'
+        api_path|re: '^/\d+/(?:snapshot/(?:snapshots|schedules)/|sync/policies|storagepool/|zones/)'
+    powerscale_job:
+        EventName: 'POWERSCALE.CONFIG'
+        api_path|re: '^/\d+/job/jobs'
+        api_body|contains: 'TreeDelete'
+    condition: powerscale or powerscale_job or netapp or truenas or powerstore or nutanix or ((ceph or ceph_disk_key) and not ceph_refused) or minio
 
 falsepositives:
     - An administrator who tidies up

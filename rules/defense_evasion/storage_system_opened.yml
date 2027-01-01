@@ -5,7 +5,7 @@
 title: Account, Log, Protection Or Start Command Of A Storage System Changed
 id: 5f897a51-b035-55a3-aee7-3d519e330a86
 status: stable
-description: Somebody made an account or a key, changed where the log goes, switched off the watch for ransomware, opened SSH or added a command that runs by itself, on a TrueNAS, NetApp, Dell PowerStore, Ceph or MinIO storage system.
+description: Somebody made an account or a key, changed where the log goes, switched off the watch for ransomware, opened SSH or added a command that runs by itself, on a TrueNAS, NetApp, Dell PowerStore or PowerScale, Ceph or MinIO storage system.
 level: medium
 tags:
     - attack.defense_evasion
@@ -64,7 +64,20 @@ detection:
         EventName: 'MINIO.API'
         api_status: 'OK'
         api_name|re: '^(?:PutBucket(?:Policy|Versioning|Lifecycle|ObjectLockConfig|NotificationConfig)|DeleteBucketEncryption|AddUser|RemoveUser|SetUserStatus|AttachDetachPolicy\w+|SetPolicyForUserOrGroup|AddCannedPolicy|AddServiceAccount|AddServiceAccountLDAP|SetConfigKV|DelConfigKV|AddIdentityProviderCfg|ServiceV?2?|ServerUpdateV?2?)$'
-    condition: netapp or truenas or powerstore or service or ((ceph or ceph_arguments) and ceph_person and not ceph_refused) or minio
+    powerscale:
+        EventName: 'POWERSCALE.CONFIG'
+        operation:
+            - 'PUT'
+            - 'POST'
+            - 'DELETE'
+        api_path|re: '^/\d+/(?:audit/(?:settings|topics)|auth/(?:users|roles|groups|providers)|protocols/ssh|protocols/ftp|worm/|remotesupport)'
+    powerscale_share:
+        EventName: 'POWERSCALE.CONFIG'
+        operation:
+            - 'PUT'
+            - 'DELETE'
+        api_path|re: '^/\d+/protocols/(?:smb/shares|nfs/exports)/'
+    condition: powerscale or powerscale_share or netapp or truenas or powerstore or service or ((ceph or ceph_arguments) and ceph_person and not ceph_refused) or minio
 
 falsepositives:
     - Setup and planned work

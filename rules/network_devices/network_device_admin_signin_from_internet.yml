@@ -64,6 +64,7 @@ detection:
             - 'lenovo'
             - 'siemens'
             - 'cohesity'
+            - 'rancher'
             - 'commvault'
         EventName: 'AUTH.LOGIN'
     unifi:
