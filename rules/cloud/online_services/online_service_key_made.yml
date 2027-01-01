@@ -45,6 +45,23 @@ detection:
     atl:
         logsource.product: 'atlassian'
         audit_action|re: '(?i)(?:api_?(?:token|key)).*created|created.*api_?(?:token|key)'
-    condition: snow or typ or onep or gitlab or cf or jc or bw or atl
+    notion:
+        logsource.product: 'notion'
+        audit_action:
+            - 'workspace.scim_token_generated'
+    asana:
+        logsource.product: 'asana'
+        audit_action:
+            - 'service_account_created'
+    mongo:
+        logsource.product: 'mongodb'
+        audit_action:
+            - 'API_KEY_CREATED'
+            - 'API_KEY_ACCESS_LIST_ENTRY_ADDED'
+    zendesk:
+        logsource.product: 'zendesk'
+        source_type: 'api_token'
+        audit_action: 'create'
+    condition: snow or typ or onep or gitlab or cf or jc or bw or atl or notion or asana or mongo or zendesk
 falsepositives:
     - Ordinary work of developers and administrators

@@ -48,6 +48,18 @@ detection:
     snow:
         logsource.product: 'snowflake'
         QUERY_TEXT|re: '(?i)^\s*drop\s+(?:database|schema|table|user)\b'
-    condition: ol or gl or jc or op or bw or snow
+    notion:
+        logsource.product: 'notion'
+        audit_action:
+            - 'page.deleted'
+    dropbox:
+        logsource.product: 'dropbox'
+        PayloadSanitized|contains:
+            - '"file_delete"'
+            - '"file_permanently_delete"'
+    auth0:
+        logsource.product: 'auth0'
+        operation: 'Delete tenant member'
+    condition: ol or gl or jc or op or bw or snow or notion or dropbox or auth0
 falsepositives:
     - Ordinary work

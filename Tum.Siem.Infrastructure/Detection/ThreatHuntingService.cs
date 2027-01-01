@@ -201,6 +201,7 @@ public sealed class ThreatHuntingService : IThreatHuntingService
             ["T1070.004"] = ("File Deletion", ["defense_evasion"]),
             ["T1070.006"] = ("Timestomp", ["defense_evasion"]),
             ["T1070.008"] = ("Clear Mailbox Data", ["defense_evasion"]),
+            ["T1110.004"] = ("Credential Stuffing", ["credential_access"]),
             ["T1671"] = ("Cloud Application Integration", ["persistence"]),
             ["T1656"] = ("Impersonation", ["defense_evasion"]),
             ["T1543.005"] = ("Container Service", ["persistence", "privilege_escalation"]),

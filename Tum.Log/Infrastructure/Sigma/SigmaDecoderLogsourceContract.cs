@@ -127,6 +127,13 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "symantec",
             "trendmicro",
             "zoom",
+            "asana",
+            "auth0",
+            "box",
+            "dropbox",
+            "notion",
+            "tailscale",
+            "zendesk",
         };
 
         private static readonly HashSet<string> ServiceSet = new(StringComparer.OrdinalIgnoreCase)
@@ -289,6 +296,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "defender-endpoint",
             "defender_table",
             "intune",
+            "atlas",
         };
 
         private static readonly HashSet<string> CategorySet = new(StringComparer.OrdinalIgnoreCase)

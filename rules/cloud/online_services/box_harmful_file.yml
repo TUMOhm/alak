@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Harmful File Or Serious Finding At Box
+id: 5c0ba652-d17d-5c7b-b1da-a93aff3a0c27
+status: stable
+description: Box marked a file as harmful, or Box Shield rates something at eighty points or more.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.execution
+    - attack.t1204.002
+logsource:
+    product: tumlog
+detection:
+    box:
+        logsource.product: 'box'
+    mal:
+        audit_action: 'FILE_MARKED_MALICIOUS'
+    sh:
+        audit_action: 'SHIELD_ALERT'
+    hi:
+        PayloadSanitized|re: '(?:\\)?"risk_score(?:\\)?"\s*:\s*(?:[89]\d|100)\b'
+    condition: box and (mal or (sh and hi))
+falsepositives:
+    - A sample of the security team

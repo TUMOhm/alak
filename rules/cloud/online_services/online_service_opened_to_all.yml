@@ -43,6 +43,20 @@ detection:
             - 'anonymous_access'
             - 'public_link'
             - 'made_public'
-    condition: slack or snow or snow_q or gl or atl
+    notion:
+        logsource.product: 'notion'
+        audit_action:
+            - 'workspace.settings.public_homepage_added'
+            - 'page.permissions.shared_to_public_role_added'
+    asana:
+        logsource.product: 'asana'
+        audit_action: 'team_privacy_settings_changed'
+        new_value: 'public'
+    mongo:
+        logsource.product: 'mongodb'
+        access_entry:
+            - '0.0.0.0/0'
+            - '::/0'
+    condition: slack or snow or snow_q or gl or atl or notion or asana or mongo
 falsepositives:
     - Content that is meant for everybody

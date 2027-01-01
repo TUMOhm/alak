@@ -67,6 +67,26 @@ detection:
             - 'admin_added'
             - 'granted_role'
             - 'user_role_granted'
-    condition: slack or zoom or netskope or cloudflare or onepassword or snowflake or jumpcloud or gitlab or salesforce or onelogin or atlassian
+    asana:
+        logsource.product: 'asana'
+        audit_action|contains: 'admin_role_changed'
+        new_value|contains: 'admin'
+    mongo:
+        logsource.product: 'mongodb'
+        audit_action:
+            - 'USER_ROLES_CHANGED_AUDIT'
+    notion:
+        logsource.product: 'notion'
+        new_role: 'owner'
+    auth0:
+        logsource.product: 'auth0'
+        operation:
+            - 'Create a role'
+            - 'Create tenant invitations for a given client'
+            - 'Assign roles to a user'
+    zendesk:
+        logsource.product: 'zendesk'
+        changes|re: '(?i)^(?:owner changed|role changed from .{1,40} to (?:admin|owner))'
+    condition: slack or zoom or netskope or cloudflare or onepassword or snowflake or jumpcloud or gitlab or salesforce or onelogin or atlassian or asana or mongo or notion or auth0 or zendesk
 falsepositives:
     - A new member of the administration

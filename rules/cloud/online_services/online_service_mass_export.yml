@@ -48,6 +48,15 @@ detection:
             - 'space_exported'
             - 'backup'
             - 'export'
-    condition: sf or bw or op or gl or slack or atl
+    notion:
+        logsource.product: 'notion'
+        audit_action:
+            - 'workspace.content_exported'
+            - 'workspace.audit_log_exported'
+    asana:
+        logsource.product: 'asana'
+        audit_action:
+            - 'workspace_export_started'
+    condition: sf or bw or op or gl or slack or atl or notion or asana
 falsepositives:
     - Backups and reports that are set up

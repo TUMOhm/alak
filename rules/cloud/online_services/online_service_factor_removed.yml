@@ -30,6 +30,10 @@ detection:
             - 'totp_disable'
             - 'admin_totp_disable'
             - 'user_totp_disable'
-    condition: onelogin or bitwarden or jumpcloud
+    dropbox:
+        logsource.product: 'dropbox'
+        PayloadSanitized|contains: '"tfa_change_status"'
+        PayloadSanitized|re: '"new_value"\s*:\s*\{\s*"[._]?tag"\s*:\s*"disabled"'
+    condition: onelogin or bitwarden or jumpcloud or dropbox
 falsepositives:
     - A lost or new phone

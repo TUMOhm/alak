@@ -27,6 +27,14 @@ detection:
     snowflake:
         logsource.product: 'snowflake'
         QUERY_TEXT|re: '(?i)^\s*alter\s+(?:user|account)\b.{0,200}\b(?:disable_mfa|mins_to_bypass_mfa|unset\s+authentication\s+policy)'
-    condition: slack or zoom or onepassword or snowflake
+    mongo:
+        logsource.product: 'mongodb'
+        audit_action:
+            - 'ORG_TWO_FACTOR_AUTH_OPTIONAL'
+    auth0:
+        logsource.product: 'auth0'
+        operation: 'Set the Multi-factor Authentication policies'
+        PayloadSanitized|re: '"body"\s*:\s*\[\s*\]'
+    condition: slack or zoom or onepassword or snowflake or mongo or auth0
 falsepositives:
     - A planned move to single sign-on

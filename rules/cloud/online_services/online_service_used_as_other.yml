@@ -32,6 +32,12 @@ detection:
         logsource.product: 'bitwarden'
         audit_action:
             - 'Organization_VaultAccessed'
-    condition: onelogin or atlassian or salesforce or gitlab or bitwarden
+    dropbox:
+        logsource.product: 'dropbox'
+        PayloadSanitized|contains: '"sign_in_as_session_start"'
+    zendesk:
+        logsource.product: 'zendesk'
+        source_label: 'Account Assumption'
+    condition: onelogin or atlassian or salesforce or gitlab or bitwarden or dropbox or zendesk
 falsepositives:
     - Support that looks at a problem of a user

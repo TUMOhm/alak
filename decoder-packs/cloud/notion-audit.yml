@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: notion-audit
+version: "1.0.0"
+vendor: Notion
+name: Notion Audit Log
+description: Decodes audit events of a Notion workspace.
+priority: 32
+format: notion-audit
+category: AuditTrail
+
+logsource:
+  product: notion
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"workspace_id"'
+    - '"actor"'
+    - '"object"'
+    - '"platform"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: [event.timestamp, timestamp]
+  client_ip: [event.ip_address, ip_address]
+  user_id: [event.actor.person.email, actor.person.email, event.actor.id, actor.id]
+  event_name: [event.type, type]
+  attributes:
+    audit_action: [event.type, type]
+    new_permission: [event.details.new_permission, details.new_permission]
+    new_role: [event.details.new_role, details.new_role]
+    state: [event.details.state, details.state]
+    target_user: [event.details.entity.person.email, details.entity.person.email]
