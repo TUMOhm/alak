@@ -29,8 +29,8 @@ def watch():
             if pid != os.getpid(): seen[r] += 1
 threading.Thread(target=watch, daemon=True).start()
 time.sleep(.5)
-for how in (["perl", "/usr/sbin/adduser"], ["/usr/sbin/adduser"]):
-    for _ in range(40): subprocess.run(how + ["--system", "--group", "--no-create-home", "zzdemo"], capture_output=True)
+for how in (["/usr/sbin/adduser", "--system", "zzdemo"], ["/usr/sbin/addgroup", "--system", "zzdemo"], ["/usr/sbin/deluser", "zznobody"], ["/usr/sbin/delgroup", "zznobody"], ["/usr/sbin/deluser", "--system", "zzdemo"]):
+    for _ in range(10): subprocess.run(how, capture_output=True)
     time.sleep(1); print("===", how)
     for r, n in seen.most_common(): print(n, r)
     seen.clear()
