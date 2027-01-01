@@ -73,7 +73,7 @@ namespace Tum.Log.Infrastructure.Decoders
         private static partial Regex PenaltyRegex();
 
         [GeneratedRegex(
-            @"^(?<user>[^\s:;]+)\s*:\s*(?:(?<err>[^;]+?)\s*;\s*)?TTY=(?<tty>[^;]*)\s*;\s*PWD=(?<workingDir>[^;]*)\s*;\s*USER=(?<target>[^;]*)\s*;\s*COMMAND=(?<cmd>.+)$",
+            @"^(?<user>[^\s:;]+)\s*:\s*(?:(?<err>[^;]+?)\s*;\s*)?TTY=(?<tty>[^;]*)\s*;\s*(?:CHROOT=(?<chroot>[^;]*)\s*;\s*)?PWD=(?<workingDir>[^;]*)\s*;\s*USER=(?<target>[^;]*)\s*;\s*(?:(?:GROUP|TSID|ENV)=[^;]*;\s*){0,3}COMMAND=(?<cmd>.+)$",
             RegexOptions.CultureInvariant,
             matchTimeoutMilliseconds: 100)]
         private static partial Regex SudoExecRegex();
@@ -393,6 +393,11 @@ namespace Tum.Log.Infrastructure.Decoders
                     fields["pwd"] = workingDir;
                     fields["target_user"] = targetUser;
                     fields["command"] = command;
+                    if (sudoMatch.Groups["chroot"].Success)
+                    {
+                        fields["sudo_chroot"] = sudoMatch.Groups["chroot"].Value.Trim();
+                    }
+
                     if (!string.IsNullOrEmpty(err))
                     {
                         fields["sudo_error"] = err;

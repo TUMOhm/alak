@@ -1,0 +1,46 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Service Of A Server Product Called By A Simple Program
+id: ec1455f4-0a0e-5e7a-a907-fe502fecbe0b
+status: experimental
+description: A simple program such as Python or curl sent data to an address that only a browser or the product's own client uses. The published attacks on SQL Server Reporting Services (CVE-2020-0618), SharePoint (CVE-2020-0646, CVE-2023-24955), ColdFusion and BlazeDS (CVE-2009-3960, CVE-2017-3066, CVE-2018-4939), Adobe Commerce (CVE-2024-34102, CVE-2025-54236, CVE-2026-48356), vRealize Operations (CVE-2021-21975), Spring (CVE-2022-22947, CVE-2022-22963), Metabase (CVE-2026-72898), DELMIA Apriso (CVE-2025-5086, CVE-2025-6205), Apex One (CVE-2025-54948), the management port of Azure for Linux (CVE-2021-38647) and OWASSRF start with such a request. The body of the request is in no log, so this says only that it was sent and that the server did not turn it away.
+references:
+    - https://bishopfox.com/blog/critical-sql-injection-in-metabase-via-password-reset-cve-2026-72898
+    - https://sansec.io/research/magento-polyshell
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+
+logsource:
+    category: webserver
+
+detection:
+    request:
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
+    path:
+        RequestPath|re: '(?i)/(?:ReportServer\w*/pages/ReportViewer\.aspx|_vti_bin/(?:webpartpages\.asmx|client\.svc/ProcessQuery)|_layouts/(?:1[4-6]/)?(?:Picker|quicklinks)\.aspx|flex2gateway(?:/|$)|(?:messagebroker|blazeds|lcds)/\w|rest/(?:\w{1,40}/)?V1/guest-carts/[\w-]{1,64}/(?:items|order|estimate-shipping-methods)|customer/address_file/upload|casa/nodes/thumbprints|actuator/gateway/(?:routes/|refresh)|functionRouter|api/session/reset_password|FlexNetOperationsService\.svc|FlexNetMessageProcessor\.svc|officescan/console/html/cgi/|wsman/?$|owa/[^/]{3,80}/powershell)'
+    method:
+        PayloadSanitized|re: '(?:"|\s)(?:POST|PUT) /'
+    script:
+        cs-user-agent|re: '(?i)(?:python|curl/|go-http|wget/|okhttp|libwww|node-fetch|axios/|aiohttp|^-?$)'
+    filter_refused:
+        StatusCode:
+            - 400
+            - 401
+            - 403
+            - 404
+            - 405
+            - 410
+            - 429
+            - 301
+            - 308
+            - 501
+    condition: request and path and method and script and not filter_refused
+
+falsepositives:
+    - A shop front or a report job of your own that calls the service with a script

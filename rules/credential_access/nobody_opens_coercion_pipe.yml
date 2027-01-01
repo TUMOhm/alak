@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Connection Without A Name Opens A Service That Can Be Lured
+id: 641b5c4d-4e50-5eae-b5dd-d8c05e81a603
+status: experimental
+description: Somebody without signing in opened the file encryption, shadow copy, distributed files or event log service over the network. With one call these services sign in to a computer of the attacker with the computer's own account (PetitPotam, CVE-2021-36942 and CVE-2022-26925). Ordinary computers sign in first.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1187
+    - attack.t1557.001
+
+logsource:
+    product: windows
+    service: security
+
+detection:
+    event:
+        EventID: '5145'
+        ShareName|endswith: 'IPC$'
+        RelativeTargetName:
+            - 'efsrpc'
+            - 'FssagentRpc'
+            - 'netdfs'
+            - 'eventlog'
+            - 'spoolss'
+    nobody:
+        - SubjectUserSid: 'S-1-5-7'
+        - SubjectUserName: 'ANONYMOUS LOGON'
+    condition: event and nobody
+
+falsepositives:
+    - Very old programs that print without signing in

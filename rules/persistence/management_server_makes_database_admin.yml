@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Management Server Made A New Database Administrator
+id: 960e8f7e-b2e3-5faa-99ee-de52cfbaeedd
+status: experimental
+description: The computer account of Configuration Manager gave another login all rights on the SQL server. Setup and the program itself never do this. Somebody runs commands in its database without signing in (CVE-2024-43468).
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1098
+    - attack.initial_access
+    - attack.t1190
+
+logsource:
+    product: tumlog
+
+detection:
+    line:
+        PayloadSanitized|re: '(?i)User ''[^'']{1,80}\$'' added login ''[^'']{1,120}'' to server role ''(?:sysadmin|securityadmin)'''
+    condition: line
+
+falsepositives:
+    - None known in ordinary work

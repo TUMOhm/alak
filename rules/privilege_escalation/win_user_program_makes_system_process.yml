@@ -1,0 +1,46 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Of A User Starts A Shell As SYSTEM
+id: b4df036f-af85-5921-aa52-6c614c09146a
+status: experimental
+description: 'A shell or a program that looks around runs as SYSTEM, and the program that started it belongs to an ordinary account. Windows never does that: a new process gets the account of its parent or comes from a service. It is the last step of nearly every exploit for the Windows kernel and its drivers, for example win32k, CLFS (CVE-2022-37969, CVE-2023-28252, CVE-2024-49138, CVE-2025-29824, CVE-2025-32706), AFD (CVE-2024-38193, CVE-2025-32709), the kernel (CVE-2024-21338, CVE-2024-30088, CVE-2025-62215) and the cloud files driver (CVE-2025-62221).'
+references:
+    - https://www.microsoft.com/en-us/security/blog/2025/04/08/exploitation-of-clfs-zero-day-leads-to-ransomware-activity/
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+    - attack.t1134.002
+
+logsource:
+    product: windows
+    category: process_creation
+
+detection:
+    system:
+        EventID: '1'
+        provider: 'Microsoft-Windows-Sysmon'
+        LogonId: '0x3e7'
+    child:
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+            - '\whoami.exe'
+            - '\rundll32.exe'
+            - '\notepad.exe'
+    # The names of the built-in accounts differ with the language of Windows; all begin with NT, AUTORITE NT or the like.
+    user_parent:
+        ParentUser|re: '^(?!(?i:NT[ -]|AUTOR|IIS |Window Manager|Font Driver|ZARZ|VIRTUAL))[^\\$]{1,64}\\[^\\$]{1,104}$'
+    filter_known:
+        # Reported by system_shell_from_unusual_parent.
+        ParentImage|contains: ':\Users\'
+    condition: system and child and user_parent and not filter_known
+
+falsepositives:
+    - None known in ordinary work

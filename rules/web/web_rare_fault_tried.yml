@@ -1,0 +1,53 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Request With The Form Of A Published Exploit, Outcome Unknown
+id: b5dcde18-9200-513f-94ba-fa1f76fa682e
+status: experimental
+description: A request has a form that visitors do not send and that published exploits do, and the server did not turn it away. It covers the component addresses of ColdFusion with a doubled slash (CVE-2023-29298, CVE-2023-38205) and its administrator interface called without a password (CVE-2013-0625, CVE-2013-0632), the .NET remoting description (CVE-2024-29059), the meeting page of Skype for Business with an address of its own (CVE-2023-41763), a PROPFIND that makes IIS fail (CVE-2017-7269), internal statistics pages of vCenter (CVE-2021-22017), data in a resource name of RichFaces (CVE-2018-14667), the probe of the campaign against vCenter in August 2026 (CVE-2026-59310) and inner pages of the Trellix HX console (CVE-2026-13403).
+references:
+    - https://hivepro.com/threat-advisory/suspected-china-nexus-apt-weaponizes-cve-2026-59310
+    - https://labs.cloudsecurityalliance.org/research/csa-research-note-trellix-hx-console-zero-day-exploitation-2/
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.reconnaissance
+    - attack.t1595.002
+
+logsource:
+    category: webserver
+
+detection:
+    request:
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
+    form:
+        PayloadSanitized|re:
+            - '(?i)(?:"|\s)(?:GET|POST) //{1,3}(?:CFIDE|cf_scripts)/'
+            - '(?i)/CFIDE/adminapi/administrator\.cfc[?\s]method=login\S{0,80}adminpassword=(?:&|\s|")'
+            - '(?i)/RemoteApplicationMetadata\.rem\b'
+            - '(?i)/lwa/Webpages/LwaClient\.aspx[?\s]meeturl='
+            - '(?i)/analytics/ph/api/dataapp/'
+            - '(?i)/a4j/s/\S{1,160}/DATA/\w{20}'
+            - 'GoodMoodle-VC'
+            - '(?i)(?:GET|POST|PUT) /femex/'
+    webdav:
+        PayloadSanitized|re: '(?:"|\s)PROPFIND /'
+        StatusCode: 500
+    filter_refused:
+        StatusCode:
+            - 400
+            - 401
+            - 403
+            - 404
+            - 405
+            - 410
+            - 429
+            - 501
+    condition: request and ((form and not filter_refused) or webdav)
+
+falsepositives:
+    - A vulnerability scanner of your own

@@ -16,7 +16,7 @@ logsource:
     product: tumlog
 detection:
     selection:
-        PayloadSanitized|re: '(?i)(?:unable to handle (?:kernel )?(?:paging request|page fault|null pointer)|kernel BUG at |general protection fault, |KASAN: |RPC request reserved \d+ but used \d+)'
+        PayloadSanitized|re: '(?i)(?:unable to handle (?:kernel )?(?:paging request|page fault|null pointer)|kernel BUG at |general protection fault, |KASAN: |list_(?:add|del) corruption|RPC request reserved \d+ but used \d+)'
     condition: selection
 falsepositives:
     - Broken memory or a faulty driver

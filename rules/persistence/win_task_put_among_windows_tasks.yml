@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Own Task Put Among The Tasks Of Windows
+id: c7e2099b-3e58-5574-baa0-12400c71dd53
+status: experimental
+description: Somebody made a scheduled task in the folder for the tasks of Windows itself that runs a script or program from ProgramData or a user's folder. Windows makes its tasks during setup and not with this command. The group APT28 did this after the print service fault CVE-2022-38028 to run its script as the system every minute.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2024/04/22/analyzing-forest-blizzards-custom-post-compromise-tool-for-exploiting-cve-2022-38028-to-obtain-credentials/
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1053.005
+    - attack.defense_evasion
+    - attack.t1036.004
+
+logsource:
+    product: windows
+    category: process_creation
+
+detection:
+    event:
+        EventID:
+            - '1'
+            - '4688'
+        CommandLine|re: '(?i)schtasks(?:\.exe)?"?\s.{0,300}[/-]create\b'
+    folder:
+        CommandLine|re: '(?i)[/-]tn\s+"?\\?Microsoft\\Windows\\'
+    program:
+        CommandLine|re: '(?i)[/-]tr\s+\S{0,4}(?:cmd\S{0,6}\s+/c\s+\S{0,3})?[a-z]:\\(?:ProgramData|Users)\\'
+    condition: event and folder and program
+
+falsepositives:
+    - None known in ordinary work

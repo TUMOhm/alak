@@ -22,7 +22,7 @@ detection:
     role:
         event_text|re: '(?i)^Permission (?:created|changed|added) for .* role is (?:now )?(?:Admin|Administrator)\b'
     group:
-        event_text|re: '(?i)^Adding .* to (?:local )?group ''?(?:Administrators|SystemConfiguration\.(?:Bash|Admin)\w*|CAAdmins)'
+        event_text|re: '(?i)^(?:Principal management: )?Adding .* to (?:local )?group ''?(?:Administrators|SystemConfiguration\.(?:Bash|Admin)\w*|CAAdmins)'
     account:
         event_text|re: '^Account \S+ was created on host'
     condition: vmware and (role or group or account)
