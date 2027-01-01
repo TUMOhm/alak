@@ -1,0 +1,2 @@
+# Written by hand in the form of the published line of an accepted sign-in; the text of the refusal is not captured from a product.
+<13>Dec 31 10:00:00 sma1 SSLVPN: id=sslvpn sn=1111 time="2026-12-31 07:43:15" vp_time="2026-12-31 05:43:15 UTC" fw=192.0.2.8 pri=5 m=1 c=1 src=192.0.2.4 dst="vpn.example.com" user="malee" usr="malee" msg="User login failed" portal="Office" domain="Office" agent="SonicWALL NetExtender"

@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account, Group Or Safe Of The CyberArk Vault Changed
+id: 58aaa4d8-83c3-5000-b83d-eb3a8940702c
+status: stable
+description: Somebody added a person or a member of a group to the CyberArk vault, deleted a safe or changed who owns one.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1098
+
+logsource:
+    product: tumlog
+
+detection:
+    cef:
+        cef_vendor: 'Cyber-Ark'
+        cef_name|re: '(?i)^(?:Add (?:External |LDAP )?User|Add Group Member|Add Safe Owner|Update Owner|Delete Safe|Delete User|Delete Audit|Reset User Password|Clear Users? History)$'
+    leef:
+        leef_vendor: 'Cyber-Ark'
+        EventMessage|re: '(?i)^(?:Add (?:External |LDAP )?User|Add Group Member|Add Safe Owner|Update Owner|Delete Safe|Delete User|Delete Audit|Reset User Password|Clear Users? History)$'
+    condition: cef or leef
+
+falsepositives:
+    - Planned work

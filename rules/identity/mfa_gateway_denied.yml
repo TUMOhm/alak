@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Silverfort Denied A Risky Sign-in
+id: 6587b8fd-050f-5477-8bc3-7b64ecc2ba91
+status: stable
+description: Silverfort refused a sign-in that it rates as high risk, or saw a known method of attack in it.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1110
+    - attack.defense_evasion
+    - attack.t1550
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        cef_vendor: 'Silverfort'
+    risk:
+        PayloadSanitized|re: '(?i)SilverfortReqRisk cs1="(?:High|Critical)"'
+    denied:
+        PayloadSanitized|re: '(?i)SilverfortReqResult cs2="(?:Denied|Blocked)'
+    method:
+        PayloadSanitized|re: '(?i)(?:kerberoast|brute ?force|pass.the.(?:hash|ticket)|lateral movement|golden ticket|nosaml|skeleton)'
+    condition: event and ((risk and denied) or method)
+
+falsepositives:
+    - An employee in an unusual place

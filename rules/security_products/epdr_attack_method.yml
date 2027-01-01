@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Attack Method Seen By WatchGuard Or Panda
+id: b8f15137-1b3c-5eb2-887e-64ea04e2098f
+status: stable
+description: WatchGuard EPDR or Panda Adaptive Defense saw a program use a method of attackers, such as running code in the memory of another program.
+level: high
+tags:
+    - attack.execution
+    - attack.t1203
+    - attack.defense_evasion
+    - attack.t1055
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'EPDR.PROGRAM'
+    method:
+        attack_method|re: '\w{3}'
+    condition: event and method
+
+falsepositives:
+    - Protection programs of another maker

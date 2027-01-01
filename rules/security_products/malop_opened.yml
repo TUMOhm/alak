@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Cybereason Opened A Malicious Operation
+id: 8a6e62d2-8ef9-5caf-a673-41f0af771ca1
+status: stable
+description: Cybereason puts an attack together from what it saw on computers and opens a case (Malop) for it.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1204.002
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        cef_vendor: 'Cybereason'
+        cef_name: 'Malop Created'
+    condition: event
+
+falsepositives:
+    - A penetration test

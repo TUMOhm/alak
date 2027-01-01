@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"device_id": "6dcb","malware_category": 8,"path": "https://www.example.com/click","number_of_occurrences": 1,"action": 2,"id": "5d06","site_id": "cfc9","account_id": "0000","site_name": "HQ","host_name": "pc7","device_type": 2,"security_event_date": "2026-12-31T22:01:52.211Z","ip_address": "192.0.2.7"}

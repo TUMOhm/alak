@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Judged Malicious Ran Before WatchGuard Stopped It
+id: 86923d97-11af-5416-b357-f137598b7a73
+status: stable
+description: WatchGuard EPDR or Panda Adaptive Defense rates a program as very probably malicious, and the program already ran and read data or talked to the outside.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1204.002
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'EPDR.PROGRAM'
+        was_run|re: '(?i)^true$'
+        likelihood|re: '^[3-5]$'
+    data:
+        read_data|re: '(?i)^true$'
+    outside:
+        talked_outside|re: '(?i)^true$'
+    condition: event and (data or outside)
+
+falsepositives:
+    - Programs of your own that nobody else uses

@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"source": "Trapster", "action": "incident_created", "id": "3333", "device": {"id": "1111", "name": "decoy1"}, "channel": "device", "category": "disconnected", "logtype": "device.disconnected", "description": "Your Trapster has been disconnected", "src_ip": "192.0.2.30"}

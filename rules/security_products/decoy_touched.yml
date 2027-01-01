@@ -5,7 +5,7 @@
 title: Somebody Touched A Decoy
 id: 76e16244-0e17-5d5e-a115-9812a65b7503
 status: stable
-description: A decoy computer, share or token of Thinkst Canary was touched. Nobody has a reason to use it, so whoever did looks around in the network.
+description: A decoy computer, share or token of Thinkst Canary or Trapster was touched. Nobody has a reason to use it, so whoever did looks around in the network.
 level: critical
 tags:
     - attack.discovery
@@ -23,7 +23,9 @@ detection:
         finding_title|re: '(?i)disconnect|reconnect|settings|canary (?:online|offline)|back online|api key|flock|password changed|test alert|dummy'
     named:
         finding_title|re: '\S'
-    condition: event and named and not own
+    trial:
+        audit_action: 'incident_test'
+    condition: event and named and not own and not trial
 
 falsepositives:
     - A scanner of your own or an employee who is curious

@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: withsecure-elements-event
+version: "1.0.0"
+vendor: WithSecure
+name: WithSecure Elements Event
+description: Decodes security events of WithSecure (F-Secure) Elements, part of the program, weight, what was done, computer and file.
+priority: 31
+format: withsecure-elements-event
+event_name: WITHSECURE.EVENT
+category: SecurityThreat
+
+logsource:
+  product: withsecure
+  service: elements
+  category: antivirus
+
+match:
+  literals:
+    - '"serverTimestamp"'
+    - '"engine"'
+    - '"details"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: [details.userName, details.userPrincipalName]
+  hostname: device.name
+  attributes:
+    engine: engine
+    finding_severity: severity
+    device_action: action
+    threat_name: [details.infectionName, details.name]
+    alert_type: details.alertType
+    finding_type: [details.categories, details.category]
+    risk: details.risk
+    reason: details.reason
+    file_path: [details.filePath, details.path]
