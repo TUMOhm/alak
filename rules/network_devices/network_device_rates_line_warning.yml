@@ -38,7 +38,12 @@ detection:
         log_type:
             - 'Event'
             - 'System Health'
-        PayloadSanitized|re: 'severity="?(?:Warning|Error|Critical|Alert|Emergency)'
+        severity:
+            - 'Warning'
+            - 'Error'
+            - 'Critical'
+            - 'Alert'
+            - 'Emergency'
     sonicwall:
         logsource.product: 'sonicwall'
         message_level:

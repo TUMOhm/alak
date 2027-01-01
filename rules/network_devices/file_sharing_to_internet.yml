@@ -56,6 +56,11 @@ detection:
             - 'S3'
             - 'RSTO'
             - 'RSTR'
+    mikrotik:
+        logsource.product: 'mikrotik'
+        logsource.service: 'firewall'
+    mikrotik_drop:
+        rule_name|re: '(?i)drop|deny|block|reject'
     port:
         DestinationPort:
             - '139'
@@ -84,6 +89,6 @@ detection:
             - '::1/128'
     address:
         DestinationIp|re: '^(?:[2-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|17[013-9]|19[013-9]|2[01]\d|22[0-3])\.\d{1,3}\.\d{1,3}\.\d{1,3}$'
-    condition: (allowed or traffic_log or zeek_conn or asa_built or sophos_rule or sonicwall_flow) and port and from_inside and address and not to_inside
+    condition: (allowed or traffic_log or zeek_conn or asa_built or sophos_rule or sonicwall_flow or (mikrotik and not mikrotik_drop)) and port and from_inside and address and not to_inside
 falsepositives:
     - Azure Files or another file service of a provider

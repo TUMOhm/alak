@@ -27,6 +27,43 @@ detection:
         EventName:
             - 'VPN.CONNECTED'
             - 'SSL_VPN_TUNNEL_UP'
+    vpn_words:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+        PayloadSanitized|re: '(?i)user .{1,60}(?:logged in|authenticated|connected) .{0,60}(?:ssl ?vpn|remote access|l2tp|ikev2|\bvpn)'
     sophos:
         logsource.product: 'sophos'
         log_component|contains: 'VPN'
@@ -63,6 +100,6 @@ detection:
     stormshield:
         logsource.product: 'stormshield'
         PayloadSanitized|contains: 'SSL tunnel created'
-    condition: named or stormshield_user or text or sophos or unifi or (sonicwall and sonicwall_ok) or (checkpoint and not checkpoint_admin) or (checkpoint_access and checkpoint_in) or ppp or apm or stormshield
+    condition: named or vpn_words or stormshield_user or text or sophos or unifi or (sonicwall and sonicwall_ok) or (checkpoint and not checkpoint_admin) or (checkpoint_access and checkpoint_in) or ppp or apm or stormshield
 falsepositives:
     - Every ordinary VPN user

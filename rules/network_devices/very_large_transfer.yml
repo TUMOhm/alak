@@ -18,9 +18,11 @@ logsource:
 detection:
     bytes:
         BytesReceived|re: '^\d{11,}$'
+    sent:
+        bytes_sent|re: '^\d{11,}$'
     citrix:
         logsource.product: 'citrix'
         PayloadSanitized|re: 'Total_bytes_(?:send|recv) \d{11,}\b'
-    condition: bytes or citrix
+    condition: bytes or sent or citrix
 falsepositives:
     - A download of a system image, a backup, video
