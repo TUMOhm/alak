@@ -7,7 +7,7 @@ permissions:
   contents: read
 env:
   TUM_ADMIN_PASSWORD: CiOnly-Admin-Passw0rd!
-  HEAD483: feat/detect-more-attacks
+  HEAD483: b6220c206e30a86cd4d0a97177126eb21b78fbd9
 jobs:
   win:
     name: ${{ matrix.os }}
