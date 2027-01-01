@@ -29,11 +29,17 @@ function Script { $r = Invoke-RestMethod "$B/api/agents/enroll" -Method Post -He
 function Native($block) { $e = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; try { & $block 2>&1 | ForEach-Object { "$_" } | Out-String } finally { $script:ErrorActionPreference = $e } }
 function Remove { Native { & $Exe --uninstall } | Write-Host; Start-Sleep 3; Remove-Item -Recurse -Force 'C:\Program Files\AlakAgent' -ErrorAction SilentlyContinue }
 
+function Show-Log { # The stored log, packed, for a look at it elsewhere. All of it is made up.
+  $m = New-Object IO.MemoryStream; $z = New-Object IO.Compression.GZipStream($m, [IO.Compression.CompressionMode]::Compress, $true)
+  Get-ChildItem "$W\data" -Recurse -Filter 'tumlog_*.jsonl' | ForEach-Object { $i = [IO.File]::Open($_.FullName, 'Open', 'Read', 'ReadWrite'); $i.CopyTo($z); $i.Close() }; $z.Close()
+  $b = [Convert]::ToBase64String($m.ToArray()); for ($i = 0; $i -lt $b.Length; $i += 4000) { Write-Host "LOGPART $($b.Substring($i, [Math]::Min(4000, $b.Length - $i)))" }
+}
 if ($env:QUICK) { # Only the log of a few minutes, to look for the cause of the alerts elsewhere.
   Base 0 'absent'; $env:TUM_AGENT_PROCESS_LOG = 'windows'; $s = Script; Native { powershell -NoProfile -ExecutionPolicy Bypass -File $s } | Write-Host
+  Native { net user alaktmp 'Hunter2zz-A1' /add; net user alaktmp /delete; cmd.exe /c 'set PASS=Hunter2zz&&whoami /all'; curl.exe -s -u bob:Hunter2zz http://127.0.0.1:5200/health; powershell -NoProfile -Command "Get-Date # token=Hunter2zz" } | Out-Null
   Start-Sleep ([int]$env:WAIT_MIN * 60)
   $g = (Invoke-RestMethod "$B/api/alerts/groups?limit=200" -Headers $H).groups; $g | ForEach-Object { Write-Host "  $($_.occurrenceCount)x $($_.title)" }
-  New-Item -ItemType Directory -Force "$W\out" | Out-Null; Get-ChildItem "$W\data" -Recurse -Filter 'tumlog_*.jsonl' | ForEach-Object { $i = [IO.File]::Open($_.FullName, 'Open', 'Read', 'ReadWrite'); $o = [IO.File]::Create("$W\out\$($_.Name)"); $i.CopyTo($o); $o.Close(); $i.Close() }
+  Show-Log
   exit 0
 }
 # 1. No answer and nobody to ask.
@@ -83,7 +89,7 @@ $new.Values | ForEach-Object { Write-Host "  ALERT $($_.occurrenceCount)x $($_.t
 $c0 = $p.CPU; $t0 = Get-Date; foreach ($i in 1..200) { cmd.exe /c "rem burst$i" }; $took = ((Get-Date) - $t0).TotalSeconds; Start-Sleep 25; $p.Refresh()
 $cpu = $p.CPU - $c0; $t1 = Get-Date; do { $led = (Get-ChildItem "$W\data" -Recurse -Filter 'tumlog_*.jsonl' | ForEach-Object { $fs = [IO.File]::Open($_.FullName, 'Open', 'Read', 'ReadWrite'); $sr = New-Object IO.StreamReader $fs; $sr.ReadToEnd(); $sr.Close() }) -join "`n"; $got = ([regex]::Matches($led, 'rem burst(\d+)') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique).Count; if ($got -eq 200) { break }; Start-Sleep 10 } while (((Get-Date) - $t1).TotalSeconds -lt 300)
 Write-Host ("all counted {0:n0} s after the last start" -f (25 + ((Get-Date) - $t1).TotalSeconds))
-$h = @(Groups | Where-Object { $_.title -match 'high-entropy' }); Check "no alert about random characters ($($h.Count) groups)" ($h.Count -eq 0)
+foreach ($x in Groups) { $new[$x.groupId] = $x }; $h = @($new.Values | Where-Object { $_.title -match 'high-entropy' }); Check "no alert about random characters ($($h.Count) groups)" ($h.Count -eq 0)
 Check ("200 quick starts in {0:n1} s: {1} arrived; agent used {2:n1} s CPU, {3:n0} MB" -f $took, $got, $cpu, ($p.WorkingSet64 / 1MB)) ($got -eq 200)
-Remove; Check 'after the last uninstall the settings are as at the start' ((Audit) -eq 0 -and (Get-CmdLine) -eq 'absent')
+Show-Log; Remove; Check 'after the last uninstall the settings are as at the start' ((Audit) -eq 0 -and (Get-CmdLine) -eq 'absent')
 if ($script:Failed) { Write-Host 'SOME FAILED'; exit 1 }; Write-Host 'ALL OK: process log'; exit 0
