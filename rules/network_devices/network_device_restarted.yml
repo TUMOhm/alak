@@ -26,6 +26,8 @@ detection:
             - '/SYS_REBOOT'
             - '/SYS_RESTART'
             - '/SYSTEM_REBOOT'
+            - '/CHASSIS_REBOOT'
+            - '/SYSLOG_RESTART'
             - '/REBOOT('
     typed:
         EventName: 'DEVICE.COMMAND'

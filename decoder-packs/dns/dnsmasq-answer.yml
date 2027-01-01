@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dnsmasq-answer
+version: "1.0.0"
+vendor: Dnsmasq
+name: Dnsmasq Answer
+description: Decodes the answers and forwarded questions of dnsmasq and Pi-hole.
+priority: 47
+format: dnsmasq-answer
+event_name: DNS.ANSWER
+category: AuditTrail
+
+logsource:
+  product: dnsmasq
+  service: dns
+  category: dns
+
+match:
+  literals:
+    - 'dnsmasq['
+    - 'dnsmasq: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\S+ +\d+ [\d:]{8} (?:\d{4} )?(?:(?<host>[\w.-]+) )?)?dnsmasq(?:\[\d+\])?: (?:\d+ [0-9a-fA-F:.]+/\d+ )?(?<kind>reply|cached|cached-stale|forwarded|config|validation result)(?: (?<name>[\w*.-]+))? (?:is|to) (?<answer>\S+)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    kind: kind
+    name: name
+    answer: answer

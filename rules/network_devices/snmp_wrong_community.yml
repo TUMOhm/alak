@@ -27,6 +27,9 @@ detection:
             - 'SNMP_AUTHENTICATION_FAILURE'
             - 'SNMP/4/SNMP_FAIL'
             - '/SNMP_IPLOCK'
+            - '/SNMP_IP_LOCK'
+            - '/SNMP_ACL_RESTRICTION'
+            - '/SNMP_USM_NOTINTIMEWINDOW'
     condition: event
 
 falsepositives:

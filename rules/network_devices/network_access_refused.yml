@@ -34,6 +34,25 @@ detection:
             - '8021x_auth_failure'
             - 'anyconnect_vpn_auth_failure'
             - 'vpn_auth_failure'
+    h3c:
+        logsource.product: 'h3c'
+        message_name:
+            - 'RDS_FAILURE'
+            - 'SC_AAA_FAILURE'
+            - 'LS_AUTHEN_FAILURE'
+            - 'AAA_FAILURE'
+            - 'LS_REAUTHEN_FAILURE'
+            - 'DOT1X_LOGIN_FAILURE'
+            - 'MACA_LOGIN_FAILURE'
+            - 'RADIUS_AUTH_FAILURE'
+            - 'TACACS_AUTH_FAILURE'
+            - 'PPP_USER_LOGON_FAILED'
+            - 'STAMGR_DOT1X_LOGIN_FAILURE'
+            - 'STAMGR_MACA_LOGIN_FAILURE'
+            - 'STAMGR_TRIGGER_IP'
+            - 'PORTSEC_DOT1X_LOGIN_FAILURE'
+            - 'PORTSEC_MACAUTH_LOGIN_FAILURE'
+            - 'DOT1X_AUTH_FAILURE'
     ruckus:
         logsource.product: 'ruckus'
         message_text|contains: 'fails authentication'
@@ -54,7 +73,7 @@ detection:
             - 'CTRL-EVENT-SAE-UNKNOWN-PASSWORD-IDENTIFIER'
             - 'Reason Denied; Blacklisted'
             - 'Reason Denied; Denylisted'
-    condition: ise or radius or meraki or ruckus or wlc or unknown_device
+    condition: ise or h3c or radius or meraki or ruckus or wlc or unknown_device
 
 falsepositives:
     - A telephone with an old password

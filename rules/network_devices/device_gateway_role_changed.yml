@@ -16,7 +16,7 @@ logsource:
 
 detection:
     event:
-        PayloadSanitized|re: '%(?:VRRP|HSRP|GLBP)-\d-(?:STATECHANGE|STATE)\w*: .{0,80}(?:Master|Active|Backup|Standby|Speak)'
+        PayloadSanitized|re: '%(?:VRRP|HSRP|GLBP)-\d-(?:STATECHANGE|STATE)\w*: .{0,80}(?:Master|Active|Backup|Standby|Speak)|/VRRP_STATUS_CHANGE.{1,90}changed \(from Backup to Master'
     condition: event
 
 falsepositives:

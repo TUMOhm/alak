@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-iosxr-process
+version: "1.0.0"
+vendor: Cisco
+name: Cisco IOS XR Process Message
+description: Decodes lines that a process of Cisco IOS XR writes without a message code.
+priority: 47
+format: cisco-iosxr-process
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: iosxr
+  category: network
+
+match:
+  literals:
+    - '/CPU0:'
+    - '/ADMIN0:'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d+: )?(?:(?<host>[A-Za-z][\w.-]*): ?)?(?<node>(?:RP/)?[\w/]+/(?:CPU|ADMIN)0):(?:[A-Z][a-z]{2} +\d+ [\d:.]+(?: [A-Z]+)?|\d{4} [A-Z][a-z]{2} +\d+ [\d:.]+(?: [A-Z]+)?): (?<proc>[\w.-]+)\[\d+\]: (?<text>[^%].*)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    node: node
+    process: proc
+    message_text: text

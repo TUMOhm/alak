@@ -25,6 +25,7 @@ detection:
             - '%DHCPD-4-PING_CONFLICT'
             - '%DHCPD-4-DECLINE_CONFLICT'
             - '/DHCPS_EXHAUST'
+            - '/IPPOOL_ADDRESS_EXHAUSTED'
     condition: event
 
 falsepositives:

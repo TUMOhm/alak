@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?[^%"=]*%%10CFGMAN/\d/(?<mn>CFGMAN_CFGCHANGED): -EventIndex=\d+-CommandSource=(?<from>\d+)'
+  pattern: '^(?:<\d+>)?[^%"=]*%%10CFGMAN/\d/(?<mn>CFGMAN_CFGCHANGED)(?:\(\w\))?: (?:-MDC=\d+; ?)?-EventIndex=\d+-CommandSource=(?<from>\d+)'
 
 mappings:
   keep_unmapped: false

@@ -19,6 +19,8 @@ detection:
         PayloadSanitized|contains:
             - '%SYS-3-LOGGINGHOST_FAIL'
             - '/INFO_LOGHOST_DOWN'
+            - '/SYSLOG_LOGFILE_FULL'
+            - '/SYSLOG_NO_SPACE'
             - '%SYSLOG-3-LOGHOST_UNREACHABLE'
     condition: event
 

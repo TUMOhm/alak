@@ -26,11 +26,12 @@ match:
     - '/LOGIN_FAIL'
     - 'HTTPD/4/FAIL'
     - 'HTTP/4/FAIL'
+    - '/USERLOGINFAIL:OID '
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?[^%"=]*%%01\w+/\d/(?<mn>\w+)\(\w+\)(?:\[\d+\])?:[^(]*\([^)]*?\bI[Pp](?:Address)?=(?<src>[0-9a-fA-F:.]+)(?:,[^)]*?User[Nn]ame=(?<user>[^,)]*))?|^(?:<\d+>)?[^%"=]*%%01\w+/\d/(?<mn>FAIL)\(\w+\)(?:\[\d+\])?:[^(]*\(User[Nn]ame=(?<user>[^,)]*),[^)]*?\bIP=(?<src>[0-9a-fA-F:.]+)'
+  pattern: '^(?:<\d+>)?[^%"=]*\bLINE/\d/(?<mn>USERLOGINFAIL):OID [^(]*\([^)]*?UserName=(?<user>[^,]*), ?UserIP=(?<src>[0-9a-fA-F:.]+)|^(?:<\d+>)?[^%"=]*%%01\w+/\d/(?<mn>\w+)\(\w+\)(?:\[\d+\])?:[^(]*\([^)]*?\bI[Pp](?:Address)?=(?<src>[0-9a-fA-F:.]+)(?:,[^)]*?User[Nn]ame=(?<user>[^,)]*))?|^(?:<\d+>)?[^%"=]*%%01\w+/\d/(?<mn>FAIL)\(\w+\)(?:\[\d+\])?:[^(]*\(User[Nn]ame=(?<user>[^,)]*),[^)]*?\bIP=(?<src>[0-9a-fA-F:.]+)'
 
 mappings:
   keep_unmapped: false

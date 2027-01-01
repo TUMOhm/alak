@@ -1,0 +1,4 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<30>Dec 31 10:07:02 dns1 dnsmasq[30461]: reply www.example.com is 192.0.2.94
+<30>Dec 31 10:07:02 dns1 dnsmasq[30461]: forwarded www.example.com to 192.0.2.53#5335
+<30>Dec 31 10:07:02 dns1 dnsmasq[30461]: validation result is INSECURE

@@ -35,6 +35,8 @@ detection:
         PayloadSanitized|contains: 'no username '
     cisco_nexus:
         PayloadSanitized|contains: '%AAA-6-USERNAME_CONFIGURATION: user with username: '
+    h3c:
+        PayloadSanitized|re: '/LS_USER_ROLE_CHANGE.{0,60} add(?:ed)? user role (?:network-admin|level-15|mdc-admin|context-admin) for user '
     asa_user:
         PayloadSanitized|contains: '-502101: New user added'
     fortigate:
@@ -78,6 +80,6 @@ detection:
         PayloadSanitized|contains|all:
             - ' changed configuration to '
             - '/api/auth/user/add'
-    condition: (1 of cli_* and command and not command_remove) or cisco_nexus or asa_user or fortigate or sophos or (paloalto_set and not paloalto_delete) or checkpoint or mikrotik or pfsense or opnsense
+    condition: (1 of cli_* and command and not command_remove) or cisco_nexus or h3c or asa_user or fortigate or sophos or (paloalto_set and not paloalto_delete) or checkpoint or mikrotik or pfsense or opnsense
 falsepositives:
     - An administrator who adds a colleague
