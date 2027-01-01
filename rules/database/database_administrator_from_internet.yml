@@ -1,0 +1,58 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Of A Database Signed In From The Internet
+id: 25f240c4-eb5d-5e6f-8857-0be91bfca32f
+status: stable
+description: A database accepted the account of its administrator from an address on the internet.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1078
+    - attack.t1133
+
+logsource:
+    product: tumlog
+
+detection:
+    product:
+        logsource.product:
+            - 'mongodb'
+            - 'postgresql'
+            - 'mysql'
+            - 'mariadb'
+            - 'mssql'
+            - 'oracle'
+            - 'cassandra'
+        EventName: 'AUTH.LOGIN'
+    name:
+        UserId:
+            - 'admin'
+            - 'root'
+            - 'sa'
+            - 'postgres'
+            - 'mongoadmin'
+            - 'cassandra'
+            - 'administrator'
+    mongodb:
+        PayloadSanitized|re: '"(?:principalName|user)":"(?:admin|root|mongoadmin|administrator)"'
+    inside:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    no_address:
+        ClientIp:
+            - '0.0.0.0'
+            - ''
+    condition: product and (name or mongodb) and not inside and not no_address
+
+falsepositives:
+    - An administrator at home without a VPN

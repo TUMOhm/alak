@@ -1,0 +1,3 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+time="2027-01-01T10:00:00+07:00" level=info msg="Ip 203.0.113.8 performed 'crowdsecurity/ssh-bf' (6 events over 3.2s) at 2027-01-01 03:00:00 +0000 UTC"
+time="2027-01-01T10:00:00+07:00" level=info msg="(abc/crowdsec) crowdsecurity/http-cve-2021-41773 by ip 203.0.113.8 (TH/64500) : 4h ban on Ip 203.0.113.8"

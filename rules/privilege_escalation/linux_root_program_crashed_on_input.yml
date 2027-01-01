@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: sudo Or Another Root Program Crashed In A User's Hands
+id: c47dad5a-e887-5f82-8a74-ea4bbffe87a0
+status: experimental
+description: sudo, sudoedit, su, pkexec, passwd or mount ended with a memory fault. These programs are old and stable and do not crash by themselves. Trying the faults in them (CVE-2021-3156, CVE-2021-4034) leaves many such lines before it works.
+references:
+    - https://blog.qualys.com/vulnerabilities-threat-research/2021/01/26/cve-2021-3156-heap-based-buffer-overflow-in-sudo-baron-samedit
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+
+logsource:
+    product: tumlog
+
+detection:
+    line:
+        PayloadSanitized|re: '(?:^|\s)(?:sudo|sudoedit|su|pkexec|passwd|mount|newgrp|chfn|chsh|ssh-keysign|polkit-agent-he)\[\d+\]: segfault at '
+    condition: line
+
+falsepositives:
+    - A damaged system library

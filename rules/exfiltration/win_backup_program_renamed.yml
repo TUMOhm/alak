@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Backup Program Restic Runs Under Another Name
+id: eaa1e815-b209-53a2-ac61-5989b6810344
+status: stable
+description: The backup program restic works under the name of something else. Ransomware groups rename it to copy files out of the company to their own storage.
+level: high
+tags:
+    - attack.exfiltration
+    - attack.t1567.002
+logsource:
+    product: tumlog
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+        CommandLine|re: '(?i)\.exe"?\s+(?:-\S+\s+)*(?:backup\s.{0,200}--(?:files-from|repo|exclude-file|use-fs-snapshot)\b|(?:-r|--repo)\s+(?:s3|sftp|rest|b2|azure|gs|rclone):\S+)'
+    file:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+        TargetFilename|contains: '\restic-temp-pack'
+    real_name:
+        Image|re: '(?i)\\(?:restic|resticprofile|backrest|autorestic|relica)[^\\]*\.exe$'
+    condition: (start or file) and not real_name
+falsepositives:
+    - A backup product that contains restic under its own name

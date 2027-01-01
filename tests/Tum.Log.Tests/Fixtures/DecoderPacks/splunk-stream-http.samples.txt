@@ -1,0 +1,2 @@
+# Written in the form of the product. Names and addresses are made up.
+{"endtime":"2026-12-20T09:00:00.733505Z","timestamp":"2026-12-20T09:00:00.733014Z","count":1,"dest_ip":"192.0.2.20","site":"www.example.com","status":200,"uri_path":"/shop/cart","vxlan_id":0,"sum(bytes_in)":177,"sum(bytes_out)":1380}

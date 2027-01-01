@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Looked Into The Mail Of A Person
+id: 3d19a4af-3be6-5a28-976b-273214221417
+status: stable
+description: An administrator of Google Workspace opened the content of a mail or file with the investigation tool.
+level: medium
+tags:
+    - attack.collection
+    - attack.t1114.002
+logsource:
+    product: tumlog
+detection:
+    gw:
+        logsource.product: 'google_workspace'
+    s:
+        PayloadSanitized|contains:
+            - '"SECURITY_INVESTIGATION_CONTENT_ACCESS"'
+    condition: gw and s
+falsepositives:
+    - An investigation that the company ordered

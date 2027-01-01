@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Control Program NetSupport Runs From A User Folder
+id: 241d0efa-1ebb-548c-9aad-294a05008e4a
+status: stable
+description: The client of the remote control product NetSupport Manager loads its parts from a folder of a user. Installed by a company it lives in the folder for programs; criminals drop a copy into a user folder and control the computer with it.
+level: critical
+tags:
+    - attack.command_and_control
+    - attack.t1219
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '7'
+        provider: 'Microsoft-Windows-Sysmon'
+    parts:
+        ImageLoaded|endswith:
+            - '\HTCTL32.DLL'
+            - '\TCCTL32.DLL'
+            - '\PCICL32.DLL'
+            - '\PCICAPI.DLL'
+            - '\PCICHEK.DLL'
+        ImageLoaded|contains:
+            - ':\Users\'
+            - ':\ProgramData\'
+            - ':\Temp\'
+            - ':\Windows\Temp\'
+    condition: event and parts
+falsepositives:
+    - A help desk that starts a portable copy of this product on purpose

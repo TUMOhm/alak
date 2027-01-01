@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Service Program Lies In An Unusual Place On The System Drive
+id: 6e51a60b-3e7d-5092-a719-153edeaa62e5
+status: stable
+description: A new service runs a program that lies directly in the folder for programs, without a folder of its own, or in a folder of its own at the top of the system drive. The first is how a service path without quotation marks is abused.
+level: medium
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1543.003
+    - attack.t1574.009
+logsource:
+    product: windows
+detection:
+    new:
+        EventID:
+            - '7045'
+            - '4697'
+    direct:
+        ImagePath|re: '(?i)^"?[A-Z]:[\x5c/](Program Files( \(x86\))?|ProgramData)[\x5c/][^\x5c/"]{1,80}\.exe'
+    direct_security:
+        ServiceFileName|re: '(?i)^"?[A-Z]:[\x5c/](Program Files( \(x86\))?|ProgramData)[\x5c/][^\x5c/"]{1,80}\.exe'
+    top:
+        ImagePath|re: '(?i)^"?C:[\x5c/](?!Windows[\x5c/]|Program Files|ProgramData[\x5c/]|Users[\x5c/])'
+    top_security:
+        ServiceFileName|re: '(?i)^"?C:[\x5c/](?!Windows[\x5c/]|Program Files|ProgramData[\x5c/]|Users[\x5c/])'
+    condition: new and 1 of direct* or new and 1 of top*
+falsepositives:
+    - Server programs that install themselves at the top of the drive, such as databases and web servers

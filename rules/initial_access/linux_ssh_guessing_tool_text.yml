@@ -1,0 +1,21 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Known Text Of A Guessing Tool At The SSH Door
+id: 272924c7-9cd8-5794-aa0f-eef6a9e62adf
+status: stable
+description: A program that guesses passwords said goodbye with a text that only it uses.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+logsource:
+    product: tumlog
+detection:
+    event:
+        app_name|startswith: 'sshd'
+        syslog_message|contains: 'Ha ha, suckers!'
+    condition: event
+falsepositives:
+    - None known

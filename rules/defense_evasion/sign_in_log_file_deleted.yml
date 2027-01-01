@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-In Log Of A Linux Or Mac System Deleted
+id: 65b243b1-6b61-5dbc-a7f5-c925014ea09a
+status: stable
+description: File integrity monitoring saw that one of the main logs was deleted. The turning of logs renames them and deletes only old numbered copies.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1070.002
+logsource:
+    product: tumlog
+    category: file_event
+detection:
+    event:
+        EventName:
+            - 'FIM.FILE_DELETED'
+        RequestPath|re: '^(?:/private)?/var/log/(?:auth\.log|secure|syslog|messages|wtmp|btmp|lastlog|audit/audit\.log|system\.log|install\.log)$'
+    condition: event
+falsepositives:
+    - Programs that turn logs in an own way

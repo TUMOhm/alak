@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+[2026-12-31 16:12:02.101][vaultwarden::api::identity][INFO] User somchai@example.com logged in successfully. IP: 192.0.2.7

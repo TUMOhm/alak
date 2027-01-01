@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Java Program Asks A Directory Server On The Internet
+id: cc9164a6-8f41-5938-b403-ad8cd841a782
+status: stable
+description: A Java program opened a connection to a directory or remote object port on the internet. This happens when a server is tricked into loading foreign code through a name lookup, as with the Log4j weakness. Java servers talk to such ports only inside the company.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    product: windows
+detection:
+    connection:
+        EventID: '3'
+        Image|endswith:
+            - '\java.exe'
+            - '\javaw.exe'
+        DestinationPort:
+            - '389'
+            - '636'
+            - '1099'
+            - '1389'
+            - '1636'
+        DestinationIp|re: '^(?!(10\.|127\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|22[4-9]\.|23\d\.|255\.|0\.))\d+\.\d+\.\d+\.\d+$'
+    condition: connection
+falsepositives:
+    - Programs that use a directory service rented on the internet

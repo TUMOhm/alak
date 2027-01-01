@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Table Of Computer Names Changed By A Shell
+id: 5cd95bad-2525-59e8-9d58-5cf58eac5edd
+status: stable
+description: A shell or script opened the file hosts for writing. With an entry there a computer can be led to a false server, or the updates of the antivirus program be blocked.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1565.001
+    - attack.t1562.001
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID: '4663'
+        ObjectName|endswith: '\drivers\etc\hosts'
+    write:
+        AccessMask:
+            - '0x2'
+            - '0x4'
+            - '0x6'
+            - '0x10000'
+            - '0x12019f'
+    tool:
+        ProcessName|re: '(?i)\\(cmd|powershell|pwsh|wscript|cscript|mshta|python\w*|rundll32|regsvr32)\.exe$'
+    condition: event and write and tool
+falsepositives:
+    - Administrators and developer tools that add a name

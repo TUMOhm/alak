@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: ntfy-log
+version: "1.0.0"
+vendor: ntfy
+name: ntfy Log
+description: Decodes the JSON log of ntfy.
+priority: 33
+format: ntfy-log
+event_name: NTFY.EVENT
+category: AuditTrail
+
+logsource:
+  product: ntfy
+  service: access
+
+match:
+  literals:
+    - '"visitor_ip":"'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: visitor_ip
+  attributes:
+    message_text: message
+    error: error
+    topic: topic

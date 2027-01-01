@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Document Named Like An Invoice Or A Parcel Shared From Google Drive
+id: 4176ae4d-bbf4-5f7e-87e0-93269f3a4be3
+status: stable
+description: Somebody is given access to a Google Drive document whose name speaks of an invoice, a payment or a parcel. Google sends the message itself, so the mail filter lets it pass; attackers use this to bring a link in.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1566.002
+logsource:
+    product: google_workspace
+    category: audit
+    service: audit
+detection:
+    shared:
+        event_type: 'acl_change'
+        visibility|startswith: 'shared'
+    name:
+        doc_title|re: '(?i)\b(?:invoice|fedex|dhl|ups delivery|parcel|payment|remittance|payroll|voicemail|docusign|purchase order)'
+    condition: shared and name
+falsepositives:
+    - The bookkeeping, which shares such documents every day

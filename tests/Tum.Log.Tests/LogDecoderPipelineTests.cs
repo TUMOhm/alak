@@ -204,6 +204,20 @@ namespace Tum.Trust.Security.Tests
         }
 
         [Fact]
+        public void OpenSshAuthLogDecoder_Should_Read_Sudo_With_Own_Root_Folder_And_Group()
+        {
+            var chroot = _pipeline.Decode("Nov 28 07:21:00 pc1 sudo[4401]: somchai : user NOT in sudoers ; TTY=pts/0 ; CHROOT=/tmp/x/root ; PWD=/tmp/x ; USER=root ; COMMAND=id");
+            Assert.Equal("Linux-Sudo", chroot.Format);
+            Assert.Equal("/tmp/x/root", chroot.ExtractedFields["sudo_chroot"]);
+            Assert.Equal("/tmp/x", chroot.ExtractedFields["pwd"]);
+
+            var group = _pipeline.Decode("Nov 28 07:21:00 pc1 sudo[4401]: somchai : TTY=pts/0 ; PWD=/home/somchai ; USER=root ; GROUP=adm ; COMMAND=/usr/bin/id");
+            Assert.Equal("Linux-Sudo", group.Format);
+            Assert.Equal("/usr/bin/id", group.ExtractedFields["command"]);
+            Assert.False(group.ExtractedFields.ContainsKey("sudo_chroot"));
+        }
+
+        [Fact]
         public void OpenSshAuthLogDecoder_Should_Parse_Failed_Accepted_InvalidUser_And_Sudo()
         {
             const string accepted = "Nov 28 07:20:00 bastion-01 sshd[8821]: Accepted publickey for deploy from 198.51.100.12 port 51234 ssh2: ED25519 SHA256:abcdef123456";
@@ -728,5 +742,50 @@ namespace Tum.Trust.Security.Tests
         public void A_Byte_Order_Mark_Before_The_Message_Does_Not_Hide_It()
             => Assert.Equal("192.0.2.50", Tum.Log.Tests.MoreLogSourcePacksTests.Pipeline.Decode(
                 "<134>1 2027-01-01T10:00:00Z host app - - - \uFEFF{\"message\":\"x\",\"src_ip\":\"192.0.2.50\"}").ClientIp);
+
+        [Fact]
+        public void Names_Of_The_Windows_Dns_Debug_Log_Are_Read()
+        {
+            const string line = "7/7/2026 4:58:59 PM 0DA0 PACKET  0000000002F84B90 UDP Rcv 192.0.2.139     3522   Q [0001   D   NOERROR] A      (3)www(7)example(3)com(0)";
+            var result = Tum.Log.Tests.MoreLogSourcePacksTests.Pipeline.Decode(line);
+            Assert.Equal("www.example.com", result.ExtractedFields["dns_query"]);
+            Assert.Equal("192.0.2.139", result.ClientIp);
+            Assert.Equal(line, result.RawLog);
+        }
+
+        [Fact]
+        public void Virtual_Device_Of_A_Nexus_7000_Is_Left_Out()
+        {
+            const string line = "<187>2026 Dec 31 10:01:02 core1 %$ VDC-1 %$ %AUTHPRIV-3-SYSTEM_MSG: pam_aaa:Authentication failed for user somchai from 192.0.2.7 - sshd[4711]";
+            var result = Tum.Log.Tests.MoreLogSourcePacksTests.Pipeline.Decode(line);
+            Assert.Equal("AUTH.FAILED", result.EventName);
+            Assert.Equal("192.0.2.7", result.ClientIp);
+            Assert.Equal(line, result.RawLog);
+        }
+
+        /// <summary>Each name left out reads the line once more, so a line made of thousands of them could exhaust the stack.</summary>
+        [Fact]
+        public void A_Line_Full_Of_Virtual_Devices_Is_Not_Opened_Again_And_Again()
+        {
+            string line = "<187>2026 Dec 31 10:01:02 core1 " + string.Concat(Enumerable.Repeat("%$ VDC-1 %$ ", 2_500)) + "%AUTHPRIV-3-SYSTEM_MSG: pam_aaa:Authentication failed for user somchai from 192.0.2.7 - sshd[4711]";
+            Assert.NotEqual("AUTH.FAILED", Tum.Log.Tests.MoreLogSourcePacksTests.Pipeline.Decode(line).EventName);
+        }
+
+        /// <summary>Headers that network devices bend: a space after the priority and a task name in the brackets (Dell), the year after the
+        /// time (Aruba controller), a second address after the host (Infoblox) and the MAC address with the version (UniFi).</summary>
+        [Theory]
+        [InlineData("<189> Oct 21 09:10:54 sw1 TRAPMGR[trapTask]: traputil.c(721) 29331 %% NOTE link up", "sw1", "TRAPMGR")]
+        [InlineData("<187>Dec 31 10:01:02 2026 wlc1 authmgr[4130]: <522274> <5962> <ERRS> text", "wlc1", "authmgr")]
+        [InlineData("<29>Mar 21 09:53:51 ns1.example.com 192.0.2.9 httpd: text", "ns1.example.com", "httpd")]
+        [InlineData("<134>Dec 31 10:01:02 sw2,18e829000001,v4.0.66.10832 switch: text", "sw2", "switch")]
+        [InlineData("<134>Dec 31 10:01:02 sw2 18e829000001,v4.0.66.10832: switch: text", "sw2", "switch")]
+        [InlineData("<134>Dec 31 10:01:02 host1 app[7]: text", "host1", "app")]
+        public void Bent_Headers_Of_Network_Devices_Are_Read(string line, string host, string app)
+        {
+            var result = Tum.Log.Tests.MoreLogSourcePacksTests.Pipeline.Decode(line);
+            Assert.Equal(host, result.ExtractedFields["Hostname"]);
+            Assert.Equal(app, result.ExtractedFields["app_name"]);
+            Assert.Equal(line, result.RawLog);
+        }
     }
 }

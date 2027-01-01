@@ -56,7 +56,7 @@ Pack files are read strictly. A pack is a single YAML document (an optional lead
 
 | Primitive | Options | Behavior |
 | :--- | :--- | :--- |
-| `kv` | `delimiter` (default whitespace), `kv_separator` (default `=`), `quote` (default `"`), `prefix` (optional) | Span-based `key=value` scanner supporting single/double quoting and `\"`/`\\` escapes. Fails closed on unterminated quotes. |
+| `kv` | `delimiter` (default whitespace), `kv_separator` (default `=`), `quote` (default `"`), `prefix` (optional: reading begins after this text; `^name=` instead demands that the line begins with this pair, after a time in digits at most) | Span-based `key=value` scanner supporting single/double quoting and `\"`/`\\` escapes. Fails closed on unterminated quotes. |
 | `cef_leef` | `variant`: `auto` (default), `cef`, `leef` | Reuses existing `CefLogDecoder` and `LeefLogDecoder` parsers, then overlays pack mappings and canonical `logsource`. |
 | `delimited` | `headers` (required, `1..64` unique column names), `delimiter` (default `,`; use `"\t"` for TSV), `quote` (default `"`), `trim_fields` (default `true`), `min_columns` (default `min(2, headers.Count)`), `strict_columns` (default `false`), `expect_column` + `expect_value` (optional; the parsed column must equal the value, case-insensitive) | Span-based RFC 4180 CSV/TSV parser supporting quoted fields and `""` escapes. Fails closed on unclosed quotes or malformed quoting. |
 | `json` | *(none)* | Reuses `GenericJsonDecoder`'s bounded `JsonDocument` flattening (`MaxDepth=6`) with explicit priority extraction of mapped dotted paths (e.g. `network.source.ip`, `actor.role.name`). |
@@ -378,7 +378,7 @@ A target or attribute is filled only when the source line carries it, with one e
 
 2. **Resource & Payload Size Caps:**
    - Single pack file / `packText`: `64 KB` (`65,536` UTF-8 bytes) and `1,000` lines max, enforced before reading from disk (with bounded stream reads to prevent TOCTOU growing-file OOM) and on `POST /api/decoders/packs/validate` (`[RequestSizeLimit(128 * 1024)]` + explicit byte checks).
-   - Maximum `256` packs per directory; maximum `16` pre-match literals and `16` exclude literals per pack (each max `128` chars); maximum `64` mapped fields / delimited headers / extracted fields per line; values truncated at `2,048` chars.
+   - Maximum `1024` packs per directory; maximum `16` pre-match literals and `16` exclude literals per pack (each max `128` chars); maximum `64` mapped fields / delimited headers / extracted fields per line; values truncated at `2,048` chars.
    - `JSON` parsing enforces `MaxDepth = 16` for packs and `MaxDepth = 32` / `MaxFlattenDepth = 6` for log payloads.
 
 3. **Path Traversal & Symlink Protection:**

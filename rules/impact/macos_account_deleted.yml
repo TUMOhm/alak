@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Deleted By A Command On A Mac
+id: c80c5804-c2c3-5779-b8a0-238f2384cbef
+status: stable
+description: A command deleted an account of a Mac.
+level: low
+tags:
+    - attack.impact
+    - attack.t1531
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|re:
+            - '(?i)\bsysadminctl\b.{0,120}-deleteUser\b'
+            - '(?i)\bdscl\b.{0,80}-delete\s{1,3}["\'']?/Users/[^_\s/][^\s/]*["\'']?\s*$'
+    condition: mac and command
+falsepositives:
+    - An employee who left

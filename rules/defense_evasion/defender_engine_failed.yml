@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Microsoft Defender Engine Or Live Protection Failed
+id: d967e3a6-f8e5-5f60-8dd6-ddd1d914b257
+status: stable
+description: The engine of Microsoft Defender broke down or a part of its live protection stopped with an error. A file can be built to cause this.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: windows
+detection:
+    event:
+        provider:
+            - 'Microsoft-Windows-Windows Defender'
+        EventID:
+            - '3002'
+            - '5008'
+    condition: event
+falsepositives:
+    - A faulty update

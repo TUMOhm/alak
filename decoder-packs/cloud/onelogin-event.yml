@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: onelogin-event
+version: "1.0.0"
+vendor: OneLogin
+name: OneLogin Event
+description: Decodes events of OneLogin, which name their kind by number.
+priority: 32
+format: onelogin-event
+category: AuditTrail
+
+logsource:
+  product: onelogin
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"event_type_id"'
+    - '"user_id"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: [event_timestamp, created_at]
+  client_ip: ipaddr
+  user_id: [user_name, actor_user_name]
+  event_name: event_type_id
+  application_name: app_name
+  attributes:
+    audit_action: event_type_id
+    event_type_id: event_type_id
+    actor_user: actor_user_name
+    risk_score: risk_score

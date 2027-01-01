@@ -1,0 +1,52 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: stormshield-sns
+version: "1.2.0"
+vendor: Stormshield
+name: Stormshield Network Security
+description: Decodes the log lines of Stormshield Network Security firewalls.
+priority: 32
+format: stormshield-sns
+
+logsource:
+  product: stormshield
+  service: sns
+  category: firewall
+
+match:
+  literals:
+    - 'id=firewall time='
+  condition: starts_with
+
+parse:
+  primitive: kv
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: srcport
+  destination_port: dstport
+  protocol: ipproto
+  user_id: user
+  hostname: fw
+  action: action
+  application_name: proto
+  attributes:
+    device_action: action
+    log_type: logtype
+    rule_id: ruleid
+    rule_name: rulename
+    message_text: msg
+    in_interface: srcif
+    out_interface: dstif
+    alarm_id: alarmid
+    alarm_level: pri
+    malware_name: virus
+    bytes_sent: sent
+    BytesReceived: rcvd
+    method: op
+    url: arg

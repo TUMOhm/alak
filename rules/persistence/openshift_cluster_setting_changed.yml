@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in, Guard Or Nodes Of An OpenShift Cluster Changed By A Person
+id: f7a368e6-460a-558f-8eff-5af3de54b42e
+status: stable
+description: A person changed how people sign in to OpenShift, which rights a container may ask for, what the audit log records, or the settings of every node.
+level: medium
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1098
+    - attack.t1556
+    - attack.t1562.008
+
+logsource:
+    product: tumlog
+
+detection:
+    changes:
+        k8s_verb:
+            - 'create'
+            - 'update'
+            - 'patch'
+            - 'delete'
+        http_status|startswith: '2'
+        k8s_resource:
+            - 'oauths'
+            - 'securitycontextconstraints'
+            - 'apiservers'
+            - 'machineconfigs'
+            - 'kubeadminsecrets'
+    system:
+        user|startswith: 'system:'
+    condition: changes and not system
+
+falsepositives:
+    - The setup of a cluster

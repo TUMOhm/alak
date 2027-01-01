@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Analysis Is Sure Of An Attack
+id: bfca7765-fc35-5785-9a30-efbdd1586b6d
+status: stable
+description: Darktrace or Vectra rates what a device or account does as an attack with the highest class. Lower classes are reported as a match.
+level: critical
+tags:
+    - attack.command_and_control
+    - attack.t1071
+    - attack.lateral_movement
+    - attack.t1021
+
+logsource:
+    product: tumlog
+
+detection:
+    darktrace:
+        EventName: 'DARKTRACE.INCIDENT'
+        incident_group|re: '(?i)^critical$'
+    model:
+        EventName: 'DARKTRACE.BREACH'
+        finding_category|re: '(?i)^critical$'
+    vectra:
+        EventName: 'VECTRA.DETECTION'
+        triaged: 'false'
+        threat_score|re: '^(?:[5-9]\d|100)$'
+        certainty|re: '^(?:[5-9]\d|100)$'
+        incident_class|re: '(?i)command|lateral|exfil'
+    condition: darktrace or model or vectra
+
+falsepositives:
+    - A penetration test
+    - A new program that talks to many places

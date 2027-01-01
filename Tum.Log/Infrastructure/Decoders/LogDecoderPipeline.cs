@@ -4,7 +4,12 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Text.Encodings.Web;
+using System.Text.Json.Nodes;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using Tum.Log.Core.Interfaces;
 using Tum.Log.Core.Models;
 using Tum.Log.Infrastructure.Decoders.Packs;
@@ -17,7 +22,7 @@ namespace Tum.Log.Infrastructure.Decoders
     /// Syslog RFC 5424/3164 envelope cascading into specialized decoders, declarative YAML/JSON decoder packs
     /// routed via Aho-Corasick pre-matching, and normalization to <see cref="TumLogEntry"/>.
     /// </summary>
-    public sealed class LogDecoderPipeline : ILogDecoderPipeline
+    public sealed partial class LogDecoderPipeline : ILogDecoderPipeline
     {
         /// <summary>
         /// Maximum raw log character length permitted across the pipeline (32 KB) to prevent ReDoS and memory exhaustion.
@@ -95,6 +100,38 @@ namespace Tum.Log.Infrastructure.Decoders
         /// <inheritdoc />
         public IReadOnlyList<DecoderDescriptor> RegisteredDecoders => _descriptors;
 
+        private static bool TryReadDockerLine(string text, out string line, out string? time)
+        {
+            line = string.Empty;
+            time = null;
+            if (!text.StartsWith("{\"log\":\"", StringComparison.Ordinal) || !text.Contains("\"stream\":\"std", StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            try
+            {
+                using JsonDocument document = JsonDocument.Parse(text);
+                foreach (JsonProperty property in document.RootElement.EnumerateObject())
+                {
+                    switch (property.Name)
+                    {
+                        case "log": line = property.Value.GetString()?.Trim() ?? string.Empty; break;
+                        case "time": time = property.Value.GetString(); break;
+                        case "stream" or "attrs": break;
+                        default: return false;
+                    }
+                }
+
+                // A line that holds another such line was written by the container itself, so it is not opened again.
+                return line.Length > 0 && !line.StartsWith("{\"log\":\"", StringComparison.Ordinal);
+            }
+            catch (Exception exception) when (exception is JsonException or InvalidOperationException)
+            {
+                return false;
+            }
+        }
+
         /// <inheritdoc />
         public DecodedLogResult Decode(string rawLog)
         {
@@ -117,6 +154,11 @@ namespace Tum.Log.Infrastructure.Decoders
 
             if (rawLog.Length > MaxRawLogLength)
             {
+                if (ShortenJson(rawLog) is { } shorter)
+                {
+                    return Decode(shorter);
+                }
+
                 string truncated = rawLog.Substring(0, MaxRawLogLength);
                 return new DecodedLogResult
                 {
@@ -135,6 +177,52 @@ namespace Tum.Log.Infrastructure.Decoders
 
             string trimmed = rawLog.Trim();
 
+            // containerd and CRI-O write "2026-12-30T20:15:00.1+07:00 stdout F " before each line of a pod.
+            Match pod = PodLinePrefix().Match(trimmed);
+            if (pod.Success && !PodLinePrefix().IsMatch(trimmed[pod.Length..]) && Decode(trimmed[pod.Length..]) is { Success: true } podLine)
+            {
+                podLine.TimestampUtc ??= DateTimeOffset.TryParse(pod.Groups[1].Value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset written) ? written.ToUniversalTime() : null;
+                podLine.RawLog = trimmed;
+                return podLine;
+            }
+
+            // Some switches write a space between the priority and the time: "<189> Oct 21 09:10:54 sw1 ...".
+            int afterPriority = trimmed.IndexOf('>') + 1;
+            if (afterPriority is >= 3 and <= 5 && afterPriority < trimmed.Length && trimmed[0] == '<' && trimmed[afterPriority] == ' ' &&
+                !trimmed.AsSpan(1, afterPriority - 2).ContainsAnyExceptInRange('0', '9'))
+            {
+                DecodedLogResult closed = Decode(trimmed[..afterPriority] + trimmed[afterPriority..].TrimStart());
+                closed.RawLog = trimmed;
+                return closed;
+            }
+
+            // A Nexus 7000 puts its virtual device before the message: "2026 Dec 31 10:01:02 core1 %$ VDC-1 %$ %VPC-2-...".
+            Match virtualDevice = VirtualDevice().Match(trimmed);
+            // A real line names one. A line full of them would call this method thousands of times inside itself.
+            if (virtualDevice.Success && trimmed.Remove(virtualDevice.Index, virtualDevice.Length) is var message && !VirtualDevice().IsMatch(message))
+            {
+                DecodedLogResult cisco = Decode(message);
+                cisco.RawLog = trimmed;
+                return cisco;
+            }
+
+            // The debug log of the Windows DNS server writes a name as "(3)www(7)example(3)com(0)".
+            if (trimmed.EndsWith("(0)", StringComparison.Ordinal) && trimmed.Contains(" PACKET ", StringComparison.Ordinal))
+            {
+                int name = trimmed.LastIndexOf(' ') + 1;
+                DecodedLogResult dns = Decode(trimmed[..name] + LabelLength().Replace(trimmed[name..], ".").Trim('.'));
+                dns.RawLog = trimmed;
+                return dns;
+            }
+
+            // Docker keeps each line of a container as {"log":"<line>\n","stream":"stdout","time":"..."}.
+            if (TryReadDockerLine(trimmed, out string inner, out string? writtenAt) && Decode(inner) is { Success: true } containerLine)
+            {
+                containerLine.TimestampUtc ??= DateTimeOffset.TryParse(writtenAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset at) ? at.ToUniversalTime() : null;
+                containerLine.RawLog = trimmed;
+                return containerLine;
+            }
+
             // Capture one atomic pack snapshot for this entire decode call so concurrent reloads never split state.
             DecoderPackSnapshot? packSnapshot = _packProvider?.CurrentSnapshot;
 
@@ -144,6 +232,15 @@ namespace Tum.Log.Infrastructure.Decoders
             {
                 fromOcsf.RawLog = trimmed;
                 return fromOcsf;
+            }
+
+            // A search result exported from Splunk is read as the record it holds; the raw line stays what was received.
+            if (SplunkSearchExport.TryToRecord(trimmed, out string exported) &&
+                TryDecodeOrdered(exported, exported, skipSyslog: false, packSnapshot) is { } fromSplunk &&
+                fromSplunk.DecoderName != nameof(GenericJsonDecoder))
+            {
+                fromSplunk.RawLog = trimmed;
+                return fromSplunk;
             }
 
             // 1. Syslog envelope cascading: unwrap RFC 5424 / RFC 3164 header and cascade inner message
@@ -206,6 +303,65 @@ namespace Tum.Log.Infrastructure.Decoders
             };
         }
 
+        /// <summary>
+        /// A JSON record over the limit is most often one long value, such as the body of a request. With long texts cut and long
+        /// lists ended, the rest of the record can still be read. Null when that does not help.
+        /// </summary>
+        private static string? ShortenJson(string rawLog)
+        {
+            if (rawLog.Length > MaxJsonToShorten || !rawLog.AsSpan().TrimStart().StartsWith("{"))
+            {
+                return null;
+            }
+
+            try
+            {
+                JsonNode? record = JsonNode.Parse(rawLog);
+                Shorten(record);
+                string shorter = record!.ToJsonString(PlainJson);
+                return shorter.Length <= MaxRawLogLength ? shorter : null;
+            }
+            catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException)
+            {
+                return null;   // not JSON, the same name twice, or half a character
+            }
+        }
+
+        private static void Shorten(JsonNode? node)
+        {
+            if (node is JsonObject record)
+            {
+                foreach (var (name, value) in record.ToList())
+                {
+                    if (value is JsonValue text && text.TryGetValue(out string? s) && s.Length > MaxJsonText)
+                    {
+                        record[name] = s[..(char.IsHighSurrogate(s[MaxJsonText - 1]) ? MaxJsonText - 1 : MaxJsonText)];
+                    }
+                    else
+                    {
+                        Shorten(value);
+                    }
+                }
+            }
+            else if (node is JsonArray list)
+            {
+                while (list.Count > MaxJsonItems)
+                {
+                    list.RemoveAt(list.Count - 1);
+                }
+
+                foreach (JsonNode? item in list)
+                {
+                    Shorten(item);
+                }
+            }
+        }
+
+        private const int MaxJsonToShorten = 1024 * 1024;
+        private const int MaxJsonText = 1024;
+        private const int MaxJsonItems = 64;
+        private static readonly JsonSerializerOptions PlainJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
         // "2026-12-30T20:15:00Z ERROR api: ..." is an application's own log, not syslog from a host called ERROR.
         private static readonly HashSet<string> LogLevels = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -242,6 +398,38 @@ namespace Tum.Log.Infrastructure.Decoders
             header.LogSourceProduct = "linux";
             header.RawLog = line;
             return header;
+        }
+
+        [GeneratedRegex(@"%\$ VDC-\d+ %\$ (?=%)", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+        private static partial Regex VirtualDevice();
+
+        [GeneratedRegex(@"\(\d{1,2}\)", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+        private static partial Regex LabelLength();
+
+        [GeneratedRegex(@"^(\d{4}-\d\d-\d\dT[\d:.]{8,18}(?:Z|[+-]\d\d:\d\d)) (?:stdout|stderr) F ", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+        private static partial Regex PodLinePrefix();
+
+        /// <summary>A cloud log file posted as one text, {"Records":[...]}: one log for each record. Every other text stays as it is.</summary>
+        public static IReadOnlyList<string> SplitRecords(string? rawLog)
+        {
+            if (rawLog != null && rawLog.TrimStart().StartsWith('{') && rawLog.Contains("\"Records\"", StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    using JsonDocument document = JsonDocument.Parse(rawLog);
+                    if (document.RootElement.EnumerateObject().ToList() is [{ Value.ValueKind: JsonValueKind.Array } records] &&
+                        records.Name.Equals("Records", StringComparison.OrdinalIgnoreCase) && records.Value.GetArrayLength() > 0)
+                    {
+                        return records.Value.EnumerateArray().Select(r => r.GetRawText()).ToList();
+                    }
+                }
+                catch (JsonException)
+                {
+                    // not a batch: the decoders see the text as it came
+                }
+            }
+
+            return new[] { rawLog ?? string.Empty };
         }
 
         /// <summary>"Dec 30 ..." or "2026-12-30T..."; keeps every other line from the attempt.</summary>
@@ -336,6 +524,20 @@ namespace Tum.Log.Infrastructure.Decoders
             if (string.IsNullOrWhiteSpace(innerPayload))
             {
                 return null;
+            }
+
+            if (!ReferenceEquals(innerPayload, syslogResult.Message) &&
+                (innerPayload.StartsWith("[junos@", StringComparison.Ordinal) || innerPayload.StartsWith("[source-address=", StringComparison.Ordinal)) &&
+                syslogResult.ExtractedFields.TryGetValue("msg_id", out string? messageId))
+            {
+                // Junos names the event (RT_FLOW_SESSION_DENY) only in the header.
+                innerPayload = messageId + " " + innerPayload;
+            }
+
+            if (AwsOcsfCloudTrail.TryToCloudTrail(innerPayload, out string cloudTrail) &&
+                TryDecodeOrdered(cloudTrail, cloudTrail, skipSyslog: true, packSnapshot) is { LogSourceProduct: "aws" } fromOcsf)
+            {
+                return MergeSyslogEnvelope(originalRawLog, syslogResult, fromOcsf);
             }
 
             string? taggedPayload = !string.IsNullOrWhiteSpace(syslogResult.ApplicationName)

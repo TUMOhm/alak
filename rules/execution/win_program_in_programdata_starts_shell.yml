@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Directly In ProgramData Starts A Shell
+id: 15a74324-4950-5de0-9cad-6a4bb62e7044
+status: stable
+description: A program that lies directly in ProgramData, PerfLogs or the public folder, where no product puts its programs, started a command. Programs for remote control by an attacker look like this.
+level: high
+tags:
+    - attack.execution
+    - attack.t1059.003
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    parent:
+        ParentImage|re: '(?i)^[a-z]:\\(?:programdata|perflogs|users\\public)\\[^\\]+\.(?:exe|com|scr)$'
+    child:
+        Image|re: '(?i)\\(?:cmd|powershell|pwsh|wscript|cscript|mshta|rundll32|regsvr32|wmic|net|net1|nltest|whoami|reg|sc|schtasks|netsh)\.exe$'
+    condition: start and parent and child
+falsepositives:
+    - A self-made tool of an administrator

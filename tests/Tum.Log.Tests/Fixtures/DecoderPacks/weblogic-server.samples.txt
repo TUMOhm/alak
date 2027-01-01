@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+####<Dec 31, 2026 10:30:29,297 AM GMT> <Notice> <Server> <5565e043d1b0> <ms-1> <weblogic.socket.ServerListenThread> <<WLS Kernel>> <> <a0cd5fb3> <1648117829297> <[severity-value: 32] [rid: 0] [partition-id: 0] [partition-name: DOMAIN] > <BEA-002613> <Channel "Default" is now listening on 192.0.2.4:9001 for protocols iiop, t3, CLUSTER-BROADCAST, ldap, snmp, http.> 

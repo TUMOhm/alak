@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: meraki-event
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Meraki Event
+description: Decodes the other event lines of Cisco Meraki appliances, switches and access points.
+priority: 33
+format: meraki-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: meraki
+  service: events
+  category: network
+
+match:
+  literals:
+    - ' events '
+    - ' airmarshal_events '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:1 )?(?<ts>\d{9,10}\.\d{1,3})\d* (?<host>\S+) (?:events|airmarshal_events) (?:type=(?<type>\S+)|(?<text>[^=]+))(?:.*? client_mac=''(?<mac>[^'']*)'')?(?:.*? client_ip=''(?<src>[^'']*)'')?(?:.*? identity=''(?<user>[^'']*)'')?'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  hostname: host
+  timestamp: ts
+  attributes:
+    event_type: type
+    mac: mac

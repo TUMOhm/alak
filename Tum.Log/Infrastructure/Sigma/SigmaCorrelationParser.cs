@@ -240,17 +240,24 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         }
 
         /// <summary>
-        /// Fields of Windows events that are worth counting or grouping by. Any other unmapped name is refused: a typing
+        /// Fields of Windows events and a few products that are worth counting or grouping by. Any other unmapped name is refused: a typing
         /// error would otherwise give a rule that never fires.
         /// </summary>
-        private static readonly HashSet<string> WindowsEventFields = new(StringComparer.OrdinalIgnoreCase)
+        private static readonly HashSet<string> CountableEventFields = new(StringComparer.OrdinalIgnoreCase)
         {
             "TargetUserName", "SubjectUserName", "SubjectLogonId", "TargetServerName", "WorkstationName", "IpAddress", "SourceAddress", "DestAddress", "DestPort",
-            "ShareName", "RelativeTargetName", "PipeName", "ServiceName", "TargetFilename", "TargetObject", "ObjectDN", "OperationType", "EventID", "param1", "param2"
+            "ShareName", "RelativeTargetName", "PipeName", "ServiceName", "TargetFilename", "TargetObject", "ObjectDN", "OperationType", "EventID", "TaskName", "param1", "param2",
+            "AuthenticationPackageName",
+            // Fields of security products and cloud sign-ins.
+            "rule_name", "risk_object", "country", "session_id",
+            // Of DNS servers.
+            "dns_query",
+            // who was at the other end, when the record names it but the log line has no address of its own (RADIUS, auditd)
+            "CallingStationID", "remote_address"
         };
 
         private static bool IsKnownField(string field) =>
-            SigmaFieldMap.TryResolveStatic(field, out _) || WindowsEventFields.Contains(field.Trim());
+            SigmaFieldMap.TryResolveStatic(field, out _) || CountableEventFields.Contains(field.Trim());
 
         /// <summary>Returns a reason the correlation cannot run, or null if it is valid.</summary>
         public static string? Validate(SigmaCorrelation correlation)

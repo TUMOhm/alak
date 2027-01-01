@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a real computer.
+20260926 122635	File "C:\Temp\EicarTest.txt" belongs to virus/spyware 'EICAR-AV-Test'.

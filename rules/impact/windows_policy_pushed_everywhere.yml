@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Policy Pushed To Every Computer Of The Domain At Once
+id: ca11877e-91b0-5cea-aab5-ac9178ef00b2
+status: stable
+description: A command made every computer of the domain fetch its policy at once. The ransomware LockBit spreads this way.
+level: high
+tags:
+    - attack.execution
+    - attack.impact
+    - attack.t1484.001
+    - attack.t1486
+
+logsource:
+    product: windows
+
+detection:
+    event:
+        PayloadSanitized|re: '(?i)Get-ADComputer\b.{0,300}Invoke-GPUpdate|Invoke-GPUpdate\b.{0,200}-RandomDelayInMinutes 0'
+    condition: event
+
+falsepositives:
+    - An administrator who is in a hurry with a new policy

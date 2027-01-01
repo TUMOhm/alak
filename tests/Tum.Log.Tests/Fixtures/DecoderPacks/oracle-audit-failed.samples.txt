@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<133>Dec 31 10:15:00 ora1 journal: Oracle Audit[4455]: LENGTH : '165' ACTION :[7] 'CONNECT' DATABASE USER:[3] 'SYS' PRIVILEGE :[6] 'SYSDBA' CLIENT USER:[6] 'somsak' CLIENT TERMINAL:[7] 'unknown' STATUS:[4] '1017' DBID:[10] '1111111111'

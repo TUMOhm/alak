@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Symantec Endpoint Protection Switched Off
+id: 1a4483db-7909-5789-affb-d0d8c924a811
+status: stable
+description: The live protection of files or the protection of Symantec against changes was switched off on this computer.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: windows
+detection:
+    event:
+        provider:
+            - 'Symantec Endpoint Protection Client'
+            - 'Symantec AntiVirus'
+        EventID:
+            - '24'
+            - '34056'
+        PayloadSanitized|contains: 'Disabled'
+    condition: event
+falsepositives:
+    - An administrator who looks for a fault, or an update of the product

@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Scheduled Task Made And Removed Within Minutes
+id: 20c30abe-b5bc-52b4-83cb-bb3da001b73d
+status: stable
+description: The same scheduled task was made and removed again within five minutes. Tools that run a command on another computer through the task scheduler do this, and so do some installers.
+level: medium
+tags:
+    - attack.execution
+    - attack.persistence
+    - attack.t1053.005
+correlation:
+    type: value_count
+    rules:
+        - 90835ba5-50a8-56f1-83a2-cf5ff6eae7fa # scheduled_task_made_or_removed_base
+    group-by:
+        - Hostname
+        - TaskName
+    timespan: 5m
+    condition:
+        field: EventID
+        gte: 2
+    generate: true
+falsepositives:
+    - Installers that start a helper through a task

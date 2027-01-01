@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Archive Program Writes Into The Start Folder Or Office Templates
+id: 4d7f4d9d-3570-5ac9-be46-cc8d2a8935c3
+status: experimental
+description: WinRAR, 7-Zip or a similar program wrote a file into the start folder of Windows or replaced the template that Word loads each time. The user only opened an archive and chose another folder; a prepared archive leads the file there (CVE-2018-20250, CVE-2025-6218, CVE-2025-8088). Several groups used it from July 2025 on, among them RomCom.
+references:
+    - https://www.eset.com/blog/en/research/update-winrar-tools-now-romcom-and-others-exploiting-zero-day-vulnerability
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1547.001
+    - attack.t1137.001
+    - attack.execution
+    - attack.t1204.002
+
+logsource:
+    product: windows
+    category: file_event
+
+detection:
+    written:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+        Image|endswith:
+            - '\WinRAR.exe'
+            - '\Rar.exe'
+            - '\UnRAR.exe'
+            - '\7zFM.exe'
+            - '\7zG.exe'
+            - '\7z.exe'
+            - '\Bandizip.exe'
+            - '\PeaZip.exe'
+            - '\WinZip64.exe'
+            - '\WinZip32.exe'
+    place:
+        TargetFilename|re: '(?i)\\(?:Start Menu\\Programs\\Startup|Microsoft\\Templates|Microsoft\\Word\\STARTUP|Excel\\XLSTART)\\[^\\]{1,200}$'
+    condition: written and place
+
+falsepositives:
+    - Somebody who unpacks a program into the start folder on purpose

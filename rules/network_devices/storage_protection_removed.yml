@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Shared Folder, Backup Or Protection Of A Storage Device Removed
+id: a8493fe2-ae7b-5cf1-ac46-b58fe314a37c
+status: stable
+description: Somebody deleted a shared folder, a volume, snapshots or a backup task, or switched off the firewall or the automatic block of a Synology or QNAP storage device.
+level: high
+tags:
+    - attack.impact
+    - attack.defense_evasion
+    - attack.t1485
+    - attack.t1490
+    - attack.t1562
+
+logsource:
+    product: tumlog
+
+detection:
+    product:
+        logsource.product:
+            - 'synology'
+            - 'qnap'
+    change:
+        PayloadSanitized|re: '(?i)(?:shared folder|volume|storage pool|snapshots?|lun|backup task|backup job|replication) ?(?:\[[^\]]*\]|"[^"]*")? ?(?:\S+ )?(?:was|were|has been|have been) (?:successfully )?(?:deleted|removed|formatted)|(?:deleted|removed) (?:the )?(?:shared folder|snapshot|volume|backup)|(?:firewall|auto ?block|ip access protection|2-?(?:step|factor) (?:verification|authentication)(?: of user \[[^\]]*\])?|snapshot schedule|log sending)\S* ?(?:was|has been)? ?(?:disabled|turned off)|disabled (?:the )?(?:firewall|ip access protection|antivirus|2-step)|\blogs? (?:was|were|have been|has been) (?:cleared|deleted)|factory default'
+    # Users of a plan, not of a person.
+    by_plan:
+        PayloadSanitized|contains: 'log: Users: ---'
+    condition: product and change and not by_plan
+
+falsepositives:
+    - An administrator who tidies up

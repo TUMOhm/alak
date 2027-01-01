@@ -1,0 +1,58 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Settings Or Roles Of An Application Changed
+id: 7df027db-93a3-5ba4-bda4-8e8c8b33c689
+status: stable
+description: An administrator changed the settings of Mattermost or Claude, or what a role may do or who holds it.
+level: low
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1098
+    - attack.t1562.001
+
+logsource:
+    product: tumlog
+
+detection:
+    mattermost:
+        EventName: 'MATTERMOST.AUDIT'
+        audit_action:
+            - 'updateConfig'
+            - 'patchConfig'
+            - 'updateUserRoles'
+            - 'patchRole'
+            - 'createUserAccessToken'
+        result: 'success'
+    claude:
+        logsource.product: 'anthropic'
+        audit_action:
+            - 'rbac_role_assigned'
+            - 'rbac_role_permission_added'
+            - 'rbac_role_updated'
+            - 'claude_organization_settings_updated'
+            - 'org_ip_restriction_updated'
+    jenkins:
+        EventName: 'JENKINS.AUDIT'
+        audit_path|re: '(?i)^/(?:manage/)?(?:configSubmit|configureSecurity/configure|configureTools/configure|script|scriptText|pluginManager/.{1,80})$'
+    artifactory:
+        EventName: 'ARTIFACTORY.AUDIT'
+        entity_type: 'CFG'
+        change:
+            - 'C'
+            - 'U'
+            - 'D'
+    forgerock:
+        EventName: 'FORGEROCK.AUDIT'
+        record_type: 'config'
+        audit_action:
+            - 'CREATE'
+            - 'UPDATE'
+            - 'DELETE'
+            - 'PATCH'
+    condition: mattermost or claude or jenkins or artifactory or forgerock
+
+falsepositives:
+    - Daily administration

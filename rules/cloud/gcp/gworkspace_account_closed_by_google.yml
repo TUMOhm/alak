@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Closed By Google
+id: b2da660c-ace3-547d-a36d-68dedb2b83fb
+status: stable
+description: Google closed an account because of something odd, without saying more.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1078.004
+logsource:
+    product: tumlog
+detection:
+    s:
+        PayloadSanitized|contains:
+            - '"account_disabled_generic"'
+            - 'LoginService.accountDisabledGeneric'
+    w:
+        PayloadSanitized|contains:
+            - '"admin#reports#activity"'
+            - 'google.login'
+    condition: s and w
+falsepositives:
+    - A program that signs in too often

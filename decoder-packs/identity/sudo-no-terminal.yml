@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sudo-no-terminal
+version: "1.0.0"
+vendor: Sudo
+name: Sudo Without A Terminal
+description: Decodes commands that programs, tasks and services run through sudo; without a terminal sudo leaves the field TTY out.
+priority: 29
+format: sudo-no-terminal
+event_name: SEC.PRIVILEGE_CHANGE
+category: AuditTrail
+
+logsource:
+  product: linux
+  service: sudo
+  category: authentication
+
+match:
+  literals:
+    - ' ; COMMAND='
+  condition: any
+  exclude_literals:
+    # The usual form is read elsewhere; this reader takes what has no terminal or names the computer as well.
+    - ' : TTY='
+
+parse:
+  primitive: regex
+  pattern: '^sudo: *(?<user>[^\s:;]+) *: *(?:(?<err>[^;=]+?) *; *)?(?:HOST=[^;]* ; )?(?:TTY=[^;]* ; )?(?:CHROOT=(?<root>[^;]*) ; )?PWD=(?<pwd>[^;]*) ; USER=(?<tgt>[^;]*) ; (?:(?:GROUP|TSID|ENV)=[^;]* ; )*COMMAND=(?<cmd>.+)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    pwd: pwd
+    target_user: tgt
+    command: cmd
+    sudo_error: err
+    sudo_chroot: root

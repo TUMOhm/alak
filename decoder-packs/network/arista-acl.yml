@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: arista-acl
+version: "1.0.0"
+vendor: Arista
+name: Arista EOS Access List
+description: Decodes packets that an access list of an Arista EOS switch logged.
+priority: 31
+format: arista-acl
+severity: Information
+category: AuditTrail
+
+logsource:
+  product: arista
+  service: eos
+  category: firewall
+
+match:
+  literals:
+    - '%ACL-6-IPACCESS: list '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?[^%"=]*%ACL-6-IPACCESS: list (?<acl>\S+) (?<if>\S+) (?<act>denied|permitted) (?<proto>\w+) (?:vlan \d+ )?(?<src>[0-9a-fA-F:.]+)(?:\((?<spt>\d+)\))? -> (?<dst>[0-9a-fA-F:.]+)(?:\((?<dpt>\d+)\))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  action: act
+  attributes:
+    rule_name: acl
+    interface: if

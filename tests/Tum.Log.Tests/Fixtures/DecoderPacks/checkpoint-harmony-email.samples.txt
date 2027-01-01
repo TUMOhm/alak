@@ -1,0 +1,2 @@
+# Rewritten from lines published by users of the product or its maker; names and addresses are made up.
+{"event": {"security_event": {"entity_info": {"customer_domain": "example", "entity_id": "1", "entity_type": "security_event"}, "entity_payload": {"category": "graymail", "confidence_indicator": "graymail", "confidence_level": 0, "current_state": "new", "description_text": "Graymail detected in an email from news@example.net", "event_metadata": {"sender_address": "news@example.net"}}}}}

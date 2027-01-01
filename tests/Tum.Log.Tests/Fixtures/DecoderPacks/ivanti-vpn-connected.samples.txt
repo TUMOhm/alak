@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<134>Dec 30 20:15:00 vpn-1 PulseSecure: - - - 2026-12-30 20:15:00 - vpn-1 - [203.0.113.9] somchai(Users)[Staff] - Agent login succeeded for somchai/Users (session:sid0000) from 203.0.113.9 with Pulse-Secure/9.1.13.11723 (Windows 10) Pulse/9.1.13.11723.

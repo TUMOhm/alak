@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: TeamCity Plugin Changed Or Access Token Made
+id: a4699728-dfa3-5b05-8acd-7bf299c936ca
+status: stable
+description: The activity log of TeamCity shows a plugin that was changed or switched on, a new account, or an access token that was made for an account. A plugin runs as the server itself; both are the steps that follow a break-in to a build server.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1505
+    - attack.t1136
+logsource:
+    product: tumlog
+detection:
+    selection:
+        EventName: 'TEAMCITY.EVENT'
+        PayloadSanitized|re: '(?i)\b(?:plugin_(?:updated|enable|disable|deleted)|(?:create|delete)_token_for_user|user_create|user_change_roles)\b'
+    condition: selection
+falsepositives:
+    - Administrators of TeamCity

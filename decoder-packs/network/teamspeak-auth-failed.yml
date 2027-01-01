@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: teamspeak-auth-failed
+version: "1.0.0"
+vendor: TeamSpeak
+name: TeamSpeak Query Sign-in Failed
+description: Decodes refused sign-ins to the control port of TeamSpeak.
+priority: 31
+format: teamspeak-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: teamspeak
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'attempted to login with account "'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?[\d-]+ [\d:.]+\|\w+ *\|Query *\| *\d* *\|query from \d+ \[?(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\]?:\d+ (?<why>attempted to login) with account "(?<user>.*)" and failed!$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: qnap-login-failed
+version: "1.0.0"
+vendor: QNAP
+name: QNAP NAS Sign-in Failed
+description: Decodes refused sign-ins on a QNAP NAS.
+priority: 31
+format: qnap-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: qnap
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Action: Login Fail'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^qu?logd: conn log: Users: (?<user>[^,]*), Source IP: (?<src>[0-9a-fA-F:.]+), Computer name: [^,]*, Connection type: (?<how>[^,]+), Accessed resources: [^,]*, Action: (?<why>Login Fail)\w*$'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    client_address: src
+    reason: why
+    method: how

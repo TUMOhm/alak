@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Access Or Protection Of An S3 Bucket Changed
+id: d22ef8d2-bbb9-5b7f-aea3-58b8692c42c9
+status: stable
+description: The access log of an S3 bucket shows that its access rules, its log, its versions or its lock were changed.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.exfiltration
+    - attack.t1562.008
+    - attack.t1537
+logsource:
+    product: tumlog
+detection:
+    s3:
+        logsource.product: 'aws'
+        logsource.service: 's3access'
+        sc-status|re: '^2'
+        operation|re: '^REST\.(?:PUT|DELETE)\.(?:BUCKETPOLICY|ACL|LOGGING_STATUS|VERSIONING|PUBLIC_?ACCESS_?BLOCK|OBJECT_LOCK_CONFIGURATION|REPLICATION|ENCRYPTION)$'
+    condition: s3
+falsepositives:
+    - Infrastructure as code

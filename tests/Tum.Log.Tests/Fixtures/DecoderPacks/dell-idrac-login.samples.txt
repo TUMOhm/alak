@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<174>Dec 31 09:37:41 idrac-s1 Severity: Informational, Category: Audit, MessageID: USR0030, Message: Successfully logged in using somchai, from 192.0.2.6 and GUI.

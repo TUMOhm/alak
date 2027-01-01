@@ -1,0 +1,52 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Hidden File Or Folder Made By A Command
+id: bc5c125f-efc4-4a00-a0c2-15a3df8b6c88
+status: stable
+description: A command makes a file or folder whose name begins with a dot, so that an ordinary listing does not show it. Many programs keep their settings in such files; it gives context to other alerts on the same computer.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1564.001
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product:
+            - 'linux'
+            - 'macos'
+        logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    command:
+        CommandLine|contains:
+            - 'touch '
+            - 'mkdir '
+            - 'cp '
+            - 'mv '
+            - 'install '
+        CommandLine|re:
+            - '\b(?:cp|mv|install)\s[^\n;|&]*\s/(?:usr|lib|bin|sbin|etc|opt|var)/(?:[^\s/]+/)*\.\w[^\s/]*\s*$'
+            - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?(?:touch|mkdir)\s+(?:-\S+\s+)*(?:\S*/)?\.(?!/|\.?(?:\s|/|$)|(?:ssh|config|cache|local|gnupg|kube|docker|aws|vscode\S*|npm\S*|git\S*|hushlogin|sudo_as_admin_successful|gitkeep|keep|cargo|venv|env|m2|gradle|next|nvm|terraform\S*|ansible\S*)(?:/|\s|$))[^\s/;|&]+'
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and command
+falsepositives:
+    - Installers, build tools and users who make a settings file

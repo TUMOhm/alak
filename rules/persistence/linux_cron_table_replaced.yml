@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Cron Table Of A User Replaced
+id: 555a2a59-d11e-491b-9fa2-aac4d0c210f2
+status: stable
+description: The program crontab put a new table of planned jobs in place for a user, as the audit log or cron itself reports. Administrators do this at times; intruders use it to start their program again.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1053.003
+logsource:
+    product: tumlog
+detection:
+    audit:
+        # It writes a temporary file and renames it over the old table.
+        EventName: 'PROCESS.SYSCALL'
+        Image|endswith: '/crontab'
+        syscall:
+            - 'rename'
+            - 'renameat'
+            - 'renameat2'
+            - '82'
+            - '264'
+            - '316'
+    cron_says:
+        PayloadSanitized|contains: ') REPLACE ('
+    cron_text:
+        PayloadSanitized|re: '\(\S{1,64}\) REPLACE \(\S{1,64}\)'
+    web_text:
+        PayloadSanitized|contains: ' HTTP/1.'
+    condition: (audit or (cron_says and cron_text and not web_text))
+falsepositives:
+    - Administrators and installers that plan a job

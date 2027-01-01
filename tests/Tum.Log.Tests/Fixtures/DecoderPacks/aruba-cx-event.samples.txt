@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<190>Dec 30 20:15:00 sw-1 log-proxyd[762]: Event|5209|LOG_INFO|CDTR|1|User somchai logged out of SSH session from 192.0.2.10

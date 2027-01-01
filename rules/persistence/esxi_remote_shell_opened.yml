@@ -5,7 +5,7 @@
 title: Shell Of An ESXi Computer Opened
 id: 9f4c0121-a9bd-537c-8ebe-451fddefc896
 status: stable
-description: SSH or the local shell of a VMware ESXi computer was switched on. Both are off by default and normally stay off; who encrypts virtual computers needs one of them.
+description: SSH or the local shell of a VMware ESXi computer or of the vCenter appliance was switched on. Both are off by default and normally stay off; who encrypts virtual computers needs one of them.
 level: medium
 tags:
     - attack.persistence
@@ -32,6 +32,11 @@ detection:
             - 'vob.user.shell.enabled'
             - 'esx.audit.shell.enabled'
             - 'vob.user.esxcli.enabled'
-    condition: (source and command) or event
+    started:
+        event_type: 'vim.event.HostServiceStartedEvent'
+        event_text|re: '(?i)\b(?:SSH|TSM|ESXi? Shell)\b'
+    appliance:
+        PayloadSanitized|re: '"(?:PUT|POST|PATCH) /(?:rest|api)/appliance/access/(?:ssh|shell)\b[^"]*" 20\d'
+    condition: (source and command) or event or started or appliance
 falsepositives:
     - Maintenance by an administrator

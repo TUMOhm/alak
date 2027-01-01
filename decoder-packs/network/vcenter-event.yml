@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: vcenter-event
+version: "1.0.0"
+vendor: VMware
+name: VMware vCenter Event
+description: Decodes the events of VMware vCenter: kind, user, data center and text.
+priority: 34
+format: vcenter-event
+event_name: VCENTER.EVENT
+category: AuditTrail
+
+logsource:
+  product: vmware
+  service: vcenter
+
+match:
+  literals:
+    - '] [vim.event.'
+    - '] [com.vmware.'
+    - '] [esx.'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^vpxd: +Event \[\d+\] \[[^\]]*\] \[(?<ts>[^\]]*)\] \[(?<type>[\w.]+)\] \[(?<lvl>[^\]]*)\] \[(?<user>[^\]]*)\] \[(?<dc>[^\]]*)\] \[\d*\] \[(?<text>.*?)\]?\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    event_type: type
+    message_level: lvl
+    datacenter: dc
+    event_text: text

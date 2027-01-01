@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: docker-daemon
+version: "1.0.0"
+vendor: Docker
+name: Docker Daemon Log
+description: Decodes the log of the Docker daemon and of containerd.
+priority: 34
+format: docker-daemon
+event_name: DOCKER.EVENT
+category: AuditTrail
+
+logsource:
+  product: docker
+  service: dockerd
+  category: application
+
+match:
+  literals:
+    - 'level=warning msg='
+    - 'level=error msg='
+    - 'level=info msg='
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:dockerd|containerd): time="(?<ts>[^"]+)" level=(?<lvl>\w+) msg="(?<text>(?:[^"\\]|\\.)*)"'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    message_level: lvl
+    message_text: text

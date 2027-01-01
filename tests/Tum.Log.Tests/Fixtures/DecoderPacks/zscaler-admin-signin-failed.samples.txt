@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+{"sourcetype":"zscalernss-audit","event":{"time":"2027-01-03 11:12:13","recordid":"2","action":"Sign In","category":"Login","subcategory":"Login","resource":"None","interface":"UI","adminid":"admin@example.com","clientip":"198.51.100.44","result":"Failure","errorcode":"AUTHENTICATION_FAILED","auditlogtype":"ZIA"}}

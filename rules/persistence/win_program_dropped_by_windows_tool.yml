@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Tool Wrote A Program Or Script
+id: 35b701b4-e9b9-5229-91b1-22883150ef2a
+status: stable
+description: A tool such as certutil, esentutl or mshta wrote a program or script file. These tools are not made for that; attackers fetch, decode or copy their files with them.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.command_and_control
+    - attack.t1218
+    - attack.t1105
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+    tool:
+        Image|re: '(?i)\\(?:certutil|certoc|certreq|desktopimgdownldr|esentutl|finger|mshta|hh|extrac32|makecab|print|replace|ieexec|cmstp|regsvr32|findstr|presentationhost|msxsl|wmic)\.exe$'
+        TargetFilename|re: '(?i)\.(?:exe|dll|ocx|sys|scr|com|cpl|hta|ps1|vb[se]|jse?|wsf|bat|cmd|msi|jar|lnk)$'
+    filter_windows:
+        TargetFilename|re: '(?i)^C:\\(?:Windows\\(?:System32|SysWOW64|WinSxS|Installer|assembly)|Program Files(?: \(x86\))?)\\'
+    condition: event and tool and not filter_windows
+falsepositives:
+    - Setup programs that unpack files with extrac32

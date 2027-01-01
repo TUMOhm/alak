@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Okta Refused Many Applications To One User
+id: 8b8645af-2073-5ff5-b746-61ea6504a190
+status: stable
+description: One user tried five times within ten minutes to open applications without having been given them. Somebody may look around with a stolen account.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1538
+    - attack.t1078.004
+correlation:
+    type: event_count
+    rules:
+        - b91849ec-e6ae-5048-a1f4-a3342f98a6f9 # okta_application_refused
+    group-by:
+        - UserId
+    timespan: 10m
+    condition:
+        gte: 5
+    generate: true
+falsepositives:
+    - A new employee whose rights are not complete

@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: windchill-method-server
+version: "1.0.0"
+vendor: PTC
+name: Windchill method server, requests
+description: Decodes the web requests that the method server of PTC Windchill writes to its log.
+priority: 32
+format: windchill-method-server
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: windchill
+  service: access
+  category: webserver
+
+match:
+  literals:
+    - 'wt.servlet.ServletRequestMonitor.request'
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w.-]+\.log:)?(?<ts>\d{4}-\d\d-\d\d [\d:,]+) +(?<sev>[A-Z]+) +\[[^\]]*\] wt\.servlet\.ServletRequestMonitor\.request +- [^,]*, [^,]*, (?<user>[^,]*), (?<src>[^,]*), (?<path>/[^,]*), (?<query>.*?), (?<method>[A-Z]{3,8}), (?<status>\d{3}),'
+
+mappings:
+  keep_unmapped: false
+  timestamp: ts
+  client_ip: src
+  http_method: method
+  request_path: path
+  status_code: status
+  attributes:
+    query: query

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Somebody Tries Many Numbers On The Telephone Exchange
+id: 092aadd7-9a63-5962-9a08-7de2a649eb8e
+status: stable
+description: The same address tried to call through the telephone exchange 15 times in 10 minutes without an account. Check that no call went out.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1496
+
+correlation:
+    type: event_count
+    rules:
+        - 11a8e3a8-ef33-5289-b528-6e51a783ef2a # pbx_stranger_wants_to_call
+    group-by:
+        - ClientIp
+    timespan: 10m
+    condition:
+        gte: 15
+    generate: true
+
+falsepositives:
+    - An authorised test

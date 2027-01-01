@@ -1,0 +1,3 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<85>Jan  1 10:00:00 cp-gw clish[1234]: cmd by admin: Processing : add user support2 uid 0 homedir /home/support2 (cmd md5: aa)
+<85>Jan  1 10:00:00 cp-gw expert: admin: entered expert mode

@@ -1,0 +1,21 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Repeated Failed Sign-ins At The FTP Server
+id: 573589f9-3122-5455-a847-c7f4daf68e9d
+status: stable
+description: The FTP server closed a connection because the password was wrong too often.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+logsource:
+    product: tumlog
+detection:
+    event:
+        app_name|re: '^(?:gss)?ftpd$'
+        syslog_message|contains: 'repeated login failures from'
+    condition: event
+falsepositives:
+    - A user who forgot the password

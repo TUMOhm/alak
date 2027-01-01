@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Driver File Put Into An Open Folder
+id: 39f77e0c-71cd-5f61-be1b-9d14c25e8617
+status: stable
+description: A driver file was put into an open folder. Attackers bring old drivers of known makers with them and use their holes to stop the protection.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1068
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+    place:
+        TargetFilename|re: '(?i)^(?:[a-z]:|\\\\[^\\]+\\[a-z]\$)\\(?:temp|tmp|perflogs|programdata|users\\public|windows\\temp)\\(?:[^\\]+\\)?[^\\]+\.sys$'
+    usual:
+        Image|re: '(?i)\\(?:Program Files|Windows\\(?:System32\\(?:msiexec|dism|drvinst)|servicing))|\\(?:setup|install)[^\\]*$'
+    condition: event and place and not usual
+falsepositives:
+    - Unpacking a driver package by hand

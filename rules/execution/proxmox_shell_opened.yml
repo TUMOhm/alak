@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Shell Opened In The Web Page Of Proxmox
+id: f52b3c44-e73e-5470-9347-1b7428bac61f
+status: stable
+description: Somebody opened the shell of a Proxmox server or a container in its web page.
+level: low
+tags:
+    - attack.execution
+    - attack.t1059.004
+    - attack.t1609
+
+logsource:
+    product: tumlog
+
+detection:
+    task:
+        EventName: 'PROXMOX.TASK'
+        event_type:
+            - 'vncshell'
+            - 'spiceshell'
+            - 'termproxy'
+            - 'vncproxy'
+        event_object:
+            - ''
+            - '-'
+    event:
+        EventName: 'PROXMOX.TASK'
+        event_type: 'vncshell'
+    condition: task or event
+
+falsepositives:
+    - An administrator at work

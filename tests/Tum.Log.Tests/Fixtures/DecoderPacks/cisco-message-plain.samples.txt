@@ -1,0 +1,4 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<189>Dec 31 10:09:03 192.0.2.9 %ILPOWER-5-IEEE_DISCONNECT: Interface Gi1/0/20: PD removed
+<188>%SNMP-W-SNMPAUTHFAIL: Access attempted by unauthorized NMS 192.0.2.77
+<182>864: core1 RP/0/RP0/CPU0:Dec 31 10:09:03.593 UTC: SSHD_[67004]: %SECURITY-SSHD-6-INFO_GENERAL : Data is tampered, Integrity check failed

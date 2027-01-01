@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Applications Added To Entra ID By One Account
+id: 29a35bd9-74d6-50b8-b4f2-53447ebd4d1e
+status: stable
+description: One user added ten applications or service principals within ten minutes. Attackers hide the one they use among many.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1136.003
+correlation:
+    type: event_count
+    rules:
+        - 674b4876-d344-56dd-a732-c095ea6ef074 # entra_application_added
+    group-by:
+        - UserId
+    timespan: 10m
+    condition:
+        gte: 10
+    generate: true
+falsepositives:
+    - Infrastructure as code that runs as a user
+    - Migration of a tenant

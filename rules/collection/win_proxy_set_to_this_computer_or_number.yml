@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Proxy Of A Windows User Points To This Computer Or To An Address
+id: cc65ce5d-d495-5517-b6ae-9d1aa43a1bc4
+status: stable
+description: The web traffic of the user now goes through a program on this computer, or the rule for it is fetched from a bare address. Programs that steal bank sign-ins do this.
+level: medium
+tags:
+    - attack.collection
+    - attack.t1557
+    - attack.t1090
+logsource:
+    product: windows
+detection:
+    event:
+        provider:
+            - 'Microsoft-Windows-WinINet-Config'
+        EventID:
+            - '5600'
+    here:
+        pwszProxy|re: '(?i)(?:^|[=/])(?:127\.0\.0\.1|localhost):\d+'
+    number:
+        pwszAutoConfigUrl|re: '(?i)^https?://(?!10\.|127\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)\d{1,3}(?:\.\d{1,3}){3}'
+    condition: event and (here or number)
+falsepositives:
+    - Developers with a tool that shows web traffic, and some virus scanners

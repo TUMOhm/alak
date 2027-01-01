@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Access And Server Services Switched Off Together
+id: fbf0642f-16d5-57ff-a27d-e8754b307636
+status: stable
+description: Within ten minutes commands switched off the SSH server, cron or the network of a Linux computer, and also a web server, a database or a container service for good. Administrators retire one of them at a time and keep their own way in. Wipers such as AwfulShred switch off all of them.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1489
+correlation:
+    type: temporal
+    rules:
+        - 784aa26f-e0ab-40e6-b422-3dbd8dd321ee # linux_needed_service_switched_off
+        - 1db6c394-8c99-5671-a303-c344efa144a5 # linux_server_service_disabled_step
+    group-by:
+        - Hostname
+    timespan: 10m
+    generate: true
+falsepositives:
+    - A script that turns a server into an image for other computers

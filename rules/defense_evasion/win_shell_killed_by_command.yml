@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Process Ended By Force From A Shell
+id: ed69c99d-a080-53c8-8ba0-8d30ef081b83
+status: stable
+description: Somebody in a shell ends programs by force with taskkill. An everyday step of support; useful only next to other signs.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        Image|endswith: '\taskkill.exe'
+        CommandLine|re: '(?i)\s/f\b'
+        ParentImage|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+    condition: start and command
+falsepositives:
+    - Support staff, developers and scripts do this every day

@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Password Fields Or All Users Read From The Directory On Linux
+id: d7eaa10e-3a30-50e7-ad23-bf0b882a573a
+status: stable
+description: A command asked the directory server for password fields or for all users, computers or trusts of the domain.
+level: medium
+tags:
+    - attack.discovery
+    - attack.credential_access
+    - attack.t1087.002
+    - attack.t1003
+
+logsource:
+    product: tumlog
+    category: process_creation
+
+detection:
+    program:
+        Image|endswith:
+            - '/ldapsearch'
+            - '/ldbsearch'
+    text:
+        CommandLine|re: '(?i)userPassword|unicodePwd|ms-Mcs-AdmPwd|msLAPS|supplementalCredentials|objectClass=(?:user|computer|trustedDomain|person)\)|servicePrincipalName=\*|objectClass=\*.{0,20}$|userAccountControl:1\.2'
+    condition: program and text
+
+falsepositives:
+    - An administrator of the directory; a program that fetches the users each night

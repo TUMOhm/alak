@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Person Copied A Disk Of Google Cloud
+id: 9c191351-0b32-56e0-aad4-3ffdba9f7dc7
+status: stable
+description: A person, not a backup program, made a copy of the disk of a machine. The copy can be read or given away without touching the machine.
+level: low
+tags:
+    - attack.collection
+    - attack.defense_evasion
+    - attack.t1578.001
+    - attack.t1530
+logsource:
+    product: tumlog
+detection:
+    gcp:
+        logsource.product: 'gcp'
+    m:
+        protoPayload.methodName|contains: 'compute.snapshots.insert'
+    robot:
+        protoPayload.authenticationInfo.principalEmail|endswith:
+            - 'gserviceaccount.com'
+    bad:
+        protoPayload.status.code|re: '^[1-9]'
+    condition: gcp and m and not robot and not bad
+falsepositives:
+    - A copy before maintenance

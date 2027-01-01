@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dovecot-worker-auth-failed
+version: "1.0.0"
+vendor: Dovecot
+name: Dovecot Sign-in Failed
+description: Decodes sign-ins that a password database of Dovecot refused.
+priority: 31
+format: dovecot-worker-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: dovecot
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '): unknown user'
+    - '): pam_authenticate() failed'
+    - '): Password mismatch'
+    - '): password mismatch'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:dovecot: )?auth(?:-worker)?(?:\(\d+\))?: (?:\w+: )?(?:conn unix:\S+ \([^)]*\): auth-worker<\d+>: )?(?<db>[\w-]+)\((?<user>[^,()]*),(?<src>[0-9a-fA-F:.]+)(?:,[^)]*)?\): (?<why>unknown user|pam_authenticate\(\) failed|[Pp]assword mismatch)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    password_database: db
+    client_address: src

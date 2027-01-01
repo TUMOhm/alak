@@ -1,0 +1,4 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<190>Dec 31 10:06:04 mx1 mgd[4455]: UI_CMDLINE_READ_LINE: User 'somchai', command 'show interfaces terse '
+<190>Jan  1 10:00:00 srx-1 mgd[1234]: UI_CMDLINE_READ_LINE: User 'admin', command 'clear log messages '
+<190>Jan  1 10:00:00 srx-1 mgd[1234]: UI_CMDLINE_READ_LINE: User 'admin', command 'show interfaces terse '

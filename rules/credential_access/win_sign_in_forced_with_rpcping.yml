@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-In Forced With rpcping
+id: afda4201-a970-5607-9204-9596b473fee1
+status: stable
+description: rpcping signed in to another computer with NTLM. Whoever owns that computer can crack or pass on the answer.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1187
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'rpcping'
+        CommandLine|re:
+            - '(?i)\brpcping(?:\.exe)?"?\s.{0,160}[-/]u\s{1,3}"?NTLM\b'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'rpcping'
+        ScriptBlockText|re:
+            - '(?i)\brpcping(?:\.exe)?"?\s.{0,160}[-/]u\s{1,3}"?NTLM\b'
+    condition: (start and command) or script
+falsepositives:
+    - A search for faults in the connection to Exchange

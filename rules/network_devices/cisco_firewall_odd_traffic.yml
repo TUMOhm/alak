@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Cisco Firewall Reports Odd But Not Clearly Hostile Traffic
+id: 672add3b-68c2-53db-8e6c-be9d0a1bd6f9
+status: stable
+description: The intrusion detection of a Cisco Secure Firewall reports a program that was downloaded or a web request that breaks the rules of the protocol. Both are common; they help next to other signs.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    product: cisco
+    category: ids
+    service: secure_firewall
+detection:
+    selection:
+        EventName: 'IDS.ALERT'
+    message:
+        rule_name|re: '(?i)^(?:FILE-EXECUTABLE|\(http_inspect\)|\(stream_tcp\)|PROTOCOL-|POLICY-|INDICATOR-SHELLCODE)'
+    condition: selection and message
+falsepositives:
+    - Updates of Windows and other programs

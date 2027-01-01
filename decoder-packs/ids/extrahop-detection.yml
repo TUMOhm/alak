@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: extrahop-detection
+version: "1.0.0"
+vendor: ExtraHop
+name: ExtraHop RevealX Detection
+description: Decodes detections of ExtraHop RevealX in network traffic, title, kind, risk, who did it and to whom.
+priority: 31
+format: extrahop-detection
+event_name: NDR.DETECTION
+category: SecurityThreat
+
+logsource:
+  product: extrahop
+  service: revealx
+  category: ids
+
+match:
+  literals:
+    - '"risk_score"'
+    - '"participants"'
+    - '"categories"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: participants.0.object_value
+  hostname: participants.0.hostname
+  attributes:
+    finding_title: title
+    finding_type: type
+    threat_score: risk_score
+    alert_status: [resolution, status]
+    incident_class: categories.1

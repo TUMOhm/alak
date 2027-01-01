@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Keycloak Refused A Code, Key Or Request
+id: 1cb4996b-8a98-5b02-9afc-5c0f95cf0db0
+status: stable
+description: Keycloak refused a code, a key or a request of a person or program. Single ones are faults; many show somebody who tries.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1550.001
+    - attack.t1528
+
+logsource:
+    product: keycloak
+
+detection:
+    event:
+        event_type|endswith: '_ERROR'
+    signin:
+        event_type:
+            - 'LOGIN_ERROR'
+            - 'CLIENT_LOGIN_ERROR'
+    condition: event and not signin
+
+falsepositives:
+    - A person who waits too long on the sign-in page

@@ -14,7 +14,9 @@ logsource:
 detection:
     selection:
         TargetObject|contains: '\Schedule\TaskCache\Tree\'
-        TargetObject|endswith: '\SD'
+        TargetObject|endswith:
+            - '\SD'
+            - '\Index'
         EventType:
             - 'DeleteValue'
             - 'DeleteKey'

@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Lesser Alert Or Investigation Of Microsoft 365
+id: 3e458927-88da-55c9-a4b8-d15da5fea1d5
+status: stable
+description: Microsoft 365 raised an alert that it rates medium or low, or began an investigation by itself.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1566
+logsource:
+    product: tumlog
+detection:
+    m:
+        logsource.product: 'm365'
+    s:
+        Operation: 'AlertTriggered'
+    high:
+        PayloadSanitized|re: '(?i)"Severity\\*"\s*:\s*\\*"High'
+    air:
+        Operation: 'AirInvestigationData'
+    none:
+        PayloadSanitized|re: '(?i)"Status\\*"\s*:\s*\\*"(?:No threats found|Remediated|Terminated)'
+    condition: m and ((s and not high) or (air and not none))
+falsepositives:
+    - Alerts about ordinary work

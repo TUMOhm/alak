@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Hidden Stream Written To A File In The Windows System Folder
+id: acaeb907-d412-53c7-b4e3-b8f58f366d7c
+status: stable
+description: Something wrote into a hidden side stream of a library or program in the Windows system folder, or asked for it over the administrator share of the same computer. Attacks that trick the antivirus program into writing there leave this trace.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1564.004
+    - attack.t1068
+logsource:
+    product: windows
+detection:
+    share:
+        EventID: '5145'
+        RelativeTargetName|re: '(?i)Windows\\(System32|SysWOW64)\\.{1,120}\.(dll|exe|sys|cpl|ocx)::?\w'
+    file:
+        EventID:
+            - '11'
+            - '15'
+        provider: 'Microsoft-Windows-Sysmon'
+        TargetFilename|re: '(?i)^[a-z]:\\Windows\\(System32|SysWOW64)\\.{1,120}\.(dll|exe|cpl|ocx):\w'
+    filter_known:
+        TargetFilename|re: '(?i):(Zone\.Identifier|SmartScreen|changelist|\$DATA)$'
+    condition: share or (file and not filter_known)
+falsepositives:
+    - None known

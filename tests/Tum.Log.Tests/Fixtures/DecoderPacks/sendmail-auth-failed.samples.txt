@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+Dec 31 10:42:39 mail01 sendmail[7240]: v9HEgTgp597220: AUTH failure (LOGIN): authentication failure (-13) SASL(-13): authentication failure: checkpass failed, relay=[203.0.113.77]

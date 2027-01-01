@@ -180,12 +180,29 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         internal static bool TryCreateRegex(string pattern, out Regex regex, out string? error)
             => TryCreateRegex(pattern, ignoreCase: false, out regex, out error);
 
+        // The explanation of an event asks for every pattern of every rule again. A Regex never changes, so all can share it.
+        // ponytail: emptied when full instead of dropping the oldest; enough while the rules on a server number thousands.
+        private const int MaxSharedRegexes = 20_000;
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string Pattern, bool IgnoreCase), Regex> SharedRegexes = new();
+
         internal static bool TryCreateRegex(string pattern, bool ignoreCase, out Regex regex, out string? error)
         {
+            if (SharedRegexes.TryGetValue((pattern, ignoreCase), out regex!))
+            {
+                error = null;
+                return true;
+            }
+
             try
             {
                 var options = RegexOptions.CultureInvariant | (ignoreCase ? RegexOptions.IgnoreCase : RegexOptions.None);
                 regex = new Regex(pattern, options, RegexTimeout);
+                if (SharedRegexes.Count >= MaxSharedRegexes)
+                {
+                    SharedRegexes.Clear();
+                }
+
+                SharedRegexes[(pattern, ignoreCase)] = regex;
                 error = null;
                 return true;
             }

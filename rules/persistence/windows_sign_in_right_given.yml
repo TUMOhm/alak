@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Right To Sign In Given To An Account
+id: 07c6cd66-5155-5c37-8eb4-e1377b35ab5c
+status: stable
+description: An account may now sign in at the keyboard, over remote desktop or over the network of this computer.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1098
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '4717'
+        provider: 'Microsoft-Windows-Security-Auditing'
+        AccessGranted:
+            - 'SeInteractiveLogonRight'
+            - 'SeRemoteInteractiveLogonRight'
+            - 'SeNetworkLogonRight'
+    condition: event
+falsepositives:
+    - A new group policy, or the setup of a server

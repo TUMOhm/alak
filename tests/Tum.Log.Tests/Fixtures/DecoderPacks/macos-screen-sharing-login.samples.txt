@@ -1,0 +1,2 @@
+# Written by hand after the layout of the product; not captured from a real computer.
+Dec 30 2026 09:24:46 mac-01 screensharingd[1170]: Authentication: SUCCEEDED :: User Name: dana :: Viewer Address: 192.0.2.47 :: Type: DH

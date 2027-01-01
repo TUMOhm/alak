@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<134>2027-01-01 10:00:00.959 +0700  waf-1 AUDIT admin GUI 203.0.113.8 24 CONFIG 193 config SET syslog_server "192.0.2.9" "" []

@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Database Of SQL Server Taken Off Or Locked
+id: 66fc311a-11cb-57e9-be5a-098e170c7a9d
+status: stable
+description: Somebody took a database of SQL Server off, or set it so that only one person gets in. Ransomware groups do this to copy or encrypt the files.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1489
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: '(?i)Setting database option (?:OFFLINE|SINGLE_USER|RESTRICTED_USER|EMERGENCY|READ_ONLY) to ON\b'
+    condition: event
+
+falsepositives:
+    - Maintenance and restores

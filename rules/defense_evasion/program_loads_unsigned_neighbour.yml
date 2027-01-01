@@ -26,8 +26,9 @@ detection:
             - '\Desktop\'
             - '\ProgramData\'
             - '\Windows\Temp\'
+            - ':\Temp\'
     names:
-        ImageLoaded|re: '(?i)\\(jli|version|winmm|dbghelp|dbgcore|goopdate|chrome_elf|mozglue|vcruntime140|msvcp140|libcurl|vmtools|log|rastls|hha|vsodscpl|lmiguardiandll|mcutil|sbiedll)\.dll$'
+        ImageLoaded|re: '(?i)\\(jli|version|winmm|dbghelp|dbgcore|goopdate|chrome_elf|mozglue|vcruntime140|msvcp140|libcurl|vmtools|log|rastls|hha|vsodscpl|lmiguardiandll|mcutil|sbiedll|x32bridge|x64bridge|dbgeng|dbgmodel|dbgcore|wsc|python3\d\d?|libvlc|sqlite3|wwlib|mscoree|userenv|cryptbase|wtsapi32|uxtheme|dwmapi|iphlpapi|secur32|msimg32)\.dll$'
     condition: load and names
 falsepositives:
     - Portable Java, portable browsers and modified games

@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PHP Ran Out Of Memory Before A Script Ran
+id: 399e0135-a330-5b90-81b4-0b62014cbd3e
+status: stable
+description: PHP broke off for lack of memory on line 0 of no file, that is while it took in the request and not in a page. The attack on CVE-2026-109618 and CVE-2026-109619 fills the memory this way.
+references:
+    - https://offsec.com/blog/php2shell-critical-vulnerabilities-in-php-core/
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.impact
+    - attack.t1499
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|re: 'Allowed memory size of \d{1,15} bytes exhausted .{0,80}?in Unknown on line 0'
+    condition: selection
+falsepositives:
+    - A very large upload with a small memory limit

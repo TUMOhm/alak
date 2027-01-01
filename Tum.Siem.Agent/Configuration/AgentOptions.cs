@@ -92,6 +92,37 @@ public sealed class AgentOptions
         "Microsoft-Windows-PrintService/Operational",   // off in Windows until an administrator turns it on
         "Microsoft-Windows-Application-Experience/Program-Telemetry",
         "Microsoft-Windows-Application-Experience/Program-Compatibility-Assistant",
+        "Directory Service",   // of domain controllers
+        "Microsoft-Windows-AppLocker/EXE and DLL",
+        "Microsoft-Windows-AppLocker/MSI and Script",
+        "Microsoft-Windows-AppLocker/Packaged app-Deployment",
+        "Microsoft-Windows-AppLocker/Packaged app-Execution",
+        "Microsoft-Windows-AppXDeploymentServer/Operational",
+        "Microsoft-Windows-CAPI2/Operational",   // off in Windows until an administrator turns it on
+        "Microsoft-Windows-CertificateServicesClient-Lifecycle-System/Operational",
+        "Microsoft-Windows-CertificateServicesClient-Lifecycle-User/Operational",
+        "Microsoft-Windows-TaskScheduler/Operational",   // off in Windows until an administrator turns it on
+        "Microsoft-Windows-TerminalServices-RDPClient/Operational",
+        "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall",
+        "Microsoft-Windows-CodeIntegrity/Operational",
+        "Microsoft-Windows-Shell-Core/Operational",
+        "Microsoft-Windows-WinINet-Config/ProxyConfigChanged",
+        "Microsoft-Windows-Winsock-WS2HELP/Operational",
+        "Windows PowerShell",
+        "PowerShellCore/Operational",   // PowerShell 7
+        "OpenSSH/Operational",
+        "OpenSSH/Admin",
+        "DNS Server",
+        "Microsoft-Windows-DNSServer/Audit",
+        "AD FS/Admin",
+        "MSExchange Management",
+        "Microsoft-Windows-Hyper-V-VMMS-Admin",
+        "Microsoft-Windows-Hyper-V-VMMS-Networking",
+        "Microsoft-Windows-Hyper-V-Worker-Admin",
+        "Veeam Backup",
+        "Kaspersky Endpoint Security",
+        "SentinelOne/Operational",
+        "Symantec Endpoint Protection Client",
     ];
     public List<string> WindowsEventChannels { get; set; } = [.. DefaultWindowsEventChannels];
     public bool EnableJournald { get; set; } = true;
@@ -135,7 +166,7 @@ public sealed class AgentOptions
 
     /// <summary>
     /// Report process starts, outbound TCP connections and opens of credential files as they happen (Linux, root, off by
-    /// default). Process starts and connections need <c>bpftrace</c> 0.17 or later; credential files do not.
+    /// default). Process starts and connections need <c>bpftrace</c> 0.14 or later; credential files do not.
     /// </summary>
     public bool EnableKernelSensor { get; set; }
 

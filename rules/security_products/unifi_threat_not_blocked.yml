@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: UniFi Gateway Saw An Attack And Did Not Block It
+id: 0896a88b-1b99-5480-8f92-452d0387997e
+status: stable
+description: The attack detection of a UniFi gateway saw an attack. The line does not say that it was blocked.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.command_and_control
+    - attack.t1190
+    - attack.t1071
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        cef_vendor: 'Ubiquiti'
+        cef_name|contains: 'Threat Detected'
+    blocked:
+        PayloadSanitized|re: '(?i)\b(?:act=block|blocked|dropped)'
+    condition: event and not blocked
+
+falsepositives:
+    - A scan that finds nothing

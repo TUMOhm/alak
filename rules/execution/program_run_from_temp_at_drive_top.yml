@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Run From A Temporary Folder At The Top Of The Drive
+id: 99c28bef-9442-58ec-9187-c9b3e0763ed9
+status: stable
+description: A program ran from C:\Temp or a batch file ran from the temporary folder of a user. People unpack tools there, and intruders do the same. Kept as context.
+level: low
+tags:
+    - attack.execution
+    - attack.t1204.002
+logsource:
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+    program:
+        Image|re: '(?i)^[A-Z]:\\(Temp|Tmp)\\'
+    batch:
+        Image|endswith: '\cmd.exe'
+        CommandLine|re: '(?i)/c\s+"{0,2}[a-z]:\\[^"]{0,200}\\(Temp|Tmp|Downloads)\\[^"]{1,120}\.(bat|cmd)\b'
+    condition: process and (program or batch)
+falsepositives:
+    - Administrators and installers

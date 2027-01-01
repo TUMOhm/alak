@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: mimecast-email-event
+version: "1.0.0"
+vendor: Mimecast
+name: Mimecast Email Event
+description: Decodes the log of Mimecast Email Security, mails taken, refused and held, viruses, links and attachments.
+priority: 31
+format: mimecast-email-event
+event_name: MAIL.GATEWAY
+category: AuditTrail
+
+logsource:
+  product: mimecast
+  service: gateway
+  category: email
+
+match:
+  literals:
+    - '"processingId"'
+    - '"aggregateId"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: senderIp
+  user_id: recipients
+  attributes:
+    event_type: [type, eventType]
+    device_action: action
+    threat_name: virusFound
+    url_category: urlCategory
+    scan_result: scanResults
+    reason: [rejectionType, holdReason]
+    mail_from: senderEnvelope
+    mail_to: recipients
+    subject: subject
+    url: url
+    route: route

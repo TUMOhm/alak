@@ -1,0 +1,49 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Proxy Let A Phishing Or Malware Page Through
+id: d502a181-83a5-5850-ad1e-08c5d11323f1
+status: experimental
+description: The Zscaler web proxy puts a page into a class for phishing, malware or botnets, names no threat, and the action is allowed; or FortiGate saw a person type a company password into a page that should not get it.
+author: TUM Trust Security
+date: 2027/01/01
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1566.002
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    proxy:
+        logsource.product: 'zscaler'
+        device_action:
+            - 'allowed'
+            - 'Allowed'
+            - 'Allow'
+        url_category|contains:
+            - 'Phishing'
+            - 'Malicious'
+            - 'Malware'
+            - 'Botnet'
+            - 'Spyware'
+            - 'Cryptomining'
+            - 'Suspicious Destinations'
+            - 'Adware'
+    paloalto:
+        logsource.product: 'paloalto'
+        subtype: 'url'
+        url_category|contains:
+            - 'phishing'
+            - 'command-and-control'
+    juniper:
+        logsource.product: 'juniper'
+        msg_id: 'WEBFILTER_URL_PERMITTED'
+        alert_category|re: '(?i)phish|malicious|malware|spyware|bot_?net|command|fraud'
+    fortinet:
+        fortigate_type: 'utm'
+        eventtype: 'antiphishing'
+    condition: proxy or paloalto or fortinet or juniper
+falsepositives:
+    - A site that the proxy rates wrongly

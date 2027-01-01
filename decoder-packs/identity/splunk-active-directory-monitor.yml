@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: splunk-active-directory-monitor
+version: "1.0.0"
+vendor: Splunk
+name: Splunk Active Directory Monitor (text)
+description: Decodes the whole object that a Splunk forwarder writes each time something changes in Active Directory (admon). It tells how the object is now, not who changed it or what it was before.
+priority: 30
+format: splunk-active-directory-monitor
+event_name: DIRECTORY.CHANGE
+category: AuditTrail
+
+logsource:
+  product: windows
+  service: active-directory-monitor
+
+match:
+  literals:
+    - "dcName="
+    - "admonEventType="
+  condition: all
+
+parse:
+  primitive: kv
+  delimiter: "\t"
+
+mappings:
+  hostname: dcName
+  action: admonEventType
+  attributes:
+    admonEventType: admonEventType
+    ObjectDN: distinguishedName
+    ObjectClass: objectClass
+    ObjectGUID: objectGUID
+    displayName: displayName
+    whenCreated: whenCreated
+    whenChanged: whenChanged
+    flags: flags
+    versionNumber: versionNumber
+    isDeleted: isDeleted
+    gPCMachineExtensionNames: gPCMachineExtensionNames
+    gPCUserExtensionNames: gPCUserExtensionNames
+    gPLink: gPLink
+    servicePrincipalName: servicePrincipalName
+    userAccountControl: userAccountControl

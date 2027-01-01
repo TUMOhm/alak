@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Netwrix Auditor Sees A Change Of Administrators Or Sign-in Rules
+id: c042c5dc-1349-5b00-ba46-c56ba8fd3815
+status: stable
+description: Netwrix Auditor reports a new member of a group of administrators, or a changed or removed rule for signing in.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1098
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        cef_vendor: 'Netwrix'
+    policy:
+        cef_name|re: '(?i)^(?:Modified|Removed|Deleted) (?:Conditional Access Policy|Authentication Method|Domain Federation)'
+    group:
+        cef_name|re: '(?i)^(?:Modified|Added) (?:Group|Role)'
+        PayloadSanitized|re: '(?i)(?:Domain|Enterprise|Schema|Backup|Account|Server|Print|Global|Exchange|SharePoint)[\w ]{0,20} (?:Admin|Administrator|Operator)s?\b.*Added|(?:filePath=[^=]*Administrators).*Added'
+    condition: event and (policy or group)
+
+falsepositives:
+    - Planned work

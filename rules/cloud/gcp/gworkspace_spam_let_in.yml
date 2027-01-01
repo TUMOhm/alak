@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Spam Let In By A Rule Of The Company
+id: 9052e816-303f-51f7-8d1a-3a9e0c6a99f2
+status: stable
+description: Gmail would have marked a mail as spam, but a rule of the company let it pass.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1566
+logsource:
+    product: tumlog
+detection:
+    gw:
+        logsource.product: 'google_workspace'
+    k:
+        PayloadSanitized|re: '"message_set"[^\]]{0,120}"type"\s*,\s*"(?:value|intValue)"\s*:\s*"?46\b'
+    ev:
+        PayloadSanitized|re: '"mail_event_type"\s*,\s*"(?:value|intValue|boolValue)"\s*:\s*"?1\b'
+    condition: gw and k and ev
+falsepositives:
+    - Newsletters that the company wants

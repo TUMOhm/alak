@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+2026-12-31 01:06:21.083 UTC,"postgres","postgres",86,"203.0.113.77:45126",5ff26a0c.56,2,"authentication",2026-12-31 01:06:20 UTC,3/1,0,FATAL,28P01,"password authentication failed for user ""postgres""",,,,,,,,,"psql","client backend"

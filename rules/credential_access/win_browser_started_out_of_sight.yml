@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Browser Started So That Nobody Sees It
+id: 9dc2ad79-9e8b-5c94-9ea8-1681ae463298
+status: stable
+description: A browser starts with a window outside the screen, or silenced and told to keep the raised rights of its parent. Malware does this to use the signed-in sessions of the user behind their back.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1185
+    - attack.defense_evasion
+    - attack.t1564.003
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    browser:
+        Image|endswith:
+            - '\chrome.exe'
+            - '\msedge.exe'
+            - '\brave.exe'
+            - '\opera.exe'
+            - '\vivaldi.exe'
+    hidden:
+        CommandLine|re: '(?i)--window-position=\s*-\d{4,}|(^|\s)-{1,2}(no-deelevate|do-not-de-elevate)\b'
+    filter_child:
+        CommandLine|contains: ' --type='
+    filter_edge_update:
+        ParentImage|endswith:
+            - '\MicrosoftEdgeUpdate.exe'
+            - '\setup.exe'
+            - '\msedge.exe'
+            - '\chrome.exe'
+    condition: start and browser and hidden and not filter_child and not filter_edge_update
+falsepositives:
+    - Test automation that moves its windows out of the way

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Disk Image File Opened
+id: 2d668aa3-bcb0-5260-b053-453fff73b6d5
+status: stable
+description: Windows attached a disk image file such as an ISO. Programs inside it do not carry the mark of a download, so mail attacks use it; installing software from such a file is normal.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1553.005
+logsource:
+    product: windows
+detection:
+    registry:
+        EventID:
+            - '12'
+            - '13'
+        TargetObject|contains:
+            - '}\MsVhdHba\'
+            - 'Ven_Msft&Prod_Virtual_DVD-ROM'
+    condition: registry
+falsepositives:
+    - Installing from a disk image, virtual computers and backups

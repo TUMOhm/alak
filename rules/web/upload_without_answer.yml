@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Server Gave No Answer To A Large Request
+id: 3d6a4858-8e60-5cc5-9f2f-6b5476094969
+status: stable
+description: Zeek sees a request with more than ten thousand bytes, and the server closes the connection without any answer. A lost connection does this; so does a program that an exploit has brought down.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.impact
+    - attack.t1499.004
+logsource:
+    product: zeek
+    category: webserver
+detection:
+    request:
+        EventName: 'HTTP.REQUEST'
+        http_method: 'POST'
+        request_length|re: '^\d{5,}$'
+        http_length: '0'
+    answered:
+        sc-status|re: '\d'
+    condition: request and not answered
+falsepositives:
+    - Lost connections

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: HTTP/2 Requests That The Server Cannot Read, Again And Again
+id: df5a0e5e-27bc-5b90-a483-569d869ba9b5
+status: stable
+description: One address sends five HTTP/2 requests within five minutes that the server ends with a protocol error. Browsers write correct requests; a tool that looks for request smuggling or line breaks in headers does not.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.defense_evasion
+    - attack.t1211
+correlation:
+    type: event_count
+    rules:
+        - e07e195c-8241-5121-9924-419477d5ba9f # http2_answers_broken_step
+    group-by:
+        - ClientIp
+    timespan: 5m
+    condition:
+        gte: 5
+    generate: false
+falsepositives:
+    - A faulty proxy in between

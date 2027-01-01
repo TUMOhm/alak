@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Disk Of An ESXi Server Overwritten
+id: ab874fc3-04d4-509d-bbf8-bf0ba32f466c
+status: stable
+description: A command wrote zeros or random data straight onto a disk of an ESXi server. Every virtual machine on it is lost.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1561.001
+    - attack.t1485
+
+logsource:
+    product: tumlog
+
+detection:
+    source:
+        logsource.service: 'esxi-shell'
+    command:
+        CommandLine|re: '(?i)\bdd\s[^\n;|&]*of=/(?:vmfs/devices/disks|dev/disks)/'
+    dd_only:
+        CommandLine|re: '(?i)\bdd\s[^\n;|&]*if=/dev/(?:zero|u?random)'
+    condition: source and command and dd_only
+
+falsepositives:
+    - A disk that is emptied before it goes back to the maker

@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SentinelOne Agent Limited Or Taken Out Of Service
+id: a6f1a801-0293-57ee-bc02-346115581b25
+status: stable
+description: An agent of SentinelOne no longer works fully or was taken out of service, or a user of the console was deleted.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+    - attack.t1531
+logsource:
+    product: tumlog
+detection:
+    s1:
+        logsource.product: 'sentinelone'
+        logsource.service: 'activity'
+    t:
+        activity_type:
+            - '25'
+            - '47'
+            - '128'
+    condition: s1 and t
+falsepositives:
+    - Old computers
+    - People who left

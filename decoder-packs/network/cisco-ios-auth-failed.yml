@@ -22,11 +22,12 @@ logsource:
 match:
   literals:
     - '%SEC_LOGIN-4-LOGIN_FAILED'
+    - '%SEC_LOGIN-4-WEBLOGIN_FAILED'
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?:\d+: )?(?:[A-Za-z0-9_.-]+: )?(?:\d+: )?[*.]?[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+(?: [A-Za-z]+)?: )?%SEC_LOGIN-4-LOGIN_FAILED: Login failed \[user: (?<user>.*)\] \[Source: (?<src>[0-9a-fA-F:.]+)\](?: \[localport: (?<dpt>\d+)\])?(?: \[Reason: (?<why>[^\]]*)\])?(?: at [\d:.]+[^\[\]]*)?$'
+  pattern: '^(?:<\d+>)?[^%"=]*%SEC_LOGIN-4-(?:WEB)?LOGIN_FAILED: Login failed \[user: (?<user>.*)\] \[Source: (?<src>[0-9a-fA-F:.]+)\](?: \[localport: (?<dpt>\d+)\])?(?: \[Reason: (?<why>[^\]]*)\])?(?: at [\d:.]+[^\[\]]*)?$'
 
 mappings:
   keep_unmapped: false

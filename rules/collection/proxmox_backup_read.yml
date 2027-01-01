@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Files Taken Out Of A Backup Of Proxmox
+id: ea8b703a-adb4-5a3d-8d9b-3fd530a6c6db
+status: stable
+description: Somebody downloaded files or a whole backup through the web page of Proxmox.
+level: medium
+tags:
+    - attack.collection
+    - attack.credential_access
+    - attack.t1005
+    - attack.t1003
+
+logsource:
+    product: tumlog
+
+detection:
+    request:
+        PayloadSanitized|re: '"GET /api2/\w+/nodes/[^/"]+/storage/[^/"]+/(?:file-restore/download|download-url|content/[^"/]*vzdump)[^"]*" 200'
+    condition: request
+
+falsepositives:
+    - An administrator who restores a file

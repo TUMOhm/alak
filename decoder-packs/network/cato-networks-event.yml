@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cato-networks-event
+version: "1.0.0"
+vendor: Cato Networks
+name: Cato Networks Event
+description: Decodes events of the Cato SASE cloud, firewall, intrusion prevention, malware, sign-ins and connections.
+priority: 31
+format: cato-networks-event
+event_name: SASE.EVENT
+category: AuditTrail
+
+logsource:
+  product: cato
+  service: sase
+  category: firewall
+
+match:
+  literals:
+    - '"event_sub_type"'
+    - '"event_type"'
+    - '"account_id"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: src_ip
+  destination_ip: dest_ip
+  user_id: [vpn_user_email, user_name]
+  attributes:
+    event_class: event_type
+    event_subtype: event_sub_type
+    device_action: action
+    threat_name: threat_name
+    threat_verdict: threat_verdict
+    risk: risk_level
+    rule_name: rule_name
+    event_text: event_message
+    login_type: login_type

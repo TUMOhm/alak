@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<190>Dec 31 10:07:06 2026 h3c1 %%10CFGMAN/5/CFGMAN_CFGCHANGED: -EventIndex=6-CommandSource=2-ConfigSource=4-ConfigDestination=2; Configuration changed.

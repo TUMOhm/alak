@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: citrix-adc-signin
+version: "1.0.0"
+vendor: Citrix
+name: Citrix NetScaler Administrator Sign-in
+description: Decodes accepted sign-ins on the management of Citrix NetScaler ADC.
+priority: 31
+format: citrix-adc-signin
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: citrix
+  service: adc
+  category: authentication
+
+match:
+  literals:
+    - 'Command "login '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)? ?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?:[\w.-]+ )?)?(?:[\d/:]+ (?:[A-Z]+ )?)?(?<host>\S+) +\d+-PPE-\d+ : (?:default )?\w+ \w+ \d+ \d+ : +User (?<user>\S+) - (?:ADM_User \S+ - )?Remote_ip (?<src>[0-9a-fA-F:.]+) - Command "login [^-]*- Status "Success'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  hostname: host
+  attributes:
+    client_address: src

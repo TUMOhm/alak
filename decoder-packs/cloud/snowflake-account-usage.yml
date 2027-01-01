@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: snowflake-account-usage
+version: "1.0.0"
+vendor: Snowflake
+name: Snowflake Account Usage
+description: Decodes rows of the Snowflake views login history, query history, sessions, grants and data transfer.
+priority: 32
+format: snowflake-account-usage
+category: AuditTrail
+
+logsource:
+  product: snowflake
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"FIRST_AUTHENTICATION_FACTOR"'
+    - '"QUERY_TYPE"'
+    - '"TRANSFER_TYPE"'
+    - '"CLIENT_APPLICATION_ID"'
+    - '"GRANTEE_NAME"'
+  condition: any
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: [EVENT_TIMESTAMP, START_TIME, CREATED_ON]
+  client_ip: CLIENT_IP
+  user_id: [USER_NAME, GRANTED_BY]
+  event_name: [EVENT_TYPE, QUERY_TYPE, TRANSFER_TYPE, PRIVILEGE]
+  attributes:
+    audit_action: [EVENT_TYPE, QUERY_TYPE, TRANSFER_TYPE, PRIVILEGE]
+    IS_SUCCESS: IS_SUCCESS
+    FIRST_AUTHENTICATION_FACTOR: FIRST_AUTHENTICATION_FACTOR
+    SECOND_AUTHENTICATION_FACTOR: SECOND_AUTHENTICATION_FACTOR
+    QUERY_TEXT: QUERY_TEXT
+    QUERY_TYPE: QUERY_TYPE
+    ROLE_NAME: ROLE_NAME
+    EXECUTION_STATUS: EXECUTION_STATUS
+    GRANTEE_NAME: GRANTEE_NAME
+    PRIVILEGE: PRIVILEGE

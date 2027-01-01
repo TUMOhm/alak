@@ -1,0 +1,50 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Protection Setting Of Windows Lowered By A Command
+id: 70e93009-2454-55c2-b3c5-74def014627f
+status: stable
+description: A command changed a setting so that Windows protects itself less: policies are fetched less often, the tools of the user are locked, updates stay away, or links lead to other computers.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1112
+    - attack.t1562.001
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'GroupPolicyRefreshTime'
+            - 'DisableRegistryTools'
+            - 'DisableTaskMgr'
+            - 'SecurityLayer'
+            - 'DoNotConnectToWindowsUpdate'
+            - 'PromptOnSecureDesktop'
+            - 'SymlinkEvaluation'
+            - 'SymlinkRemoteToLocalEvaluation'
+        CommandLine|re:
+            - '(?i)(?:\breg(?:\.exe)?"?\s{1,3}add\b|(?:Set|New)-ItemProperty\b).{0,200}(?:GroupPolicyRefreshTime(?:DC)?\b|DisableRegistryTools\b.{0,40}\b(?:0x)?1\b|DisableTaskMgr\b.{0,40}\b(?:0x)?1\b|\\RDP-Tcp.{1,40}SecurityLayer\b.{0,40}\b(?:0x)?0\b|DoNotConnectToWindowsUpdateInternetLocations\b.{0,40}\b(?:0x)?1\b|PromptOnSecureDesktop\b.{0,40}\b(?:0x)?0\b|SymlinkRemoteTo(?:Local|Remote)Evaluation\b.{0,40}\b(?:0x)?1\b)'
+            - '(?i)\bfsutil(?:\.exe)?"?\s{1,3}behavior\s{1,3}set\s{1,3}SymlinkEvaluation\s.{0,40}\bR2[LR]:1'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'GroupPolicyRefreshTime'
+            - 'DisableRegistryTools'
+            - 'DisableTaskMgr'
+            - 'SecurityLayer'
+            - 'DoNotConnectToWindowsUpdate'
+            - 'PromptOnSecureDesktop'
+            - 'SymlinkEvaluation'
+            - 'SymlinkRemoteToLocalEvaluation'
+        ScriptBlockText|re:
+            - '(?i)(?:\breg(?:\.exe)?"?\s{1,3}add\b|(?:Set|New)-ItemProperty\b).{0,200}(?:GroupPolicyRefreshTime(?:DC)?\b|DisableRegistryTools\b.{0,40}\b(?:0x)?1\b|DisableTaskMgr\b.{0,40}\b(?:0x)?1\b|\\RDP-Tcp.{1,40}SecurityLayer\b.{0,40}\b(?:0x)?0\b|DoNotConnectToWindowsUpdateInternetLocations\b.{0,40}\b(?:0x)?1\b|PromptOnSecureDesktop\b.{0,40}\b(?:0x)?0\b|SymlinkRemoteTo(?:Local|Remote)Evaluation\b.{0,40}\b(?:0x)?1\b)'
+            - '(?i)\bfsutil(?:\.exe)?"?\s{1,3}behavior\s{1,3}set\s{1,3}SymlinkEvaluation\s.{0,40}\bR2[LR]:1'
+    condition: (start and command) or script
+falsepositives:
+    - Settings that a company chose on purpose; they come through group policy, not through a command

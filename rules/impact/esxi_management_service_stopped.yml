@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Management Of An ESXi Computer Stopped Or Its Parts Removed
+id: c944a16d-ad48-4451-b794-f3781991b36b
+status: stable
+description: A command in the shell of VMware ESXi stops the services through which vCenter and the web page manage the computer, or removes an installed software package. Nobody then sees from outside what happens on it.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1489
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: linux
+    service: esxi-shell
+    category: process_creation
+detection:
+    command:
+        CommandLine|contains:
+            - '/etc/init.d/'
+            - 'vib remove'
+            - 'services.sh'
+        CommandLine|re:
+            - '/etc/init\.d/(?:hostd|vpxa|vobd|slpd|wsman|sfcbd\S*|fdm\S*)\s+stop\b'
+            - '\bservices\.sh\s+stop\b'
+            - '\besxcli\s+software\s+vib\s+remove\b'
+    condition: command
+falsepositives:
+    - An administrator who repairs the connection to vCenter or removes a driver

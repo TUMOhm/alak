@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: DNS Filter Named Command And Control Or Malware And Let It Through
+id: 9891a3f6-6e85-5245-9700-1eacc7b36153
+status: experimental
+description: Cisco Umbrella lists the name as malware or command and control, and answered the query all the same.
+author: TUM Trust Security
+date: 2027/01/01
+level: critical
+tags:
+    - attack.command_and_control
+    - attack.t1071.004
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    umbrella:
+        logsource.product: 'umbrella'
+        url_category|contains:
+            - 'Malware'
+            - 'Command and Control'
+            - 'Botnet'
+        device_action|re: '(?i)^allowed$'
+    condition: umbrella
+falsepositives:
+    - A name on the allow list of the company
+    - A site that is listed by mistake

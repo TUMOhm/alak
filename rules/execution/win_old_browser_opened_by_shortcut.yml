@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Old Internet Explorer Opened Through A Shortcut Trick
+id: 8cfda28d-138c-5f65-80dc-c8a9f4c64aa0
+status: experimental
+description: A command uses mhtml together with x-usc to open a page in the old Internet Explorer although another browser is set. No program does this on purpose. Void Banshee delivered a password thief with it (CVE-2024-38112), and a file name padded with blank Braille signs hid the ending .hta (CVE-2024-43461).
+references:
+    - https://www.trendaisecurity.com/en-us/resources-insights/trendai-security-blog/CVE-2024-38112-void-banshee
+level: critical
+tags:
+    - attack.execution
+    - attack.t1204.001
+    - attack.defense_evasion
+    - attack.t1218
+    - attack.t1036.007
+
+logsource:
+    product: windows
+    category: process_creation
+
+detection:
+    event:
+        EventID:
+            - '1'
+            - '4688'
+    trick:
+        CommandLine|re: '(?i)mhtml:.{1,400}!x-usc:'
+    blank:
+        CommandLine|re: '(?:%E2%A0%80|\u2800){3}'
+    condition: event and (trick or blank)
+
+falsepositives:
+    - None known in ordinary work

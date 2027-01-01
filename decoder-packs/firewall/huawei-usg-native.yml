@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: huawei-usg-native
-version: "1.0.0"
+version: "1.1.0"
 vendor: Huawei
 name: Huawei USG Event In Brackets
 description: Decodes Huawei USG events whose fields stand in brackets with commas between them.
@@ -43,3 +43,4 @@ mappings:
     dst_zone: dzone
     attack_name: name
     virus-name: virus
+    malware_name: virus

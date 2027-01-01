@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"uuid": "1111", "tenantId": "t1", "timestamp": 1798700525000, "username": "somchai@example.com", "applicationCode": "PAM", "auditCode": "PAM00022", "auditType": "Info", "action": "Retrieve password", "userId": "somchai", "source": "192.0.2.6", "actionType": "Password", "component": "Vault", "serviceName": "Privilege Cloud", "target": ""}

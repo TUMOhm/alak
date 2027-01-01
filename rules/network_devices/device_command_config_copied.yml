@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Configuration Or File Copied From A Network Device
+id: 6f66f413-970e-5c3d-90eb-3e0438e6055c
+status: stable
+description: A command copies the configuration or another file of a switch or router to a server. Backups do the same each night; look at the address and the time.
+level: medium
+tags:
+    - attack.exfiltration
+    - attack.collection
+    - attack.t1602.002
+    - attack.t1048.003
+
+logsource:
+    product: tumlog
+
+detection:
+    typed:
+        EventName: 'DEVICE.COMMAND'
+    command:
+        command|re:
+            - '(?i)(?:^|; ?)(?:copy|file copy|backup|archive copy|more|request support information)\b.*\b(?:tftp|ftp|scp|sftp|https?):'
+            - '(?i)(?:^|; ?)(?:tftp|ftp|scp|sftp) \S+.*\b(?:put|source|\S+\.cfg|\S+\.zip|config)\b'
+            - '(?i)(?:^|; ?)(?:copy|backup) (?:running-config|startup-config|run|start)\S* (?:tftp|ftp|scp|sftp|to)\b'
+            - '(?i)\| ?save (?:tftp|ftp|scp|sftp|https?)://'
+            - '(?i)^tftp-server (?:nvram|flash|bootflash)'
+            - '(?i)^save \S+ ?(?:tftp|ftp|scp)'
+            - '(?i)^load (?:override|merge|replace|set|update|patch) (?:https?|ftp|scp)://'
+            - '(?i)^set system archival configuration archive-sites\b'
+    script:
+        PayloadSanitized|contains: '%HA_EM-6-LOG'
+        PayloadSanitized|re: '(?i)\b(?:tftp|ftp|scp|https?)://'
+    condition: (typed and command) or script
+
+falsepositives:
+    - The nightly backup of the settings

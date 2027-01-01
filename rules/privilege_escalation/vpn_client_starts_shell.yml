@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Shell Started By The VPN Client With The Rights Of The System
+id: 9bb9309d-614c-5d17-a9b3-8a73207682e7
+status: stable
+description: The service or the installer of the Cisco VPN client for Windows started a shell as SYSTEM. A user of the computer gets there by putting a library where the client loads it from, as in CVE-2020-3153 and CVE-2020-3433.
+references:
+    - https://cveawg.mitre.org/api/cve/CVE-2020-3153
+    - https://cveawg.mitre.org/api/cve/CVE-2020-3433
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+    - attack.t1574.001
+logsource:
+    category: process_creation
+detection:
+    parent:
+        ParentImage|endswith:
+            - '\vpndownloader.exe'
+            - '\vpnagent.exe'
+    shell:
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\rundll32.exe'
+    system:
+        User|contains:
+            - 'SYSTEM'
+            - 'Système'
+    condition: parent and shell and system
+falsepositives:
+    - A script that the company runs when the VPN connects

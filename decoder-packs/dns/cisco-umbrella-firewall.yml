@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-umbrella-firewall
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Umbrella Cloud Firewall
+description: Decodes the log of the cloud firewall of Cisco Umbrella.
+priority: 32
+format: cisco-umbrella-firewall
+category: AuditTrail
+
+logsource:
+  product: umbrella
+  service: firewall
+  category: firewall
+
+match:
+  literals:
+    - '","OUTBOUND","'
+    - '","INBOUND","'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^"(?<ts>\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)","[^"]*","(?<id>[^"]*)","[^"]*","(?<dir>OUTBOUND|INBOUND)","(?<proto>\d+)","\d*","(?<src>[^"]*)","(?<spt>\d*)","(?<dst>[^"]*)","(?<dpt>\d*)","[^"]*","(?<rule>[^"]*)","(?<act>\w+)"'
+
+mappings:
+  keep_unmapped: false
+  timestamp: ts
+  client_ip: src
+  source_port: spt
+  destination_ip: dst
+  destination_port: dpt
+  protocol: proto
+  action: act
+  attributes:
+    device_action: act
+    rule_name: rule
+    direction: dir
+    identity: id

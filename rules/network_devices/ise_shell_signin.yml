@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in To The Command Line Of Cisco ISE
+id: 6031d273-3445-5452-b425-798623c014df
+status: stable
+description: Somebody signed in to the command line of Cisco ISE. Only few people need it.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1078
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.service: 'ise'
+        message_text|contains: 'CLI user has logged in'
+    condition: event
+
+falsepositives:
+    - An administrator who updates ISE

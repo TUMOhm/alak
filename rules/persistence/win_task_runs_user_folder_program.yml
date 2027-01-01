@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: New Scheduled Task Starts A Program From A User Folder
+id: 1114eca9-54b2-5fab-af85-a8832f0eead8
+status: stable
+description: A new or changed scheduled task starts a program that lies in the profile of a user. Programs installed for one user do this for their updates; malware does it to come back.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1053.005
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '4698'
+            - '4702'
+    new:
+        TaskContent|re: '(?i)<Command>\s*"?([a-z]:\\Users\\[^<]{0,80}\\AppData\\|%(localappdata|appdata|temp|tmp|userprofile)%)'
+    changed:
+        TaskContentNew|re: '(?i)<Command>\s*"?([a-z]:\\Users\\[^<]{0,80}\\AppData\\|%(localappdata|appdata|temp|tmp|userprofile)%)'
+    filter_known:
+        PayloadSanitized|re: '(?i)\\AppData\\Local\\(Microsoft\\(OneDrive|Teams|EdgeUpdate|WindowsApps)|Google\\(Update|GoogleUpdater)|Programs\\(Zoom|Opera|Microsoft VS Code)|BraveSoftware\\Update|Mozilla Firefox)\\'
+    condition: event and (new or changed) and not filter_known
+falsepositives:
+    - Programs that a user installed without administrator rights and that keep themselves up to date

@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Of The Cisco ACI Controller Made Or Changed
+id: 4b70a1ef-772e-5bf3-8db5-09d544c06489
+status: stable
+description: An account, a right or a sign-in server of Cisco ACI was made, changed or deleted.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1136
+    - attack.t1098
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'ACI.EVENT'
+        event_type:
+            - 'creation'
+            - 'modification'
+            - 'deletion'
+    object:
+        target|re: '(?i)uni/userext/'
+    condition: event and object
+
+falsepositives:
+    - Planned work on the accounts

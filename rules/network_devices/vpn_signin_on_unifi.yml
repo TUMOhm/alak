@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: VPN Of A UniFi Gateway Used
+id: 60003214-13a3-5bdf-ba72-48ffa3a77248
+status: stable
+description: Somebody signed in to the VPN of a UniFi gateway.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1133
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        cef_vendor: 'Ubiquiti'
+        cef_name: 'VPN Client Connected'
+    condition: event
+
+falsepositives:
+    - A person who works at home

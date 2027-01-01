@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-netconf-login-failed
+version: "1.0.0"
+vendor: Cisco
+name: Cisco IOS XE NETCONF Sign-in Failed
+description: Decodes refused sign-ins of programs on Cisco IOS XE by NETCONF and RESTCONF.
+priority: 31
+format: cisco-netconf-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '%DMI-3-AUTHENTICATION_FAILED'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\d+: )?(?:(?<host>[A-Za-z][\w.-]*): )?[: ]*(?:(?:[A-Z\d*.][\w.:/[\]+-]*[: ]+)(?:[a-z][\w.[\]-]*[: ]+)?)*%DMI-3-AUTHENTICATION_FAILED: .*?(?<why>Authentication failure) from (?<src>[0-9a-fA-F.:]+?):\d+'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  hostname: host
+  attributes:
+    client_address: src
+    reason: why

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail Protection Found Phishing Or Malware
+id: 72db523f-7f2f-57fa-8595-9c1440631bd1
+status: stable
+description: Check Point Harmony Email or Vade found phishing, malware or a dangerous link in a mail, or an account that behaves as if taken over.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1566
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'MAIL.FINDING'
+        finding_type|re: '(?i)phishing|malware|malicious_url|virus|scam|spear|anomaly'
+    click:
+        finding_type|re: '(?i)malicious_url_click'
+    condition: event and not click
+
+falsepositives:
+    - Mails that are wrongly rated

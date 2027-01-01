@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Saved Under The Name Of A Document Or Picture
+id: 9dcdd215-0320-5979-9059-adc5c24a142a
+status: stable
+description: Sysmon found that a new file is a program, although its name ends like a document, a picture, a film or a text. Nobody does that by accident.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1036.008
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '29'
+        provider: 'Microsoft-Windows-Sysmon'
+    name:
+        TargetFilename|endswith:
+            - '.doc'
+            - '.docx'
+            - '.xls'
+            - '.xlsx'
+            - '.ppt'
+            - '.pptx'
+            - '.pdf'
+            - '.rtf'
+            - '.txt'
+            - '.jpg'
+            - '.jpeg'
+            - '.png'
+            - '.gif'
+            - '.bmp'
+            - '.mp3'
+            - '.mp4'
+            - '.avi'
+            - '.mkv'
+            - '.wav'
+    condition: event and name
+falsepositives:
+    - Test data of a security product

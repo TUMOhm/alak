@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Guard Of A Kubernetes Cluster Deleted
+id: e0610989-6d47-5f86-a737-eafcaea0a78d
+status: stable
+description: Somebody deleted a check that refuses dangerous pods, or a rule that separates pods.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        k8s_verb:
+            - 'delete'
+            - 'deletecollection'
+        k8s_resource:
+            - 'validatingwebhookconfigurations'
+            - 'mutatingwebhookconfigurations'
+            - 'validatingadmissionpolicies'
+            - 'validatingadmissionpolicybindings'
+            - 'networkpolicies'
+            - 'podsecuritypolicies'
+            - 'constrainttemplates'
+            - 'clusterpolicies'
+            - 'policies'
+            - 'tracingpolicies'
+            - 'ciliumnetworkpolicies'
+            - 'ciliumclusterwidenetworkpolicies'
+            - 'peerauthentications'
+            - 'authorizationpolicies'
+    system:
+        user|startswith: 'system:'
+    condition: event and not system
+
+falsepositives:
+    - The update of a product in the cluster

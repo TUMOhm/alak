@@ -252,10 +252,21 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
             int? destinationPort = DecoderFieldHelpers.ParsePort(ResolveMapped(rawFields, resolved, "destination_port")) ?? baseResult?.DestinationPort;
             string? protocol = ResolveMapped(rawFields, resolved, "protocol") ?? CapFallback(baseResult?.Protocol);
             string? userId = ResolveMapped(rawFields, resolved, "user_id") ?? CapFallback(baseResult?.UserId);
+            if (userId == "N/A")
+            {
+                userId = null; // FortiOS and Junos write it for "no user"
+            }
+
             string? hostname = ResolveMapped(rawFields, resolved, "hostname") ?? CapFallback(baseResult?.Hostname);
             string? appName = ResolveMapped(rawFields, resolved, "application_name") ?? CapFallback(baseResult?.ApplicationName) ?? LogSource.Service;
             string? action = ResolveMapped(rawFields, resolved, "action") ?? CapFallback(baseResult?.Action);
             string? rawSeverity = ResolveMapped(rawFields, resolved, "severity") ?? CapFallback(baseResult?.Severity) ?? _defaultSeverity;
+            if (LogSource.Product == "checkpoint")
+            {
+                // Check Point rates 0 (informational) to 4 (critical); on the scale of syslog devices 4 is only a warning.
+                rawSeverity = rawSeverity?.Trim() switch { "4" => "critical", "3" => "high", "2" => "medium", "1" => "low", _ => rawSeverity };
+            }
+
             string? httpMethod = ResolveMapped(rawFields, resolved, "http_method") ?? CapFallback(baseResult?.HttpMethod);
             string? requestPath = ResolveMapped(rawFields, resolved, "request_path") ?? CapFallback(baseResult?.RequestPath);
             int? statusCode = ParseStatusCode(ResolveMapped(rawFields, resolved, "status_code")) ?? baseResult?.StatusCode;
@@ -299,7 +310,7 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
             // 1. Explicitly mapped attributes take highest priority
             foreach (var (attrKey, sourceKeys) in _attributeMappings)
             {
-                string? val = GetFirstValue(rawFields, resolved, sourceKeys);
+                string? val = JoinFields(rawFields, resolved, sourceKeys[0]) ?? GetFirstValue(rawFields, resolved, sourceKeys);
                 if (!string.IsNullOrWhiteSpace(val))
                 {
                     outputFields[attrKey] = val;
@@ -331,6 +342,8 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
                     }
                 }
             }
+
+            EndpointSensorFields.Complete(LogSource, outputFields);
 
             string message = !string.IsNullOrWhiteSpace(mappedMessage)
                 ? mappedMessage
@@ -675,6 +688,11 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
                     string[] group = cleanSources.ToArray();
                     attributeMap[trimmedAttr] = group;
                     priorityJsonPathGroups.Add(group);
+                    if (group[0].Split('+') is { Length: 2 } parts)
+                    {
+                        timestampComponentGroups.Add(new[] { parts[0].Trim() });
+                        timestampComponentGroups.Add(new[] { parts[1].Trim() });
+                    }
                 }
             }
 
@@ -1120,6 +1138,13 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
 
             return true;
         }
+
+        /// <summary>An attribute whose first source is written <c>a+b</c> gets both values with a space between, when both are there.</summary>
+        private static string? JoinFields(Dictionary<string, string> rawFields, Dictionary<string, string>? resolved, string source) =>
+            source.Split('+') is { Length: 2 } parts &&
+            GetFirstValue(rawFields, resolved, new[] { parts[0].Trim() }) is { } first &&
+            GetFirstValue(rawFields, resolved, new[] { parts[1].Trim() }) is { } second
+                ? CapFallback(first + " " + second) : null;
 
         private static string? GetFirstValue(Dictionary<string, string> rawFields, Dictionary<string, string>? resolved, string[] sourceKeys)
         {

@@ -245,7 +245,7 @@ public sealed class WaveCComplianceAndConnectorsTests
             Assert.Equal(HttpStatusCode.OK, connResp.StatusCode);
             var list = await connResp.Content.ReadFromJsonAsync<List<CloudConnectorDto>>();
             Assert.NotNull(list);
-            Assert.Equal(5, list!.Count);
+            Assert.Equal(8, list!.Count);
 
             var ssrfResp = await client.PutAsJsonAsync("/api/integrations/connectors/aws-cloudtrail", new UpdateCloudConnectorRequest
             {

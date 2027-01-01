@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Library Put Into The Public Folders
+id: 31bc15df-6987-53dd-bee2-be726669a843
+status: stable
+description: A program library was written to the public music, picture or document folders or to PerfLogs. No program is installed there; intruders use these folders since everybody may write to them.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1036.005
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+    place:
+        TargetFilename|re: '(?i)\\Users\\Public\\(?:Music|Pictures|Videos|Libraries|Documents|Downloads)\\(?:[^\\]+\\)?[^\\]+\.(?:dll|sys|ocx|cpl)$|^[a-z]:\\PerfLogs\\[^\\]+\.(?:dll|exe|sys)$'
+    condition: event and place
+falsepositives:
+    - A portable program that a user unpacked there

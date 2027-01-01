@@ -1,0 +1,79 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Unknown DHCP Server Or Access Point On The Network
+id: a9abacc0-16a8-507a-bec6-095d38a996bf
+status: experimental
+description: A switch or an access point saw a DHCP server or a radio network that does not belong to the company. Mostly a home router that somebody plugged in; an attacker uses the same to read the traffic of others.
+author: TUM Trust Security
+date: 2027/01/01
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1557.003
+    - attack.t1557
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    device:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+    rogue:
+        PayloadSanitized|contains:
+            - 'rogue_dhcp_server_detected'
+            - 'rogue_ssid_detected'
+            - 'Rogue DHCP'
+            - 'rogue DHCP'
+            - 'ssid_spoofing_detected'
+            - 'Rogue AP detected'
+            - 'rogue AP detected'
+            - 'Rogue Access Point'
+            - 'Deauth broadcast attack'
+            - 'Deauth attack'
+            - 'Disconnect station attack'
+            - 'AP spoofing'
+            - 'Evil twin'
+            - 'evil twin'
+            - 'Attacker '
+            - 'Fake AP'
+            - 'Broadcasting Deauth'
+            - 'detected as rogue'
+            - 'unauthorized dhcp server'
+    condition: device and rogue
+falsepositives:
+    - A home router that somebody plugged in

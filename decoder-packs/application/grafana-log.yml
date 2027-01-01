@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: grafana-log
+version: "1.0.0"
+vendor: Grafana
+name: Grafana Log
+description: Decodes the other lines of the log of Grafana.
+priority: 33
+format: grafana-log
+event_name: GRAFANA.EVENT
+category: AuditTrail
+
+logsource:
+  product: grafana
+  service: grafana
+
+match:
+  literals:
+    - 'logger='
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^logger=(?<cls>\S+) .*?t=(?<ts>\S+) level=(?<sev>\w+) msg=(?:"(?<msg>(?:[^"\\]|\\.)*)"|(?<msg2>\S+))(?<rest>.*?(?: remote_addr=\[?(?<src>[0-9a-fA-F:.]+)\]?.*)?)$'
+
+mappings:
+  keep_unmapped: false
+  severity: sev
+  message: [msg, msg2]
+  client_ip: src
+  attributes:
+    logger: cls
+    message_text: [msg, msg2]
+    details: rest

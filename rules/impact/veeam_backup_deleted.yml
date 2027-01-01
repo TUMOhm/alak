@@ -1,0 +1,81 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Backup, Job Or Store Of Veeam Deleted
+id: 4293d67c-ecf8-536c-bba1-acf8268d93cd
+status: stable
+description: Somebody deleted a job, a store, a server, a customer, a set of tapes or the passwords for the encryption of Veeam Backup, or tried to delete a backup that is locked.
+level: high
+tags:
+    - attack.impact
+    - attack.t1490
+    - attack.t1485
+
+logsource:
+    product: tumlog
+
+detection:
+    source:
+        logsource.service:
+            - 'veeam backup'
+        EventID:
+            - 23090
+            - 23490
+            - 23630
+            - 28200
+            - 28980
+            - 29120
+            - 29900
+            - 30200
+            - 31800
+            - 32200
+            - 41402
+            - 41800
+            - 23230
+            - 23631
+            - 23632
+            - 23633
+            - 24120
+            - 25700
+            - 26100
+            - 28500
+            - 28850
+            - 28920
+            - 28950
+            - 42301
+            - 42702
+            - 43002
+    syslog:
+        logsource.product: 'veeam'
+        event_id:
+            - '23090'
+            - '23490'
+            - '23630'
+            - '28200'
+            - '28980'
+            - '29120'
+            - '29900'
+            - '30200'
+            - '31800'
+            - '32200'
+            - '41402'
+            - '41800'
+            - '23230'
+            - '23631'
+            - '23632'
+            - '23633'
+            - '24120'
+            - '25700'
+            - '26100'
+            - '28500'
+            - '28850'
+            - '28920'
+            - '28950'
+            - '42301'
+            - '42702'
+            - '43002'
+    condition: source or syslog
+
+falsepositives:
+    - An administrator who tidies up

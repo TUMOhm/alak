@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PowerShell Runs A Script Straight From The Web
+id: 1b1f1ab4-27bc-5ed0-af34-faecbb563e7e
+status: stable
+description: PowerShell fetches text from the web and runs it at once, without a file on the disk. Some installers for developers are documented like this; most other uses are attacks.
+level: high
+tags:
+    - attack.execution
+    - attack.t1059.001
+    - attack.command_and_control
+    - attack.t1105
+logsource:
+    product: windows
+detection:
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4104'
+    pipe:
+        PayloadSanitized|re: '(?i)\b(curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)(\.exe)?\s[^|]{1,300}\|\s{0,5}(iex|Invoke-Expression)\b'
+    wrap:
+        PayloadSanitized|re: '(?i)\b(iex|Invoke-Expression)\s{0,5}[("$&{\s]{1,8}(curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\b'
+    condition: source and (pipe or wrap)
+falsepositives:
+    - Setup of developer tools such as Scoop, Chocolatey or Rust

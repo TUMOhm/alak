@@ -1,0 +1,4 @@
+# Written by hand after the layout of the product; not captured from a real computer.
+[2027-01-02T04:38:05.278Z] I santad: action=WRITE|path=/private/var/log/app/app.log|pid=311|pidversion=521|ppid=1|process=app|processpath=/usr/local/bin/app|uid=0|user=root|gid=0|group=wheel
+[2027-01-02T04:39:06.271Z] I santad: action=RENAME|path=/tmp/file|newpath=/tmp/newfile|pid=673|ppid=1|process=cfprefsd|processpath=/usr/sbin/cfprefsd|uid=502|user=nok|gid=20|group=staff
+[2027-01-02T04:40:10.284Z] I santad: action=DELETE|path=/Users/nok/old.txt|pid=584|ppid=1|process=Finder|processpath=/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder|uid=502|user=nok|gid=20|group=staff

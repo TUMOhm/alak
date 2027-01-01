@@ -17,7 +17,7 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     # A normal run takes ~5 min; a hung test used to hold the job for GitHub's 6 h default.
-    timeout-minutes: 30
+    timeout-minutes: 60
 
     permissions:
       contents: read
@@ -62,16 +62,23 @@ jobs:
           mkdir -p .sonar/scanner
           dotnet tool update dotnet-sonarscanner --tool-path .sonar/scanner
 
-      - name: Authenticate with SonarQube Cloud (OIDC)
-        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1
-
       - name: Run Web Unit Tests with LCOV Coverage
         working-directory: Tum.Siem.Web
         run: |
           mkdir -p coverage
           node --experimental-strip-types --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=coverage/lcov.info "src/**/*.test.ts" "../tests/Tum.Siem.Web.Unit/*.test.ts"
 
-      - name: Build, Test with Coverage & Analyze
+      # Before the sign-in: its token lasts 30 minutes and the tests take longer.
+      - name: Test with Coverage
+        run: |
+          set -euo pipefail
+          dotnet build Tum.Socs.sln -c Release
+          dotnet test Tum.Socs.sln -c Release --no-build --collect:"XPlat Code Coverage;Format=opencover" --blame-hang-timeout 240s
+
+      - name: Authenticate with SonarQube Cloud (OIDC)
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1
+
+      - name: Build & Analyze
         run: |
           set -euo pipefail
           ./.sonar/scanner/dotnet-sonarscanner begin \
@@ -81,6 +88,5 @@ jobs:
             /d:sonar.javascript.lcov.reportPaths="Tum.Siem.Web/coverage/lcov.info" \
             /d:sonar.coverage.exclusions="Tum.Siem.Web/src/components/**/*.tsx,Tum.Siem.Web/public/**,docs/**,tests/**,cyber-range/**,deploy/**,scripts/**,verify-system.ps1" \
             /d:sonar.exclusions="**/node_modules/**,**/bin/**,**/obj/**,Tum.Siem.Server/wwwroot/**,Tum.Siem.Web/coverage/**"
-          dotnet build Tum.Socs.sln -c Release
-          dotnet test Tum.Socs.sln -c Release --no-build --collect:"XPlat Code Coverage;Format=opencover" --blame-hang-timeout 240s
+          dotnet build Tum.Socs.sln -c Release --no-incremental
           ./.sonar/scanner/dotnet-sonarscanner end

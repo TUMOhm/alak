@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Warning About Unknown Remote Desktop Servers Switched Off
+id: 53f44491-60c1-546c-b667-d4a33dc0b025
+status: stable
+description: A value was set that stops the Remote Desktop program from warning when it cannot check the identity of a server. Attackers set it so that their connections run without a question.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1112
+    - attack.lateral_movement
+    - attack.t1021.001
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+    value:
+        TargetObject|endswith: '\Terminal Server Client\AuthenticationLevelOverride'
+        Details: 'DWORD (0x00000000)'
+    condition: event and value
+falsepositives:
+    - Setup scripts for thin clients

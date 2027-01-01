@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Store Of A Storage Device Broken
+id: c7b6d4a2-17ac-57ed-a3f5-f07dab922a12
+status: stable
+description: A volume, pool or disk of a storage device broke or lost its protection against the loss of a disk.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1485
+
+logsource:
+    product: tumlog
+
+detection:
+    product:
+        logsource.product:
+            - 'synology'
+            - 'qnap'
+    text:
+        PayloadSanitized|re: '(?i)\b(?:volume|storage pool|raid group|drive|disk)\b.{0,60}\b(?:crashed|degraded|failed|failing|abnormal)\b'
+    condition: product and text
+
+falsepositives:
+    - An old disk

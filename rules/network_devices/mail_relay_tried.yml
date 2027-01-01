@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Stranger Tries To Send Mail Through The Server
+id: a06498c6-3570-5603-8546-899cab29f465
+status: stable
+description: The mail server Kerio Connect refused to pass on mail for a stranger or sees an attack with spam.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1566
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'MAIL.SECURITY'
+        event_type|re: '^(?:Relay attempt|SMTP Spam attack)'
+    condition: event
+
+falsepositives:
+    - A program with a wrong setting

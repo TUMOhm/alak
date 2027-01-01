@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<190>2026-12-30 20:15:00 USG-1 %%01SECLOG/6/SESSION_TEARDOWN(l):IPVer=4,Protocol=udp,SourceIP=192.0.2.10,DestinationIP=198.51.100.53,SourcePort=59819,DestinationPort=53,SourceNatIP=203.0.113.2,SourceNatPort=18066,BeginTime=1798636461,EndTime=1798636500,SendPkts=1,SendBytes=70,RcvPkts=1,RcvBytes=538,SourceVpnID=3,DestinationVpnID=3,SourceZone=trust,DestinationZone=untrust,PolicyName=Internet Access,CloseReason=aged-out.

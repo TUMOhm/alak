@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PDF Reader Writes A Program
+id: bc949759-bc9b-5330-9a9a-7db4fd841ee3
+status: experimental
+description: A PDF reader wrote a program or library to a temporary or roaming folder. Attacks by prepared PDF files drop their payload this way (CVE-2009-4324, CVE-2010-2883, CVE-2013-0640, CVE-2023-21608 and others). Updates of the reader are written by its updater, not by the reader.
+level: high
+tags:
+    - attack.execution
+    - attack.t1203
+    - attack.command_and_control
+    - attack.t1105
+
+logsource:
+    product: windows
+    category: file_event
+
+detection:
+    written:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+        Image|endswith:
+            - '\AcroRd32.exe'
+            - '\Acrobat.exe'
+            - '\FoxitPDFReader.exe'
+            - '\FoxitReader.exe'
+        TargetFilename|re: '(?i)\\(?:Temp|Roaming|LocalLow|ProgramData|Public)\\(?:[^\\]{1,80}\\){0,3}[^\\]{1,160}\.(?:exe|dll|scr|bat|cmd|vbs|js|ps1|hta|lnk)$'
+    condition: written
+
+falsepositives:
+    - A user who saves an attachment of a PDF file

@@ -1,0 +1,2 @@
+# Rewritten from lines published by users of the product or its maker; names and addresses are made up.
+{"log_type":"alert","maturity":"stable","alert_unique_id":"1111","alert_time":"2026-12-31T09:18:31.852+00:00","rule_name":"Package Installed via AppInstaller","rule_id":"aaaa","msg":"A package was installed.","type":"rtlogs","alert_subtype":"process","alert_type":"sigma","status":"new","level":"low","level_int":20,"tags":["attack.initial_access","attack.t1189"],"agent":{"agentid":"1111","hostname":"pc7","ostype":"windows"}}

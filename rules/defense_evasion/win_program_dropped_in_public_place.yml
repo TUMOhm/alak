@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Or Library Written Into A Public Folder By A Shell Or Public Program
+id: 166134eb-8ab0-5df2-99ce-62997a0f616f
+status: stable
+description: A shell, script or a program that itself lies in a public folder writes a program or library into a public folder or a new folder of the shared data folder.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1036.005
+    - attack.t1105
+logsource:
+    product: windows
+    category: file_event
+detection:
+    event:
+        EventID: '11'
+    file:
+        TargetFilename|re: '(?i)^[a-z]:\\(Users\\Public|ProgramData|PerfLogs)\\.{0,120}\.(exe|dll|scr|com|sys|exe\.config)$'
+    writer:
+        Image|re: '(?i)^[a-z]:\\(Users\\Public|PerfLogs|Temp|Windows\\Temp)\\|\\(cmd|powershell|pwsh|wscript|cscript|mshta|certutil|bitsadmin)\.exe$'
+    filter_known:
+        TargetFilename|re: '(?i)^[a-z]:\\ProgramData\\(Microsoft|Package Cache|chocolatey|scoop|chef|puppet|ansible|Docker|NuGet)\\'
+    condition: event and file and writer and not filter_known
+falsepositives:
+    - Scripts that install software

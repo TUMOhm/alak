@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Microsoft Defender Kept A Program Away From The Disk Itself
+id: 76df2ce4-eb01-5568-b1d4-84f540656467
+status: stable
+description: A program that is not trusted wanted to write straight to the disk, past the files. Programs that destroy or encrypt a computer do this.
+level: high
+tags:
+    - attack.impact
+    - attack.t1561
+    - attack.t1486
+logsource:
+    product: windows
+detection:
+    event:
+        provider:
+            - 'Microsoft-Windows-Windows Defender'
+        EventID:
+            - '1127'
+    condition: event
+falsepositives:
+    - Programs for disk images and partitions

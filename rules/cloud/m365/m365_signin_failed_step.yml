@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Microsoft 365 Sign-in Not Completed (Unified Audit Log)
+id: bc2677dc-11b7-5e81-ba40-3ffa10dc420a
+status: stable
+description: One sign-in that was not completed, for whatever reason. Counted by another rule and not reported on its own.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110
+logsource:
+    product: m365
+    service: audit
+detection:
+    selection:
+        Operation: 'UserLoginFailed'
+    condition: selection
+falsepositives:
+    - Mistyped passwords
+    - A second factor that is still to come

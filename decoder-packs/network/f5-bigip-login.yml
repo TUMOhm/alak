@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: f5-bigip-login
+version: "1.0.0"
+vendor: F5
+name: F5 BIG-IP Sign-in
+description: Decodes accepted sign-ins on the management of F5 BIG-IP.
+priority: 32
+format: f5-bigip-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: f5
+  service: bigip
+  category: authentication
+
+match:
+  literals:
+    - 'AUDIT - user '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?<hts>[A-Z]\w\w +\d+ [\d:]+|2\S+) (?<host>\S+) )?(?:\w+ )?(?:httpd(?:\[\d+\])?: )?\w+:\d: AUDIT - user \S+ - RAW: \w+\((?:mod_auth_pam|pam_audit)\): user=(?<user>[^ (]+)\([^)]*\) partition=\[[^\]]*\] level=(?<role>.+?) tty=\S+ host=(?<src>[0-9a-fA-F:.]+) attempts=\d+ start="[^"]*"\.?$'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  hostname: host
+  timestamp: hts
+  attributes:
+    client_address: src
+    role: role

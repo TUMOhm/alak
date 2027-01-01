@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Same File Printed Many Times By A Command
+id: 4a179970-fc01-5307-a303-7ea3d9a68396
+status: stable
+description: A command prints the same file in a loop. Ransomware prints its note on every printer that it finds.
+level: high
+tags:
+    - attack.impact
+    - attack.t1491.001
+    - attack.t1486
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)\bfor\s+/l\s.{0,60}\bin\s{0,3}\(.{1,30}\)\s{0,3}do\s.{0,80}(?:wordpad|notepad|write|mspaint)(?:\.exe)?"?\s+/pt?\s'
+    condition: start and command
+falsepositives:
+    - None known

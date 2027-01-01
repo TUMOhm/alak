@@ -1,0 +1,80 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Protection Of An Online Service Changed
+id: 5867e4d1-6aca-566c-97d0-a9b919164ec2
+status: stable
+description: A protection of Slack, Zoom, Bitwarden, Netskope, Cloudflare, Zscaler Private Access, 1Password or Atlassian was switched off, loosened or changed: data protection, meeting or password rules, filters or access policies.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: tumlog
+detection:
+    slack:
+        logsource.product: 'slack'
+        audit_action:
+            - 'native_dlp_rule_deactivated'
+            - 'native_dlp_violation_deleted'
+            - 'intune_disabled'
+            - 'barrier_deleted'
+            - 'barrier_updated'
+            - 'ekm_unenrolled'
+            - 'legal_hold_policy_released'
+            - 'legal_hold_policy_entities_deleted'
+            - 'legal_hold_policy_exclusion_added'
+    zoom:
+        logsource.product: 'zoom'
+        operation_detail|re: '(?i)^(?:security|sign-in requirements?|password requirements?|edit group|recording|meeting)\b.*(?:sign users out|secured with|at least|passcode|password|encrypt|lowercase).*: from On to Off'
+    bitwarden:
+        logsource.product: 'bitwarden'
+        audit_action:
+            - 'Policy_Updated'
+            - 'Organization_CollectionManagement_AllowAdminAccessToAllCollectionItemsEnabled'
+            - 'Organization_CollectionManagement_LimitItemDeletionDisabled'
+    bw_code:
+        logsource.product: 'bitwarden'
+        event_code:
+            - '1616'
+            - '1615'
+            - '1700'
+    netskope:
+        logsource.product: 'netskope'
+        audit_log_event|re: '(?i)^(?:(?:deleted?|disabled?)\b.*polic|exception configuration)'
+    cloudflare:
+        logsource.product: 'cloudflare'
+        resource_type|startswith:
+            - 'gateway.'
+            - 'access.'
+            - 'firewall'
+            - 'waf'
+            - 'rulesets'
+            - 'zone_lockdown'
+            - 'bot_management'
+    cf_change:
+        audit_action|re: '(?i)(?:create|update|delete|patch|edit)'
+    zpa:
+        logsource.product: 'zscaler'
+        logsource.service: 'zpa_audit'
+        object_type:
+            - 'Policy'
+            - 'PolicyReOrder'
+    zpa_change:
+        audit_action:
+            - 'DELETE'
+            - 'UPDATE'
+    onepassword:
+        logsource.product: 'onepassword'
+        audit_action: 'updatfw'
+    atlassian:
+        logsource.product: 'atlassian'
+        audit_action|contains:
+            - 'allowlist_'
+            - 'auth_policy'
+            - 'authentication_policy'
+            - 'ip_allow'
+    condition: slack or zoom or bitwarden or bw_code or netskope or (cloudflare and cf_change) or (zpa and zpa_change) or onepassword or atlassian
+falsepositives:
+    - Planned changes by an administrator

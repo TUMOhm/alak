@@ -34,6 +34,9 @@ public sealed class KernelSensor : IDisposable
     public const int MaxQueuedEvents = 10_000;
     public static readonly TimeSpan OrderingDelay = TimeSpan.FromMilliseconds(400);
 
+    /// <summary>How much later than a connection an open may be heard of and still count as before it.</summary>
+    private static readonly TimeSpan OpenHeardLate = TimeSpan.FromMilliseconds(200);
+
     private const int MaxCommandLineChars = 2000;
     private const int MaxTracked = 20_000;
     private const int SendSize = 100;
@@ -71,6 +74,43 @@ public sealed class KernelSensor : IDisposable
         }
         """;
 
+    /// <summary>
+    /// The same script for bpftrace 0.14 (Ubuntu 22.04), with the same lines. That one cannot read the types of a kernel newer
+    /// than itself, so it gets the places of the fields as numbers, and "pid_t" where no kernel headers define it. Its package
+    /// cannot run BEGIN; the timer does instead, as nothing is read from the kernel before every probe is attached. It needs
+    /// more stack for each line, so the three lines of a start have a probe each; the kernel runs them in this order.
+    /// </summary>
+    public static string OlderScript(KernelTypes kernel)
+    {
+        ArgumentNullException.ThrowIfNull(kernel);
+        string memory = $"*(uint64 *)((uint64)curtask + {kernel.Offset("task_struct", "mm")})";
+        int start = kernel.Offset("mm_struct", "arg_start"), end = kernel.Offset("mm_struct", "arg_end");
+        string starts = $$"""
+            #ifndef _UAPI_LINUX_TYPES_H
+            #define pid_t int
+            #endif
+            interval:s:1 /@ready == 0/ { @ready = 1; printf("ready\n"); }
+            tracepoint:task:task_newtask /(args->clone_flags & 0x10000) == 0 && pid != $1/ { printf("F\t%llu\t%d\t%d\n", nsecs, pid, args->pid); }
+            tracepoint:sched:sched_process_exec {
+                $p = *(uint64 *)((uint64)curtask + {{kernel.Offset("task_struct", "real_parent")}});
+                $ppid = *(int32 *)($p + {{kernel.Offset("task_struct", "tgid")}});
+                if ($ppid != $1) { printf("E\t%llu\t%d\t%d\t%d\t%r\t%s\n", nsecs, pid, $ppid, uid, buf($p + {{kernel.Offset("task_struct", "comm")}}, 16), str(args->filename)); }
+            }
+            tracepoint:sched:sched_process_exec {
+                $mm = {{memory}};
+                $dentry = *(uint64 *)(*(uint64 *)($mm + {{kernel.Offset("mm_struct", "exe_file")}}) + {{kernel.Offset("file", "f_path", "dentry")}});
+                printf("X\t%d\t%llu\t%s\n", pid, *(uint64 *)($mm + {{end}}) - *(uint64 *)($mm + {{start}}), str(*(uint64 *)($dentry + {{kernel.Offset("dentry", "d_name", "name")}}), 32));
+            }
+            tracepoint:sched:sched_process_exec {
+                $mm = {{memory}};
+                $start = *(uint64 *)($mm + {{start}});
+                printf("A\t%d\t%r\n", pid, buf(uptr($start), *(uint64 *)($mm + {{end}}) - $start));
+            }
+
+            """;
+        return starts + Script[Script.IndexOf("tracepoint:sock:", StringComparison.Ordinal)..];
+    }
+
     private sealed record PendingStart(DateTimeOffset At, int Pid, int Ppid, int Uid, string ParentName, string File, string? Image, string? ParentImage, DateTimeOffset? Made)
     {
         public string? Program { get; set; }   // the name of the program file, from the kernel
@@ -98,6 +138,7 @@ public sealed class KernelSensor : IDisposable
     /// <summary>The script that a perl process runs. Perl opens /etc/shadow whenever a script of root looks up an account, so the program alone says nothing.</summary>
     private readonly Dictionary<int, string> _scripts = new();
     private readonly Dictionary<(int Pid, string What), DateTimeOffset> _recent = new();
+    private readonly Queue<DateTimeOffset> _opens = new();   // of secrets, of the last second
     private readonly Dictionary<(int Pid, long Identity), DateTimeOffset> _announced = new();
     private readonly Dictionary<int, (int Ppid, long Nanoseconds, DateTimeOffset At)> _forks = new();
     private readonly Queue<(int Pid, long Nanoseconds)> _forkOrder = new();
@@ -129,7 +170,7 @@ public sealed class KernelSensor : IDisposable
         _readLink = readLink ?? DefaultReadLink;
         _clock = clock ?? (() => DateTimeOffset.UtcNow);
         _selfPid = selfPid ?? Environment.ProcessId;
-        _probe = new KernelProbeHost(Script, HandleLine);
+        _probe = new KernelProbeHost(Script, HandleLine, olderScript: () => OlderScript(new KernelTypes(File.ReadAllBytes(KernelTypes.RunningKernel))));
     }
 
     /// <summary>What the process and connection probes are doing, or why they are not running.</summary>
@@ -398,6 +439,12 @@ public sealed class KernelSensor : IDisposable
                 AnnounceWithParents(pid, at, Share.Secret);
                 if (reported)
                 {
+                    _opens.Enqueue(at);
+                    while (at - _opens.Peek() > TimeSpan.FromSeconds(1))
+                    {
+                        _opens.Dequeue();
+                    }
+
                     Remember(pid, path, at);
                 }
             }
@@ -626,7 +673,10 @@ public sealed class KernelSensor : IDisposable
             address = address.MapToIPv4();
         }
 
-        DateTimeOffset at = TimeOf(nanoseconds);
+        // The kernel stamps the connection, but an open gets the time at which this program heard of it. On a busy computer
+        // that can be after the connection that sent the secret away, and the server wants the open first.
+        DateTimeOffset made = TimeOf(nanoseconds);
+        DateTimeOffset at = _opens.Where(o => o >= made && o - made <= OpenHeardLate).Select(o => o.AddTicks(1)).Append(made).Max();
         string target = new IPEndPoint(address, port).ToString();
         if (IPAddress.IsLoopback(address) || IsRepeat(pid, target, at))
         {

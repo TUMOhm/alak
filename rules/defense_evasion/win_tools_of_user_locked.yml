@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Registry Editor Or Task Manager Locked
+id: f076cec7-d14e-5874-a548-8106e05b2a34
+status: stable
+description: Something other than group policy locked the registry editor, the task manager or the command window. Malware does this so that the user cannot end it.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1112
+    - attack.t1562.001
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+    key:
+        TargetObject|endswith:
+            - '\Policies\System\DisableRegistryTools'
+            - '\Policies\System\DisableTaskMgr'
+            - '\Policies\Microsoft\Windows\System\DisableCMD'
+            - '\Policies\Explorer\NoRun'
+            - '\Policies\Explorer\NoControlPanel'
+        Details:
+            - 'DWORD (0x00000001)'
+            - 'DWORD (0x00000002)'
+    filter_group_policy:
+        Image|endswith:
+            - '\Windows\System32\svchost.exe'
+            - '\Windows\System32\mmc.exe'
+    condition: event and key and not filter_group_policy
+falsepositives:
+    - Programs that turn a computer into a kiosk

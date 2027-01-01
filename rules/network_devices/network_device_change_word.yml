@@ -1,0 +1,103 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Device Tells Of A Change That No Other Rule Names
+id: ebe25d5e-0eb7-52c4-b3d4-c172548954bd
+status: experimental
+description: A message of a firewall, router, switch or gateway says that something was added, removed, switched off, loaded or sent, and that a person or program did it. Low, for the record: most are ordinary work, and it keeps changes visible whose wording the other rules do not know.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    busybox:
+        logsource.product: 'openwrt'
+        logsource.service: 'passwd'
+    fabric:
+        PayloadSanitized|re: '(?i)authorized to join the Security Fabric'
+    nvram_wiped:
+        PayloadSanitized|contains: 'NV_BLOCK_INIT'
+    netskope_client:
+        logsource.service: 'infrastructure'
+        message_text|re: '(?i)disabled|uninstalled|tamper'
+    device:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+    cef_sender:
+        cef_vendor:
+            - 'Imperva Inc.'
+            - 'Imperva'
+            - 'Incapsula'
+            - 'Radware'
+            - 'F5'
+            - 'Citrix'
+            - 'A10'
+            - 'Akamai'
+            - 'Cloudflare'
+            - 'Barracuda'
+            - 'Trend Micro'
+            - 'Forcepoint'
+            - 'FORCEPOINT'
+    word:
+        PayloadSanitized|re: '(?i)\b(?:added|inserted|stopped|started by|applied by|updated by|changed by|changed from|switched to|created|deleted|removed|modified|enabled|disabled|imported|exported|uploaded|downloaded|installed|uninstalled|activated|deactivated|renamed|replaced|reset|revoked|unlocked|restored|overwritten)\b'
+    actor:
+        PayloadSanitized|re: '(?i)\b(?:admin\w*|root|suser=|user\w*|operator|nsroot|superuser)\b'
+    traffic:
+        EventName|contains:
+            - 'ALLOW'
+            - 'BLOCK'
+            - 'SESSION'
+            - 'TRAFFIC'
+            - 'IDS.'
+            - 'LOGIN'
+            - 'AUTH.'
+            - 'VPN.'
+            # Two other rules name these
+            - 'DEVICE.COMMAND'
+    noise:
+        PayloadSanitized|re: '(?i)\b(?:lease|dhcp\w*|xlate|translation|session|tunnel|connection|neighbou?r|interface \S+ |link|station|client|cache|route \S+ (?:added|removed)|signature|definition|license|log(?:ged)? (?:in|out))\b'
+    # Rules of their own name these
+    own_rule:
+        PayloadSanitized|contains: 'CISE_Administrative_and_Operational_Audit'
+    condition: nvram_wiped or netskope_client or fabric or busybox or (device or cef_sender) and word and actor and not traffic and not noise and not own_rule
+falsepositives:
+    - Ordinary administration

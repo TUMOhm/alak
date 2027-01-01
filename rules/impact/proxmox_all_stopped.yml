@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Every Virtual Machine Of A Proxmox Server Stopped
+id: eb563c4c-8fbd-56ac-8622-eed8ec008d0e
+status: stable
+description: Somebody stopped or moved every virtual machine of a Proxmox server at once. Ransomware groups do this before they encrypt the disks.
+level: high
+tags:
+    - attack.impact
+    - attack.t1489
+    - attack.t1529
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'PROXMOX.TASK'
+        event_type: 'stopall'
+    condition: event
+
+falsepositives:
+    - Planned work; a server that shuts down

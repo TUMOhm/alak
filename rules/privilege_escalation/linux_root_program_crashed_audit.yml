@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program With Root Rights Crashed, Seen By The Audit Log
+id: 35fcd129-a02c-5966-a5e5-6f046a7651ba
+status: stable
+description: A program that always runs as root, such as su, sudo or pkexec, crashed. That happens when somebody feeds it bad input to get root rights.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+logsource:
+    product: tumlog
+detection:
+    event:
+        EventName: 'AUDIT.ANOM_ABEND'
+        PayloadSanitized|re: '\bexe="/(?:usr/)?s?bin/(?:sudo|su|pkexec|passwd|mount|umount|newgrp|chfn|chsh|gpasswd|fusermount3?|ssh-keysign)"\s.{0,40}\bsig=(?:4|6|7|11)\b'
+    laurel:
+        EventName: 'AUDIT.ANOM_ABEND'
+        exe:
+            - '/usr/bin/sudo'
+            - '/usr/bin/su'
+            - '/usr/bin/pkexec'
+            - '/usr/bin/passwd'
+            - '/usr/bin/mount'
+            - '/usr/bin/umount'
+            - '/usr/bin/newgrp'
+            - '/usr/bin/chsh'
+            - '/usr/bin/chfn'
+            - '/usr/bin/gpasswd'
+            - '/usr/bin/fusermount3'
+        sig:
+            - '4'
+            - '6'
+            - '7'
+            - '11'
+    condition: event or laurel
+falsepositives:
+    - A faulty update

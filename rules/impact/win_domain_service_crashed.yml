@@ -1,0 +1,71 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Core Service Of Windows Ended Unexpectedly
+id: 0780bb3a-f64e-5d88-b9df-b8d259bdf941
+status: experimental
+description: The sign-in process crashed, or the Netlogon, directory, name or key service ended without being asked. Attacks on faults in them often fail the first time and leave this, for example Netlogon (CVE-2026-41089), the name server (CVE-2020-1350) and HTTP.sys (CVE-2021-31166, CVE-2026-145705), where the whole computer stops. A faulty driver or update does it too.
+references:
+    - https://www.helpnetsecurity.com/2026/06/01/windows-netlogon-rce-exploited-cve-2026-41089/
+    - https://corgea.com/research/nemesiis-cve-2026-142748-aspnet-iis2bleed-cve-2026-105519-december-2026
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.impact
+    - attack.t1499.004
+
+logsource:
+    product: windows
+
+detection:
+    service:
+        EventID:
+            - '7031'
+            - '7034'
+        provider: 'Service Control Manager'
+        param1:
+            - 'Netlogon'
+            - 'NetLogon'
+            - 'Active Directory Domain Services'
+            - 'DNS Server'
+            - 'Kerberos Key Distribution Center'
+            - 'IKE and AuthIP IPsec Keying Modules'
+            - 'Remote Access Connection Manager'
+            - 'Remote Desktop Services'
+            - 'Message Queuing'
+            # The same services in German, French and Japanese
+            - 'Active Directory-Domänendienste'
+            - 'DNS-Server'
+            - 'Kerberos-Schlüsselverteilungscenter'
+            - 'Remotedesktopdienste'
+            - 'Services de domaine Active Directory'
+            - 'Serveur DNS'
+            - 'Centre de distribution de clés Kerberos'
+            - 'Services Bureau à distance'
+            - 'Active Directory ドメイン サービス'
+            - 'DNS サーバー'
+            - 'Kerberos キー配布センター'
+            - 'リモート デスクトップ サービス'
+    process:
+        EventID: '1000'
+        provider: 'Application Error'
+        Data:
+            - 'lsass.exe'
+            - 'dns.exe'
+    process_named:
+        # Windows 11 and Server 2025 give the values of this event names.
+        EventID: '1000'
+        provider: 'Application Error'
+        AppName:
+            - 'lsass.exe'
+            - 'dns.exe'
+    computer:
+        EventID: '1001'
+        provider: 'Microsoft-Windows-WER-SystemErrorReporting'
+        PayloadSanitized|re: '(?i)0x0000003b|0x000000139|0x0000000a|0x00000050|0x000000d1'
+    condition: service or process or process_named or computer
+
+falsepositives:
+    - A faulty driver, memory or update

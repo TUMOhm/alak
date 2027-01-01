@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Virtual Machine Copied Or Exported
+id: b45b09ce-8cba-5d44-a645-752f28db0d4f
+status: stable
+description: Somebody cloned or exported a virtual machine. For a domain controller that means every password of the company is on the copy.
+level: low
+tags:
+    - attack.collection
+    - attack.t1005
+    - attack.t1578.001
+
+logsource:
+    product: tumlog
+
+detection:
+    vmware:
+        event_type:
+            - 'vim.event.VmBeingClonedEvent'
+            - 'vim.event.VmClonedEvent'
+            - 'vim.event.VmBeingClonedNoFolderEvent'
+            - 'vim.event.VmExportEvent'
+            - 'vim.event.DatastoreFileDownloadEvent'
+            - 'vim.event.DatastoreFileCopiedEvent'
+            - 'vim.event.DatastoreFileDownloadEvent'
+    proxmox:
+        EventName: 'PROXMOX.TASK'
+        event_type:
+            - 'qmclone'
+            - 'vzclone'
+    esxi:
+        logsource.service: 'esxi-shell'
+        CommandLine|re: '(?i)\bvmkfstools\s.*(?:-i|--clonevirtualdisk)\s|\b(?:scp|curl|ftpput)\s[^;|&]*\.(?:vmdk|vmem|vmsn)\b'
+    condition: vmware or proxmox or esxi
+
+falsepositives:
+    - Templates and backups

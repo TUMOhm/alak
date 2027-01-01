@@ -52,6 +52,7 @@ detection:
         logsource.service:
             - 'kernel-sensor'
             - 'auditd'
+            - 'sysmon'
     condition: (name or bare_name) and not_message
 falsepositives:
     - None known

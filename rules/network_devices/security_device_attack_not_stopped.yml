@@ -151,7 +151,71 @@ detection:
             - 'delet'
             - 'terminat'
             - 'sinkhole'
-    condition: (generic_event and 1 of attack_* and not stopped and not about_the_product) or (1 of ftd_* and not ftd_stopped) or (huawei_virus and not huawei_stopped and not device_stopped) or checkpoint_ips or ((checkpoint_virus or paloalto_virus) and not device_stopped)
+    rated:
+        logsource.product:
+            - 'cisco'
+            - 'stormshield'
+            - 'sonicwall'
+            - 'juniper'
+            - 'watchguard'
+            - 'sophos_utm'
+            - 'barracuda'
+            - 'f5'
+            - 'citrix'
+            - 'fortinet'
+            - 'meraki'
+            - 'snort'
+            - 'ubiquiti'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'sangfor'
+        attack_name|re: '\S'
+        Severity:
+            - 'Critical'
+            - 'Error'
+    rated_sonicwall:
+        logsource.product: 'sonicwall'
+        device_action: 'Detection'
+        PayloadSanitized|contains: 'Priority: High'
+    rated_snort:
+        logsource.product: 'snort'
+        rule_priority: '1'
+    snort_drop:
+        PayloadSanitized|contains:
+            - '[Drop]'
+            - '[drop]'
+            - 'Policy Violation'
+            - 'Potential Corporate'
+    rated_meraki:
+        logsource.product: 'meraki'
+        rule_priority: '1'
+        device_action: 'allowed'
+    rated_stormshield:
+        logsource.product: 'stormshield'
+        log_type: 'alarm'
+        alarm_level: '1'
+        device_action: 'pass'
+        message_text|re: '(?i)exploit|injection|CVE-|overflow|execution|trojan|backdoor|malware'
+    rated_scan:
+        PayloadSanitized|re: '(?i)scan|flood|sweep|probe'
+    netskope_threat:
+        logsource.product: 'netskope'
+        alert_type:
+            - 'ctep'
+            - 'ips'
+            - 'c2'
+        device_action:
+            - 'alert'
+            - 'allow'
+            - 'detect'
+    zyxel_ips:
+        logsource.product: 'zyxel'
+        event_category:
+            - 'IPS'
+            - 'IDP'
+        message_text|re: 'Action: No Action, Severity: (?:high|severe|critical)'
+    condition: (generic_event and 1 of attack_* and not stopped and not about_the_product) or (1 of ftd_* and not ftd_stopped) or (huawei_virus and not huawei_stopped and not device_stopped) or checkpoint_ips or ((checkpoint_virus or paloalto_virus) and not device_stopped) or ((rated or rated_sonicwall or rated_snort or rated_meraki or rated_stormshield) and not device_stopped and not snort_drop and not rated_scan) or (netskope_threat and not rated_scan) or (zyxel_ips and not rated_scan)
 falsepositives:
     - Vulnerability scanners and penetration tests
     - Signatures that the product rates too high for this network

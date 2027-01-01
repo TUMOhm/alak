@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Wazuh Server Was Sent A Python Object
+id: 0877054a-9f0c-5045-a8c4-fb0a13f292b0
+status: stable
+description: A log of the Wazuh server shows a message that pretends to be an error and names a class to start. That is the exploit of CVE-2025-24016, with which a user of the interface runs programs on the server.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.execution
+    - attack.t1059.006
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|re: '__unhandled_exc__.{0,80}?__class__'
+    condition: selection
+falsepositives:
+    - None known

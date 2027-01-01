@@ -4,7 +4,7 @@
 
 # Runs before the Nginx, OCSF and Kubernetes decoders, which would take the line without reading the rule.
 id: modsecurity-blocked
-version: "1.0.0"
+version: "1.1.0"
 vendor: OWASP
 name: ModSecurity Blocked Request
 description: Decodes requests that ModSecurity refused.
@@ -26,7 +26,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:\[[A-Z.]+\] )?(?:(?:\[[^\]]+\] )?\[[a-z0-9_]*:[a-z]+\] \[pid [^\]]+\] (?:\[remote [^\]]+\] )?|\d{4}/\d\d/\d\d [\d:]+ \[[a-z]+\] \d+#\d+: (?:\*\d+ )?)\[client \\?"?(?:(?<a>\d+\.\d+\.\d+\.\d+)(?::(?<spt>\d+))?|(?<b>[0-9a-fA-F:.]+))\\?"?\] ModSecurity: (?<act>Access denied).*?\[id \\?"(?<id>[^"\\]*)\\?"\].*?\[msg \\?"(?<msg>[^"\\]*)\\?"\](?:.*?\[severity \\?"(?<sev>[^"\\]*)\\?"\])?(?:.*?\[uri \\?"(?<uri>[^"\\]*)\\?"\])?(?:.*?\[unique_id \\?"(?<uid>[^"\\]*)\\?"\])?'
+  pattern: '^(?:\[[A-Z.]+\] )?(?:(?:\[[^\]]+\] )?\[[a-z0-9_]*:[a-z]+\] \[pid [^\]]+\] (?:\[remote [^\]]+\] )?|\d{4}/\d\d/\d\d [\d:]+ \[[a-z]+\] \d+#\d+: (?:\*\d+ )?)\[client \\?"?(?:(?<a>\d+\.\d+\.\d+\.\d+)(?::(?<spt>\d+))?|(?<b>[0-9a-fA-F:.]+))\\?"?\] [^"M]*ModSecurity: (?<act>Access denied).*?\[id \\?"(?<id>[^"\\]*)\\?"\].*?\[msg \\?"(?<msg>[^"\\]*)\\?"\](?:.*?\[severity \\?"(?<sev>[^"\\]*)\\?"\])?(?:.*?\[uri \\?"(?<uri>[^"\\]*)\\?"\])?(?:.*?\[unique_id \\?"(?<uid>[^"\\]*)\\?"\])?'
 
 mappings:
   keep_unmapped: false

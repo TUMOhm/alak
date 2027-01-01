@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: beyondtrust-pra-event
+version: "1.0.0"
+vendor: BeyondTrust
+name: BeyondTrust Privileged Remote Access Event
+description: Decodes the syslog of BeyondTrust Privileged Remote Access and Remote Support, event, person, address and details.
+priority: 31
+format: beyondtrust-pra-event
+event_name: PAM.ADMIN
+category: AuditTrail
+
+logsource:
+  product: beyondtrust
+  service: pra
+  category: audit
+
+match:
+  literals:
+    - 'site='
+    - ';who_ip='
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\d+:\d+:\d+: ?)?site=(?<host>[^;]*);when=\d+;who=(?<user>[^;]*?)(?: \([^;]*\))?;who_ip=(?<src>[^;]*);event=(?<act>\w+)(?:;(?<text>.*))?$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  action: act
+  attributes:
+    audit_action: act
+    message_text: text

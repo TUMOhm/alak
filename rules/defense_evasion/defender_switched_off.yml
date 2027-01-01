@@ -60,7 +60,7 @@ detection:
     preference:
         PayloadSanitized|contains: 'MpPreference'
     preference_value:
-        PayloadSanitized|re: '(?i)(-Disable[a-z]+[\s:]+"?(\$true|true|1)\b|-(Unknown|Low|Moderate|High|Severe)ThreatDefaultAction[\s:]+"?(Allow|NoAction|6|9)\b|-MAPSReporting[\s:]+"?(Disabled|0)\b)'
+        PayloadSanitized|re: '(?i)(-Disable[a-z]+[\s:]+"?(\$true|true|1)\b|-(Unknown|Low|Moderate|High|Severe)ThreatDefaultAction[\s:]+"?(Allow|NoAction|6|9)\b|-ThreatIDDefaultAction_Actions[\s:]+"?(Allow|NoAction|6|9)\b|-MAPSReporting[\s:]+"?(Disabled|0)\b)'
     remove_signatures:
         PayloadSanitized|contains|all:
             - 'MpCmdRun'
@@ -73,6 +73,8 @@ detection:
             - '/FeatureName:Windows-Defender /Disable-Feature'
             - '/Disable-Feature /FeatureName:Windows-Defender'
             - '/FeatureName:"Windows-Defender'
-    condition: ((registry_off or registry_tamper_protection or registry_service) and not filter_defender_itself) or (registry_command and registry_command_value) or (preference and preference_value) or remove_signatures or remove_feature
+    remove_feature_client:
+        PayloadSanitized|re: '(?i)Disable-WindowsOptionalFeature\b.{0,80}"?Windows-Defender'
+    condition: remove_feature_client or ((registry_off or registry_tamper_protection or registry_service) and not filter_defender_itself) or (registry_command and registry_command_value) or (preference and preference_value) or remove_signatures or remove_feature
 falsepositives:
     - A company that runs another antivirus and turns Defender off by policy or in its computer image

@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<13>Dec 31 08:58:32 mail1 sogod[26818]: SOGoRootPage Login from '192.0.2.5' for user 'malee' might not have worked - password policy: 65535  grace: -1  expire: -1  bound: 0

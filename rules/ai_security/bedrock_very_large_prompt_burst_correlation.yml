@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Very Large Questions To Models By One Identity
+id: 4f160cbf-2a1d-5827-9eed-f30e313c67b9
+status: stable
+description: One identity sent fifty questions of a hundred thousand tokens or more within an hour. Stolen access to models is sold and used this way, at your cost.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1496
+correlation:
+    type: event_count
+    rules:
+        - 81e2f365-6aa2-5c86-8d84-446619605746 # bedrock_very_large_prompt
+    group-by:
+        - UserId
+    timespan: 1h
+    condition:
+        gte: 50
+    generate: true
+falsepositives:
+    - Programming agents that many people use under one role

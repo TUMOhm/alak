@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Output Of A Hidden Command Kept In ProgramData
+id: 0a12c5e6-4f10-5dca-87c3-fd965e1ea05a
+status: stable
+description: A command ran without a window, and its whole output, errors too, went to a file directly in ProgramData. Malicious programs without a console of their own read the answer from there.
+level: high
+tags:
+    - attack.execution
+    - attack.t1059.003
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)cmd(?:\.exe)?"?\s+/[cq]\s.{1,1500}>\s*"?[a-z]:\\programdata\\[^\\\s"]+"?\s+2>&1\s*$'
+    condition: start and command
+falsepositives:
+    - A self-made script of an administrator

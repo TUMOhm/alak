@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: omada-login-failed
+version: "1.0.0"
+vendor: TP-Link
+name: TP-Link Omada Controller Sign-in Failed
+description: Decodes refused sign-ins on the Omada controller.
+priority: 30
+format: omada-login-failed
+event_name: AUTH.FAILED
+category: AuditTrail
+
+logsource:
+  product: tplink
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'failed to log in to the controller'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:Msg: )?(?:[A-Z][a-z]{2} +\d+ [\d:]{8} \S+ )?(?:1 )?(?<ts>\d{4}-\d\d-\d\d[T ][\d:.Z]+) (?<host>[^{}=]{0,60}?) ?- - - (?<user>\S+) failed to log in to the controller(?: from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]))?'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  user_id: user
+  client_ip: src
+  attributes:
+    client_address: src

@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<12>Dec 31 00:57:38 web1 Froxlor: [Login Action 192.0.2.5] User 'malee' tried to login with wrong password.

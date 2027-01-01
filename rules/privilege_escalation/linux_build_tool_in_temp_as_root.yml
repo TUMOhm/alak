@@ -1,0 +1,59 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Build Tool Started With sudo On Files In A Temporary Folder
+id: 5b3ead4b-cda5-42b4-b86c-422a354e3862
+status: stable
+description: sudo starts a build or package tool on a project in a temporary folder. Such a project names the commands that the tool runs, so a user who may only start the tool becomes root this way.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.t1548.003
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product:
+            - 'linux'
+            - 'macos'
+        logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    command:
+        CommandLine|contains:
+            - 'composer'
+            - 'make'
+            - 'npm'
+            - 'pip'
+            - 'rake'
+            - 'ant '
+            - 'cargo'
+        CommandLine|re:
+            - '(?:\bsudo\s+(?:-\S+\s+)*|COMMAND=)(?:/\S*/)?(?:composer|npm|rake|ant|cargo|pip[\d.]*|easy_install[\d.]*|gmake|make)\s[^\n;|&]*(?:--working-dir|--prefix|--manifest-path|-C|-d|-f|install)[= ]\s*(?:(?:/var)?/tmp/|/dev/shm/)'
+    composer:
+        # As the process itself, behind sudo: the tool is a script of PHP.
+        CommandLine|contains|all:
+            - '/composer '
+            - '--working-dir=/tmp/'
+        User: 'root'
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command or composer)
+falsepositives:
+    - An installation script that unpacks its files there

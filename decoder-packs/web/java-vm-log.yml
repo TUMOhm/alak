@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: java-vm-log
+version: "1.0.0"
+vendor: OpenJDK
+name: Log of the Java virtual machine
+description: Decodes the unified log of the Java virtual machine (-Xlog), such as exceptions and compiled code.
+priority: 34
+format: java-vm-log
+event_name: JAVA.VM
+category: SystemDiagnostic
+
+logsource:
+  product: java
+  service: application
+  category: application
+
+match:
+  literals:
+    - '][info'
+    - '+0'
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^\[(?<ts>\d{4}-\d\d-\d\dT[\d:.+]+)\]\[(?<pid>\d+)\]\[(?<sev>\w+) *\]\[(?<tags>[\w, ]+?) *\] (?<msg>[\s\S]*)$'
+
+mappings:
+  keep_unmapped: false
+  timestamp: ts
+  severity: sev
+  message: msg
+  attributes:
+    ProcessId: pid
+    log_tags: tags

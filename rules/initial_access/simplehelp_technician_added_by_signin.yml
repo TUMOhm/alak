@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SimpleHelp Made A New Technician During Sign-in
+id: 42c6da52-2e4e-503d-8bd7-5c4e881fa87f
+status: stable
+description: The remote support server SimpleHelp registered a technician who came through a sign-in service, or such a technician saved the settings of the server. CVE-2026-48558 lets a stranger do this; compare the name with your list of technicians.
+references:
+    - https://horizon3.ai/attack-research/disclosures/cve-2026-48558-simplehelp-authentication-bypass-iocs/
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.persistence
+    - attack.t1136
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|re: 'Registering technician login for \S.{0,120}? \(Technicians\)|Configuration save requested \(\S.{0,120}? - New Anon\)'
+    condition: selection
+falsepositives:
+    - The first sign-in of a new technician

@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Kubernetes Scheduled Job Made By A Person
+id: f70a700a-a917-5d39-ba38-e20625dfa3e8
+status: stable
+description: A person, not a deployment program, made a job that starts again and again. Attackers keep a cluster this way.
+level: low
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1053.007
+logsource:
+    product: kubernetes
+    service: audit
+detection:
+    selection:
+        http_status|startswith: '2'
+        k8s_verb: 'create'
+        k8s_resource: 'cronjobs'
+    filter_system:
+        user|startswith: 'system:'
+    filter_cloud:
+        user|startswith:
+            - 'eks:'
+            - 'aksService'
+    condition: selection and not filter_system and not filter_cloud
+falsepositives:
+    - An administrator who sets up a regular task

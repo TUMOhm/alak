@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Java Program Asks A Directory On The Internet
+id: ea80d21b-c85f-40f9-b10f-fde3966b8766
+status: stable
+description: A Java program connects to a directory or object service (LDAP or RMI) at a public address. Java applications ask such services only inside their own network; the hole in Log4j and similar ones make a server fetch code of the attacker this way.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.command_and_control
+    - attack.t1105
+logsource:
+    product: linux
+    category: network_connection
+detection:
+    java:
+        Image|re: '/(?:java|jsvc|javaw)$'
+        DestinationPort:
+            - '389'
+            - '636'
+            - '1389'
+            - '1636'
+            - '1099'
+            - '1098'
+    inside:
+        DestinationIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    known:
+        DestinationIp|re: '^[0-9a-fA-F:.]{3,}$'
+    condition: java and known and not inside
+falsepositives:
+    - A directory service rented on the internet

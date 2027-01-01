@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SD-WAN Controller Got A New Connection From A Manager
+id: 342b4132-0481-4b7a-9345-9e337546a29a
+status: stable
+description: A Cisco SD-WAN controller reports that a peer that calls itself the manager connected. This is normal after a restart. An attacker who joins with a false manager leaves the same line, so compare the system address and the public address with those of your own manager.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.persistence
+    - attack.t1098
+logsource:
+    product: tumlog
+detection:
+    up:
+        PayloadSanitized|contains|all:
+            - 'control-connection-state-change'
+            - 'new-state:up'
+            - 'peer-type:vmanage'
+    condition: up
+falsepositives:
+    - A restart or a new certificate of the manager

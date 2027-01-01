@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+{"adminId":"1","method":"PUT","host":"api.meraki.com","path":"/api/v1/networks/N_1/appliance/firewall/l3FirewallRules","queryString":"","userAgent":"python-requests","ts":"2027-02-06T09:33:34Z","responseCode":200,"sourceIp":"198.51.100.221"}

@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Sign-In Of A Person
+id: 892c2d31-2da5-576f-9dc7-ac0352533d9d
+status: stable
+description: One sign-in of a person over the network. Counted by another rule and not reported on its own.
+level: low
+tags:
+    - attack.lateral_movement
+    - attack.t1021.002
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: '4624'
+        LogonType: '3'
+    machine:
+        TargetUserName|endswith: '$'
+    nobody:
+        TargetUserName:
+            - 'ANONYMOUS LOGON'
+            - 'ANONYMOUS-ANMELDUNG'
+            - 'ACCESSO ANONIMO'
+    condition: selection and not machine and not nobody
+falsepositives:
+    - Every file server

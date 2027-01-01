@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Root Signed In To ESXi
+id: 1e58764e-3c15-4779-84e1-bd77c54a3d2c
+status: stable
+description: The account root signed in to the web page or the interface of a VMware ESXi computer. esxi_root_from_two_addresses counts the addresses. Use named accounts or vCenter for daily work, so that this stays rare.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1078
+logsource:
+    product: vmware
+    category: authentication
+detection:
+    signin:
+        EventName: 'AUTH.LOGIN'
+        UserId: 'root'
+    # Programs of the server itself.
+    itself:
+        ClientIp|startswith: '127.'
+    condition: signin and not itself
+falsepositives:
+    - Administrators who use root

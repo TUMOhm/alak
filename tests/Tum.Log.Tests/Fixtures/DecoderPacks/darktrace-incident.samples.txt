@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"summariser":"BeaconSummary","acknowledged":false,"pinned":false,"createdAt":1798700525000,"attackPhases":[2],"mitreTactics":["command-and-control"],"title":"Unusual Repeated Connections","id":"de80","children":["de80"],"category":"compliance","groupCategory":"compliance","aiaScore":12.5,"summary":"The device pc7 connected to www.example.com again and again.","breachDevices":[{"hostname":"pc7","ip":"192.0.2.7"}]}

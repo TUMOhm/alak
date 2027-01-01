@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Machine Of AWS Exported As A File
+id: f22a783b-315c-5e64-970c-e69b6819c307
+status: stable
+description: Somebody wrote a machine of AWS with its disks to a file in a bucket, or tried to.
+level: medium
+tags:
+    - attack.exfiltration
+    - attack.collection
+    - attack.t1537
+    - attack.t1005
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+    s:
+        PayloadSanitized|contains:
+            - '"CreateInstanceExportTask"'
+            - '"ExportImage"'
+            - '"CreateStoreImageTask"'
+    condition: aws and s
+falsepositives:
+    - Move to another place

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account, Role Or Key Of Elasticsearch Changed
+id: 8ae97eb7-16a5-5082-bc90-4ceae550828c
+status: stable
+description: Somebody made or changed an account, a role, a key or a mapping of rights in Elasticsearch.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1136
+    - attack.t1098
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains|all:
+            - '"security_config_change"'
+            - '"event.action"'
+    condition: event
+
+falsepositives:
+    - Setup by an administrator; Kibana makes keys for its own alerts

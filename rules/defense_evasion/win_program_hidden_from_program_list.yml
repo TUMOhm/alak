@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Installed Program Hidden From The List Of Programs
+id: e228d4d4-ed1c-522a-b69d-2179cce47311
+status: stable
+description: A script marked an installed program as part of the system, so that it no longer shows in the list of installed programs. Intruders do that with their remote control programs.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1564
+logsource:
+    product: tumlog
+detection:
+    registry:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+        TargetObject|re: '(?i)\\CurrentVersion\\Uninstall\\[^\\]+\\SystemComponent$'
+        Details|contains: '0x00000001'
+        Image|re: '(?i)\\(?:powershell|pwsh|cmd|reg|wscript|cscript|mshta|python)\.exe$'
+    command:
+        EventID:
+            - '1'
+            - '4688'
+            - '4104'
+        PayloadSanitized|re: '(?i)(?:\breg(?:\.exe)?"?\s+add|\b(?:Set|New)-ItemProperty)\b.{0,200}\\Uninstall\\.{0,160}\bSystemComponent\b'
+    condition: registry or command
+falsepositives:
+    - Software distribution that hides programs from the users

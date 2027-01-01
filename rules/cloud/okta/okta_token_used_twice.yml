@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Token Of An Okta Application Used Twice
+id: 104672ba-8131-514d-9b9d-265fd8478ff3
+status: stable
+description: A token that may be used once came a second time. Either the program has an error or somebody copied the token.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.defense_evasion
+    - attack.t1528
+    - attack.t1550.001
+logsource:
+    product: tumlog
+detection:
+    okta:
+        logsource.product: 'okta'
+        PayloadSanitized|contains:
+            - '"app.oauth2.token.detect_reuse"'
+            - '"app.oauth2.as.token.detect_reuse"'
+    condition: okta
+falsepositives:
+    - A program that repeats a request after a broken connection

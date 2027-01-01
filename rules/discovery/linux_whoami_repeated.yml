@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Own Account Name Asked For Again And Again
+id: f3e050d5-a25c-463b-a4ab-19bbf68b2fe0
+status: stable
+description: Programs on one Linux computer asked three times or more within a minute who they are. A person asks once; scripts that search a computer for weak points ask at every step.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1033
+correlation:
+    type: event_count
+    rules:
+        - f7f1ca9d-da51-44a4-bdc7-d7a06ffb56d4 # linux_whoami_step
+    group-by:
+        - Hostname
+    timespan: 1m
+    condition:
+        gte: 3
+    generate: false
+falsepositives:
+    - Installers and build scripts that check for root at every step

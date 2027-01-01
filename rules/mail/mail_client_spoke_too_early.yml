@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail Client Spoke Before Its Turn Or Sent Another Protocol
+id: fd9d7f1b-48d3-587f-bf7c-d0802ffd7261
+status: stable
+description: Postfix noticed a client that talked before the greeting or sent commands that are not SMTP. Real mail servers wait; programs that send spam or look for services do not.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1046
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'MAIL.WRONG_COMMAND'
+    condition: event
+
+falsepositives:
+    - Everyday scans of the internet

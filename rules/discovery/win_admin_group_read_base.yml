@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Members Of An Administrator Group Looked Up
+id: 3707ca33-6279-5f70-ade7-ec2940e67689
+status: stable
+description: Somebody read the directory entry of a group with administrator rights. Happens all the time; useful only next to other signs.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1087.002
+    - attack.t1069.002
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID: '4662'
+    group:
+        ObjectName|re: '(?i)^CN=(Domain Admins|Enterprise Admins|Schema Admins|Administrators|Account Operators|Backup Operators|Dom.nen-Admins|Organisations-Admins|Schema-Admins|Administratoren|Admins du domaine|Administrateurs(?: de l.entreprise| du sch.ma)?),'
+    self:
+        SubjectUserName|endswith: '$'
+    condition: event and group and not self
+falsepositives:
+    - Administrators, management tools, domain controllers

@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: trellix-edr-alert
+version: "1.0.0"
+vendor: Trellix
+name: Trellix EDR Alert
+description: Decodes alerts of Trellix EDR, rule, weight, program, command and computer.
+priority: 31
+format: trellix-edr-alert
+event_name: ENDPOINT.ALERT
+category: SecurityThreat
+
+logsource:
+  product: mcafee
+  service: trellix_edr
+  category: edr
+
+match:
+  literals:
+    - '"traceId"'
+    - '"detectionTags"'
+    - '"attributes"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: attributes.user
+  hostname: attributes.hostName
+  attributes:
+    finding_title: attributes.ruleId
+    finding_severity: attributes.severity
+    process_command: attributes.cmdLine
+    process_name: attributes.processName
+    technique: attributes.detectionTags.0

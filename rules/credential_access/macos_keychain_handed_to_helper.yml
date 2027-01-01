@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Password Store Of A Mac Handed To Another Program
+id: 1618e384-aee1-5052-b923-1dd54f972d20
+status: stable
+description: A command took the file with the passwords of the user (the keychain) as input.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1555.001
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|re:
+            - '(?i)\b(?:shortcuts|ditto|textutil|hdiutil|say|openssl|base64|split)\s.{0,160}(?:login\.keychain(?:-db)?|/Library/Keychains/)'
+    condition: mac and command
+falsepositives:
+    - A backup script

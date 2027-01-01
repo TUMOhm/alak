@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Defender Reports That A Protection Was Switched Off
+id: c3a64502-4964-57f1-9313-e62702a97bca
+status: stable
+description: Windows Defender writes down that one of its settings changed for the worse: a part of the real-time protection, the cloud reports, the protection of folders or a rule against typical attack steps is now off.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: windows
+    service: windefend
+detection:
+    event:
+        provider: 'Microsoft-Windows-Windows Defender'
+        EventID: '5007'
+    switch_on:
+        # DisableScriptScanning and its sisters
+        PayloadSanitized|re: '(?i)New ?Value=\S[^=]{0,200}\\(Disable(ScriptScanning|RealtimeMonitoring|BehaviorMonitoring|IOAVProtection|OnAccessProtection|ScanOnRealtimeEnable|AntiSpyware|AntiVirus|BlockAtFirstSeen|IntrusionPreventionSystem)) = 0x1'
+    switch_off:
+        PayloadSanitized|re: '(?i)New ?Value=\S[^=]{0,200}(\\SpyNetReporting|\\EnableControlledFolderAccess|\\EnableNetworkProtection|\\ASR\\Rules\\[0-9a-f-]{36}) = 0x0'
+    old_same:
+        # Written at start-up, when the default becomes visible.
+        PayloadSanitized|re: '(?i)Old ?Value=Default\\'
+    condition: event and (switch_on or (switch_off and not old_same))
+falsepositives:
+    - An administrator who tries out settings, or another antivirus product that takes over

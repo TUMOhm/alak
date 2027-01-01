@@ -11,13 +11,14 @@ tags:
     - attack.reconnaissance
     - attack.t1595.002
 logsource:
-    product: postfix
+    product: tumlog
 detection:
     selection:
         EventName: 'MAIL.REJECTED'
         reason|contains:
             - 'Relay access denied'
             - 'Relaying denied'
+            - 'relay not permitted'
     condition: selection
 falsepositives:
     - A device with a wrong mail server

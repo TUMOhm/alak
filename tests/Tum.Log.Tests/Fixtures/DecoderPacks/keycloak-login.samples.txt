@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+2026-12-31 10:18:01,123 INFO  [org.keycloak.events] (executor-thread-7) type="LOGIN", realmId="11111111-2222-3333-4444-555555555555", realmName="shop", clientId="shop-web", userId="u1", ipAddress="192.0.2.6", auth_method="openid-connect", auth_type="code", username="somchai"

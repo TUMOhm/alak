@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: forgerock-am-auth-failed
+version: "1.0.0"
+vendor: Ping Identity
+name: Ping Identity Sign-in Failed
+description: Decodes refused sign-ins on ForgeRock Access Management.
+priority: 30
+format: forgerock-am-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: forgerock
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"AM-LOGIN-COMPLETED"'
+    - '"result":"FAILED"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: payload.entries.0.info.ipAddress
+  user_id: payload.principal.0
+  attributes:
+    client_address: payload.entries.0.info.ipAddress

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Cisco Secure Endpoint Stopped Or Told To Let A File Through
+id: 620c6fba-db0a-50f9-b684-bb8f6d2e3bcf
+status: stable
+description: The service program of Cisco Secure Endpoint (AMP) is called by hand to stop or remove the protection, or to unblock a file.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        Image|re: '(?i)\\Cisco\\AMP\\([\d.]+\\)?sfc\.exe$'
+        CommandLine|re: '(?i)\s-(u|k|unblock|uninstall)\b'
+    condition: start and command
+falsepositives:
+    - Removal or update of the product by support staff

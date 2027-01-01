@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program In A Home Or Temporary Folder Starts A Program That Gives Root Rights
+id: 24fbfc57-933c-5b87-9b52-28fb04176006
+status: experimental
+description: A program from a home or temporary folder started su, passwd, mount or pkexec itself. Exploits that change the copy of such a program in memory start it as their last step (CVE-2016-5195, CVE-2022-0847, CVE-2026-31431), and CVE-2019-13272 begins with pkexec and a helper of the desktop. People start these from a shell.
+references:
+    - https://www.elastic.co/security-labs/copy-fail-dirtyfrag-linux-page-bugs-in-the-wild
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+    - attack.t1548.001
+
+logsource:
+    product: linux
+    category: process_creation
+
+detection:
+    child:
+        Image|re: '/(?:su|passwd|chfn|chsh|newgrp|gpasswd|pkexec|mount|umount|at|crontab)$'
+    planted:
+        ParentImage|re: '^/(?:tmp|var/tmp|dev/shm|home/[^/.]{1,64}/(?!\.))'
+    filter_shell:
+        ParentImage|re: '(?:/(?:bash|sh|dash|zsh|fish|sudo|node|code\w*|python[\d.]*|electron|java|idea\w*)|\.AppImage|\.mount_\S{1,80})$'
+    filter_empty_pkexec:
+        # Reported by linux_sudo_hole_used.
+        Image|endswith: '/pkexec'
+        CommandLine|re: '^(?:/\S*/)?(?:pkexec)?$'
+    condition: child and planted and not filter_shell and not filter_empty_pkexec
+
+falsepositives:
+    - A portable desktop program that asks for the administrator's password

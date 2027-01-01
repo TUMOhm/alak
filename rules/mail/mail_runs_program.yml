@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail Server Hands Mail To A Program In An Odd Folder
+id: 5aa1a8f1-e7b6-5847-a0a9-9bc2e000cdc0
+status: stable
+description: Postfix gave a mail to a program in a temporary or personal folder. Somebody can keep a way in with such an alias or forward file.
+level: medium
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1546
+    - attack.t1059.004
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: '\(delivered to command: "?(?:\S*/)?(?:tmp|dev/shm|home|root|var/www|\.\w+)/|\(delivered to command: .*(?:base64|/dev/tcp|curl|wget|\bnc\b|python|perl -e|bash -)'
+    ordinary:
+        PayloadSanitized|contains:
+            - 'procmail'
+            - 'maildrop'
+            - 'dovecot-lda'
+            - 'vacation'
+    condition: event and not ordinary
+
+falsepositives:
+    - A script of a user that sorts mail

@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Scheduled Task Registered On Windows
+id: aef0cf2c-e644-50b0-9af7-503ac0fb7414
+status: stable
+description: An account registered a scheduled task on Windows. Installers do this; look at the name and the account.
+level: low
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1053.005
+
+logsource:
+    product: windows
+
+detection:
+    event:
+        EventID: 106
+        channel: 'Microsoft-Windows-TaskScheduler/Operational'
+    system:
+        TaskName|startswith:
+            - '\Microsoft\'
+            - '\GoogleUpdate'
+            - '\GoogleSystem'
+            - '\MicrosoftEdgeUpdate'
+            - '\OneDrive '
+            - '\Mozilla\'
+            - '\Adobe'
+    condition: event and not system
+
+falsepositives:
+    - Every installer

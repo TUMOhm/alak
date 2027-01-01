@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Installer Of Windows Told To Load A Library
+id: 793bc0a1-7708-569d-8238-441f6c9ad6bb
+status: stable
+description: msiexec was called with /y or /z, which runs code of a library instead of installing a package. Attackers start their library this way, because Windows trusts the program.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1218.007
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)\bmsiexec(?:\.exe)?"?\s(?:.{0,40}\s)?[/-][yz]\s*"?[^"]{1,200}\.(?!ocx)\w{2,4}"?\s*$'
+    filter_installer:
+        ParentImage|endswith:
+            - '\msiexec.exe'
+            - '\services.exe'
+    condition: start and command and not filter_installer
+falsepositives:
+    - Old setup scripts that register a library

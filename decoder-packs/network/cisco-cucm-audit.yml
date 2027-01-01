@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-cucm-audit
+version: "1.0.0"
+vendor: Cisco
+name: Cisco CUCM Audit
+description: Decodes what administrators change on Cisco Unified Communications Manager.
+priority: 34
+format: cisco-cucm-audit
+event_name: PBX.ADMIN
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: ucm
+  category: audit
+
+match:
+  literals:
+    - '%UC_AUDITLOG-'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?\d+: (?:[\w.-]+: )?[\w: .]+? : +%UC_AUDITLOG-\d-\w+: %\[ *UserID *=(?<user>[^\]]*)\]\[ *ClientAddress *=(?<src>[^\]]*)\]\[ *Severity *=\d*\]\[ *EventType *=(?<type>[^\]]*)\]\[ *ResourceAccessed *=(?<res>[^\]]*)\]\[ *EventStatus *=(?<ok>\w+)\].*?\[ *AuditDetails *=(?<text>.*)\]\[ *App ?ID'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    event_type: type
+    target: res
+    result: ok
+    message_text: text

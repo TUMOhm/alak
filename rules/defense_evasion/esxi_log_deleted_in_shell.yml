@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Log Of An ESXi Computer Deleted Or Emptied
+id: ba9bc789-3223-47f4-9aed-087afd452297
+status: stable
+description: A command in the shell of VMware ESXi deletes or empties its logs. ESXi rotates its logs by itself, so nobody has to do this by hand.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1070.002
+logsource:
+    product: linux
+    service: esxi-shell
+    category: process_creation
+detection:
+    command:
+        CommandLine|contains:
+            - '/var/log/'
+            - '/var/run/log/'
+            - '/scratch/log'
+            - '*.log'
+        CommandLine|re:
+            - '\brm\s[^\n;|&]*/(?:var/(?:run/)?log|scratch/log)/(?:shell|auth|hostd|vobd|vmkernel|vmkwarning|syslog|hostd-probe|vpxa|esxcli|audit|\*)'
+            - '(?:^|[;&|]\s*|\becho(?:\s+-n)?\s*(?:[''"]{2})?\s*|\bcat\s+/dev/null\s*)(?<!>)>\s*/(?:var/(?:run/)?log|scratch/log)/\w+\.log'
+            - '\bfind\s+/\S*\s[^\n;|]{0,60}-name\s+\S?\*\.log\S?\s[^\n;|]{0,20}-(?:exec\s+(?:/bin/)?rm|delete)\b'
+            - '\btruncate\s[^\n;|&]*/(?:var/(?:run/)?log|scratch/log)/'
+    condition: command
+falsepositives:
+    - A full disk that somebody makes room on in a hurry

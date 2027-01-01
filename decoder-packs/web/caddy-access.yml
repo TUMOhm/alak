@@ -19,7 +19,7 @@ logsource:
 
 match:
   literals:
-    - '"http.log.access'
+    - '"http.log.'
     - '"uri"'
     - '"status"'
   condition: all

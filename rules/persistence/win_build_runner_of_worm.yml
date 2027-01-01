@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Build Runner Registered With The Name Of A Known Worm
+id: 6f053e00-568f-56d5-8680-26b6d992eca7
+status: stable
+description: A build runner of GitHub was registered on this computer under the name that the npm worm Shai-Hulud gives it. Its owner can run any command here through GitHub.
+level: critical
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1195.002
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    runner:
+        CommandLine|re: '(?i)\bconfig(?:ure|\.cmd|\.sh)?\b.{0,300}--name\s+"?(?:SHA1-?HULUD|shai-?hulud)'
+    condition: start and runner
+falsepositives:
+    - None known

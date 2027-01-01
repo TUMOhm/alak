@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: All Files Of A Folder Opened To Everybody, Quietly
+id: e832fac7-11cf-5751-acac-91eae38f4c15
+status: stable
+description: icacls gave everybody all rights to a folder and everything in it, went on after faults and said nothing. Programs that encrypt files do this first.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.impact
+    - attack.t1222.001
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'icacls'
+        CommandLine|re:
+            - '(?i)\bicacls(?:\.exe)?"?\s.{1,200}/grant(?::r)?\s{1,3}"?(?:Everyone|\*S-1-1-0|Jeder|Tout le monde):\(?(?:\(?OI\)?\(?CI\)?\(?)?F\b(?=.{0,40}/T\b)(?=.{0,40}/C\b).{0,40}/Q\b'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'icacls'
+        ScriptBlockText|re:
+            - '(?i)\bicacls(?:\.exe)?"?\s.{1,200}/grant(?::r)?\s{1,3}"?(?:Everyone|\*S-1-1-0|Jeder|Tout le monde):\(?(?:\(?OI\)?\(?CI\)?\(?)?F\b(?=.{0,40}/T\b)(?=.{0,40}/C\b).{0,40}/Q\b'
+    condition: (start and command) or script
+falsepositives:
+    - A hurried administrator

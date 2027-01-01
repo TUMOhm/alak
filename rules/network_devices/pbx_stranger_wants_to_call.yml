@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Telephone Exchange Refused A Call Of A Stranger
+id: 11a8e3a8-ef33-5289-b528-6e51a783ef2a
+status: stable
+description: Asterisk or FreePBX refused a call from an address without an account. Programs try numbers in this way until one call goes out at your cost.
+level: low
+tags:
+    - attack.impact
+    - attack.t1496
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'PBX.EVENT'
+        message_text|re: '(?i)^Call from .{0,120} rejected because extension not found'
+    condition: event
+
+falsepositives:
+    - A telephone with a wrong setting

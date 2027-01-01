@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<13>Dec 31 13:15:25 web1 www.example.com: https://www.example.com|1798700525|user|192.0.2.5|https://www.example.com/user/login|https://www.example.com/user|1||Session opened for malee.

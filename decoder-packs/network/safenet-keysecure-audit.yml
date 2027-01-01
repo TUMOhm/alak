@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: safenet-keysecure-audit
+version: "1.0.0"
+vendor: Thales
+name: Thales SafeNet KeySecure Audit
+description: Decodes the audit log of the key server SafeNet KeySecure, who, what and from where.
+priority: 31
+format: safenet-keysecure-audit
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: safenet
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '] [CLI]: '
+    - '] [Mgmt Console]: '
+    - '] [Management Console]: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:IngrianAudit: )?[\d-]+ [\d:]+ \[(?<user>[^\]]*)\] \[(?<type>[^\]]*)\] \[(?<part>CLI|Mgmt Console|Management Console)\]: (?<text>(?:[\w ]+ from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\b)?.*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    event_type: type
+    component: part
+    message_text: text

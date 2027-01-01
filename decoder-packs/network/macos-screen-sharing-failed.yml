@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: macos-screen-sharing-failed
+version: "1.0.0"
+vendor: Apple
+name: macOS Screen Sharing Sign-in Failed
+description: Decodes refused sign-ins to the screen sharing service of macOS.
+priority: 32
+format: macOS-Screen-Sharing-Sign-in-Failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: macos
+  service: screensharing
+  category: authentication
+
+match:
+  literals:
+    - 'Authentication: FAILED :: User Name: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?screensharingd(?:\[[\d:]+\])?:? (?:[(\[][^)\]]*[)\]] )*(?<why>Authentication: FAILED) :: User Name: (?<user>.*?)(?: ::)? :: Viewer Address: (?<src>[0-9a-fA-F:.]+) :: Type: (?<how>[^:]+?)\s*$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src
+    auth_method: how

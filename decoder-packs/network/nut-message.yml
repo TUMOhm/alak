@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: nut-message
+version: "1.0.0"
+vendor: Network UPS Tools
+name: Network UPS Tools Message
+description: Decodes what the power supply programs of Network UPS Tools report.
+priority: 33
+format: nut-message
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: nut
+  service: ups
+
+match:
+  literals:
+    - 'upsmon'
+    - 'upsd'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:upsmon|upsd): (?<text>.+)'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    message_text: text

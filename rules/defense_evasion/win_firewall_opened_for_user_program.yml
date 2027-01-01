@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Firewall Opened For A Program In A User Folder
+id: 9e2cc612-212b-5e52-b775-821ecbbaab70
+status: stable
+description: The command netsh lets a program through the Windows firewall, or takes its rule back, and the program lies in a folder of a user. Remote control malware does this at its first start.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.004
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        Image|endswith: '\netsh.exe'
+        CommandLine|contains: 'firewall'
+        CommandLine|re: '(?i)\s(add|delete)\s+(allowedprogram|rule)\s.{0,300}([a-z]:\\(Users|ProgramData|Temp|Windows\\Temp|PerfLogs)\\|%(temp|appdata|localappdata|userprofile|public|programdata)%)'
+    condition: start and command
+falsepositives:
+    - Installers of programs for one user, such as video meetings or games

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Request For The Short Name Of A File
+id: f8b00ced-f6be-5317-b293-53696fabe63b
+status: stable
+description: A request names a file by the short name with a tilde and a number that Windows keeps from the days of DOS, such as WEB~1.CON for web.config. No page links to such names. Attackers guess hidden files with them and go round rules that forbid the long name.
+level: high
+tags:
+    - attack.reconnaissance
+    - attack.t1595.003
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    category: webserver
+detection:
+    request:
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
+    name:
+        RequestPath|re: '(?i)/[^/?~]{1,6}~\d(?:[*.][^/?]{0,4})?(?:[/?]|$)'
+    condition: request and name
+falsepositives:
+    - A very old program that links to short names

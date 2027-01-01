@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: oracle-audit-failed
+version: "1.0.0"
+vendor: Oracle
+name: Oracle Database Sign-in Failed
+description: Decodes refused sign-ins in the audit trail that Oracle Database sends to syslog.
+priority: 31
+format: oracle-audit-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: oracle
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ''' STATUS:['
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:\w+: )?Oracle (?:Unified )?Audit(?:\[\d+\])?: LENGTH ?: ?''\d+'' ACTION ?:\[\d+\] ?''(?<sql>CONNECT|LOGON)'' DATABASE USER: ?\[\d+\] ?''(?<user>[^'']*)'' PRIVILEGE ?:\[\d+\] ?''(?<role>[^'']*)'' .*STATUS: ?\[\d+\] ?''(?<st>1017|28000|1005|1031)'''
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    statement: sql
+    role: role
+    outcome: st

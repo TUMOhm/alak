@@ -56,7 +56,16 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
             baseDecodedResult = null;
             ReadOnlySpan<char> span = trimmedRawLog.AsSpan();
 
-            if (_prefix is not null)
+            if (_prefix is ['^', _, ..])
+            {
+                // "^name=": the line begins with this pair, after a time in digits at most. A line that only quotes one does not.
+                span = span.TrimStart("0123456789., ");
+                if (!span.StartsWith(_prefix.AsSpan(1), StringComparison.Ordinal))
+                {
+                    return false;
+                }
+            }
+            else if (_prefix is not null)
             {
                 int idx = span.IndexOf(_prefix.AsSpan(), StringComparison.Ordinal);
                 if (idx < 0)
@@ -91,7 +100,6 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
 
             int pos = 0;
             int len = span.Length;
-            int extractedCount = 0;
 
             // Past the field cap nothing more is stored, but the rest of the record is still syntax-checked.
             while (pos < len)
@@ -144,10 +152,10 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
                     return false;
                 }
 
-                if (!string.IsNullOrEmpty(value) && extractedCount < DecoderPackLimits.MaxExtractedFields)
+                // A name that is repeated (Splunk writes a list so) takes no second place.
+                if (!string.IsNullOrEmpty(value) && (fields.Count < DecoderPackLimits.MaxExtractedFields || fields.ContainsKey(keySpan.ToString())))
                 {
                     fields[keySpan.ToString()] = GenericJsonDecoder.TruncateValue(value, TumLogAttributes.MaxValueLength);
-                    extractedCount++;
                 }
             }
 
@@ -211,7 +219,9 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
                 pos++;
             }
 
-            value = span.Slice(valStart, pos - valStart).Trim().ToString();
+            // "status=200, client=...": between pairs split at blanks the comma belongs to the separator, not to the value.
+            ReadOnlySpan<char> bare = span.Slice(valStart, pos - valStart).Trim();
+            value = (_pairDelimiter.HasValue ? bare : bare.TrimEnd(',')).ToString();
             return true;
         }
 

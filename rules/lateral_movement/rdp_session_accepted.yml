@@ -1,0 +1,21 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Desktop Sign-in Accepted
+id: a5c8f76b-1766-5bdf-bd3c-d913df496f41
+status: stable
+description: The remote desktop service accepted the name and password of a user. Kept as context: the event holds the address the user came from, also when the Security log is gone.
+level: low
+tags:
+    - attack.lateral_movement
+    - attack.t1021.001
+logsource:
+    product: windows
+detection:
+    event:
+        EventID: '1149'
+        provider: 'Microsoft-Windows-TerminalServices-RemoteConnectionManager'
+    condition: event
+falsepositives:
+    - Every remote desktop user

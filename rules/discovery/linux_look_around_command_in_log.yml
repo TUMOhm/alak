@@ -1,0 +1,61 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Command That Shows The Computer's State, From auditd Or Sysmon
+id: 62ddf82c-d987-42bd-9be4-a76ba98e23d2
+status: stable
+description: The audit log or Sysmon for Linux reports one program that shows the account, the system, the network or the processes. Alone it means nothing; linux_look_around_burst_in_log counts them.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1082
+    - attack.t1033
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    tool:
+        Image|endswith:
+            - '/whoami'
+            - '/id'
+            - '/uname'
+            - '/hostname'
+            - '/ps'
+            - '/netstat'
+            - '/ss'
+            - '/ifconfig'
+            - '/ip'
+            - '/w'
+            - '/who'
+            - '/last'
+            - '/lastlog'
+            - '/arp'
+            - '/route'
+            - '/env'
+            - '/printenv'
+            - '/lscpu'
+            - '/lsblk'
+            - '/df'
+            - '/mount'
+            - '/groups'
+            - '/getent'
+            - '/crontab'
+            - '/sudo'
+            - '/lsmod'
+            - '/dmidecode'
+            - '/getcap'
+            - '/nproc'
+    sensor:
+        # The kernel sensor of the agent has a rule of its own, as it names the parent program.
+        logsource.service: 'kernel-sensor'
+    # Programs that the computer starts by itself, such as the service that reads these logs, ask the same questions all day.
+    person_audit:
+        login_user|re: '\S'
+    person_sysmon:
+        TerminalSessionId|re: '^\d+$'
+    no_person:
+        TerminalSessionId: '4294967295'
+    condition: tool and not sensor and (person_audit or (person_sysmon and not no_person))
+falsepositives:
+    - Every administrator and many scripts

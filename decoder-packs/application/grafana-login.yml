@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: grafana-login
+version: "1.0.0"
+vendor: Grafana
+name: Grafana Sign-in
+description: Decodes accepted sign-ins on Grafana.
+priority: 31
+format: grafana-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: grafana
+  service: audit
+  category: authentication
+
+match:
+  literals:
+    - 'msg="Successful Login"'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:[\w.]+=(?:"(?:[^"\\]|\\.)*"|[^" ]*) )*?msg="Successful Login" User=(?<user>\S+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user

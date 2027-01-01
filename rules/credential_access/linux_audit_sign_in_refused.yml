@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in Refused In The Linux Audit Log
+id: bd723585-ff8b-5c19-bf21-dbe6f64327f7
+status: stable
+description: One refused sign-in from another computer. Counted by the rule for many.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+logsource:
+    product: linux
+    service: auditd
+detection:
+    event:
+        EventName: 'AUDIT.USER_LOGIN'
+        result: 'failed'
+        remote_address|contains:
+            - '.'
+            - ':'
+    condition: event
+falsepositives:
+    - Mistyped passwords

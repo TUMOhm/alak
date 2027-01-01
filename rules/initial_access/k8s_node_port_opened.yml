@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Kubernetes Service Opened On Every Node
+id: d64604f6-8886-591d-a388-c528d5fa4741
+status: stable
+description: A person made a service of the type NodePort. It opens a port on every node of the cluster, past the entry point where traffic is checked.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.persistence
+    - attack.t1133
+logsource:
+    product: kubernetes
+    service: audit
+detection:
+    selection:
+        http_status|startswith: '2'
+        k8s_verb:
+            - 'create'
+            - 'update'
+            - 'patch'
+        k8s_resource: 'services'
+        k8s_service_type: 'NodePort'
+    filter_system:
+        user|startswith: 'system:'
+    filter_cloud:
+        user|startswith:
+            - 'eks:'
+            - 'aksService'
+    condition: selection and not filter_system and not filter_cloud
+falsepositives:
+    - Test clusters, and load balancers outside the cloud, which need this type

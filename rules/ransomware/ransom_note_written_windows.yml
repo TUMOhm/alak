@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Named Like A Ransom Note On A Windows Computer
+id: f110add7-1f27-5854-9678-17ada519227b
+status: stable
+description: A text or web page was written whose name speaks of getting files back or decrypting them. Ransomware leaves one in each folder; another rule counts them.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1486
+    - attack.t1491.001
+logsource:
+    product: windows
+detection:
+    file:
+        EventID: '11'
+        TargetFilename|re: '(?i)\\[^\\]{0,60}((where|get|recover|restore|decrypt|unlock|open)[ _-]?(my|you|your|yours|all|the)?[ _-]?(files?|data)|how[ _-]?to[ _-]?(decrypt|restore|recover|unlock|get|back)|(your|all)[ _-]?files[ _-]?(are|were|have)|files?[ _-]?(are[ _-]?)?encrypted|ransom[ _-]?note|(readme|read[ _-]?me)[ _-]*(decrypt|ransom|unlock|restore|recover))[^\\]{0,60}\.(txt|html?|hta|rtf)(\.lnk)?$'
+    exact:
+        EventID: '11'
+        TargetFilename|re: '(?i)\\(read_me_now|r3adm[e3]|r34dm3|readme-gentlemen|akira_readme|[a-z0-9]{9}\.readme|your[ _-]?(files?|data)|recovery?|unlock|decrypt(ion)?|ransom|!+ ?(warning|attention|important|read.?me))[ !_-]{0,5}\.(txt|html?|hta|rtf)$'
+    script:
+        EventID:
+            - '4104'
+            - '4103'
+        PayloadSanitized|re: '(?i)(New-Item|Set-Content|Out-File|Add-Content|Copy-Item)\b.{0,120}[^\s"'']{0,40}((where|get|recover|restore|decrypt|unlock|open)[ _-]?(my|you|your|yours|all|the)?[ _-]?(files?|data)|how[ _-]?to[ _-]?(decrypt|restore|recover|unlock|get|back)|(your|all)[ _-]?files[ _-]?(are|were|have)|files?[ _-]?(are[ _-]?)?encrypted|ransom[ _-]?note|(readme|read[ _-]?me)[ _-]*(decrypt|ransom|unlock|restore|recover))[^\s"'']{0,40}\.(txt|html?|hta|rtf)\b'
+    filter_programs:
+        TargetFilename|re: '(?i)\\(Program Files( \(x86\))?|WinSxS|node_modules|site-packages)\\'
+    condition: (file or exact or script) and not filter_programs
+falsepositives:
+    - Instructions about getting files back from a backup

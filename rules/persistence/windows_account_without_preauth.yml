@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Account Set To Give Its Password Hash To Everybody
+id: 0d5f1618-8a59-55b6-a869-baaa8c4516d6
+status: stable
+description: An account was changed so that the domain controller gives a part encrypted with its password to everybody who asks. Attackers set this and then guess the password at home.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1558.004
+
+logsource:
+    product: windows
+    service: security
+
+detection:
+    event:
+        EventID: 4738
+    flag:
+        UserAccountControl|contains: '%%2096'
+    condition: event and flag
+
+falsepositives:
+    - A very old program that cannot do it another way

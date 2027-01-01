@@ -1,0 +1,3 @@
+# In the form of lines that others published; names and addresses are made up.
+{"timestamp":"2021-12-04 23:19:32.051 Z","event":"updateConfig","status":"success","user_id":"ag99yu4i1if63jrui63tsmq57y","session_id":"pjh4","ip_address":"203.0.113.156","api_path":"/api/v4/config","cluster_id":"jq3u","client":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/96.0.4664.45"}
+{"timestamp":"2021-12-04 23:19:32.051 Z","event":"createPost","status":"success","user_id":"ag99yu4i1if63jrui63tsmq57y","session_id":"pjh4","ip_address":"10.0.0.6","api_path":"/api/v4/posts","post":{"id":"gbuu"},"cluster_id":"jq3u","client":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/96.0.4664.45"}

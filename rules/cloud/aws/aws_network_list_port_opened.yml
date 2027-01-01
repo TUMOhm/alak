@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network List Of AWS Lets Everybody In On Some Ports
+id: f47712c2-c10d-5833-adb6-50771316bf34
+status: stable
+description: A rule of a network list lets every address in on ports that are not usually dangerous. Look what listens there.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1562.007
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+    s:
+        PayloadSanitized|contains:
+            - '"CreateNetworkAclEntry"'
+            - '"ReplaceNetworkAclEntry"'
+    a:
+        PayloadSanitized|re: '"ruleAction"\s*:\s*"allow"'
+    i:
+        PayloadSanitized|re: '"egress"\s*:\s*false'
+    w:
+        PayloadSanitized|contains:
+            - '"0.0.0.0/0"'
+            - '"::/0"'
+    web:
+        PayloadSanitized|re: '"from"\s*:\s*"?(?:80|443|1024|32768)\b'
+    robots:
+        userAgent|contains:
+            - 'cloudformation.amazonaws.com'
+            - 'Terraform'
+            - 'terraform'
+            - 'config.amazonaws.com'
+            - 'backup.amazonaws.com'
+            - 'trustedadvisor.amazonaws.com'
+            - 'AWS Internal'
+            - 'HashiCorp'
+    failed:
+        errorCode|re: '\S'
+    condition: aws and s and a and i and w and not web and not robots and not failed
+falsepositives:
+    - A new service

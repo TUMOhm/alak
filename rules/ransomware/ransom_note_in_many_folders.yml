@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Ransom Notes Written To Many Folders
+id: 83052e63-8877-5a7e-b072-d4ae850e71d6
+status: stable
+description: Files named like a ransom note appeared in five or more places on one computer within five minutes. Ransomware is encrypting this computer now: take it off the network.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1486
+correlation:
+    type: value_count
+    rules:
+        - f110add7-1f27-5854-9678-17ada519227b # ransom_note_written_windows
+    group-by:
+        - Hostname
+    timespan: 5m
+    condition:
+        field: TargetFilename
+        gte: 5
+    generate: true
+falsepositives:
+    - None known

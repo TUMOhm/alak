@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Shell Of An ESXi Computer Kept Open Or Its Warning Hidden
+id: 7a3d819e-1676-432c-a595-9cf9bad95153
+status: stable
+description: A command in the shell of VMware ESXi takes away the time limit of the shell, hides the warning that the shell is open, or opens SSH to every address or for connections from the computer itself.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1021.004
+    - attack.defense_evasion
+    - attack.t1562.001
+    - attack.t1562.004
+logsource:
+    product: linux
+    service: esxi-shell
+    category: process_creation
+detection:
+    command:
+        CommandLine|contains:
+            - 'ESXiShellTimeOut'
+            - 'ShellInteractiveTimeOut'
+            - 'SuppressShellWarning'
+            - 'ruleset set'
+        CommandLine|re:
+            - '(?:ESXiShellTimeOut|ESXiShellInteractiveTimeOut)\s+(?:-i|--int-value)[= ]?\s*0\b'
+            - '\besxcfg-advcfg\s+-s\s+0\s+/UserVars/ESXiShell'
+            - 'SuppressShellWarning\s+(?:-i|--int-value)[= ]?\s*1\b'
+            - '\besxcfg-advcfg\s+-s\s+1\s+/UserVars/SuppressShellWarning'
+            - '\bfirewall\s+ruleset\s+set\s[^\n]*(?:sshClient[^\n]*(?:-e|--enabled)[= ]?\s*true|(?:--allowed-all|-a)[= ]\s*true)'
+    condition: command
+falsepositives:
+    - An administrator of a laboratory

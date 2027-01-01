@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Code Run Through A Rarely Used Program Of macOS
+id: d2cca3b9-d225-557e-890e-20472423f639
+status: stable
+description: A program of macOS that is made for something else ran code, loaded a library or kept the user from working. Attackers pick such programs since nobody watches them.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1059
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|re:
+            - '(?i)/Helpers/jsc\s.{0,20}-e\s.{0,200}\b(?:atob|eval|WebAssembly)\b'
+            - '(?i)\bssh-keygen\s+-D\s+\S+\.dylib\b'
+            - '(?i)\becho\s.{0,40}\bload\s\S+\.dylib.{0,10}\|\s*tclsh\b'
+            - '(?i)\bcurl\s.{1,300}&&\s*osacompile\b'
+            - '(?i)\|\s*swift\s+-(?:\s|$)|\bswift\s+-e\s.{0,300}\bProcess\(\)'
+            - '(?i)\bosascript\s.{0,40}\bdo shell script\s.{0,10}"(?:id|whoami|curl|sh|bash|zsh)\b'
+            - '(?i)\bcaffeinate\s.{0,20}/(?:private/)?tmp/\S'
+            - '(?i)\bapplescript://com\.apple\.scripteditor\?action=new&script='
+            - '(?i)\bosascript\s.{0,20}\bmount volume\s.{0,10}smb://[^:/\s]+:[^@\s]+@'
+            - '(?i)\bwhile\b.{0,40}\bkillall\b.{0,60}\b(?:Finder|Dock|NotificationCenter)\b'
+    condition: mac and command
+falsepositives:
+    - Developers who try something out

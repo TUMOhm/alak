@@ -25,12 +25,25 @@ detection:
         # Only the kernel's own line, as the journal, syslog files and auditd write it, and only for reading.
         PayloadSanitized|re: '^(([A-Z][a-z]{2} [ 0-9]\d [0-9:]{8}|\d{4}-\d\d-\d\dT[0-9:.+Z-]+) \S+ )?(kernel: )?(\[ *[0-9.]+\] )?(audit: type=1400 |type=AVC msg=)audit\([0-9.:]+\): apparmor="(DENIED|ALLOWED)" operation="[a-z_]+" [^\r\n]*name="/etc/passwd" [^\r\n]*requested_mask="r" '
     filter_audit_record:
-        # auditd and Sysmon for Linux write down what every program of the computer does: ssh with the user's key, the daily
+        # auditd, Tetragon and Sysmon for Linux write down what every program of the computer does: ssh with the user's key, the daily
         # copy of the account files, a container with its settings file. The rules for Linux commands judge these.
         logsource.product: 'linux'
         logsource.service:
             - 'auditd'
             - 'sysmon'
+            - 'tetragon'
+    filter_account_program:
+        # The programs that manage accounts name the file in their own messages: 'user "x" does not exist in /etc/passwd'.
+        app_name:
+            - 'passwd'
+            - 'useradd'
+            - 'usermod'
+            - 'userdel'
+            - 'chsh'
+            - 'chfn'
+            - 'chage'
+            - 'vipw'
+            - 'pwck'
     filter_file_changed:
         # What a file integrity event says is that the file changed, not that somebody read or asked for it.
         EventName|startswith: 'FIM.FILE_'
@@ -42,6 +55,13 @@ detection:
             - 'FILE.OPEN'
             - 'FILE.DECOY.OPEN'
         PayloadSanitized|re: '^pid=\d+ (ppid=\d+ )?exe="'
+    filter_command:
+        # sudo and cron write the commands that they start to the log.
+        logsource.product: 'linux'
+        logsource.service:
+            - 'sudo'
+            - 'systemd-journald'
+        PayloadSanitized|re: '(?:\bCOMMAND=|^\([\w.-]+\) CMD \()'
     filter_page_about_file:
         # A page with the name of the file, such as /docs/etc/passwd.html, also as the referrer. Every mention must have a folder in
         # front and a page ending behind, and nothing in the line may be encoded or climb up.
@@ -49,6 +69,6 @@ detection:
             - 'HTTP.REQUEST'
             - 'IDS.HTTP'
         PayloadSanitized|re: '(?is)^(?!.*(?:%|\.\.|@fs/|(?<![\w-])/etc/(?:passwd|shadow)|/etc/(?:passwd|shadow)(?!(?:\.\d)?(?:\.html?|\.md|-[a-z][\w-]{1,60}(?:\.html?)?)[\s"/?#])|id_rsa|id_ed25519|credentials\.json|service-account\.json|appsettings|\.env)).*/etc/(?:passwd|shadow)'
-    condition: (selection or selection_encoded or (selection_passwd and not filter_passwd_apparmor)) and not filter_agent_program and not filter_file_changed and not filter_audit_record and not filter_page_about_file
+    condition: (selection or selection_encoded or (selection_passwd and not filter_passwd_apparmor)) and not filter_agent_program and not filter_account_program and not filter_file_changed and not filter_audit_record and not filter_command and not filter_page_about_file
 falsepositives:
     - Legitimate path queries in specialized file management tools

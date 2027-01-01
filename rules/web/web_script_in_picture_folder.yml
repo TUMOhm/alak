@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script In A Folder For Pictures Called On A Web Server
+id: 1a5d2683-3bad-58e1-818b-8cb462456498
+status: stable
+description: Somebody sent data to a script that lies in a folder for pictures, fonts or styles, and the server ran it. Such folders hold no programs; a web shell often lies there.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1505.003
+
+logsource:
+    category: webserver
+
+detection:
+    method:
+        PayloadSanitized|re: '(?:"| )POST /'
+    path:
+        RequestPath|re: '(?i)/(?:images?|img|pics?|pictures?|photos?|icons?|fonts?|css|styles?|thumbs?|avatars?)/(?:[\w.%-]{1,60}/){0,4}[\w.%-]{1,80}\.(?:aspx?|ashx|asmx|jspx?|php\d?|phtml|phar|cfm)(?:$|[?;/])'
+        StatusCode: 200
+    condition: method and path
+
+falsepositives:
+    - An old program that makes small pictures

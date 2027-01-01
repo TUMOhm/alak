@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<110>[Login Failed]: Authentication failed for user 'somchai' from host '192.0.2.5'

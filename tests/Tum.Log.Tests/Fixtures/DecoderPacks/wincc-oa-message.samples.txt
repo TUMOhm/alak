@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+WCCOActrl (1), 2027.01.02 10:30:39.498, PARAM,INFO, 17/OaLogin, User account pim(8) has been disabled.

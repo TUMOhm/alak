@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: huawei-vpn-connected
+version: "1.0.0"
+vendor: Huawei
+name: Huawei VPN Sign-in
+description: Decodes accepted VPN sign-ins on Huawei firewalls.
+priority: 30
+format: huawei-vpn-connected
+event_name: VPN.CONNECTED
+category: AuditTrail
+
+logsource:
+  product: huawei
+  service: vpn
+  category: vpn
+
+match:
+  literals:
+    - 'SSLVPN/'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]+ |\d\d:|\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?%%\d\dSSLVPN/\d/(?<ev>LOGIN\w*)\(\w\)(?:\[\d+\])?: ?(?:\S+ )?[Uu]ser (?<user>\S+) [^"]*?from (?<src>[0-9a-fA-F:.]+)[^"]*?succe'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  client_ip: src
+  user_id: user
+  attributes:
+    client_address: src
+    event_type: ev

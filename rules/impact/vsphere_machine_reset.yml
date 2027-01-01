@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Virtual Machine Reset By A Person
+id: 5d5a15c4-b2ba-563c-b0d9-315b4691d409
+status: stable
+description: Somebody reset a virtual machine in vCenter, as with the button of a computer.
+level: low
+tags:
+    - attack.impact
+    - attack.t1529
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        event_type:
+            - 'vim.event.VmResettingEvent'
+            - 'vim.event.VmGuestRebootEvent'
+    condition: event
+
+falsepositives:
+    - A machine that hangs

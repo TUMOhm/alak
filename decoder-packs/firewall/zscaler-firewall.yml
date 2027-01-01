@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: zscaler-firewall
+version: "1.0.0"
+vendor: Zscaler
+name: Zscaler Cloud Firewall
+description: Decodes the firewall log of Zscaler Internet Access (NSS feed in JSON).
+priority: 32
+format: zscaler-firewall
+category: AuditTrail
+
+logsource:
+  product: zscaler
+  service: firewall
+  category: firewall
+
+match:
+  literals:
+    - 'zscalernss-fw'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: event.datetime
+  client_ip: [event.csip, event.tsip]
+  destination_ip: event.cdip
+  source_port: event.csport
+  destination_port: event.cdport
+  protocol: event.proto
+  user_id: event.user
+  action: event.action
+  attributes:
+    device_action: event.action
+    rule_name: event.rulelabel
+    threat_category: event.threatcat
+    threat_name: event.threatname
+    url_category: event.ipcat

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Tool Fetches A File From A Bare Address
+id: 072d51c3-63dc-5a12-a462-b65a08752f32
+status: stable
+description: curl, PowerShell or another tool of Windows fetched a file from an address of the internet that has no name. Real services have names.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1105
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)\b(?:curl|wget|certutil|bitsadmin|Invoke-WebRequest|iwr|Invoke-RestMethod|irm|Start-BitsTransfer|DownloadFile)\b.{0,200}\bhttps?://(?!(?:10|127|0|169\.254|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.)\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?::\d{2,5})?/[^\s"'']{1,200}'
+    condition: start and command
+falsepositives:
+    - A monitoring script that asks an own server by its address

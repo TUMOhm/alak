@@ -1,0 +1,56 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Ways Out Of A Container Looked For
+id: 5d49069b-2545-533b-84dd-b2fa37979941
+status: stable
+description: A command checked which rights the container has, or read files of the computer below it. That is the step before somebody breaks out of the container.
+level: high
+tags:
+    - attack.discovery
+    - attack.t1613
+    - attack.t1611
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product:
+            - 'linux'
+            - 'macos'
+        logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    command:
+        CommandLine|contains:
+            - '/proc/1/status'
+            - 'core_pattern'
+            - 'docker.sock'
+            - '/host'
+            - 'release_agent'
+            - '.dockerenv'
+        CommandLine|re:
+            - '\bgrep\s.{0,40}(?:seccomp|CapEff|CapBnd)\S*\s+/proc/(?:1|self)/status'
+            - '\btest\s+-[wS]\s+/(?:proc/sys/kernel/core_pattern|var/run/docker\.sock)|\[\s+-[wS]\s+/(?:proc/sys/kernel/core_pattern|var/run/docker\.sock)'
+            - '\bfind\s+/host\b.{0,120}\b(?:id_rsa|id_ed25519|shadow|\.pem|kubeconfig)'
+            - '\b(?:cat|less|head|cp|tar)\s.{0,60}/(?:host|hostfs|mnt/host|rootfs)(?:-ssh)?/(?:etc/shadow|root/|home/|\S*id_(?:rsa|ed25519)|etc/kubernetes)'
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and command
+falsepositives:
+    - Security checks of a container platform

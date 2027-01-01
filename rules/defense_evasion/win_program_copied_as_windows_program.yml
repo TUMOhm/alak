@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Copied Under The Name Of A Windows Service Program
+id: 5ee72683-bdd2-55d3-a64b-2b5a65255dd9
+status: stable
+description: A command copied a program into a user folder and gave it the name of a service program of Windows, so that it looks harmless in the task list.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1036.005
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'svchost'
+            - 'lsass'
+            - 'csrss'
+            - 'services.exe'
+            - 'winlogon'
+            - 'taskhostw'
+            - 'spoolsv'
+        CommandLine|re:
+            - '(?i)\b(?:copy|xcopy|cp|cpi|move|mv|ren|Copy-Item|Move-Item|Rename-Item)\b.{0,200}(?:\$env:(?:TEMP|TMP|APPDATA|LOCALAPPDATA|PUBLIC|ProgramData)|%(?:temp|tmp|appdata|localappdata|public|programdata)%|\\(?:Users|ProgramData|Temp|PerfLogs)\\)[^|;&]{0,60}\\(?:svchost|lsass|csrss|services|winlogon|taskhostw|spoolsv)\.exe'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'svchost'
+            - 'lsass'
+            - 'csrss'
+            - 'services.exe'
+            - 'winlogon'
+            - 'taskhostw'
+            - 'spoolsv'
+        ScriptBlockText|re:
+            - '(?i)\b(?:copy|xcopy|cp|cpi|move|mv|ren|Copy-Item|Move-Item|Rename-Item)\b.{0,200}(?:\$env:(?:TEMP|TMP|APPDATA|LOCALAPPDATA|PUBLIC|ProgramData)|%(?:temp|tmp|appdata|localappdata|public|programdata)%|\\(?:Users|ProgramData|Temp|PerfLogs)\\)[^|;&]{0,60}\\(?:svchost|lsass|csrss|services|winlogon|taskhostw|spoolsv)\.exe'
+    condition: (start and command) or script
+falsepositives:
+    - None known

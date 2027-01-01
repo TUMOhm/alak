@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Finger Program Used
+id: c205c64c-9286-5e28-8063-628bb522d9e1
+status: stable
+description: The program finger ran. It is a question service from the early internet that nobody uses any more; intruders use it to fetch text and commands past the web filter.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.t1105
+logsource:
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        Image|endswith: '\finger.exe'
+    condition: process
+falsepositives:
+    - None known

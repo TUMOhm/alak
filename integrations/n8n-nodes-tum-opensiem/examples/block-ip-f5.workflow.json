@@ -179,7 +179,7 @@
           "conditions": [
             {
               "id": "d",
-              "leftValue": "={{ $json.statusCode === 200 && ($json.body.records ?? []).some(r => r.name === $(\"TUM-OpenSIEM Trigger\").item.json.target + \"/32\") }}",
+              "leftValue": "={{ $json.statusCode === 200 && ($json.body.records ?? []).some(r => r.name.split(\"/\")[0] === $(\"TUM-OpenSIEM Trigger\").item.json.target) }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -275,7 +275,7 @@
           "conditions": [
             {
               "id": "d",
-              "leftValue": "={{ $json.statusCode === 200 && !($json.body.records ?? []).some(r => r.name === $(\"TUM-OpenSIEM Trigger\").item.json.target + \"/32\") }}",
+              "leftValue": "={{ $json.statusCode === 200 && !($json.body.records ?? []).some(r => r.name.split(\"/\")[0] === $(\"TUM-OpenSIEM Trigger\").item.json.target) }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",

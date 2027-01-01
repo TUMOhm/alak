@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program In A User Folder Plants A Crash Report
+id: a80041ea-9318-5920-a7a4-d0212bf48d56
+status: stable
+description: A program from a user folder writes a report into the queue for crash reports of Windows. Only Windows writes there; a planted report makes a service with system rights work on files that the attacker chose.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+    - attack.t1574
+logsource:
+    product: windows
+    category: file_event
+detection:
+    event:
+        EventID: '11'
+    file:
+        TargetFilename|contains: '\Microsoft\Windows\WER\ReportQueue\'
+        Image|contains:
+            - '\AppData\Local\Temp\'
+            - '\AppData\Roaming\'
+            - ':\Users\Public\'
+            - '\Downloads\'
+            - '\Desktop\'
+            - ':\ProgramData\'
+            - ':\Temp\'
+            - ':\Windows\Temp\'
+            - ':\PerfLogs\'
+    condition: event and file
+falsepositives:
+    - None known

@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<14>Dec 30 20:15:00 pa-1 001606000001,2026/12/30 20:15:00,audit,2561,gui-op,somchai,"<show><config-locks><vsys>all</vsys></config-locks></show>",success

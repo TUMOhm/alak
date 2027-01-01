@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Scanner Reported By Windows
+id: cc00099a-29f7-5697-a652-a9687dd084a3
+status: stable
+description: Windows could not reach another computer for a program that looks for computers and open ports on the network.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1046
+    - attack.t1018
+logsource:
+    product: windows
+    service: system
+detection:
+    event:
+        provider: 'Microsoft-Windows-DistributedCOM'
+        EventID:
+            - '10028'
+            - '10006'
+            - '10009'
+        PayloadSanitized|re: '(?i)\\(?:[^\\]{0,40}(?:port|ip)[ _-]?scan[^\\]{0,40}|netscan(?:64)?|sharphound|nmap|masscan|lansweeper_?portable)\.exe'
+    condition: event
+falsepositives:
+    - A network administrator at work

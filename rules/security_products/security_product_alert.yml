@@ -113,7 +113,20 @@ detection:
             - 'spyware'
             - 'virus'
             - 'wildfire-virus'
-    condition: (rated_high and (endpoint or defender or cisco_endpoint or carbon_black or suricata or fortigate or sangfor or checkpoint_cef or checkpoint_syslog or huawei or sophos or paloalto)) or fortigate_virus or sophos_ips or sophos_atp or (cisco_ips and not cisco_ips_policy and not cisco_ips_stopped)
+    suricata_policy:
+        logsource.product: 'suricata'
+        alert_category:
+            - 'Potential Corporate Privacy Violation'
+            - 'Not Suspicious Traffic'
+            - 'Generic Protocol Command Decode'
+            - 'Unknown Traffic'
+        rule_name|startswith:
+            - 'ET POLICY'
+            - 'ET INFO'
+            - 'ET GAMES'
+            - 'ET P2P'
+            - 'ET CHAT'
+    condition: (rated_high and (endpoint or defender or cisco_endpoint or carbon_black or (suricata and not suricata_policy) or fortigate or sangfor or checkpoint_cef or checkpoint_syslog or huawei or sophos or paloalto)) or fortigate_virus or sophos_ips or sophos_atp or (cisco_ips and not cisco_ips_policy and not cisco_ips_stopped)
 falsepositives:
     - Vulnerability scanners and penetration tests
     - Signatures that the product rates too high for this network

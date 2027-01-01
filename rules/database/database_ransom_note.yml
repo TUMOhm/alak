@@ -28,6 +28,12 @@ detection:
             - 'how_to_recover'
     create:
         PayloadSanitized|re: '(?i)\b(create\s+(table|database)|insert\s+into|"create(Collection|Database)?"|createCollection)\b.{0,120}(readme_to_recover|read_me_to_recover|recover_your_data|please_read_me|how_to_restore|your_data_is|pleaseread|readme_for_decrypt|warning_read|how_to_recover)'
-    condition: note and create
+    # The reader of JSON keeps the name in a field of its own.
+    mongodb:
+        msg: 'createCollection'
+        attr.namespace|re: '(?i)read_?me|recover|how_to|restore_your|ransom|your_data|hacked|warning'
+    payment:
+        PayloadSanitized|re: '(?i)\binsert\s+into\s.{0,200}(?:bitcoin|btc_?addr|monero|\.onion\b)'
+    condition: (note and create) or mongodb or payment
 falsepositives:
     - None known

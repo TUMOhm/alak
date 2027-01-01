@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+2026-12-30T13:15:00.530Z,000000000000000E,2,192.0.2.241:143,203.0.113.9:35070,somchai,168,31,31,authenticate,PLAIN,"R=""2 NO AUTHENTICATE failed."";Msg=""AuthFailed:LogonDenied,User: somchai"";ErrMsg=AuthFailed:LogonDenied",

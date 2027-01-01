@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Description Of A Scheduled Task Written By A Command
+id: c82fbb47-0433-543a-b1b2-4f588405a164
+status: stable
+description: A shell writes the XML text of a scheduled task piece by piece from the command line. People use the task window or a finished file; scripts of attackers build the file on the spot.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1053.005
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains|all:
+            - 'windows/2004/02/mit/task'
+            - 'RegistrationInfo'
+    condition: start and command
+falsepositives:
+    - Setup scripts that create their own task

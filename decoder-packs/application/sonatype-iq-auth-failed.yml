@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sonatype-iq-auth-failed
+version: "1.0.0"
+vendor: Sonatype
+name: Sonatype Sign-in Failed
+description: Reads refused sign-ins of the Sonatype IQ server.
+priority: 30
+format: sonatype-iq-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: nexus
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"remoteIpAddress"'
+    - '"authentication"'
+    - '"failure"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: username
+  client_ip: remoteIpAddress
+  attributes:
+    client_address: remoteIpAddress
+    reason: error

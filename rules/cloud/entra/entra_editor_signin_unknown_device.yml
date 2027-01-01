@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in Through Visual Studio Code From An Unknown Device
+id: 97eecfb8-892d-5a84-ba3c-2cbb59fb5385
+status: stable
+description: An account signed in to Microsoft Graph with the identity of Visual Studio Code from a device that the company does not know. A link made for this is used to steal tokens; developers do it too.
+level: low
+tags:
+    - attack.initial_access
+    - attack.credential_access
+    - attack.t1566.002
+    - attack.t1528
+logsource:
+    product: tumlog
+detection:
+    app:
+        properties.appId: 'aebc6443-996d-45c2-90f0-388ff96faa56'
+    res:
+        properties.resourceDisplayName: 'Microsoft Graph'
+    ok:
+        error_code: '0'
+    dev:
+        properties.deviceDetail.deviceId|re: '\S'
+    condition: app and res and ok and not dev
+falsepositives:
+    - Developers with an own computer

@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: delinea-privileged-remote-access
+version: "1.0.0"
+vendor: Delinea
+name: Delinea Privileged Remote Access
+description: Decodes events of Delinea Privileged Remote Access, kind, who did it and on what.
+priority: 31
+format: delinea-privileged-remote-access
+event_name: PAM.ADMIN
+category: AuditTrail
+
+logsource:
+  product: delinea
+  service: remote_access
+  category: audit
+
+match:
+  literals:
+    - '"Event type"'
+    - '"Initiated by"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: Initiated by
+  attributes:
+    audit_action: Event type
+    event_text: Action
+    target: Target

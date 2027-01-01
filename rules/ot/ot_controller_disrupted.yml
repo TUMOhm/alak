@@ -27,6 +27,46 @@ detection:
             - 'deviceCommunicationControl'
             - 'atomicWriteFile'
             - 'deleteObject'
-    condition: selection and bacnet
+    s7:
+        ot_protocol: 's7comm'
+        function_code:
+            - 'plcStop'
+            - 'plcControl'
+            - 'requestDownload'
+            - 'downloadBlock'
+            - 'downloadEnded'
+            - 'deleteBlock'
+            - '26'
+            - '27'
+            - '28'
+            - '40'
+            - '41'
+    dnp3:
+        ot_protocol: 'dnp3'
+        function_code:
+            - 'COLD_RESTART'
+            - 'WARM_RESTART'
+            - 'INITIALIZE_APPLICATION'
+            - 'STOP_APPLICATION'
+            - 'DISABLE_UNSOLICITED'
+            - 'DELETE_FILE'
+            - '27'
+            - '13'
+            - '14'
+            - '16'
+            - '18'
+            - '21'
+    iec104:
+        ot_protocol: 'iec104'
+        function_code:
+            - '105'
+            - 'C_RP_NA_1'
+    enip:
+        ot_protocol: 'enip'
+        function_code:
+            - 'Reset'
+            - 'Stop'
+            - 'Delete'
+    condition: selection and (bacnet or s7 or dnp3 or iec104 or enip)
 falsepositives:
     - Maintenance by the supplier of the controller

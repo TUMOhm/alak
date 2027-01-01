@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: aws-securityhub-finding
+version: "1.0.0"
+vendor: Amazon
+name: AWS Security Hub Finding (JSON)
+description: Decodes one finding in the security finding format of AWS, as Security Hub exports it without the EventBridge envelope.
+priority: 32
+format: AWS-SecurityHub-Finding-JSON
+category: SecurityThreat
+
+logsource:
+  product: aws
+  service: securityhub
+
+match:
+  literals:
+    - '"ProductArn"'
+    - '"GeneratorId"'
+    - '"RecordState"'
+  condition: all
+  exclude_literals:
+    - '"detail-type"'
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: [UpdatedAt, CreatedAt]
+  event_name: Title
+  severity: Severity.Label
+  client_ip: Network.SourceIpV4
+  action: RecordState
+  attributes:
+    title: Title
+    description: Description
+    severity_label: Severity.Label
+    finding_type: Types.0
+    record_state: RecordState
+    workflow_status: Workflow.Status
+    aws_account: AwsAccountId
+    resource_id: Resources.0.Id
+    resource_type: Resources.0.Type
+    generator_id: GeneratorId

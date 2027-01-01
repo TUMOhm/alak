@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many User Accounts Switched Off At Once
+id: ab30b6f3-9b52-548d-9acf-b6d9f7e657df
+status: stable
+description: One account switched off ten or more user accounts within five minutes. Somebody is locking the owners out.
+level: high
+tags:
+    - attack.impact
+    - attack.t1531
+correlation:
+    type: value_count
+    rules:
+        - 1250d8ed-beb9-5dc7-9393-6608e4eeb381 # account_switched_off_base
+    group-by:
+        - SubjectUserName
+    field: TargetUserName
+    timespan: 5m
+    condition:
+        gte: 10
+    generate: true
+falsepositives:
+    - The yearly clean-up of accounts

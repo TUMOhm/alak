@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Part Of Symantec Protection Switched Off
+id: f8ec23aa-c25a-5526-9964-56a5bb339ac6
+status: stable
+description: Symantec Endpoint Protection wrote that one of its parts was switched off.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: windows
+detection:
+    event:
+        EventID: '4003'
+        channel: 'Application'
+        PayloadSanitized|re: '(?i)\b(?:Protection|Prevention|SONAR|Auto-Protect)\b.{0,40}\bdisabled\b'
+    condition: event
+falsepositives:
+    - An administrator who looks for a fault

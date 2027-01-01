@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File In A Delivered Mail Turned Out To Be Malware
+id: 46b0bded-4b87-5a33-b88a-d016048f0966
+status: stable
+description: Cisco Secure Email Gateway tells that a file it let through before is now known as malware. The mail is already in the mailbox.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1566.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.product: 'cisco'
+        logsource.service: 'esa'
+        PayloadSanitized|re: '(?i)Retrospective verdict received\..{0,200}Verdict: MALICIOUS'
+    condition: event
+
+falsepositives:
+    - A file that the check rates wrongly

@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Computer Account Takes The Service Names Of A Domain Controller
+id: 657618c1-d7be-519e-ab09-b728e1465d32
+status: stable
+description: A computer account got a service name that only domain controllers have. This happens when a server is made a domain controller, and when an intruder pretends that a computer is one to write changes into the domain.
+level: medium
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1207
+logsource:
+    product: windows
+detection:
+    event:
+        EventID:
+            - '4741'
+            - '4742'
+        ServicePrincipalNames|contains:
+            # The service name for copying the directory
+            - 'E3514235-4B06-11D1-AB04-00C04FC2DCD2/'
+            - 'GC/'
+    condition: event
+falsepositives:
+    - Making a server a domain controller

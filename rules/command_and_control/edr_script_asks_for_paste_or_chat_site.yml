@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Program Asks For A Paste Or Chat Site (CrowdStrike)
+id: 039cd767-a417-5f49-88d2-a485eb6ca5f9
+status: stable
+description: The sensor of CrowdStrike saw a script program look up a place from which attackers fetch commands or to which they send stolen data.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.exfiltration
+    - attack.t1102
+    - attack.t1567
+logsource:
+    product: tumlog
+detection:
+    s:
+        logsource.service: 'falcon-sensor'
+        logsource.category: 'dns_query'
+    i:
+        Image|endswith:
+            - 'wscript.exe'
+            - 'cscript.exe'
+            - 'mshta.exe'
+            - 'powershell.exe'
+            - 'pwsh.exe'
+            - 'rundll32.exe'
+            - 'regsvr32.exe'
+            - 'certutil.exe'
+    n:
+        dns_query|endswith:
+            - 'pastebin.com'
+            - 'paste.ee'
+            - 'rentry.co'
+            - 'api.telegram.org'
+            - 'cdn.discordapp.com'
+            - 'transfer.sh'
+            - 'temp.sh'
+            - 'file.io'
+            - 'gofile.io'
+            - '.trycloudflare.com'
+            - '.ngrok.io'
+            - '.ngrok-free.app'
+            - '.duckdns.org'
+    condition: s and i and n
+falsepositives:
+    - A script of an administrator that sends messages

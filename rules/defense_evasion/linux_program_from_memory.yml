@@ -22,6 +22,18 @@ detection:
             - '/run/shm/'
     memfd:
         Image|contains: 'memfd:'
+    # A program started through an open file of another one; the container runtimes do it with the word init.
+    open_file:
+        Image|re: '^/(?:proc/(?:self|\d+)/fd|dev/fd)/\d+$'
+    filter_open_file:
+        ParentImage|endswith:
+            - '/runc'
+            - '/crun'
+            - '/containerd-shim-runc-v2'
+            - '/conmon'
+            - '/buildkit-runc'
+    filter_open_file_init:
+        CommandLine|re: '(?:^|\s)init$'
     filter_runtime:
         Image|contains: 'memfd:runc_cloned'
         ParentImage|startswith:
@@ -35,6 +47,6 @@ detection:
     filter_crun:
         Image|contains: 'memfd:crun'
         ParentImage|startswith: '/usr/'
-    condition: shared_memory or (memfd and not filter_runtime and not filter_crun)
+    condition: shared_memory or (memfd and not filter_runtime and not filter_crun) or (open_file and not filter_open_file and not filter_open_file_init)
 falsepositives:
     - Scientific programs that build and run parts of themselves in /dev/shm

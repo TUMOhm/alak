@@ -1,0 +1,3 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<30>2026:12:30-20:15:00 utm-1 ulogd[12511]: id="2001" severity="info" sys="SecureNet" sub="packetfilter" name="Packet dropped" action="drop" fwrule="60001" initf="eth1" srcmac="00:00:5e:00:53:01" dstmac="00:00:5e:00:53:02" srcip="203.0.113.9" dstip="192.0.2.30" proto="6" length="40" tos="0x00" prec="0x00" ttl="243" srcport="51000" dstport="3389" tcpflags="SYN"
+<30>2026:12:30-20:15:00 utm-1 httpproxy[6267]: id="0001" severity="info" sys="SecureWeb" sub="http" name="http access" action="pass" method="GET" srcip="192.0.2.10" dstip="198.51.100.20" user="somchai" group="" ad_domain="" statuscode="200" cached="0" size="311" url="https://www.example.com/"

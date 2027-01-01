@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Command Program Copied To Another Name Or Place
+id: e0bd4ad8-c39f-5832-ae93-c0e2288335f9
+status: stable
+description: A command made a copy of a Windows program that attackers like to use, such as certutil or the command shell. The copy gets past rules and blocks that look at the name.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1036.003
+logsource:
+    product: windows
+detection:
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4103'
+            - '4104'
+            - '800'
+    copy:
+        CommandLine|re: '(?i)\b(copy|xcopy(\.exe)?|cp|cpi|Copy-Item|robocopy)["'']?\s.{0,80}\\(System32|SysWOW64|sysnative|v1\.0)\\(cmd|powershell|certutil|regsvr32|rundll32|mshta|cscript|wscript|bitsadmin|msbuild|reg|schtasks|wmic|curl|bitsadmin|installutil|cmstp|forfiles)\.exe["'']?\s+(/\w\s+|-Destination\s+|-Force\s+)*["'']?[^\s"''|&>]'
+    copy_script:
+        ScriptBlockText|re: '(?i)\b(copy|xcopy(\.exe)?|cp|cpi|Copy-Item|robocopy)["'']?\s.{0,80}\\(System32|SysWOW64|sysnative|v1\.0)\\(cmd|powershell|certutil|regsvr32|rundll32|mshta|cscript|wscript|bitsadmin|msbuild|reg|schtasks|wmic|curl|bitsadmin|installutil|cmstp|forfiles)\.exe["'']?\s+(/\w\s+|-Destination\s+|-Force\s+)*["'']?[^\s"''|&>]'
+    condition: source and 1 of copy*
+falsepositives:
+    - None known

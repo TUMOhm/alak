@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+{"ts":"2027-01-01T03:00:00Z","adminName":"Admin","adminEmail":"admin@example.com","adminId":"1","networkName":"","networkId":"","page":"via API","label":"Create organization admin","oldValue":"","newValue":"{\"email\":\"s2@example.net\",\"orgAccess\":\"full\"}"}

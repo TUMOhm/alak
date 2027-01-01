@@ -1,0 +1,21 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Rule For Secret Data Fired In Microsoft 365
+id: b032ea4f-fc4b-5d0d-9b94-a1119ca71d60
+status: stable
+description: A rule against loss of data found secret content, such as card numbers or passwords, in a mail, a file or on a computer.
+level: low
+tags:
+    - attack.exfiltration
+    - attack.t1567
+logsource:
+    product: tumlog
+detection:
+    s:
+        logsource.product: 'm365'
+        Operation: 'DlpRuleMatch'
+    condition: s
+falsepositives:
+    - Everyday work with such data

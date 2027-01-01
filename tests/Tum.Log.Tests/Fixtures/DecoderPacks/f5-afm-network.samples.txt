@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<134>1 2026-12-30T20:15:00+07:00 bigip-1 tmm 8705 23003137 [F5@12276 acl_policy_name="/Common/web" acl_policy_type="Enforced" acl_rule_name="drop_rest" action="Drop" hostname="bigip-1.example.com" bigip_mgmt_ip="192.0.2.142" context_name="/Common/www" context_type="Virtual Server" date_time="Dec 30 2026 20:15:00" dest_ip="192.0.2.30" dest_port="22" device_product="Network Firewall" ip_protocol="TCP" source_ip="203.0.113.9" source_port="39321"]

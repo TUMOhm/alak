@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Copy Of The Windows System Folder Built In A Temporary Folder
+id: c85441c3-9366-5109-97b3-89ff3033b657
+status: stable
+description: A program builds a folder named System32 inside a temporary folder and puts a Windows program or a hidden stream there. Attacks use it to swap a path while a program with system rights is at work.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1574
+    - attack.t1036.005
+    - attack.t1564.004
+logsource:
+    product: windows
+detection:
+    event:
+        EventID:
+            - '11'
+            - '15'
+        provider: 'Microsoft-Windows-Sysmon'
+    file:
+        TargetFilename|re: '(?i)\\(AppData\\Local\\Temp|Windows\\Temp|Temp)\\[^\\]{1,80}\\(Windows\\)?System32\\[^\\]{1,80}(\.exe|\.dll|:\w{1,40})$'
+    filter_setup:
+        # Driver packages keep this layout.
+        TargetFilename|re: '(?i)\\(DriverStore|drivers?|amd64|x64|x86|\{[0-9a-f-]{36}\})\\'
+        Image|re: '(?i)\\(msiexec|setup|dismhost|tiworker|7z\w*|winrar|unrar|expand|robocopy|xcopy)\.exe$'
+    condition: event and file and not filter_setup
+falsepositives:
+    - Somebody who unpacks a disk image or an old driver package

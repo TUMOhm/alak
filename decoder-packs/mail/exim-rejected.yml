@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: exim-rejected
+version: "1.0.0"
+vendor: Exim
+name: Exim Mail Refused
+description: Decodes refused recipients, senders and connections in the log of Exim.
+priority: 32
+format: exim-rejected
+event_name: MAIL.REJECTED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: exim
+  service: mail
+  category: mail
+
+match:
+  literals:
+    - ' rejected RCPT '
+    - ' rejected MAIL '
+    - ' rejected connection in '
+    - ' sender verify fail for '
+    - ' rejected after DATA'
+    - ' rejected EHLO or HELO '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?[\d-]+ [\d:.]+ (?:[+-]\d{4} )?(?:\[\d+\] )?(?:[\w-]+ )?H=.*?\[(?<src>[0-9a-fA-F:.]+)\](?: F=<(?<from>[^>]*)>|[^<\[])*? (?<act>rejected|temporarily rejected|sender verify fail) (?<stage>for|\w+)[^<:]*(?:<(?<to>[^>]*)>)?[^:]*: (?<why>.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  action: act
+  attributes:
+    reason: why
+    mail_from: from
+    mail_to: to
+    smtp_stage: stage

@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Browser Extension Allowed Or Installed By A Registry Command
+id: 6776e42d-63cb-5225-b83b-a3370b962288
+status: stable
+description: A shell, registry tool or user program writes the company policy that lets a browser install an extension. Companies set this by group policy or device management; a command that does it brings an extension the user did not choose.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1176.001
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+    tool:
+        Image|endswith:
+            - '\reg.exe'
+            - '\regedit.exe'
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+    user_program:
+        Image|contains:
+            - '\AppData\Local\Temp\'
+            - '\AppData\Roaming\'
+            - ':\Users\Public\'
+            - '\Downloads\'
+            - '\Desktop\'
+            - ':\ProgramData\'
+            - ':\Temp\'
+            - ':\Windows\Temp\'
+            - ':\PerfLogs\'
+    value:
+        TargetObject|re: '(?i)\\Policies\\(Google\\Chrome|Microsoft\\Edge|BraveSoftware\\Brave|Chromium)\\Extension(InstallAllowlist|InstallForcelist|InstallSources|Settings)\\'
+    condition: event and (tool or user_program) and value
+falsepositives:
+    - Scripts of administrators in small companies without group policy

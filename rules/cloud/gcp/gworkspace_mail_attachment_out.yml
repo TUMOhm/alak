@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail With An Attachment To The Outside (Gmail)
+id: 51982fde-15ed-5597-9970-b43377fb99ae
+status: stable
+description: A user sent an attachment to another domain. Counted by the rule for many of them.
+level: low
+tags:
+    - attack.exfiltration
+    - attack.t1048
+logsource:
+    product: google_workspace
+    service: mail
+detection:
+    sent:
+        PayloadSanitized|re: '"service"\s*:\s*"gmail-ui"'
+    outside:
+        PayloadSanitized|re: '"service"\s*:\s*"smtp-outbound"'
+    attachment:
+        PayloadSanitized|re: '"file_extension_type"\s*:\s*"\w'
+    condition: sent and outside and attachment
+falsepositives:
+    - Every offer and invoice

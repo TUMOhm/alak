@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: State Of An ESXi Computer Asked For In Its Shell
+id: b6910f7d-f7dd-4402-a449-47e4bcd494c9
+status: stable
+description: A command in the shell of VMware ESXi shows the version, the disks, the connections or the rights of the computer. It gives context to other alerts on the same computer.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1082
+    - attack.t1083
+    - attack.t1049
+logsource:
+    product: linux
+    service: esxi-shell
+    category: process_creation
+detection:
+    command:
+        CommandLine|contains:
+            - 'esxcli '
+            - '/vmfs/volumes'
+            - 'uname'
+            - 'vmware '
+            - 'authorization.xml'
+            - 'vim-cmd '
+        CommandLine|re:
+            - '\besxcli\s+(?:-\S+\s+)*(?:system\s+(?:version|hostname|account|permission)|storage\s+(?:filesystem|vmfs\s+extent)|network\s+(?:ip\s+\w+(?:\s+\w+)?|nic|vm|firewall(?:\s+ruleset)?)|software\s+vib|hardware\s+\w+)\s+(?:get|list)\b'
+            - '^(?:find|ls|df|du)\s[^\n]*/vmfs/volumes'
+            - '^(?:uname\s+-a|vmware\s+-\w+)\s*$'
+            - '/etc/vmware/hostd/authorization\.xml'
+            - '\bvim-cmd\s+(?:hostsvc/hosthardware|hostsvc/hostsummary|vimsvc/auth/\w+)'
+    condition: command
+falsepositives:
+    - Administrators and support

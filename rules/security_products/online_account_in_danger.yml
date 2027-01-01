@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Behaves Oddly Or Its Password Was Found In A Breach
+id: 17f7a23d-ea0f-567f-8625-4588a5a7f1c2
+status: stable
+description: Netskope says that an account behaves oddly, is used by several people, or that its password was found in stolen data; or Slack found a malicious file that an account shared.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1078.004
+logsource:
+    product: tumlog
+detection:
+    uba:
+        logsource.product: 'netskope'
+        alert_type:
+            - 'uba'
+            - 'anomaly'
+    leak:
+        logsource.product: 'netskope'
+        alert_type: 'Compromised Credential'
+    slackfile:
+        logsource.product: 'slack'
+        audit_action:
+            - 'file_malicious_content_detected'
+    condition: uba or leak or slackfile
+falsepositives:
+    - A shared mailbox

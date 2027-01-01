@@ -468,6 +468,36 @@ public class AgentNativeReadersTests
         Assert.Contains("Microsoft-Windows-Application-Experience/Program-Compatibility-Assistant", AgentOptions.DefaultWindowsEventChannels);
     }
 
+    /// <summary>A rule for a Windows log that the agent does not send would never fire on most computers.</summary>
+    [Fact]
+    public void Agent_Reads_The_Windows_Logs_Of_All_Rules()
+    {
+        string samples = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Fixtures", "RuleSamples");
+        var unread = new SortedSet<string>();
+        foreach (string file in new[] { "rule-samples.tsv.gz", "counting-samples.tsv.gz" })
+        {
+            using var reader = new StreamReader(new System.IO.Compression.GZipStream(File.OpenRead(Path.Combine(samples, file)), System.IO.Compression.CompressionMode.Decompress));
+            while (reader.ReadLine() is { } line)
+            {
+                var channel = System.Text.RegularExpressions.Regex.Match(line, "<Channel>([^<]+)");
+                var id = System.Text.RegularExpressions.Regex.Match(line, "<EventID[^>]*>([0-9]+)");
+                if (!channel.Success || !id.Success || channel.Groups[1].Value.StartsWith("Linux-", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                string query = WindowsEventLogReader.BuildQuery(channel.Groups[1].Value, 0);
+                if (!AgentOptions.DefaultWindowsEventChannels.Contains(channel.Groups[1].Value, StringComparer.OrdinalIgnoreCase) ||
+                    (query != "*" && !System.Text.RegularExpressions.Regex.IsMatch(query, $"EventID={id.Groups[1].Value}\\b")))
+                {
+                    unread.Add($"{channel.Groups[1].Value} {id.Groups[1].Value}: {line.Split('\t')[0]}");
+                }
+            }
+        }
+
+        Assert.True(unread.Count == 0, string.Join("\n", unread));
+    }
+
     [Theory]
     [InlineData("Security", 0, "*")]
     [InlineData("Security", 42, "*[System[EventRecordID>42]]")]
@@ -476,6 +506,7 @@ public class AgentNativeReadersTests
     [InlineData("Microsoft-Windows-PrintService/Operational", 42, "*[(System[EventID=316]) and System[EventRecordID>42]]")]
     [InlineData("Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational", 42,
         "*[(System[(EventID=104 or EventID=131 or EventID=140 or EventID=168)] or (System[EventID=148] and EventData[Data[@Name='ChannelName']='MS_T120'])) and System[EventRecordID>42]]")]
+    [InlineData("Microsoft-Windows-CAPI2/Operational", 42, "*[(System[EventID=70 or (EventID=81 and Level=2)]) and System[EventRecordID>42]]")]
     public void BuildQuery_LeavesOutEventsThatNoRuleNeeds(string channel, long after, string expected)
         => Assert.Equal(expected, WindowsEventLogReader.BuildQuery(channel, after));
 

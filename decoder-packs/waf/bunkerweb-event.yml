@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: bunkerweb-event
+version: "1.0.0"
+vendor: BunkerWeb
+name: BunkerWeb Protection Message
+description: Decodes the messages of BunkerWeb about refused or slowed addresses that no other pack reads.
+priority: 14
+format: bunkerweb-event
+event_name: WAF.BLOCK
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: bunkerweb
+  service: waf
+  category: waf
+
+match:
+  literals:
+    - '[ACCESS] denied access from '
+    - '[LIMIT] '
+    - '[ANTIBOT] '
+    - '[BADBEHAVIOR] IP '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^\d{4}/\d\d/\d\d [\d:]+ \[[a-z]+\] \d+#\d+: (?:\*\d+ )?\[(?<mod>[A-Z]+)\] (?<text>.*?), client: (?<src>[0-9a-fA-F:.]+), server: (?<host>[^,]*)(?:, request: "(?<m>[A-Z]+) (?<url>\S+))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  http_method: m
+  request_path: url
+  attributes:
+    module: mod
+    reason: text
+    http_host: host

@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+{"hostname":"n1","output":"12:10:02.123456789: Informational Program started (user=root container_id=a1b2)","priority":"Informational","rule":"Own rule","source":"syscall","tags":["container"],"time":"2026-12-31T03:10:02.123456789Z","output_fields":{"container.id":"a1b2","proc.cmdline":"ls","user.name":"root"}}

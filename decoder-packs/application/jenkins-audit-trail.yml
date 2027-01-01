@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: jenkins-audit-trail
+version: "1.0.0"
+vendor: Jenkins
+name: Jenkins audit trail
+description: Reads the record of the Audit Trail plugin of Jenkins.
+priority: 31
+format: jenkins-audit-trail
+event_name: JENKINS.AUDIT
+category: AuditTrail
+
+logsource:
+  product: jenkins
+  service: audit
+
+match:
+  literals:
+    - 'Submit by '
+    - '/configure by '
+    - '/doDelete by '
+    - '/createAccountByAdmin by '
+    - '/generateNewToken by '
+    - '/script by '
+    - '/scriptText by '
+    - '/enable by '
+    - '/disable by '
+    - '/createItem by '
+    - '/doUninstall by '
+    - '/uploadPlugin by '
+    - '/safeExit by '
+    - '/safeRestart by '
+    - '/updateSubmit by '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:\w{3} \d+, \d{4} [\d:,]+ [AP]M|\d{4}-\d\d-\d\d [\d:,.]+(?: -)?) ?(?<path>/\S+) by (?<user>\S+)(?: from (?<src>[0-9a-fA-F:.]+))?'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    audit_path: path
+    client_address: src

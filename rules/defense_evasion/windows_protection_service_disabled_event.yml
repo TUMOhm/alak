@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Protection Service Of Windows Set To Disabled
+id: 309f59e2-6814-5da0-ad25-515535ccb7ff
+status: stable
+description: A service that protects Windows will no longer start: the firewall, Microsoft Defender, the event log or Sysmon.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+    - attack.t1562.004
+logsource:
+    product: windows
+detection:
+    event:
+        provider:
+            - 'Service Control Manager'
+        EventID:
+            - '7040'
+        param3:
+            - 'disabled'
+        param4:
+            - 'MpsSvc'
+            - 'BFE'
+            - 'WinDefend'
+            - 'WdNisSvc'
+            - 'Sense'
+            - 'EventLog'
+            - 'wscsvc'
+            - 'SecurityHealthService'
+            - 'Sysmon'
+            - 'Sysmon64'
+    condition: event
+falsepositives:
+    - Software that brings its own protection

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Hyper-V Used In A Hidden Way
+id: 464699c8-7594-5cbe-826c-b946af82e9ca
+status: stable
+description: A command switched on Hyper-V but took its window away, or put in a ready virtual machine from a folder where no machines lie. The group Curly COMrades worked from a small Linux inside such a machine, where the antivirus sees nothing.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1564.006
+
+logsource:
+    product: windows
+    category: process_creation
+
+detection:
+    window:
+        CommandLine|re: '(?i)/disable-feature\b.{0,200}hyper-v-(?:management|tools)'
+    machine:
+        CommandLine|re: '(?i)\bImport-VM\b.{0,200}\\(?:ProgramData|Users|Windows|Temp|PerfLogs|Recovery)\\'
+    condition: window or machine
+
+falsepositives:
+    - A developer who brings a machine in from the own folder

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Partitions Of A Disk Changed On ESXi
+id: 5788d2d2-0666-5472-b89e-8cde5685789d
+status: stable
+description: A command deleted or wrote anew the partitions or the file system of a disk on an ESXi server.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1561.002
+
+logsource:
+    product: tumlog
+
+detection:
+    source:
+        logsource.service: 'esxi-shell'
+    command:
+        CommandLine|re: '(?i)\bpartedUtil\s+(?:mklabel|delete|setptbl)\s|\bvmkfstools\s[^\n;|&]*(?:-C|--createfs)\s'
+    condition: source and command
+
+falsepositives:
+    - Setup of a new disk

@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: teamcity-server
+version: "1.0.0"
+vendor: JetBrains
+name: TeamCity server log
+description: Decodes the server and activity logs of TeamCity.
+priority: 34
+format: teamcity-server
+event_name: TEAMCITY.EVENT
+category: AuditTrail
+
+logsource:
+  product: teamcity
+  service: application
+  category: application
+
+match:
+  literals:
+    - 'uildServer.'
+    - ' - '
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^\[(?<ts>\d{4}-\d\d-\d\d [\d:,]+)\]\s+(?<sev>[A-Z]+) - +(?<cls>\S+) - (?<msg>[\s\S]*)$'
+
+mappings:
+  keep_unmapped: false
+  severity: sev
+  message: msg
+  attributes:
+    logger: cls

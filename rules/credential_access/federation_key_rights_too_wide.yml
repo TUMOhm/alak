@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Key Of The Federation Service Open To Too Many
+id: 32879d6f-7920-5c7e-8775-44a2d1344dc4
+status: experimental
+description: AD FS checked the rights on the directory object that holds its key and found them wider than they should be, and repaired them or could not. Any account with such a right can copy the key and sign in as anybody (CVE-2026-56155). Repair the rights and renew the signing certificates if somebody read the object.
+references:
+    - https://support.microsoft.com/help/5121391
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1552.004
+
+logsource:
+    product: windows
+
+detection:
+    event:
+        EventID:
+            - '1132'
+            - '1135'
+            - '1136'
+            - '1137'
+        provider|startswith: 'AD FS'
+    condition: event
+
+falsepositives:
+    - None, it is a weak point until it is repaired

@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Watched At Its End By A Hidden Setting
+id: 39cc1872-7dbb-5f8e-b499-e0a645e2e73f
+status: stable
+description: Windows reports that a program ended while the setting to watch its end is on. The setting starts another program each time and is hardly known, so intruders use it to come back or to get a copy of the memory of the sign-in process.
+level: high
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1546.012
+logsource:
+    product: windows
+detection:
+    event:
+        EventID:
+            - '3000'
+            - '3001'
+        provider: 'Microsoft-Windows-ProcessExitMonitor'
+    condition: event
+falsepositives:
+    - A developer who looks for the reason why a program ends

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Control Panel Library Loaded From A User Folder
+id: 2209409d-9d4f-5caf-9314-e9fe8908279a
+status: stable
+description: A program loaded a control panel library (.cpl) from a folder of a user. Real ones lie in the Windows folder; here a planted file waits beside a copied Windows program.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1218.002
+    - attack.t1574.002
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '7'
+        provider: 'Microsoft-Windows-Sysmon'
+    library:
+        ImageLoaded|re: '(?i)\\(?:Users|ProgramData|Temp|PerfLogs)\\.{1,200}\.cpl$'
+    condition: event and library
+falsepositives:
+    - None known

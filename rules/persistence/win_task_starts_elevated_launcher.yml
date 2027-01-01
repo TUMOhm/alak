@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Scheduled Task Starts A Windows Program Known For Getting Around The Consent Question
+id: 8c3da0e9-a1fc-5661-a5a2-f71f14f11a06
+status: stable
+description: A new scheduled task runs a Windows program that raises its rights without a question and that can be made to start something else. Windows has no task of its own for these outside its own folder.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1053.005
+    - attack.privilege_escalation
+    - attack.t1548.002
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '4698'
+            - '4702'
+    program:
+        TaskContent|re: '(?i)<Command>[^<]{0,120}\\(CompMgmtLauncher|eventvwr|fodhelper|computerdefaults|sdclt|slui|wsreset|changepk)(\.exe)?"?\s*</Command>'
+    filter_windows:
+        TaskName|startswith: '\Microsoft\'
+    condition: event and program and not filter_windows
+falsepositives:
+    - None known

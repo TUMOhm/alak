@@ -1,0 +1,52 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: paloalto-panos-other
+version: "1.0.0"
+vendor: Palo Alto Networks
+name: Palo Alto PAN-OS, other log types
+description: Decodes the log types of PAN-OS without a reader of their own: type, subtype and serial number.
+priority: 38
+format: paloalto-panos-other
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: paloalto
+  service: other
+  category: firewall
+
+match:
+  literals:
+    - ',CONFIG,'
+    - ',USERID,'
+    - ',HIPMATCH,'
+    - ',IPTAG,'
+    - ',DECRYPTION,'
+    - ',CORRELATION,'
+    - ',AUTHENTICATION,'
+    - ',AUTH,'
+    - ',GLOBALPROTECT,'
+    - ',TUNNEL,'
+    - ',SCTP,'
+    - ',GTP,'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z]\w\w +\d+ [\d:]+|2\S+T\S+) )?(?:(?<host>[^ ,]+) )?\d*,(?<ts>[\d/]+ [\d:]+),(?<sn>\w*),(?:(?<type>CONFIG),(?<sub>[^,]*),\d*,[^,]*,(?<src>\d+\.\d+\.\d+\.\d+),[^,]*,(?<cmd>[^,]*),(?<user>[^,]*),(?<how>[^,]*),(?<result>[^,]*),|(?<type>[A-Z]+),(?<sub>[^,]*),)'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  hostname: host
+  attributes:
+    log_type: type
+    subtype: sub
+    serial_number: sn
+    command: cmd
+    method: how
+    result: result

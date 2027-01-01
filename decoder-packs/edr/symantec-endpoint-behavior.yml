@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: symantec-endpoint-behavior
+version: "1.0.0"
+vendor: Broadcom
+name: Symantec Endpoint Protection Application Control
+description: Decodes the behaviour log of Symantec Endpoint Protection: what application and device control stopped.
+priority: 32
+format: symantec-endpoint-behavior
+event_name: SEP.BEHAVIOR
+category: AuditTrail
+
+logsource:
+  product: symantec
+  service: endpoint_protection
+  category: antivirus
+
+match:
+  literals:
+    - 'Action Type: '
+    - 'Begin: '
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\d{4}-\d\d-\d\d [\d:]+,\w+,)?(?<host>[^,: ]+),(?<ip>[0-9a-fA-F.:]*),(?<act>Blocked|Continue|Terminated|Allowed),(?<text>[^,]*),.*?Rule: (?<rule>[^,]*),(?<pid>\d*),(?<file>[^,]*),.*?User(?: Name)?: (?<user>[^,]*),'
+
+mappings:
+  client_ip: ip
+  hostname: host
+  user_id: user
+  action: act
+  attributes:
+    Image: file
+    finding_name: rule
+    device_action: act
+    behavior_text: text

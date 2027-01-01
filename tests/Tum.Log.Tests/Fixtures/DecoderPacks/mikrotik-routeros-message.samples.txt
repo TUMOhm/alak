@@ -1,0 +1,3 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<134>Jan 19 14:15:16 mt-kk fetch,info Download from 203.0.113.9 to u.rsc FINISHED
+<30>Dec 31 10:07:02 rt1 wireless,info 00:00:5E:00:53:19@wlan1: connected

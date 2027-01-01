@@ -1,0 +1,85 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Device Restarted
+id: 8b849431-36a9-5af4-bc96-8b47a0440795
+status: stable
+description: A switch, router or firewall started again, or somebody set a time for it.
+level: low
+tags:
+    - attack.impact
+    - attack.t1529
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - '%SYS-5-RELOAD: '
+            - '%SYS-5-RESTART: '
+            - 'SNMP_TRAP_COLD_START'
+            - 'SNMPD_TRAP_COLD_START'
+            - '%SYS-5-SCHEDULED_RELOAD'
+            - '%PLATFORM-2-PFM_SYSTEM_RESET'
+            - '/SYS_REBOOT'
+            - '/SYS_RESTART'
+            - '/SYSTEM_REBOOT'
+            - '/CHASSIS_REBOOT'
+            - '/SYSLOG_RESTART'
+            - 'router was rebooted without proper'
+            - 'switch: TRAPMGR: Cold Start'
+            - '%% NOTE Cold Start: '
+            - ']: rebooted the system'
+            - 'system,info router rebooted'
+            - 'system,info: router rebooted'
+            - 'kernel failure in previous boot'
+            - 'System rebooted because of kernel failure'
+            - '/REBOOT('
+    typed:
+        EventName: 'DEVICE.COMMAND'
+    command:
+        command|re: '(?i)^(?:reload|reboot|request system (?:reboot|halt|power-off)|schedule reboot)\b'
+    more_device:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+    more_restart:
+        PayloadSanitized|re: '(?i)-199001: |reload (?:command )?(?:executed|requested)|%SYS-5-RELOAD|rebooted|reboot(?:ed)? by|request system (?:reboot|power-off|halt)|(?:command |cmd_data=|Command=)\W{0,3}(?:reboot|shutdown|reload)\b|restart(?:ed)? by (?:user|admin)|executed the .reload|UI_REBOOT_EVENT|UI_HALT_EVENT|going down for reboot|firewall restarted|ISE process (?:stopped|restarted)|requested (?:halt|reboot)|is rebooting|System (?:restart|shutdown|reboot) (?:was )?(?:requested|initiated)'
+    condition: (event or (typed and command)) or (more_device and more_restart)
+
+falsepositives:
+    - Every planned update

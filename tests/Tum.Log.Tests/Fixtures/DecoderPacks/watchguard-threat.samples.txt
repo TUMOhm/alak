@@ -1,0 +1,4 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<140>Jan  1 10:00:00 FBX-1 80FC0000 (2027-01-01T03:00:00) firewall: msg_id="3000-0150" Deny 0-External 1-Trusted tcp 203.0.113.8 10.0.0.5 4000 443 msg="IPS detected" proxy_act="" signature_id="1136841" severity="5" signature_name="WEB Apache log4j Remote Code Execution -1.h (CVE-2021-44228)" signature_cat="Web Attack"
+<141>Jan  1 10:00:00 FBX-1 80FC0000 (2027-01-01T03:00:00) http-proxy[2000]: msg_id="1AFF-0028" Deny 1-Trusted 0-External tcp 10.0.0.22 203.0.113.8 50000 80 msg="ProxyDrop: HTTP Virus found" proxy_act="HTTP-Client" virus="Win32.Agent" host="files.example.net" path="/a.exe"
+<140>Jan  1 10:00:00 FBX-1 80FC0000 (2027-01-01T03:00:00) firewall: msg_id="3000-0148" Deny 1-Trusted 0-External 52 tcp 20 127 10.0.0.22 203.0.113.8 50000 443 offset 8 S 1 win 1 msg="blocked sites (botnet destination)" (Internal Policy)

@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: crowdsec-alert
+version: "1.0.0"
+vendor: CrowdSec
+name: CrowdSec Alert
+description: Decodes the alerts of CrowdSec in JSON, as its notification plug-ins write them.
+priority: 32
+format: crowdsec-alert
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: crowdsec
+  service: crowdsec
+  category: ids
+
+match:
+  literals:
+    - '"scenario"'
+    - '"decisions"'
+    - '"source"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: source.ip
+  timestamp: start_at
+  message: message
+  attributes:
+    attack_name: scenario
+    event_count: events_count
+    country: source.cn

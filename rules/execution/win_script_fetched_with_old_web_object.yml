@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Fetched With An Old Web Object And Run
+id: a8807199-67f1-5413-abe8-75fa16bfc91e
+status: stable
+description: PowerShell fetched text from the internet with a web object of old browsers and ran it at once. That gets around rules that look for Invoke-WebRequest and WebClient.
+level: critical
+tags:
+    - attack.execution
+    - attack.command_and_control
+    - attack.t1059.001
+    - attack.t1105
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'XMLHTTP'
+            - 'WinHttpRequest'
+            - 'InternetExplorer.Application'
+        CommandLine|re:
+            - '(?i)(?:Msxml2\.(?:Server)?XMLHTTP|Microsoft\.XMLHTTP|WinHttp\.WinHttpRequest|InternetExplorer\.Application).{0,600}(?:\biex\b|Invoke-Expression|\[scriptblock\]\s?::\s?Create)'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'XMLHTTP'
+            - 'WinHttpRequest'
+            - 'InternetExplorer.Application'
+        ScriptBlockText|re:
+            - '(?i)(?:Msxml2\.(?:Server)?XMLHTTP|Microsoft\.XMLHTTP|WinHttp\.WinHttpRequest|InternetExplorer\.Application).{0,600}(?:\biex\b|Invoke-Expression|\[scriptblock\]\s?::\s?Create)'
+    condition: (start and command) or script
+falsepositives:
+    - None known

@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Unsigned Program Runs From A Temporary Folder
+id: 839de658-f0bd-5f7a-915e-6af50de245b4
+status: stable
+description: A program without a valid signature is loaded from a temporary folder. Installers do this too; it is one sign among others.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1129
+    - attack.t1204.002
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '7'
+        provider: 'Microsoft-Windows-Sysmon'
+    program:
+        Signed: 'false'
+        ImageLoaded|endswith: '.exe'
+        ImageLoaded|contains:
+            - '\AppData\Local\Temp\'
+            - ':\Temp\'
+            - ':\Windows\Temp\'
+            - ':\Users\Public\'
+    filter_installer:
+        ImageLoaded|re: '(?i)\\Temp\\(\d+\\)?(is-\w+\.tmp\\|ns\w+\.tmp\\|MSI\w+|\{[0-9a-f-]+\})'
+    condition: event and program and not filter_installer
+falsepositives:
+    - Installers and portable tools

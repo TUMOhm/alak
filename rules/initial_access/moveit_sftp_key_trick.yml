@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: MOVEit Transfer Given A Key File In Place Of A Key
+id: b66a92e6-1f1a-5fd8-9789-20af2a7a301c
+status: stable
+description: The SFTP server of MOVEit Transfer fails to read a client key as a certificate store, or is asked to accept an empty fingerprint. This is what an attempt to sign in without a password by CVE-2024-5806 leaves in the log; a real client sends a key.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    product: tumlog
+detection:
+    selection:
+        EventName: 'SFTP.EVENT'
+        PayloadSanitized|contains:
+            - 'The certificate store could not be opened'
+            - 'authenticate empty public key fingerprint'
+    condition: selection
+falsepositives:
+    - A client with a damaged key

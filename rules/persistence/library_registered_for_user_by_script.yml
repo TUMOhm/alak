@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Component Replaced For One User By A Script
+id: ca07c919-5a36-5d93-9cac-3be636cbaa98
+status: stable
+description: A script or command writes the library of a Windows component under the settings of the signed-in user. Windows looks there first, so the library is loaded into trusted programs without administrator rights.
+level: high
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1546.015
+logsource:
+    product: windows
+detection:
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4103'
+            - '4104'
+            - '800'
+    write:
+        PayloadSanitized|re: '(?i)\b(reg(\.exe)?"?\s+add|New-Item(Property)?|Set-Item(Property)?|ni|sp)\b'
+    place:
+        PayloadSanitized|re: '(?i)(HKCU:?|HKEY_CURRENT_USER)\\SOFTWARE\\Classes\\(WOW6432Node\\)?CLSID\\[^\s"'']{1,80}\\(InprocServer(32)?|LocalServer32|TreatAs|ScriptletURL)'
+    condition: source and write and place
+falsepositives:
+    - Setup scripts of software that is installed for one user

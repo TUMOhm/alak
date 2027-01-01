@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Trellix Or McAfee Saw A Threat And Did Not Stop It
+id: 3a897913-de3b-57bb-b526-4a78439371e8
+status: stable
+description: The endpoint protection of Trellix (McAfee) reports malware, a suspicious file or a sign of compromise to ePolicy Orchestrator and did not block or remove it.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1204.002
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'EPO.EVENT'
+    kind:
+        finding_text|re: '<ThreatCategory>(?:av\.(?:detect|reputation|heuristic)|ioc\.match|mail\.detect)'
+    left:
+        finding_text|re: '(?i)<ThreatActionTaken>(?:none|[^<]*would|[^<]*allow|[^<]*fail)'
+    unhandled:
+        finding_text|re: '(?i)<ThreatHandled>(?:0|false)<'
+    tool:
+        finding_text|re: '(?i)EICAR|<ThreatCategory>av\.(?:detect|reputation)[^<]*</ThreatCategory>.*<ThreatName>PUP'
+    condition: event and kind and (left or unhandled) and not tool
+
+falsepositives:
+    - Rules that only watch while a policy is tried out

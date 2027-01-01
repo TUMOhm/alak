@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: CrushFTP Took A Signature Without A Date For Its Administrator
+id: 7e72bc96-457b-5d39-9af0-818923f785db
+status: stable
+description: The log of CrushFTP shows a sign-in in the form of Amazon S3 that names the administrator and breaks off after the name. The exploit of CVE-2025-31161 signs in this way without a password.
+references:
+    - https://www.huntress.com/blog/crushftp-cve-2025-31161-auth-bypass-and-post-exploitation
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.persistence
+    - attack.t1078
+logsource:
+    product: tumlog
+detection:
+    selection:
+        PayloadSanitized|re: 'AWS4-HMAC-SHA256 Credential=crushadmin/(?!\d{8})'
+    condition: selection
+falsepositives:
+    - None known

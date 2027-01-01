@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Request To A DNS Server With A Wrong Key
+id: 39fbaff4-79f1-53c3-8957-98333d071b01
+status: stable
+description: A DNS server got an update or a request for a zone with a signature that does not fit.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - 'HTTP_CLIENT_REQUEST_NOT_AUTHORIZED'
+            - 'remote control connection authentication failed'
+            - 'Remote not listed in allow-dnsupdate-from'
+            - 'request has invalid signature: TSIG'
+            - 'tsig verify failure (BADSIG)'
+            - 'invalid command from '
+    condition: event
+
+falsepositives:
+    - A clock that is wrong; an old key

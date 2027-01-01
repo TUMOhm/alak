@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dell-datadomain-command
+version: "1.0.0"
+vendor: Dell
+name: Dell Data Domain Command
+description: Decodes the commands that people give on the backup storage Dell Data Domain.
+priority: 31
+format: dell-datadomain-command
+event_name: STORAGE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: dell
+  service: datadomain
+  category: storage
+
+match:
+  literals:
+    - 'id=''AUDIT-DDSH-'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?ddsh: \{epoch=\d+;id=''AUDIT-DDSH-\d+'';.*?user=''(?<user>[^'']*)'';role=''(?<role>[^'']*)'';.*?host=''(?<host>[^'']*)'';detail=''cmd=(?<cmd>.*)'';\}'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  hostname: host
+  attributes:
+    command: cmd
+    role: role

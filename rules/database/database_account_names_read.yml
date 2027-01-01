@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Names Of All Accounts Of SQL Server Read
+id: 1130451b-cdf1-5f15-bfc0-9085576a495c
+status: stable
+description: Somebody read the list of all sign-in names of SQL Server, or of those with every right. This is the first step before guessing passwords or taking over an account.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1087
+
+logsource:
+    product: tumlog
+
+detection:
+    log:
+        logsource.product: 'mssql'
+    event:
+        EventID: '33205'
+    text:
+        PayloadSanitized|re: '(?i)\bfrom\s+\W?(?:master\W{1,3})?(?:sys\W{1,3})?(?:server_principals|sql_logins|syslogins|server_role_members)\b|\b(?:sp_helplogins|sp_helpsrvrolemember|xp_logininfo)\b'
+    one:
+        PayloadSanitized|re: '(?i)where\s+\W?(?:name|sid|principal_id|loginname)\W{0,3}\s*='
+    condition: (log or event) and text and not one
+
+falsepositives:
+    - Management Studio when it shows the list of accounts
+    - Monitoring of the database

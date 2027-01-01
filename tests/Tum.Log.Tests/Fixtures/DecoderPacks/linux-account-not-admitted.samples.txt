@@ -1,0 +1,5 @@
+# Written by hand after the layout of the product; not captured from a real computer.
+sshd[2201]: fatal: Access denied for user nok by PAM account configuration [preauth]
+sshd[2209]: fatal: Access denied for user 'svc.app' by PAM account configuration
+sshd[2520]: pam_sss(sshd:account): Access denied for user nok: 6 (Permission denied)
+sshd[2507]: pam_unix(sshd:account): account nok has expired (account expired)

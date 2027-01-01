@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: authentik-login
+version: "1.0.0"
+vendor: Authentik
+name: Authentik Sign-in
+description: Decodes accepted sign-ins on authentik.
+priority: 31
+format: authentik-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: authentik
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"action": "login",'
+    - '"action":"login",'
+  condition: any
+  exclude_literals:
+    - '"api_path"'
+    - '"action_label"'
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: client_ip
+  user_id: user.username
+  timestamp: [timestamp, created]
+  attributes:
+    client_address: client_ip
+    event_action: action

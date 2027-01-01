@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: netapp-event
+version: "1.0.0"
+vendor: NetApp
+name: NetApp ONTAP Event
+description: Decodes the events of NetApp ONTAP: computer, name, level and text.
+priority: 31
+format: netapp-event
+event_name: STORAGE.EVENT
+category: AuditTrail
+
+logsource:
+  product: netapp
+  service: ontap
+  category: storage
+
+match:
+  literals:
+    - ':notice]: '
+    - ':info]: '
+    - ':error]: '
+    - ':alert]: '
+    - ':emergency]: '
+    - ':debug]: '
+    - ':EMERGENCY]: '
+    - ':ALERT]: '
+    - ':ERROR]: '
+    - ':NOTICE]: '
+    - ':INFORMATIONAL]: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ )?(?:[\w.-]+:? )?(?:(?:[\w.-]+: )*[0-9a-f]+\.[0-9a-f]+ [0-9a-f]+ [\w :+-]+ )?\[(?<host>[\w.-]+):(?<type>[a-zA-Z]\w*(?:\.\w+)+):(?<lvl>\w+)\]: (?<text>.+)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    event_type: type
+    message_level: lvl
+    event_text: text

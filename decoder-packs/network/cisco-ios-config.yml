@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?:\d+: )?(?:[A-Za-z0-9_.-]+: )?(?:\d+: )?[*.]?[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+(?: [A-Za-z]+)?: )?%SYS-5-CONFIG_I: Configured from (?<from>[^\s]+)(?: by (?<user>[^\s]+))?(?: on (?<line>[^\s]+))?(?: \((?<src>[0-9a-fA-F:.]+)\))?'
+  pattern: '^(?:<\d+>)?[^%"=]*%SYS-5-CONFIG_I: Configured from (?<from>[^\s]+)(?: by (?<user>[^\s]+))?(?: on (?<line>[^\s]+))?(?: \((?<src>[0-9a-fA-F:.]+)\))?'
 
 mappings:
   keep_unmapped: false

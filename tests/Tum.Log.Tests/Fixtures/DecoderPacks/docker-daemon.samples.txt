@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<30>Dec 31 10:11:00 d1 dockerd[900]: time="2026-12-31T10:11:00.123456789+07:00" level=info msg="API listen on /run/docker.sock"

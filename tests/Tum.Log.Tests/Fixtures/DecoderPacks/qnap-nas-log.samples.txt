@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<30>Dec 30 20:15:00 nas-1 qulogd[14629]: conn log: Users: somchai, Source IP: 192.0.2.33, Computer name: pc-1, Connection type: Samba, Accessed resources: Public/plan.docx, Action: Read

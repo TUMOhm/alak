@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: zscaler-dns
+version: "1.0.0"
+vendor: Zscaler
+name: Zscaler DNS Control
+description: Decodes the DNS log of Zscaler.
+priority: 32
+format: zscaler-dns
+event_name: DNS.QUERY
+category: AuditTrail
+
+logsource:
+  product: zscaler
+  service: dns
+  category: dns
+
+match:
+  literals:
+    - '"reqaction"'
+    - '"domcat"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: event.datetime
+  client_ip: event.clt_sip
+  destination_ip: event.srv_dip
+  user_id: event.user
+  action: event.reqaction
+  attributes:
+    device_action: event.reqaction
+    query: event.req
+    query_type: event.reqtype
+    url_category: event.domcat
+    dns_category: event.category
+    rule_name: event.reqrulelabel

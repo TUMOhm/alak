@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Statement Makes A Database Wait
+id: 124340e6-6019-5686-b349-513a25d175d3
+status: stable
+description: A statement tells the database to wait. Attackers put this into a field of a web page to see whether their text runs.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+
+logsource:
+    product: tumlog
+
+detection:
+    log:
+        PayloadSanitized|contains:
+            - 'LOG:  statement:'
+            - ',"statement: '
+            - ',"execute '
+            - 'LOG:  execute '
+            - 'STATEMENT:  '
+            - 'AUDIT: SESSION,'
+            - " Query\t"
+            - ' Query '
+            - " Execute\t"
+            - ',QUERY,'
+            - 'LOG:  duration: '
+            - 'Oracle Audit['
+    mssql:
+        EventID: 33205
+    text:
+        PayloadSanitized|re: '(?i)\bpg_sleep\s*\(|\bwaitfor\s+delay\b|\bbenchmark\s*\(\s*\d{5}|\bsleep\s*\(\s*\d+\s*\)|\bdbms_(?:pipe\.receive_message|lock\.sleep|session\.sleep)\s*\('
+    condition: (log or mssql) and text
+
+falsepositives:
+    - A program that waits on purpose; a job of the administrator

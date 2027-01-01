@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Kubernetes Role With Every Right Made
+id: 6d4a5f14-8765-55d6-a7e7-c173c49bc60f
+status: stable
+description: Somebody made a role that may do everything with everything in Kubernetes.
+level: high
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1098.006
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        k8s_resource:
+            - 'clusterroles'
+            - 'roles'
+        k8s_verb:
+            - 'create'
+            - 'update'
+            - 'patch'
+    star:
+        k8s_role_allows_all: 'true'
+    system:
+        user: 'system:apiserver'
+    condition: event and star and not system
+
+falsepositives:
+    - The installer of an operator

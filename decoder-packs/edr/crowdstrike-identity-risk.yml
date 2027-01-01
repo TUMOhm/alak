@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: crowdstrike-identity-risk
+version: "1.0.0"
+vendor: CrowdStrike
+name: CrowdStrike Falcon Identity Protection, risk of an account
+description: Decodes the records of accounts with the risk that Falcon Identity Protection gives them.
+priority: 32
+format: crowdstrike-identity-risk
+event_name: IDENTITY.RISK
+category: SecurityThreat
+
+logsource:
+  product: crowdstrike
+  service: falcon
+  category: edr
+
+match:
+  literals:
+    - '"riskScoreSeverity":'
+    - '"riskFactors":'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  user_id: [secondaryDisplayName, primaryDisplayName]
+  attributes:
+    risk_level: riskScoreSeverity
+    risk_score: riskScore
+    risk_factor: riskFactors.0.type

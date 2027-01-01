@@ -19,6 +19,8 @@ detection:
             - 'rejected RCPT '
             - 'rejected MAIL'
             - ' F=<'
+            - ' from=<;'
+            - ' ** ${run{'
             - 'to=<'
     command:
         PayloadSanitized|contains:
@@ -33,6 +35,11 @@ detection:
             - '`wget'
             - '|sh)'
             - '|bash)'
-    condition: mail and command
+    quoted:
+        PayloadSanitized|re: '<"[^"<>]{0,200}?(?:\$\(|`)[^"<>]{0,200}"@'
+    semicolon:
+        # OpenSMTPD passed a sender that begins like this on to the shell (CVE-2020-7247).
+        PayloadSanitized|re: '\bfrom=<;[^<>@]{1,200}@'
+    condition: mail and (command or quoted or semicolon)
 falsepositives:
     - None known

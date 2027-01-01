@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Kubernetes Refused Many Requests Of One Account
+id: 25975e17-e85a-5ebc-ad36-51c162740ef2
+status: stable
+description: The API server refused thirty requests of one person, or of someone who did not sign in, within five minutes. Somebody tries out what an account may do.
+level: high
+tags:
+    - attack.discovery
+    - attack.t1613
+    - attack.t1046
+correlation:
+    type: event_count
+    rules:
+        - 3f813792-1332-5019-aee6-907806405e35 # k8s_refused
+    group-by:
+        - UserId
+        - ClientIp
+    timespan: 5m
+    condition:
+        gte: 30
+    generate: true
+falsepositives:
+    - A program of a user whose rights were taken away

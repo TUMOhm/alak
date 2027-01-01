@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: checkpoint-harmony-mobile
+version: "1.0.0"
+vendor: Check Point
+name: Check Point Harmony Mobile Event
+description: Decodes events of Check Point Harmony Mobile (SandBlast Mobile), what threatens a phone, its weight and the device.
+priority: 31
+format: checkpoint-harmony-mobile
+event_name: MOBILE.THREAT
+category: SecurityThreat
+
+logsource:
+  product: checkpoint
+  service: harmony_mobile
+  category: edr
+
+match:
+  literals:
+    - '"attack_vector"'
+    - '"threat_factors"'
+    - '"mdm_uuid"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  hostname: name
+  user_id: email
+  attributes:
+    finding_type: attack_vector
+    finding_title: threat_factors
+    finding_severity: severity
+    finding_description: details
+    device_rooted: device_rooted
+    device_model: device_model
+    event_type: event

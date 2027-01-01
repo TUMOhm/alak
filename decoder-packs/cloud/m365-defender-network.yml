@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: m365-defender-network
+version: "1.0.0"
+vendor: Microsoft
+name: Defender XDR network connections
+description: Decodes DeviceNetworkEvents of the Defender XDR streaming API.
+priority: 32
+format: m365-defender-network
+event_name: NETWORK.CONNECTION
+category: AuditTrail
+
+logsource:
+  product: windows
+  service: defender-endpoint
+  category: network_connection
+
+match:
+  literals:
+    - 'AdvancedHunting-DeviceNetworkEvents"'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: [properties.Timestamp, time]
+  hostname: properties.DeviceName
+  user_id: [properties.InitiatingProcessAccountUpn, properties.InitiatingProcessAccountName]
+  client_ip: properties.LocalIP
+  destination_ip: properties.RemoteIP
+  source_port: properties.LocalPort
+  destination_port: properties.RemotePort
+  attributes:
+    Image: properties.InitiatingProcessFolderPath
+    CommandLine: properties.InitiatingProcessCommandLine
+    DestinationHostname: properties.RemoteUrl
+    DestinationIp: properties.RemoteIP
+    DestinationPort: properties.RemotePort
+    Protocol: properties.Protocol
+    action_type: properties.ActionType

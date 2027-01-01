@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Several Splunk Rules Name The Same Computer Or Account
+id: 986667be-17e6-552d-82a3-ba54e02378a2
+status: stable
+description: Three different rules of Splunk Enterprise Security add risk to the same computer or account within an hour. One rule is often wrong, three different ones seldom are.
+level: high
+tags:
+    - attack.execution
+correlation:
+    type: value_count
+    rules:
+        - 1c016df0-a0e9-519f-8c53-e62d977b9646 # splunk_risk_low
+        - 90d38ede-a425-5536-a957-ac15626efb62 # splunk_risk_medium
+        - 9f414f31-955e-5d9a-ae36-9c074ebdb577 # splunk_risk_high
+    group-by:
+        - risk_object
+    timespan: 1h
+    field: rule_name
+    condition:
+        gte: 3
+    generate: true
+falsepositives:
+    - An administrator who sets up a computer with many tools

@@ -27,7 +27,10 @@ detection:
     filter_anonymous:
         TargetUserSid: 'S-1-5-7'
     filter_anonymous_name:
-        TargetUserName: 'ANONYMOUS LOGON'
+        TargetUserName:
+            - 'ANONYMOUS LOGON'
+            - 'ANONYMOUS-ANMELDUNG'
+            - 'ACCESSO ANONIMO'
     filter_computer_account:
         TargetUserName|endswith: '$'
     condition: logon and 1 of sel_* and not 1 of filter_*

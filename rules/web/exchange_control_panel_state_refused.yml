@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Exchange Got A Page State Or Voice Message It Cannot Read
+id: be3b1ebf-3cc6-569b-8ee5-5e562ed19bfe
+status: experimental
+description: The control panel of Exchange reports that the state of a page could not be read. Each attempt to run a program through its fixed key leaves this message (CVE-2020-0688); an old browser window after an update can leave it too. The voice service reports a wrong type of object when somebody sends it prepared data (CVE-2021-26857). Several within minutes, or a request with __VIEWSTATE in the address, means an attack.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2021/03/02/hafnium-targeting-exchange-servers/
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+
+logsource:
+    product: windows
+    service: application
+
+detection:
+    event:
+        provider: 'MSExchange Control Panel'
+        EventID: '4'
+        PayloadSanitized|re: '(?i)viewstate'
+    voice:
+        provider: 'MSExchange Unified Messaging'
+        PayloadSanitized|contains: 'System.InvalidCastException'
+    condition: event or voice
+
+falsepositives:
+    - A browser window that stayed open over an update

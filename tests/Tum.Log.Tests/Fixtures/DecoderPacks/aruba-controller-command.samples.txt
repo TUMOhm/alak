@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<188>Dec 31 11:07:00 2026 aruba7010 cli[3400]: USER:somchai@192.0.2.6 COMMAND:<show version > -- command executed successfully

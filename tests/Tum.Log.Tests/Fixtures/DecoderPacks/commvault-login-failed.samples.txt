@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<14>Dec 31 16:49:37 cs01 AuditTrail: Opid = {43}  Audittime = {31 Dec 2026 16:49:37}  Severitylevel = {Medium}  Commcellname = {cs01}  Userid = {2}  Username = {somchai}  Operation = {Login Failed}  Details = { Login failure: username: [somchai], host/device: [192.0.2.5], login attempted from: [AdminConsole], reason: [Password mismatch]}  Companyid = {0}

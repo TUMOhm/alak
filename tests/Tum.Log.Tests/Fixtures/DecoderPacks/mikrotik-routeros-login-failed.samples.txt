@@ -1,0 +1,4 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<30>Dec 31 10:07:02 rt1 system,error,critical rt1: login failure for user somchai from 192.0.2.19 via winbox
+<30>Dec 31 10:07:02 rt1 system,error,critical login failure for user somchai via ssh
+<30>Nov 12 16:46:50 rt1 system,error,critical login failure for user somchai from 192.0.2.53 by romon 02:00:5e:10:00:01 via winbox

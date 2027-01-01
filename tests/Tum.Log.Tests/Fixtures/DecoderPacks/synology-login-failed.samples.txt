@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<35>Dec 30 20:15:00 nas-2 synoscgi_SYNO.API.Auth_7_login[2197]: pam_unix(webui:auth): authentication failure; logname= uid=0 euid=0 tty= ruser= rhost=192.0.2.112  user=somchai

@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Logging Of A Cisco Device Set Another Way
+id: 4e870895-0c7f-5f04-a8b1-ee89a9acb26c
+status: stable
+description: Somebody changed where a Cisco device writes its messages or which ones it writes. Check that the buffer and the log server still get them.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1562.008
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains: '%SYS-5-LOG_CONFIG_CHANGE'
+    condition: event
+
+falsepositives:
+    - Planned work

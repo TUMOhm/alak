@@ -37,6 +37,8 @@ detection:
             - '"UNENROLL_USER_FROM_STRONG_AUTH"'
             - '"ADD_TRUSTED_DOMAINS"'
             - '"CREATE_EMAIL_MONITOR"'
+            - '"CREATE_ROLE"'
+            - '"ADD_PRIVILEGE"'
             - '"2sv_disable"'
             - '"email_forwarding_out_of_domain"'
     factor:

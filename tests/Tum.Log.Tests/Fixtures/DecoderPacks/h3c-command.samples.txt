@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<190>Dec 31 10:07:03 2026 h3c1 %%10SHELL/6/SHELL_CMD: -Line=vty0-IPAddr=192.0.2.6-User=somchai; Command is display version

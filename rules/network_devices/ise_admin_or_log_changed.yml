@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Or Log Server Of Cisco ISE Changed
+id: 57fd3afc-86cb-5b8e-bb6d-b5cae81e46a5
+status: stable
+description: Somebody added an administrator to Cisco ISE or took away a server that gets its log.
+level: high
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1136.001
+    - attack.t1562.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains: 'Configuration-Changes: '
+        logsource.service: 'ise'
+    admin:
+        PayloadSanitized|contains:
+            - 'ObjectType=Administrator'
+            - 'ObjectType=Admin User'
+            - 'ObjectType=AdminUser'
+            - 'object created: Name = '
+    admin_added:
+        PayloadSanitized|re: 'Added configuration.*ObjectType=Admin'
+    log:
+        PayloadSanitized|re: 'Deleted configuration.*(?:RemoteLoggingTarget|Logging ?Target|LoggingCategory)'
+    condition: event and (admin_added or log)
+
+falsepositives:
+    - An administrator who adds a colleague or moves the log

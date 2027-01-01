@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Helper Share Opened By A User
+id: 2745153b-7dcd-574c-befe-61348a383e0f
+status: stable
+description: A user, not a computer account, opened the share that programs use for questions to another computer. Counted by another rule.
+level: informational
+tags:
+    - attack.discovery
+    - attack.t1135
+logsource:
+    product: windows
+    service: security
+detection:
+    share:
+        EventID: '5140'
+        ShareName|endswith: '\IPC$'
+    filter_computer:
+        SubjectUserName|endswith: '$'
+    filter_nobody:
+        SubjectUserName:
+            - 'ANONYMOUS LOGON'
+            - 'ANONYMOUS-ANMELDUNG'
+            - 'ACCESSO ANONIMO'
+    condition: share and not 1 of filter_*
+falsepositives:
+    - Every use of a file server

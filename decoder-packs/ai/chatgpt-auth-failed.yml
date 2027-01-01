@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: chatgpt-auth-failed
+version: "1.0.0"
+vendor: OpenAI
+name: OpenAI Sign-in Failed
+description: Decodes refused sign-ins in the sign-in log of ChatGPT Enterprise and the audit log of the OpenAI platform.
+priority: 31
+format: chatgpt-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: openai
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"action":"login_failed"'
+    - '"action": "login_failed"'
+    - '"type":"login.failed"'
+    - '"type": "login.failed"'
+  condition: any
+  exclude_literals:
+    - '"authentik.'
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: [request_metadata.client_ip, actor.session.ip_address]
+  user_id: [actor.user_email, actor.session.user.email, actor.redacted_id]
+  timestamp: timestamp
+  attributes:
+    client_address: [request_metadata.client_ip, actor.session.ip_address]

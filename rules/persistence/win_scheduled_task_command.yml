@@ -33,10 +33,16 @@ detection:
             - ':\Users\Public\'
             - ':\Windows\Temp\'
             - ':\Windows\Tasks\'
+            - '\AppData\Local\Temp\'
             - ':\PerfLogs\'
             - ':\$Recycle.Bin\'
             - '%public%'
+            - '%ALLUSERSPROFILE%\'
+            - '%ProgramData%\'
             - 'GLOBALROOT'
+    selection_place:
+        # A program directly in ProgramData or Temp, not in the folder of a product
+        CommandLine|re: '(?i)/tr\s+.{0,3}(?:[a-z]:\\programdata\\|[a-z]:\\temp\\|[a-z]:\\)[^\\\s"]{1,60}\.(?:exe|bat|cmd|ps1|vbs|js|dll)|/tr\s+.{0,3}\\\\[^\\]{1,60}\\[^"]{1,160}\.exe'
     filter_script_log:
         EventID:
             - 400
@@ -45,6 +51,6 @@ detection:
             - 800
             - 4103
             - 4104
-    condition: ((selection_create or selection_schtasks) and selection_action) and not filter_script_log
+    condition: ((selection_create or selection_schtasks) and (selection_action or selection_place)) and not filter_script_log
 falsepositives:
     - Scripts of an administrator that are kept in a shared folder

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Very Large Requests To The Same Page Again And Again
+id: 9d487c06-acd7-5d57-bfcc-53d8fa950a18
+status: stable
+description: One address sends five requests of more than ten megabytes within ten minutes to pages that are not for uploads. It wants to use up the memory of the server or to arrange it for an exploit.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1499
+    - attack.initial_access
+    - attack.t1190
+correlation:
+    type: event_count
+    rules:
+        - 94b05eac-ebb5-5294-942c-13b102202c58 # very_large_request_body_step
+    group-by:
+        - ClientIp
+    timespan: 10m
+    condition:
+        gte: 5
+    generate: true
+falsepositives:
+    - A program that hands in large reports

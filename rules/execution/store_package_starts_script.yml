@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Store Package Starts A Script
+id: fd3126ba-652f-5140-8563-3920d8bec369
+status: stable
+description: An app package started a helper with administrator rights that runs scripts, or PowerShell ran a script out of an app package hidden or without the script check. Criminals wrap their programs in such packages and offer them through advertisements.
+level: medium
+tags:
+    - attack.execution
+    - attack.defense_evasion
+    - attack.t1204.002
+    - attack.t1218
+logsource:
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+    helper:
+        Image|contains: '\AI_STUBS\AiStub'
+    helper_parent:
+        ParentImage|contains: '\AI_STUBS\AiStub'
+    script:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+        CommandLine|re: '(?i)\\WindowsApps\\.{1,200}\.ps1'
+    loose:
+        CommandLine|re: '(?i)(hidden|bypass|unrestricted)'
+    condition: process and (helper or helper_parent or (script and loose))
+falsepositives:
+    - Packages of smaller vendors made with Advanced Installer

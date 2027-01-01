@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: hpe-ilo-login-failed
+version: "1.0.0"
+vendor: HPE
+name: HPE iLO Sign-in Failed
+description: Decodes refused sign-ins to the management card of HPE servers.
+priority: 31
+format: hpe-ilo-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: hpe
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'login failure from'
+    - 'Failed Browser login'
+    - 'Failed Console login'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^#ILO ?\d* ?: (?:(?<how>[\w/ ]+) (?<why>login failure) from ?:? (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])|(?<why>Failed \w+ login) .{1,3} IP Address: (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]))'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    method: how
+    reason: why
+    client_address: src

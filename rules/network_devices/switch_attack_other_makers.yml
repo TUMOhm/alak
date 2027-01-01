@@ -1,0 +1,55 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Switch Saw A Forged Address Or An Unknown Device
+id: 47354c6a-4ea4-55c9-9cd3-2056d6ff8aed
+status: stable
+description: A switch of H3C, Huawei, Juniper, Aruba, Arista or Meraki, or a wireless controller, saw forged ARP answers, a DHCP server where none belongs, or an unknown device on a protected port.
+level: high
+tags:
+    - attack.credential_access
+    - attack.initial_access
+    - attack.t1557.002
+    - attack.t1200
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - '%SW_DAI-4-INVALID_ARP'
+            - '%PORT-SECURITY-3-BINDING_VIOLATION'
+            - '%SISF-4-PAK_DROP'
+            - '%SISF-4-MAC_THEFT'
+            - '%SISF-4-IP_THEFT'
+            - '%SISF-4-MAC_AND_IP_THEFT'
+            - 'ADD_TO_EXCLUSIONLIST_MAC_THEFT'
+            - 'ARP_SRC_MAC_FOUND_ATTACK'
+            - 'ARP/5/ARP_INSPECTION'
+            - '/PORTSEC_VIOLATION'
+            - '/DHCPS_ALLOCATE_IP_ATTACK'
+            - 'DHCPSP4/5/DHCPSNOOPING_UNTRUSTED'
+            - 'SECE/4/ARPSNP'
+            - 'SECE/4/ARPMISS'
+            - 'SECE/4/GWCONFLICT'
+            - 'SECE/4/PORT_ATTACK'
+            - 'SECE/4/USER_ATTACK'
+            - 'SECE/4/DAI_DROP'
+            - '/SPECIFY_SIP_ATTACK'
+            - '/PORT_ATTACK_OCCUR'
+            - 'DHCP/4/UNTRUST_SERVER'
+            - 'ESWD_DAI_FAILED'
+            - 'ESWD_DHCP_UNTRUSTED'
+            - 'L2ALD_MAC_LIMIT_EXCEEDED'
+            - 'multiple_dhcp_servers_detected'
+            - 'rogue_dhcp_server'
+            - 'nauthorized DHCP server'
+            - 'ogue DHCP server'
+            - '%ETH-4-HOST_FLAPPING_ATTACK'
+            - 'DHCP_SERVER_ROGUE'
+    condition: event
+
+falsepositives:
+    - A replaced computer, a small router that somebody plugged in

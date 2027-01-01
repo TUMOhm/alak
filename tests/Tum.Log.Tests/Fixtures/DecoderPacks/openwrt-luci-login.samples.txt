@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<30>Jan 14 09:10:11 OpenWrt uhttpd[555]: [info] luci: accepted login on / for root from 203.0.113.241

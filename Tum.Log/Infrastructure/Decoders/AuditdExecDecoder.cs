@@ -45,7 +45,7 @@ namespace Tum.Log.Infrastructure.Decoders
         // The fields that the kernel or a program writes as text: quoted, or unquoted hex. All others are numbers or fixed words.
         private static readonly HashSet<string> TextFields = new(StringComparer.Ordinal)
         {
-            "exe", "comm", "key", "cmd", "cwd", "proctitle", "name", "acct", "grp", "ocomm"
+            "exe", "comm", "key", "cmd", "cwd", "proctitle", "name", "acct", "grp", "ocomm", "path"
         };
 
         [GeneratedRegex(
@@ -318,6 +318,20 @@ namespace Tum.Log.Infrastructure.Decoders
                 case "CONFIG_CHANGE":
                     eventName = "AUDIT.CONFIG_CHANGE";
                     Copy(f, extracted, ("op", "operation"), ("audit_enabled", "audit_enabled"), ("old", "old_value"), ("key", "audit_key"), ("list", "audit_list"));
+                    break;
+                case "AVC" or "USER_AVC":   // SELinux: which program was refused what
+                    eventName = "AUDIT." + type;
+                    Copy(f, extracted, ("comm", "comm"), ("exe", TumLogAttributes.Image), ("pid", TumLogAttributes.ProcessId), ("path", "TargetFilename"),
+                        ("name", "object_name"), ("dev", "device"), ("scontext", "source_context"), ("tcontext", "target_context"),
+                        ("tclass", "target_class"), ("permissive", "permissive"));
+                    int open = raw.IndexOf("denied", StringComparison.Ordinal);
+                    open = open < 0 ? -1 : raw.IndexOf('{', open);
+                    int close = open < 0 ? -1 : raw.IndexOf('}', open);
+                    if (close > open + 1)
+                    {
+                        extracted["permission"] = raw[(open + 1)..close].Trim();
+                    }
+
                     break;
                 case "SERVICE_START" or "SERVICE_STOP":   // systemd wrote it
                     eventName = type == "SERVICE_STOP" ? "SERVICE.STOP" : "SERVICE.START";

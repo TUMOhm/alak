@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: teamcity-audit
+version: "1.0.0"
+vendor: JetBrains
+name: TeamCity activities
+description: Reads the record of what users did in TeamCity.
+priority: 31
+format: teamcity-audit
+event_name: TEAMCITY.EVENT
+category: AuditTrail
+
+logsource:
+  product: teamcity
+  service: application
+  category: application
+
+match:
+  literals:
+    - 'buildServer.ACTIVITIES.AUDIT - '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?[\[\d][\w:.,/ +-]*(?:\][\w:.,/ +-]*)?ACTIVITIES\.AUDIT - (?<msg>(?<act>\w+): .* by "(?<user>[^"]*)".*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  message: msg
+  attributes:
+    audit_action: act

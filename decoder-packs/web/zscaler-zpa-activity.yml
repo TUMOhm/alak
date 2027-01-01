@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: zscaler-zpa-activity
+version: "1.0.0"
+vendor: Zscaler
+name: Zscaler Private Access User Activity
+description: Decodes the user activity log of Zscaler Private Access: who reached which program inside, and whether the policy let them.
+priority: 30
+format: zscaler-zpa-activity
+event_name: ZPA.CONNECTION
+category: AuditTrail
+
+logsource:
+  product: zscaler
+  service: private-access
+  category: vpn
+
+match:
+  literals:
+    - '"InternalReason"'
+    - '"ConnectionStatus"'
+    - '"ClientPublicIP"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: ClientPublicIP
+  user_id: Username
+  destination_ip: ServerIP
+  destination_port: ServerPort
+  attributes:
+    device_action: Policy
+    reason: InternalReason
+    application: Application
+    country: ClientCountryCode

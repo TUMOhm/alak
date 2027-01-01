@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Request That Two Servers Read Differently
+id: d616123f-132b-5abf-ba1f-49d39c7a3d32
+status: stable
+description: Suricata finds a web request with two lengths, or an answer that no request asked for. A proxy and the server behind it then disagree about where the request ends, and an attacker hides a second one in the gap.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.defense_evasion
+    - attack.t1211
+logsource:
+    product: suricata
+    service: eve
+detection:
+    anomaly:
+        anomaly.event:
+            - 'DUPLICATE_CONTENT_LENGTH_FIELD_IN_REQUEST'
+            - 'REQUEST_BODY_UNEXPECTED'
+            - 'REQUEST_FIELD_INVALID'
+            - 'INVALID_TRANSFER_ENCODING_VALUE_IN_REQUEST'
+            - 'REQUEST_CHUNK_LEN_INVALID'
+            - 'AMBIGUOUS_CONTENT_LENGTH'
+    condition: anomaly
+falsepositives:
+    - A badly written program

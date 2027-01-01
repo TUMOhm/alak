@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Kerberos Ticket Belongs To Another Account Than Its Name Says
+id: 63ff4fe5-8169-56e0-94fc-550aa20216e5
+status: stable
+description: The account that asked for the ticket no longer has the same number as the account of that name. This happens when an account borrowed the name of a domain controller (CVE-2021-42287).
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.t1558
+    - attack.t1068
+logsource:
+    product: windows
+detection:
+    event:
+        provider:
+            - 'Microsoft-Windows-Kerberos-Key-Distribution-Center'
+        EventID:
+            - '38'
+    condition: event
+falsepositives:
+    - An account deleted and made again with the same name during the life of a ticket

@@ -17,6 +17,8 @@ detection:
     log:
         PayloadSanitized|contains:
             - 'LOG:  statement:'
+            - ',"statement: '
+            - ',"execute '
             - 'LOG:  execute '
             - 'STATEMENT:  '
             - 'AUDIT: SESSION,'
@@ -28,11 +30,16 @@ detection:
             - '"sql_text"'
             - '"statement"'
             - '"query"'
+            - ',QUERY,'
+            - 'Oracle Audit['
+            - 'Oracle Unified Audit['
 
     superuser:
         PayloadSanitized|re: '(?i)\b(create|alter)\s+(role|user)\s.{1,200}\ssuperuser\b'
     all_rights:
         PayloadSanitized|re: '(?i)\bgrant\s+(all(\s+privileges)?|super)\s+on\s+\*\.\*\s+to\s'
-    condition: log and (superuser or all_rights)
+    oracle:
+        PayloadSanitized|re: '(?i)\bgrant\s+(?:[\w ,]*\b)?(?:dba|sysdba|sysoper|grant any (?:role|privilege)|imp_full_database|datapump_imp_full_database)\b[^;]{0,80}\sto\s'
+    condition: log and (superuser or all_rights or oracle)
 falsepositives:
     - Setup of a new server

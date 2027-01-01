@@ -248,7 +248,8 @@ public sealed class SigmaExplainTests
         engine.RegisterRules(rules);
 
         int positives = 0;
-        foreach (string needle in needles)
+        // Every rule against every value: side by side, because the work grows with the square of the number of rules.
+        System.Threading.Tasks.Parallel.ForEach(needles, needle =>
         {
             var entry = new TumLogEntry
             {
@@ -262,11 +263,11 @@ public sealed class SigmaExplainTests
                 ClientIp = "10.0.0.1"
             };
             var expected = engine.Evaluate(entry).Select(m => m.RuleId).Order(StringComparer.Ordinal).ToArray();
-            var actual = Trace(engine, entry, maxRules: SigmaExplainTracer.HardMaxRules).RuleTraces
+            var actual = Trace(engine, entry, maxRules: SigmaExplainTracer.HardMaxRules, timeout: TimeSpan.FromMinutes(1)).RuleTraces
                 .Where(t => t.Matched).Select(t => t.RuleId).Order(StringComparer.Ordinal).ToArray();
             Assert.Equal(expected, actual);
-            positives += expected.Length;
-        }
+            System.Threading.Interlocked.Add(ref positives, expected.Length);
+        });
 
         Assert.True(positives > 0);
     }

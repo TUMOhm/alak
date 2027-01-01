@@ -1,0 +1,52 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Support Program Fetched By A Script
+id: 3f6eeb53-5789-550e-ba34-9e9c66a124f5
+status: stable
+description: A script fetched a program for remote support. Intruders install such a program because nobody finds it suspicious.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1219
+    - attack.t1105
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'nydesk'
+            - 'ustdesk'
+            - 'creenConnect'
+            - 'lashtop'
+            - 'tera'
+            - 'eshagent'
+            - 'etSupport'
+            - 'tacticalrmm'
+            - 'impleHelp'
+            - 'eamViewer'
+        CommandLine|re:
+            - '(?i)\b(?:DownloadFile|Invoke-WebRequest|iwr|curl(?:\.exe)?|wget|certutil|bitsadmin|Start-BitsTransfer)\b.{0,200}https?://\S{0,200}(?:anydesk|rustdesk|screenconnect|splashtop|atera|meshagent|netsupport|tacticalrmm|simplehelp|teamviewer)\S{0,80}\.(?:exe|msi|zip)'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'nydesk'
+            - 'ustdesk'
+            - 'creenConnect'
+            - 'lashtop'
+            - 'tera'
+            - 'eshagent'
+            - 'etSupport'
+            - 'tacticalrmm'
+            - 'impleHelp'
+            - 'eamViewer'
+        ScriptBlockText|re:
+            - '(?i)\b(?:DownloadFile|Invoke-WebRequest|iwr|curl(?:\.exe)?|wget|certutil|bitsadmin|Start-BitsTransfer)\b.{0,200}https?://\S{0,200}(?:anydesk|rustdesk|screenconnect|splashtop|atera|meshagent|netsupport|tacticalrmm|simplehelp|teamviewer)\S{0,80}\.(?:exe|msi|zip)'
+    condition: (start and command) or script
+falsepositives:
+    - Software distribution of the company

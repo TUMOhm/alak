@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-Ins Searched In The Security Log By A Command
+id: f5ad3fe8-66a8-548d-9689-9a32daab8d55
+status: stable
+description: A command searched the security log for sign-ins. Intruders learn from it who works on which computer.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1654
+    - attack.t1033
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - '4624'
+        CommandLine|re:
+            - '(?i)\bwevtutil(?:\.exe)?"?\s{1,3}(?:qe|query-events)\s{1,3}"?security\b.{0,300}\b4624\b'
+            - '(?i)\bGet-(?:EventLog|WinEvent)\b.{0,300}\b4624\b'
+    remote:
+        # Who came over Remote Desktop, and from where
+        CommandLine|re: '(?i)\b(Get-WinEvent|wevtutil)\b.{0,80}TerminalServices-(LocalSessionManager|RemoteConnectionManager|RDPClient)/Operational'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - '4624'
+        ScriptBlockText|re:
+            - '(?i)\bwevtutil(?:\.exe)?"?\s{1,3}(?:qe|query-events)\s{1,3}"?security\b.{0,300}\b4624\b'
+            - '(?i)\bGet-(?:EventLog|WinEvent)\b.{0,300}\b4624\b'
+    condition: (start and (command or remote)) or script
+falsepositives:
+    - Every administrator who looks for a fault

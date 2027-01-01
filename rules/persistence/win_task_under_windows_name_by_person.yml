@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Task Between Those Of Windows Made By A Person
+id: 7069949e-544f-5a3d-83ab-6977b9f49131
+status: stable
+description: A scheduled task was put into the folder for the tasks of Windows itself, by the account of a person. Malware hides there between tasks with similar names.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1053.005
+    - attack.t1036.004
+logsource:
+    product: tumlog
+detection:
+    task:
+        EventID: '106'
+        logsource.product: 'windows'
+        TaskName|startswith: '\Microsoft\Windows\'
+    system:
+        # The account SYSTEM in its languages, and the computer itself
+        UserContext|re: '(?i)^$|^-$|S-1-5-(?:18|19|20)$|\\(?:SYSTEM|Syst[eè]me|Sistema|LOCAL SERVICE|NETWORK SERVICE|LOKALER DIENST|NETZWERKDIENST|SERVICE LOCAL|SERVICE R.SEAU)$|^(?:SYSTEM|LOCAL SERVICE|NETWORK SERVICE)$|\$$'
+    condition: task and not system
+falsepositives:
+    - An administrator who changes a task of Windows

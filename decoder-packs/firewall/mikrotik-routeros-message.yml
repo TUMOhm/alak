@@ -1,0 +1,50 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: mikrotik-routeros-message
+version: "1.0.0"
+vendor: MikroTik
+name: MikroTik RouterOS Message
+description: Decodes the messages of MikroTik RouterOS of the topics that no other pack reads.
+priority: 60
+format: mikrotik-routeros-message
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: mikrotik
+  service: system
+  category: network
+
+match:
+  literals:
+    - ' fetch,'
+    - ' certificate,'
+    - ' container,'
+    - ' hotspot,'
+    - ' radius,'
+    - ' manager,'
+    - ' wireless,'
+    - ' caps,'
+    - ' web-proxy,'
+    - ' smb,'
+    - ' ftp,'
+    - ' tftp,'
+    - ' ssh,'
+    - ' sntp,'
+    - ' upnp,'
+    - ' wireguard,'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[A-Z]\w\w +\d+ [\d:]+|2\S+) (?<host>\S+) (?<topic>(?:fetch|certificate|container|hotspot|radius|manager|wireless|caps|web-proxy|smb|ftp|tftp|ssh|sntp|upnp|wireguard),[\w,!-]+):? (?<text>.*?(?:\bfrom (?<src>\d+\.\d+\.\d+\.\d+))?.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  hostname: host
+  attributes:
+    topic: topic
+    message_text: text

@@ -1,0 +1,52 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Protection Or Accounts Of Veeam Changed
+id: a7441b19-1c00-51cd-b30f-d62e85bfe60a
+status: stable
+description: Somebody switched off the second sign-in step or the approval by a second person of Veeam Backup, changed the server that checks sign-ins, or added an account.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1562.001
+    - attack.t1098
+
+logsource:
+    product: tumlog
+
+detection:
+    source:
+        logsource.service:
+            - 'veeam backup'
+        EventID:
+            - 31200
+            - 40201
+            - 40202
+            - 40204
+            - 40206
+            - 42401
+            - 42800
+    syslog:
+        logsource.product: 'veeam'
+        event_id:
+            - '31200'
+            - '40201'
+            - '40202'
+            - '40204'
+            - '40206'
+            - '42401'
+            - '42800'
+    # General options and the search for malware, only where something in them was switched off.
+    options:
+        logsource.product: 'veeam'
+        event_id:
+            - '31000'
+            - '42290'
+    switched_off:
+        PayloadSanitized|re: '(?i)internal="\w*(?:Syslog|Enabl|Inline|Malware|Detect|FourEyes|Mfa)\w*" [^>]*>\s*<old>True</old>\s*<new>False</new>'
+    condition: source or syslog or (options and switched_off)
+
+falsepositives:
+    - Setup of the product

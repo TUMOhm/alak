@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<11>Dec 31 18:57:57 web1 HORDE: [error] [horde] FAILED LOGIN for malee [192.0.2.5] to Horde [on line 116 of "/var/www/horde/login.php"]

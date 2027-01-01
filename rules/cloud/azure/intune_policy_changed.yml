@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Setting For Managed Computers Changed In Intune
+id: 935c24ee-04f5-5f0b-9c49-47f59d5dbf6d
+status: stable
+description: Somebody changed a configuration policy in Intune. It reaches every computer the policy is assigned to, among them the settings of the virus protection and the firewall.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1484
+    - attack.lateral_movement
+    - attack.t1072
+logsource:
+    product: tumlog
+detection:
+    azure:
+        logsource.product: 'azure'
+    selection:
+        PayloadSanitized|re: '(?i)\b(?:create|patch|delete|assign)\s?DeviceManagement(?:ConfigurationPolicy|Intent)|\b(?:patch|delete)\s?(?:DeviceConfiguration|DeviceCompliancePolicy)\b'
+    condition: azure and selection
+falsepositives:
+    - Administrators of the devices

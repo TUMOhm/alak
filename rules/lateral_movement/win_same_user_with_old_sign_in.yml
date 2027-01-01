@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Same User Signs In With Kerberos And With NTLM
+id: 2f43493b-f058-5b63-876e-4e03d862781e
+status: stable
+description: Within ten minutes the same user signs in to a computer with Kerberos and with the older NTLM. An address in place of a name does this, so it is common; a stolen password hash used next to the real user does it too. Look at the workstation name of the NTLM sign-in.
+level: low
+tags:
+    - attack.lateral_movement
+    - attack.t1550.002
+correlation:
+    type: value_count
+    rules:
+        - 892c2d31-2da5-576f-9dc7-ac0352533d9d # win_network_sign_in_step
+    group-by:
+        - TargetUserName
+        - Hostname
+    timespan: 10m
+    field: AuthenticationPackageName
+    condition:
+        gte: 2
+    generate: false
+falsepositives:
+    - Shares opened by address
+    - Old programs

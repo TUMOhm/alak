@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Online Service Weakened From Several Sides By One Account
+id: f3fc6c22-3d58-538f-a8cc-66e9406056e7
+status: stable
+description: Within an hour one account made three of these changes at an online service: second step or single sign-on switched off, protection weakened, an administrator made, a log stopped, a large export.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1562.001
+    - attack.t1098.003
+correlation:
+    type: value_count
+    rules:
+        - 6c6ea428-b8b5-537c-a9cc-95ed6bf56a72 # online_service_second_factor_off
+        - 4738de57-8958-5eb3-ab2c-1bdc1af3f3e2 # online_service_single_signon_changed
+        - 5867e4d1-6aca-566c-97d0-a9b919164ec2 # online_service_protection_weakened
+        - 267357f6-8a04-5749-8fec-5c47e3502b32 # online_service_admin_made
+        - 71d35f5b-1fa4-5677-8fe7-363375a2a77b # online_service_log_stopped
+        - 66f53719-82f2-54ec-a285-f3bfd1b92b8a # online_service_app_wide_rights
+        - d4531831-3495-5ffd-858c-9804388cc7b3 # online_service_mass_export
+    group-by:
+        - UserId
+    field: RuleId
+    timespan: 1h
+    condition:
+        gte: 3
+    generate: true
+falsepositives:
+    - The first set-up of a service

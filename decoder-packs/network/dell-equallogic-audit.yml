@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dell-equallogic-audit
+version: "1.0.0"
+vendor: Dell
+name: Dell EqualLogic Audit
+description: Decodes commands and sign-ins that Dell EqualLogic records, account and text.
+priority: 31
+format: dell-equallogic-audit
+event_name: STORAGE.EVENT
+category: AuditTrail
+
+logsource:
+  product: dell
+  service: equallogic
+  category: storage
+
+match:
+  literals:
+    - ':AUDIT:'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\d+: )?(?:\d+:){1,2}(?:[\w-]+:)?\w+:\d\d-\w{3}-\d{4} [\d:.]+:[\w.]+:\d+:AUDIT:(?<user>[^:]*):[\d.]+:(?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    message_text: text

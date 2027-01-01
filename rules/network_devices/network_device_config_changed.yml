@@ -13,7 +13,6 @@ logsource:
     category: firewall
     product: tumlog
 detection:
-    # Lines that hold a command typed on the device: Cisco ASA, Cisco IOS with command logging, Huawei.
     cli_cisco_asa:
         PayloadSanitized|contains:
             - '-111008: User '
@@ -22,7 +21,6 @@ detection:
         PayloadSanitized|contains: '%PARSER-5-CFGLOG_LOGGEDCMD:'
     cli_huawei:
         PayloadSanitized|contains: '/CMDRECORD'
-
     read_only:
         PayloadSanitized|contains:
             - 'the ''show '
@@ -44,8 +42,28 @@ detection:
     cisco_ios:
         logsource.product: 'cisco'
         EventName: 'CONFIG.CHANGED'
+    other_makers:
+        logsource.product:
+            - 'juniper'
+            - 'h3c'
+            - 'huawei'
+            - 'arista'
+            - 'aruba'
+            - 'ekinops'
+        EventName: 'CONFIG.CHANGED'
+    ruckus:
+        logsource.product: 'ruckus'
+        message_text|re: '^Admin(?:istrator)? ?\[[^\]]*\] (?:changes|adds|deletes|modifies|creates|edits|updates)\b'
+    unifi:
+        cef_vendor: 'Ubiquiti'
+        cef_name|re: '^(?!VPN Client|WiFi Client|Wired Client|Client)[\w /&-]{1,40} (?:Modified|Created|Added|Deleted|Removed|Disabled|Enabled|Changed|Restored)$'
+    infoblox:
+        PayloadSanitized|re: '\b\d{4}-\d\d-\d\d [\d:.]+Z \[[^\]]*\]: (?:Modified (?:Grid|Member|MxRecord|NsRecord|AuthZone|ForwardZone|AdminMember|AdminGroup)|(?:Created|Deleted) (?:AuthZone|ForwardZone|DelegatedZone)|Deleted (?:AdminMember|AdminGroup|Member|MemberDhcp|Network))\b'
     cisco_ios_program:
-        PayloadSanitized|contains: '%SYS-5-CONFIG_P:'
+        PayloadSanitized|contains:
+            - '%SYS-5-CONFIG_SESSION_COMMIT_SUCCESS:'
+            - '%SYS-5-CONFIG_P:'
+            - '%SYS-5-CONFIG_R:'
     asa_user:
         PayloadSanitized|contains:
             - '-502102: User deleted'
@@ -84,10 +102,207 @@ detection:
             - ' changed by '
             - ' removed by '
             - ' scheduled by '
+    omada:
+        logsource.product: 'tplink'
+        PayloadSanitized|contains: '"operation":"'
     pfsense:
         PayloadSanitized|contains: ': Configuration Change: '
     opnsense:
         PayloadSanitized|contains: ' changed configuration to /conf/backup/config-'
-    condition: (1 of cli_* and not read_only) or 1 of cisco_* or asa_user or fortigate or sophos or paloalto or checkpoint or (mikrotik and mikrotik_change) or pfsense or opnsense
+    more_cisco_ios_program:
+        PayloadSanitized|contains: '%SYS-5-CONFIG_P:'
+    more_command:
+        EventName:
+            - 'DEVICE.COMMAND'
+            - 'CONFIG.CHANGED'
+        command|re: '\S'
+    more_command_read:
+        command|re: '(?i)^(?:viewed|show|sh|display|perfmon|enable|write mem|write$|copy running-config startup|clear counters|no debug|debug|undebug|list|get|exit|quit|end|ping|traceroute|telnet|ssh|monitor|terminal|help|cd|pwd|ls|dir|top|up|run show|configure|edit|commit check|login|SUCCESSFUL_LOG(?:IN|OUT)|logout|save ns config|save /?sys config|CONFIG START|CONFIG END|HA |SYSTEM (?:DATE|PROPERTY|SESSION)|MONITOR|modify cli|create cli|delete cli|update)\b'
+    more_command_system:
+        command|re: '(?i)(?:ntp|clock|time (?:was )?(?:changed|set)|login|logged|link (?:up|down)|update|router was rebooted|started|^verified |^upgrade failed|^firmware upgraded)'
+    more_umbrella:
+        logsource.product: 'umbrella'
+        EventName: 'CONFIG.CHANGED'
+    more_fmc:
+        logsource.service: 'fmc'
+        page|re: '(?i)Deploy|Save|Create|Delete|Edit|Modify'
+    more_fmc_saved:
+        logsource.service: 'fmc'
+        message_text|re: '(?i)\b(?:save|create|delete|modify|deploy\w*)\b'
+    more_unifi:
+        cef_name|contains:
+            - 'Config Changes'
+            - 'Config Modified'
+            - 'Settings Changed'
+            - 'Admin Made'
+    more_sophos_utm:
+        logsource.product: 'sophos_utm'
+        message_text|re: '^object (?:changed|created|deleted)'
+    more_watchguard:
+        logsource.product: 'watchguard'
+        PayloadSanitized|re: 'Management user \S+ from \S+ (?:added|modified|deleted)'
+    more_citrix:
+        logsource.product: 'citrix'
+        command|re: '(?i)^(?:add|rm|set|unset|bind|unbind|enable|disable|clear|import|create|apply|install|rename|link|unlink|batch|shell|reboot|shutdown)\b'
+    more_sonicwall:
+        logsource.product: 'sonicwall'
+        PayloadSanitized|contains:
+            - 'Configuration succeeded:'
+            - 'added to group'
+            - 'Settings imported'
+    more_ise:
+        logsource.service: 'ise'
+        PayloadSanitized|contains: 'Configuration-Changes: '
+    more_nxos:
+        PayloadSanitized|contains: '-VSHD_SYSLOG_CONFIG_I: Configured from '
+    more_fabric:
+        PayloadSanitized|contains: 'requests to join the Security Fabric'
+    more_checkpoint_revision:
+        logsource.product: 'checkpoint'
+        operation|contains:
+            - 'Revert'
+            - 'Import'
+            - 'Export'
+            - 'Run Script'
+            - 'Install'
+    more_junos_load:
+        event_type:
+            - 'UI_LOAD_EVENT'
+            - 'UI_LOAD_JUNOS_DEFAULT_FILE_EVENT'
+            - 'UI_COMMIT'
+    more_vpn_talk:
+        topic|startswith: 'ipsec'
+    more_deed_device:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+            - 'zscaler'
+    more_deed:
+        PayloadSanitized|re: '(?i)\b(?:created|added|deleted|removed|modified|edited|changed|imported|uploaded|uninstalled|disabled|enabled|cleared|reset|restored|purged|unlocked|revoked|bypassed)\b.{0,80}\b(?:by|from|via|user|admin(?:istrator)?)\b|\b(?:user|admin(?:istrator)?)\b.{0,80}\b(?:created|added|deleted|removed|modified|edited|changed|imported|uploaded|uninstalled|disabled|enabled|cleared|reset|restored|purged|unlocked|revoked|bypassed)\b'
+    more_deed_traffic:
+        logsource.category:
+            - 'proxy'
+            - 'webserver'
+            - 'dns'
+            - 'ids'
+            - 'mail'
+            - 'waf'
+            - 'network_connection'
+            - 'authentication'
+            - 'vpn'
+    more_deed_session:
+        PayloadSanitized|re: '(?i)type="?traffic|type="?utm|,(?:TRAFFIC|THREAT),|(?:connection|session|tcp|udp|translation)\b.{0,20}\breset|interface|link|signature|definition|lease|changed state|shun list| Administrator-Login: '
+    more_asa_terminal:
+        PayloadSanitized|contains: '-111007: Begin configuration'
+    more_manager:
+        logsource.product: 'fortinet'
+        PayloadSanitized|contains:
+            - 'Edited '
+            - 'Run script'
+            - 'Install '
+            - 'Add device'
+            - 'Delete device'
+    more_ivanti_change:
+        logsource.product: 'ivanti'
+        PayloadSanitized|contains:
+            - ' modified.'
+            - ' is disabled by '
+            - ' deleted from '
+            - 'Removed '
+            - 'Added '
+            - 'Modified '
+            - 'Created '
+            - 'Deleted '
+            - ' uploaded'
+    more_sangfor_operation:
+        logsource.product: 'sangfor'
+        PayloadSanitized|re: '(?i)operation: ?(?:add|delete|modify|edit|import|enable|disable)\b'
+    more_aruba_command:
+        logsource.product: 'aruba'
+        command|re: '^(?:user-role|ip access-list|aaa|wlan|firewall|netdestination|interface|vlan|crypto|vpdn|mgmt-user)\b'
+    more_meraki_api:
+        logsource.product: 'meraki'
+        logsource.service: 'api'
+        http_method:
+            - 'PUT'
+            - 'POST'
+            - 'DELETE'
+    more_paloalto_audit:
+        logsource.product: 'paloalto'
+        logsource.service: 'audit'
+        result: 'success'
+        command|re: '(?i)^(?:set|delete|commit|load|import|rename|move|override|request (?:restart|system|license))\b'
+    more_tacacs:
+        PayloadSanitized|re: 'CmdAV=(?:configure|no|copy|write erase|reload|username|ip|access-list|interface|snmp-server|crypto|aaa|logging)\b'
+    more_certificate:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+        PayloadSanitized|re: '(?i)certificate \S+ (?:was |has been )?(?:imported|installed|replaced|uploaded)|logdesc="Certificate (?:imported|loaded|removed)'
+    condition: ((1 of cli_* and not read_only) or 1 of cisco_* or other_makers or ruckus or unifi or infoblox or asa_user or fortigate or sophos or paloalto or checkpoint or (mikrotik and mikrotik_change) or pfsense or opnsense) or (((cli_cisco_asa or cli_cisco_ios or cli_huawei) and not read_only) or (cisco_ios or more_cisco_ios_program) or asa_user or fortigate or sophos or paloalto or checkpoint or (mikrotik and mikrotik_change) or pfsense or opnsense or (more_command and not more_vpn_talk and not more_command_read and not more_command_system) or more_umbrella or more_fmc or more_fmc_saved or more_unifi or more_sophos_utm or more_watchguard or more_citrix or more_sonicwall or more_ise or more_asa_terminal or more_manager or more_nxos or more_fabric or more_checkpoint_revision or more_junos_load or more_ivanti_change or (more_deed_device and more_deed and not more_deed_traffic and not more_deed_session and not read_only and not more_command_read and not more_command_system) or more_sangfor_operation or more_aruba_command or more_meraki_api or more_paloalto_audit or more_tacacs or more_certificate) or omada
 falsepositives:
     - Every planned change

@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<190>date=2026-12-30,time=20:15:00.825,device_id=FEVM00TM00000001,log_id=0300003065,type=spam,subtype=default,pri=information,session_id="aaaaaaaaaaaaaaaa-aaaaaaaaaaaaaaaa",client_name="",client_ip="203.0.113.9",dst_ip="192.0.2.25",from="news@example.net",to="somchai@example.com",subject="Hello",msg="FortiGuard-AntiSpam identified spam"

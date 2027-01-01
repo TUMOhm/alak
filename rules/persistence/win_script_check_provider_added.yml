@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Library Added To The Script Check Of Windows
+id: 85c7fa35-e6fa-5ead-bd83-3218b95e51b2
+status: stable
+description: A library was registered by hand as a provider of AMSI. Windows loads it into every PowerShell and Office program and shows it each script that runs.
+level: medium
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1112
+    - attack.t1562.001
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+    key:
+        TargetObject|re: '(?i)\\Microsoft\\AMSI\\Providers\\\{[0-9a-f-]{36}\}(?:\\\(Default\))?$'
+    tool:
+        Image|re: '(?i)\\(?:regsvr32|reg|regedit|rundll32|powershell|pwsh|cmd|python\w*)\.exe$'
+    condition: event and key and tool
+falsepositives:
+    - Setup of an antivirus product that uses regsvr32

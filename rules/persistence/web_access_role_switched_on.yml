@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Server Or Web Console Switched On By Command
+id: 76594e05-ce62-5143-9a13-c4b64181973d
+status: stable
+description: A command switched on the web server of Windows, the PowerShell console in the browser, or another old network service. Each opens the computer to the network.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1505.004
+    - attack.t1133
+logsource:
+    product: windows
+detection:
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4103'
+            - '4104'
+            - '800'
+    switch_on:
+        PayloadSanitized|re: '(?i)(\bdism(\.exe)?"?\s.{0,100}/enable-feature|\b(Install|Add)-WindowsFeature\b|\bEnable-WindowsOptionalFeature\b|\bInstall-PswaWebApplication\b)'
+    feature:
+        PayloadSanitized|re: '(?i)\b(IIS-WebServer(Role)?|WindowsPowerShellWebAccess|PswaWebApplication|Web-Server|TelnetServer|SMB1Protocol(-Server)?|SimpleTCP|TFTP)\b'
+    condition: source and switch_on and feature
+falsepositives:
+    - Setting up a web server

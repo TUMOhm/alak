@@ -1,0 +1,2 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+CEF:0|Infoblox|Data Connector|2.1.3|DNS Response|DNS Response IN A NOERROR|1|app=DNS destinationDnsDomain=www.example.com. src=192.0.2.19 spt=21388 proto=UDP

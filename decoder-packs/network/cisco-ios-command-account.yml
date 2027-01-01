@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-ios-command-account
+version: "1.0.0"
+vendor: Cisco
+name: Cisco IOS XE Command Of An Account
+description: Decodes commands that the accounting of Cisco IOS XE writes to the log of the device.
+priority: 30
+format: cisco-ios-command-account
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: ios
+  category: network
+
+match:
+  literals:
+    - '-ACCTLOCAL: Username: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?[^%"=|]*%[A-Z_]+-\d-ACCTLOCAL: Username: (?<user>\S+) +Privilege level: (?<lvl>\d+) +Command: (?<cmd>.*?)(?: <cr>)?\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    command: cmd
+    privilege_level: lvl

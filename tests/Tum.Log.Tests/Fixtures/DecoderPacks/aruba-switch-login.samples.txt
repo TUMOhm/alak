@@ -1,0 +1,2 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<46> Dec 31 10:09:03 192.0.2.9 03362 auth:  ST1-CMDR: User 'somchai' logged in from 192.0.2.22 to SSH session

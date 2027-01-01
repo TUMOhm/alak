@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Settings Or Software Of A Network Device Erased
+id: 516e5c00-5733-5463-b32e-a073d4dc94b0
+status: stable
+description: A command sets a switch, router or firewall back to the state of the factory, or deletes its start configuration or its flash memory. After the next restart the network is down.
+level: high
+tags:
+    - attack.impact
+    - attack.t1485
+    - attack.t1561.001
+
+logsource:
+    product: tumlog
+
+detection:
+    typed:
+        EventName: 'DEVICE.COMMAND'
+    command:
+        command|re:
+            - '(?i)^request system (?:zeroize|software rollback force)'
+            - '(?i)(?:^|; ?)(?:write erase|erase (?:startup-config|nvram:|flash:|all)|reset saved-configuration|restore factory-default|load factory-default|factory-reset|write erase boot)'
+            - '(?i)(?:^|; ?)(?:format (?:/\S+ )*(?:bootflash|flash|nvram|slot0|cfa0|cfcard|usb0)\S*|delete (?:/\S+ )*(?:bootflash|flash|nvram|cfcard):/?\s*$)'
+            - '(?i)^reset factory\b'
+            - '(?i)(?:^|; ?)commit replace\b'
+    event:
+        PayloadSanitized|contains:
+            - '%SYS-7-NV_BLOCK_INIT'
+            - 'is reset to factory default'
+            - 'is set to factory default'
+            - 'UI_FACTORY_OPERATION'
+            - 'Zeroization initiated'
+    in_log:
+        PayloadSanitized|re: '(?i)%HA_EM-6-LOG: .{1,60}?(?:write erase|erase (?:startup-config|nvram:|flash:)|format (?:/\S+ )*(?:boot)?flash:|delete (?:/\S+ )*(?:boot)?flash:/?\s*$)'
+    condition: (typed and command) or event or in_log
+
+falsepositives:
+    - An administrator who takes a device out of service

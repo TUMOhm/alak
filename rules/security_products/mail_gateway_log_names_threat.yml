@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail Gateway Found A Virus, A Bad File Or A Bad Sender
+id: 04c18296-c7fc-50a6-8b80-e38347b00f36
+status: stable
+description: The mail log of Cisco Secure Email Gateway names a virus, a malicious file, a new outbreak or a sender that is not trusted. The gateway acts on it by its rules; many such lines in a short time show a campaign.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1566
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.product: 'cisco'
+        logsource.service: 'esa'
+        EventName: 'MAIL.EVENT'
+    named:
+        PayloadSanitized|re: '(?i)antivirus - MID [\d ]+- Virus |AV verdict using \w+ (?:VIRAL|POSITIVE|UNSCANNABLE_VIRAL)|Disposition = MALICIOUS|Outbreak Filters: verdict positive|Sender Threat Level: (?:Untrusted|Questionable)|using engine: (?:CASE|IMS) (?:phish|suspect phish)'
+    condition: event and named
+
+falsepositives:
+    - Mail from the internet brings some every day

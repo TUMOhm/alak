@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: osquery Found A Start Entry For A Program In An Open Folder
+id: b94268f4-a3a1-498d-acc2-5ffaca102e20
+status: stable
+description: A scheduled osquery query reported a new launchd, cron, systemd or Windows start entry whose program is in a folder that every user may write to.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1543
+    - attack.t1053
+logsource:
+    product: osquery
+    service: osquery
+detection:
+    added:
+        result_action: 'added'
+    query:
+        query_name|re: '(?i)(launchd|crontab|cron|startup|systemd|autorun|autoexec|scheduled_task|service|persistence)'
+    program:
+        PayloadSanitized|re: '(?i)"(program|program_arguments|command|path|action|module_path|fragment_path|args)"\s*:\s*"[^"]{0,80}(/tmp/|/var/tmp/|/dev/shm/|/Users/Shared/\.|\\Users\\\\?Public\\)'
+    condition: added and query and program
+falsepositives:
+    - A start entry that an administrator made for a test

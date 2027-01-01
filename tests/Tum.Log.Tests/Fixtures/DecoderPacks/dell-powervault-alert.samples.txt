@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<12>Dec 31 10:00:00 mgmt1 StorageArray: md1;4011;Warning;Virtual disk not on preferred path due to failover

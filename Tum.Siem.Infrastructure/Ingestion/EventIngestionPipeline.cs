@@ -367,7 +367,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
     /// </summary>
     private IngestLogResponse? TryRouteTelemetry(TumLogEntry entry)
     {
-        if (_otTelemetry is not { IsEnabled: true } || _pii == null || !Tum.Log.Core.Models.OtSampleProvenance.IsDecodedSample(entry))
+        if (_otTelemetry is not { IsEnabled: true } || _pii == null || !Tum.Log.Core.Models.OtSampleProvenance.IsDecodedSample(entry) || !IsMeasurement(entry))
         {
             return null;
         }
@@ -400,6 +400,18 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
             SeverityBand = stored ? "Telemetry" : "TelemetryDropped",
             SampledOut = !stored
         };
+    }
+
+    /// <summary>
+    /// A value that a device on the inside reported. A request without a reading (who are you, give me your program), a
+    /// refused one, and anything from a public address goes to the rules instead: nothing in the OT store is judged by them.
+    /// </summary>
+    private static bool IsMeasurement(TumLogEntry entry)
+    {
+        string metric = TumLogAttributes.Get(entry, Tum.Log.Infrastructure.Decoders.OtFields.MetricName) ?? string.Empty;
+        bool reading = metric.Length > 0 || TumLogAttributes.Get(entry, Tum.Log.Infrastructure.Decoders.OtFields.MetricValue) != null;
+        return reading && !metric.StartsWith("Bad", StringComparison.OrdinalIgnoreCase)
+            && !(System.Net.IPAddress.TryParse(entry.ClientIp, out var ip) && !OutboundHttpSecurity.IsPrivateOrLoopbackAddress(ip));
     }
 
     private static TumLogEntry? SnapshotOtIdentity(TumLogEntry entry)

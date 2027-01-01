@@ -1,0 +1,2 @@
+# Rewritten from lines published by users of the product or its maker; names and addresses are made up.
+{"id": "f351", "enterprise_guid": "org-1", "created_time": "2026-12-31T09:55:18.817+00:00", "type": "THREAT", "change_type": "CREATED", "threat": {"guid": "a8da", "status": "OPEN", "severity": "LOW", "type": "APPLICATION", "classifications": ["RISKWARE"], "details": {"application_name": "Calendar", "package_name": "com.example.cal"}}, "target": {"guid": "9512", "type": "THREAT"}}

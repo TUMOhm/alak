@@ -1,0 +1,4 @@
+# In the form of lines that others published; names and addresses are made up.
+[2021-02-03 16:10:59.955][vaultwarden::api::identity][ERROR] Username or password is incorrect. Try again. IP: 203.0.113.1. Username: test@example.com.
+[2022-02-05 11:55:04.725][vaultwarden::api::admin][ERROR] Invalid admin token. IP: 203.0.113.1
+[2022-02-05 12:01:51.892][vaultwarden::api::core::two_factor::authenticator][ERROR] Invalid TOTP code! Server time: 2022-02-05 12:01:51 UTC IP: 203.0.113.1

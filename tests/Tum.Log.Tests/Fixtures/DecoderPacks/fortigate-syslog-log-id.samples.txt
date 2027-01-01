@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<189>date=2026-12-30 time=20:15:00 devname="FG-1" devid="FGT60E0000000001" log_id="0000000013" type="traffic" subtype="forward" level="notice" vd="root" srcip=192.0.2.10 srcport=51000 srcintf="lan" dstip=198.51.100.20 dstport=445 dstintf="wan1" proto=6 action="deny" policyid=3 service="SMB"

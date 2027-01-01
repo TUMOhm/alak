@@ -1,0 +1,53 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Signed Script Of Windows Misused To Start A Program
+id: 1526d52a-9ba9-509e-af2f-fec89a40ba21
+status: stable
+description: A script that Microsoft signed started a program for somebody else. Lists of allowed programs let such scripts pass.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1216
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'CL_Invocation'
+            - 'CL_Mutexverifiers'
+            - 'CL_LoadAssembly'
+            - 'UtilityFunctions.ps1'
+            - 'Launch-VsDevShell'
+            - 'Pester.bat'
+        CommandLine|re:
+            - '(?i)\bCL_Invocation\.ps1.{0,80}\bSyncInvoke\b'
+            - '(?i)\bCL_Mutexverifiers\.ps1.{0,80}\brunAfterCancelProcess\b'
+            - '(?i)\bCL_LoadAssembly\.ps1.{0,160}\bLoadAssemblyFromPath\b'
+            - '(?i)\bUtilityFunctions\.ps1.{0,160}\bRegSnapin\b'
+            - '(?i)\bLaunch-VsDevShell\.ps1\b.{0,80}-(?:VsWherePath|VsInstallationPath)\s+"?(?:[a-z]:\\users\\|[^"]{0,80};)'
+            - '(?i)\bPester\.bat\b.{0,60};\s*[a-z]:\\'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'CL_Invocation'
+            - 'CL_Mutexverifiers'
+            - 'CL_LoadAssembly'
+            - 'UtilityFunctions.ps1'
+            - 'Launch-VsDevShell'
+            - 'Pester.bat'
+        ScriptBlockText|re:
+            - '(?i)\bCL_Invocation\.ps1.{0,80}\bSyncInvoke\b'
+            - '(?i)\bCL_Mutexverifiers\.ps1.{0,80}\brunAfterCancelProcess\b'
+            - '(?i)\bCL_LoadAssembly\.ps1.{0,160}\bLoadAssemblyFromPath\b'
+            - '(?i)\bUtilityFunctions\.ps1.{0,160}\bRegSnapin\b'
+            - '(?i)\bLaunch-VsDevShell\.ps1\b.{0,80}-(?:VsWherePath|VsInstallationPath)\s+"?(?:[a-z]:\\users\\|[^"]{0,80};)'
+            - '(?i)\bPester\.bat\b.{0,60};\s*[a-z]:\\'
+    condition: (start and command) or script
+falsepositives:
+    - None known

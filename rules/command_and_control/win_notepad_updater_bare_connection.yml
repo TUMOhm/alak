@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Updater Of Notepad++ Speaks To A Server Without Encryption
+id: cf9c873b-adf6-558a-ba91-f19535e812c7
+status: experimental
+description: The updater of Notepad++ opened an unencrypted connection. Its real servers use port 443. A false update server was used in 2025 (CVE-2025-15556).
+references:
+    - https://www.rapid7.com/blog/post/tr-chrysalis-backdoor-dive-into-lotus-blossoms-toolkit/
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1105
+    - attack.initial_access
+    - attack.t1195.002
+
+logsource:
+    product: windows
+    category: network_connection
+
+detection:
+    connection:
+        EventID: '3'
+        Image|endswith: '\updater\GUP.exe'
+        DestinationPort: '80'
+    filter_inside:
+        DestinationIp|re: '^(?:10\.|127\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)'
+    condition: connection and not filter_inside
+
+falsepositives:
+    - Certificate checks, which also use port 80

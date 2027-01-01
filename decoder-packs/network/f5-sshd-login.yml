@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: f5-sshd-login
+version: "1.0.0"
+vendor: F5
+name: F5 BIG-IP SSH Sign-in
+description: Decodes accepted sign-ins by SSH on F5 BIG-IP, which writes the level before the name of the program.
+priority: 30
+format: f5-sshd-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: f5
+  service: bigip
+  category: authentication
+
+match:
+  literals:
+    - ' notice sshd['
+    - ' info sshd['
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?(?:[a-z]+ )sshd\[\d+\]: (?<why>Accepted (?<how>[\w/-]+)) for (?:invalid user )?(?<user>\S*) from (?<src>[0-9a-fA-F:.]+) port (?<spt>\d+)'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  client_ip: src
+  source_port: spt
+  user_id: user
+  attributes:
+    client_address: src
+    method: how

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Device Between Virtual Computer And Host Switched Off
+id: c9c869f0-cf08-5052-acde-61e3f05d2a91
+status: stable
+description: A command switched off the device through which a virtual computer talks to its host. Attackers did this before they broke out of the virtual computer into the host.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1611
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)\b(?:devcon|pnputil)(?:\.exe)?"?\s.{0,40}disable\S*\s.{0,60}(?:VMWVMCI|VEN_15AD|VMBUS)'
+    condition: start and command
+falsepositives:
+    - Repair of VMware Tools

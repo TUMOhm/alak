@@ -1,0 +1,2 @@
+# Written in the form of the product. Names and addresses are made up.
+{"type": "access", "name": "edit", "parameters": {"primary_event": true, "billable": true, "doc_id": "1EXAMPLEdoc0001", "doc_type": "spreadsheet", "doc_title": "salaries 2026", "visibility": "shared_externally", "owner": "mali@example.com"}, "email": "somchai@example.net", "unique_id": "123456", "ip_address": "203.0.113.9", "timestamp": "2026-12-20T09:00:00.200Z"}

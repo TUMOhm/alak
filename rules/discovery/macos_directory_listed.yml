@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Accounts Of The Mac Or Of The Directory Listed
+id: da534df0-5303-58c4-ac98-88178ac7c83a
+status: stable
+description: A command listed the accounts, the directory of the company or the open services in the network.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1087
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|re:
+            - '(?i)\bdscacheutil\s+-q\s+(?:user|group)\b(?!.{0,10}-a)'
+            - '(?i)\bdsexport\s.{0,120}dsRecTypeStandard:(?:Users|Groups)'
+            - '(?i)\bdsconfigad\s+-show\b'
+            - '(?i)\bodutil\s+show\s+(?:nodenames|sessions)\b'
+            - '(?i)\bpwpolicy\s.{0,20}-get(?:accountpolicies|globalhashtypes)\b'
+            - '(?i)\bdns-sd\s+-B\s+_(?:ssh|smb|rfb|afpovertcp)\.'
+    condition: mac and command
+falsepositives:
+    - Administrators and management programs

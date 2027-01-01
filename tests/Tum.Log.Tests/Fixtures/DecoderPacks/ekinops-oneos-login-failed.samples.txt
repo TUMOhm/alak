@@ -1,0 +1,2 @@
+# Rewritten from lines published by users of the product or its maker; names and addresses are made up.
+<188>Dec 31 13:58:07 gw1 : #WARN# LOGIN_FAILURE for VTY user 'malee' from Local Console at 13:58:05  Thu Dec 31 2026

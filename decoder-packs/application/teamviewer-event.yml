@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: teamviewer-event
+version: "1.0.0"
+vendor: TeamViewer
+name: TeamViewer Event Log
+description: Decodes the event log of a TeamViewer company profile, sessions, people and settings.
+priority: 31
+format: teamviewer-event
+event_name: TEAMVIEWER.EVENT
+category: AuditTrail
+
+logsource:
+  product: teamviewer
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"EventName"'
+    - '"EventType"'
+    - '"EventDetails"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: Username
+  hostname: Computer
+  attributes:
+    audit_action: EventName
+    event_class: EventType
+    property: EventDetails.0.PropertyName
+    new_value: EventDetails.0.NewValue
