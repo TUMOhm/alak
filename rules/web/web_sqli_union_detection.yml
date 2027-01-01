@@ -12,10 +12,15 @@ logsource:
 detection:
     selection:
         PayloadSanitized|contains:
-            - 'UNION SELECT'
-            - 'UNION ALL SELECT'
             - 'OR 1=1'
             - 'WAITFOR DELAY'
-    condition: selection
+    selection_union:
+        PayloadSanitized|contains:
+            - 'UNION SELECT'
+            - 'UNION ALL SELECT'
+    filter_words:
+        # Somebody who searches for "trade union select committee": only words follow, and none that a database needs.
+        PayloadSanitized|re: '(?i)(?:^|[^a-z])union(\+|%20| )select((\+|%20| )(?!from\b|null\b)[a-z]+)*(&| HTTP/|"|$)'
+    condition: selection or (selection_union and not filter_words)
 falsepositives:
     - Internal security pentesting with prior authorization

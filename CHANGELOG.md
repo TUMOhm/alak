@@ -9,7 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
-- **571 new detection rules, 625 in all:** Windows, Linux, firewalls, switches, wireless, VPN, web servers, databases, mail, AWS, Azure, Google Cloud, Microsoft 365, Google Workspace, Okta, GitHub, Kubernetes and industrial controllers. Of 264 recorded Windows attacks, 194 now raise an alert (53 before), and ordinary logs of Windows and Linux computers still raise none. See [What the built-in rules detect](docs/features/DETECTION_COVERAGE.md).
+- **571 new detection rules, 625 in all:** Windows, Linux, firewalls, switches, wireless, VPN, web servers, databases, mail, AWS, Azure, Google Cloud, Microsoft 365, Google Workspace, Okta, GitHub, Kubernetes and industrial controllers. Of 278 recorded Windows attacks, 206 now raise an alert (53 before), and ordinary logs of Windows and Linux computers still raise none. See [What the built-in rules detect](docs/features/DETECTION_COVERAGE.md).
 - **More Windows logs by default:** the agent also reads Microsoft Defender, PowerShell, Remote Desktop sessions, remote management (WinRM), WMI and BITS. A computer with its own list of logs keeps that list.
 - **Faster rules:** the engine skips a rule when an event lacks a word, an event number or a field that the rule needs. This works for your own rules too.
 - **Linux agent:** it can report program starts, outbound connections and opens of credential files as they happen, so that a web server starting a shell raises the critical alert on Linux too. Off by default; program starts and connections need `bpftrace`. Passwords on command lines are masked on the computer, on Windows too. See [Kernel sensor](docs/features/AGENT_KERNEL_SENSOR.md).
