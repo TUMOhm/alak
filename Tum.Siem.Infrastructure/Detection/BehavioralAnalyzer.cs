@@ -109,8 +109,13 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
         // URL that a stranger asked for.
         string? from = entry.Attributes?.GetValueOrDefault("source_path") ?? entry.RequestPath;
         bool programs = isAgent && from?.StartsWith("kernel://", StringComparison.Ordinal) == true;
-        bool windows = isAgent && from?.StartsWith("winevt://", StringComparison.Ordinal) == true;
-        bool paths = programs || windows || (isAgent && from?.StartsWith("journald://", StringComparison.Ordinal) == true);
+        // The same logs forwarded over syslog, without an agent, read the same. Only these forms: a web request or any other line
+        // that a stranger can fill is measured whole.
+        bool forwardedWindows = entry.Attributes?.ContainsKey("EventID") == true &&
+                                string.Equals(entry.Attributes?.GetValueOrDefault(TumLogAttributes.LogSourceProduct), "windows", StringComparison.OrdinalIgnoreCase);
+        bool windows = forwardedWindows || (isAgent && from?.StartsWith("winevt://", StringComparison.Ordinal) == true);
+        bool paths = programs || windows || entry.EventName == "SYSLOG.EVENT" ||
+                     (isAgent && from?.StartsWith("journald://", StringComparison.Ordinal) == true);
         string? payload = entry.PayloadSanitized;
         if (windows && payload is not null)
         {
