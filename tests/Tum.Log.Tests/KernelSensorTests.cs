@@ -302,14 +302,17 @@ public sealed class KernelSensorTests : IDisposable
         Assert.Contains("pid=42 exe=\"/usr/bin/cat\" path=\"/etc/shadow\"", opens);
     }
 
-    /// <summary>Ubuntu 22.04: without bpftrace a helper of a package installation can end between the reading of its name and of its script.</summary>
+    /// <summary>Package installations look up accounts with perl. Only the scripts of the system and the exact text of man-db are theirs.</summary>
     [Theory]
-    [InlineData("/usr/bin/perl", null, " probes=off", false)]
+    [InlineData("/usr/bin/perl", "perl\0-e\0@pwd = getpwnam(\"man\"); $) = $( = $pwd[3]; $> = $< = $pwd[2];\n\t     exec \"/usr/bin/mandb\", @ARGV\0--\0-pq\0", " script=\"/var/lib/dpkg/info/man-db.postinst\"", false)]
+    [InlineData("/usr/bin/perl", "perl\0-e\0@pwd = getpwnam(\"man\"); $) = $( = $pwd[3]; $> = $< = $pwd[2];\n\t     exec \"/usr/bin/mandb\", @ARGV; print getspnam('root')\0--\0-pq\0", "", true)]
+    [InlineData("/usr/bin/perl", "perl\0-Mevil\0-e\0@pwd = getpwnam(\"man\"); $) = $( = $pwd[3]; $> = $< = $pwd[2];\n\t     exec \"/usr/bin/mandb\", @ARGV\0--\0-pq\0", "", true)]
+    [InlineData("/usr/bin/perl", null, "", true)]
     [InlineData("/usr/bin/perl", "perl\0-w\0/usr/share/debconf/frontend\0", " script=\"/usr/share/debconf/frontend\"", false)]
     [InlineData("/usr/bin/perl", "perl\0-e\0getspnam('root')\0", "", true)]
     [InlineData("/usr/bin/cat", null, "", true)]
     [InlineData("/usr/sbin/sshd", null, "", false)]
-    public async Task Without_Probes_A_Perl_That_Has_Ended_Is_Not_Called_A_Thief(string exe, string? commandLine, string added, bool alert)
+    public async Task A_Package_Installation_Is_Not_Called_A_Thief(string exe, string? commandLine, string added, bool alert)
     {
         using KernelSensor sensor = Sensor();
         Running(60, 1, "x", exe);
