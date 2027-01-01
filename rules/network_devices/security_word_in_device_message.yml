@@ -83,7 +83,11 @@ detection:
             - 'network_connection'
     about_signatures:
         PayloadSanitized|re: '(?i)\b(?:signatures?|definitions?|database|engine|pattern|feed|updates?|license)\b.{0,60}\b(?:updated?|up to date|downloaded|loaded|synchroni[sz]ed|succe\w+|current)\b|(?:attacks?|threats?|virus(?:es)?|malware)[ =:"]{1,4}(?:0|none|no|null|clean)\b|\bno (?:virus|threat|malware|attack)'
-    condition: (device or cef_sender) and words and not traffic and not about_signatures
+    # A sign-in with an address has rules of its own, which count it.
+    sign_in:
+        EventName|startswith: 'AUTH'
+        client_address|re: '\S'
+    condition: (device or cef_sender) and words and not traffic and not about_signatures and not sign_in
 falsepositives:
     - A person who mistypes a password
     - Messages about the protection itself

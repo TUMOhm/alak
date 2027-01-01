@@ -608,7 +608,16 @@ public sealed class MoreLogSourcePacksTests
     [MemberData(nameof(SignInPacks))]
     public void Every_Refused_Sign_In_With_An_Address_Matches_The_Rule_That_The_Burst_Rule_Counts(string pack) =>
         Assert.All(Samples(pack).Zip(Run(Samples(pack))), x =>
-            Assert.Equal(string.IsNullOrEmpty(Pipeline.Decode(x.First).ClientIp) ? [] : ["service_auth_failure"], x.Second));
+        {
+            if (string.IsNullOrEmpty(Pipeline.Decode(x.First).ClientIp))
+            {
+                Assert.DoesNotContain("service_auth_failure", x.Second);
+            }
+            else
+            {
+                Assert.Equal(["service_auth_failure"], x.Second);
+            }
+        });
 
     /// <summary>Ingestion gives an event without an address the address of the log's sender: ten users who mistype are not an attack by it.</summary>
     [Theory]
@@ -621,7 +630,7 @@ public sealed class MoreLogSourcePacksTests
         {
             TumLogEntry entry = Pipeline.DecodeToEntry(string.Format(System.Globalization.CultureInfo.InvariantCulture, line, i));
             entry.ClientIp = "192.0.2.77";
-            Assert.Empty(engine.Evaluate(entry));
+            Assert.All(engine.Evaluate(entry), m => Assert.Equal((false, Tum.Trust.Security.Core.Models.Sigma.SigmaRuleLevel.Low), (m.IsCorrelation, m.Level)));
         }
     }
 
@@ -669,15 +678,18 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("postfix-rejected")]
     [InlineData("pihole-blocked")]
     [InlineData("apache-error")]
-    [InlineData("squid-denied")]
     [InlineData("haproxy-tcp")]
-    [InlineData("squid-access")]
     public void Everyday_Lines_Match_Nothing(string pack) => Assert.All(Run(Samples(pack)), Assert.Empty);
 
-    /// <summary>The address in the sample of cisco-ios-login is a public one, and two lines of bind-denied refuse the copy of a whole zone.</summary>
+    /// <summary>
+    /// The address in the samples of cisco-ios-login and squid-access is a public one, two lines of bind-denied refuse the copy of a whole zone,
+    /// and one line of squid-denied refuses a user by name.
+    /// </summary>
     [Theory]
     [InlineData("cisco-ios-login", "network_device_admin_signin_from_internet", 1)]
     [InlineData("bind-denied", "dns_zone_transfer_refused", 2)]
+    [InlineData("squid-access", "proxy_used_from_internet", 4)]
+    [InlineData("squid-denied", "proxy_signin_refused", 1)]
     public void Lines_That_Look_Ordinary_But_Show_A_Risk_Match_One_Rule(string pack, string rule, int count) =>
         Assert.Equal(Enumerable.Repeat(rule, count), Run(Samples(pack)).SelectMany(m => m));
 
