@@ -1722,6 +1722,7 @@ public sealed partial class V201DetectionAiQaTests
             Assert.NotNull(loadResult);
             Assert.True(loadResult!.Success);
             Assert.True(loadResult.IngestedCount > 0);
+            Assert.Equal(HttpStatusCode.NotFound, (await enabledClient.PostAsJsonAsync("/api/dataset/load", new LoadDatasetRequest { DatasetId = "no-such-dataset" })).StatusCode);
         }
         finally
         {

@@ -317,7 +317,9 @@ public sealed class ContainmentApprovalService : IContainmentApprovalService
                                               string.Equals(e.ClientIp, target, StringComparison.OrdinalIgnoreCase),
         ContainmentActionKinds.RevokeSession => string.Equals(e.UserId, target, StringComparison.OrdinalIgnoreCase),
         _ => string.Equals(e.ClientIp, target, StringComparison.OrdinalIgnoreCase) ||
-             e.PayloadSanitized.Contains(target, StringComparison.OrdinalIgnoreCase)
+             e.PayloadSanitized.Contains(target, StringComparison.OrdinalIgnoreCase) ||
+             // The far end of a connection is only in the attributes (destination address, DNS name).
+             (e.Attributes?.Values.Any(v => string.Equals(v, target, StringComparison.OrdinalIgnoreCase)) ?? false)
     };
 
     private static string Sha256(string s) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(s))).ToLowerInvariant();
