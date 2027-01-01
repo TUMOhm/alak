@@ -766,7 +766,16 @@ def part_args():
     say(f"  state: {collector()}")
 
 
-PARTS = {k: globals()["part_" + k] for k in ("args", "idle", "ordinary", "webshell", "chain", "decoy", "secrets", "shortlived", "load", "killed", "absent")}
+def part_chains():
+    """The same theft many times, each from a new web server process, as one process is reported only once."""
+    for n in range(12):
+        pid = int((WORK / "php-fpm.pid").read_text())
+        os.kill(pid, signal.SIGUSR2)   # php-fpm starts itself and its workers again
+        time.sleep(4)
+        part_chain()
+
+
+PARTS = {k: globals()["part_" + k] for k in ("args", "chains", "idle", "ordinary", "webshell", "chain", "decoy", "secrets", "shortlived", "load", "killed", "absent")}
 
 
 def save():
