@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '- \[(?<src>[0-9a-fA-F:.]+)\] (?:[^()]*::)?(?<user>[^()]*)\((?<realm>.*?)\)\[(?<role>[^\]]*)\](?:\[[^\]]*\])? - Login succeeded for '
+  pattern: '- \[(?<src>[0-9a-fA-F:.]+)\] (?:[^()]*::)?(?<user>[^()]*)\((?<realm>.*?)\)\[(?<role>[^\]]*)\](?:\[[^\]]*\])? - (?:Login succeeded for|Primary authentication successful for) '
 
 mappings:
   keep_unmapped: false

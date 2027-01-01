@@ -19,7 +19,10 @@ detection:
     zeek:
         logsource.product: 'zeek'
         tunnel_type|re: '\S'
-    condition: zeek
+    socks:
+        logsource.product: 'zeek'
+        PayloadSanitized|re: '"request(?:\.host|_p)"'
+    condition: zeek or socks
 falsepositives:
     - Windows computers that try IPv6
     - Tunnels between offices

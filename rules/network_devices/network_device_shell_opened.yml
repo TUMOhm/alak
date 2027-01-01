@@ -57,6 +57,7 @@ detection:
         PayloadSanitized|contains:
             - 'User root logged in via CLI'
             - 'AUDIT - user=root cmd='
+            - ' run script '
             - 'start shell'
             - 'request pfe execute'
             - 'entered expert mode'

@@ -66,6 +66,7 @@ detection:
             - 'no proposal chosen'
             - 'NO_PROPOSAL_CHOSEN'
             - 'remove PeerTblEntry'
+            - 'Duplicate Phase 1 packet'
             - 'possible cause: wrong password'
     fortigate:
         logsource.product: 'fortigate'

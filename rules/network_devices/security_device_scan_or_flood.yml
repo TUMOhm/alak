@@ -69,11 +69,13 @@ detection:
             - '-733100: '
             - '-733102: '
             - '-733103: '
+            - '-733101: '
             - '-400013: '
             - '-4000'
     asa_word:
         PayloadSanitized|contains:
             - '[ Scanning]'
+            - 'is attacking'
             - 'SYN attack'
             - 'shun list'
             - 'IDS:'

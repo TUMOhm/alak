@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: DNS Query With A Name That Carries Data
+id: 4bbc2bab-16c2-5030-a77e-2bd08dcf05be
+status: experimental
+description: A DNS query with a very long name or a long part of letters and digits without meaning. Programs hide data and commands in DNS this way; some antivirus and content networks use such names too. Low for one; many from one computer are a tunnel.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.command_and_control
+    - attack.t1071.004
+    - attack.exfiltration
+    - attack.t1048.003
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    name:
+        dns_query|re: '^[^ ]{100,}$|(?i)(?:^|\.)[0-9a-z]{50,63}\.'
+    known:
+        dns_query|re: '(?i)(?:in-addr\.arpa|ip6\.arpa|sophosxl\.net|mcafee\.com|e5\.sk|spamhaus\.org|surbl\.org|akamai\w*\.net|amazonaws\.com|cloudfront\.net|windows\.net|office\.com|_domainkey\..*)\.?$'
+    condition: name and not known
+falsepositives:
+    - Antivirus, mail filters and content networks that put a checksum into the name

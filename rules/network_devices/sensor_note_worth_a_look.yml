@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sensor Notes Traffic That Is Worth A Look
+id: 3104afe6-2c4b-51d3-82d5-601e15c46979
+status: experimental
+description: Suricata rates the line as information only, but its name speaks of hidden or unusual traffic: encrypted DNS, a tunnel, a VPN, Tor, a file service or the name of a script program. Low, for the record.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.command_and_control
+    - attack.t1071.001
+    - attack.t1572
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    suricata:
+        logsource.product: 'suricata'
+        EventName: 'IDS.ALERT'
+    name:
+        rule_name|re: '(?i)dns over https|\bDoH\b|tunnel|\btor\b|\bvpn\b|proxy|file.?shar|paste|user.?agent|powershell|curl|wget|python|dynamic.?dns|\bdyn|telegram|discord|executable|\bexe\b|\.(?:zip|top|xyz|ru|onion)\b|self.?signed|lets? ?encrypt|plaintext|cleartext|password'
+    condition: suricata and name
+falsepositives:
+    - Ordinary programs and browsers

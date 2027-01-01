@@ -16,6 +16,8 @@ logsource:
     category: firewall
     product: tumlog
 detection:
+    module:
+        PayloadSanitized|re: 'a2dismod (?:-\w+ )?security2|rm (?:-\w+ )?\S*mods-enabled/security2'
     engine:
         PayloadSanitized|contains: 'SecRuleEngine'
     off:
@@ -28,6 +30,6 @@ detection:
             - 'sed -i'
             - '"cmd"'
             - 'command='
-    condition: engine and off and command
+    condition: (engine and off and command) or (command and module)
 falsepositives:
     - A planned test of the web application firewall

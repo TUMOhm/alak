@@ -61,6 +61,8 @@ detection:
             - 'configuration exported'
             - 'Configuration exported'
             - 'exported settings'
+            - 'System Setting Exported'
+            - 'Settings Exported'
             - 'Exported system configuration'
             - 'Exported user configuration'
             - 'Exported configuration'

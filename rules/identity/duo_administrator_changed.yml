@@ -30,6 +30,12 @@ detection:
             - 'integration_skey_view'
             - 'integration_skey_rotate'
             - 'customer_update'
+            - 'policy_update'
+            - 'policy_create'
+            - 'policy_delete'
+            - 'integration_create'
+            - 'integration_update'
+            - 'integration_delete'
     text:
         PayloadSanitized|re: 'new_user_behavior\\?"\s*:\s*\\?"(?:No 2FA|Allow|allow)'
     condition: duo and (action or text)

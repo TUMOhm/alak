@@ -41,11 +41,13 @@ detection:
             - '::1/128'
     bytes:
         bytes_sent|re: '^\d{11,}$'
+    vpn_user:
+        cisco_message_id: '113019'
     bytes_forti:
         sentbyte|re: '^\d{11,}$'
     address:
         DestinationIp|re: '[.:]'
-    condition: from_inside and address and not to_inside and (bytes or bytes_forti)
+    condition: (from_inside and address and not to_inside and (bytes or bytes_forti)) or (vpn_user and bytes and not from_inside)
 falsepositives:
     - A backup to the cloud
     - Large uploads of video or pictures
