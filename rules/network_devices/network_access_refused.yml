@@ -24,6 +24,8 @@ detection:
             - '5411'
             - '5434'
             - '5440'
+    mikrotik_vpn:
+        PayloadSanitized|re: '\b(?:pptp|l2tp|sstp|ovpn|pppoe),(?:ppp,)?error:? <\d+>: user \S+ authentication failed'
     unknown_device:
         PayloadSanitized|contains:
             - 'Failed to locate Network Device or AAA Client'
@@ -90,7 +92,7 @@ detection:
             - 'CTRL-EVENT-SAE-UNKNOWN-PASSWORD-IDENTIFIER'
             - 'Reason Denied; Blacklisted'
             - 'Reason Denied; Denylisted'
-    condition: ise or ise_portal or clearpass or h3c or radius or meraki or ruckus or wlc or unknown_device
+    condition: ise or ise_portal or clearpass or h3c or radius or meraki or ruckus or wlc or mikrotik_vpn or unknown_device
 
 falsepositives:
     - A telephone with an old password

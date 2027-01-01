@@ -25,6 +25,9 @@ detection:
             - '%IPSEC-3-REPLAY_ERROR'
             - '%IPSEC-3-HMAC_ERROR'
             - '%CRYPTO-4-PKT_REPLAY_ERR'
+            - ' phase1 negotiation failed'
+            - ' failed to get valid proposal'
+            - ' peer failed to authorize: '
     condition: event
 
 falsepositives:

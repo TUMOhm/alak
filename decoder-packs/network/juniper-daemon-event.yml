@@ -7,7 +7,7 @@ version: "1.0.0"
 vendor: Juniper
 name: Junos Message Without A Name
 description: Decodes messages of the services of Junos that carry no message name: routing, alarms, interfaces and the kernel.
-priority: 42
+priority: 46
 format: juniper-daemon-event
 event_name: DEVICE.MESSAGE
 category: AuditTrail

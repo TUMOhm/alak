@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: aruba-controller-acl
+version: "1.0.0"
+vendor: Aruba
+name: Aruba Controller Access List
+description: Decodes packets that an access list with logging passed or refused on an Aruba wireless controller.
+priority: 29
+format: aruba-controller-acl
+category: AuditTrail
+
+logsource:
+  product: aruba
+  service: arubaos
+  category: firewall
+
+match:
+  literals:
+    - '<124006> '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:.*?(?<host>[\w.-]+) )?\w+(?:\[\d+\])?: +<124006> [^{]*\{\d+\} (?<text>(?<proto>\w+) srcip=(?<src>[0-9a-fA-F:.]+) srcport=(?<spt>\d+) dstip=(?<dst>[0-9a-fA-F:.]+) dstport=(?<dpt>\d+), action=(?<act>\w+)(?:, role=(?<role>[^,]*))?(?:, policy=(?<rule>.*))?)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  action: act
+  attributes:
+    role: role
+    rule_name: rule
+    message_text: text

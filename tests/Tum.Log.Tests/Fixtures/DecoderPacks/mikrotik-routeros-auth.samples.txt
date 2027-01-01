@@ -2,3 +2,7 @@
 <131>Apr 15 10:17:10 mt-edge01 system,error,critical login failure for user admin from 203.0.113.88 via ssh
 <134>Apr 15 10:17:20 mt-edge01 l2tp,ppp,info somchai.k logged in, 192.0.2.200 from 203.0.113.44
 <131>Apr 15 10:17:30 mt-edge01 ovpn,ppp,error <203.0.113.77>: user badactor authentication failed
+<30>Nov 12 07:40:29 rt1 pptp,ppp,error <476>: user somchai authentication failed
+<30>Nov 12 15:52:32 rt1 ovpn,info,account somchai logged in, 192.0.2.42 from 203.0.113.44
+<30>Nov 12 04:01:42 rt1 l2tp,ppp,info,account somchai logged in, 192.0.2.228
+<30>Nov 12 04:50:17 rt1 l2tp,ppp,info,account somchai logged out, 2915 503336 18052173 9081 16871

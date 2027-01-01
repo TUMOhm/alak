@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+> ?)?(?:[A-Z][a-z]{2} +\d+ [\d:]{8} (?<host>\S+) )?(?<topic>system,[a-z,]+):? (?:(?<host>[\w.-]+): )?login failure for user (?<user>.{0,80}?) ?(?:from (?<src>[0-9a-fA-F:.]+) )?via (?<proto>[\w/-]+)'
+  pattern: '^(?:<\d+> ?)?(?:[A-Z][a-z]{2} +\d+ [\d:]{8} (?<host>\S+) )?(?<topic>system,[a-z,]+):? (?:(?<host>[\w.-]+): )?login failure for user (?<user>.{0,80}?) ?(?:from (?<src>[0-9a-fA-F]*[.:][0-9a-fA-F:.]+) ?)?(?:by romon \S+ )?(?:via (?<proto>[\w/-]+))?$'
 
 mappings:
   keep_unmapped: false

@@ -18,7 +18,7 @@ detection:
         EventName:
             - 'DHCPDISCOVER'
             - 'DHCP4_LEASE_OFFER'
-            - 'OFFERING LEASE'
+            - 'OFFERING_LEASE'
     condition: selection
 falsepositives:
     - Every computer that starts

@@ -30,6 +30,8 @@ detection:
             - '/SYSLOG_RESTART'
             - 'router was rebooted without proper'
             - 'switch: TRAPMGR: Cold Start'
+            - '%% NOTE Cold Start: '
+            - ']: rebooted the system'
             - 'system,info router rebooted'
             - 'system,info: router rebooted'
             - 'kernel failure in previous boot'

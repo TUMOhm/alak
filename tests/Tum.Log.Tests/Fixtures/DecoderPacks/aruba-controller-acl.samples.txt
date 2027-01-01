@@ -1,0 +1,3 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<188>Aug 25 11:19:50 2026 wlc1 authmgr[3647]: <124006> <3647> <WARN> <wlc1 192.0.2.11>  {10069} TCP srcip=192.0.2.39 srcport=65178 dstip=198.51.100.3 dstport=443, action=permit, role=guest, policy=guest_syslog
+<188>Aug 25 11:19:51 2026 wlc1 authmgr[3647]: <124006> <3647> <WARN> <wlc1 192.0.2.11>  {10070} TCP srcip=192.0.2.39 srcport=65179 dstip=198.51.100.3 dstport=23, action=deny, role=guest, policy=guest_syslog

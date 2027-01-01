@@ -18,7 +18,7 @@ logsource:
 
 detection:
     event:
-        PayloadSanitized|re: 'OSPF-5-ADJCHG.{1,160} to DOWN|BGP-5-ADJCHANGE.{1,160}(?: Down\b|new state Idle)|HSRP-5-STATECHANGE.{1,120}-> Active|VRRP-\d-STATECHANGE.{1,120}-> (?:Active|Master)|RPD_BGP_NEIGHBOR_STATE_CHANGED.{1,200} from Established to|type=vpn_connectivity_change.{1,300}connectivity=''false''|(?i:(?:ospf|bgp) neighbor .{1,120} to (?:down|idle))|NBR_CHG_DOWN|RPD_OSPF_NBRDOWN|OSPF_NBR_CHG.{1,160} to DOWN|BGP_STATE_CHANGED.{1,160}from ESTABLISHED to|DUAL-5-NBRCHANGE.{1,160} is down|OSPF_NBR_CHG.{1,160} to Down|/OSPF(?:V3)?_LAST_NBR_DOWN|/ISIS_NBR_CHG.{1,160} to DOWN|/PIM_NBR_DOWN|/LDP_SESSION_CHG.{1,100} is down|OSPF/\d/NBR_(?:CHG_)?DOWN|BGP: Peer \S+ DOWN'
+        PayloadSanitized|re: 'OSPF-5-ADJCHG.{1,160} to DOWN|BGP-5-ADJCHANGE.{1,160}(?: Down\b|new state Idle)|HSRP-5-STATECHANGE.{1,120}-> Active|VRRP-\d-STATECHANGE.{1,120}-> (?:Active|Master)|RPD_BGP_NEIGHBOR_STATE_CHANGED.{1,200} from Established to|type=vpn_connectivity_change.{1,300}connectivity=''false''|(?i:(?:ospf|bgp) neighbor .{1,120} to (?:down|idle))|NBR_CHG_DOWN|RPD_OSPF_NBRDOWN|OSPF_NBR_CHG.{1,160} to DOWN|BGP_STATE_CHANGED.{1,160}from ESTABLISHED to|CLNS-5-ADJCHANGE.{1,160}\) Down|LDP-5-NBRCHG.{1,160} is DOWN|DUAL-5-NBRCHANGE.{1,160} is down|OSPF_NBR_CHG.{1,160} to Down|/OSPF(?:V3)?_LAST_NBR_DOWN|/ISIS_NBR_CHG.{1,160} to DOWN|/PIM_NBR_DOWN|/LDP_SESSION_CHG.{1,100} is down|OSPF/\d/NBR_(?:CHG_)?DOWN|BGP: Peer (?:\(VRF: \S+\) )?\S+ DOWN|maximum number of prefixes reached'
     condition: event
 
 falsepositives:

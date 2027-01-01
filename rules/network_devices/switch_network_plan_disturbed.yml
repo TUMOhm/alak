@@ -33,6 +33,7 @@ detection:
             - 'probably a loop'
             - '] LOOP DETECTED : '
             - '%SWPORT-4-MAC_CONFLICT'
+            - '%UDLD-4-UDLD_PORT_DISABLED'
             - 'EVPN duplicate MAC dampening action'
             - 'EVPN static MAC conflict action'
     aruba_cx:

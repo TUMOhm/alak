@@ -32,3 +32,5 @@ mappings:
   user_id: user
   client_ip: src
   destination_port: dpt
+  attributes:
+    client_address: src
