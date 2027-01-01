@@ -378,6 +378,13 @@ public sealed class KernelSensor : IDisposable
                     SetScript(pid, exe, Encoding.UTF8.GetString(running));   // started before the agent
                 }
 
+                if (running.AsSpan().StartsWith("/usr/bin/mandb\0"u8) && ReadStat(pid) is { } stat && IsManDbScript(stat.Ppid))
+                {
+                    // That perl has become mandb before this could look. mandb itself never opens such a file.
+                    exe = "/usr/bin/perl";
+                    _scripts[pid] = ManDbScript;
+                }
+
                 string blind = exe.Length == 0 && !_probe.IsAttached ? NoProbes : string.Empty;
                 bool reported = Report(decoy ? DecoyOpen : FileOpen, "open", at, pid, $"pid={pid} exe=\"{exe}\"{blind} path=\"{Clean(path)}\"", decoy ? Share.Decoy : Share.Secret);
                 AnnounceWithParents(pid, at, Share.Secret);
@@ -527,6 +534,10 @@ public sealed class KernelSensor : IDisposable
             _scripts[pid] = script;
         }
     }
+
+    private bool IsManDbScript(int pid) =>
+        ReadImage(pid) is { } image && Shells.Contains(image[(image.LastIndexOf('/') + 1)..]) &&
+        Encoding.UTF8.GetString(ReadCommandLine(pid) ?? []).Split('\0') is [_, ManDbScript, ..] or [_, "-e", ManDbScript, ..];
 
     private void SetImage(int pid, string image)
     {
