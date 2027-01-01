@@ -20,7 +20,7 @@ detection:
     source:
         logsource.service: 'esxi-shell'
     command:
-        CommandLine|re: '(?i)\b(?:esxcli\s.*\s(?:set|add|remove|delete|install|update|unload|load|enable|disable|unmount|mount|reboot|poweroff|kill|restart)\b|esxcfg-\w+ -\w|vim-cmd\s+\S*(?:enable|disable|start|stop|create|destroy|remove|set|power|register|update|enter|exit|shutdown|reboot)|/etc/init\.d/\S+ (?:stop|start|restart)|services\.sh|chkconfig \S+ (?:on|off)|passwd\b)|>>?\s*/(?:etc|var/spool|bootbank|usr/lib)/|\b(?:mv|rm|cp|sed -i|chmod|chown|ln)\s.*/(?:etc|bootbank|altbootbank|vmfs/volumes|var/log|var/spool)/'
+        CommandLine|re: '(?i)\b(?:esxcli\s.*\s(?:set|add|remove|delete|install|update|unload|load|enable|disable|unmount|mount|reboot|poweroff|kill|restart)\b|esxcfg-\w+ -\w|vim-cmd\s+\S*(?:enable|disable|start|stop|create|destroy|remove|set|power|register|update|enter|exit|shutdown|reboot)|/etc/init\.d/\S+ (?:stop|start|restart)|services\.sh|chkconfig \S+ (?:on|off)|passwd\b|kill -\w+ \d+)|>>?\s*/(?:etc|var/spool|bootbank|usr/lib)/|\b(?:mv|rm|cp|sed -i|chmod|chown|ln)\s.*/(?:etc|bootbank|altbootbank|vmfs/volumes|var/log|var/spool)/'
     condition: source and command
 
 falsepositives:

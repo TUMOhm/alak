@@ -57,7 +57,9 @@ detection:
         EventName: 'AUTH.LOGIN'
     unifi:
         cef_vendor: 'Ubiquiti'
-        cef_name: 'Admin Accessed UniFi Network'
+        cef_name:
+            - 'Admin Accessed UniFi Network'
+            - 'Admin Accessed UniFi OS'
     private_address:
         ClientIp|cidr:
             - '10.0.0.0/8'

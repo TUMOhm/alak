@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Something Changed In VMware vCenter
+id: 711e9c78-1f04-5b6a-b2ce-cf19c82366a5
+status: stable
+description: Somebody made, changed or removed a server, a network, a store, a role or an account in vCenter. This is the trace of who changed what; rules of their own judge the dangerous changes.
+level: low
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1098
+    - attack.t1562
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        event_type|re: '^(?:vim\.event\.(?!Vm|Task|AlarmStatus|AlarmAction|Drs|Das|UserLog|NoAccess|Session)\w*(?:Created|Added|Removed|Destroyed|Deleted|Renamed|Reconfigured|Updated|Changed|Enabled|Disabled|Imported|Moved|Disconnected)(?:Event)?$|com\.vmware\.sso\.(?!Login)\w+|esx\.audit\.(?!net\.lacp|dcui\.host\.boot)[\w.]+)'
+    condition: event
+
+falsepositives:
+    - Every planned change

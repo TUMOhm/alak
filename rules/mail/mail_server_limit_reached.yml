@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mail Server Slows A Client That Sends Too Much
+id: b6a89782-5392-5f9c-8f4e-645d0902310c
+status: stable
+description: Postfix refused a client for a while because it connects or sends too often. Programs that send spam or guess addresses do this.
+level: low
+tags:
+    - attack.resource_development
+    - attack.initial_access
+    - attack.t1586.002
+    - attack.t1566
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: 'warning: (?:Connection|Message delivery request|Recipient address|New TLS session|AUTH command) (?:rate|concurrency) limit exceeded: '
+    condition: event
+
+falsepositives:
+    - A large mail provider that delivers many mails

@@ -28,6 +28,7 @@ detection:
         PayloadSanitized|contains:
             - 'Command failed to match a Permit rule'
             - 'SHELL_CMD_MATCHFAIL'
+            - '-AUTHOR_DENIED'
             - 'UI_AUTH_BAD_COMMAND'
             - '%PARSER-4-NOT_AUTHORIZED'
     typing:

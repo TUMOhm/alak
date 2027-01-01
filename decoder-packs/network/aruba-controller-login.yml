@@ -20,11 +20,12 @@ logsource:
 match:
   literals:
     - ' has logged in from '
+    - 'Authentication Succeeded for User '
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+ (?:\d{4} )?(?<host>[\w.-]+) )?(?:[\w-]+(?:\[\d+\])?: )?(?:<\d+> +<\w+> +(?:\|[^|]*\| +)?)?U(?:SER|ser): ?(?<user>\S+) has logged in from (?<src>[0-9a-fA-F:.]+?)\.?\s*$'
+  pattern: '^(?:<\d+>)?(?:[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+ (?:\d{4} )?(?<host>[\w.-]+) )?(?:[\w-]+(?:\[\d+\])?: )?(?:<\d+> +<\w+> +(?:\|[^|]*\| +)?)?(?:U(?:SER|ser): ?(?<user>\S+) has logged in from (?<src>[0-9a-fA-F:.]+?)\.?\s*$|Authentication Succeeded for User (?<user>\S+), Logged in from (?<src>[0-9a-fA-F:.]+) port )'
 
 mappings:
   keep_unmapped: false

@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Address Used By Two Devices
+id: 587079ca-558d-5e28-88bc-7ff51ffb28af
+status: stable
+description: Two devices use the same address. Mostly a mistake; somebody who wants the traffic of a server does it too.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1557.002
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - 'type=ip_conflict'
+            - 'ARP_DUPLICATE_IPADDR_DETECT'
+            - 'DUPLICATE_IPADDR'
+            - 'KERN_ARP_DUPLICATE_ADDR'
+            - 'duplicate IP address'
+    condition: event
+
+falsepositives:
+    - A device with a fixed address inside the range of the DHCP server

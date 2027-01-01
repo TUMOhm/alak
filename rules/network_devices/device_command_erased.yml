@@ -28,7 +28,12 @@ detection:
         PayloadSanitized|contains:
             - '%SYS-7-NV_BLOCK_INIT'
             - 'is reset to factory default'
-    condition: (typed and command) or event
+            - 'is set to factory default'
+            - 'UI_FACTORY_OPERATION'
+            - 'Zeroization initiated'
+    in_log:
+        PayloadSanitized|re: '(?i)%HA_EM-6-LOG: .{1,60}?(?:write erase|erase (?:startup-config|nvram:|flash:)|format (?:/\S+ )*(?:boot)?flash:|delete (?:/\S+ )*(?:boot)?flash:/?\s*$)'
+    condition: (typed and command) or event or in_log
 
 falsepositives:
     - An administrator who takes a device out of service

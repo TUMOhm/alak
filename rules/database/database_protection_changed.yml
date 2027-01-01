@@ -42,7 +42,9 @@ detection:
     mongodb:
         atype: 'setParameter'
         PayloadSanitized|re: '"(?:audit\w*|enableLocalhostAuthBypass|authenticationMechanisms|logLevel|quiet)"'
-    condition: ((log or mssql) and text) or mongodb
+    postgresql:
+        PayloadSanitized|re: 'parameter "(?:log_\w+|logging_collector|ssl\w*|password_encryption|archive_\w+|(?:shared|session|local)_preload_libraries|hba_file|listen_addresses)" (?:changed to|cannot be changed)'
+    condition: ((log or mssql) and text) or mongodb or postgresql
 
 falsepositives:
     - Planned changes; a backup program that removes old logs

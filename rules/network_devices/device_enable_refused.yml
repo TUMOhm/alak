@@ -23,6 +23,7 @@ detection:
             - 'WEB_AUTH_FAIL: '
             - 'LOGIN_ROOT_FAILED'
             - '/SU_FAIL'
+            - 'UI_AUTH_INVALID_CHALLENGE'
             - '/SHELL_SUPER_FAIL'
     condition: event
 

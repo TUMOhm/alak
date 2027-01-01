@@ -27,6 +27,7 @@ detection:
             - 'LOGIN/4/LOGIN_LOCK'
             - 'is locked out due to too many failed login'
             - 'esx.audit.account.locked'
+            - 'too many login attempts'
     condition: event
 
 falsepositives:

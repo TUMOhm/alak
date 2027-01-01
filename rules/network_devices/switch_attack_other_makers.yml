@@ -20,6 +20,7 @@ detection:
     event:
         PayloadSanitized|contains:
             - '%SW_DAI-4-INVALID_ARP'
+            - '%PORT-SECURITY-3-BINDING_VIOLATION'
             - '%SISF-4-PAK_DROP'
             - '%SISF-4-MAC_THEFT'
             - '%SISF-4-IP_THEFT'

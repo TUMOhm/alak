@@ -164,7 +164,7 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("osquery-result", "OSQUERY.RESULT", null, "somchai", "")]
     [InlineData("pingid", "MFA.EVENT", "192.0.2.15", "somchai", "")]
     [InlineData("suricata-eve-other", "IDS.RECORD", "198.51.100.20", null, "")]
-    [InlineData("tetragon-process-exec", "PROCESS.START", null, "1000", "Image=/usr/bin/ls")]
+    [InlineData("tetragon-process-exec", "PROCESS.START", null, "1000", "Image=/usr/bin/ls;CommandLine=/usr/bin/ls -la /srv;ParentCommandLine=/usr/bin/bash")]
     [InlineData("zeek-conn", "NET.FLOW", "192.0.2.10", null, "")]
     [InlineData("zeek-dce-rpc", "RPC.CALL", "192.0.2.10", null, "")]
     [InlineData("zeek-dns", "DNS.QUERY", "192.0.2.10", null, "dns_query=www.example.com")]

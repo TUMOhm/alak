@@ -23,9 +23,11 @@ detection:
         PayloadSanitized|re: '(?i)statement:\s*shutdown\b'
     mysql:
         PayloadSanitized|re: '(?i)\d+ (?:Query|Execute)\s+shutdown\s*;?\s*$'
+    mysql_log:
+        PayloadSanitized|contains: 'Received SHUTDOWN from user '
     mongodb:
         atype: 'shutdown'
-    condition: oracle or mssql or mysql or mongodb
+    condition: oracle or mssql or mysql or mysql_log or mongodb
 
 falsepositives:
     - Planned work

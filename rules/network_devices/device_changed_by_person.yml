@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Something Changed On A Device By A Person
+id: 7304622d-9330-572d-922f-e0067bae4b83
+status: stable
+description: The text of a message from a switch, router, access point, storage device, name server or virtualization server says that a person made, changed or removed something. Rules of their own judge the dangerous changes; this one leaves a trace of the others.
+level: low
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1098
+    - attack.t1562
+
+logsource:
+    product: tumlog
+
+detection:
+    product:
+        EventName:
+            - 'DEVICE.MESSAGE'
+            - 'STORAGE.EVENT'
+            - 'VCENTER.EVENT'
+            - 'ESXI.EVENT'
+            - 'NAC.EVENT'
+            - 'DNS.EVENT'
+            - 'DHCP.EVENT'
+    text:
+        PayloadSanitized|re: '(?i)\b(?:added|created|deleted|removed|changed|modified|disabled|enabled|reset|cleared|erased|installed|uninstalled|upgraded|uploaded|downloaded|exported|imported|restored|stopped|rebooted)\b.{0,80}\bby (?:the )?(?:(?:user|admin\w*|operator|account) )?[\x27\x22\[(]?[a-z][\w.@\\-]*|\b(?:user|admin\w*|operator)\b[ =:\[\x27\x22]{1,3}[a-z][\w.@\\-]*.{0,40}\b(?:added|created|deleted|removed|changes?d?|modified|disabled|enabled|reset|cleared|erased|installed|uninstalled|upgraded|uploaded|downloaded|exported|imported|restored|stopped|rebooted)\b'
+    condition: product and text
+
+falsepositives:
+    - Every planned change

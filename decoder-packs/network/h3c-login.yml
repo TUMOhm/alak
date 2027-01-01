@@ -21,11 +21,13 @@ match:
   literals:
     - '/SHELL_LOGIN: '
     - '/LOGIN_SUCC: '
+    - 'WEB/5/LOGIN: '
+    - 'WEB/6/LOGIN: '
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?[^%"=]*%%10(?:SHELL|LOGIN)/\d/(?:SHELL_LOGIN|LOGIN_SUCC): (?<user>\S+) logged in from (?<src>[0-9a-fA-F:.]+?)\.?\s*$'
+  pattern: '^(?:<\d+>)?[^%"=]*%%10(?:SHELL|LOGIN|WEB)/\d/(?:SHELL_LOGIN|LOGIN_SUCC|LOGIN): (?<user>\S+) logged in from (?<src>[0-9a-fA-F:.]+?)\.?\s*$'
 
 mappings:
   keep_unmapped: false

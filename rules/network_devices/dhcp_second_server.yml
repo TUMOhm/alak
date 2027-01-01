@@ -5,7 +5,7 @@
 title: Client Asked Another DHCP Server
 id: 94a3c6f2-3029-559d-8282-ffbcb447a703
 status: stable
-description: A client wanted the address that another DHCP server gave it. There may be a second server in the network.
+description: A client wanted the address that another DHCP server gave it, or a switch or the domain stopped a DHCP server. There may be a second server in the network.
 level: low
 tags:
     - attack.credential_access
@@ -19,7 +19,12 @@ detection:
         PayloadSanitized|contains: 'DHCPNAK('
     reason:
         PayloadSanitized|contains: 'wrong server-ID'
-    condition: event and reason
+    blocked:
+        PayloadSanitized|contains:
+            - 'Blocked DHCP server response from'
+            - 'not authorized to start'
+            - '%DHCP_SNOOPING-5-DHCP_SNOOPING_UNTRUSTED_PORT'
+    condition: (event and reason) or blocked
 
 falsepositives:
     - A laptop that comes from another network

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Database Or Web Server Program Crashed
+id: ec7a1045-64fe-5956-aea1-916e0917806f
+status: stable
+description: A program of a database or web server ended by a fault. Attacks on faults of the memory cause this, and broken hardware too.
+level: low
+tags:
+    - attack.initial_access
+    - attack.impact
+    - attack.t1190
+    - attack.t1499.004
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: 'child pid \d+ exit signal (?:Segmentation fault|Abort|Illegal instruction|Bus error)|worker process \d+ exited on signal (?:4|6|7|11)\b|server process \(PID \d+\) was terminated by signal (?:4|6|7|11)\b|mysqld got signal (?:4|6|7|11)\b|Using ''dbghelp\.dll'' version|\* +BEGIN STACK DUMP|ERROR:  invalid page in block |Redis .{0,40}crashed by signal'
+    condition: event
+
+falsepositives:
+    - An error of the program

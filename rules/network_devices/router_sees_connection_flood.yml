@@ -5,7 +5,7 @@
 title: Router Sees A Flood Of Half-open Connections
 id: 260166c9-0ed9-55c4-a9cf-b570700136af
 status: stable
-description: The firewall of a Cisco router counted more half-open connections than it allows, in all or to one computer.
+description: A router counted more half-open connections or packets for itself than it allows.
 level: medium
 tags:
     - attack.impact
@@ -23,6 +23,7 @@ detection:
             - '%FW-2-BLOCK_HOST'
             - '%FW-4-TCP_MAJORDOMO'
             - '%TCP-4-SYNFLOOD'
+            - 'DDOS_PROTOCOL_VIOLATION_SET'
     condition: event
 
 falsepositives:

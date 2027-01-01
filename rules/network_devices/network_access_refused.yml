@@ -40,6 +40,10 @@ detection:
     wlc:
         PayloadSanitized|contains:
             - 'ADD_TO_BLACKLIST_REASON'
+            - 'is not authorized to join'
+            - 'Blacklist add: '
+            - 'Denylist add: '
+            - 'authentication failed on port '
             - 'Reason Denied; Blacklisted'
             - 'Reason Denied; Denylisted'
     condition: ise or radius or meraki or ruckus or wlc or unknown_device

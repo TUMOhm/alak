@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Message Of A Device Names An Attack Or A Refusal
+id: 5fdf5b86-53e8-5460-9d0c-5f971d42fcd1
+status: stable
+description: The text of a message from a switch, router, access point, storage device, name server or virtualization server names an attack, a refusal, a forgery or a broken rule. Rules of their own judge the known messages; this one leaves a trace of the others.
+level: low
+tags:
+    - attack.discovery
+    - attack.initial_access
+    - attack.t1595
+    - attack.t1078
+
+logsource:
+    product: tumlog
+
+detection:
+    product:
+        EventName:
+            - 'DEVICE.MESSAGE'
+            - 'STORAGE.EVENT'
+            - 'VCENTER.EVENT'
+            - 'ESXI.EVENT'
+            - 'NAC.EVENT'
+            - 'DNS.EVENT'
+            - 'DHCP.EVENT'
+            - 'KEYCLOAK.EVENT'
+            - 'OT.EVENT'
+    text:
+        PayloadSanitized|re: '(?i)attack|intru(?:der|sion)|spoof|\brogue|unauthori[sz]ed|not authori[sz]ed|tamper|violat|malicious|malware|ransom|\bvirus|flood|brute.?force|lock(?:ed)?[_ -]?out|\bis locked|hijack|impersonat|exploit|threat|blacklist|blocklist|denylist|auth\w*[_ -](?:fail|err|denied|reject)|(?:login|logon|sign-?in|access|permission)[_ -](?:was |has been |has )?(?:fail|denied|refused|reject)|(?:invalid|wrong|bad|illegal)[_ -](?:user|password|key|credential|signature|certificate|community|token|secret|source|mac|arp|digest)'
+    clean:
+        PayloadSanitized|re: '(?i)\bno (?:malware|virus|threat|attack)|Malware Remover\] (?:Scan (?:started|completed)|Started scanning)|\b0 (?:infected|threat)'
+    condition: product and text and not clean
+
+falsepositives:
+    - A mistyped password, a cable, a neighbor

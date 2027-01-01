@@ -57,7 +57,7 @@ detection:
         message_text|re: '^Admin(?:istrator)? ?\[[^\]]*\] (?:changes|adds|deletes|modifies|creates|edits|updates)\b'
     unifi:
         cef_vendor: 'Ubiquiti'
-        cef_name: 'Config Modified'
+        cef_name|re: '^(?!VPN Client|WiFi Client|Wired Client|Client)[\w /&-]{1,40} (?:Modified|Created|Added|Deleted|Removed|Disabled|Enabled|Changed|Restored)$'
     infoblox:
         PayloadSanitized|re: '\b\d{4}-\d\d-\d\d [\d:.]+Z \[[^\]]*\]: (?:Modified (?:Grid|Member|MxRecord|NsRecord|AuthZone|ForwardZone|AdminMember|AdminGroup)|(?:Created|Deleted) (?:AuthZone|ForwardZone|DelegatedZone)|Deleted (?:AdminMember|AdminGroup|Member|MemberDhcp|Network))\b'
     cisco_ios_program:

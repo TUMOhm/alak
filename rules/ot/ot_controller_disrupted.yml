@@ -43,6 +43,13 @@ detection:
     dnp3:
         ot_protocol: 'dnp3'
         function_code:
+            - 'COLD_RESTART'
+            - 'WARM_RESTART'
+            - 'INITIALIZE_APPLICATION'
+            - 'STOP_APPLICATION'
+            - 'DISABLE_UNSOLICITED'
+            - 'DELETE_FILE'
+            - '27'
             - '13'
             - '14'
             - '16'

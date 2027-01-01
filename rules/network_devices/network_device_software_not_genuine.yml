@@ -30,7 +30,9 @@ detection:
             - 'veriexec: no fingerprint'
             - '%IMGSIGN-3-'
             - '/IMAGE_SIGNATURE_FAIL'
-    condition: event
+    junos:
+        PayloadSanitized|re: 'veriexec(?:\[\d+\])?: (?:fingerprint mismatch|no fingerprint)|^fingerprint (?:mismatch )?for /|fingerprint mismatch for /'
+    condition: event or junos
 
 falsepositives:
     - A file that was damaged on its way
