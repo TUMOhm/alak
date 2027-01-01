@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<166>Dec 31 18:24:37 system: Info: PID 1237: User somchai commit changes: Added a second CLI log for examples

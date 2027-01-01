@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: symantec-endpoint-agent
+version: "1.0.0"
+vendor: Broadcom
+name: Symantec Endpoint Protection Agent Event
+description: Decodes what the agent of Symantec Endpoint Protection says about itself, policy, updates, protection switched off.
+priority: 31
+format: symantec-endpoint-agent
+event_name: SEP.AGENT
+category: AuditTrail
+
+logsource:
+  product: symantec
+  service: endpoint_protection
+  category: antivirus
+
+match:
+  literals:
+    - ',Category: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\d{4}-\d\d-\d\d [\d:]+,\w+,)?(?<host>[^,: ]+),Category: (?<cat>\d+),(?<part>[^,]*),"?(?:Event Description: )?(?<text>.*?)"?,Event time: '
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    finding_name: text
+    component: part

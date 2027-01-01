@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Backup Storage Data Domain Was Emptied Or Unlocked
+id: fb1f3b0a-03e0-514e-b5c1-4a0b05fe3b51
+status: stable
+description: Somebody gave a command on Dell Data Domain that destroys all backups or takes away the lock that protects them. Ransomware groups do this before they encrypt.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1490
+    - attack.t1485
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'STORAGE.COMMAND'
+        logsource.service: 'datadomain'
+        command|re: '(?i)^(?:filesys (?:destroy|clean-all)|storage (?:remove|sanitize)|system sanitize|mtree (?:delete|retention-lock (?:disable|reset|revert))|ddboost storage-unit delete|system retention-lock .*disable)'
+    condition: event
+
+falsepositives:
+    - A device that is taken out of use

@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: symantec-endpoint-traffic
+version: "1.0.0"
+vendor: Broadcom
+name: Symantec Endpoint Protection Traffic
+description: Decodes the traffic and packet log of the firewall in Symantec Endpoint Protection.
+priority: 31
+format: symantec-endpoint-traffic
+event_name: SEP.TRAFFIC
+category: AuditTrail
+
+logsource:
+  product: symantec
+  service: endpoint_protection
+  category: firewall
+
+match:
+  literals:
+    - ',Local Host IP: '
+    - ',Local Host: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\d{4}-\d\d-\d\d [\d:]+,\w+,)?(?<host>[^,: ]+),Local Host[^:,]*: (?<local>[\d.:a-f]+),Local Port: (?<lport>\d+),(?:Local [^,]*,)?Remote Host IP: (?<remote>[\d.:a-f]+),Remote [^,]*,Remote Port: (?<rport>\d+),(?:Remote [^,]*,)?(?:(?<proto>\w+),)?(?<dir>\w+bound),(?:[BEO][^,]*,)*Application: (?<app>[^,]*),(?:Rule: (?<rule>[^,]*),[^,]*,User[^:,]*: (?<user>[^,]*),[^,]*,)?Action: (?<act>\w+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  hostname: host
+  action: act
+  client_ip: remote
+  destination_ip: local
+  destination_port: lport
+  source_port: rport
+  attributes:
+    finding_name: rule
+    direction: dir
+    Image: app
+    device_action: act
+    protocol: proto

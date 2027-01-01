@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<133>Dec 31 21:13:19 array1 11517: 380:netmgtd:31-Dec-2026 21:13:19.415464:rcc_util.c:1032:AUDIT:somchai:25.7.0:CLI: Login to account somchai failed, using local authentication.

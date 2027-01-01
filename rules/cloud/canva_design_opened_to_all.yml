@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Canva Design Opened To Everybody With The Link
+id: a74bdd21-410d-5b35-bcec-419d6d635ca5
+status: stable
+description: A design in Canva can now be opened by everybody who has the link.
+level: medium
+tags:
+    - attack.exfiltration
+    - attack.t1567
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.product: 'canva'
+        PayloadSanitized|contains: 'GRANT_DESIGN_LINK_ACCESS'
+    open:
+        PayloadSanitized|contains: 'PUBLIC'
+    condition: event and open
+
+falsepositives:
+    - Advertising that is meant for everybody

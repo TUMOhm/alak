@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: axis-web-access
+version: "1.0.0"
+vendor: Axis
+name: Axis Camera Access
+description: Decodes the pages and settings that people open on Axis cameras.
+priority: 31
+format: axis-web-access
+event_name: CAMERA.ACCESS
+category: AuditTrail
+
+logsource:
+  product: axis
+  service: camera
+  category: audit
+
+match:
+  literals:
+    - ' /axis-cgi/'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:\w{3} +\d+ [\d:]+|\d{4}-\d\d-\d\dT\S+) (?<host>\S+) )?(?:\[ *[A-Z]+ *\] )?httpd(?:\[\d+\])?: (?<user>\S+) from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) (?<path>/\S+) (?<m>GET|POST|PUT|DELETE) (?<status>\d{3})$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  request_path: path
+  http_method: m
+  status_code: status
+  attributes:
+    message_text: path

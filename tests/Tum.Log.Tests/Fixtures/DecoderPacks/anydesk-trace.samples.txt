@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+   info 2026-12-31 00:11:24.676       lsvc   2324   2328   20                anynet.any_socket - Logged in from 192.0.2.7:3460 on relay 30eb2fb5.

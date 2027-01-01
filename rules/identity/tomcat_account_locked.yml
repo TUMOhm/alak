@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Tomcat Locked An Account After Wrong Passwords
+id: 9202a6ea-da29-5696-bfed-8bbea2001db2
+status: stable
+description: Tomcat refuses an account for some minutes because too many wrong passwords were sent. Somebody tries passwords on the manager page.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1110
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.product: 'apache'
+        PayloadSanitized|contains: 'An attempt was made to authenticate the locked user'
+    condition: event
+
+falsepositives:
+    - A program with an old password

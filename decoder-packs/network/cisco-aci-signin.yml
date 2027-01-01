@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-aci-signin
+version: "1.0.0"
+vendor: Cisco
+name: Cisco ACI Sign-in
+description: Decodes accepted sign-ins to Cisco ACI, user, address and way.
+priority: 31
+format: cisco-aci-signin
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: aci
+  category: authentication
+
+match:
+  literals:
+    - '-Success'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:\w{3} +\d+ [\d:]+|\d{4}-\d\d-\d\dT\S+) (?<host>\S+) )?(?:[\w.-]+: )?%LOG_LOCAL\d-(?<lvl>\d)-SYSTEM_MSG \[[^\]]*login[^\]]*\].*?\[user (?<user>[^\]]+)\] From-(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])-client-type-(?<how>\w+)-Success'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    method: how
+    client_address: src

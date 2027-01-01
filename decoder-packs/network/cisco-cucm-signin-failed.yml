@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-cucm-signin-failed
+version: "1.0.0"
+vendor: Cisco
+name: Cisco CUCM Sign-in Failed
+description: Decodes refused sign-ins from the audit log of Cisco Unified Communications Manager.
+priority: 31
+format: cisco-cucm-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'EventType =UserLogging'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?\d+: (?:[\w.-]+: )?[\w: .]+? : +%UC_AUDITLOG-\d-\w+: %\[ *UserID *=(?<user>[^\]]*)\]\[ *ClientAddress *=(?<src>[^\]]*)\]\[ *Severity *=\d*\]\[ *EventType *=UserLogging\]\[ *ResourceAccessed *=(?<res>[^\]]*)\]\[ *EventStatus *=(?<ok>Fail\w*)\].*?\[ *AuditDetails *=(?<text>.*)\]\[ *App ID'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    target: res
+    reason: ok
+    message_text: text
+    client_address: src

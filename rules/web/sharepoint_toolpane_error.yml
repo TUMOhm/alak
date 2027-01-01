@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SharePoint Page For Web Parts Fed With Foreign Objects
+id: 64fc929e-1742-5c9d-8cca-ea15bf60e25e
+status: stable
+description: The trace log of SharePoint shows an error while the page ToolPane or the view state unpacks an object. The attack known as ToolShell (CVE-2025-53770) leaves this trace.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.execution
+    - attack.t1059
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'SHAREPOINT.TRACE'
+    page:
+        PayloadSanitized|re: '(?i)/_layouts/(?:1[4-6]/)?(?:ToolPane|spinstall\w{0,3})\.aspx'
+    error:
+        PayloadSanitized|re: '(?i)deserializ|ExcelDataSet|BinaryFormatter|ObjectStateFormatter|spinstall'
+    condition: event and page and error
+
+falsepositives:
+    - An authorised test

@@ -769,4 +769,12 @@ public sealed class MoreLogSourcePacksTests
         DecodedLogResult result = Pipeline.Decode(Samples("crowdstrike-fdr-dns")[0].Replace("chrome.exe", sent, StringComparison.Ordinal));
         Assert.Equal(read, result.ExtractedFields["Image"]);
     }
+
+    /// <summary>A registry event of an endpoint sensor: one name for key and value, and a number as Sysmon writes it.</summary>
+    [Fact]
+    public void A_Registry_Event_Of_An_Endpoint_Sensor_Is_Written_As_Sysmon_Does()
+    {
+        DecodedLogResult result = Pipeline.Decode(Samples("crowdstrike-fdr-registry-windows")[0].Replace("\"RegStringValue\":\"2\"", "\"RegNumericValue\":\"1\"", StringComparison.Ordinal));
+        Assert.Equal(("13", @"HKLM\SOFTWARE\Example\Version", "DWORD (0x00000001)"), (result.ExtractedFields["EventID"], result.ExtractedFields["TargetObject"], result.ExtractedFields["Details"]));
+    }
 }

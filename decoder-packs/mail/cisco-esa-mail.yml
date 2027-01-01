@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-esa-mail
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Secure Email Gateway Mail Log
+description: Decodes the mail, antivirus, AMP and spam logs of Cisco Secure Email Gateway (ESA), message number, sender, receiver and text.
+priority: 31
+format: cisco-esa-mail
+event_name: MAIL.EVENT
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: esa
+  category: email
+
+match:
+  literals:
+    - ': MID '
+    - 'Info: New SMTP '
+    - 'Info: ICID '
+    - 'Info: DCID '
+    - 'Info: Message finished MID '
+    - 'Response received for file reputation query'
+    - 'Retrospective verdict received'
+    - 'File Analysis complete'
+    - 'antivirus - MID '
+    - ': Start MID '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\w{3} \w{3} +\d+ [\d:]+ \d{4} |[\w.-]+: )?(?<lvl>Info|Warning|Critical|Debug): (?:\w+ +antivirus - )?(?<text>(?:MID (?<mid>\d+) (?:ICID \d+ )?(?:RID \d+ )?(?:From: <(?<from>[^>]*)>|To: <(?<to>[^>]*)>)?|New SMTP \wCID \d+ .*? address (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) )?.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    message_id: mid
+    mail_from: from
+    mail_to: to
+    message_text: text

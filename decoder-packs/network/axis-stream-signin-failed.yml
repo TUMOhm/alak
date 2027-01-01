@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: axis-stream-signin-failed
+version: "1.0.0"
+vendor: Axis
+name: Axis Camera Stream Sign-in Failed
+description: Decodes refused sign-ins to the video stream and the file service of Axis cameras.
+priority: 31
+format: axis-stream-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: axis
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Rtsp login failed from '
+    - 'Incorrect username/password. User access from '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:\w{3} +\d+ [\d:]+|\d{4}-\d\d-\d\dT\S+) (?<host>\S+) )?(?:\[ *[A-Z]+ *\] )?\w+(?:\[\d+\])?: (?<why>Rtsp login failed|Incorrect username/password\. User access) from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])(?: denied\.?)?$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  hostname: host
+  attributes:
+    reason: why
+    client_address: src

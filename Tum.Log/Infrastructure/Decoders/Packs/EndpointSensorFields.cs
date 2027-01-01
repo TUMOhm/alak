@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Tum.Log.Core.Models.Decoders;
 using Tum.Trust.Security.Core.Models.Logging;
@@ -13,13 +14,16 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
     /// <summary>
     /// Windows telemetry of an endpoint product (CrowdStrike, Carbon Black and others) holds the facts of a Sysmon event, written
     /// in another way. This writes them the way Windows and Sysmon do, so the Windows rules see one form: the Sysmon event number,
-    /// "C:\" for a "\Device\HarddiskVolume3\" path, a folder for a program given by name alone, and the name of the integrity level.
+    /// "C:\" for a "\Device\HarddiskVolume3\" path, a folder for a program given by name alone, the name of the
+    /// integrity level, and for the registry one name for key and value.
     /// </summary>
     internal static class EndpointSensorFields
     {
         private static readonly Regex DevicePath = new(
             @"^\\Device\\HarddiskVolume\d+\\(?=(Windows|Program Files|Program Files \(x86\)|ProgramData|Users|PerfLogs|Temp)\\)",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
+
+        private static readonly Regex RegistryRoot = new(@"^\\?REGISTRY\\(?<root>MACHINE|USER)\\", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
 
         private static readonly string[] PathFields = [TumLogAttributes.Image, TumLogAttributes.ParentImage, "TargetFilename", "ImageLoaded"];
 
@@ -53,6 +57,8 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
                 "network_connection" => "3",
                 "file_event" => "11",
                 "dns_query" => "22",
+                "registry_set" => "13",
+                "registry_event" when fields.TryGetValue("action", out string? did) && did.Contains("WRITE_VALUE", StringComparison.Ordinal) => "13",
                 _ => null
             };
             if (eventId is null)
@@ -66,6 +72,17 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
                 if (fields.TryGetValue(name, out string? path))
                 {
                     fields[name] = DevicePath.Replace(path, @"C:\");
+                }
+            }
+
+            if (eventId == "13" && fields.TryGetValue("TargetObject", out string? key))
+            {
+                // Sysmon names the key and the value in one field, and writes a number as DWORD (0x00000001).
+                key = RegistryRoot.Replace(key, m => m.Groups["root"].Value.Equals("MACHINE", StringComparison.OrdinalIgnoreCase) ? @"HKLM\" : @"HKU\");
+                fields["TargetObject"] = fields.TryGetValue("registry_value", out string? value) && value.Length > 0 ? key.TrimEnd('\\') + '\\' + value : key;
+                if (!fields.ContainsKey("Details") && fields.TryGetValue("registry_number", out string? digits) && uint.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out uint number))
+                {
+                    fields["Details"] = $"DWORD (0x{number:x8})";
                 }
             }
 

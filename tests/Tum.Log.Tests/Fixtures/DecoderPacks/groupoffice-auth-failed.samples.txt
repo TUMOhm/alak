@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+[2026-12-31 10:59:38]LOGIN FAILED for user: "malee" from IP: 192.0.2.5

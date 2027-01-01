@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?<host>[^,: ]+),Event Description: "?(?<text>[^,"]*).*?Local Host IP: (?<local>[^,]*),.*?Remote Host IP: (?<remote>[^,]*),.*?(?<dir>Inbound|Outbound),.*?User Name: (?<user>[^,]*),.*?Local Port: (?<lport>\d+),.*?CIDS Signature string: (?<sig>[^,]*)'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\d{4}-\d\d-\d\d [\d:]+,\w+,)?(?<host>[^,: ]+),Event Description: "?(?<text>[^,"]*).*?Local(?: Host IP)?: (?<local>[^,]*),.*?Remote(?: Host IP)?: (?<remote>[^,]*),.*?(?<dir>Inbound|Outbound),.*?User(?: Name)?: (?<user>[^,]*),.*?Local Port: (?<lport>\d+),.*?CIDS Signature string: (?<sig>[^,]*)'
 
 mappings:
   client_ip: remote

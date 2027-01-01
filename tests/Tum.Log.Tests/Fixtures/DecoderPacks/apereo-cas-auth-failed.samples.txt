@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+2026-12-31 09:01:35,116 INFO [org.apereo.inspektr.audit.support.Slf4jLoggingAuditTrailManager] - Thu Dec 31 09:01:35 ICT 2026|CAS|Supplied credentials: [UsernamePasswordCredential(username=malee)]|AUTHENTICATION_FAILED|malee|192.0.2.5|192.0.2.2

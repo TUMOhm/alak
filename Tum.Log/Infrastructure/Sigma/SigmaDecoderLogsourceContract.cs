@@ -18,6 +18,27 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
     {
         private static readonly HashSet<string> ProductSet = new(StringComparer.OrdinalIgnoreCase)
         {
+            "wordpress",
+            "sharepoint",
+            "drupal",
+            "softether",
+            "zoneminder",
+            "teamspeak",
+            "safenet",
+            "ejabberd",
+            "dahua",
+            "axis",
+            "asterisk",
+            "anydesk",
+            "squirrelmail",
+            "sogo",
+            "roundcube",
+            "horde",
+            "domino",
+            "phpmyadmin",
+            "canva",
+            "sap",
+            "centreon",
             "zyxel",
             "wireguard",
             "umbrella",
@@ -219,6 +240,13 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
         private static readonly HashSet<string> ServiceSet = new(StringComparer.OrdinalIgnoreCase)
         {
+            "trace",
+            "equallogic",
+            "datadomain",
+            "ucm",
+            "aci",
+            "camera",
+            "pbx",
             "virus",
             "unifi",
             "tunnel",

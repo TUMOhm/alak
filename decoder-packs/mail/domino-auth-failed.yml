@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: domino-auth-failed
+version: "1.0.0"
+vendor: HCL
+name: HCL Domino Sign-in Failed
+description: Decodes refused sign-ins to the mail server HCL (IBM) Domino.
+priority: 31
+format: domino-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: domino
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'authentication failure using internet password'
+    - 'Authentication failed for user '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\[[\w:-]+\] )?(?:\d[\d-]+ [\d:]+(?: [AP]M)? +)?(?:smtp|SMTP Server|http|HTTP Server|pop3|imap|ldap)(?: \[[\w:-]+\])?: ?(?:(?<user>.*) \[(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\] (?<why>authentication failure) using internet password|(?<why>Authentication failed) for user (?<user>.*) ; connecting host \[?(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\]?)\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src
