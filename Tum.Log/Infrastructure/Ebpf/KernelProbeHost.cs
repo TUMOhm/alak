@@ -35,9 +35,11 @@ sealed class KernelProbeHost : IAsyncDisposable
     public const int MaxStrLen = 200;
 
     private static readonly Version MinVersion = new(0, 17);
+    private static readonly Version OlderMinVersion = new(0, 14);   // Ubuntu 22.04
 
     private readonly string _bpftrace;
     private readonly string _script;
+    private readonly Func<string>? _olderScript;
     private readonly Action<string> _onEvent;
     private Process? _process;
     private Task? _reader;
@@ -45,8 +47,10 @@ sealed class KernelProbeHost : IAsyncDisposable
     private long _lost;
     private long _startedTicks;
 
-    public KernelProbeHost(string script, Action<string> onEvent, string bpftracePath = "bpftrace")
+    /// <param name="olderScript">Makes the form of the script for bpftrace 0.14 to 0.16, if there is one. Called at each start.</param>
+    public KernelProbeHost(string script, Action<string> onEvent, string bpftracePath = "bpftrace", Func<string>? olderScript = null)
     {
+        _olderScript = olderScript;
         _script = script ?? throw new ArgumentNullException(nameof(script));
         _onEvent = onEvent ?? throw new ArgumentNullException(nameof(onEvent));
         _bpftrace = bpftracePath;
@@ -82,6 +86,20 @@ sealed class KernelProbeHost : IAsyncDisposable
             return false;
         }
 
+        string script = _script;
+        if (_olderScript is not null && await ReadVersionAsync().ConfigureAwait(false) is { } found)
+        {
+            try
+            {
+                script = ChooseScript(found);
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or System.IO.InvalidDataException or UnauthorizedAccessException or NotSupportedException)
+            {
+                Status = "unavailable: " + ex.Message;
+                return false;
+            }
+        }
+
         var start = new ProcessStartInfo(_bpftrace)
         {
             RedirectStandardOutput = true,
@@ -100,7 +118,7 @@ sealed class KernelProbeHost : IAsyncDisposable
         start.ArgumentList.Add("-f");
         start.ArgumentList.Add("json");
         start.ArgumentList.Add("-e");
-        start.ArgumentList.Add(_script);
+        start.ArgumentList.Add(script);
         start.ArgumentList.Add(Environment.ProcessId.ToString(CultureInfo.InvariantCulture));   // $1: never trace ourselves
 
         try
@@ -109,7 +127,7 @@ sealed class KernelProbeHost : IAsyncDisposable
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            Status = $"unavailable: cannot run '{_bpftrace}' ({ex.Message}); install bpftrace >= 0.17";
+            Status = $"unavailable: cannot run '{_bpftrace}' ({ex.Message}); install bpftrace >= {(_olderScript is null ? MinVersion : OlderMinVersion)}";
             return false;
         }
 
@@ -134,7 +152,7 @@ sealed class KernelProbeHost : IAsyncDisposable
 
         await StopAsync().ConfigureAwait(false);
         string why = (await stderr.ConfigureAwait(false)).Trim();
-        Status = "unavailable: " + (await ReadVersionAsync().ConfigureAwait(false) is { } version && TooOld(version) is { } old ? old : why.Length > 0 ? why[..Math.Min(why.Length, 500)] : "probes did not attach in time (needs root or CAP_BPF + CAP_PERFMON)");
+        Status = "unavailable: " + (await ReadVersionAsync().ConfigureAwait(false) is { } version && TooOld(version, _olderScript is not null) is { } old ? old : why.Length > 0 ? why[..Math.Min(why.Length, 500)] : "probes did not attach in time (needs root or CAP_BPF + CAP_PERFMON)");
         return false;
     }
 
@@ -142,14 +160,23 @@ sealed class KernelProbeHost : IAsyncDisposable
     /// Why this bpftrace cannot run the scripts, or null if its version is not the reason. Ubuntu 22.04 has 0.14, which
     /// answers with an error about the kernel's types that helps nobody. Public for tests.
     /// </summary>
-    public static string? TooOld(string versionOutput)
+    /// <param name="hasOlderScript">There is a form of the script for bpftrace 0.14 to 0.16.</param>
+    public static string? TooOld(string versionOutput, bool hasOlderScript = false)
     {
         ArgumentNullException.ThrowIfNull(versionOutput);
         string number = versionOutput.Trim().Split(' ')[^1].TrimStart('v').Split('-')[0].Trim();
-        return Version.TryParse(number, out Version? version) && version < MinVersion
-            ? $"bpftrace {number} is too old; {MinVersion} or later is needed"
+        Version needed = hasOlderScript ? OlderMinVersion : MinVersion;
+        return Version.TryParse(number, out Version? version) && version < needed
+            ? $"bpftrace {number} is too old; {needed} or later is needed"
             : null;
     }
+
+    /// <summary>The form of the script for this version of bpftrace. Public for tests.</summary>
+    /// <exception cref="NotSupportedException">No form works with it; the message says which version is needed.</exception>
+    public string ChooseScript(string versionOutput)
+        => TooOld(versionOutput, _olderScript is not null) is { } old ? throw new NotSupportedException(old)
+            : _olderScript is not null && TooOld(versionOutput) is not null ? _olderScript()
+            : _script;
 
     private async Task<string?> ReadVersionAsync()
     {
