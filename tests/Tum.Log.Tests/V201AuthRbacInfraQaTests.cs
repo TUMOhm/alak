@@ -1161,12 +1161,19 @@ public sealed class V201AuthRbacInfraQaTests
             string adminToken = await LoginBearerAsync(client, "admin", AdminPassword);
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
 
-            var resp = await client.GetAsync("/api/compliance/frameworks");
-            Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
-            var body = await resp.Content.ReadFromJsonAsync<MultiFrameworkComplianceResponse>();
-            Assert.NotNull(body);
-            var controlA533 = Assert.Single(body!.Frameworks.SelectMany(f => f.Controls), c => c.ControlId == "A.5.33");
-            Assert.Equal("Fail", controlA533.Status);
+            // The page answers "Warning" while the check of the ledger takes longer than 250 ms, which happens on a busy computer.
+            string status = "Warning";
+            for (int attempt = 0; attempt < 40 && status == "Warning"; attempt++)
+            {
+                if (attempt > 0) await Task.Delay(250);
+                var resp = await client.GetAsync("/api/compliance/frameworks");
+                Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+                var body = await resp.Content.ReadFromJsonAsync<MultiFrameworkComplianceResponse>();
+                Assert.NotNull(body);
+                status = Assert.Single(body!.Frameworks.SelectMany(f => f.Controls), c => c.ControlId == "A.5.33").Status;
+            }
+
+            Assert.Equal("Fail", status);
         }
         finally { await StopTestServerAsync(app, client, dir); }
     }

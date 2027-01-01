@@ -702,30 +702,30 @@ namespace Tum.Trust.Security.Tests
                 }
             }
         }
+
+        /// <summary>FortiOS writes "CEF: 0|", with a space, alone and behind a syslog header.</summary>
+        [Theory]
+        [InlineData("CEF: 0|Fortinet|Fortigate|v7.4.1|13056|utm:webfilter blocked|4|src=192.0.2.50 dst=198.51.100.7 act=blocked")]
+        [InlineData("<185>Jan  1 10:00:00 FW01 CEF: 0|Fortinet|Fortigate|v7.4.1|13056|utm:webfilter blocked|4|src=192.0.2.50 dst=198.51.100.7 act=blocked")]
+        public void Cef_With_A_Space_Before_The_Version_Is_Read(string line)
+        {
+            DecodedLogResult result = Tum.Log.Tests.MoreLogSourcePacksTests.Pipeline.Decode(line);
+            Assert.Equal("192.0.2.50", result.ClientIp);
+            Assert.Equal("Fortinet", result.ExtractedFields["cef_vendor"]);
+        }
+
+        /// <summary>A number in "status" is the answer of a web server, a word there is a severity.</summary>
+        [Theory]
+        [InlineData("404", "JSON.EVENT")]
+        [InlineData("\"500\"", "JSON.EVENT")]
+        [InlineData("\"error\"", "JSON.ERROR")]
+        public void A_Web_Status_In_Json_Is_No_Severity(string status, string eventName)
+            => Assert.Equal(eventName, Tum.Log.Tests.MoreLogSourcePacksTests.Pipeline.Decode("{\"message\":\"x\",\"status\":" + status + "}").EventName);
+
+        /// <summary>RFC 5424 allows a byte order mark before the message.</summary>
+        [Fact]
+        public void A_Byte_Order_Mark_Before_The_Message_Does_Not_Hide_It()
+            => Assert.Equal("192.0.2.50", Tum.Log.Tests.MoreLogSourcePacksTests.Pipeline.Decode(
+                "<134>1 2027-01-01T10:00:00Z host app - - - \uFEFF{\"message\":\"x\",\"src_ip\":\"192.0.2.50\"}").ClientIp);
     }
-
-    /// <summary>FortiOS writes "CEF: 0|", with a space, alone and behind a syslog header.</summary>
-    [Theory]
-    [InlineData("CEF: 0|Fortinet|Fortigate|v7.4.1|13056|utm:webfilter blocked|4|src=192.0.2.50 dst=198.51.100.7 act=blocked")]
-    [InlineData("<185>Jan  1 10:00:00 FW01 CEF: 0|Fortinet|Fortigate|v7.4.1|13056|utm:webfilter blocked|4|src=192.0.2.50 dst=198.51.100.7 act=blocked")]
-    public void Cef_With_A_Space_Before_The_Version_Is_Read(string line)
-    {
-        DecodedLogResult result = Tum.Log.Tests.MoreLogSourcePacksTests.Pipeline.Decode(line);
-        Assert.Equal("192.0.2.50", result.ClientIp);
-        Assert.Equal("Fortinet", result.ExtractedFields["cef_vendor"]);
-    }
-
-    /// <summary>A number in "status" is the answer of a web server, a word there is a severity.</summary>
-    [Theory]
-    [InlineData("404", "JSON.EVENT")]
-    [InlineData("\"500\"", "JSON.EVENT")]
-    [InlineData("\"error\"", "JSON.ERROR")]
-    public void A_Web_Status_In_Json_Is_No_Severity(string status, string eventName)
-        => Assert.Equal(eventName, Tum.Log.Tests.MoreLogSourcePacksTests.Pipeline.Decode("{\"message\":\"x\",\"status\":" + status + "}").EventName);
-
-    /// <summary>RFC 5424 allows a byte order mark before the message.</summary>
-    [Fact]
-    public void A_Byte_Order_Mark_Before_The_Message_Does_Not_Hide_It()
-        => Assert.Equal("192.0.2.50", Tum.Log.Tests.MoreLogSourcePacksTests.Pipeline.Decode(
-            "<134>1 2027-01-01T10:00:00Z host app - - - \uFEFF{\"message\":\"x\",\"src_ip\":\"192.0.2.50\"}").ClientIp);
 }
