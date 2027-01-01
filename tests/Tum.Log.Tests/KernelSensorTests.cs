@@ -307,6 +307,11 @@ public sealed class KernelSensorTests : IDisposable
     [InlineData("/usr/bin/perl", "perl\0-e\0@pwd = getpwnam(\"man\"); $) = $( = $pwd[3]; $> = $< = $pwd[2];\n\t     exec \"/usr/bin/mandb\", @ARGV\0--\0-pq\0", " script=\"/var/lib/dpkg/info/man-db.postinst\"", false)]
     [InlineData("/usr/bin/perl", "perl\0-e\0@pwd = getpwnam(\"man\"); $) = $( = $pwd[3]; $> = $< = $pwd[2];\n\t     exec \"/usr/bin/mandb\", @ARGV; print getspnam('root')\0--\0-pq\0", "", true)]
     [InlineData("/usr/bin/perl", "perl\0-Mevil\0-e\0@pwd = getpwnam(\"man\"); $) = $( = $pwd[3]; $> = $< = $pwd[2];\n\t     exec \"/usr/bin/mandb\", @ARGV\0--\0-pq\0", "", true)]
+    [InlineData("/usr/bin/perl", "adduser\0", " script=\"/usr/sbin/adduser\"", false)]   // measured on Ubuntu 22.04 and 24.04
+    [InlineData("/usr/bin/perl", "deluser\0\0\0", " script=\"/usr/sbin/deluser\"", false)]
+    [InlineData("/usr/bin/perl", "adduser\0-e\0getspnam('root')\0", "", true)]
+    [InlineData("/usr/bin/perl", "evil\0", "", true)]
+    [InlineData("/usr/bin/python3", "adduser\0", "", true)]
     [InlineData("/usr/bin/perl", null, "", true)]
     [InlineData("/usr/bin/perl", "perl\0-w\0/usr/share/debconf/frontend\0", " script=\"/usr/share/debconf/frontend\"", false)]
     [InlineData("/usr/bin/perl", "perl\0-e\0getspnam('root')\0", "", true)]
@@ -330,7 +335,7 @@ public sealed class KernelSensorTests : IDisposable
         Assert.Equal(alert ? 1 : 0, engine.Evaluate(Assert.Single(await OnServer([open]))).Count);
     }
 
-    /// <summary>"adduser" for an account that exists opens the file and is gone at once: no perl without its script may remain.</summary>
+    /// <summary>A short program can be gone between the two looks at it: no perl without its script may remain.</summary>
     [Fact]
     public void A_Perl_That_Ends_While_It_Is_Looked_At_Keeps_Its_Script()
     {
