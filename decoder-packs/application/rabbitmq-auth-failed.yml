@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: rabbitmq-auth-failed
+version: "1.0.0"
+vendor: RabbitMQ
+name: RabbitMQ Sign-in Failed
+description: Decodes refused sign-ins on RabbitMQ.
+priority: 31
+format: rabbitmq-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: rabbitmq
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ' login refused: user '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: ' on AMQP connection <[\d.]+> \(\[?(?<src>[0-9a-fA-F:.]+)\]?:\d+ -> \S+(?: - [^,]*)?, state: \w+\):(?:\\n|\s)*(?<method>[\w-]+) login refused: user \''(?<user>[^\'']*)\'' - (?<why>[^"]*)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    auth_method: method
+    client_address: src

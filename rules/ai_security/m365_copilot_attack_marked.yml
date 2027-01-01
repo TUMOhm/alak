@@ -19,7 +19,7 @@ detection:
     selection:
         Operation: 'CopilotInteraction'
     marked:
-        PayloadSanitized|re: '"(?:JailbreakDetected|XPIADetected)"\s{0,2}:\s{0,2}true'
+        PayloadSanitized|re: '"(?:JailbreakDetected|XPIADetected)"\s{0,2}:\s{0,2}"?true'
     condition: selection and marked
 falsepositives:
     - People who try out what Copilot refuses

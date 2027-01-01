@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cursor-audit
+version: "1.0.0"
+vendor: Cursor
+name: Cursor Audit Log
+description: Decodes the audit log of Cursor.
+priority: 32
+format: cursor-audit
+event_name: CURSOR.AUDIT
+category: AuditTrail
+
+logsource:
+  product: cursor
+  service: audit
+
+match:
+  literals:
+    - '"event_type":"'
+    - '"event_data":{'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: ip_address
+  user_id: user_email
+  attributes:
+    audit_action: event_type
+    change: event_data.action
+    role: event_data.new_role
+    target: [event_data.user_email, event_data.server_name, event_data.key_id, event_data.setting_name]
+    change_from: [event_data.old_privacy_mode, event_data.old_value]
+    change_to: [event_data.new_privacy_mode, event_data.new_value]
+    hook_type: event_data.hook_type

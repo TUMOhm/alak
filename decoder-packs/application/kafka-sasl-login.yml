@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: kafka-sasl-login
+version: "1.0.0"
+vendor: Apache
+name: Apache Sign-in
+description: Decodes accepted SASL sign-ins on Apache Kafka.
+priority: 31
+format: kafka-sasl-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: kafka
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Successfully authenticated client: authenticationID='
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: 'Successfully authenticated client: authenticationID=(?<user>[^;]*);'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    authenticated: user

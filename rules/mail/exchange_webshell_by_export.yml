@@ -17,7 +17,9 @@ logsource:
 
 detection:
     event:
-        logsource.service: 'msexchange management'
+        logsource.service:
+            - 'msexchange management'
+            - 'msexchange-management'
         PayloadSanitized|contains:
             - 'New-MailboxExportRequest'
             - 'New-ExchangeCertificate'

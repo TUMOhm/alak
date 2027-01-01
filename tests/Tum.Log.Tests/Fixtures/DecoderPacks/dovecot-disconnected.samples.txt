@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+Oct 13 09:22:47 mail1 dovecot: pop3-login: Info: Disconnected: Disconnected: Too many bad commands (no auth attempts in 22 secs): user=<>, rip=10.0.0.1, lip=10.0.0.2, TLS, session=<HfdbgTjOEOisEQAB>

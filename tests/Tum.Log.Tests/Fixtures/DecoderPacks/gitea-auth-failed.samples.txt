@@ -1,0 +1,3 @@
+# In the form of lines that others published; names and addresses are made up.
+2023/10/05 16:48:46 ...ers/web/auth/auth.go:206:SignInPost() [I] Failed authentication attempt for somchai from 203.0.113.1:39522: user's password is invalid [uid: 1, name: somchai]
+2025/04/29 12:33:54 ...ers/web/auth/auth.go:217:SignInPost() [W] Failed authentication attempt for test@example.com from 203.0.113.1:48560: Email address does not exist [email: test@example.com]

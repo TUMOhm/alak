@@ -20,6 +20,8 @@ detection:
     log:
         PayloadSanitized|contains:
             - 'LOG:  statement:'
+            - ',"statement: '
+            - ',"execute '
             - 'LOG:  execute '
             - 'AUDIT: SESSION,'
     setting:

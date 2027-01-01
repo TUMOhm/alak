@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: vault-audit
+version: "1.0.0"
+vendor: HashiCorp
+name: Vault Audit
+description: Decodes the audit log of HashiCorp Vault and OpenBao.
+priority: 33
+format: vault-audit
+event_name: VAULT.REQUEST
+category: AuditTrail
+
+logsource:
+  product: vault
+  service: audit
+
+match:
+  literals:
+    - '"request":{'
+    - '"remote_address"'
+    - '"operation"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: request.remote_address
+  user_id: auth.display_name
+  timestamp: time
+  attributes:
+    vault_path: request.path
+    operation: request.operation
+    record_type: type
+    error: error

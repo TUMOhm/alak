@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: pgbouncer-auth-failed
+version: "1.0.0"
+vendor: PgBouncer
+name: PgBouncer Sign-in Failed
+description: Decodes refused sign-ins on PgBouncer.
+priority: 31
+format: pgbouncer-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: postgresql
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ' password authentication failed'
+    - ' authentication failed (age='
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:\d{4}-\d\d-\d\d [\d:.]+ \S+ \[\d+\] )?(?:ERROR|WARNING|LOG) C-\w+: (?<db>[^/]*)/(?<user>.*)@\[?(?<src>[0-9a-fA-F:.]+)\]?:\d+ (?<why>password authentication failed)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    database: db
+    reason: why
+    client_address: src

@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Application Stopped An Address That Guesses
+id: 8e29cac1-57d8-5262-9fc5-b29c5c9faeac
+status: stable
+description: The guard of GitLab, Nextcloud, Grafana or authentik against guessing slowed down or blocked an address.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110
+
+logsource:
+    product: tumlog
+
+detection:
+    gitlab:
+        EventName: 'GITLAB.EVENT'
+        message_text: 'Rack_Attack'
+        rate_limit:
+            - 'blocklist'
+            - 'throttle'
+    nextcloud:
+        EventName: 'NEXTCLOUD.EVENT'
+        message_text|startswith: 'Bruteforce attempt from '
+    authentik:
+        EventName: 'AUTHENTIK.EVENT'
+        audit_action: 'suspicious_request'
+    mailcow:
+        EventName: 'MAILCOW.BAN'
+    auth0:
+        EventName: 'AUTH0.EVENT'
+        record_type:
+            - 'limit_wc'
+            - 'limit_mu'
+            - 'limit_ui'
+            - 'limit_sul'
+            - 'pwd_leak'
+    condition: gitlab or nextcloud or authentik or mailcow or auth0
+
+falsepositives:
+    - A program with an old password

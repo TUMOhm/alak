@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+{"level":"error","method":"POST","msg":"Unsuccessful 1FA authentication attempt by user 'fakeuser': user not found","path":"/api/firstfactor","remote_ip":"203.0.113.1","stack":[{"File":"github.com/authelia/authelia/v4/internal/handlers/response.go","Line":177,"Name":"markAuthenticationAttempt"}],"time":"2022-02-16T12:31:49+02:00"}

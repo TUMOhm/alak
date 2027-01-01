@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: authelia-login
+version: "1.0.0"
+vendor: Authelia
+name: Authelia Sign-in
+description: Decodes accepted sign-ins on Authelia.
+priority: 31
+format: authelia-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: authelia
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'authentication attempt made by user '''
+  condition: any
+  exclude_literals:
+    - 'Unsuccessful '
+
+parse:
+  primitive: regex
+  pattern: 'Successful (?<step>\w+) authentication attempt made by user \''(?<user>[^\'']*)\''.*? remote_ip="?(?<src>[0-9a-fA-F:.]+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    auth_method: step
+    client_address: src

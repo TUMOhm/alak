@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+time="2025-03-13T14:01:02+02:00" level=error msg="Error occurred getting details for user with username input 'fakeuser' which usually indicates they do not exist" error="user not found" method=POST path=/api/firstfactor remote_ip=203.0.113.1 stack="longstacktrace"

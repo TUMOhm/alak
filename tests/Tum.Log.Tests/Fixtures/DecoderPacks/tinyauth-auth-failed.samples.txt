@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+{"level":"warn","stream":"audit","event":"login","result":"failure","username":"somchai","provider":"local","ip":"203.0.113.77","reason":"invalid password","time":"2026-12-31T13:50:03Z"}

@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: nextcloud-auth-failed
+version: "1.0.0"
+vendor: Nextcloud
+name: Nextcloud Sign-in Failed
+description: Decodes refused sign-ins on Nextcloud and ownCloud.
+priority: 31
+format: nextcloud-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: nextcloud
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"Login failed: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '"message":"Login failed: \''?(?<user>.*?)\''? \(Remote IP: \''?(?<src>[0-9a-fA-F:.]+)\''?\)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    client_address: src

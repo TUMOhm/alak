@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+{"event_id": "5c1b", "type": "AUTH_LOG", "principal": {"id": "1111", "type": "CHATGPT_WORKSPACE"}, "actor": {"type": "ACCOUNT_USER", "user_id": "user-Dd", "user_email": "dave.lee@example.org"}, "timestamp": "2026-07-15T14:02:11Z", "request_metadata": {"client_ip": "203.0.113.144", "client_ip_details": {"country": "GB"}, "client_ja3": "f90f"}, "action_data": {"action": "login_failed", "role": "standard-user"}}

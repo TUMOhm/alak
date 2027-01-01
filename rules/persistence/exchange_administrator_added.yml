@@ -17,7 +17,9 @@ logsource:
 
 detection:
     event:
-        logsource.service: 'msexchange management'
+        logsource.service:
+            - 'msexchange management'
+            - 'msexchange-management'
     text:
         PayloadSanitized|re: '(?i)(?:Add-RoleGroupMember|Update-RoleGroupMember|New-RoleGroup)\b.*(?:Organization Management|Discovery Management|Hygiene Management|Server Management|Security Administrator|Recipient Management|Exchange Trusted Subsystem)|New-ManagementRoleAssignment\b.*(?:ApplicationImpersonation|Mailbox Import Export|Mailbox Search)'
     condition: event and text

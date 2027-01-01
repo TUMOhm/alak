@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: pingfederate-admin
+version: "1.0.0"
+vendor: Ping Identity
+name: PingFederate Administrator Log
+description: Decodes admin.log of PingFederate.
+priority: 36
+format: pingfederate-admin
+event_name: PINGFEDERATE.ADMIN
+category: AuditTrail
+
+logsource:
+  product: pingfederate
+  service: audit
+
+match:
+  literals:
+    - ' | '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<ts>\d{4}-\d\d-\d\d [\d:,]+) \| (?<user>[^|]*?) \| (?<roles>[A-Za-z,]*) \| (?<src>[0-9a-fA-F:.]+) \| [^|]* \| (?<comp>[A-Z_]+) \| (?<act>[A-Z_]+) \| (?<msg>.*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  action: act
+  message: msg
+  attributes:
+    audit_action: act
+    component: comp
+    user_roles: roles
+    message_text: msg

@@ -1,0 +1,59 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Right In An Application Given To Somebody
+id: d6b8c195-99bc-5c1f-8793-df51fba0ba87
+status: stable
+description: A person, group or program got a further right: a role in Auth0, an application grant, a permission in Artifactory, a role in Nexus or ForgeRock, or a safe or group in CyberArk. Normal work of administrators; an attacker does it to reach more.
+level: low
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1098
+
+logsource:
+    product: tumlog
+
+detection:
+    auth0:
+        EventName: 'AUTH0.EVENT'
+        record_type: 'sapi'
+        audit_action:
+            - 'Assign roles to a user'
+            - 'Create client grant'
+            - 'Add permissions to a role'
+            - 'Assign permissions to a user'
+    cyberark:
+        EventName: 'CYBERARK.AUDIT'
+        message_id:
+            - '32'
+            - '265'
+    artifactory:
+        EventName: 'ARTIFACTORY.AUDIT'
+        entity_type:
+            - 'PRM'
+            - 'RLE'
+        change:
+            - 'C'
+            - 'U'
+    nexus:
+        EventName: 'NEXUS.AUDIT'
+        target_type: 'security.role'
+        audit_action:
+            - 'created'
+            - 'updated'
+    forgerock:
+        EventName: 'FORGEROCK.AUDIT'
+        target|startswith: 'internal/role/'
+        audit_action:
+            - 'CREATE'
+            - 'UPDATE'
+            - 'PATCH'
+    sonatype:
+        EventName: 'NEXUS_IQ.AUDIT'
+        PayloadSanitized|contains: '"domain":"security.role.membership"'
+    condition: auth0 or cyberark or artifactory or nexus or forgerock or sonatype
+
+falsepositives:
+    - Daily administration

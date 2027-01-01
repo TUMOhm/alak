@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: nexus-audit
+version: "1.0.0"
+vendor: Sonatype
+name: Nexus Repository audit
+description: Reads the audit messages of Sonatype Nexus Repository.
+priority: 31
+format: nexus-audit
+event_name: NEXUS.AUDIT
+category: AuditTrail
+
+logsource:
+  product: nexus
+  service: audit
+
+match:
+  literals:
+    - '"nodeId"'
+    - '"initiator"'
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '"initiator": ?"(?<user>[^"/]*)(?:/(?<src>[0-9a-fA-F:.]+))?"[^\n]*?(?:"domain": ?"(?<dom>[^"]*)", ?"type": ?"(?<type>[^"]*)", ?"context": ?"(?<ctx>[^"]*)"|"action": ?"(?<act>\w+)")'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    audit_action: type
+    target_type: dom
+    target: ctx
+    change: act
+    client_address: src

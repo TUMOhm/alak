@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: php-app-auth-failed
+version: "1.0.0"
+vendor: PHP
+name: PHP Sign-in Failed
+description: Decodes refused sign-ins that a PHP program such as BookStack or Baikal writes through the error log of nginx or Apache.
+priority: 30
+format: php-app-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: php
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'PHP message: Failed login for '
+    - 'Failed login for '
+    - ' authentication failure for Baikal'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '(?:\[client (?<src>[0-9a-fA-F:.]+):\d+\].*?(?:Failed login for (?<user>[^\s,"]+)|message: user (?<user2>\S+) authentication failure)|PHP message: Failed login for (?<user3>[^\s"]+)".*?client: (?<src2>[0-9a-fA-F:.]+),)'
+
+mappings:
+  keep_unmapped: false
+  user_id: [user, user2, user3]
+  client_ip: [src, src2]
+  attributes:
+    client_address: [src, src2]

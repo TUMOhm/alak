@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: opensearch-dashboards-request
+version: "1.0.0"
+vendor: OpenSearch
+name: OpenSearch Dashboards Request
+description: Decodes the requests in the log of OpenSearch Dashboards and Kibana 7.
+priority: 11
+format: opensearch-dashboards-request
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: elasticsearch
+  service: dashboards
+  category: webserver
+
+match:
+  literals:
+    - '"type":"response"'
+    - '"remoteAddress"'
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '"method":"(?<m>\w+)","statusCode":(?<st>\d+),"req":\{"url":"(?<path>[^"]*)".*?"remoteAddress":"(?<src>[0-9a-fA-F:.]+)"'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  http_method: m
+  request_path: path
+  status_code: st

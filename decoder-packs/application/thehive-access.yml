@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: thehive-access
+version: "1.0.0"
+vendor: StrangeBee
+name: TheHive Access Log
+description: Decodes the access lines of TheHive and Cortex.
+priority: 33
+format: thehive-access
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: thehive
+  service: access
+  category: webserver
+
+match:
+  literals:
+    - 'AccessLogFilter '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: 'AccessLogFilter \[[^\]]*\] (?<src>[0-9a-fA-F:.]+) (?<m>[A-Z]+) (?<path>\S+) took \S+ and returned (?<st>\d{3})'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  http_method: m
+  request_path: path
+  status_code: st

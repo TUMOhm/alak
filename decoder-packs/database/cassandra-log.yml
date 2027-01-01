@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cassandra-log
+version: "1.0.0"
+vendor: Apache
+name: Cassandra Log
+description: Decodes system.log of Apache Cassandra and ScyllaDB tools.
+priority: 33
+format: cassandra-log
+event_name: CASSANDRA.EVENT
+category: SystemDiagnostic
+
+logsource:
+  product: cassandra
+  service: cassandra
+
+match:
+  literals:
+    - '.java:'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<sev>[A-Z]+) +\[(?<thr>[^\]]+)\] (?<ts>\d{4}-\d\d-\d\d [\d:,]+) (?<cls>\w+\.java):\d+ - (?<msg>.*)$'
+
+mappings:
+  keep_unmapped: false
+  severity: sev
+  message: msg
+  attributes:
+    logger: cls
+    thread: thr

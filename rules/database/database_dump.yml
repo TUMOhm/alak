@@ -16,6 +16,8 @@ detection:
     log:
         PayloadSanitized|contains:
             - 'LOG:  statement:'
+            - ',"statement: '
+            - ',"execute '
             - 'LOG:  execute '
             - 'STATEMENT:  '
             - 'AUDIT: SESSION,'

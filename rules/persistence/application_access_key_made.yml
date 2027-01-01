@@ -1,0 +1,68 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Lasting Key Made For A Business Application Or AI Service
+id: dfd626f7-4199-538b-a47e-0c060ca06685
+status: stable
+description: A key, token or tunnel was made that gives access to Claude, the OpenAI services, GitLab or authentik without a sign-in and without the second step.
+level: low
+tags:
+    - attack.persistence
+    - attack.credential_access
+    - attack.t1098.001
+
+logsource:
+    product: tumlog
+
+detection:
+    ai:
+        logsource.product:
+            - 'anthropic'
+            - 'openai'
+        audit_action:
+            - 'admin_api_key_created'
+            - 'api_key_created'
+            - 'platform_api_key_created'
+            - 'service_key_created'
+            - 'tunnel_token_minted'
+            - 'platform_signing_key_created'
+            - 'ACCESS_TOKEN_CREATED'
+            - 'api_key.created'
+            - 'service_account.created'
+    gitlab:
+        EventName: 'GITLAB.EVENT'
+        PayloadSanitized|re: '(?i)created (?:a )?(?:new )?(?:personal|project|group|impersonation) access token|PersonalAccessToken[^"]{0,40}created'
+    authentik:
+        EventName: 'AUTHENTIK.EVENT'
+        audit_action: 'model_created'
+        target_type: 'token'
+    cursor:
+        EventName: 'CURSOR.AUDIT'
+        audit_action:
+            - 'team_api_key'
+            - 'user_api_key'
+        change: 'create'
+    lastpass:
+        EventName: 'LASTPASS.EVENT'
+        audit_action:
+            - 'Enterprise API Secret regenerated'
+    pingone:
+        EventName: 'PINGONE.ACTIVITY'
+        audit_action:
+            - 'KEY.CREATED'
+            - 'SECRET.UPDATED'
+    teamcity:
+        EventName: 'TEAMCITY.EVENT'
+        audit_action: 'create_token_for_user'
+    artifactory:
+        EventName: 'ARTIFACTORY.AUDIT'
+        entity_type: 'TKN'
+        change: 'C'
+    jenkins:
+        EventName: 'JENKINS.AUDIT'
+        audit_path|contains: '/generateNewToken'
+    condition: ai or gitlab or authentik or cursor or lastpass or pingone or teamcity or artifactory or jenkins
+
+falsepositives:
+    - Automation work

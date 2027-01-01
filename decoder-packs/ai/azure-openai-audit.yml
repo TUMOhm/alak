@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: azure-openai-audit
+version: "1.0.0"
+vendor: Microsoft
+name: Azure OpenAI log
+description: Reads the diagnostic log of Azure OpenAI and Azure AI services.
+priority: 31
+format: azure-openai-audit
+event_name: AZURE_AI.EVENT
+category: AuditTrail
+
+logsource:
+  product: azure
+  service: aiservices
+
+match:
+  literals:
+    - '"category":"Audit"'
+    - '"category": "Audit"'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: properties.objectId
+  attributes:
+    audit_action: operationName
+    resource: resourceId

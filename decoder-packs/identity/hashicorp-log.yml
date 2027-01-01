@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: hashicorp-log
+version: "1.0.0"
+vendor: HashiCorp
+name: HashiCorp Server Log
+description: Decodes the JSON server log of Vault, Consul, Nomad and Boundary.
+priority: 33
+format: hashicorp-log
+event_name: HASHICORP.EVENT
+category: SystemDiagnostic
+
+logsource:
+  product: hashicorp
+  service: hashicorp
+
+match:
+  literals:
+    - '"@module"'
+    - '"@message"'
+    - '"@level"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  severity: @level
+  timestamp: @timestamp
+  client_ip: [remote_address, remote_addr]
+  attributes:
+    module: @module
+    error: error
+    target: path

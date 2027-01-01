@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: vault-auth-failed
+version: "1.0.0"
+vendor: HashiCorp
+name: HashiCorp Sign-in Failed
+description: Decodes refused sign-ins in the audit log of HashiCorp Vault and OpenBao.
+priority: 31
+format: vault-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: vault
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"path":"auth/'
+    - '/login'
+    - '"remote_address"'
+    - '"error":"'
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '"type":"response".*"path":"auth/(?<mount>[^"]*?)/login(?:/(?<user>[^"]*))?".*"remote_address":"(?<src>[0-9a-fA-F:.]+)".*"error":"(?<why>[^"]+)"'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    auth_method: mount
+    client_address: src

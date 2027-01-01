@@ -1,0 +1,87 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Of An Application Signed In From The Internet
+id: 5b41056a-79f5-5484-9cbf-677410ffa3dd
+status: stable
+description: An administrator of GitLab, Grafana, Mattermost, Nextcloud, authentik, Webmin or another application signed in from an address outside. Such pages belong behind a VPN.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.persistence
+    - attack.t1078
+
+logsource:
+    product: tumlog
+
+detection:
+    product:
+        EventName: 'AUTH.LOGIN'
+        logsource.product:
+            - 'gitlab'
+            - 'grafana'
+            - 'mattermost'
+            - 'nextcloud'
+            - 'authentik'
+            - 'teleport'
+            - 'webmin'
+            - 'vaultwarden'
+            - 'redmine'
+            - 'odoo'
+            - 'sftpgo'
+            - 'elasticsearch'
+            - 'cas'
+            - 'authelia'
+            - 'gitea'
+            - 'rabbitmq'
+    name:
+        UserId:
+            - 'admin'
+            - 'root'
+            - 'administrator'
+            - 'akadmin'
+            - 'elastic'
+            - 'superadmin'
+            - 'superuser'
+            - 'sysadmin'
+    role:
+        user_roles|contains: 'system_admin'
+    flag:
+        is_admin: 'true'
+    pingfederate:
+        EventName: 'PINGFEDERATE.ADMIN'
+        message_text|contains: 'Login was successful'
+    gitlab_audit:
+        EventName: 'GITLAB.EVENT'
+        signed_in_with|re: '.'
+        UserId:
+            - 'Administrator'
+            - 'root'
+    lastpass:
+        EventName: 'LASTPASS.EVENT'
+        audit_action:
+            - 'Login to Admin Console'
+    crushftp:
+        EventName: 'AUTH.LOGIN'
+        logsource.product: 'crushftp'
+        UserId|contains: 'admin'
+    inside:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    no_address:
+        ClientIp:
+            - '0.0.0.0'
+            - ''
+    condition: ((product and (name or role or flag)) or pingfederate or gitlab_audit or lastpass or crushftp) and not inside and not no_address
+
+falsepositives:
+    - Administrators who work from home without a VPN

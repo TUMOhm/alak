@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: bifrost-access
+version: "1.0.0"
+vendor: Maxim
+name: Bifrost Access Log
+description: Decodes the web requests of the Bifrost gateway for AI models.
+priority: 33
+format: bifrost-access
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: bifrost
+  service: access
+  category: webserver
+
+match:
+  literals:
+    - '"http.target"'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '"http\.method":"(?<m>[A-Z]+)","http\.target":"(?<path>[^"]*)","http\.status_code":(?<st>\d{3}).*?"http\.remote_addr":"(?<src2>[0-9a-fA-F:.]+):\d+"(?:.*?"http\.forwarded_for":"(?<src>[0-9a-fA-F:.]+))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: [src, src2]
+  http_method: m
+  request_path: path
+  status_code: st

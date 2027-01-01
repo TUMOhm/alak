@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: authentik-event
+version: "1.0.0"
+vendor: Authentik
+name: authentik Event
+description: Decodes the other events of authentik.
+priority: 33
+format: authentik-event
+event_name: AUTHENTIK.EVENT
+category: AuditTrail
+
+logsource:
+  product: authentik
+  service: audit
+
+match:
+  literals:
+    - '"authentik.'
+    - '"brand"'
+    - '"user"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: client_ip
+  user_id: user.username
+  timestamp: [timestamp, created]
+  attributes:
+    audit_action: action
+    target: [context.model.name, context.secret.name]
+    target_type: [context.model.model_name, context.secret.model_name]
+    acted_as: user.on_behalf_of.username
+    request_path_called: context.http_request.path
+    event_text: context.message

@@ -16,7 +16,9 @@ logsource:
 
 detection:
     event:
-        logsource.service: 'msexchange management'
+        logsource.service:
+            - 'msexchange management'
+            - 'msexchange-management'
     text:
         PayloadSanitized|re: '(?i)(?:New-ComplianceSearch|New-MailboxSearch|Search-Mailbox|New-ComplianceSearchAction)\b'
     condition: event and text

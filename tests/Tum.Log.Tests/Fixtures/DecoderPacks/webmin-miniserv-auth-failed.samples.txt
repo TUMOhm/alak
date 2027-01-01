@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+1690466804.2161960.0 [27/Jul/2023 16:06:44] admin - 203.0.113.100 global miniserv.pl "failed" "-" "wrongpass"

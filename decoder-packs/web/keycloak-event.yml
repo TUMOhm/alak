@@ -23,7 +23,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?<ts>\d{4}-\d\d-\d\d [\d:,.]+) +\w+ +\[org\.keycloak\.events\] \([^)]*\) type="?(?<type>\w+)"?, .*clientId="?(?<app>[^",]*)"?, .*ipAddress="?(?<src>[0-9a-fA-F:.]+)"?(?:, error="?(?<why>\w+)"?)?(?:.* username="?(?<user>[^",]*))?'
+  pattern: '(?<ts>\d{4}-\d\d-\d\d [\d:,.]+) +\w+ +\[org\.keycloak\.events\] \([^)]*\) type="?(?<type>\w+)"?, .*clientId="?(?<app>[^",]*)"?, .*ipAddress="?(?<src>[0-9a-fA-F:.]+)"?(?:, error="?(?<why>\w+)"?)?(?:.* username="?(?<user>[^",]*))?'
 
 mappings:
   keep_unmapped: false

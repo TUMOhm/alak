@@ -21,6 +21,7 @@ detection:
             - 'postgresql'
             - 'mysql'
             - 'mssql'
+            - 'mongodb'
         client_address|re: '^[0-9a-fA-F.:]+$'
     private_address:
         ClientIp|cidr:

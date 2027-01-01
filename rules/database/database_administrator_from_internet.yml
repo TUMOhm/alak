@@ -24,6 +24,7 @@ detection:
             - 'mariadb'
             - 'mssql'
             - 'oracle'
+            - 'cassandra'
         EventName: 'AUTH.LOGIN'
     name:
         UserId:
@@ -32,6 +33,7 @@ detection:
             - 'sa'
             - 'postgres'
             - 'mongoadmin'
+            - 'cassandra'
             - 'administrator'
     mongodb:
         PayloadSanitized|re: '"(?:principalName|user)":"(?:admin|root|mongoadmin|administrator)"'

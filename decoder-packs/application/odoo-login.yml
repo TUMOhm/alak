@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: odoo-login
+version: "1.0.0"
+vendor: Odoo
+name: Odoo Sign-in
+description: Decodes accepted sign-ins on Odoo.
+priority: 31
+format: odoo-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: odoo
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Login successful for db:'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<ts>\d{4}-\d\d-\d\d [\d:,]+) \d+ \w+ (?<db>\S+) \S+: Login successful for db:\S* login:(?<user>.*) from (?<src>[0-9a-fA-F:.]+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    database: db
+    client_address: src

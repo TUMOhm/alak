@@ -36,6 +36,34 @@ detection:
         client_address|contains:
             - '.'
             - ':'
-    condition: named_address and (service or entra or aws)
+    more_service:
+        EventName: 'AUTH.FAILED'
+        logsource.product:
+            - 'dovecot'
+            - 'postfix'
+            - 'mysql'
+            - 'mssql'
+            - 'postgresql'
+            - 'authelia'
+            - 'authentik'
+            - 'cas'
+            - 'cassandra'
+            - 'crushftp'
+            - 'cursor'
+            - 'elasticsearch'
+            - 'forgerock'
+            - 'gitlab'
+            - 'grafana'
+            - 'keycloak'
+            - 'mattermost'
+            - 'mongodb'
+            - 'odoo'
+            - 'redmine'
+            - 'sendmail'
+            - 'sftpgo'
+            - 'teleport'
+            - 'vaultwarden'
+    condition: (named_address and (service or entra or aws)) or (named_address and (more_service or entra or aws))
+
 falsepositives:
     - Mistyped passwords

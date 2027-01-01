@@ -16,7 +16,7 @@ logsource:
 detection:
     selection:
         EventName: 'TEAMCITY.EVENT'
-        PayloadSanitized|re: '(?i)\b(?:plugin_(?:updated|enable)|create_token_for_user|user_create|user_change_roles)\b'
+        PayloadSanitized|re: '(?i)\b(?:plugin_(?:updated|enable|disable|deleted)|(?:create|delete)_token_for_user|user_create|user_change_roles)\b'
     condition: selection
 falsepositives:
     - Administrators of TeamCity
