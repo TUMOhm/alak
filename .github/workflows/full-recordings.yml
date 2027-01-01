@@ -1,0 +1,24 @@
+name: Recordings in full (throwaway)
+on:
+  push:
+    branches: [test/full-recordings]
+permissions:
+  contents: read
+jobs:
+  judge:
+    name: Part ${{ matrix.i }}
+    strategy: { fail-fast: false, matrix: { i: [0, 1, 2, 3, 4, 5, 6, 7] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.0.x }
+      - working-directory: tests/recordings
+        run: |
+          dotnet build det.csproj -v q --nologo -p:Src=../.. -o bin 2>&1 | grep -E "error|Elapsed" | sort -u | head
+          python3 full.py ${{ matrix.i }}/8
+          gzip -9 out.tsv
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "full-${{ matrix.i }}", path: tests/recordings/out.tsv.gz, retention-days: 3 }
