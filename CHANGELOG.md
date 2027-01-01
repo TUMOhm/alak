@@ -33,11 +33,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 - **Detection:** text that is encoded two or three times and MySQL's `/*!50000UNION*/` no longer hide an attack from the rules; access logs with an escaped quote in them, and Apache's `vhost_combined`, are read; the level `informational` no longer counts as medium; fields with a space in their name (`Threat Name` of Microsoft Defender) can be used in rules as `ThreatName`.
 - **Fewer false alerts:** an ordinary `../` in an address, a program in `Program Files` that reads the list of processes, and `cat /etc/passwd` no longer raise a critical alert.
+- **Blocking an outside address:** the proposal that waits for your decision counted only events that came from the address, so for a server that connects out to it, it said that 0 events were affected. It now counts the connections to the address too. Its button is now called "Approve", because ALAK records the decision but does not carry it out by itself.
+- **Demo data:** loading a dataset that does not exist answered "success" with 0 events. It now answers 404.
+- **Generated deployment files:** the API also returned an install command (`oneLineInstallScript`) for an address that does not exist. It is gone; `quickStartCommand` is the one to use.
+- **Digital receipts:** how to sign a receipt was not documented. See [Digital receipts](docs/features/DIGITAL_RECEIPTS.md).
 - **Alert channels:** the test of a webhook, Slack, Discord or Teams channel with an `http://` address succeeded, although alerts are only sent over HTTPS. The test now says so, and the form asks for an `https://` address.
 - **The public SigmaHQ rules on ordinary logs:** rules written as "alert unless ..." matched nearly every line whose source was not known, so with these rules on, most of an ordinary log got the highest score. Such a rule now counts only for logs of the source it names. A rule value of `null` now means "the event has no such field", as the Sigma specification says; before, it was compared with the word "null", so the exceptions in 83 public rules did not work.
 - **Cron jobs that use an SSH key:** a job such as `ssh -i <key> ...` or `rsync -e "ssh -i <key>"` raised the critical alert about secret files every time it ran. It no longer does; a job that reads or sends the key itself still does.
 - **Package installations on Debian 11, Ubuntu 20.04 and 22.04:** each one raised the critical alert about secret files, because `man-db` looks up an account with Perl. This exact command no longer does, and neither does `adduser` on a computer without bpftrace.
 - **Your own Sigma rules:** a `startswith` value with an escaped character, such as `'\\\\server'` or `'\*'`, matched every event that has the field. It now matches only text that starts with it. No rule that ships with ALAK has such a value.
+- **Ordinary Windows events:** the raw bytes that drivers add to their events, and the long names and ids of folders, apps and parts of Windows, raised "high-entropy-payload" alerts again and again. They no longer do; an encoded command in an event still does.
 - **AI on a busy server:** an analysis could fail with "Pseudonymization timed out" when the server was short of CPU. The step is now tried a second time, as the other checks before sending already were.
 
 ---

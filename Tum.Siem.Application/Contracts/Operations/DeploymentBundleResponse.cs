@@ -31,5 +31,4 @@ public sealed record DeploymentBundleResponse
     public HardwareRecommendationDto Hardware { get; init; } = new();
     public IReadOnlyList<DeploymentFileDto> Files { get; init; } = Array.Empty<DeploymentFileDto>();
     public string QuickStartCommand { get; init; } = string.Empty;
-    public string OneLineInstallScript { get; init; } = string.Empty;
 }

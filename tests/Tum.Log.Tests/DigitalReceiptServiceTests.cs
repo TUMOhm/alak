@@ -4,6 +4,7 @@
 
 using System;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
@@ -23,6 +24,29 @@ public class DigitalReceiptServiceTests
         string dir = Path.Combine(Path.GetTempPath(), "receipts_test_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         return dir;
+    }
+
+    [Fact]
+    public void The_Signature_Is_The_One_In_The_Documentation()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "tum_receipt_doc_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var service = DigitalReceiptService.CreateForDirectory(dir, System.Security.Cryptography.SHA256.HashData("receipt-key-0123456789abcdef-example"u8.ToArray()));
+            Assert.Equal("7cefae6f1cfad31229d8330451158b139d950f07d587b65a3b6a64bfa91906a8", service.ComputeSignatureHex(new ReceiptSubmissionRequest
+            {
+                ReceiptId = "rc-1",
+                TransactionRef = "t-1",
+                IssuerDid = "did:web:shop.example.com",
+                PayloadHash = string.Concat(Enumerable.Repeat("2c", 32)),
+                FiscalAmountThb = 1250.50m,
+                SignatureHex = string.Empty
+            }));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
     }
 
     [Fact]

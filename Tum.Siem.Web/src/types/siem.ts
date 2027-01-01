@@ -366,7 +366,6 @@ export interface DeploymentBundle {
   hardware: HardwareRecommendation;
   files: DeploymentFile[];
   quickStartCommand: string;
-  oneLineInstallScript: string;
 }
 
 export interface GovernorStats {
