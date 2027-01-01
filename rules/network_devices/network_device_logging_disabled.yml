@@ -134,6 +134,9 @@ detection:
             - 'hillstone'
             - 'zyxel'
             - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
     other_log_off:
         PayloadSanitized|re:
             - 'delete: \[system syslog'
@@ -142,12 +145,15 @@ detection:
             - 'Command "(?:rm|unbind) .{0,60}syslogPol'
             - 'cmd_data=(?:modify|delete) sys syslog .{0,80}?(?:remote-servers (?:none|delete)|none)'
             - 'SYSLOG PROFILE \w+ .*?state=0|CONFIG LOG .{0,60}state=0|LOG CLEAR'
-            - 'msg="(?:Log Cleared|Syslog Server .{0,40}(?:deleted|removed))'
+            - 'msg="(?:Log Cleared|(?:Configuration succeeded: )?Syslog Server .{0,40}(?:deleted|removed))'
             - '- Cleared .{1,40} log\b|- Removed Syslog server'
             - 'cp_log_export delete|(?i:log_exporter)'
             - 'AUDIT .* CONFIG .* (?:DELETE|UNSET) (?:syslog_server|export-log)'
             - 'description:(?:delete|disable) (?:syslog|log server)'
             - 'action="?(?:delete-log|clear-log)'
+            - '(?i)\b(?:event |device |audit |traffic |system )logs? (?:of \S+ )?(?:was |were )?(?:deleted|cleared|purged|erased) by'
+            - 'deleted entry .{1,60} in log setting'
+            - 'Deleted configuration.*ObjectType=LogTarget'
     other_read:
         PayloadSanitized|contains:
             - 'command ''show'

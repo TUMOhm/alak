@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-ios-web-login
+version: "1.0.0"
+vendor: Cisco
+name: Cisco IOS Web Sign-in
+description: Decodes accepted sign-ins on the web page of Cisco IOS XE.
+priority: 30
+format: cisco-ios-web-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: ios
+  category: authentication
+
+match:
+  literals:
+    - 'WEBLOGIN_SUCCESS:'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '%SEC_LOGIN-\d-WEBLOGIN_SUCCESS: Login Success \[user: (?<user>[^\]]*)\] \[Source: (?<src>[0-9a-fA-F:.]+)\]'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    client_address: src

@@ -54,6 +54,9 @@ detection:
             - 'hillstone'
             - 'zyxel'
             - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
     text:
         PayloadSanitized|contains:
             - 'triggered the honeypot'

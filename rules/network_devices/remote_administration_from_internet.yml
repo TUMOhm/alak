@@ -1,0 +1,86 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Administration Reached From The Internet
+id: ecbc5e7a-03b5-52a5-924e-1abeaab36775
+status: experimental
+description: A firewall let an address on the internet connect to remote desktop, file sharing, remote control or a database of a computer inside. Attackers try passwords there all day, and most ransomware cases begin this way.
+author: TUM Trust Security
+date: 2027/01/01
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1133
+    - attack.t1021.001
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    allowed:
+        EventName:
+            - 'FIREWALL.ACTION.ALLOW'
+            - 'FIREWALL.ALLOW'
+            - 'CEF.ACTION.ALLOW'
+            - 'LEEF.ACTION.ALLOW'
+    zeek_conn:
+        logsource.product: 'zeek'
+        conn_state:
+            - 'SF'
+            - 'S1'
+            - 'S2'
+            - 'S3'
+            - 'RSTO'
+            - 'RSTR'
+    zeek_rdp:
+        logsource.product: 'zeek'
+        security_protocol|re: '\S'
+    port:
+        DestinationPort:
+            - '23'
+            - '135'
+            - '139'
+            - '445'
+            - '1433'
+            - '1521'
+            - '3306'
+            - '3389'
+            - '5432'
+            - '5900'
+            - '5985'
+            - '5986'
+            - '6379'
+            - '8291'
+            - '9200'
+            - '27017'
+    rdp:
+        DestinationPort: '3389'
+    to_inside:
+        DestinationIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    from_inside:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    no_address:
+        ClientIp:
+            - '0.0.0.0'
+            - ''
+    condition: (((allowed or zeek_conn) and port) or zeek_rdp) and to_inside and not from_inside and not no_address
+falsepositives:
+    - A service provider whose address the firewall allows; allow only that address

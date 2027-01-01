@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Second Sign-In Step Changed For An Account In Duo
+id: b8f8c3b6-4b01-51c0-9f9b-3f1fcf747cc9
+status: experimental
+description: An administrator gave an account a new phone or token, or let it in without the second step. After a talk with the help desk this is how an intruder gets in.
+author: TUM Trust Security
+date: 2027/01/01
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1098.005
+    - attack.t1556.006
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    duo:
+        logsource.product: 'duo'
+        duo_action:
+            - 'phone_create'
+            - 'phone_associate'
+            - 'phone_update'
+            - 'hardtoken_create'
+            - 'hardtoken_associate'
+            - 'user_bypass_create'
+            - 'bypass_create'
+            - 'user_activate'
+            - 'webauthncredential_create'
+            - 'u2ftoken_create'
+    bypass:
+        logsource.product: 'duo'
+        PayloadSanitized|re: '(?i)status\\{0,3}"\s*:\s*\\{0,3}"bypass'
+    condition: duo or bypass
+falsepositives:
+    - A new employee or a new phone

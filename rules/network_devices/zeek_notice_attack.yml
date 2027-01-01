@@ -36,6 +36,15 @@ detection:
             - 'ATTACK::'
             - 'Log4j'
             - 'Webshell'
+            - 'CobaltStrike'
+            - 'Cobalt_Strike'
+            - 'Beacon'
+            - 'C2_'
+            - '::C2'
+            - 'Ransomware'
+            - 'Metasploit'
+            - 'Sliver'
+            - 'Backdoor'
     intel:
         EventName: 'IDS.INTEL'
     condition: zeek and (notice or intel)

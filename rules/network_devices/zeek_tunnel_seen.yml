@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Tunnel Seen On The Network
+id: 1aa4d405-291b-5f55-990d-8ffeae8a83e0
+status: experimental
+description: Zeek saw traffic wrapped in another protocol, for example Teredo, GRE or SOCKS. It passes the rules of a firewall that looks only at the outer part.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.command_and_control
+    - attack.t1572
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    zeek:
+        logsource.product: 'zeek'
+        tunnel_type|re: '\S'
+    condition: zeek
+falsepositives:
+    - Windows computers that try IPv6
+    - Tunnels between offices

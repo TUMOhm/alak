@@ -24,7 +24,7 @@ detection:
             - 'sudo: '
             - 'command='
     redirect:
-        PayloadSanitized|re: '(?:iptables|nft|ip6tables|firewall-cmd)\b.{0,200}?(?:-j (?:DNAT|REDIRECT)|dnat to|--add-forward-port)'
+        PayloadSanitized|re: '(?:iptables|nft|ip6tables|firewall-cmd)\b.{0,200}?(?:-j (?:DNAT|REDIRECT|TEE)|dnat to|dup to|--add-forward-port)'
     tunnel:
         PayloadSanitized|re: '(?:wg-quick up|wg setconf \S+|openvpn (?:--config )?) ?/(?:tmp|var/tmp|dev/shm)/'
     condition: command and (redirect or tunnel)

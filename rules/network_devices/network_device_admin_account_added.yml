@@ -109,6 +109,9 @@ detection:
             - 'hillstone'
             - 'zyxel'
             - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
     added:
         PayloadSanitized|re:
             - '(?i)\badd (?:system )?user \S'
@@ -125,6 +128,12 @@ detection:
             - 'modified User "|added User "'
             - 'Admin Created|administrator .{1,40} was created'
             - 'create admin_user|ADD admin'
+            - '(?i)added to group .{0,40}admin'
+            - 'Add admin user '
+            - '(?i)created a new admin|Admin Created'
+            - 'ObjectType=Administrator'
+            - 'bind system user \S+ superuser'
+            - '(?i)create admin[_ -]?user|new administrator'
     added_remove:
         PayloadSanitized|contains:
             - 'no username '

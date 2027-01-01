@@ -120,6 +120,9 @@ detection:
             - 'from: fe80:'
     login_named:
         logsource.product:
+            - 'openvpn'
+            - 'aruba'
+            - 'infoblox'
             - 'sonicwall'
             - 'f5'
             - 'watchguard'
@@ -148,6 +151,15 @@ detection:
             - '-606003: ASDM logging session'
     asdm_address:
         PayloadSanitized|re: '-60600[13]: ASDM .*? from (?:[2-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|17[013-9]|19[013-9]|2[01]\d|22[0-3])\.\d{1,3}\.\d{1,3}\.\d{1,3}'
+    fortimanager:
+        logsource.product: 'fortinet'
+        logsource.service: 'fortimanager'
+        message_text|contains:
+            - 'login accepted from'
+            - 'login successful'
+    aruba_cx:
+        logsource.product: 'aruba'
+        PayloadSanitized|contains: ' logged in from '
     unifi:
         cef_name:
             - 'Admin Accessed UniFi Network'
@@ -155,12 +167,6 @@ detection:
     watchguard_text:
         logsource.product: 'watchguard'
         EventName: 'AUTH.LOGIN'
-    fortimanager:
-        logsource.product: 'fortinet'
-        logsource.service: 'fortimanager'
-        message_text|contains:
-            - 'login accepted from'
-            - 'login successful'
-    condition: (((login_named and not login_vpn) or stormshield or unifi or fortimanager or fortigate or sophos or cisco_ios or cisco_asa or paloalto or mikrotik or checkpoint) and not private_address and not no_address) or ((text_paloalto_system or text_pfsense) and text_address and not text_private and not text_console) or (cisco_asdm and asdm_address)
+    condition: (((login_named and not login_vpn) or stormshield or unifi or aruba_cx or fortimanager or fortigate or sophos or cisco_ios or cisco_asa or paloalto or mikrotik or checkpoint) and not private_address and not no_address) or ((text_paloalto_system or text_pfsense) and text_address and not text_private and not text_console) or (cisco_asdm and asdm_address)
 falsepositives:
     - A service provider who manages the device over the internet; allow only its address on the device

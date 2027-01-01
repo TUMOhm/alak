@@ -1,0 +1,59 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Key For The Programming Interface Of A Network Device Made
+id: 850d5f34-de10-534d-8d7d-92d598d15d1e
+status: experimental
+description: Somebody made or read a key that lets a program administer the device without a password. Attackers make one to keep their access after the password was changed.
+author: TUM Trust Security
+date: 2027/01/01
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1098.001
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    device:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+    key:
+        PayloadSanitized|re: '(?i)api[- _]?key (?:was )?(?:generated|created|added|regenerated)|(?:generate|create|new) (?:an? )?(?:rest )?api[- _]?(?:key|token)|generate-key|cfgpath="system\.api-user"|ssh (?:public )?key (?:was )?(?:added|imported)|ssh-(?:rsa|ed25519) |access token (?:was )?created'
+    condition: device and key
+falsepositives:
+    - A planned link to a monitoring or automation tool

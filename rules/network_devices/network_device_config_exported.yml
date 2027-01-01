@@ -49,6 +49,9 @@ detection:
             - 'hillstone'
             - 'zyxel'
             - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
     export:
         PayloadSanitized|contains:
             - 'backed up by'
@@ -74,6 +77,24 @@ detection:
             - 'export configuration'
             - 'exported config'
             - 'request system configuration export'
+            - 'Tech support file generated'
+            - 'tech-support file'
+            - 'support bundle'
+            - 'exported the configuration'
+            - 'CFM_EXPORT'
+            - 'get-configuration'
+            - 'show configuration | display set | save'
+            - 'backup exported'
+            - 'configuration backup saved'
+            - 'created backup image'
+            - 'Backup Downloaded'
+            - 'downloaded a backup'
+            - 'export configuration file'
+            - 'backup file was downloaded'
+    read_all:
+        command|re: '(?i)^(?:show ns (?:running|saved)config|show running-config|show startup-config|show full-configuration)'
+    outside:
+        ClientIp|re: '^(?:[2-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|17[013-9]|19[013-9]|2[01]\d|22[0-3])\.\d{1,3}\.\d{1,3}\.\d{1,3}$'
     pfsense_page:
         EventName: 'HTTP.REQUEST'
         PayloadSanitized|contains: '"POST /diag_backup.php'
@@ -82,6 +103,6 @@ detection:
             - 'failed'
             - 'Failed'
             - 'denied'
-    condition: (device and export and not refused) or pfsense_page
+    condition: (device and export and not refused) or (device and read_all and outside) or pfsense_page
 falsepositives:
     - A planned backup, by hand or by a backup tool

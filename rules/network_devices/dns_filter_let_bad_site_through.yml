@@ -18,11 +18,11 @@ logsource:
 detection:
     umbrella:
         logsource.product: 'umbrella'
-        device_action: 'Allowed'
         url_category|contains:
             - 'Malware'
             - 'Command and Control'
             - 'Botnet'
+        device_action|re: '(?i)^allowed$'
     condition: umbrella
 falsepositives:
     - A name on the allow list of the company

@@ -52,6 +52,9 @@ detection:
             - 'hillstone'
             - 'zyxel'
             - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
     erased:
         PayloadSanitized|contains:
             - 'factory-reset'
@@ -78,6 +81,7 @@ detection:
             - 'load sys config default'
             - 'cmd_data=delete sys ucs'
             - 'SYSTEM DEFAULTCONFIG'
+            - 'load factory-default'
             - 'restore default settings'
             - 'reset to default settings'
             - 'Restored factory defaults'

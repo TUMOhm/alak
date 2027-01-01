@@ -20,6 +20,58 @@ logsource:
 detection:
     refused:
         EventName: 'VPN.REFUSED'
+    device:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+    words:
+        PayloadSanitized|contains:
+            - 'pre-shared secret mismatch'
+            - 'pre-shared key mismatch'
+            - 'proposal does not match'
+            - 'proposal mismatch'
+            - 'no proposal chosen'
+            - 'NO_PROPOSAL_CHOSEN'
+            - 'remove PeerTblEntry'
+            - 'possible cause: wrong password'
+    fortigate:
+        logsource.product: 'fortigate'
+        reason|contains:
+            - 'pre-shared'
+            - 'no matching'
+            - 'peer SA proposal'
     without_address:
         logsource.product: 'strongswan'
         EventName: 'AUTH.FAILED'
@@ -32,7 +84,7 @@ detection:
             - 'failed:'
             - 'Access policy result: Logon_Deny'
             - 'Invalid user credentials'
-    condition: refused or (without_address and not address) or apm
+    condition: refused or fortigate or (device and words) or (without_address and not address) or apm
 falsepositives:
     - Scans from the internet
     - A client with old settings or an old certificate

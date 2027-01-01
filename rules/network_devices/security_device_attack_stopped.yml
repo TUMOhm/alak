@@ -140,6 +140,14 @@ detection:
             - 'Other'
     not_stopped:
         device_action: 'not blocked'
-    condition: suricata or 1 of ftd_* or (generic and generic_attack) or (vendor_report and not not_stopped and 1 of vendor_attack_*) or (waf_event and waf_name) or (sophos_waf and not sophos_waf_empty)
+    stormshield_major:
+        logsource.product: 'stormshield'
+        log_type: 'alarm'
+        alarm_level: '1'
+        device_action|contains:
+            - 'block'
+            - 'reset'
+            - 'drop'
+    condition: suricata or 1 of ftd_* or (generic and generic_attack) or (vendor_report and not not_stopped and 1 of vendor_attack_*) or (waf_event and waf_name) or (sophos_waf and not sophos_waf_empty) or stormshield_major
 falsepositives:
     - Signatures that are too strict for the application

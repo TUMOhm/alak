@@ -53,6 +53,9 @@ detection:
             - 'hillstone'
             - 'zyxel'
             - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
             - 'snort'
             - 'zeek'
             - 'suricata'
@@ -60,7 +63,7 @@ detection:
         logsource.product: 'zeek'
         rule_name|startswith: 'Scan::'
     words:
-        PayloadSanitized|re: '(?i)\b(?:(?:tcp|udp|syn|fin|icmp|port|xmas|null|address|host|ip|vertical|horizontal)[ _-]?(?:port[ _-]?)?(?:scan|probe|sweep|flood)(?:ning|ing|s)?\b|portscan|portsweep|scanning\] drop rate|attack rate exceeded|flood (?:attack|detected)|smurf|ddos attack)'
+        PayloadSanitized|re: '(?i)\b(?:(?:tcp|udp|syn|fin|icmp|port|xmas|null|address|host|ip|vertical|horizontal)[ _-]?(?:port[ _-]?)?(?:scan|probe|sweep|flood)(?:ning|ing|s)?\b|portscan|portsweep|scanning\] drop rate|attack rate exceeded|flood (?:attack|detected)|smurf|ddos attack|dos attack)'
     asa:
         PayloadSanitized|contains:
             - '-733100: '
@@ -68,16 +71,23 @@ detection:
             - '-733103: '
             - '-400013: '
             - '-4000'
-            - '-106017: '
-            - '-106016: '
     asa_word:
         PayloadSanitized|contains:
             - '[ Scanning]'
             - 'SYN attack'
             - 'shun list'
             - 'IDS:'
-            - 'Land Attack'
-            - 'IP spoof'
+    from_inside:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
     policy:
         PayloadSanitized|contains:
             - 'profile'
@@ -85,7 +95,7 @@ detection:
             - 'Configuration'
             - 'edited'
             - 'changed by'
-    condition: zeek or (device and (words or (asa and asa_word)) and not policy)
+    condition: (zeek or (device and (words or (asa and asa_word)) and not policy)) and not from_inside
 falsepositives:
     - Vulnerability scanners and network monitoring
     - Scans from the internet, which reach every address all day

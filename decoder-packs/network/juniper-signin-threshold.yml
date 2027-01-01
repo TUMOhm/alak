@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: juniper-signin-threshold
+version: "1.0.0"
+vendor: Juniper
+name: Juniper Junos Sign-in Limit
+description: Decodes the message of Juniper Junos that a user reached the limit of wrong passwords.
+priority: 31
+format: juniper-signin-threshold
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: juniper
+  service: junos
+  category: network
+
+match:
+  literals:
+    - 'SSHD_LOGIN_ATTEMPTS_THRESHOLD'
+    - 'LOGIN_ATTEMPTS_THRESHOLD'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '(?<ev>\w*LOGIN_ATTEMPTS_THRESHOLD): (?<text>.*?(?:by user ''(?<user>[^'']*)'')?)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    event_type: ev
+    message_text: text

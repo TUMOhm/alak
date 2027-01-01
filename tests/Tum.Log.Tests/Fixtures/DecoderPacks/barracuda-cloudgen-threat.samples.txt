@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<134>Jan  3 11:12:13 cgf-1 cgf-1/box_Firewall_threat: Info cgf-1 Block: type=IPS|proto=TCP|srcIF=p2|srcIP=198.51.100.44|srcPort=4000|dstIP=10.0.0.5|dstPort=443|info=[ID: 1000 Apache Log4j Remote Code Execution]|action=Block

@@ -25,6 +25,9 @@ detection:
         logsource.product: 'sophos'
         log_component|contains: 'VPN'
         status: 'Established'
+    unifi:
+        logsource.product: 'ubiquiti'
+        cef_name|contains: 'VPN Client Connected'
     sonicwall:
         logsource.product: 'sonicwall'
         PayloadSanitized|contains:
@@ -54,6 +57,6 @@ detection:
     stormshield:
         logsource.product: 'stormshield'
         PayloadSanitized|contains: 'SSL tunnel created'
-    condition: named or sophos or (sonicwall and sonicwall_ok) or (checkpoint and not checkpoint_admin) or (checkpoint_access and checkpoint_in) or ppp or apm or stormshield
+    condition: named or sophos or unifi or (sonicwall and sonicwall_ok) or (checkpoint and not checkpoint_admin) or (checkpoint_access and checkpoint_in) or ppp or apm or stormshield
 falsepositives:
     - Every ordinary VPN user

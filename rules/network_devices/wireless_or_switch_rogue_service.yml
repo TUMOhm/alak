@@ -50,6 +50,9 @@ detection:
             - 'hillstone'
             - 'zyxel'
             - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
     rogue:
         PayloadSanitized|contains:
             - 'rogue_dhcp_server_detected'
@@ -60,6 +63,13 @@ detection:
             - 'Rogue AP detected'
             - 'rogue AP detected'
             - 'Rogue Access Point'
+            - 'Deauth broadcast attack'
+            - 'Deauth attack'
+            - 'Disconnect station attack'
+            - 'AP spoofing'
+            - 'Evil twin'
+            - 'evil twin'
+            - 'Attacker '
     condition: device and rogue
 falsepositives:
     - A home router that somebody plugged in

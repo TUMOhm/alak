@@ -22,6 +22,7 @@ match:
     - 'UI_CMDLINE_READ_LINE'
     - 'UI_CFG_AUDIT'
     - 'UI_COMMIT'
+    - 'UI_NETCONF_CMD'
     - 'UI_LOAD_EVENT'
     - 'UI_REBOOT_EVENT'
     - 'UI_HALT_EVENT'
@@ -31,7 +32,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?:(?<ev>UI_\w+)(?: \[[^\]]*\])?:? ?)?User ''(?<user>[^'']*)''(?:,? command ''(?<cmd>.*?) *''|,? (?<cmd>(?:set|delete|replace|activate|deactivate|rename|insert|protect|unprotect)(?: \w+)?: \[.*)|.*)'
+  pattern: '(?:(?<ev>UI_\w+)(?: \[[^\]]*\])?:? ?)?User ''(?<user>[^'']*)''(?:(?:,?| used \w+ client to run) command ''(?<cmd>.*?) *''|,? (?<cmd>(?:set|delete|replace|activate|deactivate|rename|insert|protect|unprotect)(?: \w+)?: \[.*)|.*)'
 
 mappings:
   keep_unmapped: false

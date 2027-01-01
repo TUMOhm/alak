@@ -50,6 +50,9 @@ detection:
             - 'hillstone'
             - 'zyxel'
             - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
     software:
         PayloadSanitized|contains:
             - 'firmware upgrade'
@@ -73,6 +76,13 @@ detection:
             - 'system,info: installed '
             - 'upgrade patch'
             - 'Upgraded to version'
+            - 'System upgrade to version'
+            - 'firmware upgrade completed'
+            - 'Firmware Update Succeeded'
+            - 'patch load'
+            - 'Upgrade package'
+            - 'import webvpn'
+            - 'plug-in protocol'
             - 'Package installed'
             - 'downgraded'
             - 'Downgraded'
@@ -86,9 +96,13 @@ detection:
             - 'restored from backup'
             - ': Loaded configuration'
     bsd:
-        PayloadSanitized|re: '(?:^|[ :\]])(?:pfSense-pkg|os)-[\w-]+-\d[\w.,]* (?:installed|deinstalled)$'
+        PayloadSanitized|re:
+            - '(?:^|[ :\]])(?:pfSense-pkg|os)-[\w-]+-\d[\w.,]* (?:installed|deinstalled)$'
+            - '(?:opnsense|pfSense(?:-base|-kernel\S*)?|os-[\w-]+)\S* (?:up|down)graded: \S+ -> '
     reboot_text:
         PayloadSanitized|contains: 'The reason is ''upgrade firmware'
+    ios:
+        PayloadSanitized|contains: 'INSTALL_OPERATION_INFO'
     read_only:
         PayloadSanitized|contains:
             - 'command ''show '
@@ -108,6 +122,6 @@ detection:
             - 'definition'
             - 'AV database'
             - 'IPS database'
-    condition: ((device and (software or reboot_text)) or bsd) and not read_only and not about_signatures
+    condition: ((device and (software or reboot_text or ios)) or bsd) and not read_only and not about_signatures
 falsepositives:
     - A planned update

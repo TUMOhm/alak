@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?date=(?<d>[\d-]+),time=(?<t>[\d:.]+),device_id=(?<dev>FE\w+),log_id=(?<id>\d+),type=\w+,subtype=\w+,pri=\w+,(?:.*?client_ip="(?<src>[^"]*)")?(?:.*?dst_ip="(?<dst>[^"]*)")?(?:.*?from="(?<from>[^"]*)")?(?:.*?to="(?<to>[^"]*)")?.*?msg="(?<msg>(?:.*?(?:infected with|[Vv]irus:?) (?<v>[^" ]+))?[^"]*)"'
+  pattern: '^(?:<\d+>)?date=(?<d>[\d-]+),time=(?<t>[\d:.]+),device_id=(?<dev>FE\w+),log_id=(?<id>\d+),type=\w+,subtype=[\w-]+,pri=\w+,(?:.*?client_ip="(?<src>[^"]*)")?(?:.*?dst_ip="(?<dst>[^"]*)")?(?:.*?from="(?<from>[^"]*)")?(?:.*?to="(?<to>[^"]*)")?.*?msg="(?<msg>(?:.*?(?:infected with|[Vv]irus:?) (?<v>[^" ]+))?[^"]*)"'
 
 mappings:
   keep_unmapped: false

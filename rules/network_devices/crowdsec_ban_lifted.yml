@@ -20,6 +20,9 @@ detection:
         PayloadSanitized|contains:
             - 'DELETE /v1/decisions'
             - 'cscli decisions delete --all'
+            - 'cscli bouncers delete'
+            - 'cscli machines delete'
+            - 'cscli allowlists add'
     condition: line
 falsepositives:
     - An administrator who lets a colleague in again

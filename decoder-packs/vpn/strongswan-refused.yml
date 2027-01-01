@@ -26,11 +26,14 @@ match:
     - 'no trusted'
     - 'no matching peer config found'
     - 'received AUTHENTICATION_FAILED'
+    - 'no EAP key found'
+    - 'no shared key found'
+    - 'but MAC mismatched'
   condition: any
 
 parse:
   primitive: regex
-  pattern: '\d+\[[A-Z]{3}\] (?:<[^>]*> )?(?<why>no IKE config found for [0-9a-fA-F:.]+\.\.\.(?<src>[0-9a-fA-F:.]+).*|certificate was revoked on.*|Aggressive Mode PSK disabled.*|no trusted.*|no matching peer config found.*|received AUTHENTICATION_FAILED.*)$'
+  pattern: '\d+\[[A-Z]{3}\] (?:<[^>]*> )?(?<why>(?:(?:no IKE|tried) .*?(?:\.\.\.|- .)(?<src>[0-9a-fA-F:.]+))?.*)$'
 
 mappings:
   keep_unmapped: false

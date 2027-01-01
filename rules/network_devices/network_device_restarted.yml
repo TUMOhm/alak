@@ -1,0 +1,59 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Device Restarted
+id: b9de8c51-5b22-5902-a67e-a0f3e0a0462d
+status: experimental
+description: A firewall, router, switch or gateway was restarted or switched off by a command. Shown for the record: a restart loads changed software and clears traces in memory.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.impact
+    - attack.t1529
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    device:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+    restart:
+        PayloadSanitized|re: '(?i)-199001: |reload (?:command )?(?:executed|requested)|%SYS-5-RELOAD|rebooted|reboot(?:ed)? by|request system (?:reboot|power-off|halt)|(?:command |cmd_data=|Command=)\W{0,3}(?:reboot|shutdown|reload)\b|restart(?:ed)? by (?:user|admin)|executed the .reload|UI_REBOOT_EVENT|UI_HALT_EVENT|System (?:restart|shutdown) requested'
+    condition: device and restart
+falsepositives:
+    - A planned restart

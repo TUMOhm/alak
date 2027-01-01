@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Scanner Or Malformed Request Seen By A Web Application Firewall
+id: fab3a3f7-76fe-565e-b777-1be67ec88478
+status: experimental
+description: ModSecurity or Coraza with the OWASP rules recognised the name of a scanner, or a request that is built to confuse the server. Low on its own, since every web server on the internet is scanned.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.reconnaissance
+    - attack.t1595.002
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    waf:
+        EventName: 'WAF.DETECT'
+        rule_id|re: '^9(?:13|21)\d{3}$'
+    condition: waf
+falsepositives:
+    - Your own vulnerability scanner

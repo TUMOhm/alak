@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Connection To A Service That Hides Or Tunnels Traffic
+id: 8f054994-4d14-5928-949a-74cdeca04adc
+status: experimental
+description: A computer opened a page that leads into the Tor network, or a service that opens a way from the internet to a computer inside. Developers use some of them; so do attackers to control a computer and to take out files.
+author: TUM Trust Security
+date: 2027/01/01
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1090.003
+    - attack.t1572
+    - attack.t1102
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    proxy:
+        logsource.category:
+            - 'proxy'
+            - 'dns'
+    app:
+        logsource.product:
+            - 'fortigate'
+            - 'fortiproxy'
+    app_kind:
+        appcat: 'Proxy'
+    category:
+        url_category|contains:
+            - 'Anonymizer'
+            - 'Proxy Avoidance'
+            - 'proxy-avoidance'
+            - 'Anonymizing'
+    name:
+        PayloadSanitized|re: '(?i)[\s/."](?:[\w-]+\.)?(?:onion(?:\.\w{2,4})?|ngrok(?:-free)?\.(?:io|app|dev)|trycloudflare\.com|loca\.lt|localhost\.run|serveo\.net|portmap\.io|oast\.\w+|oastify\.com|interact\.sh|burpcollaborator\.net|dnslog\.cn|torproject\.org|bore\.pub|pagekite\.me|devtunnels\.ms)\.?(?:[:/\s"]|$)'
+    condition: (proxy and name) or (app and app_kind) or category
+falsepositives:
+    - Developers who show their work to a customer

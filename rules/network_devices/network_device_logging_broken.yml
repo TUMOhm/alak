@@ -1,0 +1,78 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Device Can No Longer Write Or Send Its Log
+id: 9625b011-fdf3-5349-9fab-bffaa51ce58c
+status: experimental
+description: The log store of a firewall or gateway is full, or its log server does not answer. Until it is repaired, nobody sees what happens on the device; an attacker who stops the log server has the same effect.
+author: TUM Trust Security
+date: 2027/01/01
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.006
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    device:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+    broken:
+        PayloadSanitized|contains:
+            - 'Log disk is full'
+            - 'Disk log full'
+            - 'disk is full'
+            - 'log disk usage'
+            - 'Syslog connection failed'
+            - 'syslog server is unreachable'
+            - 'Logging host unreachable'
+            - 'log buffer full'
+            - 'logging stopped'
+            - 'Log database full'
+            - 'Failed to send log'
+            - 'Unable to connect to syslog'
+            - 'syslog server down'
+            - '-414001: '
+            - '-414003: '
+            - '-414004: '
+            - 'LOGGINGHOST_FAIL'
+            - 'Log server disconnected'
+            - 'lost connection to log'
+    condition: device and broken
+falsepositives:
+    - A planned restart of the log server

@@ -23,11 +23,12 @@ match:
     - ' script,'
     - ' backup,'
     - ' ipsec,'
+    - ' info fetch: '
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:[A-Z]\w\w +\d+ [\d:]+|2\S+) (?<host>\S+) (?<topic>(?:system|script|backup|ipsec),[\w,]+):? (?<text>(?:.*? by (?:(?:[\w.-]+(?:/[\w-]+(?:\(\w+\))?)?:)?(?<user>[\w.-]+)@(?<src>[0-9a-fA-F:.]+)|(?<user>[\w.-]+)))?.*)$'
+  pattern: '^(?:<\d+>)?(?:[A-Z]\w\w +\d+ [\d:]+|2\S+) (?<host>\S+) (?<topic>(?:system|script|backup|ipsec),[\w,]+|info):? (?<text>(?:.*? by (?:(?:[\w.-]+(?:/[\w-]+(?:\(\w+\))?)?:)?(?<user>[\w.-]+)@(?<src>[0-9a-fA-F:.]+)|(?<user>[\w.-]+)))?.*)$'
 
 mappings:
   keep_unmapped: false

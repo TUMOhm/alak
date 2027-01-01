@@ -119,22 +119,57 @@ detection:
         logsource.product:
             - 'zeek'
             - 'snort'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
             - 'sonicwall'
+            - 'juniper'
             - 'stormshield'
             - 'watchguard'
-            - 'juniper'
             - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
             - 'meraki'
-        PayloadSanitized|re: '(?i)Scan::(?:Port|Address)_Scan|\b(?:tcp|udp|port|ip|address)[ _-]?(?:port[ _-]?)?(?:scan|sweep|probe)|portscan|portsweep'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+        PayloadSanitized|re: '(?i)scanned at least \d+ unique|\b(?:tcp|udp|port|ip|address)[ _-]?(?:port[ _-]?)?(?:scan|sweep|probe|flood)|portscan|portsweep'
+    other_policy:
+        PayloadSanitized|contains:
+            - 'profile'
+            - 'CMDRECORD'
+            - 'Configuration'
+            - 'edited'
+            - 'changed by'
     other_malware:
-        logsource.product: 'snort'
+        logsource.product:
+            - 'snort'
+            - 'meraki'
         rule_name|startswith:
             - 'MALWARE-'
             - 'ET MALWARE'
             - 'ET TROJAN'
             - 'ET CNC'
             - 'INDICATOR-COMPROMISE'
-    condition: (from_inside and ((suricata_malware or suricata_category) and not suricata_rated_high)) or (from_inside and (1 of fortigate_* or 1 of paloalto_* or sophos_site)) or (asa_scan and asa_scan_word) or (from_inside and (other_scan or other_malware))
+    condition: (from_inside and ((suricata_malware or suricata_category) and not suricata_rated_high)) or (from_inside and (1 of fortigate_* or 1 of paloalto_* or sophos_site)) or (asa_scan and asa_scan_word) or (from_inside and ((other_scan and not other_policy) or other_malware))
 falsepositives:
     - Vulnerability scanners and network monitoring that search the network
     - Users who click a link to a listed site

@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<29>Jan  2 09:10:11 nios-1 httpd: 2027-01-02 02:10:11.123Z [admin]: Modified ARecord www.example.com DnsView=default: Changed address:"192.0.2.5"->"203.0.113.9"

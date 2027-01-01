@@ -49,6 +49,9 @@ detection:
             - 'hillstone'
             - 'zyxel'
             - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
     locked:
         PayloadSanitized|contains:
             - 'Login disabled from IP'
@@ -60,11 +63,17 @@ detection:
             - 'temporarily locked'
             - 'User lockout'
             - 'too many failed'
+            - 'LOCKUSER'
+            - 'was locked'
+            - 'login failure rate exceeded'
+            - 'blocked temporarily'
     changed:
         PayloadSanitized|contains:
             - 'profile'
             - 'cfgpath'
             - 'threshold'
-    condition: device and locked and not changed
+    juniper:
+        event_type|endswith: 'LOGIN_ATTEMPTS_THRESHOLD'
+    condition: (device and locked and not changed) or juniper
 falsepositives:
     - A person who forgot the password

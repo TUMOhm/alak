@@ -50,8 +50,13 @@ detection:
             - 'hillstone'
             - 'zyxel'
             - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
     shell:
         PayloadSanitized|contains:
+            - 'User root logged in via CLI'
+            - 'AUDIT - user=root cmd='
             - 'start shell'
             - 'request pfe execute'
             - 'entered expert mode'

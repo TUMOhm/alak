@@ -2,10 +2,10 @@
 # Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
-title: Web Proxy Found Protected Data In An Upload
+title: Data Loss Policy Found Protected Data In An Upload
 id: d1b4b478-68f4-5cc0-b0c3-77518b41d6be
 status: experimental
-description: The data loss policy of the Zscaler web proxy found protected data, for example card numbers, in what a user sent.
+description: The data loss policy of the Zscaler web proxy or of FortiGate found protected data, for example card numbers, in what a user sent.
 author: TUM Trust Security
 date: 2027/01/01
 level: medium
@@ -16,6 +16,8 @@ logsource:
     category: firewall
     product: tumlog
 detection:
+    fortinet:
+        fortigate_subtype: 'dlp'
     proxy:
         logsource.product: 'zscaler'
         PayloadSanitized|contains:
@@ -24,6 +26,6 @@ detection:
             - '"dlpeng"'
     empty:
         PayloadSanitized|re: '(?i)"dlp(?:engine|eng)"\s*:\s*"(?:None|)"'
-    condition: proxy and not empty
+    condition: (proxy and not empty) or fortinet
 falsepositives:
     - Numbers that only look like card numbers

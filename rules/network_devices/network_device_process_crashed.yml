@@ -51,6 +51,9 @@ detection:
             - 'hillstone'
             - 'zyxel'
             - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
     crash:
         PayloadSanitized|contains:
             - 'recently failed'

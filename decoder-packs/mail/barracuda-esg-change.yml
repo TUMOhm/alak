@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: barracuda-esg-change
+version: "1.0.0"
+vendor: Barracuda
+name: Barracuda Email Gateway Change
+description: Decodes the changes that somebody made on the web page of Barracuda Email Security Gateway.
+priority: 31
+format: barracuda-esg-change
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: barracuda
+  service: esg
+  category: audit
+
+match:
+  literals:
+    - ' CHANGE '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: 'web(?:\[\d+\])?: \[(?<src>[0-9a-fA-F:.]+)\] (?<where>\S+) (?<cmd>CHANGE .*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    target: where
+    command: cmd

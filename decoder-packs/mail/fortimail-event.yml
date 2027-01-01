@@ -26,7 +26,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?date=(?<d>[\d-]+),time=(?<t>[\d:.]+),device_id=(?<dev>FE\w+),log_id=(?<id>\d+),type=\w+,subtype=\w+,pri=\w+,user="?(?<user>[^,"]+)"?,ui="?[^,(]*(?:\((?<src>[0-9a-fA-F:.]+)\))?"?,action="?(?<act>[^,"]*)"?,status="?(?<st>[^,"]*)"?(?:,.*?msg="(?<msg>[^"]*)")?'
+  pattern: '^(?:<\d+>)?date=(?<d>[\d-]+),time=(?<t>[\d:.]+),device_id=(?<dev>FE\w+),log_id=(?<id>\d+),type=\w+,subtype=[\w-]+,pri=\w+,user="?(?<user>[^,"]+)"?,ui="?[^,(]*(?:\((?<src>[0-9a-fA-F:.]+)\))?"?,action="?(?<act>[^,"]*)"?,status="?(?<st>[^,"]*)"?(?:,.*?msg="(?<msg>[^"]*)")?'
 
 mappings:
   keep_unmapped: false

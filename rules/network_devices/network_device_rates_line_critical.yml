@@ -1,0 +1,71 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Message That The Network Device Itself Rates Critical
+id: 1edc2998-a19b-50ac-bab5-b665c1451672
+status: experimental
+description: A firewall, router, switch or gateway gave one of its own messages the level critical, alert or emergency, or rates a system message high. Low, since faults are in it too: read it together with other signs about the same device.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.impact
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    device:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+    level:
+        PayloadSanitized|re: '^(?:<\d+>)?date=.*?level="(?:critical|alert|emergency)"|%(?:ASA|FTD)-[012]-|%[A-Z][\w-]{1,30}-[012]-[A-Z]|,SYSTEM,(?:[^,]*,){10,13}(?:high|critical),|id=firewall sn=.*? pri=[01] |%%\d\d\w+/[012]/|<(?:CRIT|ALRT|EMRG)> '
+    fortigate:
+        logsource.product: 'fortigate'
+        fortigate_type: 'event'
+        level:
+            - 'critical'
+            - 'alert'
+            - 'emergency'
+    paloalto:
+        logsource.product: 'paloalto'
+        log_type: 'SYSTEM'
+        Severity:
+            - 'Critical'
+            - 'Error'
+    condition: device and (level or fortigate or paloalto)
+falsepositives:
+    - Faults of the device and its lines
