@@ -29,6 +29,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 - **Alert channels:** the test of a webhook, Slack, Discord or Teams channel with an `http://` address succeeded, although alerts are only sent over HTTPS. The test now says so, and the form asks for an `https://` address.
+- **The public SigmaHQ rules on ordinary logs:** rules written as "alert unless ..." matched nearly every line whose source was not known, so with these rules on, most of an ordinary log got the highest score. Such a rule now counts only for logs of the source it names. A rule value of `null` now means "the event has no such field", as the Sigma specification says; before, it was compared with the word "null", so the exceptions in 83 public rules did not work.
 - **Cron jobs that use an SSH key:** a job such as `ssh -i <key> ...` or `rsync -e "ssh -i <key>"` raised the critical alert about secret files every time it ran. It no longer does; a job that reads or sends the key itself still does.
 - **Package installations on Debian 11, Ubuntu 20.04 and 22.04:** each one raised the critical alert about secret files, because `man-db` looks up an account with Perl. This exact command no longer does, and neither does `adduser` on a computer without bpftrace.
 - **Your own Sigma rules:** a `startswith` value with an escaped character, such as `'\\\\server'` or `'\*'`, matched every event that has the field. It now matches only text that starts with it. No rule that ships with ALAK has such a value.

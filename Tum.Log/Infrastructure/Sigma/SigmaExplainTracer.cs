@@ -366,6 +366,14 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 {
                     evaluatedCount++;
                     EvaluateRuleWithTrace(entry, rule, ruleTrace, valueSanitizer);
+                    if (ruleTrace.Matched && MatchesWithoutEvidence(rule) &&
+                        !SigmaLogsourceIndex<SigmaRule>.IsFromRuleSource(rule.LogSource, entry, routing))
+                    {
+                        ruleTrace.Matched = false;
+                        ruleTrace.SkippedReason = "logsource_unknown";
+                        ruleTrace.DecidingNode = "The rule matches when nothing is found, so it only counts for an event tagged with the rule's own log source.";
+                    }
+
                     if (ruleTrace.Matched)
                     {
                         matchedCount++;
@@ -891,6 +899,25 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 : "Rule was excluded by logsource index routing.";
         }
 
+        /// <summary>
+        /// Whether the rule matches although none of its selections does ("not filter"), or on an event with no fields
+        /// at all ("Field: null"). Such a rule says nothing about a log of another source.
+        /// </summary>
+        internal static bool MatchesWithoutEvidence(SigmaRule rule)
+        {
+            var tokens = ExpandedConditionTokens(rule, out _);
+            int idx = 0;
+            if (rule.Selections == null || !TryParseConditionAst(tokens, ref idx, out var ast) || idx != tokens.Count || ast == null)
+            {
+                return false;
+            }
+
+            var none = rule.Selections.Keys.Distinct(StringComparer.OrdinalIgnoreCase).ToDictionary(
+                k => k, k => new SigmaSelectorTrace { SelectorName = k, Predicates = [] }, StringComparer.OrdinalIgnoreCase);
+            return EvaluateAstNode(ast, none).Matched ||
+                   EvaluateAstNode(ast, EvaluateAllSelectors(new TumLogEntry(), rule, normalized: false, null)).Matched;
+        }
+
         private static ulong ComputeRuleRequiredMask(SigmaRule rule)
         {
             if (rule.Selections == null || rule.Selections.Count == 0)
@@ -904,8 +931,13 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 ulong mask = 0UL;
                 if (kvp.Value != null)
                 {
-                    foreach (string fieldWithModifier in kvp.Value.Keys)
+                    foreach (var (fieldWithModifier, values) in kvp.Value)
                     {
+                        if (values != null && !fieldWithModifier.Contains('|') && values.Any(SigmaFieldMap.IsNullValue))
+                        {
+                            continue;
+                        }
+
                         string fieldName = fieldWithModifier.Split('|')[0].Trim();
                         mask |= SigmaFieldBitmask.GetFieldBitMask(fieldName);
                     }
@@ -1098,6 +1130,14 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 ActualValuePreview = preview,
                 Matched = false
             };
+
+            if (resolved && modifiersOk && modifiers.Match == SigmaMatch.Exact && values?.Find(SigmaFieldMap.IsNullValue) is { } nullValue &&
+                (resolvedField == SigmaFieldMap.CommandLineProperty ? TumLogAttributes.Get(entry, "CommandLine") : actualValue) == null)
+            {
+                trace.Matched = true;
+                trace.MatchedPattern = nullValue;
+                return trace;
+            }
 
             if (!resolved || !modifiersOk || values == null || values.Count == 0 || !fieldPresent || actualValue == null)
             {

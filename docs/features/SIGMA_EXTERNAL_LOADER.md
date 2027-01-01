@@ -44,6 +44,7 @@ During each atomic rebuild, every compiled detection rule is classified by `Sigm
 
 - **Global Bucket (`global`):** Rules with no `logsource` (`product`, `service`, `category` omitted or `*`) and rules declaring `product: tumlog`. Global rules are always evaluated against tagged and untagged events so baseline rules are never skipped.
 - **Scoped Buckets (`product=...|service=...|category=...`):** Rules specifying concrete non-`tumlog` logsource dimensions (for example, `product=windows|service=sysmon|category=process_creation`). Under `Sigma:Engine:Mode` = `Hybrid` (above `HybridLinearThreshold`) or `Indexed`, tagged events evaluate only the Global Bucket plus compatible scoped buckets.
+- **Rules that match when nothing is found** (`condition: not filter`, or a field that must be `null`): in every engine mode these count only for an event that carries each logsource tag the rule names. An event without those tags is still checked against all other rules.
 
 **Deterministic ID Collision Resolution:**
 
