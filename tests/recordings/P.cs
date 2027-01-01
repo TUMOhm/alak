@@ -29,7 +29,7 @@ TumLogEntry Agent(string[] p) { var (n, src, msg) = (p[0], p[1], p[2]); var a = 
 TumLogEntry Dec(string l) => l.Length > 0 && l[0] == '@' ? Agent(l[1..].Split('\t', 3)) : pipe.Decode(l).ToTumLogEntry(null);
 string Verdict(IEnumerable<(TumLogEntry, double s, List<SigmaMatchResult> m)> r) => r.Any(x => x.s >= 70) ? "ALERT" : r.Any(x => x.m.Count > 0) ? "match" : r.Any(x => x.s > 0) ? "score" : "miss";
 string Names(IEnumerable<(TumLogEntry, double s, List<SigmaMatchResult> m)> r) => string.Join("; ", r.SelectMany(x => x.m).GroupBy(x => x.RuleTitle + " [" + x.Level + "]").Select(g => g.Count() + "x " + g.Key));
-string Show(TumLogEntry e) => e.EventName + " " + string.Join(" ", (e.Attributes ?? new()).Where(a => !Regex.IsMatch(a.Key, "^(Hashes|ProcessGuid|ParentProcessGuid|LogonGuid|ProcessId|ParentProcessId|UtcTime|FileVersion|Product|Company|Description|TerminalSessionId|raw_|source_|provider|record|SourceProcessG|TargetProcessG|event_record|computer)", RegexOptions.IgnoreCase) && a.Value != "" && a.Value != "-").Select(a => a.Key + "=" + (a.Value.Length > 260 ? a.Value[..260] + "…" : a.Value)));
+string Show(TumLogEntry e) => e.EventName + " " + string.Join(" ", (e.Attributes ?? new()).Where(a => !Regex.IsMatch(a.Key, "^(Hashes|ProcessGuid|ParentProcessGuid|LogonGuid|ProcessId|ParentProcessId|UtcTime|FileVersion|Product|Company|Description|TerminalSessionId|raw_|source_|provider|record|SourceProcessG|TargetProcessG|event_record|computer)", RegexOptions.IgnoreCase) && a.Value != "" && a.Value != "-").Select(a => a.Key + "=" + (a.Value.Length > 900 ? a.Value[..900] + "…" : a.Value)));
 IEnumerable<string> Gz(string f) { using var r = new StreamReader(new GZipStream(File.OpenRead(f), CompressionMode.Decompress)); while (r.ReadLine() is { } l) yield return l; }
 IEnumerable<string> Xml(string f) => Regex.Matches(File.ReadAllText(f), "<Event[ >].*?</Event>", RegexOptions.Singleline).Select(m => m.Value);
 IEnumerable<string> Split(string raw) { raw = raw.TrimStart('\uFEFF', ' ', '\r', '\n');
@@ -57,8 +57,8 @@ switch (args[1]) {
         string n = d.AppliedDecoders.Count > 0 ? string.Join("+", d.AppliedDecoders) : "none"; by[n] = by.GetValueOrDefault(n) + 1; if (d.AppliedDecoders.Count > 0 && n != "GenericJsonDecoder") dec++; else un ??= l; r.Add(Eval(d.ToTumLogEntry(null))); }
       string P(string s) => s.Replace('\t', ' ').Replace('\n', ' ').Replace('\r', ' ');
       Console.WriteLine(string.Join("\t", "REAL", r.Count == 0 ? "empty" : Verdict(r), x[2].GetString(), ev.Count, dec, r.Count == 0 ? 0 : r.Max(y => y.Item2), string.Join(",", by.Select(b => b.Key + ":" + b.Value)), P(Names(r)), P(un == null ? "" : un[..Math.Min(un.Length, 400)])));
-      if (Environment.GetEnvironmentVariable("DIGEST") != null && Verdict(r) is not "ALERT") { long at = 0; int i0 = 0; while (i0 < ev.Count && i0 < 1500 && (at += System.Text.Encoding.UTF8.GetByteCount(ev[i0]) + 1) < 600000) i0++;
-        if (r.Count == ev.Count) foreach (var g in r.Skip(i0).GroupBy(y => Regex.Replace(Show(y.Item1), "[0-9a-fA-F]{4,}|[0-9]+", "#")).OrderBy(g => g.Count()).Take(150)) Console.WriteLine($"NEW\t{x[2].GetString()}\t{g.Count()}x\t{P(Show(g.First().Item1))}"); } }
+      if (Environment.GetEnvironmentVariable("DIGEST") != null && Verdict(r) is not "ALERT") { long at = 0; int i0 = 0; while (i0 < ev.Count && i0 < 1500 && false) i0++;
+        if (r.Count == ev.Count) foreach (var g in r.Skip(i0).GroupBy(y => Regex.Replace(Show(y.Item1), "[0-9a-fA-F]{4,}|[0-9]+", "#")).OrderBy(g => g.Count()).Take(500)) Console.WriteLine($"NEW\t{x[2].GetString()}\t{g.Count()}x\t{P(Show(g.First().Item1))}"); } }
     break; }
   case "quiet": Quiet("Linux journal", Gz(D + "j.log.gz").Select(Dec)); Quiet("Linux syslog and auth.log", Gz(D + "s.log.gz").Select(Dec));
     foreach (var f in Directory.GetFiles(B + "/../quiet30", "*.xml")) Quiet("Windows " + Path.GetFileNameWithoutExtension(f), Xml(f).Select(Dec));
