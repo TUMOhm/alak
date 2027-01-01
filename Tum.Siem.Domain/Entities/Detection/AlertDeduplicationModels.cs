@@ -71,6 +71,9 @@ public sealed record AlertSuppressionRuleDto
     public string? SourceIpCidr { get; set; }
     public string? TargetHost { get; set; }
     public string? ServiceName { get; set; }
+    /// <summary>Silences an alert only when every rule it rests on is listed here.</summary>
+    public IReadOnlyList<string>? RuleIds { get; set; }
+    public string? Program { get; set; }
     public bool Enabled { get; set; } = true;
     public DateTimeOffset CreatedAtUtc { get; set; }
     public DateTimeOffset UpdatedAtUtc { get; set; }
@@ -90,6 +93,9 @@ public sealed record CreateAlertSuppressionRuleRequest
     public string? SourceIpCidr { get; init; }
     public string? TargetHost { get; init; }
     public string? ServiceName { get; init; }
+    /// <summary>Silences an alert only when every rule it rests on is listed here.</summary>
+    public IReadOnlyList<string>? RuleIds { get; init; }
+    public string? Program { get; init; }
     public bool Enabled { get; init; } = true;
     public DateTimeOffset ExpiresAtUtc { get; init; }
 }
@@ -106,6 +112,9 @@ public sealed record UpdateAlertSuppressionRuleRequest
     public string? SourceIpCidr { get; init; }
     public string? TargetHost { get; init; }
     public string? ServiceName { get; init; }
+    /// <summary>Silences an alert only when every rule it rests on is listed here.</summary>
+    public IReadOnlyList<string>? RuleIds { get; init; }
+    public string? Program { get; init; }
     public bool? Enabled { get; init; }
     public DateTimeOffset? ExpiresAtUtc { get; init; }
 }

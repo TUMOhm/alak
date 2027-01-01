@@ -23,7 +23,9 @@ using Tum.Siem.Domain.Entities.Identity;
 using Tum.Siem.Infrastructure.Serialization;
 using Tum.Trust.Security.Core.Interfaces.Logging;
 using Tum.Trust.Security.Core.Models.Alerts;
+using Tum.Trust.Security.Core.Models.Dashboard;
 using Tum.Trust.Security.Core.Models.Logging;
+using Tum.Trust.Security.Core.Models.Sigma;
 
 namespace Tum.Siem.Infrastructure.Detection;
 
@@ -41,6 +43,7 @@ public sealed class AlertDeduplicationService : IAlertDeduplicationService
     public const int MaxActiveGroupsLimit = 100_000;
     public const int MaxSuppressionRulesPerTenant = 500;
     public const int MaxSuppressionDays = 365;
+    private const int MaxRuleIds = 50;
     private const string SettingKeyPrefix = "alert_dedup_state:";
 
     internal sealed class PersistedTenantState
@@ -127,23 +130,15 @@ public sealed class AlertDeduplicationService : IAlertDeduplicationService
             var state = GetOrLoadTenantStateLocked(tid);
 
             // 1. Scoped suppression / allowlist check (enabled and not expired)
-            foreach (var rule in state.SuppressionRules)
+            if (FindSuppression(state, alert, now) is { } suppression)
             {
-                if (!rule.Enabled || rule.ExpiresAtUtc <= now)
+                return new AlertDeduplicationEvaluation
                 {
-                    continue;
-                }
-
-                if (MatchesSuppressionRule(rule, alert))
-                {
-                    return new AlertDeduplicationEvaluation
-                    {
-                        ShouldDispatch = false,
-                        IsSuppressed = true,
-                        IsDuplicate = false,
-                        SuppressionRuleId = rule.Id
-                    };
-                }
+                    ShouldDispatch = false,
+                    IsSuppressed = true,
+                    IsDuplicate = false,
+                    SuppressionRuleId = suppression.Id
+                };
             }
 
             // 2. Time-window deduplication & grouping
@@ -211,6 +206,30 @@ public sealed class AlertDeduplicationService : IAlertDeduplicationService
                 IsDuplicate = false,
                 Group = created.ToRecord()
             };
+        }
+    }
+
+    private static AlertSuppressionRuleDto? FindSuppression(TenantRuntimeState state, AlertNotification alert, DateTimeOffset now) =>
+        state.SuppressionRules.Find(r => r.Enabled && r.ExpiresAtUtc > now && MatchesSuppressionRule(r, alert));
+
+    public bool IsSilenced(string tenantId, RecentRuleAlert alert)
+    {
+        ArgumentNullException.ThrowIfNull(alert);
+        var attributes = new Dictionary<string, string>();
+        if (alert.Host != null) attributes[TumLogAttributes.Hostname] = alert.Host;
+        if (alert.Program != null) attributes[TumLogAttributes.Image] = alert.Program;
+        var notification = new AlertNotification
+        {
+            Title = alert.RuleTitle,
+            ClientIp = alert.ClientIp ?? string.Empty,
+            MatchedRules = alert.Rules
+                .Select(r => new SigmaMatchResult { RuleId = r.Id, RuleTitle = r.Title, Level = Enum.Parse<SigmaRuleLevel>(r.Level) })
+                .ToList(),
+            LogEntry = new TumLogEntry { Attributes = attributes }
+        };
+        lock (_lock)
+        {
+            return FindSuppression(GetOrLoadTenantStateLocked(NormalizeTenant(tenantId)), notification, _time.GetUtcNow()) != null;
         }
     }
 
@@ -330,6 +349,8 @@ public sealed class AlertDeduplicationService : IAlertDeduplicationService
             request.SourceIpCidr,
             request.TargetHost,
             request.ServiceName,
+            request.RuleIds,
+            request.Program,
             request.ExpiresAtUtc,
             now);
         if (validationError != null)
@@ -360,6 +381,8 @@ public sealed class AlertDeduplicationService : IAlertDeduplicationService
                 SourceIpCidr = TrimOrNull(request.SourceIpCidr),
                 TargetHost = TrimOrNull(request.TargetHost),
                 ServiceName = TrimOrNull(request.ServiceName),
+                RuleIds = CleanRuleIds(request.RuleIds),
+                Program = TrimOrNull(request.Program),
                 Enabled = request.Enabled,
                 CreatedAtUtc = now,
                 UpdatedAtUtc = now,
@@ -416,6 +439,8 @@ public sealed class AlertDeduplicationService : IAlertDeduplicationService
             string? nextCidr = request.SourceIpCidr != null ? TrimOrNull(request.SourceIpCidr) : existing.SourceIpCidr;
             string? nextHost = request.TargetHost != null ? TrimOrNull(request.TargetHost) : existing.TargetHost;
             string? nextService = request.ServiceName != null ? TrimOrNull(request.ServiceName) : existing.ServiceName;
+            var nextRuleIds = request.RuleIds != null ? CleanRuleIds(request.RuleIds) : existing.RuleIds;
+            string? nextProgram = request.Program != null ? TrimOrNull(request.Program) : existing.Program;
             DateTimeOffset nextExpiry = request.ExpiresAtUtc ?? existing.ExpiresAtUtc;
 
             string? validationError = ValidateSuppressionFields(
@@ -426,6 +451,8 @@ public sealed class AlertDeduplicationService : IAlertDeduplicationService
                 nextCidr,
                 nextHost,
                 nextService,
+                nextRuleIds,
+                nextProgram,
                 nextExpiry,
                 now);
             if (validationError != null)
@@ -442,6 +469,8 @@ public sealed class AlertDeduplicationService : IAlertDeduplicationService
                 SourceIpCidr = nextCidr,
                 TargetHost = nextHost,
                 ServiceName = nextService,
+                RuleIds = nextRuleIds,
+                Program = nextProgram,
                 Enabled = request.Enabled ?? existing.Enabled,
                 UpdatedAtUtc = now,
                 ExpiresAtUtc = nextExpiry
@@ -509,6 +538,8 @@ public sealed class AlertDeduplicationService : IAlertDeduplicationService
         string? sourceIpCidr,
         string? targetHost,
         string? serviceName,
+        IReadOnlyList<string>? ruleIds,
+        string? program,
         DateTimeOffset expiresAtUtc,
         DateTimeOffset now)
     {
@@ -526,9 +557,16 @@ public sealed class AlertDeduplicationService : IAlertDeduplicationService
             string.IsNullOrWhiteSpace(titlePattern) &&
             string.IsNullOrWhiteSpace(sourceIpCidr) &&
             string.IsNullOrWhiteSpace(targetHost) &&
-            string.IsNullOrWhiteSpace(serviceName))
+            string.IsNullOrWhiteSpace(serviceName) &&
+            string.IsNullOrWhiteSpace(program) &&
+            CleanRuleIds(ruleIds) == null)
         {
-            return "At least one scope selector (RuleId, TitlePattern, SourceIpCidr, TargetHost, or ServiceName) is required.";
+            return "At least one scope selector (RuleId, RuleIds, TitlePattern, SourceIpCidr, TargetHost, ServiceName, or Program) is required.";
+        }
+
+        if (ruleIds?.Count > MaxRuleIds || ruleIds?.Any(id => id?.Length > 200) == true || program?.Length > TumLogAttributes.MaxValueLength)
+        {
+            return $"RuleIds takes at most {MaxRuleIds} ids of 200 characters, and Program at most {TumLogAttributes.MaxValueLength} characters.";
         }
 
         if (!string.IsNullOrWhiteSpace(sourceIpCidr) && !TryParseCidr(sourceIpCidr.Trim(), out _, out _))
@@ -562,6 +600,19 @@ public sealed class AlertDeduplicationService : IAlertDeduplicationService
             }
         }
 
+        if (rule.RuleIds is { Count: > 0 } ids &&
+            (alert.MatchedRules.Count == 0 ||
+             !AlertScope.Deciding(alert.MatchedRules).All(m => ids.Contains(m.RuleId, StringComparer.OrdinalIgnoreCase))))
+        {
+            return false;
+        }
+
+        if (!string.IsNullOrWhiteSpace(rule.Program) &&
+            !string.Equals(AlertScope.Program(alert.LogEntry), rule.Program, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
         if (!string.IsNullOrWhiteSpace(rule.TitlePattern))
         {
             if (string.IsNullOrEmpty(alert.Title) ||
@@ -585,6 +636,7 @@ public sealed class AlertDeduplicationService : IAlertDeduplicationService
         {
             string host = ResolveTargetHost(alert) ?? string.Empty;
             if (!string.Equals(host, rule.TargetHost, StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(AlertScope.Host(alert.LogEntry), rule.TargetHost, StringComparison.OrdinalIgnoreCase) &&
                 !string.Equals(alert.ApplicationName, rule.TargetHost, StringComparison.OrdinalIgnoreCase))
             {
                 return false;
@@ -859,6 +911,10 @@ public sealed class AlertDeduplicationService : IAlertDeduplicationService
 
     private static string NormalizeTenant(string? tenantId) =>
         string.IsNullOrWhiteSpace(tenantId) ? TenantIds.Default : tenantId.Trim();
+
+    private static List<string>? CleanRuleIds(IReadOnlyList<string>? ids) =>
+        ids?.Where(id => !string.IsNullOrWhiteSpace(id)).Select(id => id.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+            is { Count: > 0 } clean ? clean : null;
 
     private static string? TrimOrNull(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();

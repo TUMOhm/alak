@@ -80,6 +80,12 @@ export interface RecentRuleAlert {
   level: string;
   clientIp?: string | null;
   timestampUtc?: string;
+  host?: string | null;
+  program?: string | null;
+  /** The rules that the alert rests on. */
+  rules?: { id: string; title: string; level: string }[];
+  /** Somebody marked it as not an attack. */
+  silenced?: boolean;
 }
 
 export interface ThreatDashboardSummary {

@@ -13,10 +13,13 @@ export interface UrgentAlert {
   /** The newest event of the group. */
   logId: string;
   timestampUtc?: string;
+  host?: string | null;
+  /** The newest rule alert of the group; missing when no rule matched. */
+  alert?: RecentRuleAlert;
 }
 
 /**
- * Critical and High alerts grouped by rule and source, worst first, then most frequent. Both lists are newest first.
+ * Critical and High alerts grouped by rule, computer and source, worst first, then most frequent. Both lists are newest first.
  * The server's alert list goes further back than the live feed, so an attack stays here after newer events push it out.
  */
 export function urgentAlerts(ruleAlerts: RecentRuleAlert[] = [], events: TumLogEntry[] = [], limit = 3): UrgentAlert[] {
@@ -26,12 +29,13 @@ export function urgentAlerts(ruleAlerts: RecentRuleAlert[] = [], events: TumLogE
     .map((e) => ({ logId: e.logId, ruleTitle: e.eventName, level: 'Critical', clientIp: e.clientIp, timestampUtc: e.timestampUtc }));
 
   const groups = new Map<string, UrgentAlert>();
-  for (const { logId, ruleTitle: title, level, clientIp, timestampUtc } of [...ruleAlerts, ...threats]) {
+  const shown = ruleAlerts.filter((a) => !a.silenced).map((alert) => ({ ...alert, alert }));
+  for (const { logId, ruleTitle: title, level, clientIp, timestampUtc, host, alert } of [...shown, ...threats] as typeof shown) {
     if (level !== 'Critical' && level !== 'High') continue;
-    const key = `${title}|${clientIp ?? ''}`;
+    const key = `${title}|${host ?? ''}|${clientIp ?? ''}`;
     const group = groups.get(key);
     if (group) group.count += 1;
-    else groups.set(key, { key, title, level, count: 1, clientIp, logId, timestampUtc });
+    else groups.set(key, { key, title, level, count: 1, clientIp, logId, timestampUtc, host, alert });
   }
   return [...groups.values()]
     .sort((a, b) => Number(b.level === 'Critical') - Number(a.level === 'Critical') || b.count - a.count)
