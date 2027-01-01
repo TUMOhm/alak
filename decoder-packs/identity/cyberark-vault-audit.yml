@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cyberark-vault-audit
+version: "1.0.0"
+vendor: CyberArk
+name: CyberArk Vault audit
+description: Reads the audit records of the CyberArk Vault sent as JSON over syslog.
+priority: 31
+format: cyberark-vault-audit
+event_name: CYBERARK.AUDIT
+category: AuditTrail
+
+logsource:
+  product: cyberark
+  service: audit
+
+match:
+  literals:
+    - '"Vendor":"Cyber-Ark"'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '"MessageID":"(?<id>\d+)","Desc":"(?<act>[^"]*)","Severity":"\w+","Issuer":"(?<user>[^"]*)","Action":"[^"]*","SourceUser":"(?<s>[^"]*)","TargetUser":"(?<t>[^"]*)","Safe":"(?<safe>[^"]*)","File":"(?<file>[^"]*)","Station":"(?<src>[^"]*)"'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    message_id: id
+    audit_action: act
+    source_user: s
+    target: t
+    safe: safe
+    object_name: file
+    client_address: src

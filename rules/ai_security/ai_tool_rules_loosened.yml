@@ -48,7 +48,11 @@ detection:
         Operation:
             - 'CreateCopilotPlugin'
             - 'EnableCopilotPlugin'
-    condition: claude or agent or cursor or cursor_privacy or copilot
+    plugin:
+        EventName: 'CLAUDE_CODE.EVENT'
+        audit_action: 'plugin_loaded'
+        plugin_market: 'third-party'
+    condition: claude or agent or cursor or cursor_privacy or copilot or plugin
 
 falsepositives:
     - A planned new tool

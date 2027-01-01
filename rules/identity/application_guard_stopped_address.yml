@@ -27,7 +27,15 @@ detection:
     authentik:
         EventName: 'AUTHENTIK.EVENT'
         audit_action: 'suspicious_request'
-    condition: gitlab or nextcloud or authentik
+    auth0:
+        EventName: 'AUTH0.EVENT'
+        record_type:
+            - 'limit_wc'
+            - 'limit_mu'
+            - 'limit_ui'
+            - 'limit_sul'
+            - 'pwd_leak'
+    condition: gitlab or nextcloud or authentik or auth0
 
 falsepositives:
     - A program with an old password

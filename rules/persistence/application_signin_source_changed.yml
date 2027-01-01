@@ -57,7 +57,17 @@ detection:
             - 'DOMAIN_CREATE'
             - 'SSO_UPDATED'
             - 'organization.updated'
-    condition: teleport or atlassian or authentik or claude or chatgpt
+    pingone:
+        EventName: 'PINGONE.ACTIVITY'
+        audit_action:
+            - 'IDENTITY_PROVIDER.CREATED'
+            - 'IDENTITY_PROVIDER.UPDATED'
+    auth0:
+        EventName: 'AUTH0.EVENT'
+        record_type: 'sapi'
+        audit_action:
+            - 'Create a connection'
+    condition: teleport or atlassian or authentik or claude or chatgpt or pingone or auth0
 
 falsepositives:
     - A change of the sign-in service

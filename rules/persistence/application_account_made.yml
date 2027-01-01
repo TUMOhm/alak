@@ -51,7 +51,41 @@ detection:
             - 'org_join_request_instant_approved'
             - 'INVITE_SEND'
             - 'invite.sent'
-    condition: gitlab or gitlab_audit or cursor or atlassian or authentik or teleport or ai
+    lastpass:
+        EventName: 'LASTPASS.EVENT'
+        audit_action:
+            - 'Employee Account Created'
+            - 'Created LastPass Account'
+    pingone:
+        EventName: 'PINGONE.ACTIVITY'
+        audit_action:
+            - 'USER.CREATED'
+    auth0:
+        EventName: 'AUTH0.EVENT'
+        record_type: 'sapi'
+        audit_action:
+            - 'Create a User'
+            - 'Create a user'
+    cyberark:
+        EventName: 'CYBERARK.AUDIT'
+        message_id:
+            - '180'
+    teamcity:
+        EventName: 'TEAMCITY.EVENT'
+        audit_action: 'user_create'
+    artifactory:
+        EventName: 'ARTIFACTORY.AUDIT'
+        entity_type: 'USR'
+        change: 'C'
+    jenkins:
+        EventName: 'JENKINS.AUDIT'
+        audit_path|re: '(?i)/securityRealm/createAccount'
+    sailpoint:
+        EventName: 'SAILPOINT.EVENT'
+        audit_action:
+            - 'MACHINE_IDENTITY_CREATED'
+            - 'USER_CREATE_PASSED'
+    condition: gitlab or gitlab_audit or cursor or atlassian or authentik or teleport or ai or lastpass or pingone or auth0 or cyberark or teamcity or artifactory or jenkins or sailpoint
 
 falsepositives:
     - A new employee

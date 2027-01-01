@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: auth0-event
+version: "1.0.0"
+vendor: Okta
+name: Auth0 tenant log
+description: Reads the log of an Auth0 tenant as sent by a log stream.
+priority: 31
+format: auth0-event
+event_name: AUTH0.EVENT
+category: AuditTrail
+
+logsource:
+  product: auth0
+  service: audit
+
+match:
+  literals:
+    - '"log_id":"900'
+    - '"log_id": "900'
+    - '.auth0.com'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: [data.details.request.auth.user.email, data.user_name, data.details.email]
+  client_ip: data.ip
+  attributes:
+    audit_action: data.description
+    record_type: data.type
+    client_address: data.ip
+    target: data.details.request.path

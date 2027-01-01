@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in Refused, Address Not In The Log
+id: 68e2ea49-60c4-5822-8432-351f7eacd288
+status: stable
+description: A program refused a sign-in and its log does not say from where, as PingOne, MOVEit Transfer, Kibana or Teleport do; signin_refused_address_unknown_correlation counts it for one account.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'AUTH.FAILED'
+        logsource.service: 'auth'
+    has_address:
+        client_address|re: '.'
+    no_name:
+        UserId: ''
+    condition: event and not has_address and not no_name
+
+falsepositives:
+    - A wrong password

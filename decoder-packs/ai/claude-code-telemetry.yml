@@ -37,3 +37,5 @@ mappings:
     decision: [attributes.decision, attributes.decision_type]
     result: attributes.success
     tool_parameters: attributes.tool_parameters
+    plugin_market: attributes.marketplace.name
+    enabled_via: attributes.enabled_via

@@ -19,10 +19,6 @@ logsource:
 detection:
     vault:
         EventName: 'VAULT.DENIED'
-        record_type|re: '^(?:response)$'
-    vault_request:
-        EventName: 'VAULT.DENIED'
-        error: 'permission denied'
     claude:
         logsource.product: 'anthropic'
         audit_action|re: '_access_failed$'
@@ -31,7 +27,7 @@ detection:
         error:
             - 'unauthorized'
             - 'forbidden'
-    condition: vault or vault_request or claude or ntfy
+    condition: vault or claude or ntfy
 
 falsepositives:
     - A program after a change of rights

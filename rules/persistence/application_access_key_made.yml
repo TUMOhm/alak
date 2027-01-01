@@ -43,7 +43,26 @@ detection:
             - 'team_api_key'
             - 'user_api_key'
         change: 'create'
-    condition: ai or gitlab or authentik or cursor
+    lastpass:
+        EventName: 'LASTPASS.EVENT'
+        audit_action:
+            - 'Enterprise API Secret regenerated'
+    pingone:
+        EventName: 'PINGONE.ACTIVITY'
+        audit_action:
+            - 'KEY.CREATED'
+            - 'SECRET.UPDATED'
+    teamcity:
+        EventName: 'TEAMCITY.EVENT'
+        audit_action: 'create_token_for_user'
+    artifactory:
+        EventName: 'ARTIFACTORY.AUDIT'
+        entity_type: 'TKN'
+        change: 'C'
+    jenkins:
+        EventName: 'JENKINS.AUDIT'
+        audit_path|contains: '/generateNewToken'
+    condition: ai or gitlab or authentik or cursor or lastpass or pingone or teamcity or artifactory or jenkins
 
 falsepositives:
     - Automation work

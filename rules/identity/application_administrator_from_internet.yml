@@ -58,6 +58,14 @@ detection:
         UserId:
             - 'Administrator'
             - 'root'
+    lastpass:
+        EventName: 'LASTPASS.EVENT'
+        audit_action:
+            - 'Login to Admin Console'
+    crushftp:
+        EventName: 'AUTH.LOGIN'
+        logsource.product: 'crushftp'
+        UserId|contains: 'admin'
     inside:
         ClientIp|cidr:
             - '10.0.0.0/8'
@@ -73,7 +81,7 @@ detection:
         ClientIp:
             - '0.0.0.0'
             - ''
-    condition: ((product and (name or role or flag)) or pingfederate or gitlab_audit) and not inside and not no_address
+    condition: ((product and (name or role or flag)) or pingfederate or gitlab_audit or lastpass or crushftp) and not inside and not no_address
 
 falsepositives:
     - Administrators who work from home without a VPN

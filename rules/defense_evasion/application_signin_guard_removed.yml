@@ -53,7 +53,25 @@ detection:
     nextcloud:
         EventName: 'NEXTCLOUD.EVENT'
         PayloadSanitized|re: '(?i)two[- ]factor[^"]{0,60}(?:disabled|deactivated)'
-    condition: teleport or authentik or authentik_model or claude or claude_switch or gitlab or nextcloud
+    lastpass:
+        EventName: 'LASTPASS.EVENT'
+        audit_action:
+            - 'Delete Policy'
+            - 'Multifactor Disabled'
+    pingone:
+        EventName: 'PINGONE.ACTIVITY'
+        audit_action:
+            - 'POLICY.DELETED'
+            - 'FIDO_POLICY.DELETED'
+            - 'RISK_POLICY_SET.DELETED'
+            - 'MFA_SETTINGS.UPDATED'
+    auth0:
+        EventName: 'AUTH0.EVENT'
+        audit_action:
+            - 'Delete multi-factor authentication provider'
+            - 'Delete a multi-factor authentication provider'
+        record_type: 'sapi'
+    condition: teleport or authentik or authentik_model or claude or claude_switch or gitlab or nextcloud or lastpass or pingone or auth0
 
 falsepositives:
     - A lost telephone

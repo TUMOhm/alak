@@ -39,7 +39,44 @@ detection:
             - 'platform_workspace_archived'
             - 'project.deleted'
             - 'project.archived'
-    condition: gitlab or gitlab_audit or activemq or atlassian or ai
+    lastpass:
+        EventName: 'LASTPASS.EVENT'
+        audit_action:
+            - 'Employee Account Deleted'
+            - 'Deleted Shared Folder'
+            - 'Deleted Sites'
+            - 'Delete Shared Sites'
+    pingone:
+        EventName: 'PINGONE.ACTIVITY'
+        audit_action:
+            - 'USER.DELETED'
+            - 'APPLICATION.DELETED'
+            - 'POPULATION.DELETED'
+    auth0:
+        EventName: 'AUTH0.EVENT'
+        record_type: 'sapi'
+        audit_action:
+            - 'Delete a User'
+            - 'Delete a client'
+            - 'Delete a connection'
+    cyberark:
+        EventName: 'CYBERARK.AUDIT'
+        message_id:
+            - '52'
+    artifactory:
+        EventName: 'ARTIFACTORY.AUDIT'
+        entity_type:
+            - 'USR'
+            - 'PRJ'
+            - 'GRP'
+        change: 'D'
+    artifactory_file:
+        EventName: 'ARTIFACTORY.ACCESS'
+        audit_action: 'DELETE'
+    jenkins:
+        EventName: 'JENKINS.AUDIT'
+        audit_path|re: '(?i)/doDelete$'
+    condition: gitlab or gitlab_audit or activemq or atlassian or ai or lastpass or pingone or auth0 or cyberark or artifactory or artifactory_file or jenkins
 
 falsepositives:
     - Tidying

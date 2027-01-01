@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: auth0-auth-failed
+version: "1.0.0"
+vendor: Okta
+name: Okta Sign-in Failed
+description: Reads refused sign-ins of Auth0.
+priority: 29
+format: auth0-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: auth0
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"type":"fp"'
+    - '"type":"fu"'
+    - '"type": "fp"'
+    - '"type": "fu"'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: [data.user_name]
+  client_ip: data.ip
+  attributes:
+    client_address: data.ip
+    reason: data.description

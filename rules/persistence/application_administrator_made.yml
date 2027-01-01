@@ -67,7 +67,29 @@ detection:
             - 'update_user_role'
             - 'add_user'
         role|re: '(?i)^(?:admin|owner|unpaid_admin)$'
-    condition: cursor or (atlassian and atlassian_group) or atlassian_right or teleport or ai or owner
+    lastpass:
+        EventName: 'LASTPASS.EVENT'
+        audit_action:
+            - 'Make Admin'
+    pingone:
+        EventName: 'PINGONE.ACTIVITY'
+        audit_action:
+            - 'ROLE_ASSIGNMENT.CREATED'
+    cyberark:
+        EventName: 'CYBERARK.AUDIT'
+        message_id:
+            - '265'
+        source_user|re: '(?i)admin'
+    artifactory:
+        EventName: 'ARTIFACTORY.AUDIT'
+        entity_type:
+            - 'USR'
+            - 'GRP'
+        change:
+            - 'C'
+            - 'U'
+        PayloadSanitized|re: '(?i)"(?:admin|isAdmin|customData\.artifactory_admin|[^"]*\.admin)": ?"?true|"added":\{[^}]*groups\.[\w-]*admin'
+    condition: (cursor or (atlassian and atlassian_group) or atlassian_right or teleport or ai or owner) or lastpass or pingone or cyberark or artifactory
 
 falsepositives:
     - A new administrator

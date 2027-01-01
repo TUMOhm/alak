@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: artifactory-audit
+version: "1.0.0"
+vendor: JFrog
+name: Artifactory audit trail
+description: Reads the audit trail of the JFrog Platform.
+priority: 31
+format: artifactory-audit
+event_name: ARTIFACTORY.AUDIT
+category: AuditTrail
+
+logsource:
+  product: artifactory
+  service: audit
+
+match:
+  literals:
+    - '|USR|'
+    - '|GRP|'
+    - '|PRM|'
+    - '|TKN|'
+    - '|CFG|'
+    - '|PRJ|'
+    - '|PUS|'
+    - '|PGR|'
+    - '|PRS|'
+    - '|ENV|'
+    - '|RLE|'
+    - '|LGN|'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:\|[^|]*\|)?(?<ts>[\d:T.Z-]+)\|(?<tr>\w*)\|(?<src>[^|]*)\|(?<user>[^|]*)\|[^|]*\|(?<obj>[^|]*)\|(?<ch>[A-Z])\|(?<ent>[A-Z]{3})\|(?<msg>.*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    entity_type: ent
+    change: ch
+    target: obj
+    client_address: src

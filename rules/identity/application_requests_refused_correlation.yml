@@ -17,6 +17,7 @@ correlation:
     type: event_count
     rules:
         - 927f3ecc-1e36-5a42-adea-0c6c1461ce11 # application_request_refused
+        - 6b05d415-3e44-5c40-a44a-e2da88fa4511 # application_request_without_login
         - 6337f983-9c54-5a61-930a-33eed0873d77 # elasticsearch_access_refused
     group-by:
         - ClientIp

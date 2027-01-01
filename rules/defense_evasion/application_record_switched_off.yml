@@ -34,7 +34,13 @@ detection:
     mattermost:
         EventName: 'MATTERMOST.AUDIT'
         PayloadSanitized|re: '(?i)"(?:FileEnabled|SysLogEnabled|EnableFile)": ?false'
-    condition: authentik or claude or atlassian or mattermost
+    auth0:
+        EventName: 'AUTH0.EVENT'
+        record_type: 'sapi'
+        audit_action:
+            - 'Delete log stream'
+            - 'Delete a log stream'
+    condition: authentik or claude or atlassian or mattermost or auth0
 
 falsepositives:
     - Tidying of old warnings

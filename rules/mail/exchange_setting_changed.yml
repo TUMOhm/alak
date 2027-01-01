@@ -18,7 +18,9 @@ logsource:
 
 detection:
     event:
-        logsource.service: 'msexchange management'
+        logsource.service:
+            - 'msexchange management'
+            - 'msexchange-management'
     text:
         PayloadSanitized|re: '\b(?:New|Set|Add|Remove|Enable|Disable|Install|Uninstall|Import|Export|Start|Stop|Update|Move|Mount|Dismount)-[A-Z]\w+ '
     condition: event and text

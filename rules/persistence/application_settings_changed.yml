@@ -34,7 +34,17 @@ detection:
             - 'rbac_role_updated'
             - 'claude_organization_settings_updated'
             - 'org_ip_restriction_updated'
-    condition: mattermost or claude
+    jenkins:
+        EventName: 'JENKINS.AUDIT'
+        audit_path|re: '(?i)^/(?:manage/)?(?:configSubmit|configureSecurity/configure|configureTools/configure|script|scriptText|pluginManager/.{1,80})$'
+    artifactory:
+        EventName: 'ARTIFACTORY.AUDIT'
+        entity_type: 'CFG'
+        change:
+            - 'C'
+            - 'U'
+            - 'D'
+    condition: mattermost or claude or jenkins or artifactory
 
 falsepositives:
     - Daily administration
