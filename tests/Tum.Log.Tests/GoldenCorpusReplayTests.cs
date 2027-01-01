@@ -75,6 +75,8 @@ public sealed class GoldenCorpusReplayTests : IAsyncLifetime
             return matches;
         }
 
+        public int Evaluations(string logId) => _verdicts.Count(v => v.Entry.LogId == logId);
+
         /// <summary>Rule IDs of the last ingestion-time verdict for the entry, or null if it was never evaluated.</summary>
         public List<string>? RulesFor(Func<TumLogEntry, bool> pick)
             => _verdicts.LastOrDefault(v => pick(v.Entry)).Matches?.Select(m => m.RuleId).ToList();
@@ -265,6 +267,36 @@ public sealed class GoldenCorpusReplayTests : IAsyncLifetime
         // 3. Every corpus entry was sealed into an intact WORM chain.
         var status = await _client!.GetFromJsonAsync<JsonElement>("/api/status");
         Assert.True(status.GetProperty("chainIntact").GetBoolean());
+    }
+
+    [Theory]
+    [InlineData("RESIDENCY.BREAK_GLASS", null, "e8ed8fb7-290e-4125-ad48-25e5b8603dd2")]
+    [InlineData("WEB.AUDIT.REQUEST", "DELETE /api/sigma/rules/x", "9d2d4466-3397-4799-a58f-53813297de0a")]
+    public async Task An_Audit_Event_Of_The_Server_Itself_Reaches_The_Rules_Once(string eventName, string? action, string ruleId)
+    {
+        var entry = new TumLogEntry
+        {
+            EventName = eventName, StandardAction = action!, UserId = "mallory",
+            ApplicationName = action == null ? "TUM-OpenSIEM" : "tum-siem-web-audit",
+            PayloadSanitized = $"actor=mallory action={action} status=204"
+        };
+        var ledger = _app!.Services.GetRequiredService<ITamperProofLogStorage>();
+        await ledger.AppendEntryAsync(entry);
+        await ledger.AppendEntryAsync(new TumLogEntry { LogId = "own-get", EventName = "WEB.AUDIT.REQUEST", ApplicationName = "tum-siem-web-audit", StandardAction = "GET /api/sigma/rules" });
+
+        for (int i = 0; i < 200 && _verdicts!.Evaluations(entry.LogId) == 0; i++)
+        {
+            await Task.Delay(50);
+        }
+
+        Assert.Contains(ruleId, _verdicts!.RulesFor(e => e.LogId == entry.LogId)!);
+        Assert.Equal(0, _verdicts.Evaluations("own-get"));   // ordinary requests stay out of the rules
+
+        // The same name sent from outside goes through the pipeline, and is not evaluated a second time.
+        var sent = await _client!.PostAsJsonAsync("/api/logs/ingest", new TumLogEntry { LogId = "sent-" + eventName, EventName = eventName, PayloadSanitized = "x" });
+        Assert.Equal(HttpStatusCode.OK, sent.StatusCode);
+        await Task.Delay(300);
+        Assert.Equal(1, _verdicts.Evaluations("sent-" + eventName));
     }
 
     [Fact]
