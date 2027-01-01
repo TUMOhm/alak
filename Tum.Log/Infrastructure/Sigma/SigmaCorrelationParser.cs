@@ -247,7 +247,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         {
             "TargetUserName", "SubjectUserName", "SubjectLogonId", "TargetServerName", "WorkstationName", "IpAddress", "SourceAddress", "DestAddress", "DestPort",
             "ShareName", "RelativeTargetName", "PipeName", "ServiceName", "TargetFilename", "TargetObject", "ObjectDN", "OperationType", "EventID", "param1", "param2",
-            "country", "session_id" // of cloud sign-ins, set by the decoder packs
+            "country", "session_id", "dns_query" // of cloud sign-ins and DNS servers, set by the decoder packs
         };
 
         private static bool IsKnownField(string field) =>

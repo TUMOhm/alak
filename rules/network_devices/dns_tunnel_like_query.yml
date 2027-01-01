@@ -21,11 +21,8 @@ detection:
     two_long_labels:
         dns_query|re: '^(?:[^.]{1,63}\.)?[0-9a-z+/=_]{32,63}\.[0-9a-z+/=_]{32,63}\.'
     tunnel_type:
-        dns_type:
-            - 'NULL'
-            - 'TYPE10'
-            - 'TYPE65399'
-            - 'PRIVATE'
+        # As a plain value the word NULL means that the field is missing.
+        dns_type|re: '^(?:NULL|TYPE10|TYPE65399|PRIVATE)$'
     # Products that put a checksum into the name to ask their maker about a file, site or sender.
     reputation:
         dns_query|endswith:
