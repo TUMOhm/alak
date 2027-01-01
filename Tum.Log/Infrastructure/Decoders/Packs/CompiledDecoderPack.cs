@@ -332,7 +332,10 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
 
             string message = !string.IsNullOrWhiteSpace(mappedMessage)
                 ? mappedMessage
-                : (!string.IsNullOrWhiteSpace(baseResult?.Message) ? baseResult!.Message : trimmed);
+                : (!string.IsNullOrWhiteSpace(baseResult?.Message)
+                    ? baseResult!.Message
+                    // Some products write "/" as "\/" in JSON; the rules look for paths as they were sent.
+                    : (_primitive.Kind == DecoderPackPrimitive.Json ? trimmed.Replace("\\/", "/", StringComparison.Ordinal) : trimmed));
 
             result = new DecodedLogResult
             {

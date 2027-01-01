@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-duo-administrator
+version: "1.0.0"
+vendor: Cisco
+name: Duo administrator log
+description: Decodes the administrator log of the Duo Admin API: what an administrator changed.
+priority: 33
+format: cisco-duo-administrator
+event_name: DUO.ADMIN
+category: AuditTrail
+
+logsource:
+  product: duo
+  service: administrator
+  category: audit
+
+match:
+  literals:
+    - '"isotimestamp"'
+    - '"action"'
+    - '"username"'
+    - '"object"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  timestamp: [isotimestamp, timestamp]
+  user_id: username
+  action: action
+  message: description
+  attributes:
+    duo_action: action
+    target: object
+    changes: description

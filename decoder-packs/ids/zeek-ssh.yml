@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: zeek-ssh
+version: "1.0.0"
+vendor: Zeek
+name: Zeek ssh log (JSON)
+description: Decodes the ssh log of Zeek (Bro) in JSON.
+priority: 33
+format: Zeek-JSON
+event_name: SSH.SESSION
+category: AuditTrail
+
+logsource:
+  product: zeek
+  service: ssh
+  category: network
+
+match:
+  literals:
+    - '"id.orig_h"'
+    - '"auth_attempts"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: ts
+  client_ip: id.orig_h
+  destination_ip: id.resp_h
+  source_port: id.orig_p
+  destination_port: id.resp_p
+  attributes:
+    uid: uid
+    auth_success: auth_success
+    auth_attempts: auth_attempts
+    client_version: client
+    server_version: server
+    direction: direction

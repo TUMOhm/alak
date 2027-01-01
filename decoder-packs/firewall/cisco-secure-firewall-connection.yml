@@ -1,0 +1,58 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-secure-firewall-connection
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Secure Firewall connection events
+description: Decodes the connection events of Cisco Secure Firewall (Firepower) in JSON.
+priority: 33
+format: cisco-secure-firewall-connection
+event_name: FW.CONNECTION
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: secure_firewall
+  category: firewall
+
+match:
+  literals:
+    - '"ConnectionEvent"'
+    - '"DeviceUUID"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  client_ip: InitiatorIP
+  destination_ip: ResponderIP
+  source_port: InitiatorPort
+  destination_port: ResponderPort
+  protocol: Protocol
+  user_id: User
+  hostname: [DeviceName, DeviceUUID]
+  timestamp: [LastPacketSecond, FirstPacketSecond]
+  application_name: Application
+  action: AC_RuleAction
+  attributes:
+    device_action: AC_RuleAction
+    rule_name: FirewallRule
+    action_reason: AC_RuleReason
+    from_zone: IngressZone
+    to_zone: EgressZone
+    url: URL
+    url_category: URL_Category
+    url_reputation: URL_Reputation
+    user_agent: UserAgent
+    client_application: ClientApplication
+    web_application: WebApplication
+    bytes_sent: InitiatorBytes
+    BytesReceived: ResponderBytes
+    process_name: EVE_Process
+    threat_confidence: EVE_ThreatConfidencePct
+    threat_name: EVE_Threat
+    dns_query: DNS_Query
+    security_intelligence: IP_ReputationSI_Category

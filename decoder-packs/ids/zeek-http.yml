@@ -1,0 +1,51 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: zeek-http
+version: "1.0.0"
+vendor: Zeek
+name: Zeek http log (JSON)
+description: Decodes the http log of Zeek (Bro) in JSON: one record for each request.
+priority: 33
+format: Zeek-JSON
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: zeek
+  service: http
+  category: webserver
+
+match:
+  literals:
+    - '"id.orig_h"'
+    - '"trans_depth"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the rules read the whole record, with the request in it.
+mappings:
+  keep_unmapped: false
+  timestamp: ts
+  client_ip: id.orig_h
+  destination_ip: id.resp_h
+  source_port: id.orig_p
+  destination_port: id.resp_p
+  http_method: method
+  request_path: uri
+  status_code: status_code
+  user_id: username
+  attributes:
+    uid: uid
+    http_host: host
+    user_agent: user_agent
+    referer: referrer
+    http_length: response_body_len
+    request_length: request_body_len
+    upload_mime: orig_mime_types.0
+    upload_name: orig_filenames.0
+    http_content_type: resp_mime_types.0
+    post_body: post_body

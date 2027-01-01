@@ -1,0 +1,49 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: nginx-kv-access
+version: "1.0.0"
+vendor: F5
+name: Nginx and Apache access log (key=value)
+description: Decodes access logs that Nginx, Nginx Plus and Apache write as key=value pairs with uri_path and http_method.
+priority: 33
+format: nginx-kv-access
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: nginx
+  service: access
+  category: webserver
+
+match:
+  literals:
+    - 'uri_path='
+    - 'http_method='
+    - 'status='
+  condition: all
+
+parse:
+  primitive: kv
+
+# No message on purpose: the rules read the whole record, with the request in it.
+mappings:
+  keep_unmapped: false
+  timestamp: [time, ts]
+  client_ip: [src_ip, client, src]
+  destination_ip: dest_ip
+  destination_port: dest_port
+  user_id: user
+  http_method: http_method
+  request_path: uri_path
+  status_code: status
+  attributes:
+    http_host: [site, server]
+    query: uri_query
+    user_agent: http_user_agent
+    referer: [http_referer, http_referrer]
+    post_body: request_body
+    http_length: bytes_out
+    request_length: bytes_in
+    cookie: cookie

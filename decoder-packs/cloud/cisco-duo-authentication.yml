@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-duo-authentication
+version: "1.0.0"
+vendor: Cisco
+name: Duo authentication log
+description: Decodes the authentication log of the Duo Admin API (version 2).
+priority: 33
+format: cisco-duo-authentication
+event_name: DUO.SIGNIN
+category: AuditTrail
+
+logsource:
+  product: duo
+  service: authentication
+  category: authentication
+
+match:
+  literals:
+    - '"auth_device"'
+    - '"access_device"'
+    - '"factor"'
+    - '"txid"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  timestamp: [isotimestamp, timestamp]
+  client_ip: access_device.ip
+  user_id: [user.name, email]
+  action: result
+  application_name: application.name
+  attributes:
+    result: result
+    reason: reason
+    factor: factor
+    event_type: event_type
+    country: access_device.location.country
+    auth_device: auth_device.name

@@ -1,0 +1,52 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-ios-other
+version: "1.0.0"
+vendor: Cisco
+name: Cisco IOS, other messages
+description: Decodes other common messages of Cisco IOS and IOS XE: facility, level and name.
+priority: 40
+format: cisco-ios-other
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: ios
+  category: network
+
+match:
+  literals:
+    - '%SYS-'
+    - '%SEC_LOGIN-'
+    - '%SSH-'
+    - '%AAA-'
+    - '%LINK-'
+    - '%LINEPROTO-'
+    - '%SISF-'
+    - '%SEC-'
+    - '%SNMP-'
+    - '%HA_EM-'
+    - '%PM-'
+    - '%DOT1X-'
+    - '%CRYPTO-'
+    - '%TACACS-'
+    - '%SW_DAI-'
+    - '%AUTHMGR-'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '%(?<fac>[A-Z][A-Z0-9_]{1,30})-(?<lvl>[0-7])-(?<mn>[A-Z0-9_]{2,40}): (?:.*?\b(?:[Uu]ser|[Uu]sername)(?:: | with username: | )''?(?<user>[^\s'',:\]]{1,64}))?(?:.*?\b(?:from|Source:|host) ?\(?(?<src>\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}))?'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    facility: fac
+    message_level: lvl
+    message_name: mn

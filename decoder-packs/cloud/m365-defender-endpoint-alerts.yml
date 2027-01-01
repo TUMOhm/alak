@@ -1,0 +1,52 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: m365-defender-endpoint-alerts
+version: "1.0.0"
+vendor: Microsoft
+name: Microsoft Defender for Endpoint alerts (API)
+description: Decodes the alerts of the Defender for Endpoint API, whose fields differ from those of the Graph API.
+priority: 31
+format: m365-defender-endpoint-alerts
+category: SecurityThreat
+
+logsource:
+  product: m365
+  service: threat_detection
+  category: antimalware
+
+match:
+  literals:
+    - '"detectionSource"'
+    - '"alertCreationTime"'
+    - '"computerDnsName"'
+    - '"severity"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  timestamp: [alertCreationTime, firstEventTime]
+  hostname: computerDnsName
+  user_id: [relatedUser.userName, loggedOnUsers.0.accountName]
+  severity: severity
+  action: status
+  message: [description, title]
+  event_name: title
+  attributes:
+    title: title
+    alert_id: id
+    incident_id: incidentId
+    rule_name: title
+    threat_category: category
+    mitre_technique: mitreTechniques.0
+    status: status
+    classification: classification
+    determination: determination
+    threat_name: threatName
+    investigation_state: investigationState
+    detection_source: detectionSource
+    command_line: evidence.0.processCommandLine
+    file_name: evidence.0.fileName

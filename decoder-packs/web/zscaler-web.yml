@@ -1,0 +1,52 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: zscaler-web
+version: "1.0.0"
+vendor: Zscaler
+name: Zscaler Internet Access web log
+description: Decodes the web log of Zscaler Internet Access (NSS feed in JSON).
+priority: 33
+format: zscaler-web
+event_name: PROXY.REQUEST
+category: AuditTrail
+
+logsource:
+  product: zscaler
+  service: zia
+  category: proxy
+
+match:
+  literals:
+    - '"urlcategory"'
+    - '"threatname"'
+    - '"requestmethod"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the rules read the whole record.
+mappings:
+  timestamp: [datetime, time]
+  client_ip: [ClientIP, clientpublicIP]
+  destination_ip: serverip
+  user_id: user
+  hostname: [devicehostname, hostname]
+  action: action
+  http_method: requestmethod
+  request_path: url
+  status_code: status
+  attributes:
+    device_action: action
+    url_category: urlcategory
+    url_class: urlclass
+    threat_name: threatname
+    threat_category: threatcategory
+    threat_class: threatclass
+    user_agent: useragent
+    risk_score: pagerisk
+    app_name: appname
+    file_type: filetype
+    reason: reason

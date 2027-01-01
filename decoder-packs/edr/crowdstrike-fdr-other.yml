@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: crowdstrike-fdr-other
+version: "1.0.0"
+vendor: CrowdStrike
+name: CrowdStrike sensor data, other records
+description: Decodes every other record of Falcon Data Replicator.
+priority: 40
+format: crowdstrike-fdr-other
+event_name: EDR.TELEMETRY
+category: AuditTrail
+
+logsource:
+  product: crowdstrike
+  service: falcon-sensor
+  category: edr
+
+match:
+  literals:
+    - '"event_simpleName"'
+    - '"event_platform"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  timestamp: timestamp
+  hostname: [ComputerName, aid]
+  user_id: [UserName, UserSid]
+  destination_ip: RemoteAddressIP4
+  destination_port: RemotePort
+  attributes:
+    event_type: event_simpleName
+    dns_query: DomainName
+    TargetFilename: TargetFileName
+    Image: ImageFileName
+    CommandLine: CommandLine
+    agent_id: aid
+    external_ip: aip

@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: zeek-ssl
+version: "1.0.0"
+vendor: Zeek
+name: Zeek ssl log (JSON)
+description: Decodes the ssl log of Zeek (Bro) in JSON. Only the handshake, no content.
+priority: 33
+format: Zeek-JSON
+event_name: TLS.SESSION
+category: AuditTrail
+
+logsource:
+  product: zeek
+  service: ssl
+  category: tls
+
+match:
+  literals:
+    - '"id.orig_h"'
+    - '"cipher"'
+    - '"established"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: ts
+  client_ip: id.orig_h
+  destination_ip: id.resp_h
+  source_port: id.orig_p
+  destination_port: id.resp_p
+  message: server_name
+  attributes:
+    uid: uid
+    tls_sni: server_name
+    tls_version: version
+    tls_cipher: cipher
+    tls_subject: subject
+    tls_issuer: issuer
+    ja3: ja3
+    ja3s: ja3s
+    ja4: ja4
+    validation_status: validation_status

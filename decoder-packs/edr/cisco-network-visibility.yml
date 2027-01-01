@@ -1,0 +1,50 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-network-visibility
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Network Visibility Module
+description: Decodes the flow records of the Network Visibility Module of Cisco Secure Client (AnyConnect): which program opened which connection.
+priority: 33
+format: cisco-network-visibility
+event_name: NET.CONNECT
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: nvm
+  category: network_connection
+
+match:
+  literals:
+    - '"nvzFlow_'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  timestamp: [fss, fes]
+  client_ip: [sa, sa6]
+  destination_ip: [da, da6]
+  source_port: sp
+  destination_port: dp
+  user_id: [pa, liuid]
+  hostname: [vsn, udid]
+  message: parg
+  attributes:
+    Image: ppath
+    CommandLine: parg
+    ParentImage: pppath
+    ParentCommandLine: pparg
+    User: pa
+    ProcessId: pid
+    ParentProcessId: ppid
+    DestinationHostname: dh
+    bytes_sent: obc
+    BytesReceived: ibc
+    sha256: ph
+    process_name: pn
+    parent_name: ppn
