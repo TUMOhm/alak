@@ -1,6 +1,6 @@
 # Throwaway: runs a script in a pseudo console and types the answer when the question is there.
 import sys, time, winpty
-p = winpty.PtyProcess.spawn(f"powershell.exe -NoProfile -ExecutionPolicy Bypass -File {sys.argv[1]}", dimensions=(50, 160)); text = ""; sent = False; end = time.time() + 120
+p = winpty.PtyProcess.spawn(f"powershell.exe -NoProfile -ExecutionPolicy Bypass -File {sys.argv[1]}", dimensions=(50, 160)); text = ""; sent = False; end = time.time() + 600
 while time.time() < end and p.isalive():
     try: text += p.read(4096)
     except EOFError: break
