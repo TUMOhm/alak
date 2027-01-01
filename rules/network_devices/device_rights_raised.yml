@@ -19,6 +19,7 @@ detection:
         PayloadSanitized|contains:
             - '%SYS-5-PRIV_I'
             - '%SYS-5-PRIVILEGE'
+            - '%SYS-5-PRIV_AUTH_PASS'
     condition: event
 
 falsepositives:

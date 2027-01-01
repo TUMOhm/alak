@@ -1,0 +1,3 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<149>Dec 31 10:09:03 edge1 Rib: %BGP-3-NOTIFICATION: received from neighbor 192.0.2.97 (AS 64511) 6/1 (Cease/maximum number of prefixes reached) 0 bytes
+<133>Dec 31 10:09:03 edge1 Lldp: %LLDP-5-NEIGHBOR_NEW: LLDP neighbor with chassisId 0211.2233.4455 and portId "Ethernet1" added on interface Ethernet12

@@ -47,6 +47,8 @@ detection:
         PayloadSanitized|contains|all:
             - '-LOGGINGHOST_STARTSTOP: Logging to host '
             - ' stopped - CLI initiated'
+    aruba_cx:
+        PayloadSanitized|contains: '|The security log buffer is cleared'
     fortigate_log_path:
         logsource.product: 'fortigate'
         fortigate_type: 'event'
@@ -101,6 +103,6 @@ detection:
             - 'syslog'
             - 'log_server'
             - 'log exporter'
-    condition: (1 of cli_* and command) or cisco_host_stopped or (fortigate_log_path and fortigate_log_off) or fortigate_log_cleared or (sophos_admin and sophos_deleted) or (paloalto_delete and paloalto_log) or paloalto_cleared or mikrotik or opnsense or checkpoint_object
+    condition: (1 of cli_* and command) or cisco_host_stopped or aruba_cx or (fortigate_log_path and fortigate_log_off) or fortigate_log_cleared or (sophos_admin and sophos_deleted) or (paloalto_delete and paloalto_log) or paloalto_cleared or mikrotik or opnsense or checkpoint_object
 falsepositives:
     - An administrator who moves the logs to another server; the change should be announced

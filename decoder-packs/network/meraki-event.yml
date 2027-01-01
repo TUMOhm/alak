@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?1 (?<ts>\d{9,10}\.\d{1,3})\d* (?<host>\S+) (?:events|airmarshal_events) (?:type=(?<type>\S+)|(?<text>[^=]+))(?:.*? client_mac=''(?<mac>[^'']*)'')?(?:.*? client_ip=''(?<src>[^'']*)'')?(?:.*? identity=''(?<user>[^'']*)'')?'
+  pattern: '^(?:<\d+> ?)?(?:1 )?(?<ts>\d{9,10}\.\d{1,3})\d* (?<host>\S+) (?:events|airmarshal_events) (?:type=(?<type>\S+)|(?<text>[^=]+))(?:.*? client_mac=''(?<mac>[^'']*)'')?(?:.*? client_ip=''(?<src>[^'']*)'')?(?:.*? identity=''(?<user>[^'']*)'')?'
 
 # No message on purpose: the rules read the whole line.
 mappings:

@@ -19,7 +19,9 @@ detection:
     event:
         PayloadSanitized|contains: 'Configuration-Changes: '
         logsource.service: 'ise'
-    condition: event
+    alarm:
+        PayloadSanitized|contains: 'INFO: Configuration Changed: Admin='
+    condition: event or alarm
 
 falsepositives:
     - Every planned change

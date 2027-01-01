@@ -728,5 +728,22 @@ namespace Tum.Trust.Security.Tests
         public void A_Byte_Order_Mark_Before_The_Message_Does_Not_Hide_It()
             => Assert.Equal("192.0.2.50", Tum.Log.Tests.MoreLogSourcePacksTests.Pipeline.Decode(
                 "<134>1 2027-01-01T10:00:00Z host app - - - \uFEFF{\"message\":\"x\",\"src_ip\":\"192.0.2.50\"}").ClientIp);
+
+        /// <summary>Headers that network devices bend: a space after the priority and a task name in the brackets (Dell), the year after the
+        /// time (Aruba controller), a second address after the host (Infoblox) and the MAC address with the version (UniFi).</summary>
+        [Theory]
+        [InlineData("<189> Oct 21 09:10:54 sw1 TRAPMGR[trapTask]: traputil.c(721) 29331 %% NOTE link up", "sw1", "TRAPMGR")]
+        [InlineData("<187>Dec 31 10:01:02 2026 wlc1 authmgr[4130]: <522274> <5962> <ERRS> text", "wlc1", "authmgr")]
+        [InlineData("<29>Mar 21 09:53:51 ns1.example.com 192.0.2.9 httpd: text", "ns1.example.com", "httpd")]
+        [InlineData("<134>Dec 31 10:01:02 sw2,18e829000001,v4.0.66.10832 switch: text", "sw2", "switch")]
+        [InlineData("<134>Dec 31 10:01:02 sw2 18e829000001,v4.0.66.10832: switch: text", "sw2", "switch")]
+        [InlineData("<134>Dec 31 10:01:02 host1 app[7]: text", "host1", "app")]
+        public void Bent_Headers_Of_Network_Devices_Are_Read(string line, string host, string app)
+        {
+            var result = Tum.Log.Tests.MoreLogSourcePacksTests.Pipeline.Decode(line);
+            Assert.Equal(host, result.ExtractedFields["Hostname"]);
+            Assert.Equal(app, result.ExtractedFields["app_name"]);
+            Assert.Equal(line, result.RawLog);
+        }
     }
 }

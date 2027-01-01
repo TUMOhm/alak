@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-aci-fault
+version: "1.0.0"
+vendor: Cisco
+name: Cisco ACI Fault Or Event
+description: Decodes faults and events that an APIC or a switch of Cisco ACI sends to a log server.
+priority: 31
+format: cisco-aci-fault
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: aci
+  category: network
+
+match:
+  literals:
+    - '-SYSTEM_MSG ['
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\S+ +\d+ [\d:]{8} +|\d{4}\S+ +)?(?:(?<host>[\w.-]+):? +)?[^%"=]{0,60}?%(?<fac>LOG_\w*)-(?<lvl>\d)-SYSTEM_MSG \[(?<code>[A-Z]\d+)\](?:\[(?<state>[a-z-]+)\])?\[(?<cause>[\w -]+)\]\[(?<sev>\w+)\]\[(?<dn>\S+)\](?: +(?<text>.*))?$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    facility: fac
+    message_level: lvl
+    message_code: code
+    message_name: cause
+    object: dn
+    state: state
+    message_text: text

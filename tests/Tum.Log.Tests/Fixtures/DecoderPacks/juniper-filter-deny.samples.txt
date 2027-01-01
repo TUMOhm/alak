@@ -1,0 +1,2 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<134>Dec 31 10:09:03 edge1 fpc1 FW: et-1/1/1.2505 D 09c9:0800 02:11:22:33:44:55 -> 02:11:22:33:44:66  tcp 203.0.113.7 192.0.2.10 46736  3405 (1 packets)

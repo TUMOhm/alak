@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<134>Dec 31 10:09:03 icx1 Security: SSH login by somchai from src IP 192.0.2.22 from src MAC 0211.2233.4455 to USER EXEC mode using RSA as Server Host Key.

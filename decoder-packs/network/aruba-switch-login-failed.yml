@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: aruba-switch-login-failed
+version: "1.0.0"
+vendor: Aruba
+name: ArubaOS-Switch Sign-in Refused
+description: Decodes refused sign-ins on ArubaOS-Switch and ProCurve switches.
+priority: 31
+format: aruba-switch-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: aruba
+  service: arubaos
+  category: authentication
+
+match:
+  literals:
+    - ' is trying to login from '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\d\d-\d\dT\S+) +)?(?:(?<host>[\w.-]+) +)?\d{5} auth: +(?:ST\d+-\w+: +)?(?<why>Invalid user name/password) on \S+ session User ''(?<user>[^'']*)'' is trying to login from (?<src>[0-9a-fA-F:.]+)'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

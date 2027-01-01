@@ -1,0 +1,2 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<134>Dec 31 10:09:03 sz1 Core: @@306,apChannelChanged,"apMac"="02:11:22:33:44:55","radio"="11g/n","fromChannel"="1","toChannel"="6","apName"="ap1.example.com","model"="R610"

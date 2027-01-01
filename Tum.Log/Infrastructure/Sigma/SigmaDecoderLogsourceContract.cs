@@ -110,6 +110,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "stormshield",
             "synology",
             "watchguard",
+            "unbound", "freeradius", "coredns", "dell", "unifi",
         };
 
         private static readonly HashSet<string> ServiceSet = new(StringComparer.OrdinalIgnoreCase)
@@ -252,6 +253,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "srx",
             "urls",
             "utm",
+            "aci", "fastiron", "smartzone", "fastpath", "unifi", "unbound", "freeradius", "coredns",
         };
 
         private static readonly HashSet<string> CategorySet = new(StringComparer.OrdinalIgnoreCase)

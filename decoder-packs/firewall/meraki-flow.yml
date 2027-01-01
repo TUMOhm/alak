@@ -28,7 +28,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?1 (?<ts>\d{9,10}\.\d{1,3})\d* (?<host>\S+) (?<type>\w*flows?\w*|\w*firewall)(?: (?<act>allow|deny))? src=(?<src>[0-9a-fA-F:.]+) dst=(?<dst>[0-9a-fA-F:.]+)(?: mac=(?<mac>\S+))? protocol=(?<proto>\S+)(?: sport=(?<spt>\d+) dport=(?<dpt>\d+))?(?:.* pattern: (?<rule>(?:Group Policy )?(?<act>[Aa]llow|[Dd]eny)?.*))?'
+  pattern: '^(?:<\d+> ?)?(?:1 )?(?<ts>\d{9,10}\.\d{1,3})\d* (?<host>\S+) (?<type>\w*flows?\w*|\w*firewall)(?: (?<act>allow|deny))? src=(?<src>[0-9a-fA-F:.]+) dst=(?<dst>[0-9a-fA-F:.]+)(?: mac=(?<mac>\S+))? protocol=(?<proto>\S+)(?: sport=(?<spt>\d+) dport=(?<dpt>\d+))?(?:.* pattern: (?<rule>(?:Group Policy )?(?<act>[Aa]llow|[Dd]eny)?.*))?'
 
 # No message on purpose: the rules read the whole line.
 mappings:

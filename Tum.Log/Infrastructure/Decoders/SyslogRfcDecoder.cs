@@ -51,8 +51,11 @@ namespace Tum.Log.Infrastructure.Decoders
         // started its program yet in parentheses: "(cron)[1]:". A relay may put a header of its own before the one of the sender,
         // as it happens with VMware ESXi: "May  8 14:27:22 192.0.2.5 2026-05-08T14:25:34.138Z esx1 shell[7]: ...".
         // The syslog service of BusyBox (Alpine, routers) writes "auth.info" between the host and the program.
+        // Network devices bend the header: Dell and Netgear switches put the name of a task in the brackets
+        // ("Oct 21 09:10:54 sw1 TRAPMGR[trapTask]: ..."), Aruba controllers write the year after the time ("Oct 21 09:10:54 2026 wlc1
+        // authmgr[4130]: ..."), Infoblox puts the address of the member after its name, and UniFi devices their MAC address and version.
         [GeneratedRegex(
-            @"^<(?<pri>\d{1,3})>(?:[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+(?<relay>\S+)\s+(?=\d{4}-\d{2}-\d{2}T\S+\s+\S*[^\s:]\s))?(?:(?<month>[A-Z][a-z]{2})\s+(?<day>\d{1,2})\s+(?<time>\d{2}:\d{2}:\d{2})|(?<iso>\d{4}-\d{2}-\d{2}T[0-9:.+\-Z]+))\s+(?:(?<host>\S*[^\s:])\s+)?(?:(?:kern|user|mail|daemon|auth|syslog|lpr|news|uucp|cron|authpriv|ftp|local[0-7])\.(?:emerg|alert|crit|err|warn|notice|info|debug)\s+)?(?<tag>[A-Za-z0-9_.\-\/]+|\([A-Za-z0-9_.\-\/]+\))(?:\[(?<pid>\d+)\])?:\s*(?<msg>.*)$",
+            @"^<(?<pri>\d{1,3})>(?:[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+(?<relay>\S+)\s+(?=\d{4}-\d{2}-\d{2}T\S+\s+\S*[^\s:]\s))?(?:(?<month>[A-Z][a-z]{2})\s+(?<day>\d{1,2})\s+(?<time>\d{2}:\d{2}:\d{2})(?:\s+20\d{2}(?=\s+\S*[^\s:]\s))?|(?<iso>\d{4}-\d{2}-\d{2}T[0-9:.+\-Z]+))\s+(?:(?<host>[^\s,]+)[\s,][0-9a-f]{12},[\w.+-]+:?\s+|(?<host>\S*[^\s:])\s+(?:\d{1,3}(?:\.\d{1,3}){3}\s+)?)?(?:(?:kern|user|mail|daemon|auth|syslog|lpr|news|uucp|cron|authpriv|ftp|local[0-7])\.(?:emerg|alert|crit|err|warn|notice|info|debug)\s+)?(?<tag>[A-Za-z0-9_.\-\/]+|\([A-Za-z0-9_.\-\/]+\))(?:\[(?:(?<pid>\d+)|\w*)\])?:\s*(?<msg>.*)$",
             RegexOptions.CultureInvariant,
             matchTimeoutMilliseconds: 100)]
         private static partial Regex Rfc3164Regex();

@@ -33,6 +33,8 @@ detection:
             - 'Command="manager-user '
     command_remove:
         PayloadSanitized|contains: 'no username '
+    cisco_nexus:
+        PayloadSanitized|contains: '%AAA-6-USERNAME_CONFIGURATION: user with username: '
     asa_user:
         PayloadSanitized|contains: '-502101: New user added'
     fortigate:
@@ -76,6 +78,6 @@ detection:
         PayloadSanitized|contains|all:
             - ' changed configuration to '
             - '/api/auth/user/add'
-    condition: (1 of cli_* and command and not command_remove) or asa_user or fortigate or sophos or (paloalto_set and not paloalto_delete) or checkpoint or mikrotik or pfsense or opnsense
+    condition: (1 of cli_* and command and not command_remove) or cisco_nexus or asa_user or fortigate or sophos or (paloalto_set and not paloalto_delete) or checkpoint or mikrotik or pfsense or opnsense
 falsepositives:
     - An administrator who adds a colleague

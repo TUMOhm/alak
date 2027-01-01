@@ -40,6 +40,10 @@ detection:
             - 'authentication type mismatch'
             - 'authentication failure from neighbor'
             - 'missing MD5 digest'
+            - 'wrong MD5 digest'
+            - 'BGP_CEASE_PREFIX_LIMIT_EXCEEDED'
+            - 'bad peer AS number'
+            - 'Connection attempt from unconfigured neighbor'
             - 'MD5 Hash mismatch'
             - 'MD5 Hash NOT expected'
     bgp_bad:

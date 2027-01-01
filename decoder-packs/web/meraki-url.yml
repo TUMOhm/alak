@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?1 (?<ts>\d{9,10}\.\d{1,3})\d* (?<host>\S+) urls src=(?<src>[\d.]+):(?<spt>\d+) dst=(?<dst>[\d.]+):(?<dpt>\d+) mac=(?<mac>\S+)(?: agent=''[^'']*'')? request: (?<m>[A-Z]+) (?<url>\S+)'
+  pattern: '^(?:<\d+> ?)?(?:1 )?(?<ts>\d{9,10}\.\d{1,3})\d* (?<host>\S+) urls src=(?<src>[\d.]+):(?<spt>\d+) dst=(?<dst>[\d.]+):(?<dpt>\d+) mac=(?<mac>\S+)(?: agent=''[^'']*'')? request: (?<m>[A-Z]+) (?<url>\S+)'
 
 # No message on purpose: the rules read the whole line.
 mappings:

@@ -52,6 +52,7 @@ detection:
             - 'ruckus'
             - 'arista'
             - 'infoblox'
+            - 'dell'
             - 'vmware'
             - 'proxmox'
         EventName: 'AUTH.LOGIN'

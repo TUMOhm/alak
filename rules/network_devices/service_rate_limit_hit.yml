@@ -18,7 +18,7 @@ logsource:
 
 detection:
     event:
-        PayloadSanitized|re: 'exited, connection limit of \d+ per minute|connection(?:s)?[ /]+(?:per|rate) .{0,40}limit.{0,20}exceeded|exceeded (?:connections/|connection rate )'
+        PayloadSanitized|re: 'exited, connection limit of \d+ per minute|connection(?:s)?[ /]+(?:per|rate) .{0,40}limit.{0,20}exceeded|exceeded (?:connections/|connection rate )|is rejected because maximum number of \w+ sessions'
     condition: event
 
 falsepositives:

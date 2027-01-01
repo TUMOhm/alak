@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-ssh-login-failed
+version: "1.0.0"
+vendor: Cisco
+name: Cisco SSH Or Web Sign-in Refused
+description: Decodes refused SSH and web sign-ins that IOS, IOS XE and IOS XR write outside the sign-in log.
+priority: 31
+format: cisco-ssh-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: ios
+  category: authentication
+
+match:
+  literals:
+    - '%SSH-5-SSH2_USERAUTH'
+    - 'SSHD_SYSLOG_PRX-6-INFO_GENERAL'
+    - '%SSH-4-SSH2_UNEXPECTED_MSG'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?[^%\"=]*%(?:SSH-5-SSH2_USERAUTH: User ''(?<user>[^'']*)'' authentication for SSH2 Session from (?<src>[0-9a-fA-F:.]+) .* (?<why>Failed)$|SECURITY-SSHD_SYSLOG_PRX-6-INFO_GENERAL ?: sshd\[\d+\]: (?<why>Failed \S+) for (?:invalid user )?<?(?<user>[^\s>]+)>? from (?<src>[0-9a-fA-F:.]+) port )'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

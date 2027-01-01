@@ -1,0 +1,2 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<189>Dec 31 10:09:03 SYSMGR[919]: %Viptela-vmanage1-sysmgrd-6-INFO-1400002: Notification: 12/31/2026 10:09:03 system-login-change severity-level:minor host-name:"vmanage1" system-ip:192.0.2.3 user-name:"somchai" user-id:2227

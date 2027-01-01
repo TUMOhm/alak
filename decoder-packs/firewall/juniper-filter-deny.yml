@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: juniper-filter-deny
+version: "1.0.0"
+vendor: Juniper
+name: Junos Filter Refusal
+description: Decodes packets that a stateless filter of a Junos router or switch refused and logged.
+priority: 31
+format: juniper-filter-deny
+event_name: FIREWALL.ACTION.BLOCK
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: juniper
+  service: junos
+  category: firewall
+
+match:
+  literals:
+    - ' FW: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\S+ +\d+ [\d:]+ +|\d{4}\S+ +)?(?:(?<host>\S+) +)?\S+ (?:PFE_FW_SYSLOG_\w+: )?FW: +(?<if>\S+) +[DR] .*?(?<proto>tcp|udp|icmp|TCP|UDP|ICMP) (?<src>[0-9a-fA-F:.]+) (?<dst>[0-9a-fA-F:.]+) +(?<spt>\d+) +(?<dpt>\d+) \(\d+ packets\)'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  attributes:
+    interface: if

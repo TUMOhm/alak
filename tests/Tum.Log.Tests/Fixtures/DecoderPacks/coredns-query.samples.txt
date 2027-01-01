@@ -1,0 +1,2 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+[INFO] 192.0.2.10:41393 - 54384 "A IN www.example.com. udp 50 false 1232" NXDOMAIN qr,rd,ra 113 0.056197162s

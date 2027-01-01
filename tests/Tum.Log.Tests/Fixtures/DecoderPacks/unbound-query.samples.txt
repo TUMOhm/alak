@@ -1,0 +1,3 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<30>Dec 31 10:09:03 fw1 unbound[26931]: [26931:0] info: 192.0.2.10 www.example.com. A IN
+<30>2026-12-31T10:09:03+07:00 ns1 unbound[6257]: [6257:1] reply: 192.0.2.10 login.example.net. A IN SERVFAIL 0.017445 0 51

@@ -21,11 +21,12 @@ logsource:
 match:
   literals:
     - ']: Login_Denied '
+    - 'AD authentication for user '
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?<hts>[A-Z]\w\w +\d+ [\d:]+|2\S+) (?<host>\S+) )? ?(?:[\w.-]+ )?httpd(?:\[\d*\])?: [\d-]+ [\d:.]+Z \[(?<user>[^\]]*)\]: (?<why>Login_Denied) - - to=\S+ ip=(?<src>[0-9a-fA-F:.]+)'
+  pattern: '^(?:<\d+>)?(?:(?<hts>[A-Z]\w\w +\d+ [\d:]+|2\S+) (?<host>\S+) )? ?(?:[\w.-]+ )?-?(?:httpd|serial_console|sshd)(?:\[\d*\])?: (?:[\d-]+ [\d:.]+Z \[(?<user>[^\]]*)\]: (?<why>Login_Denied) - -(?: [\w-]+=\S*?)*?(?: ip=(?:(?<src>[0-9a-fA-F:.]+)|\S+)(?: .*)?|$)|\S+: (?<why>AD authentication) for user (?<user>\S+) failed)'
 
 # No message on purpose: the rules read the whole line.
 mappings:

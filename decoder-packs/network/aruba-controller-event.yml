@@ -29,11 +29,17 @@ match:
     - '|fpapps| '
     - '|localdb| '
     - '> |'
+    - '<ERRS> '
+    - '<WARN> '
+    - '<NOTI> '
+    - '<INFO> '
+    - '<DBUG> '
+    - ' Failed Authentication'
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+ (?:\d{4} )?(?<host>[\w.-]+) )?(?<app>[\w-]+)(?:\[\d+\])?: +<(?<code>\d{6})> +(?:<\d+> +)?<(?<lvl>[A-Z]+)> +(?:AP \S+ +)?\|(?<mod>[^|]*)\| +(?<text>.*)$'
+  pattern: '^(?:<\d+>)?(?:[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+ (?:\d{4} )?(?<host>[\w.-]+) )?(?<app>[\w-]+)(?:\[\d+\])?: +<(?<code>\d{6})> +(?:<\d+> +)?(?:<(?<lvl>[A-Z]+)> +)?(?:AP:\S+ +)?(?:<[^<>]*> +)?(?:AP \S+ +)?(?:\|(?<mod>[^|]*)\| +)?(?<text>.*)$'
 
 mappings:
   keep_unmapped: false

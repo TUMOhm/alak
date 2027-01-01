@@ -19,6 +19,8 @@ detection:
     event:
         PayloadSanitized|contains:
             - '%SNMP-3-AUTHFAIL'
+            - '%SNMP-W-SNMPAUTHFAIL'
+            - 'for the community name or user name'
             - '%SNMPD-3-ERROR: SNMP log error : Invalid community'
             - 'SNMPD_AUTH_FAILURE'
             - 'SNMPD_AUTH_RESTRICTED_ADDRESS'

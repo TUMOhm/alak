@@ -18,6 +18,8 @@ detection:
     event:
         PayloadSanitized|contains:
             - 'received an STP BPDU from'
+            - 'events Blocked ARP Packet from'
+            - 'Attempt to release address '
             - 'type=stp_guard '
             - '/STP_BPDU_PROTECTION'
             - 'MSTP/4/BPDU_PROTECTION'

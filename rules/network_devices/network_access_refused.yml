@@ -40,12 +40,15 @@ detection:
     wlc:
         PayloadSanitized|contains:
             - 'ADD_TO_BLACKLIST_REASON'
+            - 'ADD_TO_EXCLUSIONLIST_REASON'
             - 'is not authorized to join'
             - 'Blacklist add: '
             - 'Denylist add: '
             - 'authentication failed on port '
             - 'AP-STA-POSSIBLE-PSK-MISMATCH'
             - 'Station not allowed to authenticate'
+            - 'RADIUS Authentication Request dropped :'
+            - ' not present in ['
             - 'invalid MIC in msg 2/4'
             - 'IEEE 802.1X: authentication failed'
             - 'CTRL-EVENT-SAE-UNKNOWN-PASSWORD-IDENTIFIER'

@@ -1,0 +1,3 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<181>Dec 31 10:09:03 ise1 CISE_Alarm WARN: RADIUS Authentication Request dropped : Server=192.0.2.5; NAS IP Address=192.0.2.27; NAS Identifier=sw1; Failure Reason=12508 EAP-TLS handshake failed
+<181>Dec 31 10:09:03 ise1 CISE_Passed_Authentications 0001939187 4 1  AcsSessionID=ise1/341048949/1407358, AuthenticationIdentityStore=Internal Endpoints, AuthenticationMethod=Lookup, SelectedAccessService=Default Network Access

@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: ruckus-smartzone-event
+version: "1.0.0"
+vendor: Ruckus
+name: Ruckus SmartZone Event
+description: Decodes events of Ruckus SmartZone wireless controllers.
+priority: 31
+format: ruckus-smartzone-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: ruckus
+  service: smartzone
+  category: network
+
+match:
+  literals:
+    - ': @@'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<app>[\w-]+): @@(?<code>\d+),(?<type>\w[\w -]*),(?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  application_name: app
+  attributes:
+    message_code: code
+    event_type: type
+    message_text: text

@@ -51,7 +51,12 @@ detection:
             - 'MAC-spoof'
             - 'Spoofing'
             - 'flooding'
-    condition: meraki or text or ruckus
+    smartzone:
+        logsource.product: 'ruckus'
+        event_type|re: '(?i)rogue|spoofing'
+    gone:
+        event_type|endswith: 'Timeout'
+    condition: meraki or text or ruckus or (smartzone and not gone)
 
 falsepositives:
     - An access point of a neighbor, a telephone that shares its connection

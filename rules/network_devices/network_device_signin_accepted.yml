@@ -32,6 +32,7 @@ detection:
             - 'ruckus'
             - 'arista'
             - 'infoblox'
+            - 'dell'
             - 'vmware'
             - 'proxmox'
             - 'synology'

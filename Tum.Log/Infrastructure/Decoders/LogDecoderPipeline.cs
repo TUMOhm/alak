@@ -154,6 +154,16 @@ namespace Tum.Log.Infrastructure.Decoders
                 return podLine;
             }
 
+            // Some switches write a space between the priority and the time: "<189> Oct 21 09:10:54 sw1 ...".
+            int afterPriority = trimmed.IndexOf('>') + 1;
+            if (afterPriority is >= 3 and <= 5 && afterPriority < trimmed.Length && trimmed[0] == '<' && trimmed[afterPriority] == ' ' &&
+                !trimmed.AsSpan(1, afterPriority - 2).ContainsAnyExceptInRange('0', '9'))
+            {
+                DecodedLogResult closed = Decode(trimmed[..afterPriority] + trimmed[afterPriority..].TrimStart());
+                closed.RawLog = trimmed;
+                return closed;
+            }
+
             // Capture one atomic pack snapshot for this entire decode call so concurrent reloads never split state.
             DecoderPackSnapshot? packSnapshot = _packProvider?.CurrentSnapshot;
 
