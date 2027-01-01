@@ -88,12 +88,16 @@ detection:
             - '/bash -p'
             - '/sh -p'
             - '/dash -p'
+    suid_shell_copy:
+        # A copy of a shell with another name: "-p" alone keeps the rights of the owner.
+        CommandLine|endswith: ' -p'
+        CommandLine|re: '^(?:(?:/var)?/tmp/|/dev/shm/)[^/\s]+ -p$'
     suid_shell_bare:
         CommandLine:
             - 'bash -p'
             - 'sh -p'
             - 'dash -p'
             - '-bash -p'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (find or tar or awk or editor or interpreter or others or suid_shell or suid_shell_bare)
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (find or tar or awk or editor or interpreter or others or suid_shell or suid_shell_bare or suid_shell_copy)
 falsepositives:
     - A course or exercise on a test computer

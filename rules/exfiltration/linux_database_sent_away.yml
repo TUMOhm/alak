@@ -40,6 +40,12 @@ detection:
             - 'mongoexport'
         CommandLine|re:
             - '\b(?:mysqldump|mariadb-dump|pg_dump(?:all)?|mongodump|mongoexport|sqlcmd|cqlsh|redis-cli)\b[^\n]*(?:\|\s*(?:\S*/)?(?:nc|ncat|netcat|socat)\s|>\s*/dev/tcp/|\|[^\n]*\bcurl\s[^\n]*(?:@-|-T\s*-)|(?:&&|;)[^\n]*\bcurl\s[^\n]*(?:-T\s|--upload-file|-F\s*\S*=@|@/))'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (sent)
+    export_file:
+        CommandLine|contains:
+            - 'scp '
+            - 'rsync '
+        CommandLine|re:
+            - '\b(?:scp|rsync)\s[^\n;|&]*\.(?:sql|dump|bak|mdb|sqlite3?|rdb)(?:\.(?:gz|bz2|xz|zst|zip))?\s+(?:\S+@)?(?!(?:10|127|0)\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)\d{1,3}(?:\.\d{1,3}){3}:'
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (sent or export_file)
 falsepositives:
     - Backup scripts that upload with curl

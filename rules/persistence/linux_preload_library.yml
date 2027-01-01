@@ -21,6 +21,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -45,6 +48,9 @@ detection:
             - 'LD_AUDIT='
         CommandLine|re:
             - 'LD_(?:PRELOAD|AUDIT)=[''\"]?[^\s''\"]*(?:(?:/var)?/tmp/|/dev/shm/|/run/shm/|/\.[^/\s]+/)'
+    hider:
+        CommandLine|contains:
+            - 'processhider'
     gconv:
         CommandLine|contains:
             - 'GCONV_PATH=/tmp'
@@ -52,6 +58,6 @@ detection:
             - 'GCONV_PATH=.'
             - 'GCONV_PATH=/dev/shm'
             - 'GCONV_PATH=/var/tmp'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (write or variable or gconv)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (write or variable or gconv or hider)
 falsepositives:
     - Performance tools that install themselves into /etc/ld.so.preload

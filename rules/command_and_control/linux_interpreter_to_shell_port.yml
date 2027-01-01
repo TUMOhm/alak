@@ -20,7 +20,7 @@ detection:
         Image|contains:
             - '/'
         Image|re:
-            - '/(?:python[\d.]*|perl[\d.]*|ruby[\d.]*|php[\d.]*|node|java|lua[\d.]*|gawk|mawk|socat\d?|nc|ncat|nc\.\w+)$'
+            - '/(?:python[\d.]*|perl[\d.]*|ruby[\d.]*|php[\d.]*|node|java|lua[\d.]*|gawk|mawk|socat\d?|nc|ncat|nc\.\w+|php-fpm[\d.]*|apache2|httpd|nginx|postgres|mysqld|mariadbd|redis-server)$'
     port:
         DestinationPort:
             - '4444'

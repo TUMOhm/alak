@@ -21,6 +21,9 @@ detection:
     src_process:
         logsource.product: 'linux'
         logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
     src_sudo:
         logsource.service: 'sudo'
     src_journal:
@@ -204,7 +207,7 @@ detection:
     powershell:
         CommandLine|contains:
             - 'Net.Sockets.TCPClient'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (bash_tcp or bash_udp or netcat_exec or (pipe_file and pipe_net) or telnet_twice or socat_shell or openssl_shell or awk or zsh or xterm or wrapped or ((src_process or src_sudo or cron_line) and (python or python_pty or perl or ruby or php or node or lua or go or powershell)))
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (bash_tcp or bash_udp or netcat_exec or (pipe_file and pipe_net) or telnet_twice or socat_shell or openssl_shell or awk or zsh or xterm or wrapped or ((src_process or src_title or src_sudo or cron_line) and (python or python_pty or perl or ruby or php or node or lua or go or powershell)))
 falsepositives:
     - A test that an administrator announced
     - An administrator who opens a terminal in a container with Python's pty module

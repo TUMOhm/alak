@@ -1,0 +1,56 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Kubernetes Service Account Starts A Container With Full Rights
+id: 750c599e-3a56-472d-af08-d1a47508c352
+status: stable
+description: A program that runs in the cluster starts a container without the usual limits. Build servers and operators do this every day; any other program that does it was probably taken over.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.execution
+    - attack.t1611
+    - attack.t1610
+logsource:
+    product: kubernetes
+    service: audit
+detection:
+    worked:
+        http_status|startswith: '2'
+    filter_system:
+        user|startswith:
+            - 'system:serviceaccount:kube-system:'
+            - 'system:node:'
+            - 'system:kube-'
+            - 'system:apiserver'
+            - 'eks:'
+            - 'aksService'
+            - 'system:masters-'
+    workload:
+        k8s_resource:
+            - 'pods'
+            - 'daemonsets'
+            - 'deployments'
+            - 'statefulsets'
+            - 'replicasets'
+            - 'replicationcontrollers'
+            - 'jobs'
+            - 'cronjobs'
+    node_folder:
+        # The whole disk of the node, or a folder or socket that gives away the node: accounts, start files, keys, the container service.
+        k8s_host_path|re: '(?:^|,)/(?:,|$|etc(?:/(?:cron[^,]*|kubernetes[^,]*|ssh|systemd[^,]*|shadow|passwd))?/?(?:,|$)|root(?:/[^,]*)?(?:,|$)|home/?(?:,|$)|proc/?(?:,|$)|dev/?(?:,|$)|boot/?(?:,|$)|usr/?(?:,|$)|var/?(?:,|$)|(?:var/)?run/?(?:,|$)|(?:var/)?run/(?:docker|crio|containerd)[^,]*\.sock|var/lib/?(?:,|$)|var/lib/(?:kubelet|docker|containerd|etcd)/?(?:,|$)|var/spool/cron)'
+    rights:
+        k8s_privileged: 'true'
+    rights_pid:
+        k8s_host_pid: 'true'
+    rights_capability:
+        k8s_added_capabilities|re: '(?:^|,)(?:CAP_)?(?:ALL|SYS_ADMIN|SYS_MODULE|SYS_PTRACE|SYS_RAWIO|DAC_READ_SEARCH|BPF)(?:,|$)'
+    service_account:
+        user|startswith: 'system:serviceaccount:'
+    creates:
+        k8s_verb: 'create'
+    condition: worked and workload and creates and service_account and not filter_system and (rights or rights_capability) and not node_folder and not rights_pid
+falsepositives:
+    - Build jobs that make container images
+    - Operators of storage and network products

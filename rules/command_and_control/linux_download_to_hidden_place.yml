@@ -41,6 +41,12 @@ detection:
         CommandLine|re:
             - '(?:curl|wget|lwp-download|aria2c|GET)\s[^|;&\n]{0,400}?(?:[\s''\"]|://(?:[^\s/@]*@)?)(?!(?:10|127|0)\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?/'
             - '(?i)(?:curl|wget)\s[^|;&\n]{0,400}?://(?:0x[0-9a-f]{6,8}|\d{8,10})[:/]'
+    python_address:
+        CommandLine|contains:
+            - 'urlretrieve('
+            - 'urlopen('
+            - 'requests.get('
+        CommandLine|re: '(?:urlretrieve|urlopen|requests\.get)\(\s*[''\"]https?://(?!(?:10|127|0)\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)\d{1,3}(?:\.\d{1,3}){3}[:/]'
     tool:
         CommandLine|contains:
             - 'curl '
@@ -87,6 +93,6 @@ detection:
             - '/tmp/'
             - '/dev/shm'
             - '/run/shm'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (temp_place and (bare_address or (tool and drop_site)))
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (temp_place and (bare_address or python_address or (tool and drop_site)))
 falsepositives:
     - Scripts that fetch a file from an own server by its public address

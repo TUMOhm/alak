@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Kubernetes Service Account Adds A Webhook Or Deletes A Name Space
+id: 62438dc7-0785-4d55-9507-469c48def043
+status: stable
+description: A program that runs in the cluster adds a webhook, which sees or changes every new object, or deletes a whole name space. Operators and deployment tools do this when something is installed or removed.
+level: medium
+tags:
+    - attack.persistence
+    - attack.impact
+    - attack.t1546
+    - attack.t1485
+logsource:
+    product: kubernetes
+    service: audit
+detection:
+    worked:
+        http_status|startswith: '2'
+    filter_system:
+        user|startswith:
+            - 'system:serviceaccount:kube-system:'
+            - 'system:node:'
+            - 'system:kube-'
+            - 'system:apiserver'
+            - 'eks:'
+            - 'aksService'
+            - 'system:masters-'
+    service_account:
+        user|startswith: 'system:serviceaccount:'
+    webhook:
+        k8s_verb: 'create'
+        k8s_resource:
+            - 'mutatingwebhookconfigurations'
+            - 'validatingwebhookconfigurations'
+    name_space:
+        k8s_verb: 'delete'
+        k8s_resource: 'namespaces'
+    condition: worked and service_account and not filter_system and (webhook or name_space)
+falsepositives:
+    - Installation or removal of an operator
+    - Test systems that make and delete name spaces

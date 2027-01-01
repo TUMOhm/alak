@@ -55,6 +55,12 @@ detection:
             - '-a kawpow'
             - '-a ethash'
             - '-a randomx'
+    pool_port:
+        # The server, the account and a port that mining pools use, whatever the program is called.
+        CommandLine|contains|all:
+            - ' -o '
+            - ' -u '
+        CommandLine|re: '\s-o\s+(?:\w+(?:\+\w+)?://)?[\w.-]+:(?:3333|4444|5555|7777|9999|14433|14444|45560|45700|10128|10300|10343|20128|443|80)\s(?:[^\n;|&]*\s)?-u\s+\S+(?:[^\n;|&]*\s-(?:p|k|a|t|B)\b|\s*$)'
     pools:
         CommandLine|contains:
             - 'supportxmr.com'
@@ -85,7 +91,7 @@ detection:
             - 'kdevtmpfsi'
         CommandLine|re:
             - '(?:^|[\s/;&|(])(?:xmrig\S*|minerd|cpuminer\S*|xmr-stak\S*|ccminer|lolminer\S*|nbminer|t-rex|kinsing|kdevtmpfsi)(?:\s+-|\s*$|\s*&)'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (options or pools or names)
+    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (options or pool_port or pools or names)
 falsepositives:
     - A computer that mines on purpose
     - A search for miners that names these programs

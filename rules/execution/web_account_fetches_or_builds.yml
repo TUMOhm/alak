@@ -64,11 +64,31 @@ detection:
             - '/xxd'
             - '/openssl'
             - '/chmod'
+    reader:
+        Image|endswith:
+            - '/cat'
+            - '/head'
+            - '/tail'
+            - '/less'
+            - '/grep'
+            - '/strings'
+            - '/base64'
+    settings:
+        # Where web applications keep the password of their database.
+        CommandLine|contains:
+            - 'config.php'
+            - 'configuration.php'
+            - 'settings.php'
+            - 'database.yml'
+            - 'settings.py'
+            - 'context.xml'
+            - 'tomcat-users.xml'
+            - 'application.properties'
     filter_update:
         ParentImage|endswith:
             - '/git'
             - '/git-remote-https'
-    condition: web_account and tool and not filter_update
+    condition: web_account and (tool or (reader and settings)) and not filter_update
 falsepositives:
     - Backup plug-ins that call mysqldump
     - A cron job of the web account that calls its own page with curl

@@ -40,7 +40,16 @@ detection:
             - 'modprobe'
         CommandLine|re:
             - '\b(?:insmod|modprobe)\s+(?:-\S+\s+)*[^\n;|&]*?(?:(?:/var)?/tmp/|/dev/shm/|/run/shm/|/\.\w[^\s/]*/?)'
-            - '\b(?:insmod|modprobe)\s[^\n;|&]*(?:diamorphine|reptile|suterusu|adore-?ng|knark|kbeast|azazel|puszek)'
-    condition: (src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (temp)
+            - '\b(?:insmod|modprobe)\s[^\n;|&]*(?:diamorphine|reptile|suterusu|adore[-_]?ng|knark|kbeast|azazel|puszek|nuk3gh0st|rkduck|syslogk|kovid|caraxes|pumakit|enyelkm)'
+    audit_log:
+        EventName: 'KERNEL.MODULE_LOAD'
+        module_name|re: '^(?:diamorphine|reptile|suterusu|adore[-_]?ng|knark|kbeast|azazel|puszek|nuk3gh0st|rkduck|syslogk|kovid|caraxes|pumakit|enyelkm|\S*rootkit\S*)'
+    kernel_log:
+        CommandLine|contains:
+            - 'module verification failed'
+            - 'loading out-of-tree module'
+        CommandLine|re:
+            - '(?:^|[\s\]])(?:diamorphine|reptile|suterusu|adore[-_]?ng|knark|kbeast|azazel|puszek|nuk3gh0st|rkduck|syslogk|kovid|caraxes|pumakit|enyelkm|\w*rootkit\w*): (?:module verification failed|loading out-of-tree module)'
+    condition: audit_log or ((src_process or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (temp or kernel_log))
 falsepositives:
     - A developer of kernel modules who builds in /tmp

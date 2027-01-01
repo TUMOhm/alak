@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Kubernetes User Acts As A System Account
+id: f9c1e269-03f0-4fa5-9dd6-ac29edfb1eca
+status: stable
+description: Someone signs in with their own account and asks Kubernetes to treat them as the built-in administrator, a node, or an account of the system. The audit log of other clusters and products then shows the borrowed name.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1078
+logsource:
+    product: kubernetes
+    service: audit
+detection:
+    worked:
+        http_status|startswith: '2'
+    filter_system:
+        user|startswith:
+            - 'system:serviceaccount:kube-system:'
+            - 'system:node:'
+            - 'system:kube-'
+            - 'system:apiserver'
+            - 'eks:'
+            - 'aksService'
+            - 'system:masters-'
+    acts_as:
+        k8s_impersonated_user|startswith:
+            - 'system:admin'
+            - 'system:masters'
+            - 'system:node:'
+            - 'system:kube-'
+            - 'system:serviceaccount:kube-system:'
+            - 'system:apiserver'
+            - 'kubernetes-admin'
+            - 'cluster-admin'
+            - 'kubernetes-super-admin'
+    filter_question:
+        # "kubectl auth can-i --as" only asks what the other account may do.
+        k8s_resource:
+            - 'selfsubjectaccessreviews'
+            - 'selfsubjectrulesreviews'
+            - 'selfsubjectreviews'
+    condition: worked and acts_as and not filter_system and not filter_question
+falsepositives:
+    - Administrators of OpenShift, who use --as system:admin in place of sudo

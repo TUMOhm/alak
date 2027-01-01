@@ -1,0 +1,73 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program In A Temporary Or Hidden Place Connects To Inner Servers
+id: 1b3152a5-fa83-4000-8bad-94948c75090c
+status: stable
+description: A program in a temporary folder, in shared memory or in a hidden folder of the system connects to SSH, a database, Docker, Kubernetes or a Windows share of another computer in the own network, as scanners and worms do.
+level: high
+tags:
+    - attack.lateral_movement
+    - attack.discovery
+    - attack.t1210
+    - attack.t1021
+    - attack.t1046
+logsource:
+    product: linux
+    category: network_connection
+detection:
+    program:
+        Image|startswith:
+            - '/tmp/'
+            - '/var/tmp/'
+            - '/dev/'
+            - '/run/shm/'
+            - '/memfd:'
+            - 'memfd:'
+            - '/usr/bin/.'
+            - '/usr/sbin/.'
+            - '/usr/lib/.'
+            - '/usr/share/.'
+            - '/usr/local/bin/.'
+            - '/usr/local/lib/.'
+            - '/etc/.'
+            - '/var/lib/.'
+    filter_tools:
+        Image|startswith:
+            - '/tmp/.mount_'
+            - '/tmp/go-build'
+            - '/tmp/appimage_'
+    port:
+        DestinationPort:
+            - '22'
+            - '23'
+            - '135'
+            - '139'
+            - '445'
+            - '1433'
+            - '2375'
+            - '2376'
+            - '3306'
+            - '3389'
+            - '5432'
+            - '5985'
+            - '6379'
+            - '6443'
+            - '9200'
+            - '10250'
+            - '27017'
+    inside:
+        DestinationIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    condition: program and port and inside and not filter_tools
+falsepositives:
+    - A program under development that a developer runs from /tmp and that uses a database

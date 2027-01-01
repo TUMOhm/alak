@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Or Library For Signing In Replaced
+id: b9eb6134-6749-493e-af7c-f9b2ab05668e
+status: stable
+description: File integrity monitoring sees a change of the SSH server, sudo, su, login or a library that they all load. An update of the package does this too, so compare the time with the last update.
+level: medium
+tags:
+    - attack.persistence
+    - attack.credential_access
+    - attack.t1554
+    - attack.t1556.003
+logsource:
+    product: tumlog
+    category: file_event
+detection:
+    changed:
+        EventName:
+            - 'FIM.FILE_MODIFIED'
+            - 'FIM.FILE_RENAMED'
+    program:
+        RequestPath|re: '^(?:/usr)?(?:/local)?/s?bin/(?:sshd|ssh|sudo|su|login|passwd|ps|ls|ss|netstat|top|lsof|agetty|cron|crond|unix_chkpwd)$'
+    library:
+        RequestPath|re: '/(?:libkeyutils|libcurl|libpam|libc|libselinux|liblzma|libcrypto)[\w.-]*\.so[\d.]*$'
+    condition: changed and (program or library)
+falsepositives:
+    - Updates of these packages
