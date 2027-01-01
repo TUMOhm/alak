@@ -35,6 +35,9 @@ detection:
             - 'DeleteProject'
     failed:
         protoPayload.status.code|re: '^[1-9]'
-    condition: gcp and (selection) and not failed
+    key_off:
+        protoPayload.methodName|contains: 'UpdateCryptoKeyVersion'
+        protoPayload.request.cryptoKeyVersion.state: 'DISABLED'
+    condition: gcp and (selection or key_off) and not failed
 falsepositives:
     - Planned changes by the administrators

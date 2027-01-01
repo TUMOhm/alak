@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: GitHub Changed By A Package Manager
+id: 166db7e5-801b-5c2c-817c-dc84cca978f6
+status: stable
+description: A repository or member at GitHub was made, changed or deleted by a program that names itself npm, yarn, pip or the like. Those programs only fetch packages; worms in packages work like this.
+level: high
+tags:
+    - attack.execution
+    - attack.persistence
+    - attack.t1195.002
+    - attack.t1098
+logsource:
+    product: tumlog
+detection:
+    act:
+        PayloadSanitized|contains:
+            - '"repo.create"'
+            - '"repo.destroy"'
+            - '"repo.update"'
+            - '"repo.access"'
+            - '"repo.transfer"'
+            - '"org.update_member"'
+            - '"org.add_member"'
+            - '"repo.add_member"'
+            - '"git.push"'
+    agent:
+        PayloadSanitized|re: '(?i)"user_agent"\s*:\s*"(?:npm|yarn|pnpm|pip|cargo|bundler|ruby, rubygems|composer)/'
+    condition: act and agent
+falsepositives:
+    - None known

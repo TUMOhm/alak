@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Password Reset By The Support Of Okta
+id: 8bb513ef-1c19-55f0-b4c9-8357c49c1f62
+status: stable
+description: The password of an account was reset by Okta itself and not by an administrator of this organisation.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1098
+logsource:
+    product: tumlog
+detection:
+    okta:
+        logsource.product: 'okta'
+        PayloadSanitized|contains: '"user.account.reset_password"'
+    sup:
+        PayloadSanitized|contains: '"system@okta.com"'
+    condition: okta and sup
+falsepositives:
+    - A case that the administrators opened at Okta

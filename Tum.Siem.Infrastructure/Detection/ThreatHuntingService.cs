@@ -319,6 +319,7 @@ public sealed class ThreatHuntingService : IThreatHuntingService
             ["T1564.002"] = ("Hidden Users", ["defense_evasion"]),
             ["T1564.008"] = ("Email Hiding Rules", ["defense_evasion"]),
             ["T1566.002"] = ("Spearphishing Link", ["initial_access"]),
+            ["T1567.001"] = ("Exfiltration to Code Repository", ["exfiltration"]),
             ["T1567.002"] = ("Exfiltration to Cloud Storage", ["exfiltration"]),
             ["T1570"] = ("Lateral Tool Transfer", ["lateral_movement"]),
             ["T1571"] = ("Non-Standard Port", ["command_and_control"]),
