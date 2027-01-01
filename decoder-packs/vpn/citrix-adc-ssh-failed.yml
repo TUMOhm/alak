@@ -25,10 +25,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'SSHD Message \d+ \d+ : +"?(?<why>Failed \S+) for (?:invalid user )?(?<user>\S*) from (?<src>[0-9a-fA-F:.]+) port (?<spt>\d+)'
+  pattern: '^(?:<\d+>)? ?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?:[\w.-]+ )?)?(?:[\d/:]+ (?:[A-Z]+ )?)?(?<host>\S+) +\d+-PPE-\d+ : (?:default )?SSHD Message \d+ \d+ : +"?(?<why>Failed \S+) for (?:invalid user )?(?<user>.*) from (?<src>[0-9a-fA-F:.]+) port (?<spt>\d+)'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   client_ip: src
   source_port: spt
   user_id: user

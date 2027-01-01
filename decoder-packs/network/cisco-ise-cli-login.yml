@@ -24,10 +24,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'CISE_.*?,(?:.*?,)? ?(?:User-?Name|AdminName)=(?<user>[^,]+)(?:.*?(?:AdminIPAddress|Remote-Address)=(?<src>[\d.]+))?'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?CISE_\w+ (?:(?:[^,\\]|\\.)*, ?)*?(?:User-?Name|AdminName)=(?<user>[^,]+)(?:.*?(?:AdminIPAddress|Remote-Address)=(?<src>[\d.]+))?'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   client_ip: src
   user_id: user
   attributes:

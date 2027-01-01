@@ -1,2 +1,0 @@
-# Written by hand after the public documentation of the product; names and addresses are made up.
-<187>Jan  2 09:10:11 2027 mc-1 authmgr[3222]: <125022> <WARN> |aaa| Authentication failed for User admin, Logged in from 203.0.113.9 port 50000, Connecting to 192.0.2.7 port 22 connection type SSH

@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?:^|[ /])(?<log>(?:box|srv)_\w+): +(?<lvl>Info|Notice|Warning|Error|Fatal|Security|Panic) +(?<host>\S+) +(?<text>.*?(?:(?:from|srcIP=|[Pp]eer[ :=]+)[ \[]*(?<src>\d+\.\d+\.\d+\.\d+))?.*)$'
+  pattern: '^(?:[\w.-]+/)?(?<log>(?:box|srv)_\w+): +(?<lvl>Info|Notice|Warning|Error|Fatal|Security|Panic) +(?<host>\S+) +(?<text>.*)$'
 
 mappings:
   keep_unmapped: false

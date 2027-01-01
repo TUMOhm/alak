@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: ' Event@\w+: .*?[Uu]ser "?(?<user>[^" ]+)"? logged in (?:through|via|by) (?<how>\w+) from (?<src>[\d.]+)'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?:[\w.-]+ )?)?\d{10,}\([\w-]+\) [0-9a-fA-F]{6,8} Event@\w+: [^"]*?[Uu]ser "?(?<user>[^" ]+)"? logged in (?:through|via|by) (?<how>\w+) from (?<src>[\d.]+)'
 
 mappings:
   keep_unmapped: false

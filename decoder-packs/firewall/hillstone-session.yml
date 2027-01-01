@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'Traffic@FLOW: SESSION: (?<src>[\d.]+):(?<spt>\d+)->(?<dst>[\d.]+):(?<dpt>\d+)\((?<proto>\w+)\)(?:, application (?<app>[^,]*))?(?:.*?, policy (?<rule>\w+))?'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?:[\w.-]+ )?)?\d{10,}\([\w-]+\) [0-9a-fA-F]{6,8} Traffic@FLOW: SESSION: (?<src>[\d.]+):(?<spt>\d+)->(?<dst>[\d.]+):(?<dpt>\d+)\((?<proto>\w+)\)(?:, application (?<app>[^,]*))?(?:.*?, policy (?<rule>\w+))?'
 
 mappings:
   keep_unmapped: false

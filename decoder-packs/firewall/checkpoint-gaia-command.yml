@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?:cmd by (?<user>\S+): (?:Start executing|Processing) ?: (?<cmd>.*?)(?: \(cmd md5: \w+\))?|(?<user>\S+): (?<cmd>entered expert mode).*)$'
+  pattern: '^(?:clish|expert|[\w.-]*sh)(?:\[\d+\])?: (?:\S+: )?(?:cmd by (?<user>\S+): (?:Start executing|Processing) ?: (?<cmd>.*?)(?: \(cmd md5: \w+\))?|(?<user>\S+): (?<cmd>entered expert mode).*)$'
 
 mappings:
   keep_unmapped: false

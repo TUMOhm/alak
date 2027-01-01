@@ -26,7 +26,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?<why>(?:[Pp]rimary|[Ss]econdary) authentication failed) for (?<user>[^/ ]+)(?:/(?<realm>.+?))? from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])'
+  pattern: '^PulseSecure:+ (?:- - - )?[\d-]+ [\d:]+ - [^\[\]]* - \[(?<src>[0-9a-fA-F:.]+)\] .* - (?<why>(?:[Pp]rimary|[Ss]econdary) authentication failed) for (?<user>[^/ ]+)(?:/(?<realm>.+))? from '
 
 mappings:
   keep_unmapped: false

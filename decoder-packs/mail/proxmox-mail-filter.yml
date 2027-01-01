@@ -19,13 +19,13 @@ logsource:
 
 match:
   literals:
-    - 'pmg-smtp-filter['
+    - 'pmg-smtp-filter'
     - ': virus detected: '
   condition: any
 
 parse:
   primitive: regex
-  pattern: '(?:pmg-smtp-filter\[\d+\]: |^)(?:(?<id>\w+): )?(?:virus detected: (?<virus>[^ ]+)(?: \((?<eng>[^)]*)\))?|(?<text>(?:moved|block|SA score|accept|attach).*))'
+  pattern: '^(?:pmg-smtp-filter)(?:\[\d+\])?: (?:(?<id>\w+): )?(?:virus detected: (?<virus>[^ ]+)(?: \((?<eng>[^)]*)\))?|(?<text>(?:moved|block|SA score|accept|attach).*))'
 
 mappings:
   keep_unmapped: false

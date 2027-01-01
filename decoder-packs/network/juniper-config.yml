@@ -32,7 +32,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?:(?<ev>UI_\w+)(?: \[[^\]]*\])?:? ?)?User ''(?<user>[^'']*)''(?:(?:,?| used \w+ client to run) command ''(?<cmd>.*?) *''|,? (?<cmd>(?:set|delete|replace|activate|deactivate|rename|insert|protect|unprotect)(?: \w+)?: \[.*)|.*)'
+  pattern: '^(?:mgd|cli|mgd-api)(?:\[\d+\])?: (?:(?<ev>UI_\w+)(?: \[[^\]]*\])?:? ?)?User ''(?<user>[^'']*)''(?:(?:,?| used \w+ client to run) command ''(?<cmd>.*?) *''|,? (?<cmd>(?:set|delete|replace|activate|deactivate|rename|insert|protect|unprotect)(?: \w+)?: \[.*)|.*)'
 
 mappings:
   keep_unmapped: false

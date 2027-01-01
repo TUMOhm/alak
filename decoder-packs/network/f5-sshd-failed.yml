@@ -28,10 +28,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'sshd\[\d+\]: (?<why>Failed (?<how>[\w/-]+)) for (?:invalid user )?(?<user>\S*) from (?<src>[0-9a-fA-F:.]+) port (?<spt>\d+)'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?(?:[a-z]+ )sshd\[\d+\]: (?<why>Failed (?<how>[\w/-]+)) for (?:invalid user )?(?<user>.*) from (?<src>[0-9a-fA-F:.]+) port (?<spt>\d+)'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   client_ip: src
   source_port: spt
   user_id: user

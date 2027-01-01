@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:\d+: )?(?:(?<host>[A-Za-z][\w.-]*): )?[^%"=]*%DMI-3-AUTHENTICATION_FAILED: .*?(?<why>Authentication failure) from (?<src>[0-9a-fA-F.:]+?):\d+'
+  pattern: '^(?:<\d+>)?(?:\d+: )?(?:(?<host>[A-Za-z][\w.-]*): )?[: ]*(?:(?:[A-Z\d*.][\w.:/[\]+-]*[: ]+)(?:[a-z][\w.[\]-]*[: ]+)?)*%DMI-3-AUTHENTICATION_FAILED: .*?(?<why>Authentication failure) from (?<src>[0-9a-fA-F.:]+?):\d+'
 
 mappings:
   keep_unmapped: false

@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'Configuration@\w+: (?:[Aa]dmin )?(?:user )?"?(?<user>[^"@ ]+)"?@(?<src>[\d.]+)(?: \((?<how>\w+)\))?:? (?<cmd>.*)$'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?:[\w.-]+ )?)?\d{10,}\([\w-]+\) [0-9a-fA-F]{6,8} Configuration@\w+: (?:[Aa]dmin )?(?:user )?"?(?<user>[^"@ ]+)"?@(?<src>[\d.]+)(?: \((?<how>\w+)\))?:? (?<cmd>.*)$'
 
 mappings:
   keep_unmapped: false

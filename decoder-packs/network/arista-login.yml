@@ -24,10 +24,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?[^%"=]*%AAA-5-LOGIN: user (?<user>\S+) logged in \[from: (?<src>[0-9a-fA-F:.]+)\](?: \[service: (?<how>[^\]]*)\])?'
+  pattern: '^(?:[\w-]+(?:\[\d+\])?: |(?:<\d+>)?(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?%AAA-5-LOGIN: user (?<user>\S+) logged in \[from: (?<src>[0-9a-fA-F:.]+)\](?: \[service: (?<how>[^\]]*)\])?'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   user_id: user
   client_ip: src
   attributes:

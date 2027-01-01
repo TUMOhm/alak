@@ -26,7 +26,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'msg="(?:\([^)]*\) )?(?:Ip (?<src>[0-9a-fA-F:.]+) performed ''(?<name>[^'']+)'' \((?<n>\d+) events|(?<name>\S+/\S+) by ip (?<src>[0-9a-fA-F:.]+) \((?<geo>[^)]*)\) : (?<act>\d+\w+ \w+))'
+  pattern: '^(?:crowdsec(?:\[\d+\])?: )?time="[^"]*" level=\w+ msg="(?:\([^)]*\) )?(?:Ip (?<src>[0-9a-fA-F:.]+) performed ''(?<name>[^'']+)'' \((?<n>\d+) events|(?<name>\S+/\S+) by ip (?<src>[0-9a-fA-F:.]+) \((?<geo>[^)]*)\) : (?<act>\d+\w+ \w+))'
 
 mappings:
   keep_unmapped: false

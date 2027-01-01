@@ -28,7 +28,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'msg=\"(?<why>Unsuccessful \w+ authentication attempt) by user ''(?<user>[^'']*)''.*?remote_ip=\"?(?<src>[0-9a-fA-F:.]+)'
+  pattern: '^(?:authelia(?:\[\d+\])?: )?time="[^"]*" level=\w+ msg=\"(?<why>Unsuccessful \w+ authentication attempt) by user ''(?<user>[^'']*)''" (?:\w+=(?:"(?:[^"\\]|\\.)*"|[^" ]*) )*?remote_ip=\"?(?<src>[0-9a-fA-F:.]+)'
 
 mappings:
   keep_unmapped: false

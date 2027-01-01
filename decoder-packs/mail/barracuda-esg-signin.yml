@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'web(?:\[\d+\])?: \[(?<src>[0-9a-fA-F:.]+)\] LOGIN \((?<user>[^)]*)\)'
+  pattern: '^web(?:\[\d+\])?: \[(?<src>[0-9a-fA-F:.]+)\] LOGIN \((?<user>[^)]*)\)\s*$'
 
 mappings:
   keep_unmapped: false

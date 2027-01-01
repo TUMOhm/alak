@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'luci: (?<why>failed login) on (?<page>\S+) for (?<user>\S*) from (?<src>[0-9a-fA-F:.]+)'
+  pattern: '^(?:(?:uhttpd|root)(?:\[\d+\])?: (?:\[\w+\] )?)?luci: (?<why>failed login) on (?<page>\S+) for (?<user>.*) from (?<src>[0-9a-fA-F:.]+)\s*$'
 
 mappings:
   keep_unmapped: false

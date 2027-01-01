@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?<ev>\w*(?:LOGIN_ATTEMPTS_THRESHOLD|ACCOUNT_LOCKED)): (?<text>.*?(?:(?:by user ''|for user )(?<user>[\w.@-]+).*)?)$'
+  pattern: '^[\w-]+(?:\[\d+\])?: (?<ev>\w*(?:LOGIN_ATTEMPTS_THRESHOLD|ACCOUNT_LOCKED)): (?<text>.*?(?:(?:by user ''|for user )(?<user>[\w.@-]+).*)?)$'
 
 mappings:
   keep_unmapped: false

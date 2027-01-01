@@ -19,31 +19,23 @@ logsource:
 
 match:
   literals:
-    - 'AUTHD_'
     - 'PAM_'
     - 'LIBAUTH'
-    - 'SSHD_'
-    - 'WEB_'
     - 'KMD_'
     - 'IKE'
-    - 'RPD_'
-    - 'CHASSISD_'
     - 'FWAUTH_'
     - 'DYNAMIC_VPN_'
     - 'PKID_'
     - 'NSD_'
-    - 'SNMP'
-    - 'LOGIN_'
-    - 'JSRPD_'
+    - 'SNMP_'
   condition: any
 
 parse:
   primitive: regex
-  pattern: '(?:^|[ :])(?<name>(?:AUTHD|PAM|LIBAUTH\w*|SSHD|WEB|KMD|IKE\w*|RPD|CHASSISD|FWAUTH|DYNAMIC_VPN|PKID|NSD|SNMPD?|LOGIN|JSRPD)_[A-Z0-9_]{3,}): (?<text>.*?(?:\bfrom (?:host )?\W?(?<src>\d+\.\d+\.\d+\.\d+))?.*)$'
+  pattern: '^(?:[\w-]+(?:\[\d+\])?: )?(?<name>(?:PAM|LIBAUTH\w*|KMD|IKE\w*|FWAUTH|DYNAMIC_VPN|PKID|NSD|SNMP)_[A-Z0-9_]{3,}): (?<text>.*)$'
 
 mappings:
   keep_unmapped: false
-  client_ip: src
   attributes:
     event_type: name
     message_text: text

@@ -19,12 +19,12 @@ logsource:
 
 match:
   literals:
-    - 'UI_LOGIN_EVENT: '
+    - ''' login, class '''
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^mgd: UI_LOGIN_EVENT: User ''(?<user>[^'']*)'' login, class ''(?<role>[^'']*)'' \[\d+\](?:, ssh-connection ''(?:(?<src>[0-9a-fA-F:.]+) (?<spt>\d+) [^'']*)?'')?(?:, client-mode ''(?<how>[^'']*)'')?'
+  pattern: '^mgd: (?:UI_LOGIN_EVENT: )?User ''(?<user>[^'']*)'' login, class ''(?<role>[^'']*)'' \[\d+\](?:, ssh-connection ''(?:(?<src>[0-9a-fA-F:.]+) (?<spt>\d+) [^'']*)?'')?(?:, client-mode ''(?<how>[^'']*)'')?'
 
 mappings:
   keep_unmapped: false

@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:\([^)]*\) )?(?:(?:[^\x22]* )?firewall(?:\[\d+\])?: msg_id="(?<id>[\w-]+)" (?<act>Allow|Deny) (?<iif>\S+) (?<oif>\S+) (?:\d+ )?(?<proto>tcp|udp|icmp) (?:\d+ \d+ )?(?<src>[\d.]+) (?<dst>[\d.]+)(?: (?<spt>\d+) (?<dpt>\d+))?|[\d-]+ [\d:]+ (?:(?<host>\S+) )?(?<act>Allow|Deny) (?<src>[\d.]+) (?<dst>[\d.]+) [^ /]+/(?<proto>\w+)(?: (?<spt>\d+) (?<dpt>\d+))? (?<iif>\S+) (?<oif>\S+) )[^"]*(?:\((?<rule>[^()"]+)\))?'
+  pattern: '^(?:<\d+>)?(?:(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) (?:\w+ )?)?(?:\([^)]*\) )?firewall(?:\[\d+\])?: msg_id="(?<id>[\w-]+)" (?<act>Allow|Deny) (?<iif>\S+) (?<oif>\S+) (?:\d+ )?(?<proto>tcp|udp|icmp) (?:\d+ \d+ )?(?<src>[\d.]+) (?<dst>[\d.]+)(?: (?<spt>\d+) (?<dpt>\d+))?|[\d-]+ [\d:]+ (?:(?<host>\S+) )?(?<act>Allow|Deny) (?<src>[\d.]+) (?<dst>[\d.]+) [^ /]+/(?<proto>\w+)(?: (?<spt>\d+) (?<dpt>\d+))? (?<iif>\S+) (?<oif>\S+) )[^"]*(?:\((?<rule>[^()"]+)\))?'
 
 # No message on purpose: the rules read the whole line.
 mappings:

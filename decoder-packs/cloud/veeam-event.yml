@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '\[categoryId=\d+ instanceId=(?<id>\d+) .*?UserName="(?<user>[^"]*)".*?Description="(?<text>[^"]*)"'
+  pattern: '^(?:[\w-]+: )?(?:\[origin [^\]]*\] )?\[categoryId=\d+ instanceId=(?<id>\d+) .*?UserName="(?<user>[^"]*)".*?Description="(?<text>[^"]*)"'
 
 mappings:
   keep_unmapped: false

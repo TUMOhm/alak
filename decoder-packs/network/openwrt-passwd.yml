@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'passwd: (?<text>password for (?<user>\S+) (?:is )?changed by (?<by>\S+))'
+  pattern: '^passwd: (?<text>password for (?<user>\S+) (?:is )?changed by (?<by>\S+))'
 
 mappings:
   keep_unmapped: false

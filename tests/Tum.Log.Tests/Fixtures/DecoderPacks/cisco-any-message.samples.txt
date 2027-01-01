@@ -2,3 +2,6 @@
 <189>59: rt1: Dec 31 10:01:12.000: %WEBUI-6-INSTALL_OPERATION_INFO: User: somchai, Install Operation: ACTIVATE image.bin
 <189>60: rt1: Dec 31 10:01:13.000: %TACACS-3-SERVER_UNREACHABLE: All TACACS servers of group tacacs+ are unreachable
 <189>128: RP/0/RSP0/CPU0:Dec 31 10:03:05.123 : bgp[1052]: %ROUTING-BGP-5-ADJCHANGE : neighbor 192.0.2.9 Up (VRF: default) (AS: 64500)
+<190>46: Jan  2 09:10:11.123: %WEBUI-6-INSTALL_OPERATION_INFO: User: cisco_support, Install Operation: ADD cisco_service.conf
+<188>88: sw-5: Jan  6 20:21:22.123: %RADIUS-4-RADIUS_DEAD: RADIUS server 10.0.0.2:1812,1813 is not responding.
+<188>111: rt-8: Jan  9 16:17:18.123: %SIGNATURE-3-NOT_VALID: %ERROR: Signature not valid for file flash:x.bin

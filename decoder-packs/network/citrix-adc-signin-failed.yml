@@ -26,7 +26,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: ' (?<host>\S+) +\d+-PPE-\d+ : .*?User (?<user>\S+) - (?:ADM_User \S+ - )?(?:Remote_ip|Client_ip) (?<src>[0-9a-fA-F:.]+) - (?:Command "login .*?Status "(?<why>ERROR[^"]*)|.*?Failure_reason \\?"(?<why>[^"\\]*))'
+  pattern: '^(?:<\d+>)? ?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?:[\w.-]+ )?)?(?:[\d/:]+ (?:[A-Z]+ )?)?(?<host>\S+) +\d+-PPE-\d+ : (?:default )?\w+ \w+ \d+ \d+ : +(?:User (?<user>\S+) - (?:ADM_User \S+ - )?Remote_ip (?<src>[0-9a-fA-F:.]+) - Command "login .*?Status "(?<why>ERROR[^"]*)|"?Failed[\w ]+: User (?<user>.*?) - Client_ip (?<src>[0-9a-fA-F:.]+) - \w+ \\?"(?<why>[^"\\]*)\\?"(?: - Browser(?:[^-]|-[^ ])*)?$)'
 
 mappings:
   keep_unmapped: false

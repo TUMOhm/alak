@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'Zone: (?<zone>\S+) - FAILURE: (?<user>[^,]*), (?<mac>[0-9a-fA-F:]*), (?<src>[0-9a-fA-F:.]+)(?:, (?<why>.*))?$'
+  pattern: '^(?:logportalauth)(?:\[\d+\])?: Zone: (?<zone>\S+) - FAILURE: (?<user>.*), (?<mac>[0-9a-fA-F:]*), (?<src>[0-9a-fA-F:.]+)(?:, (?<why>[^,]*))?$'
 
 mappings:
   keep_unmapped: false

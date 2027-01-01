@@ -25,10 +25,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: '"username": ?"(?<user>[^"]*)".*?"ip": ?"(?<src>[0-9a-fA-F:.]+)", ?"status": ?(?:401|403)'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?(?:darktrace(?:\[\d+\])?:? +)?\{(?:[^"]|"(?:[^"\\]|\\.)*")*?"username": ?"(?<user>[^"]*)"(?:[^"]|"(?:[^"\\]|\\.)*")*?"ip": ?"(?<src>[0-9a-fA-F:.]+)", ?"status": ?(?:401|403)'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   client_ip: src
   user_id: user
   attributes:

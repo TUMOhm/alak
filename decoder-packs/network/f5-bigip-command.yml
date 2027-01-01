@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?:^|[ <>\w]*?(?<host>[\w.-]+) (?:notice|info|warning|err) )(?<app>\w+)(?:\[\d+\])?: \w+:\d: AUDIT - (?:pid=\d+ )?user=(?<user>\S+) .*?status=\[(?<st>[^\]]*)\] cmd_data=(?<cmd>.*)$'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?(?:[a-z]+ )?-?(?<app>\w+)(?:\[\d+\])?: \w+:\d: AUDIT - (?:pid=\d+ )?user=(?<user>\S+) .*?status=\[(?<st>[^\]]*)\] cmd_data=(?<cmd>.*)$'
 
 mappings:
   keep_unmapped: false

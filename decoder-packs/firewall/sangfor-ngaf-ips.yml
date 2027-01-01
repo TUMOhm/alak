@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'Log [Tt]ype: ?(?<type>[^,]+), ?policy name: ?(?<rule>[^,]*), ?vulnerability ID: ?(?<sid>\d+), ?vulnerability name: ?(?<name>[^,]*), ?src IP: ?(?<src>[0-9a-fA-F:.]+), ?src port: ?(?<spt>\d+), ?dst IP: ?(?<dst>[0-9a-fA-F:.]+), ?dst port: ?(?<dpt>\d+)(?:, ?protocol: ?(?<proto>\w+))?(?:, ?attack type: ?[^,]*)?(?:, ?threat level: ?(?<sev>\w+))?(?:, ?action: ?(?<act>\w+))?'
+  pattern: '^(?:fwlog(?:\[\d+\])?: )?Log [Tt]ype: ?(?<type>[^,]+), ?policy name: ?(?<rule>[^,]*), ?vulnerability ID: ?(?<sid>\d+), ?vulnerability name: ?(?<name>[^,]*), ?src IP: ?(?<src>[0-9a-fA-F:.]+), ?src port: ?(?<spt>\d+), ?dst IP: ?(?<dst>[0-9a-fA-F:.]+), ?dst port: ?(?<dpt>\d+)(?:, ?protocol: ?(?<proto>\w+))?(?:, ?attack type: ?[^,]*)?(?:, ?threat level: ?(?<sev>\w+))?(?:, ?action: ?(?<act>\w+))?'
 
 mappings:
   keep_unmapped: false

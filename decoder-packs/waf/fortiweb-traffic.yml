@@ -24,10 +24,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'device_id=F[VA]\w+ .*?type=traffic .*?src="?(?<src>[0-9a-fA-F:.]+)"? src_port=(?<spt>\d+) dst="?(?<dst>[0-9a-fA-F:.]+)"? dst_port=(?<dpt>\d+) .*?http_method=(?<m>\w+) http_url="(?<url>[^"]*)"(?: http_host="(?<h>[^"]*)")?(?:.*? http_retcode=(?<st>\d+))?'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?date=[\d-]+ time=[\d:]+ (?:(?:[^"]|"(?:[^"\\]|\\.)*")*? )??device_id=F[VA]\w+ (?:(?:[^"]|"(?:[^"\\]|\\.)*")*? )??type=traffic (?:(?:[^"]|"(?:[^"\\]|\\.)*")*? )??src="?(?<src>[0-9a-fA-F:.]+)"? src_port=(?<spt>\d+) dst="?(?<dst>[0-9a-fA-F:.]+)"? dst_port=(?<dpt>\d+) (?:(?:[^"]|"(?:[^"\\]|\\.)*")*? )??http_method=(?<m>\w+) http_url="(?<url>[^"]*)"(?: http_host="(?<h>[^"]*)")?(?:.*? http_retcode=(?<st>\d+))?'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   client_ip: src
   source_port: spt
   destination_ip: dst

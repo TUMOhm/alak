@@ -25,10 +25,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?[^%"=]*%%01SHELL/\d/(?<mn>CMDRECORD|CMDCONFIRM_\w+)\(\w+\)[^(]*\((?:[^"]*I[pP](?:Addr)?=(?<src>\d+\.\d+\.\d+\.\d+))?[^"]*User(?:Name)?=(?<user>[^,]*),.*Command="(?<cmd>.*)"[^"]*$'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]+ |\d\d:|\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?%%\d\dSHELL/\d/(?<mn>CMDRECORD|CMDCONFIRM_\w+)\(\w+\)[^(]*\((?:[^"]*I[pP](?:Addr)?=(?<src>\d+\.\d+\.\d+\.\d+))?[^"]*User(?:Name)?=(?<user>[^,]*),.*Command="(?<cmd>.*)"[^"]*$'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   user_id: user
   client_ip: src
   attributes:

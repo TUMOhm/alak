@@ -25,10 +25,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: '%SEC_LOGIN-\d-WEBLOGIN_SUCCESS: Login Success \[user: (?<user>[^\]]*)\] \[Source: (?<src>[0-9a-fA-F:.]+)\]|%WEBSERVER-\d-LOGIN_PASSED: .*?[Ll]ogin [Ss]uccessful from host (?<src>[0-9a-fA-F:.]+) by user .(?<user>[\w.@-]+)'
+  pattern: '^(?:<\d+>)?(?:\d*: )?(?:(?<host>[A-Za-z][\w.-]*): )?(?:(?:[*.]?(?:\d{4} )?[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+(?: [A-Za-z]+)?|\d+[ywd]\d+[wdh]) ?: )?%(?:SEC_LOGIN-\d-WEBLOGIN_SUCCESS: Login Success \[user: (?<user>[^\]]*)\] \[Source: (?<src>[0-9a-fA-F:.]+)\]|WEBSERVER-\d-LOGIN_PASSED: [^'']*?[Ll]ogin [Ss]uccessful from host (?<src>[0-9a-fA-F:.]+) by user .(?<user>[\w.@-]+))'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   client_ip: src
   user_id: user
   attributes:

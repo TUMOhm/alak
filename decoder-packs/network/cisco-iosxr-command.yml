@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:\d+: )?(?:(?<host>[A-Za-z][\w.-]*): )?[^%"=]*%SECURITY-LOCALD-\d-LOCAL_CMD_ACCT ?: .*?User ''(?<user>[^'']*)'' executed command ''(?<cmd>.*)'' from ''(?<line>[^'']*)''\s*$'
+  pattern: '^(?:<\d+>)?(?:\d+: )?(?:(?<host>[A-Za-z][\w.-]*): )?[: ]*(?:(?:[A-Z\d*.][\w.:/[\]+-]*[: ]+)(?:[a-z][\w.[\]-]*[: ]+)?)*%SECURITY-LOCALD-\d-LOCAL_CMD_ACCT ?: .*?User ''(?<user>[^'']*)'' executed command ''(?<cmd>.*)'' from ''(?<line>[^'']*)''\s*$'
 
 mappings:
   keep_unmapped: false

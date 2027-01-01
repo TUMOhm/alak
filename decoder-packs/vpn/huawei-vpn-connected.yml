@@ -24,10 +24,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: '%%\d\dSSLVPN/\d/(?<ev>LOGIN\w*)\(\w\)(?:\[\d+\])?: ?.*?[Uu]ser (?<user>\S+) .*?from (?<src>[0-9a-fA-F:.]+).*?succe'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]+ |\d\d:|\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?%%\d\dSSLVPN/\d/(?<ev>LOGIN\w*)\(\w\)(?:\[\d+\])?: ?(?:\S+ )?[Uu]ser (?<user>\S+) [^"]*?from (?<src>[0-9a-fA-F:.]+)[^"]*?succe'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   client_ip: src
   user_id: user
   attributes:

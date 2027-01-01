@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'web(?:\[\d+\])?: \[(?<src>[0-9a-fA-F:.]+)\] (?<where>\S+) (?<cmd>CHANGE .*)$'
+  pattern: '^web(?:\[\d+\])?: \[(?<src>[0-9a-fA-F:.]+)\] (?<where>\S+) (?<cmd>CHANGE .*)$'
 
 mappings:
   keep_unmapped: false

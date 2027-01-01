@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'Web login successful: user ''(?<user>[^'']*)'' from (?<src>[0-9a-fA-F:.]+)(?: to (?<page>\w+))?'
+  pattern: '^openvpnas(?:\[\d+\])?: \[-\] WEB OUT: "\S+ \[-\] Web login successful: user ''(?<user>[^'']*)'' from (?<src>[0-9a-fA-F:.]+)(?: to (?<page>\w+))?'
 
 mappings:
   keep_unmapped: false

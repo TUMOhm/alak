@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?:sfdccsm|mojo_server\.pl|\w+\.\w+)(?:\[\d+\])?: (?:\[[\w-]+\] )?\S+: (?<user>[^@ ]+)@(?<src>[0-9a-fA-F:.]+), Login, (?<why>Login Failed)'
+  pattern: '^(?:sfdccsm|mojo_server\.pl|\w+\.\w+)(?:\[\d+\])?: (?:\[[\w-]+\] )?\S+: (?<user>[^@ ]+)@(?<src>[0-9a-fA-F:.]+), Login, (?<why>Login Failed)'
 
 mappings:
   keep_unmapped: false

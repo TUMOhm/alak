@@ -19,21 +19,19 @@ logsource:
 
 match:
   literals:
-    - '|ids| '
-    - '|aaa| '
-    - '|authmgr| '
-    - '|wms| '
-    - '|stm| '
-    - '|cli| '
-    - '|webui| '
-    - '|fpapps| '
-    - '|localdb| '
-    - '> |'
+    - '<EMRG> '
+    - '<ALRT> '
+    - '<CRIT> '
+    - '<ERRS> '
+    - '<WARN> '
+    - '<NOTI> '
+    - '<INFO> '
+    - '<DBUG> '
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+ (?:\d{4} )?(?<host>[\w.-]+) )?(?<app>[\w-]+)(?:\[\d+\])?: +<(?<code>\d{6})> +(?:<\d+> +)?<(?<lvl>[A-Z]+)> +(?:AP \S+ +)?\|(?<mod>[^|]*)\| +(?<text>.*)$'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?(?<app>[\w-]+)(?:\[\d+\])?: +<(?<code>\d{6})> +(?:<\d+> +)?<(?<lvl>[A-Z]+)> +(?:AP \S+ +)?(?:\|(?<mod>[^|]*)\| *)?(?<text>.*)$'
 
 mappings:
   keep_unmapped: false

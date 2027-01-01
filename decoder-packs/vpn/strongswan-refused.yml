@@ -29,12 +29,11 @@ match:
     - 'received AUTHENTICATION_FAILED'
     - 'no EAP key found'
     - 'no shared key found'
-    - 'but MAC mismatched'
   condition: any
 
 parse:
   primitive: regex
-  pattern: '\d+\[[A-Z]{3}\] (?:<[^>]*> )?(?<why>(?:(?:no IKE|tried) .*?(?:\.\.\.|- .)(?<src>[0-9a-fA-F:.]+))?.*)$'
+  pattern: '^(?:(?:charon(?:-systemd|-nm)?|ipsec|strongswan)(?:\[\d+\])?: |[A-Z][a-z]{2} +\d+ [\d:]+ )\d+\[[A-Z]{3}\] (?:<[^>]*> )?(?<why>(?:no IKE config found for \S*?\.\.\.(?<src>[0-9a-fA-F:.]*[0-9a-fA-F]))?.*)$'
 
 mappings:
   keep_unmapped: false

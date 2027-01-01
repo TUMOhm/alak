@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:\d+: )?(?:(?<host>[A-Za-z][\w.-]*): )?[^%"=]*%(?:DAEMON|AUTHPRIV)-\d-SYSTEM_MSG: Accepted (?<how>\S+) for (?<user>\S+) from (?<src>[0-9a-fA-F:.]+) port (?<spt>\d+)'
+  pattern: '^(?:<\d+>)?(?:\d+: )?(?:(?<host>[A-Za-z][\w.-]*): )?[: ]*(?:(?:[A-Z\d*.][\w.:/[\]+-]*[: ]+)(?:[a-z][\w.[\]-]*[: ]+)?)*%(?:DAEMON|AUTHPRIV)-\d-SYSTEM_MSG: Accepted (?<how>\S+) for (?<user>\S+) from (?<src>[0-9a-fA-F:.]+) port (?<spt>\d+)'
 
 mappings:
   keep_unmapped: false

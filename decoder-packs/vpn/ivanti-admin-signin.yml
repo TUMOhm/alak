@@ -7,7 +7,7 @@ version: "1.0.0"
 vendor: Ivanti
 name: Ivanti Connect Secure Administrator Sign-in
 description: Decodes accepted sign-ins of administrators on Ivanti (Pulse) Connect Secure.
-priority: 31
+priority: 30
 format: ivanti-admin-signin
 event_name: AUTH.LOGIN
 category: AuditTrail
@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '- \[(?<src>[0-9a-fA-F:.]+)\] (?:[^()]*::)?(?<user>[^()]*)\((?<realm>.*?)\)\[(?<role>[^\]]*)\](?:\[[^\]]*\])? - (?:Login succeeded for|Primary authentication successful for) '
+  pattern: '^PulseSecure:+ (?:- - - )?[\d-]+ [\d:]+ - [^\[\]]* - \[(?<src>[0-9a-fA-F:.]+)\] (?:[^()]*::)?(?<user>[^()]*)\((?<realm>.*?)\)\[(?<role>[^\]]*)\](?:\[[^\]]*\])? - (?:Login succeeded for|Primary authentication successful for) '
 
 mappings:
   keep_unmapped: false

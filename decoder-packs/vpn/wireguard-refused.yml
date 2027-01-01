@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'wireguard: (?<if>\S+): (?<why>Invalid handshake \w+|Invalid MAC of handshake|Packet has unallowed src IP|Packet has incorrect nonce|Handshake for unknown peer)[^()]*(?:\([^()]*\) )?(?:from (?:peer \d+ \()?(?<src>[0-9a-fA-F:.]+?):(?<spt>\d+))?'
+  pattern: '^kernel: (?:\[ *[\d.]+\] )?wireguard: (?<if>\S+): (?<why>Invalid handshake \w+|Invalid MAC of handshake|Packet has unallowed src IP|Packet has incorrect nonce|Handshake for unknown peer)[^()]*(?:\([^()]*\) )?(?:from (?:peer \d+ \()?(?<src>[0-9a-fA-F:.]+?):(?<spt>\d+))?'
 
 mappings:
   keep_unmapped: false

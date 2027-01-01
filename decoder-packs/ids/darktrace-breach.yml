@@ -27,7 +27,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '"name": ?"(?<name>[^"]*)".*?"ip": ?"(?<src>[0-9a-fA-F:.]+)"(?:.*?"hostname": ?"(?<host>[^"]*)")?.*?"score": ?(?<score>[\d.]+)'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?(?:darktrace(?:\[\d+\])?:? +)?\{(?:[^"]|"(?:[^"\\]|\\.)*")*?"name": ?"(?<name>[^"]*)"(?:[^"]|"(?:[^"\\]|\\.)*")*?"ip": ?"(?<src>[0-9a-fA-F:.]+)"(?:(?:[^"]|"(?:[^"\\]|\\.)*")*?"hostname": ?"(?<node>[^"]*)")?(?:[^"]|"(?:[^"\\]|\\.)*")*?"score": ?(?<score>[\d.]+)'
 
 mappings:
   keep_unmapped: false

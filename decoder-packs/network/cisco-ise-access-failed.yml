@@ -25,10 +25,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'CISE_Failed_Attempts .*?User-?Name=(?<user>[^,]+),(?:.*?,)? (?:Calling-Station-ID|Remote-Address)=(?<src>\d+\.\d+\.\d+\.\d+)\b(?:.*?FailureReason=(?<why>[^,]+))?'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?CISE_Failed_Attempts (?:(?:[^,\\]|\\.)*, ?)*?User-?Name=(?<user>(?:[^,\\]|\\.)+), ?(?:(?:[^,\\]|\\.)*, ?)*?(?:Calling-Station-ID|Remote-Address)=(?<src>\d+\.\d+\.\d+\.\d+)\b(?:.*?FailureReason=(?<why>[^,]+))?'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   client_ip: src
   user_id: user
   attributes:

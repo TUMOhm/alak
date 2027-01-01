@@ -29,10 +29,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'msg_id="(?<id>[\w-]+)" (?<act>Allow|Deny|Drop|Block|Strip) (?<iif>\S+) (?<oif>\S+) (?:\d+ )?(?<proto>\w+) (?:\d+ \d+ )?(?<src>[\d.]+) (?<dst>[\d.]+) (?<spt>\d+) (?<dpt>\d+) .*?msg="(?<msg>[^"]*)"(?:.*? signature_name="(?<sig>[^"]*)")?(?:.*? virus="(?<virus>[^"]*)")?(?:.*? host="(?<h>[^"]*)")?(?:.*? path="(?<url>[^"]*)")?'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) (?:\w+ )?\([^)]*\) )?[\w-]+(?:\[\d+\])?: msg_id="(?<id>[\w-]+)" (?<act>Allow|Deny|Drop|Block|Strip) (?<iif>\S+) (?<oif>\S+) (?:\d+ )?(?<proto>\w+) (?:\d+ \d+ )?(?<src>[\d.]+) (?<dst>[\d.]+) (?<spt>\d+) (?<dpt>\d+) .*?msg="(?<msg>[^"]*)"(?:.*? signature_name="(?<sig>[^"]*)")?(?:.*? virus="(?<virus>[^"]*)")?(?:.*? host="(?<h>[^"]*)")?(?:.*? path="(?<url>[^"]*)")?'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   client_ip: src
   destination_ip: dst
   source_port: spt

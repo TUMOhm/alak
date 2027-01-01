@@ -26,7 +26,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?:''user'': ''(?<user>[^'']*)''.*?)?(?<why>auth failed: [^'']*)''.*?(?:''(?:remote_address|client_ip_addr)'': ''(?<src>[0-9a-fA-F:.]+)'')'
+  pattern: '^openvpnas(?:\[\d+\])?: \[-\] WEB OUT: "\S+ \[-\] Web login authentication failed: \{(?:[^''"]|''(?:[^''\\]|\\.)*''|"(?:[^"\\]|\\.)*")*?(?:''user'': ''(?<user>[^'']*)''(?:[^''"]|''(?:[^''\\]|\\.)*''|"(?:[^"\\]|\\.)*")*?)?''reason'': ''(?<why>[^'']*)''(?:[^''"]|''(?:[^''\\]|\\.)*''|"(?:[^"\\]|\\.)*")*?''(?:remote_address|client_ip_addr)'': ''(?<src>[0-9a-fA-F:.]+)'''
 
 mappings:
   keep_unmapped: false

@@ -1,2 +1,2 @@
 # Written by hand after the public documentation of the product; names and addresses are made up.
-<189>Jan 20 15:16:17 srx-17 authd[1616]: AUTHD_AUTH_SUCCESS: user 'somchai' from 203.0.113.201 authenticated for remote access VPN
+<189>Jan 26 21:22:23 srx-20 fwauthd[1616]: FWAUTH_WEBAUTH_FAIL: WebAuth user 'x' at 203.0.113.111 is rejected/timed out

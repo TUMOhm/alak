@@ -28,11 +28,12 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:\d*: )?(?:(?<host>[A-Za-z][\w.-]*): )?(?:(?:[*.]?(?:\d{4} )?[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+(?: [A-Za-z]+)?|[*.]?[\w./-]+(?:\[\d+\])?) ?: ?)*%(?<fac>[A-Z][A-Z0-9_]*(?:-[A-Z][A-Z0-9_]*){0,3})-(?:SP-|STDBY-|SW\d+-)?(?<lvl>[0-7])-(?<mn>[A-Z0-9_]+) ?: (?<text>.*)$'
+  pattern: '^(?:<\d+>)?(?:\d*: )?(?:(?<host>[A-Za-z][\w.-]*): )?(?:(?:[*.]?(?:\d{4} )?[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+(?: [A-Za-z]+)?|[*.]?[\w./-]+(?:\[\d+\])?) ?: ?)*%(?<fac>[A-Z][A-Z0-9_]*(?:-[A-Z][A-Z0-9_]*){0,3})-(?:SP-|STDBY-|SW\d+-)?(?<lvl>[0-7])-(?<mn>[A-Z0-9_]+) ?: (?<text>(?:User: (?<user>[^,\s]+), Install)?.*)$'
 
 mappings:
   keep_unmapped: false
   hostname: host
+  user_id: user
   attributes:
     facility: fac
     message_level: lvl

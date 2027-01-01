@@ -26,7 +26,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:\d+: )?(?:(?<host>[A-Za-z][\w.-]*): )?[^%"=]*%(?<mn>VSHD-5-VSHD_SYSLOG_CONFIG_I|MGBL-CONFIG-6-DB_COMMIT|MGBL-SYS-5-CONFIG_I) ?: (?:Configured from (?<from>\S+) by (?<user>[^\s'']+)(?: on (?:(?<src>[0-9a-fA-F:.]+)@)?(?<line>\S+))?|Configuration committed by user ''(?<user>[^'']*)'')'
+  pattern: '^(?:<\d+>)?(?:\d+: )?(?:(?<host>[A-Za-z][\w.-]*): )?[: ]*(?:(?:[A-Z\d*.][\w.:/[\]+-]*[: ]+)(?:[a-z][\w.[\]-]*[: ]+)?)*%(?<mn>VSHD-5-VSHD_SYSLOG_CONFIG_I|MGBL-CONFIG-6-DB_COMMIT|MGBL-SYS-5-CONFIG_I) ?: (?:Configured from (?<from>\S+) by (?<user>[^\s'']+)(?: on (?:(?<src>[0-9a-fA-F:.]+)@)?(?<line>\S+))?|Configuration committed by user ''(?<user>[^'']*)'')'
 
 mappings:
   keep_unmapped: false

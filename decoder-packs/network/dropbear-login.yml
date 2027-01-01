@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?<how>Password|Pubkey|PAM password) auth succeeded for ''(?<user>[^'']*)'' (?:with .*? )?from (?<src>[0-9a-fA-F:.]+):(?<spt>\d+)'
+  pattern: '^(?:dropbear)(?:\[\d+\])?: (?:\[\d+\] )?(?<how>Password|Pubkey|PAM password) auth succeeded for ''(?<user>[^'']*)'' (?:with .*? )?from (?<src>[0-9a-fA-F:.]+):(?<spt>\d+)'
 
 mappings:
   keep_unmapped: false

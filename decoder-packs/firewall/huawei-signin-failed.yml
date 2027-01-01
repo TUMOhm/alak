@@ -30,10 +30,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: '%%\d\d(?<mod>\w+)/\d/(?<ev>\w*FAIL\w*)\(\w\)(?:\[\d+\])?: ?(?<why>.*?(?:\(Ip=(?<src>[0-9a-fA-F:.]+), .*?UserName=(?<user>[^,)]*)|User ?(?<user>[^ (,]+) ?\((?:IP|Ip):(?<src>[0-9a-fA-F:.]+)|[Uu]ser (?<user>\S+) .*?from (?<src>\d+\.\d+\.\d+\.\d+)).*)'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]+ |\d\d:|\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?%%\d\d(?<mod>\w+)/\d/(?<ev>\w*FAIL\w*)\(\w\)(?:\[\d+\])?: ?(?<why>[Uu]ser ?(?:(?<user>.*) ?\(I[Pp]:(?<src>[0-9a-fA-F:.]+)[^()]*\)[^()]*|(?<user>.*) failed to log ?in\b.* from (?<src>\d+\.\d+\.\d+\.\d+).*))$'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   client_ip: src
   user_id: user
   attributes:
