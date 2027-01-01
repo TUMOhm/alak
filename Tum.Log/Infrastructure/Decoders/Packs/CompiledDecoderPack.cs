@@ -309,10 +309,11 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
             // 2. Retain unmapped extracted fields if configured (bounded)
             if (_keepUnmapped)
             {
+                // Room is left for the fields that are added later: an entry keeps 64 in key order, and a mapped one must not fall out.
+                int limit = DecoderPackLimits.MaxExtractedFields - (outputFields.Count > 0 ? TumLogAttributes.WellKnown.Count : 0);
                 foreach (var (k, v) in rawFields)
                 {
-                    // Room is left for the fields that are added later: an entry keeps 64 in key order, and a mapped one must not fall out.
-                    if (outputFields.Count >= DecoderPackLimits.MaxExtractedFields - TumLogAttributes.WellKnown.Count)
+                    if (outputFields.Count >= limit)
                     {
                         break;
                     }
