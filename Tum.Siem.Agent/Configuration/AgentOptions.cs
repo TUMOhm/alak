@@ -135,7 +135,7 @@ public sealed class AgentOptions
 
     /// <summary>
     /// Report process starts, outbound TCP connections and opens of credential files as they happen (Linux, root, off by
-    /// default). Process starts and connections need <c>bpftrace</c> 0.17 or later; credential files do not.
+    /// default). Process starts and connections need <c>bpftrace</c> 0.14 or later; credential files do not.
     /// </summary>
     public bool EnableKernelSensor { get; set; }
 
