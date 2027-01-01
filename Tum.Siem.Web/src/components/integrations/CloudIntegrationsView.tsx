@@ -32,7 +32,27 @@ interface DraftState {
   enabled: boolean;
   endpointUrl: string;
   targetScope: string;
+  directoryId: string;
+  clientId: string;
   accessToken: string;
+}
+
+const draftOf = (c: CloudConnectorItem): DraftState => ({
+  enabled: c.enabled,
+  endpointUrl: c.endpointUrl,
+  targetScope: c.targetScope,
+  directoryId: c.directoryId,
+  clientId: c.clientId,
+  accessToken: '',
+});
+
+/** The fields of the sign-in as a Microsoft application are the console's own text; the others are named by the pack. */
+function fieldTitle(lang: Language, c: CloudConnectorItem, name: ConnectorSettingName, field: ConnectorFieldSchema): string {
+  if (!c.configSchema.properties.directoryId) return field.title;
+  if (name === 'directoryId') return tr(lang).cloudIntegrationsDirectoryId;
+  if (name === 'clientId') return tr(lang).cloudIntegrationsClientId;
+  if (name === 'accessToken') return tr(lang).cloudIntegrationsClientSecretOrToken;
+  return field.title;
 }
 
 function getStatusStamp(status: string): string {
@@ -62,12 +82,7 @@ export const CloudIntegrationsView: React.FC<CloudIntegrationsViewProps> = ({ la
       setConnectors(list);
       const nextDrafts: Record<string, DraftState> = {};
       for (const c of list) {
-        nextDrafts[c.connectorId] = {
-          enabled: c.enabled,
-          endpointUrl: c.endpointUrl,
-          targetScope: c.targetScope,
-          accessToken: '',
-        };
+        nextDrafts[c.connectorId] = draftOf(c);
       }
       setDrafts(nextDrafts);
     } catch (err) {
@@ -87,7 +102,7 @@ export const CloudIntegrationsView: React.FC<CloudIntegrationsViewProps> = ({ la
   const updateDraft = (id: string, patch: Partial<DraftState>) => {
     setDrafts((prev) => ({
       ...prev,
-      [id]: { ...(prev[id] ?? { enabled: false, endpointUrl: '', targetScope: '', accessToken: '' }), ...patch },
+      [id]: { ...(prev[id] ?? { enabled: false, endpointUrl: '', targetScope: '', directoryId: '', clientId: '', accessToken: '' }), ...patch },
     }));
   };
 
@@ -104,6 +119,8 @@ export const CloudIntegrationsView: React.FC<CloudIntegrationsViewProps> = ({ la
         endpointUrl: d.endpointUrl,
         // A scope saved for an earlier version of the pack has no field any more; sending it would be refused.
         targetScope: c.configSchema.properties.targetScope ? d.targetScope : undefined,
+        directoryId: d.directoryId.trim() || undefined,
+        clientId: d.clientId.trim() || undefined,
         accessToken: d.accessToken.trim() || undefined,
       });
       setSaveNotice(`${c.displayName} saved cleanly.`);
@@ -170,6 +187,7 @@ export const CloudIntegrationsView: React.FC<CloudIntegrationsViewProps> = ({ la
             <p className="text-xs text-[var(--ink-muted)] mt-0.5">
               {tr(lang).cloudIntegrationsConnectLiveExternalApisWithSSRF}
             </p>
+            <p className="text-xs text-[var(--ink-muted)] mt-0.5">{tr(lang).cloudIntegrationsSyncedByThemselves}</p>
           </div>
         </div>
 
@@ -200,7 +218,7 @@ export const CloudIntegrationsView: React.FC<CloudIntegrationsViewProps> = ({ la
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {connectors.map((c) => {
-          const d = drafts[c.connectorId] ?? { enabled: c.enabled, endpointUrl: c.endpointUrl, targetScope: c.targetScope, accessToken: '' };
+          const d = drafts[c.connectorId] ?? draftOf(c);
           const res = actionResult[c.connectorId];
           const isBusy = busyId === c.connectorId;
 
@@ -233,7 +251,7 @@ export const CloudIntegrationsView: React.FC<CloudIntegrationsViewProps> = ({ la
                   return (
                     <div key={name}>
                       <label htmlFor={id} className="block text-[11px] text-[var(--ink-secondary)] mb-1">
-                        {field.title} {saved ? `(Saved: ${c.accessTokenMasked})` : required ? '' : '(Optional)'}
+                        {fieldTitle(lang, c, name, field)} {saved ? `(Saved: ${c.accessTokenMasked})` : required ? '' : '(Optional)'}
                       </label>
                       <input
                         id={id}
@@ -245,7 +263,7 @@ export const CloudIntegrationsView: React.FC<CloudIntegrationsViewProps> = ({ la
                         maxLength={field.maxLength}
                         title={field.description}
                         // The pattern is checked on the raw text, and the server trims the scope: trim it here too.
-                        onChange={(e) => updateDraft(c.connectorId, { [name]: name === 'targetScope' ? e.target.value.trim() : e.target.value })}
+                        onChange={(e) => updateDraft(c.connectorId, { [name]: name === 'targetScope' || name === 'directoryId' || name === 'clientId' ? e.target.value.trim() : e.target.value })}
                         placeholder={saved ? 'Leave blank to keep saved token' : field.format === 'uri' ? 'https://...' : undefined}
                         autoComplete="off"
                         className="w-full px-2.5 py-1.5 bg-[var(--bg-well)] border border-[var(--border-strong)] rounded-[3px] font-tabular text-xs"
@@ -253,6 +271,9 @@ export const CloudIntegrationsView: React.FC<CloudIntegrationsViewProps> = ({ la
                     </div>
                   );
                 })}
+                {c.configSchema.properties.directoryId && (
+                  <p className="sm:col-span-2 text-[11px] text-[var(--ink-muted)]">{tr(lang).cloudIntegrationsSignInHint}</p>
+                )}
                 <div className="flex items-end pb-1">
                   <label className="inline-flex items-center gap-2 cursor-pointer">
                     <input
