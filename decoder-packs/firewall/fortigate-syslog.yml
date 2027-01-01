@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: fortigate-syslog
-version: "1.0.0"
+version: "1.1.0"
 vendor: Fortinet
 name: FortiGate FortiOS Syslog (KV)
 description: Decodes Fortinet FortiGate FortiOS traffic, UTM (IPS/AV/WebFilter), and system/VPN event key-value syslog messages.
@@ -17,8 +17,11 @@ logsource:
 
 match:
   literals:
-    - "devname="
+    # The name of the device is missing in its own log files and behind some log servers.
     - "logid="
+    - " type="
+    - " subtype="
+    - " vd="
   condition: all
 
 parse:

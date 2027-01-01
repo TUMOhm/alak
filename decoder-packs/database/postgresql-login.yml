@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: postgresql-login
-version: "1.0.0"
+version: "1.1.0"
 vendor: PostgreSQL
 name: PostgreSQL Sign-in
 description: Decodes accepted sign-ins of PostgreSQL.
@@ -26,11 +26,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^\d{4}-\d\d-\d\d [\d:.]+ [^\s]+ (?:(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:]+)(?:\(\d+\))? )?(?:\[local\] )?\[\d+\][^:]*LOG: +connection authorized: user=(?<user>[^\s]+).*$'
+  pattern: '^(?:(?<src0>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:]+) )?\d{4}-\d\d-\d\d [\d:.]+ [^\s:]+[ :](?:(?:(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:]+)|[\w.-]+)(?:\(\d+\))?[ :])?(?:\[local\][ :])?(?:[^\s:@]*@[^\s:@]*:)?\[\d+\][^:]*:?LOG: +connection authorized: user=(?<user>[^\s]+).*$'
 
 mappings:
   keep_unmapped: false
   user_id: user
-  client_ip: src
+  client_ip: [src, src0]
   attributes:
-    client_address: src
+    client_address: [src, src0]

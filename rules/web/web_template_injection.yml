@@ -33,7 +33,7 @@ detection:
             - '[%''$<>{|`\x5c*]'
             - '\.\.'
             - ';[a-z]'
-            - '(?i)"(?:[A-Z]{3,9}\s|https?://)[^\s"?]*\?[^\s"]*(?:[;(+:@,]|=/|__|=rO0|=AAEAA|=aced0|classloader)'
+            - '(?i)"(?:[A-Z]{3,9}\s|https?://|/)[^\s"?]*\?[^\s"]*(?:[;(+:@,]|=/|__|=rO0|=AAEAA|=aced0|classloader)'
             - '^\d{4}-\d\d-\d\d\s'
     sel_attack:
         PayloadSanitized|re:
@@ -44,7 +44,7 @@ detection:
             - '(?i)(?:\{|%(?:25)*7b)(?:(?:\{|%(?:25)*7b)|%|%25)(?:[\s+]|%(?:25)*(?:20|0[9a-d]|a0)|/\*\w{1,40}\*/|(?:/|%(?:25)*2f)(?:\*|%(?:25)*2a)!?\d{0,6}|(?:\*|%(?:25)*2a)(?:/|%(?:25)*2f)){0,8}(?:config(?:(?:[\s+]|%(?:25)*(?:20|0[9a-d]|a0)|/\*\w{1,40}\*/|(?:/|%(?:25)*2f)(?:\*|%(?:25)*2a)!?\d{0,6}|(?:\*|%(?:25)*2a)(?:/|%(?:25)*2f)){0,8}(?:\}|%(?:25)*7d)|\.(?:items|from_|__)|(?:\||%(?:25)*7c))|self\.|request(?:\.application|(?:\||%(?:25)*7c)|\[)|cycler|lipsum|joiner|namespace|get_flashed_messages|url_for\.|_self\.|app\.request\.|constructor|dump(?:\(|%(?:25)*28)app|debug|range(?:\(|%(?:25)*28)\d|settings\.secret)'
             - '(?i)(?:\{|%(?:25)*7b)(?:\{|%(?:25)*7b)[^&\s"]{0,120}?(?:\||%(?:25)*7c)(?:[\s+]|%(?:25)*(?:20|0[9a-d]|a0)|/\*\w{1,40}\*/|(?:/|%(?:25)*2f)(?:\*|%(?:25)*2a)!?\d{0,6}|(?:\*|%(?:25)*2a)(?:/|%(?:25)*2f)){0,8}(?:system|exec|passthru|filter(?:\(|%(?:25)*28)|map(?:\(|%(?:25)*28)|attr(?:\(|%(?:25)*28)|popen)'
             - '(?i)T(?:\(|%(?:25)*28)java\.lang\.'
-            - '(?i)java\.lang\.(?:runtime|processbuilder|class|system|thread)'
+            - '(?i)java\.lang\.(?:runtime|processbuilder|class|system|thread)(?:[(@%)\x27\x22]|\.\w{1,40}(?:[(@)]|%(?:25)*(?:28|40)))'
             - '(?i)getruntime(?:\(|%(?:25)*28)'
             - '(?i)freemarker\.template\.utility'
             - '(?i)(?:class|classloader)(?:\.|(?:\[|%(?:25)*5b))[^&\s"=]{0,60}?classloader'
@@ -79,7 +79,11 @@ detection:
             - '(?<!\x5c)"\s(?:400|401|403|404|405|406|410|414|429|444|301|308|501)\s(?:\d+|-)(?:\s|$)'
             - '\s(?:400|401|403|404|405|406|410|414|429|444|301|308|501)\s\d+\s\d+\s\d+(?:\s\d+){0,2}\s*$'
             - '"status":\s?"?(?:400|401|403|404|405|406|410|414|429|444|301|308|501)\b'
-    condition: (sel_request or sel_line) and sel_unusual and sel_attack and not filter_refused and not filter_refused_line
+    filter_refused_error:
+        # The error log of Nginx has no status number: the file was not there or the address is forbidden.
+        EventName: 'WEB.ERROR'
+        PayloadSanitized|re: '\[error\] \d+#\d+: .{0,2000}?(?:\(2: No such file or directory\)|\(20: Not a directory\)|access forbidden by rule|directory index of "[^"]*" is forbidden|limiting requests, excess)'
+    condition: (sel_request or sel_line) and sel_unusual and sel_attack and not filter_refused and not filter_refused_line and not filter_refused_error
 falsepositives:
     - Your own vulnerability scanner or an authorised test
     - Sites about template languages where people search for whole expressions

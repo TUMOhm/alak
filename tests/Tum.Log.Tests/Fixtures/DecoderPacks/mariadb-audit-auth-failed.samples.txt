@@ -1,0 +1,4 @@
+# Written by hand after the documented layout of the server_audit plugin; not captured from a product.
+20270101 10:00:00,db1,bob,203.0.113.8,12,0,FAILED_CONNECT,,,1045
+20270101 10:00:00,db1,bob,203.0.113.8:5123,12,0,FAILED_CONNECT,,TLSv1.3,1045
+<14>Jan  1 10:00:00 db1 mysql-server_auditing: db1,bob,203.0.113.8,12,0,FAILED_CONNECT,,,1045

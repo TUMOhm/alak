@@ -20,7 +20,7 @@ detection:
             - 'UNION ALL SELECT'
     filter_words:
         # Somebody who searches for "trade union select committee": only words follow, and none that a database needs.
-        PayloadSanitized|re: '(?i)(?:^|[^a-z])union(\+|%20| )select((\+|%20| )(?!from\b|null\b)[a-z]+)*(&| HTTP/|"|$)'
+        PayloadSanitized|re: '(?i)(?:^|[^a-z])union(\+|%20| )select((\+|%20| )(?!from\b|null\b)[a-z]+)*(&| HTTP/|"|$| \d{1,5} \S+ [0-9a-fA-F.:]{7,45} )'
     condition: selection or (selection_union and not filter_words)
 falsepositives:
     - Internal security pentesting with prior authorization

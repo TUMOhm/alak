@@ -1,0 +1,2 @@
+# Written by hand after the layout of MIT-licensed samples of the CrowdSec hub; not captured from a product.
+{"level":"info","ts":1798772400.7,"logger":"http.log.access.log0","msg":"handled request","request":{"remote_ip":"203.0.113.8","remote_port":"44790","client_ip":"203.0.113.8","proto":"HTTP/2.0","method":"GET","host":"www.example.com","uri":"/a?x=1","headers":{"User-Agent":["curl/8"]}},"bytes_read":0,"user_id":"bob","duration":0.001,"size":5,"status":200}

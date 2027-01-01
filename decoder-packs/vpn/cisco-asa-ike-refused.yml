@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-asa-ike-refused
+version: "1.0.0"
+vendor: Cisco
+name: Cisco ASA IKE User Refused
+description: Decodes refused users of IKE tunnels of Cisco ASA and FTD.
+priority: 31
+format: cisco-asa-ike-refused
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '-713167: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?[ :]*(?:(?:[A-Z][a-z]{2} +\d+ (?:\d+ )?[\d:.]+(?: [A-Z+-][A-Z\d+]*:| UTC)?|\d+-[^ ]+) +(?:(?<host>[^\s:%]+) +)?(?:: +)?)*(?:(?<host2>[^\s:%]+) +)?%(?:ASA|FTD)-(?:[a-z]+-)?[0-7]-(?<id>713167): +.*IP = (?<src>[0-9a-fA-F:.]+), Remote peer has (?<why>failed user authentication)'
+
+mappings:
+  keep_unmapped: false
+  hostname: [host2, host]
+  client_ip: src
+  attributes:
+    cisco_message_id: id
+    client_address: src
+    reason: why

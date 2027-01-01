@@ -75,6 +75,9 @@ detection:
         subtype:
             - 'vulnerability'
             - 'flood'
+            - 'virus'
+            - 'wildfire-virus'
+            - 'scan'
     vendor_attack_checkpoint:
         product:
             - 'SmartDefense'
@@ -85,6 +88,15 @@ detection:
         attack_type|re: '\S'
     vendor_attack_sophos:
         log_type: 'IDP'
-    condition: suricata or (generic and generic_attack) or (vendor_report and 1 of vendor_attack_*)
+    # Cisco Secure Firewall (FTD): an intrusion or a file that it blocked.
+    ftd_intrusion:
+        PayloadSanitized|contains|all:
+            - '-430001: '
+            - 'InlineResult: Blocked'
+    ftd_malware:
+        PayloadSanitized|contains|all:
+            - '-430005: '
+            - 'FileAction: Malware Block'
+    condition: suricata or 1 of ftd_* or (generic and generic_attack) or (vendor_report and 1 of vendor_attack_*)
 falsepositives:
     - Signatures that are too strict for the application

@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: traefik-access
+version: "1.0.0"
+vendor: Traefik Labs
+name: Traefik Access Log (JSON)
+description: Decodes the JSON access log of Traefik.
+priority: 34
+format: Traefik-Access-Log-JSON
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: traefik
+  service: access
+  category: webserver
+
+match:
+  literals:
+    - '"RequestPath"'
+    - '"DownstreamStatus"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the rules read the whole record, with the request in it.
+mappings:
+  keep_unmapped: false
+  client_ip: [ClientHost, ClientAddr]
+  user_id: ClientUsername
+  http_method: RequestMethod
+  request_path: RequestPath
+  status_code: DownstreamStatus
+  attributes:
+    http_host: RequestHost
+    user_agent: request_User-Agent
