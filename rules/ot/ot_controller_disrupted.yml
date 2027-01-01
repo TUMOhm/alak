@@ -57,7 +57,9 @@ detection:
             - '21'
     iec104:
         ot_protocol: 'iec104'
-        function_code: '105'
+        function_code:
+            - '105'
+            - 'C_RP_NA_1'
     enip:
         ot_protocol: 'enip'
         function_code:

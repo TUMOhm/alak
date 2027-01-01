@@ -23,6 +23,7 @@ detection:
             - 'vim.event.VMwareVCLockdownModeDisabledEvent'
             - 'vim.event.DvsPortgroupDestroyedEvent'
             - 'vim.event.AlarmRemovedEvent'
+            - 'vim.event.DasDisabledEvent'
             - 'vim.event.DatastoreDestroyedEvent'
             - 'vim.event.ClusterDestroyedEvent'
             - 'vim.event.DatacenterDestroyedEvent'

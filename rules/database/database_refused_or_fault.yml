@@ -18,7 +18,7 @@ logsource:
 
 detection:
     event:
-        PayloadSanitized|re: 'ERROR: +(?:permission denied for|must be (?:owner|superuser|member)|syntax error at or near|unterminated quoted string|column "[^"]{1,80}" does not exist)|SSPI handshake failed with error|Checking authorization failed|(?:SELECT|INSERT|UPDATE|DELETE|DROP|CREATE|ALTER) command denied to user|You have an error in your SQL syntax'
+        PayloadSanitized|re: 'ERROR: +(?:permission denied for|must be (?:owner|superuser|member)|syntax error at or near|unterminated quoted string|column "[^"]{1,80}" does not exist)|SSPI handshake failed with error|Checking authorization failed|invalid length of startup packet|Length specified in network packet payload did not match|Got an error reading communication packets|unsupported frontend protocol|(?:SELECT|INSERT|UPDATE|DELETE|DROP|CREATE|ALTER) command denied to user|You have an error in your SQL syntax'
     oracle:
         EventName: 'DATABASE.STATEMENT'
         outcome:

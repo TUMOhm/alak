@@ -21,6 +21,7 @@ detection:
             - '%SNMP-3-AUTHFAIL'
             - '%SNMPD-3-ERROR: SNMP log error : Invalid community'
             - 'SNMPD_AUTH_FAILURE'
+            - 'SNMPD_AUTH_RESTRICTED_ADDRESS'
             - 'SNMP_AUTHENTICATION_FAILURE'
             - 'SNMP/4/SNMP_FAIL'
             - '/SNMP_IPLOCK'

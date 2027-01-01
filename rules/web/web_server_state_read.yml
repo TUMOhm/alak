@@ -17,7 +17,7 @@ logsource:
 
 detection:
     state:
-        RequestPath|re: '(?i)^/(?:server-status|server-info|nginx_status|status\?full|php-?info\.php|info\.php|actuator/(?:env|heapdump|configprops|mappings)|jolokia|metrics|debug/pprof|web\.config\S*|applicationhost\.config|elmah\.axd|trace\.axd)'
+        RequestPath|re: '(?i)^/(?:server-status|server-info|nginx_status|status\?full|php-?info\.php|info\.php|actuator/(?:env|heapdump|configprops|mappings)|jolokia|metrics|debug/pprof|web\.config\S*|api/(?:rawdata|overview|http/routers)|config_dump|server_info|applicationhost\.config|elmah\.axd|trace\.axd)'
         StatusCode: 200
     inside:
         ClientIp|cidr:

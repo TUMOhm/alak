@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: USB Stick Put Into A Network Device
+id: 4c8b6dc3-f1fe-506a-b23c-12a39d403e04
+status: stable
+description: Somebody put a USB stick into a switch or router. Whoever can do this stands before the device and can copy its settings or load other software.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.exfiltration
+    - attack.t1091
+    - attack.t1052.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - '%USBFLASH-5-CHANGE'
+            - '%USB_CONSOLE-'
+            - '%USBFLASH-4-'
+    text:
+        PayloadSanitized|re: '(?i)inserted|attached'
+    condition: event and text
+
+falsepositives:
+    - An update by hand

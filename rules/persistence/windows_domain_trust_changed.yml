@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Trust To Another Windows Domain Made Or Changed
+id: 750c3eb7-525a-50e1-a46d-6e9cef42d7d4
+status: stable
+description: Somebody made, changed or removed the trust between two Windows domains. Users of the other domain may sign in through it.
+level: high
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1484.002
+
+logsource:
+    product: windows
+
+detection:
+    event:
+        EventID:
+            - 4706
+            - 4707
+            - 4716
+    condition: event
+
+falsepositives:
+    - Two companies that join their networks

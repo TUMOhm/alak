@@ -24,7 +24,9 @@ detection:
             - 'Blocked DHCP server response from'
             - 'not authorized to start'
             - '%DHCP_SNOOPING-5-DHCP_SNOOPING_UNTRUSTED_PORT'
-    condition: (event and reason) or blocked
+    unknown_lease:
+        PayloadSanitized|re: 'DHCPREQUEST for \S+ \(\d\S+\) from .{0,120}unknown lease'
+    condition: (event and reason) or blocked or unknown_lease
 
 falsepositives:
     - A laptop that comes from another network

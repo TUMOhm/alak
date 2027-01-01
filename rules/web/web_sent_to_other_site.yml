@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Page Sent A Visitor To A Strange Address
+id: e66a931c-5f7d-56a6-9070-9f3b9dd6ddce
+status: stable
+description: A request carried an address in the field for the next page, and the server sent the visitor there. Forged mail uses such links because they begin with your name.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1566.002
+    - attack.t1204.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'HTTP.REQUEST'
+        StatusCode:
+            - 301
+            - 302
+            - 303
+            - 307
+            - 308
+        RequestPath|re: '(?i)[?&](?:next|url|redirect(?:_ur[il]|_to)?|return(?:_?url|_to)?|dest(?:ination)?|continue|goto|target|redir)=(?:https?(?::|%3a))?(?:/|%2f|\\|%5c){2}\d+\.\d+\.\d+\.\d+'
+    condition: event
+
+falsepositives:
+    - A page that sends people to a server of your own by its number

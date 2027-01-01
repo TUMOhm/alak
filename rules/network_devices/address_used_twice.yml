@@ -23,6 +23,7 @@ detection:
             - 'KERN_ARP_DUPLICATE_ADDR'
             - 'KERN_ARP_ADDR_CHANGE'
             - 'duplicate IP address'
+            - 'DUP_SRC_IP'
             - 'DHCP4_DECLINE_LEASE '
             - 'DHCPDECLINE('
     condition: event
