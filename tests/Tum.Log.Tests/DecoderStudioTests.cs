@@ -514,7 +514,7 @@ public sealed class DecoderStudioTests : IDisposable
         // The original built-in text stays reachable for cloning.
         DecoderStudioPackDetail original = fx.Service.Get("fortigate-syslog", builtInOriginal: true);
         Assert.Equal("builtin", original.Pack.Origin);
-        Assert.Contains("devname=", original.Yaml);
+        Assert.Contains("\" subtype=\"", original.Yaml);
         Assert.Equal("studiotest", fx.Service.Get("fortigate-syslog", builtInOriginal: false).Draft!.LogSource.Product);
 
         DecoderStudioMutationResult deleted = await fx.Service.DeleteAsync("fortigate-syslog", "alice");
