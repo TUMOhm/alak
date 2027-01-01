@@ -22,6 +22,8 @@ detection:
             - 'DUPLICATE_IPADDR'
             - 'KERN_ARP_DUPLICATE_ADDR'
             - 'duplicate IP address'
+            - 'DHCP4_DECLINE_LEASE '
+            - 'DHCPDECLINE('
     condition: event
 
 falsepositives:

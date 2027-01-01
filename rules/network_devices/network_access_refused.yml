@@ -44,6 +44,8 @@ detection:
             - 'Blacklist add: '
             - 'Denylist add: '
             - 'authentication failed on port '
+            - 'AP-STA-POSSIBLE-PSK-MISMATCH'
+            - 'CTRL-EVENT-SAE-UNKNOWN-PASSWORD-IDENTIFIER'
             - 'Reason Denied; Blacklisted'
             - 'Reason Denied; Denylisted'
     condition: ise or radius or meraki or ruckus or wlc or unknown_device

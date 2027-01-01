@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Disk That Exists Added To A Virtual Machine
+id: 1f430cb1-c7fe-5ad3-ba0d-bef3de2dd64c
+status: stable
+description: Somebody added a disk that exists already to a virtual machine. The disk of a domain controller can be read this way.
+level: low
+tags:
+    - attack.credential_access
+    - attack.collection
+    - attack.t1003.003
+    - attack.t1578
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        event_type|contains: 'VmReconfigured'
+        PayloadSanitized|re: '(?i)Added: .{0,300}fileName = \\?"[^"\\]{3,300}\.vmdk'
+    condition: event
+
+falsepositives:
+    - A backup program that adds disks for a while

@@ -25,6 +25,8 @@ detection:
             - 'UPDATE_PASSWORD'
             - 'RESET_PASSWORD'
             - 'UPDATE_EMAIL'
+            - 'FEDERATED_IDENTITY_LINK'
+            - 'REMOVE_FEDERATED_IDENTITY'
     condition: event
 
 falsepositives:

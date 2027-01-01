@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^login: (?<why>LOGIN_FAILED): Login failed for user (?<user>\S+) from host (?<src>[0-9a-fA-F:.]+)'
+  pattern: '^[\w-]+: (?:JWEB_)?(?<why>LOGIN_FAILED): Login failed for user (?<user>\S+) from host (?<src>[0-9a-fA-F:.]+)'
 
 mappings:
   keep_unmapped: false

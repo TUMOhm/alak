@@ -28,7 +28,9 @@ detection:
             - 'cat=RPZ'
             - '|RPZ-'
             - 'Blacklist:'
-    condition: meraki or bind or infoblox
+    unbound:
+        PayloadSanitized|re: 'info: \S+ (?:always_nxdomain|always_refuse|always_null|redirect|inform_deny|deny|refuse) \S+@\d+ '
+    condition: meraki or unbound or bind or infoblox
 
 falsepositives:
     - A site that the maker rates wrongly

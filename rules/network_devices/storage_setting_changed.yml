@@ -21,7 +21,7 @@ detection:
     product:
         EventName: 'STORAGE.EVENT'
     change:
-        PayloadSanitized|re: '(?i)Content: \[[^\]]+\] (?:added|changed|created|deleted|disabled|enabled|modified|removed|renamed|reset|restored|set|updated|stopped|started)\b|\b(?:user|group|task|folder|password|privilege|rule|certificate|service|setting|settings|package|account)\b.{0,80} (?:was|were|has been|have been) (?:successfully )?(?:added|changed|created|deleted|disabled|enabled|modified|removed|renamed|reset|set|updated|stopped)\b'
+        PayloadSanitized|re: '(?i)Content: \[[^\]]+\] (?:added|changed|created|deleted|disabled|enabled|modified|removed|renamed|reset|restored|set|updated|stopped|started)\b|\b(?:user|group|task|folder|password|privilege|rule|certificate|service|setting|settings|package|account)\b.{0,80} (?:was|were|has been|have been) (?:successfully )?(?:added|changed|created|deleted|disabled|enabled|modified|removed|renamed|reset|set|updated|stopped|unmounted|mounted|locked|unlocked|encrypted)\b'
     condition: product and change
 
 falsepositives:

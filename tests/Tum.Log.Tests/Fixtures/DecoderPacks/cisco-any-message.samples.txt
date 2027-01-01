@@ -1,0 +1,4 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<189>59: rt1: Dec 31 10:01:12.000: %WEBUI-6-INSTALL_OPERATION_INFO: User: somchai, Install Operation: ACTIVATE image.bin
+<189>60: rt1: Dec 31 10:01:13.000: %TACACS-3-SERVER_UNREACHABLE: All TACACS servers of group tacacs+ are unreachable
+<189>128: RP/0/RSP0/CPU0:Dec 31 10:03:05.123 : bgp[1052]: %ROUTING-BGP-5-ADJCHANGE : neighbor 192.0.2.9 Up (VRF: default) (AS: 64500)

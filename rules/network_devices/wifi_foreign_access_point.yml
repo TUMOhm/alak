@@ -38,6 +38,8 @@ detection:
             - 'TKIP countermeasures'
             - '%WIPS-'
             - 'ROGUE_AP_DETECTED'
+            - '-IMPERSONATION: '
+            - 'Deauth Rate Anomaly'
             - 'AWIPS_SIGNATURE'
             - '%IDS_SIGNATURE'
     ruckus:

@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Industrial Device Asked From The Internet
+id: 2d696aad-a476-5821-b910-cc3f6bc0412e
+status: stable
+description: An address on the internet read from an industrial device or asked who it is. Such devices must not be open to the internet.
+level: high
+tags:
+    - attack.reconnaissance
+    - attack.collection
+    - ics.t0846
+    - ics.t0883
+
+logsource:
+    product: tumlog
+    category: ot
+
+detection:
+    event:
+        EventName|startswith: 'OT.'
+    address:
+        ClientIp|contains:
+            - '.'
+            - ':'
+    private:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '127.0.0.0/8'
+            - '169.254.0.0/16'
+            - '100.64.0.0/10'
+            - '0.0.0.0/32'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    condition: event and address and not private
+
+falsepositives:
+    - A plant that uses public addresses inside
