@@ -31,6 +31,8 @@ detection:
         PayloadSanitized|re: '(?i)\b(esentutl|copy|xcopy|robocopy|Copy-Item|cp|move|rawcopy|extrac32|makecab|7z|rar|tar)(64)?(\.exe)?["'']?\s.{0,200}(ntds\.dit|\\System32\\config\\"?(sam|security)\b)'
     packed:
         PayloadSanitized|re: '(?i)\b(makecab|7z|rar|tar|Compress-Archive)(\.exe)?["'']?\s.{0,200}\\(sam|security|ntds)\.(hiv|hive|sav|save|dit|bak)\b'
+    moved:
+        PayloadSanitized|re: '(?i)\b(copy|move|xcopy|robocopy|Copy-Item|Move-Item)\b.{0,200}\\(registry\\(system|security)|Active Directory\\ntds\.dit)\b'
     backup_tool:
         PayloadSanitized|re: '(?i)wbadmin(\.exe)?"?\s+start\s+(backup|recovery)\s.{0,200}(ntds|\\config\\(sam|system|security))'
     file:
@@ -61,6 +63,6 @@ detection:
         # The engine saw the same database in another place. Backups show a shadow copy here, not a folder.
         EventID: '216'
         PayloadSanitized|re: '(?i)Data=[A-Z]:\\[^=]{0,200}ntds\.dit Data=[A-Z]:\\(?!Windows\\NTDS\\)[^=]{0,200}ntds\.dit'
-    condition: database_moved or (source and (registry_save or ntdsutil or snapshot_copy or copy_tool or packed or backup_tool)) or (file and ((domain_file and not filter_domain_folder and not filter_domain_service) or local_file)) or (database_created and not filter_new_controller) or database_snapshot
+    condition: database_moved or (source and (registry_save or ntdsutil or snapshot_copy or copy_tool or packed or moved or backup_tool)) or (file and ((domain_file and not filter_domain_folder and not filter_domain_service) or local_file)) or (database_created and not filter_new_controller) or database_snapshot
 falsepositives:
     - Backup of a domain controller with ntdsutil, and making a new domain controller from a media copy

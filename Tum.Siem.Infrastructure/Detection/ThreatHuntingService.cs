@@ -303,6 +303,7 @@ public sealed class ThreatHuntingService : IThreatHuntingService
             ["T1547.010"] = ("Port Monitors", ["persistence", "privilege_escalation"]),
             ["T1547.014"] = ("Active Setup", ["persistence", "privilege_escalation"]),
             ["T1561"] = ("Disk Wipe", ["impact"]),
+            ["T1574.007"] = ("Path Interception by PATH Environment Variable", ["persistence", "privilege_escalation", "defense_evasion"]),
             ["T1555"] = ("Credentials from Password Stores", ["credential_access"]),
             ["T1555.001"] = ("Keychain", ["credential_access"]),
             ["T1555.003"] = ("Credentials from Web Browsers", ["credential_access"]),

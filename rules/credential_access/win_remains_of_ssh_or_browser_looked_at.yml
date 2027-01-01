@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Known SSH Servers Or Browser Profiles Looked Up By A Command
+id: efeb673c-5c3c-5261-97a0-b26d5a694ef0
+status: stable
+description: A command looked at the servers a user reaches over SSH, or at the folder where the browser keeps its passwords.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.discovery
+    - attack.t1552.001
+    - attack.t1555.003
+    - attack.t1018
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'known_hosts'
+            - 'profiles'
+            - 'putty'
+        CommandLine|re:
+            - '(?i)\b(?:dir|type|more|copy|xcopy|gci|gc|Get-ChildItem|Get-Content|Copy-Item)\b.{0,160}\\(?:\.ssh\\known_hosts|Mozilla\\Firefox\\Profiles)\b'
+            - '(?i)\breg(?:\.exe)?"?\s{1,3}(?:query|export)\s.{0,120}\\putty\\session'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'known_hosts'
+            - 'profiles'
+            - 'putty'
+        ScriptBlockText|re:
+            - '(?i)\b(?:dir|type|more|copy|xcopy|gci|gc|Get-ChildItem|Get-Content|Copy-Item)\b.{0,160}\\(?:\.ssh\\known_hosts|Mozilla\\Firefox\\Profiles)\b'
+            - '(?i)\breg(?:\.exe)?"?\s{1,3}(?:query|export)\s.{0,120}\\putty\\session'
+    condition: (start and command) or script
+falsepositives:
+    - A move of a user to a new computer
