@@ -739,7 +739,7 @@ public sealed class EndpointDepthService : IEndpointDepthService
                           $"New-Item -ItemType Directory -Force '{AgentInstallLayout.WindowsBinDir}' -ErrorAction Stop | Out-Null; " +
                           $"{AgentInstallLayout.WindowsStopAgentCommand}; " +
                           AgentInstallLayout.WindowsReplaceBinaryCommand($"Copy-Item -Force -LiteralPath $Src -Destination '{AgentInstallLayout.WindowsBinaryPath}' -ErrorAction Stop")
-                        : "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " +
+                        : "$ProgressPreference = 'SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; " +
                           "$TmpDir = Join-Path $env:TEMP ('tum-agent-' + [Guid]::NewGuid().ToString('N')); " +
                           "New-Item -ItemType Directory -Path $TmpDir -ErrorAction Stop | Out-Null; " +
                           $"try {{ $TmpBin = Join-Path $TmpDir '{AgentInstallLayout.WindowsBinaryName}'; " +

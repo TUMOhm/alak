@@ -589,7 +589,7 @@ def part_decoy():
     time.sleep(12)
     check("scp, ssh from a shell and ssh-keygen with a key raise no alert", not alerts.since(before), describe(alerts.since(before)))
     before = alerts.counts()
-    subprocess.run([*scp, "-o", f"IdentityFile={WORK / 'keys/user'}", "-r", str(folder), target + "-keys"], check=True)
+    subprocess.run([*scp, "-i", key, "-r", str(folder), target + "-keys"], check=True)
     new = wait_for(lambda: [(g, n) for g, n in alerts.since(before) if "Credential and Secret Exfiltration" in g["title"]], 30, 0.1)
     check("scp of the folder with the key raises the alert", new, describe(new or []))
     state = collector()

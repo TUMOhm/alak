@@ -52,6 +52,22 @@ public sealed class BehavioralAnalyzerTests
         Assert.Contains(Feed(new BehavioralAnalyzer(Later), [Start(1, $"sh -c 'echo {blob} | base64 -d | sh'")]), f => f.Kind == BehavioralFindingKinds.HighEntropyPayload);
     }
 
+    /// <summary>A Windows path is measured name by name too; an encoded command in the same event still counts.</summary>
+    [Theory]
+    [InlineData(@"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe", false)]
+    [InlineData(@"C:\WindowsAzure\Packages\GuestAgent_2.7.41491.1183\WaAppAgent.exe", false)]
+    [InlineData("powershell.exe -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQAIABOAGUAdAAuAFcAZQBiAEMAbABpAGUAbgB0ACkA", true)]
+    [InlineData(@"C:\Users\Public\Zx9Qk2Lm7Vb4Tr8Wn1Yc6Hs3Jp0Ud5Ae2Ig7Ko9Rf4Xt1Bq.exe", true)]
+    public void Windows_Events_Of_An_Agent_Are_Not_Judged_By_Their_Paths(string command, bool found)
+    {
+        var entry = new TumLogEntry
+        {
+            ClientIp = "10.0.0.5", AuthenticatedAgentId = "agt-1", RequestPath = "winevt://Security", EventName = "WINDOWS.EVENT", TimestampUtc = T0,
+            PayloadSanitized = $"<Event><EventData><Data Name='CommandLine'>{command}</Data></EventData></Event>"
+        };
+        Assert.Equal(found, new BehavioralAnalyzer(Later).Observe(entry).Any(f => f.Kind == BehavioralFindingKinds.HighEntropyPayload));
+    }
+
     [Fact]
     public void Human_Paced_And_Jittery_Traffic_Is_Not_Machine_Cadence()
     {

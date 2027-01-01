@@ -1141,6 +1141,7 @@ public sealed class AgentFleetService : IAgentFleetService
 
         return $$"""
             $ErrorActionPreference = 'Stop'
+            $ProgressPreference = 'SilentlyContinue'   # Windows PowerShell 5.1 downloads many times slower with its progress bar
             [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
             $ServerUrl = '{{safeUrl}}'
