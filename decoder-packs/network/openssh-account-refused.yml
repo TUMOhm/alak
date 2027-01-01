@@ -26,7 +26,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:.*\s)?sshd(?:-session|-auth)?(?:\[\d+\]|\])?:? (?:fatal: |error: )?(?:User (?<user>\S+) from (?<from>\S+) (?<why>not allowed because .+)|(?<why>ROOT LOGIN REFUSED) FROM (?:::ffff:)?(?<src>[0-9a-fA-F:.]+)(?: port (?<spt>\d+).*)?|(?<why>refused connect) from \S+ \((?:::ffff:)?(?<src>[0-9a-fA-F:.]+)\))\s*$'
+  pattern: '^(?:.*\s)?sshd(?:-session|-auth)?(?:\[\d+\]|\])?:? (?:fatal: |error: )?(?:User (?<user>\S+) from (?:(?:::ffff:)?(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F]*:[0-9a-fA-F:.]+)|(?<from>\S+)) (?<why>not allowed because .+)|(?<why>ROOT LOGIN REFUSED) FROM (?:::ffff:)?(?<src>[0-9a-fA-F:.]+)(?: port (?<spt>\d+).*)?|(?<why>refused connect) from \S+ \((?:::ffff:)?(?<src>[0-9a-fA-F:.]+)\))\s*$'
 
 mappings:
   keep_unmapped: false
