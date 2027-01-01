@@ -29,6 +29,10 @@ detection:
     audit:
         EventName: 'PROCESS.CREATE'
         login_user|re: '\S'
-    condition: tool and (shell or audit)
+    # Sysmon for Linux often leaves the parent empty; its LogonId is the number of the signed-in user.
+    sysmon:
+        EventID: '1'
+        LogonId|re: '^[1-9][0-9]{3,8}$'
+    condition: tool and (shell or audit or sysmon)
 falsepositives:
     - Administrators, every day
