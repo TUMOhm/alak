@@ -37,6 +37,8 @@ detection:
             - 'KERN_ARP_ADDR_CHANGE'
             - 'duplicate IP address'
             - 'DUP_SRC_IP'
+            - 'DUP_VADDR_SRC_IP'
+            - '%STANDBY-3-DUPADDR'
             - 'DHCP4_DECLINE_LEASE '
             - 'DHCPDECLINE('
             - ': duplicate address detected'

@@ -15,7 +15,7 @@ category: AuditTrail
 
 logsource:
   product: cisco
-  service: ios
+  service: auth
   category: authentication
 
 match:

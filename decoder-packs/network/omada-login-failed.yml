@@ -14,7 +14,7 @@ category: AuditTrail
 
 logsource:
   product: tplink
-  service: omada
+  service: auth
   category: authentication
 
 match:

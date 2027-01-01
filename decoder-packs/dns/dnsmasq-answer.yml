@@ -22,10 +22,14 @@ match:
     - 'dnsmasq['
     - 'dnsmasq: '
   condition: any
+  exclude_literals:
+    - '/etc/pihole/gravity.list '
+    - '/etc/pihole/black.list '
+    - '/etc/pihole/regex.list '
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+> ?)?(?:\S+ +\d+ [\d:]{8} (?:\d{4} )?(?:(?<host>[\w.-]+) )?)?dnsmasq(?:\[\d+\])?: (?:(?:UDP|TCP) )?(?:\d+ [0-9a-fA-F:.]+/\d+ )?(?<kind>DHCP|reply|cached|cached-stale|forwarded|config|validation result)(?: (?<name>[\w*.-]+))? (?:is|to) (?<answer>\S+)$'
+  pattern: '^(?:<\d+> ?)?(?:\S+ +\d+ [\d:]{8} (?:\d{4} )?(?:(?<host>[\w.-]+) )?)?dnsmasq(?:\[\d+\])?: (?:(?:UDP|TCP) )?(?:\d+ [0-9a-fA-F:.]+/\d+ )?(?<kind>DHCP|reply|cached|cached-stale|forwarded|config|validation(?: result)?|/etc/[^ ]+)(?: (?<name>[\w*.-]+))? (?:is|to) (?<answer>\S+(?: DS| DNSKEY)?)$'
 
 mappings:
   keep_unmapped: false

@@ -80,6 +80,7 @@ detection:
             - 'Blacklist add: '
             - 'Denylist add: '
             - 'authentication failed on port '
+            - 'Authentication failed for Network Login '
             - 'AP-STA-POSSIBLE-PSK-MISMATCH'
             - 'Station not allowed to authenticate'
             - 'RADIUS Authentication Request dropped :'

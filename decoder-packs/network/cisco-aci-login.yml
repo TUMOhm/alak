@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-aci-login
+version: "1.0.0"
+vendor: Cisco
+name: Cisco ACI Sign-in
+description: A sign-in to the controller of an ACI fabric.
+priority: 29
+format: cisco-aci-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: aci
+  category: authentication
+
+match:
+  literals:
+    - '-SYSTEM_MSG [login,session]'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?[^%]{0,90}?(?:(?<host>[\w.-]+) )?%LOG_\w*-\d-SYSTEM_MSG \[login,session\]\[\w+\]\[subj-\[[^\]]*/(?:remote)?user-(?<user>[^\]]+)\][^\]]*\] From-(?<src>[0-9a-fA-F:.]+)-client-type-(?<via>\w+)-Success'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  user_id: user
+  client_ip: src
+  protocol: via
+  attributes:
+    client_address: src

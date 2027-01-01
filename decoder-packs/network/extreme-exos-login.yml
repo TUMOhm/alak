@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+> ?)?(?:\d\d/\d\d/\d{4} [\d:.]+ |[A-Z][a-z]{2} +\d+ [\d:.]{8,} (?<host>\S+) )?(?:<?(?:\w+:)?AAA(?:\.\w+)?>? ?(?:\[\d+\])?:? )?Login passed for user (?<user>.{0,64}?) through (?<proto>\w+)(?: \((?<src>[0-9a-fA-F:.]+)\))?'
+  pattern: '^(?:<\d+> ?)?(?:\d\d/\d\d/\d{4} [\d:.]+ |[A-Z][a-z]{2} +\d+ [\d:.]{8,} (?<host>\S+) )? *(?:<?(?:\w+:)?AAA(?:\.\w+)?>? ?(?:\[\d+\])?:? )?(?:Slot-\d+: |Msg from \w+ ?: )?Login passed for user (?<user>.{0,64}?) through (?<proto>\w+)(?: \((?<src>[0-9a-fA-F:.]+)\))?'
 
 mappings:
   keep_unmapped: false

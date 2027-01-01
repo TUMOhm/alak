@@ -14,7 +14,7 @@ category: AuditTrail
 
 logsource:
   product: h3c
-  service: comware
+  service: auth
   category: authentication
 
 match:

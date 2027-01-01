@@ -14,17 +14,18 @@ category: AuditTrail
 
 logsource:
   product: extreme
-  service: exos
+  service: auth
   category: authentication
 
 match:
   literals:
     - 'Login failed for user '
+    - 'Login failed due to invalid username/password for user '
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+> ?)?(?:\d\d/\d\d/\d{4} [\d:.]+ |[A-Z][a-z]{2} +\d+ [\d:.]{8,} (?<host>\S+) )?(?:<?(?:\w+:)?AAA(?:\.\w+)?>? ?(?:\[\d+\])?:? )?Login failed for user (?<user>.{0,64}?) through (?<proto>\w+)(?: \((?<src>[0-9a-fA-F:.]+)\))?'
+  pattern: '^(?:<\d+> ?)?(?:\d\d/\d\d/\d{4} [\d:.]+ |[A-Z][a-z]{2} +\d+ [\d:.]{8,} (?<host>\S+) )? *(?:<?(?:\w+:)?AAA(?:\.\w+)?>? ?(?:\[\d+\])?:? )?(?:Slot-\d+: |Msg from \w+ ?: )?Login failed (?:due to invalid username/password )?for user (?<user>.{0,32}?) through (?<proto>\w+)(?: \((?<src>[0-9a-fA-F:.]+)\))?'
 
 mappings:
   keep_unmapped: false

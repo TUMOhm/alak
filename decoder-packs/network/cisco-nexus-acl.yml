@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-nexus-acl
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Nexus Filter Entry
+description: Packets that a filter of a Nexus switch or a contract of an ACI leaf let through or stopped.
+priority: 30
+format: cisco-nexus-acl
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: nxos
+  category: firewall
+
+match:
+  literals:
+    - '-ACLLOG_PKTLOG_'
+    - '-ACLLOG_FLOW_INTERVAL: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '%ACLLOG-\d-ACLLOG_(?:PKTLOG_(?<act>PERMIT|DENY)|FLOW_INTERVAL): .{0,160}?(?:SIP|Src IP): (?<src>[0-9a-fA-F:.]+), (?:DIP|Dst IP): (?<dst>[0-9a-fA-F:.]+), (?:SPort|Src Port): (?<spt>\d+), (?:DPort|Dst Port): (?<dpt>\d+), Src Intf: (?<if>[^,]+), Proto(?:col)?: (?<proto>[^,]+)(?:, ACL Name: (?<acl>[^,]+), ACE Action: (?<act>\w+))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  action: act
+  attributes:
+    rule_name: acl
+    interface: if

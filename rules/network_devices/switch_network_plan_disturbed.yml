@@ -31,6 +31,7 @@ detection:
             - '/ROOTPORT_LOST'
             - 'received packet with own address as source address'
             - 'probably a loop'
+            - '] LOOP DETECTED : '
             - '%SWPORT-4-MAC_CONFLICT'
             - 'EVPN duplicate MAC dampening action'
             - 'EVPN static MAC conflict action'

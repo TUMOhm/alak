@@ -15,7 +15,7 @@ category: AuditTrail
 
 logsource:
   product: ruckus
-  service: fastiron
+  service: auth
   category: authentication
 
 match:

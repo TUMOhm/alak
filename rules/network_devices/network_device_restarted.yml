@@ -29,6 +29,7 @@ detection:
             - '/CHASSIS_REBOOT'
             - '/SYSLOG_RESTART'
             - 'router was rebooted without proper'
+            - 'switch: TRAPMGR: Cold Start'
             - 'system,info router rebooted'
             - 'system,info: router rebooted'
             - 'kernel failure in previous boot'

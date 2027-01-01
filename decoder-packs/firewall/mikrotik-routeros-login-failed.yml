@@ -14,7 +14,7 @@ category: AuditTrail
 
 logsource:
   product: mikrotik
-  service: system
+  service: auth
   category: authentication
 
 match:

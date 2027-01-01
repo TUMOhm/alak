@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+> ?)?(?:\S+ +\d+ [\d:]{8} +|\d{4}\S+ +)?(?:(?<host>[\w.-]+):? +)?[^%"=]{0,60}?%(?<fac>LOG_\w*)-(?<lvl>\d)-SYSTEM_MSG \[(?<code>[A-Z]\d+)\](?:\[(?<state>[a-z-]+)\])?\[(?<cause>[\w -]+)\]\[(?<sev>\w+)\]\[(?<dn>\S+)\](?: +(?<text>.*))?$'
+  pattern: '^(?:<\d+> ?)?(?:\S+ +\d+ [\d:]{8} +|\d{4}\S+ +)?(?:(?<host>[\w.-]+):? +)?[^%"=]{0,60}?%(?<fac>LOG_\w*)-(?<lvl>\d)-SYSTEM_MSG \[(?<code>[A-Z]\d+)\](?:\[(?<state>[a-z_-]+)\])?\[(?<cause>[\w -]+)\]\[(?<sev>\w+)\]\[(?<dn>\S+)\](?: +(?<text>.*))?$'
 
 mappings:
   keep_unmapped: false

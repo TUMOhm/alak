@@ -15,7 +15,7 @@ category: AuditTrail
 
 logsource:
   product: aruba
-  service: arubaos
+  service: auth
   category: authentication
 
 match:

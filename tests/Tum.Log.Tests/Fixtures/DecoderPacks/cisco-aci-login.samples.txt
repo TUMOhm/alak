@@ -1,0 +1,2 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<14>Dec 31 11:28:32 apic2 %LOG_LOCAL0-6-SYSTEM_MSG [login,session][info][subj-[uni/userext/user-somchai]/sess-8590507914] From-192.0.2.20-client-type-ssh-Success
