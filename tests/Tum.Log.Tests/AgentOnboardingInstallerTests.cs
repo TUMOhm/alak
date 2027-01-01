@@ -83,7 +83,7 @@ public sealed class AgentOnboardingInstallerTests : IDisposable
         string? bashScript = svc.RedeemInstallScript(linuxToken, "linux", "https://siem.example.org");
         Assert.NotNull(bashScript);
         Assert.Contains("set -euo pipefail", bashScript);
-        Assert.Contains("CONFIG_DIR='/etc/tum-siem-agent'", bashScript);
+        Assert.Contains("CONFIG_DIR='/etc/alak-agent'", bashScript);
         Assert.Contains("appsettings.json", bashScript);
         // Ordinal: a culture-aware search for "\r\n" also matches a lone "\n" under ICU (CR has no collation weight).
         Assert.DoesNotContain("\r\n", bashScript, StringComparison.Ordinal);
@@ -91,8 +91,8 @@ public sealed class AgentOnboardingInstallerTests : IDisposable
         Assert.Contains("sha256sum -c", bashScript);
         // Restart only after a binary was actually replaced; otherwise leave a running agent alone ("enable --now").
         Assert.Contains("BINARY_REPLACED=1", bashScript);
-        Assert.Contains("systemctl restart tum-siem-agent", bashScript);
-        Assert.Contains("systemctl enable --now tum-siem-agent", bashScript);
+        Assert.Contains("systemctl restart alak-agent", bashScript);
+        Assert.Contains("systemctl enable --now alak-agent", bashScript);
         Assert.Contains("--once", bashScript);
         Assert.Contains(linuxEnroll.Agent.AgentId, bashScript);
         Assert.Contains(linuxEnroll.EnrollmentToken, bashScript);
@@ -165,9 +165,9 @@ public sealed class AgentOnboardingInstallerTests : IDisposable
         Assert.Contains("cp -a \"${SERVICE_PATH}\" \"${BACKUP_DIR}/unit\"", bashScript);
 
         // Health verification after restart and rollback sequence on failure
-        int restartPos = bashScript.IndexOf("systemctl enable tum-siem-agent && systemctl restart tum-siem-agent", StringComparison.Ordinal);
+        int restartPos = bashScript.IndexOf("systemctl enable alak-agent && systemctl restart alak-agent", StringComparison.Ordinal);
         int activeCheckPos = restartPos >= 0
-            ? bashScript.IndexOf("systemctl is-active --quiet tum-siem-agent", restartPos, StringComparison.Ordinal)
+            ? bashScript.IndexOf("systemctl is-active --quiet alak-agent", restartPos, StringComparison.Ordinal)
             : -1;
         int rollbackPos = bashScript.IndexOf("if [[ \"${RESTART_OK}\" != 1 ]]; then", StringComparison.Ordinal);
         Assert.True(restartPos >= 0 && activeCheckPos > restartPos && rollbackPos > activeCheckPos,
@@ -179,7 +179,7 @@ public sealed class AgentOnboardingInstallerTests : IDisposable
         Assert.Contains("cp -a \"${BACKUP_DIR}/config\" \"${CONFIG_PATH}\"", rollbackSection);
         Assert.Contains("cp -a \"${BACKUP_DIR}/unit\" \"${SERVICE_PATH}\"", rollbackSection);
         Assert.Contains("systemctl daemon-reload", rollbackSection);
-        Assert.Contains("systemctl restart tum-siem-agent", rollbackSection);
+        Assert.Contains("systemctl restart alak-agent", rollbackSection);
         Assert.Contains("exit 1", rollbackSection);
 
         // If a restore step fails part-way, the EXIT trap must keep the backups instead of deleting them.
@@ -204,7 +204,7 @@ public sealed class AgentOnboardingInstallerTests : IDisposable
         // Backups cleaned up on success and no-download branch preserved
         int rmBackupCount = Regex.Matches(bashScript, @"rm -rf ""\$\{BACKUP_DIR\}""").Count;
         Assert.True(rmBackupCount >= 2, "Expected backup cleanup in both rollback and success paths.");
-        Assert.Contains("systemctl enable --now tum-siem-agent", bashScript);
+        Assert.Contains("systemctl enable --now alak-agent", bashScript);
     }
 
     [Fact]

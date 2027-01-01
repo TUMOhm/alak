@@ -84,6 +84,20 @@ What the helper did: `journalctl -u alak-updater`. To remove it: `sudo ./scripts
 
 This puts the copy back, with the `.env` of that time, and prints the commands that start the version it belongs to. **Everything recorded since the backup is lost.**
 
+## Agents on your computers
+
+Agents of 2.x keep working with the new server. To bring one to the new version, download the agent of the release on that computer and run it with `--upgrade`, on Linux as root, on Windows as Administrator:
+
+```bash
+sudo ./alak-agent-<ver>-linux-x64 --upgrade
+```
+
+```powershell
+.\alak-agent-<ver>-win-x64.exe --upgrade
+```
+
+It needs no token and is the same for every computer, so Ansible or Group Policy can run it. The agent keeps its settings and identity and moves to the ALAK names (service `alak-agent`, task `AlakAgent`). If it does not reach the server within two minutes, the earlier agent is put back. An agent installed from the `.msi` is updated with the new `.msi` first; `--upgrade` then updates the one that runs in the background.
+
 ## After the upgrade
 
 - Keep the backup until you are sure, then delete it or move it somewhere safe. It holds your logs and encryption keys.
