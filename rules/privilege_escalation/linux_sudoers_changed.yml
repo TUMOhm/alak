@@ -1,0 +1,62 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Rules For The Rights Of Root Changed
+id: 13a6febc-a4f3-5d9a-9aac-f7b05bf587f7
+status: stable
+description: The file /etc/sudoers or a file in its folder was changed, replaced or opened in an editor. It says who may work as root. Administrators, cloud-init, Ansible and Puppet do this when they set up a computer; otherwise find out who did.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.t1548.003
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    watched:
+        EventName|startswith: 'FIM.FILE_'
+        RequestPath|startswith: '/etc/sudoers'
+    watched_text:
+        EventName|startswith: 'FIM.FILE_'
+        PayloadSanitized|contains: '/etc/sudoers'
+    recorded:
+        EventName: 'FILE.PATH'
+        nametype:
+            - 'CREATE'
+            - 'DELETE'
+        TargetFilename|startswith: '/etc/sudoers'
+    sysmon:
+        EventName:
+            - 'FILE.CREATE'
+            - 'FILE.DELETE'
+        TargetFilename|startswith: '/etc/sudoers'
+    command:
+        CommandLine|contains: '/etc/sudoers'
+        CommandLine|re:
+            - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?(?:vi|vim|nvim|nano|emacs|ed|rm|visudo\s+-f)\s[^\n;|&]*/etc/sudoers'
+            - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?(?:cp|mv|install|ln)\s[^\n;|&]*\s[''"]?/etc/sudoers(?:\.d)?(?:/[\w.-]*)?[''")\s]*(?:$|[;|&])'
+    condition: watched or watched_text or recorded or sysmon or ((src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and command)
+falsepositives:
+    - Administrators, cloud-init, Ansible and Puppet

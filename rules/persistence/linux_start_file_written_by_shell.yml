@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Start File Of All Users Written By A Shell Or Script
+id: 40d0ee4c-0733-5476-a820-9dfa390547d1
+status: stable
+description: A shell, or a program that writes what a script tells it to, made or changed a file that runs at every start of the computer or at every sign-in of any user (/etc/init.d, /etc/rc.local, /etc/profile, /etc/profile.d). Packages put such files in place with their own program. Installers without a package do it too.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1037.004
+    - attack.t1546.004
+logsource:
+    product: tumlog
+    category: file_event
+detection:
+    written:
+        EventName: 'FILE.CREATE'
+        logsource.product: 'linux'
+    place:
+        TargetFilename|re: '^/etc/(?:init\.d/|rc\.local$|rc\.d/|profile$|profile\.d/|bash\.bashrc$|bashrc$)'
+    writer:
+        Image|re: '/(?:bash|dash|sh|zsh|ksh|busybox|tee|touch|dd|curl|wget|sed)$'
+    condition: written and place and writer
+falsepositives:
+    - Installers that come as a script

@@ -311,9 +311,9 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                     _threatDetector.InspectRequest(reqPath, entry.HttpMethod, reqQuery, payloadForInspection, entry.ClientIp));
 
                 // Nearly every Windows event names a program under C:\Windows\System32. That is an attack in a web request,
-                // not in the operating system's own log; the Sigma rules judge what the programs there do.
-                if (string.IsNullOrEmpty(entry.RequestPath) &&
-                    string.Equals(TumLogAttributes.Get(entry, TumLogAttributes.LogSourceProduct), "windows", StringComparison.OrdinalIgnoreCase))
+                // not in the operating system's own log; the Sigma rules judge what the programs there do. The same goes for
+                // /etc/passwd or /etc/hosts in a command that a Linux computer recorded.
+                if (IsOperatingSystemRecord(entry))
                 {
                     threats.RemoveAll(t => t.MatchedPattern == TumThreatDetector.SystemFilePattern);
                 }
@@ -508,6 +508,17 @@ namespace Tum.Trust.Security.Infrastructure.Logging
                 return new List<SecurityThreatAlert>();
             }
         }
+
+        /// <summary>An event of Windows, or what the agent, auditd, Sysmon, sudo or cron recorded of a program on Linux: no web request.</summary>
+        internal static bool IsOperatingSystemRecord(TumLogEntry entry)
+            => TumLogAttributes.Get(entry, TumLogAttributes.LogSourceProduct)?.ToLowerInvariant() switch
+            {
+                "windows" => string.IsNullOrEmpty(entry.RequestPath),
+                "linux" => TumLogAttributes.Get(entry, TumLogAttributes.LogSourceService)?.ToLowerInvariant()
+                        is "kernel-sensor" or "auditd" or "sysmon" or "sudo"
+                    || entry.EventName?.StartsWith("Journald_cron", StringComparison.OrdinalIgnoreCase) == true,
+                _ => false
+            };
 
         private static bool IsSensitiveAttributeKey(string key)
         {

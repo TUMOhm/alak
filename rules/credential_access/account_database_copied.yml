@@ -22,7 +22,7 @@ detection:
             - '4104'
             - '800'
     registry_save:
-        PayloadSanitized|re: '(?i)\breg(\.exe)?"?\s+(save|export)\s+"?(\\\\[^\\\s]+\\)?(HKLM|HKEY_LOCAL_MACHINE)\\"?(sam|security|system)"?\s'
+        PayloadSanitized|re: '(?i)\breg(\.exe)?"?\s+(save|export)\s+"?(\\\\[^\\\s]+\\)?(HKLM|HKEY_LOCAL_MACHINE)\\"?(sam|security)"?\s'
     ntdsutil:
         PayloadSanitized|re: '(?i)(ntdsutil|dsdbutil)(\.exe)?["'']?\s.{0,200}(\bifm\b|\bcreate\s+full|\bac\w*\s+(i\w*\s+)?ntds|\bsnapshot)'
     snapshot_copy:
