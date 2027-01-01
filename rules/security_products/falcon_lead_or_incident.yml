@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Incident Or Lead Of CrowdStrike
+id: 46fe2b63-0e26-5293-be2f-9db9a8650924
+status: stable
+description: CrowdStrike put several signs together and sees an incident, or stopped or saw secret data on its way out.
+level: medium
+tags:
+    - attack.execution
+    - attack.exfiltration
+    - attack.t1204
+    - attack.t1567
+logsource:
+    product: tumlog
+detection:
+    c:
+        logsource.product: 'crowdstrike'
+        metadata.eventType:
+            - 'AutomatedLeadSummaryEvent'
+            - 'IncidentSummaryEvent'
+    d:
+        logsource.product: 'crowdstrike'
+        metadata.eventType: 'DataProtectionDetectionSummaryEvent'
+        Severity:
+            - 'Warning'
+            - 'Error'
+            - 'Critical'
+    condition: c or d
+falsepositives:
+    - Tests by the security team

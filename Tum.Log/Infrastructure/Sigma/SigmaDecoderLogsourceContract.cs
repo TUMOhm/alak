@@ -286,6 +286,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "zpa_audit",
             "admin_audit",
             "storage",
+            "defender-endpoint",
+            "defender_table",
         };
 
         private static readonly HashSet<string> CategorySet = new(StringComparer.OrdinalIgnoreCase)

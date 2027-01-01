@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Lesser Report Of CrowdStrike
+id: c9484068-a573-5a30-859e-0230e9d4fd6b
+status: stable
+description: CrowdStrike reports an account, a phone or a data transfer that it rates low or informational.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1078
+logsource:
+    product: tumlog
+detection:
+    c:
+        logsource.product: 'crowdstrike'
+        metadata.eventType:
+            - 'IdentityProtectionEvent'
+            - 'IdpDetectionSummaryEvent'
+            - 'MobileDetectionSummaryEvent'
+            - 'XdrDetectionSummaryEvent'
+            - 'DataProtectionDetectionSummaryEvent'
+    big:
+        Severity:
+            - 'Warning'
+            - 'Error'
+            - 'Critical'
+    condition: c and not big
+falsepositives:
+    - A person with a new computer

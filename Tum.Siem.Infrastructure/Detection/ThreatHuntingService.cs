@@ -200,6 +200,7 @@ public sealed class ThreatHuntingService : IThreatHuntingService
             ["T1070.003"] = ("Clear Command History", ["defense_evasion"]),
             ["T1070.004"] = ("File Deletion", ["defense_evasion"]),
             ["T1070.006"] = ("Timestomp", ["defense_evasion"]),
+            ["T1070.008"] = "Clear Mailbox Data",
             ["T1071.001"] = ("Web Protocols", ["command_and_control"]),
             ["T1078.002"] = ("Domain Accounts", ["defense_evasion", "persistence", "privilege_escalation", "initial_access"]),
             ["T1078.003"] = ("Local Accounts", ["defense_evasion", "persistence", "privilege_escalation", "initial_access"]),
