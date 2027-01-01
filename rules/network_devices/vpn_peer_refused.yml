@@ -73,6 +73,14 @@ detection:
             - 'phase 1 negotiation failed'
             - 'Negotiation failed'
             - 'negotiation failed'
+            - 'CRYPTO-5-IKMP_INVAL_CERT'
+            - 'CRYPTO-6-IKMP_NOT_ENCRYPTED'
+            - 'CRYPTO-6-IKMP_MODE_FAILURE'
+            - 'reject_category:"IKE failure"'
+    globalprotect:
+        logsource.product: 'paloalto'
+        log_type: 'GLOBALPROTECT'
+        PayloadSanitized|re: ',(?:portal|gateway)-(?:prelogin|auth|connected|tunnel|register|getconfig),.{0,400},failure,'
     fortigate:
         logsource.product: 'fortigate'
         reason|contains:
@@ -93,7 +101,7 @@ detection:
             - 'failed:'
             - 'Access policy result: Logon_Deny'
             - 'Invalid user credentials'
-    condition: refused or fortigate or (device and words) or (without_address and not address) or apm
+    condition: refused or globalprotect or fortigate or (device and words) or (without_address and not address) or apm
 falsepositives:
     - Scans from the internet
     - A client with old settings or an old certificate

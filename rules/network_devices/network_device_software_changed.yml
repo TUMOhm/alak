@@ -142,6 +142,7 @@ detection:
             - 'definition'
             - 'AV database'
             - 'IPS database'
+            - 'Auto update agent'
     condition: ((device and (software or software_words or reboot_text or ios)) or bsd) and not read_only and not about_signatures or freebsd_pkg or openwrt_pkg
 falsepositives:
     - A planned update

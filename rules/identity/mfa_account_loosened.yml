@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
-title: Second Sign-In Step Changed For An Account In Duo
+title: Second Sign-In Step Changed For An Account
 id: b8f8c3b6-4b01-51c0-9f9b-3f1fcf747cc9
 status: experimental
 description: An administrator gave an account a new phone or token, or let it in without the second step. After a talk with the help desk this is how an intruder gets in.
@@ -30,9 +30,47 @@ detection:
             - 'user_activate'
             - 'webauthncredential_create'
             - 'u2ftoken_create'
+    device:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+    device_words:
+        PayloadSanitized|re: '(?i)\b(?:totp|otp|2fa|mfa|two-?factor\w*|authenticator|fortitoken|token)\b.{0,40}\b(?:unbound|disabled|removed|reset|deleted|turned off|unassigned)\b'
     bypass:
         logsource.product: 'duo'
         PayloadSanitized|re: '(?i)status\\{0,3}"\s*:\s*\\{0,3}"bypass'
-    condition: duo or bypass
+    condition: duo or bypass or (device and device_words)
 falsepositives:
     - A new employee or a new phone

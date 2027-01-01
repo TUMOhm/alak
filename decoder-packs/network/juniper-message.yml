@@ -34,12 +34,12 @@ match:
     - 'NSD_'
     - 'SNMP'
     - 'LOGIN_'
-    - 'PFE_'
+    - 'JSRPD_'
   condition: any
 
 parse:
   primitive: regex
-  pattern: '(?:^|[ :])(?<name>(?:AUTHD|PAM|LIBAUTH\w*|SSHD|WEB|KMD|IKE\w*|RPD|CHASSISD|FWAUTH|DYNAMIC_VPN|PKID|NSD|SNMPD?|LOGIN|PFE)_[A-Z0-9_]{3,}): (?<text>.*?(?:\bfrom (?:host )?\W?(?<src>\d+\.\d+\.\d+\.\d+))?.*)$'
+  pattern: '(?:^|[ :])(?<name>(?:AUTHD|PAM|LIBAUTH\w*|SSHD|WEB|KMD|IKE\w*|RPD|CHASSISD|FWAUTH|DYNAMIC_VPN|PKID|NSD|SNMPD?|LOGIN|JSRPD)_[A-Z0-9_]{3,}): (?<text>.*?(?:\bfrom (?:host )?\W?(?<src>\d+\.\d+\.\d+\.\d+))?.*)$'
 
 mappings:
   keep_unmapped: false

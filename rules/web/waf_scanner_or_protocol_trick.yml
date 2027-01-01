@@ -19,9 +19,12 @@ detection:
     waf:
         EventName: 'WAF.DETECT'
         rule_id|re: '^9(?:13|21)\d{3}$'
+    citrix_bot:
+        logsource.product: 'citrix'
+        PayloadSanitized|contains: ': default BOT '
     haproxy:
         logsource.product: 'haproxy'
         PayloadSanitized|contains: '"<BADREQ>"'
-    condition: waf or haproxy
+    condition: waf or haproxy or citrix_bot
 falsepositives:
     - Your own vulnerability scanner
