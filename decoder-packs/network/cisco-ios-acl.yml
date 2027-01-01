@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?:\d+: )?(?:[A-Za-z0-9_.-]+: )?(?:\d+: )?[*.]?[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+(?: [A-Za-z]+)?: )?%SEC-6-IPACCESSLOGD?P: list (?<acl>[^ ]+) (?<act>denied|permitted) (?<proto>[a-z0-9]+) (?<src>[0-9a-fA-F:.]+)(?:\((?<spt>\d+)\))?(?: \([^)]*\))? -> (?<dst>[0-9a-fA-F:.]+)(?:\((?<dpt>\d+)\))?'
+  pattern: '^(?:<\d+>)?(?:(?:\d+: )?(?:[A-Za-z0-9_.-]+: )?(?:\d+: )?(?:[*.]?[A-Z][a-z]{2} +\d+ (?:\d{4} )?[\d:.]+(?: [A-Za-z]+)?|\d+[ywd]\d+[wdh]): )?%SEC-6-IPACCESSLOGD?P: list (?<acl>[^ ]+) (?<act>denied|permitted) (?<proto>[a-z0-9]+) (?<src>[0-9a-fA-F:.]+)(?:\((?<spt>\d+)\))?(?: \([^)]*\))? -> (?<dst>[0-9a-fA-F:.]+)(?:\((?<dpt>\d+)\))?'
 
 mappings:
   keep_unmapped: false

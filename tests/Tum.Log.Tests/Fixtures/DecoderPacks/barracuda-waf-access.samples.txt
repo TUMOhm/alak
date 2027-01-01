@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<134>2026-12-30 20:15:00.959 +0700  waf-1 TR 192.0.2.4 443 203.0.113.9 8210 "-" "-" GET TLSv1.2 www.example.com HTTP/1.1 200 791 293 0 3 198.51.100.1 443 0 "-" INTERNAL DEFAULT PROTECTED VALID /index.html "-" https://www.example.com/ "-" "Mozilla/5.0"

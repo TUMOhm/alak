@@ -1,0 +1,50 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sonicwall-event
+version: "1.0.0"
+vendor: SonicWall
+name: SonicWall Event
+description: Decodes the traffic and event lines of SonicWall firewalls.
+priority: 32
+format: sonicwall-event
+
+logsource:
+  product: sonicwall
+  service: sonicos
+  category: firewall
+
+match:
+  literals:
+    - ' sn='
+    - ' fw='
+    - ' pri='
+    - ' m='
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?<hts>[A-Z]\w\w +\d+ [\d:]+) (?<host>\S+) )? *id=\S+ sn=(?<sn>\w+) time="(?:(?<ts>[\d-]+ [\d:]+ UTC)|[^"]*)" fw=\S+ pri=(?<pri>\d) c=(?<cat>\d+)(?: gcat=\d+)? m=(?<mid>\d+)(?: msg="(?<msg>(?:[^"]*?\b(?<act>dropped|blocked|denied))?[^"]*)")?(?:(?: [\w.-]+=(?:"[^"]*"|[^ "]*))*? usr="(?<user>[^"]*)")?(?:(?: [\w.-]+=(?:"[^"]*"|[^ "]*))*? src=(?<src>[\d.]+)(?::(?<spt>\d*))?(?::(?<sif>[^ :]*))?(?::\S*)?(?: dst=(?<dst>[\d.]+)(?::(?<dpt>\d*))?(?::(?<dif>[^ :]*))?(?::\S*)?)?)?(?:.*? proto=(?<proto>[^ /]+))?(?:.*? rule="(?<rule>[^"]*)")?(?:.*? fw_action="(?<fwa>\w+)")?'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  user_id: user
+  timestamp: [ts, hts]
+  hostname: host
+  action: [act, fwa]
+  attributes:
+    device_action: fwa
+    message_id: mid
+    message_text: msg
+    message_level: pri
+    event_category: cat
+    rule_name: rule
+    in_interface: sif
+    out_interface: dif

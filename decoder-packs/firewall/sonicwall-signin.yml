@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sonicwall-signin
+version: "1.0.0"
+vendor: SonicWall
+name: SonicWall Administrator Sign-in
+description: Decodes accepted sign-ins of administrators on SonicWall firewalls.
+priority: 31
+format: sonicwall-signin
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: sonicwall
+  service: sonicos
+  category: authentication
+
+match:
+  literals:
+    - 'login allowed'
+    - ' sn='
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?<hts>[A-Z]\w\w +\d+ [\d:]+) (?<host>\S+) )? *id=\S+ sn=(?<sn>\w+) time="(?:(?<ts>[\d-]+ [\d:]+ UTC)|[^"]*)" fw=\S+ pri=(?<pri>\d) c=(?<cat>\d+)(?: gcat=\d+)? m=(?<mid>\d+) msg="[^"]*login allowed[^"]*"(?:(?: [\w.-]+=(?:"[^"]*"|[^ "]*))*? usr="(?<user>[^"]*)")?(?: [\w.-]+=(?:"[^"]*"|[^ "]*))*? src=(?<src>[\d.]+)(?::(?<spt>\d*))?(?::(?<sif>[^ :]*))?(?::\S*)?'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  timestamp: [ts, hts]
+  hostname: host
+  attributes:
+    client_address: src
+    message_id: mid

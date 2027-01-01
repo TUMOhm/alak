@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<14>Dec 30 20:15:00 srx-1 RT_FLOW: RT_FLOW_SESSION_DENY: session denied 203.0.113.9/59028->192.0.2.30/23 junos-telnet 6(0) deny-all untrust trust UNKNOWN UNKNOWN N/A(N/A) ge-0/0/0.0

@@ -1,0 +1,46 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-acl-more
+version: "1.0.0"
+vendor: Cisco
+name: Cisco IOS XE, IOS XR and IPv6 Access List
+description: Decodes access list lines of IOS XE forwarding, of IOS XR and of IPv6.
+priority: 31
+format: cisco-acl-more
+severity: Information
+
+logsource:
+  product: cisco
+  service: ios
+  category: firewall
+
+match:
+  literals:
+    - '%FMANFP-6-IPACCESSLOG'
+    - '%IPV6-6-ACCESSLOG'
+    - '%IPV6_ACL-6-ACCESSLOG'
+    - '%ACL-IPV4_ACL-6-IPACCESSLOG'
+    - '%ACL-IPV6_ACL-6-IPV6ACCESSLOG'
+    - '%SEC-6-IPACCESSLOGNP'
+    - '%SEC-6-IPACCESSLOGRP'
+    - '%SEC-6-IPACCESSLOGSP'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?[^%"=]*%(?<mn>[A-Z0-9_-]+ACCESSLOG[A-Z]+) ?: (?:[\w/]+: \w+: )?(?:access-)?list (?<acl>\S+) (?<act>denied|permitted|deny|permit) (?<proto>\w+) (?<src>[0-9a-fA-F:.]+)(?:\((?<spt>\d+)\))?(?: \([^)]*\))? -> (?<dst>[0-9a-fA-F:.]+)(?:\((?<dpt>\d+)\))?'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  action: act
+  attributes:
+    rule_name: acl
+    message_name: mn

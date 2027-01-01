@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: synology-login-failed
+version: "1.0.0"
+vendor: Synology
+name: Synology DSM Sign-in Failed
+description: Decodes refused sign-ins on the web page of Synology DSM.
+priority: 31
+format: synology-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: synology
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'pam_unix(webui:auth): authentication failure'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^synoscgi\S*: pam_unix\(webui:auth\): (?<why>authentication failure); logname=\S* uid=\d* euid=\d* tty=\S* ruser=\S* rhost=(?<src>[0-9a-fA-F:.]+)(?: +user=(?<user>\S+))?$'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    client_address: src
+    reason: why

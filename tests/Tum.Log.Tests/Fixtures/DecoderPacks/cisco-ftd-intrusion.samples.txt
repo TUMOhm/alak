@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<112>Dec 30 2026 20:15:00 ftd-1  %FTD-0-430001: SrcIP: 203.0.113.9, DstIP: 192.0.2.30, SrcPort: 55644, DstPort: 80, Protocol: tcp, IngressInterface: outside, EgressInterface: dmz, IngressZone: wan, EgressZone: dmz, Priority: 2, GID: 1, SID: 17279, Revision: 12, Message: SERVER-WEBAPP example directory traversal attempt, Classification: Web Application Attack, User: No Authentication Required, Client: Firefox, ApplicationProtocol: HTTP, IntrusionPolicy: dmz, ACPolicy: office

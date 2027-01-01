@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: exchange-imap-pop-failed
+version: "1.0.0"
+vendor: Microsoft
+name: Microsoft Exchange IMAP and POP Sign-in Failed
+description: Decodes refused sign-ins in the IMAP and POP logs of Microsoft Exchange.
+priority: 31
+format: exchange-imap-pop-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: exchange
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'AuthFailed:'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<ts>\d{4}-\d\d-\d\dT[\d:.]+Z),[0-9A-F]+,\d+,\S*?:(?<dpt>\d+),\[?(?<src>[0-9a-fA-F:.]+?)\]?:(?<spt>\d+),(?<user>[^,]*),\d+,\d+,\d+,(?:authenticate|auth|login|user|pass),.*?\bMsg=""?(?<why>AuthFailed:\w+)'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  source_port: spt
+  destination_port: dpt
+  user_id: user
+  timestamp: ts
+  attributes:
+    client_address: src
+    reason: why

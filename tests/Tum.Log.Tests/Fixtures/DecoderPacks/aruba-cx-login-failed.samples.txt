@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<187>Dec 30 20:15:00 sw-1 hpe-restd[1956]: Event|4656|LOG_ERR|AMM|-|User somchai login from 192.0.2.10 for REST session has failed

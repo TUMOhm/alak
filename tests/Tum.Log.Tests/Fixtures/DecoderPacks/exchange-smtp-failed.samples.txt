@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+2026-12-30T13:15:00.270Z,EX-1\Default Frontend EX-1,08DA4F7C11473A60,9,192.0.2.241:25,203.0.113.9:53722,>,535 5.7.3 Authentication unsuccessful,

@@ -1,0 +1,51 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-device-other
+version: "1.0.0"
+vendor: Cisco
+name: Cisco IOS XE, NX-OS and wireless, other messages
+description: Decodes other common messages of Cisco switches, routers and wireless controllers: facility, level and name.
+priority: 40
+format: cisco-device-other
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: ios
+  category: network
+
+match:
+  literals:
+    - '%ETHPORT-'
+    - '%OSPF-'
+    - '%BGP-'
+    - '%DUAL-'
+    - '%TCP-'
+    - '%VSHD-'
+    - '%DAEMON-'
+    - '%AUTHPRIV-'
+    - '%SNMP-SW'
+    - '%LOG_LOCAL'
+    - '%CLIENT_'
+    - '%APMGR_'
+    - '%CAPWAPAC_'
+    - '%DOT11-'
+    - '%PLATFORM-'
+    - '%CDP-'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?<host>[\w.-]*[A-Za-z][\w.-]*)?: +)?[^%"=]*%(?<fac>[A-Z][A-Z0-9_]+(?:-SW\d+)?)-(?<lvl>[0-7])-(?<mn>[A-Z0-9_]+) ?: '
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    facility: fac
+    message_level: lvl
+    message_name: mn

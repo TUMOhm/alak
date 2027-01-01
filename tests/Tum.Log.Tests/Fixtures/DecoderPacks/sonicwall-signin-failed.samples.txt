@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<134>Dec 30 20:15:00 192.0.2.1 id=firewall sn=0017C5000000 time="2026-12-30 20:15:00" fw=203.0.113.2 pri=1 c=32 m=30 msg="Administrator login denied due to bad credentials" sess="Web" n=7 usr="admin" src=192.0.2.10:0:X0 dst=192.0.2.1:443:X0 proto=tcp/https

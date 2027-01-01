@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<134> 12/30/2026:20:15:00 GMT adc-1 0-PPE-0 : default SSLVPN LOGIN 600000 0 : Context somchai@203.0.113.9 - SessionId: 343368 - User somchai - Client_ip 203.0.113.9 - Nat_ip "Mapped Ip" - Vserver 192.0.2.5:443 - Browser_type "Mozilla/5.0" - SSLVPN_client_type ICA - Group(s) "N/A"
