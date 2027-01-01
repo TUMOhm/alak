@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, path: t }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false, path: product, ref: 07bf3248b083079ffa5ca1c78c5f78e2caad5aa1 }
+        with: { persist-credentials: false, path: product, ref: f2892015b89b3ce92873bfc099e6306584621ffa }
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with: { global-json-file: product/global.json }
       - run: PRODUCT="$PWD/product" bash t/tests/linux-check/agentday/run.sh build
