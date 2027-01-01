@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?:\[vim\.event\.EventEx\] .*?\[Successful login (?<user>\S+) from (?<src>[0-9a-fA-F:.]+) at |\[auditlogger\] \{"user": ?"(?<user>[^"]*)", ?"client": ?"(?<src>[0-9a-fA-F:.]+)[^"]*".*?"type": ?"com\.vmware\.sso\.LoginSuccess")'
+  pattern: '(?:\[vim\.event\.EventEx\] .*?\[Successful login (?<user>\S+) from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) at |\[auditlogger\] \{"user": ?"(?<user>[^"]*)", ?"client": ?"(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])[^"]*".*?"type": ?"com\.vmware\.sso\.LoginSuccess")'
 
 mappings:
   keep_unmapped: false

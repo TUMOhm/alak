@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '"Description" ?: ?"[^"]*?(?:for user|user) (?<user>[^ "]+)[^"]*? from (?<src>[0-9a-fA-F:.]+)[^"]*?(?<why>Invalid Username or Password)'
+  pattern: '"Description" ?: ?"[^"]*?(?:for user|user) (?<user>[^ "]+)[^"]*? from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])[^"]*?(?<why>Invalid Username or Password)'
 
 mappings:
   keep_unmapped: false

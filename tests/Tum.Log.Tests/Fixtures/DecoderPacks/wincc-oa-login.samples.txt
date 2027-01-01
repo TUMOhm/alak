@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+WCCOActrl (1), 2027.01.02 10:30:39.498, PARAM,INFO, 202/OaLogin, Login successful, User: somchai, Source: UI/7

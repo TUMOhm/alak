@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^[Hh]ostd: .*?\bAccepted password for user (?<user>\S+) from (?<src>[0-9a-fA-F:.]+)'
+  pattern: '^[Hh]ostd: .*?\bAccepted password for user (?<user>\S+) from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])'
 
 mappings:
   keep_unmapped: false

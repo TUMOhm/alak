@@ -29,6 +29,8 @@ detection:
             - 'leases'
             - 'endpoints'
             - 'endpointslices'
+            # A person who signs out of OpenShift deletes the own token.
+            - 'oauthaccesstokens'
     condition: event and not system and not small
 
 falsepositives:

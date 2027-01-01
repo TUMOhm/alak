@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^AuditTrail: .*?Operation = \{User Logged in\}.*?username: ?\[(?<user>[^\]]*)\], host/ ?device: ?\[(?<src>[0-9a-fA-F:.]+)\]'
+  pattern: '^AuditTrail: .*?Operation = \{User Logged in\}.*?username: ?\[(?<user>[^\]]*)\], host/ ?device: ?\[(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\]'
 
 mappings:
   keep_unmapped: false

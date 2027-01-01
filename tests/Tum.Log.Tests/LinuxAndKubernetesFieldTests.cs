@@ -217,6 +217,15 @@ public sealed class LinuxAndKubernetesFieldTests
         Assert.Equal("system:masters,x", Field(result, "k8s_impersonated_groups"));
     }
 
+    [Theory]
+    [InlineData("allow", "AUTH.LOGIN")]
+    [InlineData("deny", "AUTH.FAILED")]
+    public void A_Sign_In_To_OpenShift_Is_Read(string decision, string eventName)
+    {
+        DecodedLogResult result = Kubernetes("{}", "\"annotations\":{\"authentication.openshift.io/decision\":\"" + decision + "\",\"authentication.openshift.io/username\":\"somchai\"},");
+        Assert.Equal((eventName, "somchai"), (result.EventName, result.UserId));
+    }
+
     /// <summary>Azure wraps the event into properties.log: as an object, or as text.</summary>
     [Theory]
     [InlineData(true)]

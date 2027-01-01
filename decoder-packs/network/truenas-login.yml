@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '"TNAUDIT": ?\{.*?"addr": ?"(?<src>[0-9a-fA-F:.]+)", "user": ?"(?<user>[^"]*)".*?"svc": ?"(?<svc>\w+)".*?"event": ?"AUTHENTICATION", .*"success": ?true'
+  pattern: '"TNAUDIT": ?\{.*?"addr": ?"(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])", "user": ?"(?<user>[^"]*)".*?"svc": ?"(?<svc>\w+)".*?"event": ?"AUTHENTICATION", .*"success": ?true'
 
 mappings:
   keep_unmapped: false

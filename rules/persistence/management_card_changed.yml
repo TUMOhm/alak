@@ -25,8 +25,10 @@ detection:
             - 'hp'
             - 'apc'
             - 'raritan'
+            - 'lenovo'
+            - 'cisco'
     text:
-        message_text|re: '(?i)\buser\b.{0,60}\b(?:was )?(?:created|added|deleted|modified|removed|enabled)\b|\b(?:added|new|modified) user\b|\buser\b.{0,40}(?:added|deleted|modified) by|password.{0,40}(?:modified|changed|reset|cleared)|(?:log|sel).{0,30}\b(?:cleared|erased)\b|(?:cleared|erased) .{0,30}\blog\b|virtual (?:media|cd|dvd|disk|floppy|folder).{0,80}(?:connected|attached|mounted|inserted|in use|launched)|remote file share.{0,40}(?:connected|mounted|attached)|security (?:override|jumper)|one[- ]time boot|secure boot.{0,30}(?:disabled|off)|factory defaults?|firmware.{0,60}(?:downgrad|rolled back|recovery)|system erase|syslog.{0,40}(?:disabled|changed|modified|removed)|lockdown mode.{0,30}(?:disabled|off)|host interface.{0,30}enabled|host server (?:powered off|reset) by'
+        message_text|re: '(?i)\buser\b.{0,60}\b(?:was )?(?:created|added|deleted|modified|removed|enabled)\b|\b(?:added|new|modified) user\b|\buser\b.{0,40}(?:added|deleted|modified) by|password.{0,40}(?:modified|changed|reset|cleared)|(?:log|sel).{0,30}\b(?:cleared|erased)\b|(?:cleared|erased) .{0,30}\blog\b|virtual (?:media|cd|dvd|disk|floppy|folder).{0,80}(?:connected|attached|mounted|inserted|in use|launched)|remote file share.{0,40}(?:connected|mounted|attached)|security (?:override|jumper)|one[- ]time boot|secure boot.{0,30}(?:disabled|off)|factory defaults?|firmware.{0,60}(?:downgrad|rolled back|recovery)|system erase|syslog.{0,40}(?:disabled|changed|modified|removed)|lockdown mode.{0,30}(?:disabled|off)|host interface.{0,30}enabled|password policy :disabled|ipmi over lan:enabled|secure_enabled =0|user \S+ (?:role|custom privileges) set|role \S+ is (?:created|assigned|removed)|third-party password of .{0,60}retrieved|(?:log on system|audit log setting) .{0,60}(?:cleared|disabled)|configuration (?:restored from|saved to) a file|uefi setting has been changed|attempting to (?:power off|restart|ac power cycle)|snmpv[12] \S+ set by|\(https\) disabled|removed a certificate|violation access to|firmware authentication failure|host server (?:powered off|reset) by'
     condition: product and text
 
 falsepositives:

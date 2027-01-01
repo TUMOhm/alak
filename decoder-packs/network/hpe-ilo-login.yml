@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^#ILO ?\d* ?: (?<how>[\w ]+) login: (?<user>.+?) - (?<src>[0-9a-fA-F:.]+)\b'
+  pattern: '^#ILO ?\d* ?: (?<how>[\w ]+) login: (?<user>.+?) - (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\b'
 
 mappings:
   keep_unmapped: false

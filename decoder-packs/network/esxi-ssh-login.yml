@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'SSH session was opened for ''(?<user>[^@'']+)@(?<src>[0-9a-fA-F:.]+)'''
+  pattern: 'SSH session was opened for ''(?<user>[^@'']+)@(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])'''
 
 mappings:
   keep_unmapped: false

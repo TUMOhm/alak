@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^mosquitto: .*?(?<text>New connection) from (?<src>[0-9a-fA-F:.]+):(?<spt>\d+) on port (?<dpt>\d+)'
+  pattern: '^mosquitto: .*?(?<text>New connection) from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]):(?<spt>\d+) on port (?<dpt>\d+)'
 
 mappings:
   keep_unmapped: false

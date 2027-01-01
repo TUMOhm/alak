@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?:with \{ IP \} (?<src>[0-9a-fA-F:.]+) )?(?:\{ HostName \} (?<host>\S+) )?\{ Severity \} (?<lvl>\w+) \{ MessageID \} (?<id>\w+) \{ Message \} (?<text>.+?)(?: +\{ Recommended Action \}.*)?$'
+  pattern: '(?:with \{ IP \} (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) )?(?:\{ HostName \} (?<host>\S+) )?\{ Severity \} (?<lvl>\w+) \{ MessageID \} (?<id>\w+) \{ Message \} (?<text>.+?)(?: +\{ Recommended Action \}.*)?$'
 
 mappings:
   keep_unmapped: false

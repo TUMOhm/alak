@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'instanceId=44002 .*?SourceIpAddress="(?<src>[0-9a-fA-F:.]+)"(?:.*? FriendlyName="(?<user>[^"]*)")?.*Description="(?<why>[^"]*)"'
+  pattern: 'instanceId=44002 .*?SourceIpAddress="(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])"(?:.*? FriendlyName="(?<user>[^"]*)")?.*Description="(?<why>[^"]*)"'
 
 mappings:
   keep_unmapped: false

@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^mosquitto: .*?Client (?<user>\S+)(?: \[(?<src>[0-9a-fA-F:.]+)[^\]]*\])? disconnected, (?<why>not authori[sz]ed)'
+  pattern: '^mosquitto: .*?Client (?<user>\S+)(?: \[(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])[^\]]*\])? disconnected, (?<why>not authori[sz]ed)'
 
 mappings:
   keep_unmapped: false

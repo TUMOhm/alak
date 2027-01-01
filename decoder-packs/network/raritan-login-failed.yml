@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?<why>Authentication failed) for user ''(?<user>[^'']*)'' from host ''(?<src>[0-9a-fA-F:.]+)'''
+  pattern: '(?<why>Authentication failed) for user ''(?<user>[^'']*)'' from host ''(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])'''
 
 mappings:
   keep_unmapped: false

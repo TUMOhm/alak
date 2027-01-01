@@ -163,6 +163,19 @@ namespace Tum.Log.Infrastructure.Decoders
                 if (statusCode.HasValue) fields["http_status"] = statusCode.Value.ToString(CultureInfo.InvariantCulture);
 
                 (string eventName, LogCategory category, string severity) = ClassifyEvent(verb, resource, subresource, statusCode);
+
+                // The sign-in server of OpenShift writes who signed in, and whether it let them in, into the annotations.
+                if (Get(root, "annotations") is { ValueKind: JsonValueKind.Object } notes &&
+                    GetString(notes, "authentication.openshift.io/username") is { Length: > 0 } signsIn &&
+                    GetString(notes, "authentication.openshift.io/decision") is "allow" or "deny" or "error")
+                {
+                    bool letIn = GetString(notes, "authentication.openshift.io/decision") == "allow";
+                    (eventName, category, severity) = letIn
+                        ? ("AUTH.LOGIN", LogCategory.AuditTrail, "Information")
+                        : ("AUTH.FAILED", LogCategory.SecurityThreat, "Warning");
+                    fields["user"] = username = signsIn;
+                }
+
                 string summary = $"k8s_verb={verb} resource={resource} subresource={(string.IsNullOrEmpty(subresource) ? "-" : subresource)} " +
                                  $"namespace={(string.IsNullOrEmpty(ns) ? "cluster" : ns)} name={(string.IsNullOrEmpty(objName) ? "-" : objName)} " +
                                  $"user={username ?? "unknown"} status={(statusCode?.ToString(CultureInfo.InvariantCulture) ?? "-")}";

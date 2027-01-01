@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '"sourceIp": ?"(?<src>[0-9a-fA-F:.]+)".*?\\"username\\": ?\\"(?<user>[^"\\]*)\\".*?"requestPath": ?"/api/v\d+/authorize".*?"responseCode": ?(?<why>40[013])\b'
+  pattern: '"sourceIp": ?"(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])".*?\\"username\\": ?\\"(?<user>[^"\\]*)\\".*?"requestPath": ?"/api/v\d+/authorize".*?"responseCode": ?(?<why>40[013])\b'
 
 mappings:
   keep_unmapped: false

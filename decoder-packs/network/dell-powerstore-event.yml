@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '(?<log>\w+) \[PowerStore_audit_event@\d+ .*?user="(?<user>[^"]*)" resource_type="(?<obj>[^"]*)" action="(?<act2>[^"]*)" client_ip="(?:(?<src>[0-9a-fA-F:.]+)|[^"]*)".*?status="(?<res>[^"]*)"\] (?<text>.*)$'
+  pattern: '(?<log>\w+) \[PowerStore_audit_event@\d+ .*?user="(?<user>[^"]*)" resource_type="(?<obj>[^"]*)" action="(?<act2>[^"]*)" client_ip="(?:(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])|[^"]*)".*?status="(?<res>[^"]*)"\] (?<text>.*)$'
 
 mappings:
   keep_unmapped: false

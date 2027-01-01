@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'Authentication \[PowerStore_audit_event@\d+ .*?user="(?<user>[^"]*)".*?client_ip="(?<src>[0-9a-fA-F:.]+)".*?status="success"\]'
+  pattern: 'Authentication \[PowerStore_audit_event@\d+ .*?user="(?<user>[^"]*)".*?client_ip="(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])".*?status="success"\]'
 
 mappings:
   keep_unmapped: false

@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '\b(?<how>CIFS) client \[(?<user>[^\]]*)\] from \[[^\](]*\(IP:(?<src>[0-9a-fA-F:.]+)\)\] accessed the shared folder \[(?<file>[^\]]*)\]'
+  pattern: '\b(?<how>CIFS) client \[(?<user>[^\]]*)\] from \[[^\](]*\(IP:(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\)\] accessed the shared folder \[(?<file>[^\]]*)\]'
 
 mappings:
   keep_unmapped: false
