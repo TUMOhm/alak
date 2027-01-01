@@ -4,35 +4,36 @@
 
 ---
 
-## 1. Built-In Rule Corpus (`742` Rules)
+## 1. Built-In Rule Corpus (`878` Rules)
 
-The repository ships **742 YAML rules** under `rules/`, 64 of them correlation rules (`event_count`, `value_count`, sequences) handled by `SigmaCorrelationEngine`:
+The repository ships **878 YAML rules** under `rules/`, 75 of them correlation rules (`event_count`, `value_count`, sequences) handled by `SigmaCorrelationEngine`:
 
 | Folder | Rules | About |
 | :--- | ---: | :--- |
-| `ai_security` | 12 | AI agents and language models |
-| `cloud` | 131 | AWS, Azure, Google Cloud, Microsoft 365, Google Workspace, Okta, GitHub, Kubernetes |
-| `command_and_control` | 22 | tunnels, remote access tools, suspicious downloads and DNS queries |
-| `credential_access` | 57 | password and ticket theft |
+| `ai_security` | 13 | AI agents and language models |
+| `cloud` | 154 | AWS, Azure, Google Cloud, Microsoft 365, Google Workspace, Okta, GitHub, Kubernetes |
+| `collection` | 1 | data gathered before it is taken away |
+| `command_and_control` | 33 | tunnels, remote access tools, suspicious downloads and DNS queries |
+| `credential_access` | 70 | password and ticket theft |
 | `database` | 8 | SQL Server, PostgreSQL, MySQL and others |
-| `defense_evasion` | 100 | logging or protection switched off, traces deleted, hidden programs |
-| `discovery` | 31 | an intruder looking around |
-| `execution` | 45 | scripts and system programs used to run code |
-| `exfiltration` | 9 | data leaving |
-| `identity` | 21 | sign-ins |
-| `impact` | 18 | deleted backups, encrypted files, miners |
-| `initial_access` | 6 | the first way in |
-| `lateral_movement` | 41 | moving from computer to computer |
+| `defense_evasion` | 120 | logging or protection switched off, traces deleted, hidden programs |
+| `discovery` | 36 | an intruder looking around |
+| `execution` | 54 | scripts and system programs used to run code |
+| `exfiltration` | 14 | data leaving |
+| `identity` | 26 | sign-ins |
+| `impact` | 22 | deleted backups, encrypted files, miners |
+| `initial_access` | 11 | the first way in |
+| `lateral_movement` | 42 | moving from computer to computer |
 | `mail` | 10 | mail flow rules, mail gateways |
-| `network_devices` | 46 | firewalls, VPN gateways, switches, routers, wireless |
+| `network_devices` | 47 | firewalls, VPN gateways, switches, routers, wireless |
 | `ot` | 6 | industrial controllers |
-| `persistence` | 63 | programs that start again by themselves, new accounts |
-| `privilege_escalation` | 56 | gaining administrator or root rights |
+| `persistence` | 79 | programs that start again by themselves, new accounts |
+| `privilege_escalation` | 61 | gaining administrator or root rights |
 | `ransomware` | 5 | mass file changes, decoy files |
-| `security_products` | 7 | what protection products report |
+| `security_products` | 12 | what protection products report |
 | `siem` | 2 | changes to ALAK itself |
-| `web` | 38 | attacks in web requests |
-| `web_post_exploit` | 8 | a web server that was broken into |
+| `web` | 43 | attacks in web requests |
+| `web_post_exploit` | 9 | a web server that was broken into |
 
 Only a critical rule raises an alert by itself. A high, medium or low rule marks the event and adds to its score, so that an ordinary administrator at work does not fill the alert list. What was measured, and what one event cannot show, is in [What the built-in rules detect](DETECTION_COVERAGE.md).
 

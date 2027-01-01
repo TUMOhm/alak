@@ -18,6 +18,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
     {
         private static readonly HashSet<string> ProductSet = new(StringComparer.OrdinalIgnoreCase)
         {
+            "vmware",
             "tumlog",
             "windows",
             "linux",
@@ -80,6 +81,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
         private static readonly HashSet<string> ServiceSet = new(StringComparer.OrdinalIgnoreCase)
         {
+            "esxi-events",
+            "esxi-shell",
+            "hostd",
             "sysmon",
             "security",
             "system",

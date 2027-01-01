@@ -53,7 +53,7 @@ Schema: the console builds the form from it, and the server enforces the same ru
 
 ## Limits
 
-- ALAK ships no rules for CloudTrail, GitHub or Google Cloud audit logs. Add your own or those of SigmaHQ.
+- ALAK ships rules for CloudTrail, GitHub and Google Cloud audit logs, under `rules/cloud/`. Rules of SigmaHQ can be added.
 - An event name is cut at 32 characters. For a longer one, match the field it came from or the message.
 - The Google Cloud connector needs a relay of your own: Google's `entries:list` takes only `POST`.
 - If the server stops in the middle of a sync, the items already stored can be ingested a second time.

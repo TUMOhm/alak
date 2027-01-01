@@ -6,7 +6,7 @@ title: Calculator Started By A Program That Never Opens It
 id: d2c328a2-d1c8-51b3-8b07-13b303dab3cc
 status: stable
 description: The Windows calculator was started by a server program, a script host, an Office program or a system tool. People who try out a hole open the calculator first, to see that they can run programs on the computer.
-level: critical
+level: high
 tags:
     - attack.execution
     - attack.t1203
@@ -58,3 +58,4 @@ detection:
     condition: process and parent
 falsepositives:
     - An ordered security test
+    - An accounting program or a macro with a button for the calculator
