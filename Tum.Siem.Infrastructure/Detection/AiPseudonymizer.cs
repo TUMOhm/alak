@@ -99,21 +99,42 @@ internal sealed partial class AiPseudonymizer
 
         try
         {
-            // Longest known values first, so "web-01.corp" is not cut by "web-01".
-            foreach (var (value, token) in _known.OrderByDescending(k => k.Value.Length))
-            {
-                text = text.Replace(value, token, StringComparison.OrdinalIgnoreCase);
-            }
-
-            text = UpnRegex().Replace(text, m => Token("user", m.Value));
-            text = DomainAccountRegex().Replace(text, m => Token("user", m.Value));
-            text = Ipv4Regex().Replace(text, m => Token("ip", m.Value));
-            return Ipv6Regex().Replace(text, m => IPAddress.TryParse(m.Value, out _) ? Token("ip", m.Value) : m.Value);
+            return Retrying(() => ReplaceAll(text));
         }
         catch (RegexMatchTimeoutException)
         {
             // Fail closed: text that could not be checked is not sent.
             throw new InvalidOperationException("Pseudonymization timed out; the text was not sent.");
+        }
+    }
+
+    private string ReplaceAll(string text)
+    {
+        // Longest known values first, so "web-01.corp" is not cut by "web-01".
+        foreach (var (value, token) in _known.OrderByDescending(k => k.Value.Length))
+        {
+            text = text.Replace(value, token, StringComparison.OrdinalIgnoreCase);
+        }
+
+        text = UpnRegex().Replace(text, m => Token("user", m.Value));
+        text = DomainAccountRegex().Replace(text, m => Token("user", m.Value));
+        text = Ipv4Regex().Replace(text, m => Token("ip", m.Value));
+        return Ipv6Regex().Replace(text, m => IPAddress.TryParse(m.Value, out _) ? Token("ip", m.Value) : m.Value);
+    }
+
+    /// <summary>
+    /// The timeout is wall-clock, so a GC pause or a busy CPU can push an ordinary field past it and fail the analysis.
+    /// Once more, as <see cref="AiEgressRedactor.Redact"/> does; text that really backtracks times out again.
+    /// </summary>
+    internal static string Retrying(Func<string> replace)
+    {
+        try
+        {
+            return replace();
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return replace();
         }
     }
 
@@ -125,6 +146,6 @@ internal sealed partial class AiPseudonymizer
             return text ?? string.Empty;
         }
 
-        return TokenRegex().Replace(text, m => _originals.TryGetValue(m.Value, out string? original) ? original : m.Value);
+        return Retrying(() => TokenRegex().Replace(text, m => _originals.TryGetValue(m.Value, out string? original) ? original : m.Value));
     }
 }

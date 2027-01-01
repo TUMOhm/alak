@@ -177,4 +177,15 @@ public class SigmaModifierTests
         Assert.True(Matches(Engine(Rule("CommandLine|endswith", ".ps1")), "powershell -File run.ps1"));
         Assert.True(Matches(Engine(Rule("CommandLine", "whoami")), "WHOAMI"));
     }
+
+    [Theory]
+    [InlineData(@"\\\\server\share", @"\\server\share\run.exe", @"C:\server\share\run.exe")]
+    [InlineData(@"\*important", "*important notice", "an *important notice")]
+    [InlineData(@"what\?", "what? now", "whatever")]
+    public void StartsWith_With_An_Escaped_Character_Matches_Only_That_Start(string value, string match, string other)
+    {
+        var engine = Engine(Rule("CommandLine|startswith", value));
+        Assert.True(Matches(engine, match));
+        Assert.False(Matches(engine, other));
+    }
 }

@@ -88,10 +88,11 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
         }
 
         // What an enrolled agent saw programs do on its computer. They always start at a machine's pace, and name long paths,
-        // as Windows' own events do.
+        // as Windows' own events and the journal of systemd and containerd do.
         bool isAgent = !string.IsNullOrEmpty(entry.AuthenticatedAgentId);
         bool programs = isAgent && entry.RequestPath?.StartsWith("kernel://", StringComparison.Ordinal) == true;
-        bool paths = programs || (isAgent && entry.RequestPath?.StartsWith("winevt://", StringComparison.Ordinal) == true);
+        bool paths = programs || (isAgent && (entry.RequestPath?.StartsWith("winevt://", StringComparison.Ordinal) == true ||
+                                              entry.RequestPath?.StartsWith("journald://", StringComparison.Ordinal) == true));
         if (HighEntropyToken(entry.PayloadSanitized, entry.RequestPath, paths) is { } blob)
         {
             findings.Add(new BehavioralFinding
@@ -375,6 +376,17 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
 
     private static void EvaluateCandidateToken(ReadOnlySpan<char> candidate, bool paths, ref (string Token, int Length, double Entropy, string Encoding)? best)
     {
+        if (paths && IsSystemdUnit(candidate))
+        {
+            // The unit of a mount is its path with '-' for '/': var-lib-docker-overlay2-<id>-merged.mount
+            foreach (Range part in candidate.SplitAny('-', '/', '\\'))
+            {
+                EvaluateCandidateToken(candidate[part], paths: false, ref best);
+            }
+
+            return;
+        }
+
         if (paths && candidate.ContainsAny('/', '\\'))
         {
             // A path is measured name by name, as its length alone gives it many different characters. Base64 may hold a
@@ -407,6 +419,13 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
         {
             best = (token, token.Length, h, encoding);
         }
+    }
+
+    private static bool IsSystemdUnit(ReadOnlySpan<char> candidate)
+    {
+        candidate = candidate.TrimEnd(":.");
+        return candidate.EndsWith(".mount", StringComparison.Ordinal) || candidate.EndsWith(".scope", StringComparison.Ordinal) ||
+               candidate.EndsWith(".service", StringComparison.Ordinal) || candidate.EndsWith(".slice", StringComparison.Ordinal);
     }
 
     private static string EncodingOf(string token)
