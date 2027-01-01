@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+2026-12-31 08:23:52,682 trackingid="tid:D68V" transactionid="2zjC" event="AUTHN_ATTEMPT" subject="malee" ip="192.0.2.11" connectionid="https://sp.example.com" protocol="SAML20" pfhost="sso1.example.com" role="IdP" status="failure" responsetime="5" assertionid="" attrackingid="" attributes="" 

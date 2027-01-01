@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Flood Attack Passes The Protection
+id: 527650b0-ccfc-5ce2-b020-30747f61f026
+status: stable
+description: Radware DefensePro reports an attack of high weight and lets it pass.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1498
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'DDOS.ATTACK'
+        finding_severity:
+            - 'high'
+            - 'critical'
+        device_action|re: '(?i)^(?:forward|bypass|report)'
+    condition: event
+
+falsepositives:
+    - A policy that only watches

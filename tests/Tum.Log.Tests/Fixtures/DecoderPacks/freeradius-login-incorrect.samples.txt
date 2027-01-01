@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<37>Dec 31 10:00:00 radius1 radiusd[811]: (29512) Login incorrect (No Auth-Type found: rejecting the user via Post-Auth-Type = Reject): [malee] (from client wlan1 port 0)

@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Dangerous Mail Or Link Reached An Employee
+id: 3023fec4-1ff7-5054-b8f8-7000fc577736
+status: stable
+description: Proofpoint Targeted Attack Protection tells that a mail with malware or phishing was delivered, or that an employee opened the dangerous page. Its answer comes after the mail, so the mail is still in the box.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1566.002
+
+logsource:
+    product: tumlog
+
+detection:
+    mail:
+        EventName: 'MAIL.THREAT'
+        result: 'delivered'
+    click:
+        EventName: 'MAIL.CLICK'
+        result: 'permitted'
+    bad:
+        finding_type|re: '(?i)^(?:malware|phish|impostor|toad)'
+    cleared:
+        threat_status|re: '(?i)^(?:cleared|falsepositive)$'
+    condition: (mail or click) and bad and not cleared
+
+falsepositives:
+    - Training mails that imitate phishing

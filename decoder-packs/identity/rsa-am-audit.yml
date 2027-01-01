@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: rsa-am-audit
+version: "1.0.0"
+vendor: RSA
+name: RSA Authentication Manager Audit
+description: Decodes accepted sign-ins and what administrators change on RSA Authentication Manager (SecurID).
+priority: 33
+format: rsa-am-audit
+event_name: SECURID.AUDIT
+category: AuditTrail
+
+logsource:
+  product: rsa
+  service: securid
+  category: audit
+
+match:
+  literals:
+    - 'audit.runtime.com.rsa.'
+    - 'audit.admin.com.rsa.'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\d{4}-\d\d-\d\d )?[\d:]+,\d+, ?(?<host>[^,]*), ?audit\.(?:runtime|admin)\.[\w.]+, ?[A-Z]+, ?[^,]*,[^,]*,(?<src>[^,]*),[^,]*,(?<act>\w+),\d+,(?<ok>SUCCESS|FAIL|WARN\w*),(?<why>\w*),(?<rest>.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  hostname: host
+  action: act
+  attributes:
+    audit_action: act
+    result: ok
+    reason: why
+    message_text: rest

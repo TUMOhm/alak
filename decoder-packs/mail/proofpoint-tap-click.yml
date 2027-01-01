@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: proofpoint-tap-click
+version: "1.0.0"
+vendor: Proofpoint
+name: Proofpoint TAP Click
+description: Decodes clicks on dangerous links from Proofpoint Targeted Attack Protection, who clicked and whether the page opened.
+priority: 31
+format: proofpoint-tap-click
+event_name: MAIL.CLICK
+category: AuditTrail
+
+logsource:
+  product: proofpoint
+  service: tap
+  category: email
+
+match:
+  literals:
+    - '"clickIP"'
+    - '"clickTime"'
+    - '"classification"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: clickIP
+  user_id: recipient
+  attributes:
+    finding_type: classification
+    threat_status: threatStatus
+    result: type
+    url: url
+    mail_from: sender
+    user_agent: userAgent

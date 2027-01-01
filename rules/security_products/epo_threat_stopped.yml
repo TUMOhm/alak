@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Trellix Or McAfee Stopped A Threat
+id: 50eea596-89ac-5a51-a418-766ac9e5b79e
+status: stable
+description: The endpoint protection of Trellix (McAfee) reports malware or the behaviour of malware to ePolicy Orchestrator and stopped it.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1204.002
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'EPO.EVENT'
+    kind:
+        finding_text|re: '<ThreatCategory>(?:av\.(?:detect|reputation|heuristic)|mail\.detect)'
+    behaviour:
+        finding_text|re: '(?i)<ThreatCategory>hip\.[^<]*</ThreatCategory>.*<ThreatName>[^<]*(?:malware|ransom|mimikatz|credential|lsass|exploit|nightmare|shadow|encrypt)'
+    left:
+        finding_text|re: '(?i)<ThreatActionTaken>(?:none|[^<]*would|[^<]*allow|[^<]*fail)'
+    unhandled:
+        finding_text|re: '(?i)<ThreatHandled>(?:0|false)<'
+    condition: event and ((kind and not left and not unhandled) or behaviour)
+
+falsepositives:
+    - Unwanted but harmless programs

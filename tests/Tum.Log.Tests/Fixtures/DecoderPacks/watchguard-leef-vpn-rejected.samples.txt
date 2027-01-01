@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+LEEF:1.0|WatchGuard|XTM|12.10.2.B692269|11000005|host_name=fw1	serial=AAAA	msg=Authentication of SSLVPN user [malee@radius] from 192.0.2.7 was rejected, Recv timeout

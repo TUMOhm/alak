@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: rubrik-security-cloud-event
+version: "1.0.0"
+vendor: Rubrik
+name: Rubrik Security Cloud Event
+description: Decodes events that Rubrik Security Cloud sends, class, name, object, result and who did it.
+priority: 31
+format: rubrik-security-cloud-event
+event_name: BACKUP.EVENT
+category: AuditTrail
+
+logsource:
+  product: rubrik
+  service: backup
+  category: audit
+
+match:
+  literals:
+    - '"source":"Rubrik Security Cloud"'
+    - '"custom_details"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: custom_details.auditUserName
+  attributes:
+    event_type: custom_details.eventName
+    event_class: class
+    event_text: summary
+    object_name: custom_details.objectName
+    result: custom_details.status
+    cluster: custom_details.clusterName

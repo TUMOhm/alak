@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"incident_id": "incident:consolesettings:1", "event_type": "event", "acknowledged": "False", "created": "1798700525", "description": "Canary Disconnected", "dst_host": "192.0.2.30", "dst_port": "0", "logtype": "1004", "name": "decoy1", "node_id": "0001", "src_host": "", "src_port": "0"}

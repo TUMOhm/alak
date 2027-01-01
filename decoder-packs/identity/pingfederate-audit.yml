@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: pingfederate-audit
+version: "1.0.0"
+vendor: Ping Identity
+name: PingFederate Audit
+description: Decodes the audit log of PingFederate that names its fields, event, person, address and program.
+priority: 33
+format: pingfederate-audit
+event_name: SSO.EVENT
+category: AuditTrail
+
+logsource:
+  product: pingfederate
+  service: sso
+  category: audit
+
+match:
+  literals:
+    - 'trackingid="'
+    - 'transactionid="'
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w./-]+(?:\[[\w-]+\])?: )?[\d-]+ [\d:,]+ trackingid="[^"]*" transactionid="[^"]*" event="(?<act>[^"]*)" subject="(?<user>[^"]*)" ip="(?<src>[^"]*)" connectionid="(?<conn>[^"]*)" protocol="[^"]*" pfhost="(?<host>[^"]*)" role="[^"]*" status="(?<ok>[^"]*)"'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  action: act
+  attributes:
+    audit_action: act
+    target: conn
+    result: ok

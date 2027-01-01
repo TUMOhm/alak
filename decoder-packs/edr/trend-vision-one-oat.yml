@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: trend-vision-one-oat
+version: "1.0.0"
+vendor: Trend Micro
+name: Trend Vision One Observed Technique
+description: Decodes observed attack techniques of Trend Vision One, name of the filter, risk and computer.
+priority: 31
+format: trend-vision-one-oat
+event_name: TREND.TECHNIQUE
+category: SecurityThreat
+
+logsource:
+  product: trendmicro
+  service: vision_one_oat
+  category: edr
+
+match:
+  literals:
+    - '"filters"'
+    - '"riskLevel"'
+    - '"detectedDateTime"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  hostname: endpoint.endpointName
+  client_ip: endpoint.ips.0
+  attributes:
+    finding_title: filters.0.name
+    finding_id: filters.0.id
+    finding_severity: filters.0.riskLevel
+    finding_description: filters.0.description
+    process_command: detail.processCmd
+    technique: filters.0.mitreTechniqueIds.0

@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<30>Dec 31 10:00:00 bastion1 rdpproxy: [RDP Session] session_id="19662b" client_ip="192.0.2.6" target_ip="192.0.2.9" user="somchai" device="srv7" service="RDP" account="operator" type="NEW_PROCESS" command_line="C:\\Windows\\explorer.exe"

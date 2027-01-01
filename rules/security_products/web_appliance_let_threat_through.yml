@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Appliance Found Malware And Let It Pass
+id: 510e7fce-6c9c-5fa7-bacb-a215e2e16fac
+status: stable
+description: Cisco Secure Web Appliance or Skyhigh Secure Web Gateway names malware in what a person opened and still gave it out.
+level: critical
+tags:
+    - attack.command_and_control
+    - attack.t1105
+
+logsource:
+    product: tumlog
+
+detection:
+    cisco:
+        logsource.product: 'cisco'
+        logsource.service: 'wsa'
+        device_action|re: '^MONITOR_(?:AMW|AMP|MALWARE)'
+    skyhigh:
+        logsource.product: 'skyhigh'
+        threat_name|re: '\w{3}'
+    stopped:
+        StatusCode:
+            - '403'
+            - '407'
+            - '502'
+    condition: cisco or (skyhigh and not stopped)
+
+falsepositives:
+    - A policy that only watches
