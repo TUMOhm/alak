@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: nutanix-audit
+version: "1.0.0"
+vendor: Nutanix
+name: Nutanix Prism Audit
+description: Decodes what people do on Nutanix Prism: kind, object, user and text.
+priority: 31
+format: nutanix-audit
+event_name: NUTANIX.AUDIT
+category: AuditTrail
+
+logsource:
+  product: nutanix
+  service: prism
+  category: audit
+
+match:
+  literals:
+    - '"recordType":"Audit"'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '"entityType":"(?<kind>[^"]*)","name":"(?<obj>[^"]*)".*?"alertUid":"(?<type>[^"]*)".*?"defaultMsg":"(?<text>(?:[^"\\]|\\.)*)".*?"operationType":"(?<op>[^"]*)".*?"userName":"(?<user>[^"]*)"'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    event_type: type
+    event_text: text
+    object_kind: kind
+    event_object: obj
+    operation: op

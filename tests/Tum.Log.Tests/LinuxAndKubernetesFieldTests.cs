@@ -210,6 +210,25 @@ public sealed class LinuxAndKubernetesFieldTests
         Assert.Equal(("cluster-admin", "system:admin"), (Field(result, "k8s_role_ref"), Field(result, "k8s_impersonated_user")));
     }
 
+    [Fact]
+    public void The_Groups_Of_The_User_Acted_As_Are_A_Field()
+    {
+        DecodedLogResult result = Kubernetes("{}", "\"impersonatedUser\":{\"username\":\"a@example.com\",\"groups\":[\"system:masters\",5,\"x\"]},");
+        Assert.Equal("system:masters,x", Field(result, "k8s_impersonated_groups"));
+    }
+
+    /// <summary>Azure wraps the event into properties.log: as an object, or as text.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void An_Event_In_The_Envelope_Of_Azure_Is_Read(bool asText)
+    {
+        const string Event = "{\"kind\":\"Event\",\"apiVersion\":\"audit.k8s.io/v1\",\"stage\":\"ResponseComplete\",\"verb\":\"get\",\"user\":{\"username\":\"dev\"},\"objectRef\":{\"resource\":\"pods\"}}";
+        string log = asText ? "\"" + Event.Replace("\"", "\\\"", StringComparison.Ordinal) + "\"" : Event;
+        DecodedLogResult result = Pipeline.Decode("{\"category\":\"kube-audit-admin\",\"properties\":{\"log\":" + log + ",\"pod\":\"p\"}}");
+        Assert.Equal(("KubernetesAuditDecoder", "K8S.AUDIT.GET", "dev"), (result.DecoderName, result.EventName, result.UserId));
+    }
+
     [Theory]
     [InlineData("null")]
     [InlineData("[]")]

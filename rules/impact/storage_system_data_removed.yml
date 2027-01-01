@@ -5,7 +5,7 @@
 title: Volume, Pool, Snapshots Or Backup Task Removed On A Storage System
 id: 29162bc2-2314-50ad-ad5f-6258cca42f17
 status: stable
-description: Somebody deleted or switched off a volume, a pool, a server of files, snapshots, or the task that makes snapshots and copies, on a TrueNAS, NetApp or Dell PowerStore storage system.
+description: Somebody deleted or switched off a volume, a pool, a server of files, snapshots, or the task that makes snapshots and copies, on a TrueNAS, NetApp, Dell PowerStore or Nutanix storage system.
 level: high
 tags:
     - attack.impact
@@ -35,7 +35,11 @@ detection:
             - 'replication'
             - 'nas_server'
             - 'policy'
-    condition: netapp or truenas or powerstore
+    nutanix:
+        EventName: 'NUTANIX.AUDIT'
+        operation: 'Delete'
+        object_kind|re: '(?i)^(?:protection_domain|protection_rule|recovery_plan|remote_site|storage_container|container|volume_group|vm_snapshot|vm_recovery_point|snapshot|file_server|cluster)$'
+    condition: netapp or truenas or powerstore or nutanix
 
 falsepositives:
     - An administrator who tidies up

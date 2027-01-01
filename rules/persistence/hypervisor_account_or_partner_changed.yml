@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Rights Given Or Cluster Paired On Nutanix Or XenServer
+id: b88651a8-4124-5238-a009-fe858c5d3f13
+status: stable
+description: Somebody made an account, gave rights, or paired the cluster with another one on Nutanix Prism, XenServer or XCP-ng.
+level: medium
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1098
+    - attack.t1136.001
+
+logsource:
+    product: tumlog
+
+detection:
+    nutanix:
+        EventName: 'NUTANIX.AUDIT'
+        object_kind|re: '(?i)^(?:user|user_group|role|role_mapping|access_control_policy|directory_service|identity_provider)$'
+    nutanix_read:
+        operation|re: '(?i)^(?:log|get|list|read)'
+    paired:
+        EventName: 'NUTANIX.AUDIT'
+        event_text|re: '(?i)^Paired with remote'
+    nutanix_api:
+        EventName: 'NUTANIX.API'
+        operation:
+            - 'POST'
+            - 'PUT'
+            - 'DELETE'
+        api_path|re: '/(?:users|user_groups|roles|role_mappings|access_control_policies|directory_services|identity_providers|authconfig)(?:/[^/]+)?/?$'
+    xen:
+        EventName: 'XENSERVER.AUDIT'
+        event_type:
+            - 'subject.create'
+            - 'subject.add_to_roles'
+            - 'role.create'
+            - 'session.change_password'
+            - 'pool.enable_external_auth'
+            - 'host.enable_external_auth'
+    condition: (nutanix and not nutanix_read) or paired or nutanix_api or xen
+
+falsepositives:
+    - The setup of a cluster; a new colleague

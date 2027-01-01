@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<11>Jan  2 12:11:39 hb1 core[1160]: 2027-01-02T12:11:39Z [ERROR] [/server/middleware/security/basic_auth.go:72][client IP="192.0.2.4, 192.0.2.1" requestID="dfdf" user agent="docker/23.0.6 os/linux"]: failed to authenticate user:somchai, error:Failed to authenticate user, due to error 'Invalid credentials'

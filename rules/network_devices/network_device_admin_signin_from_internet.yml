@@ -67,6 +67,9 @@ detection:
         cef_name:
             - 'Admin Accessed UniFi Network'
             - 'Admin Accessed UniFi OS'
+    ot_sensor:
+        cef_vendor: 'Nozomi Networks'
+        cef_signature_id: 'AUDIT:SESSIONS:CREATE'
     private_address:
         ClientIp|cidr:
             - '10.0.0.0/8'
@@ -143,6 +146,6 @@ detection:
             - 'from Console'
             - 'from: ::1'
             - 'from: fe80:'
-    condition: ((fortigate or sophos or 1 of cisco_* or paloalto or mikrotik or checkpoint or other_makers or unifi) and not private_address and not no_address) or ((text_paloalto_system or text_pfsense) and text_address and not text_private and not text_console)
+    condition: ((fortigate or sophos or 1 of cisco_* or paloalto or mikrotik or checkpoint or other_makers or unifi or ot_sensor) and not private_address and not no_address) or ((text_paloalto_system or text_pfsense) and text_address and not text_private and not text_console)
 falsepositives:
     - A service provider who manages the device over the internet; allow only its address on the device

@@ -63,6 +63,14 @@ namespace Tum.Log.Infrastructure.Decoders
                 }
 
                 JsonElement root = doc.RootElement;
+
+                // Azure (AKS) puts the event into properties.log, as an object or as text.
+                JsonElement? wrapped = Get(Get(root, "properties"), "log");
+                using JsonDocument? inner = wrapped is { ValueKind: JsonValueKind.String } innerText
+                    ? JsonDocument.Parse(innerText.GetString()!, new JsonDocumentOptions { MaxDepth = 32 })
+                    : null;
+                root = inner?.RootElement ?? (wrapped is { ValueKind: JsonValueKind.Object } innerObject ? innerObject : root);
+
                 string apiVersion = GetString(root, "apiVersion") ?? string.Empty;
                 string kind = GetString(root, "kind") ?? string.Empty;
                 string verb = GetString(root, "verb") ?? string.Empty;
@@ -143,6 +151,8 @@ namespace Tum.Log.Infrastructure.Decoders
                     GetString(actsAs, "username") is { Length: > 0 } actsAsName)
                 {
                     fields["k8s_impersonated_user"] = actsAsName;
+                    string groups = string.Join(',', Items(Get(actsAs, "groups")).Where(g => g.ValueKind == JsonValueKind.String).Select(g => g.GetString()));
+                    if (groups.Length > 0) fields["k8s_impersonated_groups"] = groups;
                 }
 
                 if (root.TryGetProperty("requestObject", out JsonElement requestObject))

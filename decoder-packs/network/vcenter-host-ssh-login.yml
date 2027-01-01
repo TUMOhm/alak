@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: vcenter-host-ssh-login
+version: "1.0.0"
+vendor: VMware
+name: VMware Host SSH Sign-in Seen By vCenter
+description: Decodes the events with which vCenter says that somebody signed in to a host by SSH.
+priority: 33
+format: vcenter-host-ssh-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: vmware
+  service: vcenter
+  category: authentication
+
+match:
+  literals:
+    - 'SSH session was opened for '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^vpxd: +Event .*\[(?<how>SSH) session was opened for (?<user>[^@\s\]]+)@(?<src>\d{1,3}(?:\.\d{1,3}){3}|[0-9a-fA-F:]*:[0-9a-fA-F:]+)\.?\]'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    method: how
+    client_address: src

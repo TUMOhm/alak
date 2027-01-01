@@ -27,9 +27,19 @@ detection:
         event_type|startswith: 'com.vmware.cis.'
         event_type|contains: 'Permission'
         event_text|re: '(?i)\b(?:created|added|set|changed|updated)\b.*\brole\W+(?:is )?(?:now )?(?:Admin|Administrator)\b'
+    # Written straight into the directory of the single sign-on, past the web page.
+    directory_group:
+        EventName: 'VCENTER.DIRECTORY'
+        event_object|re: '(?i)^cn=(?:Administrators|SystemConfiguration\.\w+|CAAdmins|DCAdmins),cn=(?:Builtin|Users)\b'
+    directory_account:
+        EventName: 'VCENTER.DIRECTORY'
+        operation: 'Add'
+        event_object|re: '(?i)^cn=[^,]+,cn=Users,dc='
+    itself:
+        ClientIp|startswith: '127.'
     account:
         event_text|re: '^Account \S+ was created on host'
-    condition: vmware and (role or group or everywhere or account)
+    condition: vmware and (role or group or everywhere or account or directory_group or (directory_account and not itself))
 
 falsepositives:
     - The setup of a server; a new colleague
