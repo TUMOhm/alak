@@ -22,6 +22,10 @@ detection:
         PayloadSanitized|re: "(?i)rename from '[^']+' to '[^']+\\.(locked|encrypted|crypted|crypt|ransom)'"
     filter_rotation:
         PayloadSanitized|re: "(?i)rename from '[^']+' to '[^']+\\.(\\d+|old|bak|gz|bz2|xz|zst|tmp|part)'"
-    condition: selection and (sel_extra or sel_known) and not filter_rotation
+    zeek_smb:
+        logsource.product: 'zeek'
+        action: 'SMB::FILE_RENAME'
+        file_name|re: '(?i)\.(?:locked|encrypted|crypted|crypt|ransom|enc|lockbit|akira)$'
+    condition: selection and (sel_extra or sel_known) and not filter_rotation or zeek_smb
 falsepositives:
     - Programs that mark a file as done by adding an ending

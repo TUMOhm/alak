@@ -225,6 +225,9 @@ detection:
     sangfor_operation:
         logsource.product: 'sangfor'
         PayloadSanitized|re: '(?i)operation: ?(?:add|delete|modify|edit|import|enable|disable)\b'
+    aruba_command:
+        logsource.product: 'aruba'
+        command|re: '^(?:user-role|ip access-list|aaa|wlan|firewall|netdestination|interface|vlan|crypto|vpdn|mgmt-user)\b'
     tacacs:
         PayloadSanitized|re: 'CmdAV=(?:configure|no|copy|write erase|reload|username|ip|access-list|interface|snmp-server|crypto|aaa|logging)\b'
     certificate:
@@ -264,6 +267,6 @@ detection:
             - 'infoblox'
             - 'fortimanager'
         PayloadSanitized|re: '(?i)certificate \S+ (?:was |has been )?(?:imported|installed|replaced|uploaded)|logdesc="Certificate (?:imported|loaded|removed)'
-    condition: (1 of cli_* and not read_only) or 1 of cisco_* or asa_user or fortigate or sophos or paloalto or checkpoint or (mikrotik and mikrotik_change) or pfsense or opnsense or (command and not vpn_talk and not command_read and not command_system) or umbrella or fmc or fmc_saved or unifi or sophos_utm or watchguard or citrix or sonicwall or ise or asa_terminal or manager or nxos or fabric or checkpoint_revision or junos_load or ivanti_change or (deed_device and deed and not deed_traffic and not deed_session and not read_only and not command_read and not command_system) or sangfor_operation or tacacs or certificate
+    condition: (1 of cli_* and not read_only) or 1 of cisco_* or asa_user or fortigate or sophos or paloalto or checkpoint or (mikrotik and mikrotik_change) or pfsense or opnsense or (command and not vpn_talk and not command_read and not command_system) or umbrella or fmc or fmc_saved or unifi or sophos_utm or watchguard or citrix or sonicwall or ise or asa_terminal or manager or nxos or fabric or checkpoint_revision or junos_load or ivanti_change or (deed_device and deed and not deed_traffic and not deed_session and not read_only and not command_read and not command_system) or sangfor_operation or aruba_command or tacacs or certificate
 falsepositives:
     - Every planned change

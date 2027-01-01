@@ -46,6 +46,7 @@ detection:
             - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?ufw\s+allow\s+\S'
             - '(?:^|[;&|(]\s*|\bsudo\s+(?:-\S+\s+)*|COMMAND=|\s-c\s+[''"]?)(?:/\S*/)?firewall-cmd\s[^\n;|&]*--add-(?:port|rich-rule)'
             - '\bip6?tables\s[^\n;|&]*-D\s+(?:INPUT|OUTPUT|FORWARD)\s[^\n;|&]*-j\s+(?:LOG|NFLOG|DROP|REJECT)\b'
+            - '\bufw\s+(?:--force\s+)?delete\s+(?:deny|reject|limit)\b'
     condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and command
 falsepositives:
     - Administrators who start a new service

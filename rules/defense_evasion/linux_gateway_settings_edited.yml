@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Settings Of A Firewall, VPN Or Sensor Service Edited On Linux
+id: 84aedc41-3b29-5da9-b475-135fecfb10c6
+status: experimental
+description: Somebody opened the settings file of a firewall, a VPN, a proxy or a sensor in an editor, copied another file over it or changed it with a command. Ordinary for the person who runs the gateway; an attacker adds an own key or takes out a rule the same way.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1562.004
+    - attack.persistence
+    - attack.t1133
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    command:
+        CommandLine|re: '\b(?:vi|vim|nano|emacs|sed\s+-i\S*|tee|cp|mv|install|chattr)\s[^\n;|&]{0,200}/etc/(?:wireguard|openvpn|strongswan|ipsec\.|swanctl|nftables|iptables|ufw|firewalld|suricata|snort|crowdsec|squid|haproxy|modsecurity|fail2ban)'
+    condition: command
+falsepositives:
+    - The administrator of the gateway
+    - Ansible and similar programs

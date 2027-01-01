@@ -130,6 +130,9 @@ detection:
             - 'help '
     cli_tacacs:
         PayloadSanitized|contains: 'CmdAV='
+    filter_off:
+        logsource.product: 'stormshield'
+        command|re: '(?i)^CONFIG (?:\w*FILTER\w*|PROTOCOL|SECURITYINSPECTION|ANTIVIRUS|ANTISPAM)\b.{0,80}\bstate=(?:0|off)\b'
     own_access:
         logsource.product:
             - 'fortigate'
@@ -167,6 +170,6 @@ detection:
             - 'infoblox'
             - 'fortimanager'
         PayloadSanitized|re: '(?i)ssh root-login\].*"allow"|Host Checker policy .{0,80}(?:no longer|removed|disabled)|root.?login (?:was )?(?:enabled|allowed)|(?:administrat\w+|management|web|ssh|telnet|snmp)(?: \w+)? access (?:on|from|via) (?:the )?(?:external|wan|outside|untrust|internet)'
-    condition: (1 of cli_* and (command or (command_community and command_write)) and not command_show) or (fortigate_policy and fortigate_profile_removed) or paloalto_profile or mikrotik_service or (protection_off and not protection_read) or (cli_tacacs and command) or own_access
+    condition: (1 of cli_* and (command or (command_community and command_write)) and not command_show) or (fortigate_policy and fortigate_profile_removed) or paloalto_profile or mikrotik_service or (protection_off and not protection_read) or (cli_tacacs and command) or filter_off or own_access
 falsepositives:
     - Planned changes, for example while a fault is searched

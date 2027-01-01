@@ -52,6 +52,10 @@ detection:
     juniper_content:
         logsource.product: 'juniper'
         PayloadSanitized|contains: 'CONTENT_FILTERING_BLOCKED'
+    zeek_renamed:
+        logsource.product: 'zeek'
+        PayloadSanitized|contains: 'SMB::FILE_RENAME'
+        file_name|re: '(?i)\.(?:locked|encrypted|crypted|crypt|ransom|enc|lockbit|akira)$'
     sophos_tls:
         logsource.product: 'sophos'
         log_type: 'SSL'
@@ -88,6 +92,6 @@ detection:
         log_subtype: 'content'
     name:
         rule_name|re: '(?i)dns over https|\bDoH\b|tunnel|\btor\b|\bvpn\b|proxy|file.?shar|paste|user.?agent|powershell|curl|wget|python|dynamic.?dns|\bdyn|telegram|discord|executable|\bexe\b|\.(?:zip|top|xyz|ru|onion)\b|self.?signed|lets? ?encrypt|plaintext|cleartext|password'
-    condition: (suricata and name) or fortimail or zeek_file or zeek_tls or fortinet_utm or paloalto_file or squid_refused or fortinet_note or paloalto_site or broken_certificate or sophos_tls or juniper_content or chat_service or rspamd_phish
+    condition: (suricata and name) or fortimail or zeek_file or zeek_tls or fortinet_utm or paloalto_file or squid_refused or fortinet_note or paloalto_site or broken_certificate or sophos_tls or zeek_renamed or juniper_content or chat_service or rspamd_phish
 falsepositives:
     - Ordinary programs and browsers

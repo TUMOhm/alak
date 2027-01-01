@@ -25,7 +25,7 @@ detection:
             - 'cscli allowlists add'
             - 'values to allowlist'
     engine:
-        PayloadSanitized|re: 'level=fatal msg="|msg="Removed symlink \[[\w-]+/[\w-]+\]'
+        PayloadSanitized|re: 'level=fatal msg="|msg="machine .{1,80} deleted successfully|msg="Removed symlink \[[\w-]+/[\w-]+\]'
     condition: line or engine
 falsepositives:
     - An administrator who lets a colleague in again
