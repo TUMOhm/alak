@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: 'src="(?<src>[\d.]+)(?::(?<spt>\d+))?" dst="(?<dst>[\d.]+)(?::(?<dpt>\d+))?" msg="(?<role>\w+) (?<user>[^( ]+)(?:\([^)]*\))? from (?<how>\w+) has logged in Device'
+  pattern: 'src="(?<src>[\d.]+)(?::(?<spt>\d+))?" dst="(?<dst>[\d.]+)(?::(?<dpt>\d+))?" msg="(?<role>\w+) (?<user>[^( ]+)(?:\([^)]*\))? from (?<how>[\w/]+) has logged in Device'
 
 mappings:
   keep_unmapped: false

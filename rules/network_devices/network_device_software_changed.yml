@@ -116,6 +116,7 @@ detection:
     software_words:
         PayloadSanitized|re:
             - '(?i)^image loaded from\b'
+            - '(?i)Container .guestshell. activated|New device detected by director'
             - '\bSystem upgrade requested by '
             - '(?i)\bpatch install(?:ation)? (?:initiated|started|succeeded|completed)'
             - '(?i)\b(?:upgrad|downgrad|install|restor|upload)(?:ed|ing) (?:the |a |an )?(?:new )?(?:system |firmware |software |os )?(?:image|firmware|package|plug-?in|hotfix)\b'

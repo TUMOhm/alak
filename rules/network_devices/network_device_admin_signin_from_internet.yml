@@ -120,6 +120,7 @@ detection:
             - 'from: fe80:'
     login_named:
         logsource.product:
+            - 'checkpoint'
             - 'sophos_utm'
             - 'fortimanager'
             - 'openwrt'
