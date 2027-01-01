@@ -1,0 +1,2 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<134>Dec 31 10:07:02 sw1 AAA: Login passed for user somchai through ssh (192.0.2.19)

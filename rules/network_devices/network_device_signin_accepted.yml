@@ -32,6 +32,8 @@ detection:
             - 'ruckus'
             - 'arista'
             - 'infoblox'
+            - 'tplink'
+            - 'extreme'
             - 'dell'
             - 'vmware'
             - 'proxmox'

@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: mikrotik-routeros-event
+version: "1.0.0"
+vendor: MikroTik
+name: MikroTik RouterOS Message
+description: Decodes every other RouterOS message with its topics.
+priority: 45
+format: mikrotik-routeros-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: mikrotik
+  service: system
+  category: network
+
+match:
+  literals:
+    - ',info '
+    - ',error '
+    - ',warning '
+    - ',critical '
+    - ',debug '
+    - ',account '
+    - ',info: '
+    - ',error: '
+    - ',warning: '
+    - ',critical: '
+    - ',debug: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:[A-Z][a-z]{2} +\d+ [\d:]{8} (?<host>\S+) )?(?<topic>[a-z][a-z0-9-]{1,11}(?:,[a-z!-]+)*,(?:info|error|warning|critical|debug|account)(?:,[a-z!-]+)*):? (?<text>.+)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    topic: topic
+    message_text: text

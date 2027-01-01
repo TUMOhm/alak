@@ -25,7 +25,23 @@ detection:
             - '5434'
             - '5440'
     unknown_device:
-        PayloadSanitized|contains: 'Failed to locate Network Device or AAA Client'
+        PayloadSanitized|contains:
+            - 'Failed to locate Network Device or AAA Client'
+            - 'packet from unknown Network Device or AAA Client'
+    ise_portal:
+        logsource.service: 'ise'
+        message_code:
+            - '24347'
+            - '24348'
+            - '24370'
+            - '51106'
+            - '5415'
+            - '60076'
+            - '60077'
+            - '61013'
+    clearpass:
+        cef_product: 'ClearPass'
+        cef_name: 'Failed Authentications'
     radius:
         PayloadSanitized|re: '(?:Auth: (?:\(\d+\) )?|\(\d+\) +)(?:Login incorrect|Invalid user)'
     meraki:
@@ -73,7 +89,7 @@ detection:
             - 'CTRL-EVENT-SAE-UNKNOWN-PASSWORD-IDENTIFIER'
             - 'Reason Denied; Blacklisted'
             - 'Reason Denied; Denylisted'
-    condition: ise or h3c or radius or meraki or ruckus or wlc or unknown_device
+    condition: ise or ise_portal or clearpass or h3c or radius or meraki or ruckus or wlc or unknown_device
 
 falsepositives:
     - A telephone with an old password

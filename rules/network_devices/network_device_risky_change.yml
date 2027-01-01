@@ -70,6 +70,8 @@ detection:
             - 'system,info socks config changed by'
             - 'system,info: socks config changed by'
             - 'system,info new script scheduled by'
+            - 'system,info ssh-key added by'
+            - 'system,info: ssh-key added by'
             - 'system,info: new script scheduled by'
             - 'system,info sniffer'
     condition: (1 of cli_* and (command or (command_community and command_write)) and not command_show) or (fortigate_policy and fortigate_profile_removed) or paloalto_profile or mikrotik_service

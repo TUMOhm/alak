@@ -29,6 +29,8 @@ detection:
             - '/STP_NOT_ROOT'
             - '/STP_DISABLE'
             - '/ROOTPORT_LOST'
+            - 'received packet with own address as source address'
+            - 'probably a loop'
             - '%SWPORT-4-MAC_CONFLICT'
             - 'EVPN duplicate MAC dampening action'
             - 'EVPN static MAC conflict action'

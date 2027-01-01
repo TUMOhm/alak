@@ -44,6 +44,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "fortigate",
             "huawei",
             "m365",
+            "extreme",
             "mikrotik",
             "paloalto",
             "sangfor",
@@ -56,6 +57,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "caddy",
             "envoy",
             "iis",
+            "tplink",
             "traefik",
             "coraza",
             "dhcpd",
@@ -253,7 +255,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "srx",
             "urls",
             "utm",
-            "aci", "fastiron", "smartzone", "fastpath", "unifi", "unbound", "freeradius", "coredns",
+            "aci", "fastiron", "smartzone", "fastpath", "unifi", "unbound", "freeradius", "coredns", "omada", "exos",
         };
 
         private static readonly HashSet<string> CategorySet = new(StringComparer.OrdinalIgnoreCase)

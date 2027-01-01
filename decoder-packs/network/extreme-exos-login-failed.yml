@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: extreme-exos-login-failed
+version: "1.0.0"
+vendor: Extreme
+name: ExtremeXOS Sign-in Failed
+description: Decodes refused sign-ins on ExtremeXOS and Switch Engine switches.
+priority: 33
+format: extreme-exos-login-failed
+event_name: AUTH.FAILED
+category: AuditTrail
+
+logsource:
+  product: extreme
+  service: exos
+  category: authentication
+
+match:
+  literals:
+    - 'Login failed for user '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d\d/\d\d/\d{4} [\d:.]+ |[A-Z][a-z]{2} +\d+ [\d:.]{8,} (?<host>\S+) )?(?:<?(?:\w+:)?AAA(?:\.\w+)?>? ?(?:\[\d+\])?:? )?Login failed for user (?<user>.{0,64}?) through (?<proto>\w+)(?: \((?<src>[0-9a-fA-F:.]+)\))?'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  user_id: user
+  client_ip: src
+  protocol: proto
+  attributes:
+    client_address: src

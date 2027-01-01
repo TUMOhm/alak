@@ -18,6 +18,7 @@ detection:
     event:
         PayloadSanitized|contains:
             - 'type=ip_conflict'
+            - 'Detected conflict by ARP response for '
             - 'ARP_DUPLICATE_IPADDR_DETECT'
             - '/ARP_DUPIFIP'
             - '/DHCPC_REQIPFAILED_NETCONFLICT'

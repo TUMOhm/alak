@@ -103,10 +103,13 @@ detection:
             - ' changed by '
             - ' removed by '
             - ' scheduled by '
+    omada:
+        logsource.product: 'tplink'
+        PayloadSanitized|contains: '"operation":"'
     pfsense:
         PayloadSanitized|contains: ': Configuration Change: '
     opnsense:
         PayloadSanitized|contains: ' changed configuration to /conf/backup/config-'
-    condition: (1 of cli_* and not read_only) or 1 of cisco_* or other_makers or ruckus or unifi or infoblox or asa_user or fortigate or sophos or paloalto or checkpoint or (mikrotik and mikrotik_change) or pfsense or opnsense
+    condition: (1 of cli_* and not read_only) or 1 of cisco_* or other_makers or ruckus or unifi or infoblox or asa_user or fortigate or sophos or paloalto or checkpoint or (mikrotik and mikrotik_change) or omada or pfsense or opnsense
 falsepositives:
     - Every planned change

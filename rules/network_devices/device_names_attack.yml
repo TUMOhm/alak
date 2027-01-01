@@ -34,7 +34,7 @@ detection:
         PayloadSanitized|re: '(?i)\bno (?:malware|virus|threat|attack)|Malware Remover\] (?:Scan (?:started|completed)|Started scanning)|\b0 (?:infected|threat)'
     # A name server somewhere that does not answer, a DHCP server that may not write a name, the name of a setting.
     ordinary:
-        PayloadSanitized|re: 'unexpected RCODE|connection refused resolving|(?i:refused|server) resolving ''|non-retryable failure: REFUSED|by server \S+: REFUSED|database is locked|rogue detection'
+        PayloadSanitized|re: 'unexpected RCODE|connection refused resolving|(?i:refused|server) resolving ''|non-retryable failure: REFUSED|by server \S+: REFUSED|container,info,debug|database is locked|rogue detection'
     condition: product and text and not clean and not ordinary
 
 falsepositives:

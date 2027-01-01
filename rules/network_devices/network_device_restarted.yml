@@ -28,6 +28,11 @@ detection:
             - '/SYSTEM_REBOOT'
             - '/CHASSIS_REBOOT'
             - '/SYSLOG_RESTART'
+            - 'router was rebooted without proper'
+            - 'system,info router rebooted'
+            - 'system,info: router rebooted'
+            - 'kernel failure in previous boot'
+            - 'System rebooted because of kernel failure'
             - '/REBOOT('
     typed:
         EventName: 'DEVICE.COMMAND'
