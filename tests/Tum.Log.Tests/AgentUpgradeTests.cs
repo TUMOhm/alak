@@ -97,6 +97,7 @@ public sealed class AgentUpgradeTests : IDisposable
         Assert.Equal(unit, await File.ReadAllTextAsync(_old.Unit));
         Assert.True(File.Exists(Path.Combine(_old.Unit + ".d", "proxy.conf")));
         Assert.False(File.Exists(_new.Binary));
+        Assert.True(!OperatingSystem.IsWindows() || !Directory.Exists(Path.GetDirectoryName(_new.Binary)));
         Assert.False(Directory.Exists(_new.ConfigDir));
         Assert.False(File.Exists(_new.Unit));
         string lastStart = _commands.Last(c => c.Contains("restart", StringComparison.Ordinal) || c.Contains("/Run", StringComparison.Ordinal));
