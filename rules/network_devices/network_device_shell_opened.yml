@@ -76,6 +76,8 @@ detection:
             - 'platform shell'
             - 'bash-5'
             - 'SYSTEM SHELL'
+            - 'shell access has been enabled'
+            - 'shell access enabled'
     expert:
         PayloadSanitized|contains:
             - 'expert: '

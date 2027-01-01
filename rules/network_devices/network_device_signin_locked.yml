@@ -73,6 +73,11 @@ detection:
             - 'was locked'
             - 'login failure rate exceeded'
             - 'blocked temporarily'
+    bsd_lockout:
+        app_name:
+            - 'sshlockout'
+            - 'sshguard'
+        syslog_message|re: '^(?:Locking out|Blocking) '
     changed:
         PayloadSanitized|contains:
             - 'profile'
@@ -87,6 +92,6 @@ detection:
         reason|contains:
             - 'LOCKOUT'
             - 'locked out'
-    condition: (device and locked and not changed) or juniper or openvpn or duo
+    condition: (device and locked and not changed) or juniper or openvpn or duo or bsd_lockout
 falsepositives:
     - A person who forgot the password

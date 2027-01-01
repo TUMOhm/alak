@@ -42,8 +42,9 @@ detection:
             - '"dlpengine"'
             - '"dlpdictionaries"'
             - '"dlpeng"'
+            - '"dlpenginenames"'
     empty:
-        PayloadSanitized|re: '(?i)"dlp(?:engine|eng)"\s*:\s*"(?:None|)"'
+        PayloadSanitized|re: '(?i)"dlp(?:enginenames|engine|eng)"\s*:\s*"(?:None|)"'
     condition: (proxy and not empty) or fortinet or paloalto or netskope or watchguard or checkpoint
 falsepositives:
     - Numbers that only look like card numbers

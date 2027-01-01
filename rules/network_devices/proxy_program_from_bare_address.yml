@@ -43,7 +43,7 @@ detection:
             - 'fe80::/10'
             - '::1/128'
     address:
-        PayloadSanitized|re: '(?i)(?:GET |POST |"url":\s?")(?:https?://)?(?:[2-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|17[013-9]|19[013-9]|2[01]\d|22[0-3])\.\d{1,3}\.\d{1,3}\.\d{1,3}(?::\d+)?/[^\s"]*\.(?:exe|dll|ps1|bat|cmd|hta|vbs|js|jse|scr|msi|sh|elf|bin|dat|jar|py|iso|lnk|zip|rar|7z)(?:[\s?"]|$)'
+        PayloadSanitized|re: '(?i)(?:GET |POST |"url":\s?")(?:(?:https?|ftp)://)?(?:[2-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|17[013-9]|19[013-9]|2[01]\d|22[0-3])\.\d{1,3}\.\d{1,3}\.\d{1,3}(?::\d+)?/[^\s"]*\.(?:exe|dll|ps1|bat|cmd|hta|vbs|js|jse|scr|msi|sh|elf|bin|dat|jar|py|iso|lnk|zip|rar|7z)(?:[\s?"]|$)'
     paste:
         PayloadSanitized|contains:
             - 'pastebin.com/raw/'
