@@ -18,6 +18,18 @@ public sealed record AgentHeartbeatPayload
     public double? MemoryUsagePercent { get; init; }
     public double? DiskUsagePercent { get; init; }
     public int? InstalledPackagesCount { get; init; }
+
+    /// <summary>Set by <c>SiemServerClient</c> when the heartbeat is sent, like the two properties below.</summary>
+    public string? AgentVersion { get; init; }
+
+    /// <summary>This host's clock, so the server can tell how far it is off.</summary>
+    public DateTimeOffset? SentAtUtc { get; init; }
+
+    /// <summary>The same for every attempt to send this heartbeat, so the server counts its values once.</summary>
+    public DateTimeOffset? CollectedAtUtc { get; init; }
+
+    /// <summary>Seconds since sending events started to fail; 0 when the last round was delivered.</summary>
+    public int? EventsUnsentSeconds { get; init; }
 }
 
 /// <summary>
@@ -369,6 +381,44 @@ public sealed record OsPostureSnapshot
     public IReadOnlyList<string> Warnings { get; init; } = Array.Empty<string>();
 }
 
+/// <summary>A diagnostics request as fetched. The signature covers <see cref="Payload"/> exactly as sent.</summary>
+public sealed record AgentDiagnosticsEnvelope
+{
+    public string? RequestId { get; init; }
+    public string? Payload { get; init; }
+    public string? Signature { get; init; }
+}
+
+/// <summary>The signed request. An unknown property refuses it: this agent would not know what it asks for.</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record AgentDiagnosticsCommand
+{
+    public string? RequestId { get; init; }
+    public string? AgentId { get; init; }
+    public string? TenantId { get; init; }
+    public IReadOnlyList<string>? Checks { get; init; }
+    public DateTimeOffset? IssuedAtUtc { get; init; }
+    public DateTimeOffset? ExpiresAtUtc { get; init; }
+}
+
+public sealed record AgentDiagnosticsFinding
+{
+    public string Check { get; init; } = string.Empty;
+
+    /// <summary><c>ok</c>, <c>problem</c> or <c>unknown</c>.</summary>
+    public string Status { get; init; } = string.Empty;
+    public string Code { get; init; } = string.Empty;
+    public string? Subject { get; init; }
+    public string? Value { get; init; }
+}
+
+/// <summary>What the checks found, or why the request was refused.</summary>
+public sealed record AgentDiagnosticsResult
+{
+    public string? Refusal { get; init; }
+    public IReadOnlyList<AgentDiagnosticsFinding>? Findings { get; init; }
+}
+
 /// <summary>
 /// Source-generated System.Text.Json serialization context ensuring full Native AOT compatibility.
 /// </summary>
@@ -396,6 +446,9 @@ public sealed record OsPostureSnapshot
 [JsonSerializable(typeof(OsPostureObservation))]
 [JsonSerializable(typeof(IReadOnlyList<OsPostureObservation>))]
 [JsonSerializable(typeof(OsPostureSnapshot))]
+[JsonSerializable(typeof(AgentDiagnosticsEnvelope))]
+[JsonSerializable(typeof(AgentDiagnosticsCommand))]
+[JsonSerializable(typeof(AgentDiagnosticsResult))]
 public sealed partial class AgentJsonContext : JsonSerializerContext
 {
 }

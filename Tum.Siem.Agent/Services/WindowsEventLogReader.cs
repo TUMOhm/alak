@@ -167,6 +167,20 @@ public sealed partial class WindowsEventLogReader
         }
     }
 
+    /// <summary>0 when the channel can be read, otherwise the Windows error code.</summary>
+    [ExcludeFromCodeCoverage(Justification = "Windows wevtapi.dll P/Invoke cannot execute on Linux CI runners.")]
+    public static int TryOpen(string channel)
+    {
+        IntPtr query = EvtQuery(IntPtr.Zero, channel, "*", EvtQueryChannelPath);
+        if (query == IntPtr.Zero)
+        {
+            return Marshal.GetLastPInvokeError() is var error and not 0 ? error : -1;
+        }
+
+        EvtClose(query);
+        return 0;
+    }
+
     [ExcludeFromCodeCoverage(Justification = "Windows wevtapi.dll P/Invoke cannot execute on Linux CI runners.")]
     private void PollChannel(string channel, int maxTotalResults, List<AgentEventDto> results)
     {

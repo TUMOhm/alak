@@ -33,6 +33,9 @@ public sealed class SystemdJournaldReader
         System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.IgnoreCase,
         TimeSpan.FromMilliseconds(100));
 
+    /// <summary>In place of an exit code: journalctl gave no line before the deadline, so nothing is known about the journal.</summary>
+    public const int TimedOut = -2;
+
     private readonly IReadOnlyList<string> _units;
     private readonly string? _priority;
     private readonly Func<int, string?, bool, (List<string> Lines, int ExitCode)>? _runJournalctl;
@@ -146,7 +149,7 @@ public sealed class SystemdJournaldReader
             (var lines, int exitCode) = RunJournalctl(maxLines: maxEvents + 1, cursor: startCursor);
 
             // Recover from a stale/rejected cursor by resetting to tail instead of staying stuck.
-            if (exitCode != 0 && !string.IsNullOrWhiteSpace(startCursor))
+            if (exitCode is not (0 or TimedOut) && !string.IsNullOrWhiteSpace(startCursor))
             {
                 _lastCursor = null;
                 _pendingCursor = null;
@@ -227,6 +230,9 @@ public sealed class SystemdJournaldReader
 
         return null;
     }
+
+    /// <summary>Whether journalctl answers for the whole journal; an empty journal counts as readable.</summary>
+    public bool CanRead() => RunJournalctl(1, null, applyFilters: false) is var (lines, exitCode) && (exitCode == 0 || lines.Count > 0);
 
     /// <summary>True for a journalctl <c>-p</c> value: 0-7 or emerg..debug, optionally as a <c>from..to</c> range.</summary>
     public static bool IsValidPriority(string? priority) =>
@@ -477,7 +483,7 @@ public sealed class SystemdJournaldReader
             if (lines.Count >= maxLines || sw.ElapsedMilliseconds >= JournalctlDeadlineMs)
             {
                 try { if (!proc.HasExited) proc.Kill(entireProcessTree: true); } catch { }
-                return (lines, 0);
+                return (lines, lines.Count > 0 ? 0 : TimedOut);
             }
 
             proc.WaitForExit(500);

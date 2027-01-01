@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
+using System.Diagnostics;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -73,11 +74,37 @@ public sealed class SiemServerClient : IDisposable
         }
     }
 
+    private long? _eventsFailingSince;   // Stopwatch time: correcting the clock does not change it
+
+    /// <summary>Records a failed batch, or a round that was delivered whole; the next heartbeat reports how long delivery has failed.</summary>
+    public void NoteEventDelivery(bool delivered)
+        => _eventsFailingSince = delivered ? null : _eventsFailingSince ?? Stopwatch.GetTimestamp();
+
+    /// <summary>Seconds since sending events started to fail; 0 when the last round was delivered.</summary>
+    public int EventsUnsentSeconds
+        => _eventsFailingSince is { } since ? (int)Math.Min(Stopwatch.GetElapsedTime(since).TotalSeconds, int.MaxValue) : 0;
+
+    /// <summary>The latest request that the server did not accept or that did not reach it, since this start.</summary>
+    public (DateTimeOffset AtUtc, string Reason)? LastFailure { get; private set; }
+
+    /// <summary>The waiting diagnostics request; an empty body (204) when there is none.</summary>
+    public Task<SiemPostResult> FetchDiagnosticsAsync(CancellationToken cancellationToken = default)
+        => PostJsonWithRetryAsync($"{_serverUrl}/api/agents/{Uri.EscapeDataString(_agentId)}/diagnostics/next", new AgentDiagnosticsResult(), AgentJsonContext.Default.AgentDiagnosticsResult, cancellationToken);
+
+    public Task<SiemPostResult> SendDiagnosticsResultAsync(string requestId, AgentDiagnosticsResult result, CancellationToken cancellationToken = default)
+        => PostJsonWithRetryAsync($"{_serverUrl}/api/agents/{Uri.EscapeDataString(_agentId)}/diagnostics/{Uri.EscapeDataString(requestId)}/result", result, AgentJsonContext.Default.AgentDiagnosticsResult, cancellationToken);
+
     public Task<SiemPostResult> SendHeartbeatAsync(AgentHeartbeatPayload payload, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(payload);
         string url = $"{_serverUrl}/api/agents/{Uri.EscapeDataString(_agentId)}/heartbeat";
-        return PostJsonWithRetryAsync(url, payload, AgentJsonContext.Default.AgentHeartbeatPayload, cancellationToken);
+        payload = payload with { CollectedAtUtc = DateTimeOffset.UtcNow };
+        return PostJsonWithRetryAsync(url, payload, AgentJsonContext.Default.AgentHeartbeatPayload, cancellationToken, p => p with
+        {
+            AgentVersion = AgentCliSupport.GetAgentVersion(),
+            SentAtUtc = DateTimeOffset.UtcNow,
+            EventsUnsentSeconds = EventsUnsentSeconds
+        });
     }
 
     public Task<SiemPostResult> SendEventsAsync(IReadOnlyList<AgentEventDto> events, CancellationToken cancellationToken = default)
@@ -107,16 +134,33 @@ public sealed class SiemServerClient : IDisposable
         return PostJsonWithRetryAsync(url, payload, AgentJsonContext.Default.AgentFimSnapshotPayload, cancellationToken);
     }
 
-    private async Task<SiemPostResult> PostJsonWithRetryAsync<T>(
+    private async Task<SiemPostResult> PostJsonWithRetryAsync<T>(string url, T payload, JsonTypeInfo<T> jsonTypeInfo, CancellationToken cancellationToken, Func<T, T>? stamp = null)
+    {
+        SiemPostResult result = await PostJsonAsync(url, payload, jsonTypeInfo, cancellationToken, stamp).ConfigureAwait(false);
+        if (!result.Success)
+        {
+            LastFailure = (DateTimeOffset.UtcNow, result.StatusCode > 0 ? $"HTTP {result.StatusCode}" : result.ErrorMessage ?? "no answer");
+        }
+
+        return result;
+    }
+
+    private async Task<SiemPostResult> PostJsonAsync<T>(
         string url,
         T payload,
         JsonTypeInfo<T> jsonTypeInfo,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Func<T, T>? stamp = null)
     {
-        string jsonBody = JsonSerializer.Serialize(payload, jsonTypeInfo);
+        string jsonBody = stamp == null ? JsonSerializer.Serialize(payload, jsonTypeInfo) : string.Empty;
 
         for (int attempt = 0; attempt <= _maxRetryAttempts; attempt++)
         {
+            if (stamp != null)
+            {
+                jsonBody = JsonSerializer.Serialize(stamp(payload), jsonTypeInfo);   // a retry carries its own send time
+            }
+
             try
             {
                 using var request = new HttpRequestMessage(HttpMethod.Post, url)
