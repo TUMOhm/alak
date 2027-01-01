@@ -38,5 +38,21 @@ namespace Tum.Trust.Security.Core.Models.Dashboard
         public string Level { get; set; } = string.Empty;
         public string? ClientIp { get; set; }
         public DateTimeOffset TimestampUtc { get; set; }
+        /// <summary>The computer that the event is from, when known.</summary>
+        public string? Host { get; set; }
+        /// <summary>The program that the event is about, when known.</summary>
+        public string? Program { get; set; }
+        /// <summary>The rules that the alert rests on.</summary>
+        public List<RecentAlertRule> Rules { get; set; } = new List<RecentAlertRule>();
+        /// <summary>Somebody marked this as not an attack; the server sends no alert for it.</summary>
+        public bool Silenced { get; set; }
+    }
+
+    /// <summary>A rule behind a <see cref="RecentRuleAlert"/>.</summary>
+    public class RecentAlertRule
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Title { get; set; } = string.Empty;
+        public string Level { get; set; } = string.Empty;
     }
 }

@@ -29,6 +29,16 @@ test('groups by rule and source, worst first, and leaves out everything below Hi
   assert.deepEqual(urgentAlerts(), []);
 });
 
+test('what was marked as not an attack is gone, and does not come back as a plain critical event', () => {
+  const silenced = { ...alert('3', 'b', 'Sudoers', 'Critical'), silenced: true };
+  assert.deepEqual(urgentAlerts([silenced], [event('3', 'Critical')]), []);
+});
+
+test('the same rule on two computers makes two entries, as each is silenced by itself', () => {
+  const on = (logId: string, host: string) => ({ ...alert(logId, 'a', 'Sudoers', 'Critical'), host });
+  assert.deepEqual(urgentAlerts([on('1', 'pc-1'), on('2', 'pc-2'), on('3', 'pc-1')]).map((g) => [g.host, g.count]), [['pc-1', 2], ['pc-2', 1]]);
+});
+
 test('an attack stays listed after quiet events fill the live feed', () => {
   const quiet = Array.from({ length: 25 }, (_, i) => event(`q${i}`, 'Information'));
   assert.equal(urgentAlerts([alert('1', 'a', 'Sudoers', 'Critical')], quiet)[0].logId, '1');

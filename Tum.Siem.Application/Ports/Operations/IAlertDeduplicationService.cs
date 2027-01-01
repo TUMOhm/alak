@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Tum.Siem.Domain.Entities.Detection;
 using Tum.Trust.Security.Core.Models.Alerts;
+using Tum.Trust.Security.Core.Models.Dashboard;
 
 namespace Tum.Siem.Application.Ports.Operations;
 
@@ -17,6 +18,9 @@ namespace Tum.Siem.Application.Ports.Operations;
 public interface IAlertDeduplicationService
 {
     AlertDeduplicationEvaluation Evaluate(string tenantId, AlertNotification alert);
+
+    /// <summary>Whether a suppression rule in force covers this alert of the overview.</summary>
+    bool IsSilenced(string tenantId, RecentRuleAlert alert);
 
     AlertDeduplicationPolicyDto GetPolicy(string tenantId);
 

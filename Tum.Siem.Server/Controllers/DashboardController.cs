@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Tum.Siem.Application.Ports.Dashboard;
+using Tum.Siem.Application.Ports.Identity;
 using Tum.Siem.Application.Ports.Operations;
 using Tum.Siem.Domain.Authorization;
 using Tum.Siem.Domain.Configuration;
@@ -28,17 +29,23 @@ public sealed class DashboardController : ControllerBase
     private readonly IGeoIpLookupPort? _geoIp;
     private readonly GeoIpOptions _geoOptions;
     private readonly IPersonalViewPresetService? _viewPresets;
+    private readonly IAlertDeduplicationService? _silences;
+    private readonly ITenantContext? _tenants;
 
     public DashboardController(
         IThreatAnalyticsEngine analytics,
         IGeoIpLookupPort? geoIp = null,
         IOptions<GeoIpOptions>? geoOptions = null,
-        IPersonalViewPresetService? viewPresets = null)
+        IPersonalViewPresetService? viewPresets = null,
+        IAlertDeduplicationService? silences = null,
+        ITenantContext? tenants = null)
     {
         _analytics = analytics ?? throw new ArgumentNullException(nameof(analytics));
         _geoIp = geoIp;
         _geoOptions = geoOptions?.Value ?? new GeoIpOptions();
         _viewPresets = viewPresets;
+        _silences = silences;
+        _tenants = tenants;
     }
 
     /// <summary>
@@ -50,6 +57,11 @@ public sealed class DashboardController : ControllerBase
     public IActionResult GetSummary()
     {
         var summary = _analytics.GetDashboardSummary();
+        foreach (var alert in summary.RecentRuleAlerts)
+        {
+            alert.Silenced = _silences?.IsSilenced(_tenants?.TenantId ?? TenantIds.Default, alert) == true;
+        }
+
         return Ok(summary);
     }
 
