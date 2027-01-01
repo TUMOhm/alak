@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: System Part Of The Windows Registry Saved To A File
+id: df1aece9-02aa-530f-8aa0-eb78532aa436
+status: stable
+description: reg saved HKLM\SYSTEM to a file. Administrators keep such a copy before they change drivers or services. It also holds the key that opens the password database, so look whether SAM or SECURITY was copied as well; that has an alert of its own.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1003.002
+logsource:
+    product: windows
+detection:
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4103'
+            - '4104'
+            - '800'
+    registry_save:
+        PayloadSanitized|re: '(?i)\breg(\.exe)?"?\s+(save|export)\s+"?(\\\\[^\\\s]+\\)?(HKLM|HKEY_LOCAL_MACHINE)\\"?system"?\s'
+    condition: source and registry_save
+falsepositives:
+    - Copies of the registry that an administrator makes before a change

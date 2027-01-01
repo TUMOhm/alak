@@ -1,7 +1,7 @@
-title: Linux Sudoers File Tampering and Unauthorized Escalation
+title: Rights Of Root Given Away Through The Sudoers File
 id: d3e4f5a6-b7c8-9012-cdef-345678901234
 status: stable
-description: Detects unauthorized edits or append operations targeting /etc/sudoers or /etc/sudoers.d to grant NOPASSWD root privileges
+description: A command writes into /etc/sudoers or its folder, gives an account the rights of root without a password, or makes the file writable for everybody. Reading or checking the file, and putting a finished file in its place, do not count here; linux_sudoers_changed reports the latter.
 level: critical
 tags:
     - attack.privilege_escalation
@@ -20,6 +20,15 @@ detection:
         # auditd writes the command line in hex, so the text of the record does not show it.
         EventName: 'PROCESS.TITLE'
         CommandLine|re: '\bALL\s*=\s*\(ALL(?::ALL)?\)\s*NOPASSWD:\s*ALL'
+    on_linux:
+        logsource.product: 'linux'
+    file_event:
+        EventName|startswith: 'FIM.FILE_'
+    written:
+        CommandLine|re:
+            - '(?<!grep\s[^;&|\n]{0,200})\bALL\s*=\s*\(\s*ALL(?:\s*:\s*ALL)?\s*\)\s*NOPASSWD:\s*ALL'
+            - '(?:>>?\s*|\btee\s+(?:-a\s+|--append\s+)?|\bsed\s+(?:-\S+\s+)*-\w*i[^;&|\n]*\s|\bof=)[''"]?/etc/sudoers'
+            - '\bchmod\s+(?:-\S+\s+)*(?:[0-7]?[0-7]{2}[2367]|[uga]*[oa][ugoa]*\+\w*w\w*|\+\w*w\w*)\s+[^;&|\n]*/etc/sudoers'
     filter_check:
         # "visudo -c" only checks the file. Installers run it after each change.
         PayloadSanitized|re: '^(?!.*(NOPASSWD|chmod|[;|&>`]\s*\w)).*\bvisudo["'']? (-[a-z]*c|--check)[^\r\n]*$'
@@ -27,6 +36,6 @@ detection:
         # The same as the Linux agent reports it: visudo itself was started, and only to check.
         EventName: 'PROCESS.START'
         PayloadSanitized|re: '^pid=\d+ ppid=\d+ exe="/usr/(?:local/)?s?bin/visudo" (?:parent_exe="[^"]*" )(?:user="[^"]*" )(?:started=\S+ )?cmd="(?:/usr/(?:local/)?s?bin/)?visudo (?:-[a-z]*c[a-z]*|--check)(?: [^";|&`$]*)?"( \| agentId=[^\s|]+)?( \| sourcePath=kernel://exec)?\z'
-    condition: (selection or title) and not filter_check and not filter_check_agent
+    condition: ((selection and not on_linux and not file_event) or title or (on_linux and written)) and not filter_check and not filter_check_agent
 falsepositives:
     - Systems administration automation tools like Ansible or Puppet updating root configs
