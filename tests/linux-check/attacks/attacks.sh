@@ -34,6 +34,7 @@ web)
   hydra -l root -P pw -t 4 ssh://127.0.0.1 >/dev/null 2>&1; sleep 2; sudo journalctl -t sshd -t sshd-session --since "$t0" -o short --no-pager | grep -v '^--' >ssh.log; A lines "hydra on SSH" ssh.log 192.0.2.206 ;;
 chains) python3 "$H/chains.py" ;;
 rl) python3 "$H/rl.py" ;;
+path) python3 "$H/path.py" "$PRODUCT"; rc=$? ;;
 live) python3 "$H/live.py" ;;
 pentest) python3 "$H/pentest.py" ;;
 journal) bash "$H/jr.sh" ;;
@@ -45,3 +46,11 @@ quiet)
   for f in "$GITHUB_WORKSPACE"/quiet/*.xml; do A quiet "Windows Server, $(basename "$f" .xml)" "$f"; done; sleep 5; A severity "$W/data" ;;
 esac
 echo "     took $SECONDS s"; echo "--- alerts in all"; curl -s -H "Authorization: Bearer $(curl -s -H 'Content-Type: application/json' -d "{\"username\":\"admin\",\"password\":\"$TUM_ADMIN_PASSWORD\"}" http://127.0.0.1:5200/api/auth/login | jq -r .token)" 'http://127.0.0.1:5200/api/alerts/groups?limit=500' | jq -r '.groups[]|"\(.occurrenceCount)x \(.title) \(.riskScore)"' | sort | uniq -c | sort -rn | head -60
+echo "--- attack paths"; python3 - <<'P'
+import os,requests
+B="http://127.0.0.1:5200"; h={"Authorization":"Bearer "+requests.post(B+"/api/auth/login",json={"username":"admin","password":os.environ["TUM_ADMIN_PASSWORD"]}).json()["token"]}
+j=requests.get(B+"/api/logs/query?limit=500&query=ATTACK.PATH",headers=h).json(); rows=next((v for v in j.values() if isinstance(v,list)),[]) if isinstance(j,dict) else j
+rows=[x for x in rows if "ATTACK.PATH" in str(x.get("eventName"))]; print(len(rows))
+for x in rows[:12]: print("  ",str(x.get("payloadSanitized") or x.get("payload") or x)[:1200])
+P
+exit "${rc:-0}"
