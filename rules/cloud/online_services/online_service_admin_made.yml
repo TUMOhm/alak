@@ -5,7 +5,7 @@
 title: Administrator Or Owner Made In An Online Service
 id: 267357f6-8a04-5749-8fec-5c47e3502b32
 status: stable
-description: Somebody received the rights of an administrator, an owner or a privileged group at Slack, Zoom, Netskope, Cloudflare, 1Password, Snowflake, JumpCloud, GitLab, Atlassian, Databricks, Azure DevOps, Doppler, Snyk, LiteLLM, Wiz or Greenhouse.
+description: Somebody received the rights of an administrator, an owner or a privileged group at Slack, Zoom, Netskope, Cloudflare, 1Password, Snowflake, JumpCloud, GitLab, Atlassian, Databricks, Azure DevOps, Doppler, Snyk, LiteLLM, Wiz, Greenhouse or Island.
 level: medium
 tags:
     - attack.persistence
@@ -145,6 +145,14 @@ detection:
         logsource.product: 'greenhouse'
         object_type: 'User'
         PayloadSanitized|re: '"role"\s*:\s*\[[^\]]*,\s*"Site Admin"\s*\]'
-    condition: slack or zoom or netskope or cloudflare or onepassword or snowflake or jumpcloud or gitlab or salesforce or onelogin or atlassian or asana or mongo or notion or auth0 or zendesk or databricks or databricks_group or databricks_owner or devops or devops_owner or doppler or doppler_role or snyk or litellm or bitbucket or bitbucket_group or wiz or greenhouse
+    island:
+        logsource.product: 'island'
+        object_type: 'Admin'
+        audit_action: 'Create'
+    island_role:
+        logsource.product: 'island'
+        object_type: 'RoleEntity'
+        audit_action: 'AddUserToRole'
+    condition: slack or zoom or netskope or cloudflare or onepassword or snowflake or jumpcloud or gitlab or salesforce or onelogin or atlassian or asana or mongo or notion or auth0 or zendesk or databricks or databricks_group or databricks_owner or devops or devops_owner or doppler or doppler_role or snyk or litellm or bitbucket or bitbucket_group or wiz or greenhouse or island or island_role
 falsepositives:
     - A new member of the administration

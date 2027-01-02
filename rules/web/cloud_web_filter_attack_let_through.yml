@@ -5,7 +5,7 @@
 title: Cloud Web Filter Recognised An Attack And Let It Through
 id: 1feb3612-94de-505c-860c-fb38afddcc78
 status: stable
-description: AWS WAF or Cloudflare recognised an attack on a web site but only wrote it down.
+description: AWS WAF, Cloudflare, Azure Front Door or Google Cloud Armor recognised an attack on a web site but only wrote it down.
 level: high
 tags:
     - attack.initial_access
@@ -27,6 +27,14 @@ detection:
         rule_msg|re: '\S'
     open:
         device_action|re: '(?i)^(?:allow|count|log|simulate|skip|bypass)'
-    condition: (aws or cf) and open
+    frontdoor:
+        logsource.product: 'azure'
+        logsource.service: 'waf'
+        rule_msg|re: '(?i)-(?:SQLI|XSS|RCE|LFI|RFI|PHP|NODEJS|JAVA|FIX|WebShells)-\d+$'
+    armor:
+        logsource.product: 'gcp'
+        noted_attack_kind|re: '\S'
+        noted_action: 'DENY'
+    condition: (aws or cf) and open or (frontdoor and open) or armor
 falsepositives:
     - A rule that is being tried out

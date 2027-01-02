@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"AlertID":"1","AlertReasons":["because"],"Attachments":[],"CC":[],"FinalDisposition":"unset","From":"boss@example.net","FromName":"Boss","Links":["https://example.net"],"MessageDeliveryMode":"DIRECT","MessageID":"<1>","Origin":"INBOUND","ReplyTo":"x@example.net","SMTPEnvelopeFrom":"x@example.net","SMTPEnvelopeTo":["kim"],"Subject":"Invoice","ThreatCategories":["CredentialHarvester"],"Timestamp":"2026-04-12T03:02:57Z","To":["kim"]}

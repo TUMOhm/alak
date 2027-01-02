@@ -172,6 +172,9 @@ detection:
     lumos:
         logsource.product: 'lumos'
         audit_action: 'SOD_POLICY_DELETED'
-    condition: (slack or zoom or bitwarden or bw_code or netskope or (cloudflare and cf_change) or (zpa and zpa_change) or onepassword or atlassian) or clouds or databricks or devops or devops_policy or devops_setting or devops_rights or terraform or circleci or docusign or snyk or litellm or prisma or kolide or wiz or tines or elastic or lumos
+    sailpoint:
+        logsource.product: 'sailpoint'
+        audit_action: 'SOD_POLICY_DELETED'
+    condition: (slack or zoom or bitwarden or bw_code or netskope or (cloudflare and cf_change) or (zpa and zpa_change) or onepassword or atlassian) or clouds or databricks or devops or devops_policy or devops_setting or devops_rights or terraform or circleci or docusign or snyk or litellm or prisma or kolide or wiz or tines or elastic or lumos or sailpoint
 falsepositives:
     - Planned changes by an administrator

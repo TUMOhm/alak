@@ -305,6 +305,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "elasticcloud",
             "lumos",
             "greenhouse",
+            "island",
+            "abnormal",
         };
 
         private static readonly HashSet<string> ServiceSet = new(StringComparer.OrdinalIgnoreCase)
@@ -603,6 +605,16 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "security_command_center",
             "defender_for_cloud",
             "browser",
+            "elb",
+            "network_firewall",
+            "application_gateway",
+            "app_service",
+            "load_balancer",
+            "warp",
+            "ids",
+            "email",
+            "cloudflare_ssh",
+            "external_access",
         };
 
         private static readonly HashSet<string> CategorySet = new(StringComparer.OrdinalIgnoreCase)

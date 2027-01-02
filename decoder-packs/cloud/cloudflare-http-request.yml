@@ -9,6 +9,7 @@ name: Cloudflare HTTP Request
 description: Decodes the web requests that Cloudflare Logpush sends.
 priority: 32
 format: cloudflare-http-request
+event_name: HTTP.REQUEST
 category: AuditTrail
 
 logsource:

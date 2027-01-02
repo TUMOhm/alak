@@ -5,7 +5,7 @@
 title: Confidential File Sent Or Copied
 id: 067a0a01-1b9f-5b41-9d25-8ef99c304f97
 status: stable
-description: The data protection of Netskope, Sophos or Trend Micro saw a file with confidential content being sent, or copied to a stick.
+description: The data protection of Netskope, Sophos, Trend Micro or Island saw a file with confidential content being sent, or copied to a stick.
 level: low
 tags:
     - attack.exfiltration
@@ -27,6 +27,13 @@ detection:
         logsource.product: 'slack'
         audit_action:
             - 'native_dlp_rule_matched'
-    condition: nets or sophos or trend or slack
+    island:
+        logsource.product: 'island'
+        device_action:
+            - 'Blocked'
+            - 'Warned'
+            - 'WarnedContinue'
+        details|contains: 'DLP'
+    condition: nets or sophos or trend or slack or island
 falsepositives:
     - Ordinary work with such files

@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"entityType":"PolicyEntity","entityId":"1","actionType":"ApplyChanges","actionDomain":"Policy","entityName":"x","timestamp":"2026-04-12T11:04:18Z","userId":"1","email":"dana","sourceIp":"203.0.113.10","tenantId":"example","id":"1","createdDate":"2026-04-12T11:04:18Z","updatedDate":"2026-04-12T11:04:18Z"}

@@ -95,6 +95,15 @@ detection:
     tines:
         logsource.product: 'tines'
         audit_action|startswith: 'SsoConfiguration'
-    condition: (((slack or bitwarden or onepassword or zoom or gitlab or cloudflare) and not cf_read) or clouds or databricks or terraform or devops) or snyk or kolide or wiz or tines
+    island:
+        logsource.product: 'island'
+        object_type:
+            - 'IdpConnection'
+            - 'BrowserEnforcementIdpEntity'
+        audit_action:
+            - 'Create'
+            - 'Update'
+            - 'Delete'
+    condition: ((((slack or bitwarden or onepassword or zoom or gitlab or cloudflare) and not cf_read) or clouds or databricks or terraform or devops) or snyk or kolide or wiz or tines) or island
 falsepositives:
     - A new certificate or a planned change of the identity provider

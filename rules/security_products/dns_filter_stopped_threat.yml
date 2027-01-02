@@ -5,7 +5,7 @@
 title: DNS Filter Stopped A Dangerous Name
 id: 14049a34-0376-553e-bf92-33fdf0792370
 status: stable
-description: Cisco Umbrella or Cloudflare Gateway refused a name of malware, phishing, a botnet or a tunnel. The computer that asked may be infected.
+description: Cisco Umbrella, Cloudflare Gateway or the DNS firewall of AWS refused a name of malware, phishing, a botnet or a tunnel. The computer that asked may be infected.
 level: medium
 tags:
     - attack.command_and_control
@@ -34,6 +34,10 @@ detection:
             - 'allowedRuleNotMatched'
             - '1'
             - '2'
-    condition: (dns and (bad or bad2) and not open) or (ip and bad)
+    route53:
+        logsource.product: 'aws'
+        logsource.service: 'dns'
+        dns_decision: 'BLOCK'
+    condition: ((dns and (bad or bad2) and not open) or (ip and bad)) or route53
 falsepositives:
     - A link that somebody clicked

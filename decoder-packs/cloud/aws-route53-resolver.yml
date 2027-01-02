@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: aws-route53-resolver
+version: "1.0.0"
+vendor: AWS
+name: AWS Route 53 Resolver Query Log
+description: Decodes which names the machines of a virtual network ask for.
+priority: 32
+format: aws-route53-resolver
+category: AuditTrail
+
+logsource:
+  product: aws
+  service: dns
+  category: dns
+
+match:
+  literals:
+    - '"query_name"'
+    - '"query_type"'
+    - '"vpc_id"'
+    - '"srcaddr"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: query_timestamp
+  client_ip: srcaddr
+  source_port: srcport
+  hostname: [srcids.instance, vpc_id]
+  event_name: query_type
+  attributes:
+    dns_query: query_name
+    query_type: query_type
+    response_code: rcode
+    dns_decision: firewall_rule_action

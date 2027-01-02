@@ -46,6 +46,10 @@ detection:
         logsource.product: 'wiz'
         audit_action:
             - 'DeleteIntegration'
-    condition: slack or cloudflare or cf_log or gitlab or databricks or devops or bitbucket or wiz
+    cf_jobs:
+        logsource.product: 'cloudflare'
+        resource_product: 'logpush'
+        audit_action|re: '(?i)^(?:update|delete)$'
+    condition: slack or cloudflare or cf_log or gitlab or databricks or devops or bitbucket or wiz or cf_jobs
 falsepositives:
     - A new log system

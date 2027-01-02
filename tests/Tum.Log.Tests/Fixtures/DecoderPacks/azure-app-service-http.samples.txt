@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"time":"2026-04-12T10:17:57Z","ResourceId":"/SUBSCRIPTIONS/0000","Category":"AppServiceHTTPLogs","Properties":{"CsMethod":"GET","CsUriStem":"/","CIp":"203.0.113.10","CsHost":"shop.example.com","ScStatus":200,"UserAgent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36","CsUriQuery":""}}

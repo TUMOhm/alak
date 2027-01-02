@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: aws-network-firewall
+version: "1.0.0"
+vendor: AWS
+name: AWS Network Firewall
+description: Decodes the alerts and connections of AWS Network Firewall.
+priority: 30
+format: aws-network-firewall
+category: SecurityThreat
+
+logsource:
+  product: aws
+  service: network_firewall
+  category: firewall
+
+match:
+  literals:
+    - '"firewall_name"'
+    - '"availability_zone"'
+    - '"event_type"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: event.timestamp
+  client_ip: event.src_ip
+  source_port: event.src_port
+  destination_ip: event.dest_ip
+  destination_port: event.dest_port
+  protocol: event.proto
+  event_name: event.event_type
+  attributes:
+    rule_name: event.alert.signature
+    signature_id: event.alert.signature_id
+    alert_category: event.alert.category
+    rule_priority: event.alert.severity
+    device_action: event.alert.action
+    http_host: event.http.hostname
+    tls_sni: event.tls.sni

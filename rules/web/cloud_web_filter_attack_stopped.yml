@@ -5,7 +5,7 @@
 title: Cloud Web Filter Stopped An Attack
 id: 0dcac952-01d3-59ff-8a25-0822f0ce79ee
 status: stable
-description: AWS WAF or Cloudflare recognised an attack on a web site and refused it. Low on its own, since every site on the internet is attacked all day.
+description: AWS WAF, Cloudflare, Azure Front Door or Google Cloud Armor recognised an attack on a web site and refused it. Low on its own, since every site on the internet is attacked all day.
 level: low
 tags:
     - attack.initial_access
@@ -27,6 +27,16 @@ detection:
         rule_msg|re: '\S'
     open:
         device_action|re: '(?i)^(?:allow|count|log|simulate|skip|bypass)'
-    condition: (aws or cf) and not open
+    frontdoor:
+        logsource.product: 'azure'
+        logsource.service: 'waf'
+        rule_msg|re: '(?i)-(?:SQLI|XSS|RCE|LFI|RFI|PHP|NODEJS|JAVA|FIX|WebShells)-\d+$'
+    armor:
+        logsource.product: 'gcp'
+        attack_kind|re: '\S'
+        device_action: 'DENY'
+    stopped:
+        device_action|re: '(?i)^(?:block|deny|redirect)'
+    condition: ((aws or cf) and not open) or ((frontdoor or armor) and stopped)
 falsepositives:
     - Forms with text that looks like a command

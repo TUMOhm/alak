@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"QUERY_ID":"01","HOSTNAMES":"blocked.example.net","STATUS":"Deny","IP":"203.0.113.20","SOURCE_CLOUD":"aws","SOURCE_REGION":"us-west-2","TARGET_CLOUD":"internet","TARGET_REGION":"internet","SENT_BYTES":"0","RECEIVED_BYTES":"0","START_TIME":"2026-04-12 07:59:58.000 +0000","END_TIME":"2026-04-12 08:00:00.000 +0000","USER_NAME":"kim"}

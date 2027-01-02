@@ -62,7 +62,12 @@ detection:
     jenkins:
         EventName: 'JENKINS.AUDIT'
         audit_path|contains: '/generateNewToken'
-    condition: ai or gitlab or authentik or cursor or lastpass or pingone or teamcity or artifactory or jenkins
+    pingone_app:
+        EventName: 'PINGONE.ACTIVITY'
+        audit_action:
+            - 'APPLICATION.CREATED'
+            - 'SECRET.READ'
+    condition: ai or gitlab or authentik or cursor or lastpass or pingone or teamcity or artifactory or jenkins or pingone_app
 
 falsepositives:
     - Automation work

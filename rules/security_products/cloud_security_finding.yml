@@ -5,7 +5,7 @@
 title: Cloud Security Service Reports A Serious Finding
 id: d5308a0d-44cc-4070-9b73-d6858ed70c7a
 status: stable
-description: GuardDuty, Security Hub, Google Security Command Center, Defender for Cloud, Microsoft Sentinel, Sysdig, Upwind, Prisma Cloud, a CrowdStrike identity or cross-product detection, or any product that writes OCSF findings reports an attack and rates it high or critical.
+description: GuardDuty, Security Hub, Google Security Command Center, Defender for Cloud, Microsoft Sentinel, Sysdig, Upwind, Prisma Cloud, Abnormal Security, a CrowdStrike identity or cross-product detection, or any product that writes OCSF findings reports an attack and rates it high or critical.
 level: critical
 tags:
     - attack.initial_access
@@ -122,6 +122,13 @@ detection:
         logsource.product: 'prismacloud'
         finding_type|re: '(?i)^(?:malware|cryptoMiner|lateralMovement|cloudMetadataProbing|reverseShell|hijackedProcess|dataExfiltration|kubernetesAttack|backdoor|executionFlowHijack)'
         acknowledged: 'false'
-    condition: ((gd and (gd_high or gd_high_file) and not gd_archived) or (hub and hub_high and hub_threat and not hub_done) or (scc and scc_high) or (mdc and mdc_high) or (falcon and falcon_high) or (ocsf and ocsf_high and not ocsf_done and not ocsf_blocked)) or sentinel or mdc_hub or sysdig or upwind or prisma
+    abnormal:
+        logsource.product: 'abnormal'
+        finding_title: 'Account Takeover'
+        finding_severity:
+            - 'HIGH'
+            - 'CRITICAL'
+        alert_status: 'Action Required'
+    condition: (((gd and (gd_high or gd_high_file) and not gd_archived) or (hub and hub_high and hub_threat and not hub_done) or (scc and scc_high) or (mdc and mdc_high) or (falcon and falcon_high) or (ocsf and ocsf_high and not ocsf_done and not ocsf_blocked)) or sentinel or mdc_hub or sysdig or upwind or prisma) or abnormal
 falsepositives:
     - Findings that the product rates too high for this account

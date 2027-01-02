@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"caseId":11151468,"affectedEmployee":"kim","analysis":"SIGN_IN","case_status":"Action Required","customerVisibleTime":"2026-04-12T12:33:25+00:00","firstObserved":"2026-04-12T12:33:25+00:00","remediation_status":"Not remediated","severity":"Account Takeover","severity_level":"LOW","threatIds":[]}

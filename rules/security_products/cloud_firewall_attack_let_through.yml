@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Cloud Firewall Recognised An Attack And Let It Through
+id: e92b95cc-1a8e-5e6f-b5df-a046c450ff7c
+status: stable
+description: The attack sensor of AWS Network Firewall, Azure Firewall or Cloudflare recognised malware, an attack tool or an exploit, or a known bad address, and did not stop the connection.
+level: critical
+tags:
+    - attack.command_and_control
+    - attack.t1071
+logsource:
+    product: tumlog
+detection:
+    net:
+        logsource.product:
+            - 'aws'
+            - 'azure'
+            - 'cloudflare'
+        logsource.service:
+            - 'network_firewall'
+            - 'firewall'
+            - 'ids'
+    name:
+        rule_name|re: '(?i)MALWARE|trojan|hacktool|cobalt ?strike|beacon|command and control|\bCnC\b|ransom|exploit|web application attack|attempted (?:administrator|user) privilege gain|successful|shellcode|webshell|coin ?min'
+    kind:
+        alert_category|re: '(?i)MALWARE|trojan|hacktool|cobalt ?strike|beacon|command and control|\bCnC\b|ransom|exploit|web application attack|attempted (?:administrator|user) privilege gain|successful|shellcode|webshell|coin ?min'
+    known:
+        logsource.product: 'azure'
+        record_type: 'AZFWThreatIntel'
+    minor:
+        rule_name|re: '(?i)^(?:ET (?:INFO|POLICY|GAMES|P2P|CHAT|HUNTING) |aws:)'
+    open:
+        device_action|re: '(?i)^(?:allow|allowed|pass|alert|log)$'
+    condition: net and (name or kind or known) and not minor and open
+falsepositives:
+    - A scan that you ordered
+    - A signature that is wrong for this network

@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"category":"AzureFirewallNetworkRule","operationName":"AzureFirewallNetworkRuleLog","properties":{"msg":"TCP request from 10.0.2.4:56029 to 198.51.100.9:443. Action: Deny. "},"resourceId":"/SUBSCRIPTIONS/0000","time":"2026-04-12T10:40:23Z"}
