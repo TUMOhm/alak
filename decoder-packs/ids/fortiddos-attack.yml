@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)??devid=FI-\w+[ ,]type=attack[ ,](?:\w+=\S+[ ,])*?description="?(?<name>[^"=]*?)"?[ ,]dir=(?<dir>\w+)[ ,](?:proto(?:col)?=(?<proto>\w+)[ ,])?(?:sip=(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])[ ,])?(?:dip=(?<dst>[0-9a-fA-F:.]*[0-9a-fA-F])[ ,])?(?:dport=(?<dpt>\d+)[ ,])?(?:(?<act>drop)count=(?<cnt>\d+))?'
+  pattern: '^(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)??devid=FI-\w+[ ,](?:\w+=\S+[ ,])*?type=attack[ ,](?:\w+=\S+[ ,])*?description="?(?<name>[^"=]*?)"?[ ,]dir=(?<dir>\w+)[ ,](?:proto(?:col)?=(?<proto>\w+)[ ,])?(?:sip=(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])[ ,])?(?:dip=(?<dst>[0-9a-fA-F:.]*[0-9a-fA-F])[ ,])?(?:dport=(?<dpt>\d+)[ ,])?(?:(?<act>drop)count=(?<cnt>\d+))?'
 
 mappings:
   keep_unmapped: false

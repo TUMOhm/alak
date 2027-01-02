@@ -37,6 +37,12 @@ detection:
             - 'kernel failure in previous boot'
             - 'System rebooted because of kernel failure'
             - '/REBOOT('
+    freebsd:
+        app_name:
+            - 'reboot'
+            - 'shutdown'
+            - 'halt'
+        PayloadSanitized|re: '(?i)\b(?:reboot(?:ed)?|halt(?:ed)?|power-?(?:down|off)) by \w'
     typed:
         EventName: 'DEVICE.COMMAND'
     command:
@@ -79,7 +85,7 @@ detection:
             - 'fortimanager'
     more_restart:
         PayloadSanitized|re: '(?i)-199001: |reload (?:command )?(?:executed|requested)|%SYS-5-RELOAD|rebooted|reboot(?:ed)? by|request system (?:reboot|power-off|halt)|(?:command |cmd_data=|Command=)\W{0,3}(?:reboot|shutdown|reload)\b|restart(?:ed)? by (?:user|admin)|executed the .reload|UI_REBOOT_EVENT|UI_HALT_EVENT|going down for reboot|firewall restarted|ISE process (?:stopped|restarted)|requested (?:halt|reboot)|is rebooting|System (?:restart|shutdown|reboot) (?:was )?(?:requested|initiated)'
-    condition: (event or (typed and command)) or (more_device and more_restart)
+    condition: (event or freebsd or (typed and command)) or (more_device and more_restart)
 
 falsepositives:
     - Every planned update

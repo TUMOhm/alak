@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)??(?:[\w.-]+ )?fac_\w+(?:\[\d+\])?: +(?:category="Authentication"(?: \w+="[^"]*")*? user="(?<user>[^"]*)"(?: nas="(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])?[^"]*")?(?: \w+="[^"]*")*? status="(?<why>Fail\w*)"|(?:\w+=\S* )*?user=(?<user>\S*) (?:\w+=\S+ )*?status=(?<why>Fail\w*) )'
+  pattern: '^(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)??(?:[\w.-]+ )?fac_\w+(?:\[\d+\])?: +(?:category="(?:Authentication|Event)"(?: \w+=(?:"[^"]*"|\d+))*? user="(?<user>[^"]*)"(?: nas="(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])?[^"]*")?(?: \w+="[^"]*")*? status="(?<why>Fail\w*)"(?:.* from (?<src>\d+\.\d+\.\d+\.\d+))?|(?:\w+=\S* )*?user=(?<user>\S*) (?:\w+=\S+ )*?status=(?<why>Fail\w*) )'
 
 mappings:
   keep_unmapped: false

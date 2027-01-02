@@ -74,6 +74,10 @@ detection:
     refused_ftd:
         EventName: 'FW.CONNECTION'
         device_action|startswith: 'Block'
+    refused_zyxel:
+        logsource.product: 'zyxel'
+        note: 'ACCESS BLOCK'
+        event_category|re: '(?i)policy|firewall|access control'
     condition: 1 of refused_* and not from_inside and not no_address and not late_answer and not web_filter
 falsepositives:
     - Ordinary traffic that the policy refuses

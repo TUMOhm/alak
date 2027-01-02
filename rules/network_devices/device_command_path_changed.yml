@@ -33,6 +33,7 @@ detection:
             - '(?i)(?:^|; ?)(?:tacacs-server host|tacacs server|radius-server host|radius server|set system (?:tacplus-server|radius-server|authentication-order)|hwtacacs-server|radius-server authentication|ldap-server host)\b'
             - '(?i)(?:^|; ?)(?:ip ssh port|ip ssh rsa keypair|ip ssh pubkey-chain|ssh server port|set system services (?:telnet|ftp|rest|web-management http))'
             - '(?i)(?:^|; ?)(?:event manager (?:applet|policy)|event-handler \S+|kron policy|job \S+|scheduler (?:job|schedule)|set event-options|set system scripts|alias exec)\b'
+            - '(?i)^(?:sudo )?crontab (?:-e|-u \S+ -e|[/\w])'
             - '(?i)(?:^|; ?)(?:vstack|vstack basic|management api (?:http-commands|gnmi|netconf)|netconf-yang|netconf ssh(?: server)?(?: enable)?|feature (?:telnet|nxapi|ssh)|telnet server enable|stelnet server enable|ip http server|restconf|ftp server enable)\s*$'
             - '(?i)(?:^|; ?)(?:permit ip any any|snmp-server community \S+ (?:rw|group network-admin)|snmp-agent community write|set snmp community \S+ authorization read-write)'
             - '(?i)(?:^|; ?)(?:ip prefix-list|route-map|router bgp|network \S+ mask|set policy-options|neighbor \S+ remote-as|set protocols (?:bgp|ospf3?|isis|mpls|ldp|rsvp|rip|static)|peer \S+ (?:as-number|group))\b'
