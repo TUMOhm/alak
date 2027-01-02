@@ -41,6 +41,27 @@ public class AttackPathTests
     }
 
     [Fact]
+    public void One_Person_Is_Joined_However_The_Logs_Write_The_Name_And_Masked_People_Are_Not()
+    {
+        var sysmon = new TumLogEntry { TimestampUtc = Start, Attributes = new() { [TumLogAttributes.Hostname] = "pc7", ["User"] = @"CORP\somchai" } };
+        Assert.Null(_paths.Observe("t", sysmon, [new SigmaMatchResult { RuleId = "a", RuleTitle = "A", Level = SigmaRuleLevel.High }]));
+        Assert.Null(See(1, "T1136", SigmaRuleLevel.Medium, "vpn1", "Somchai"));
+        var mail = new TumLogEntry { TimestampUtc = Start.AddMinutes(2), UserId = "somchai@corp.example" };
+        string? person = AttackPathTracker.PersonOf(mail);
+        mail.UserId = "s***i@corp.example";   // what masking leaves
+        var path = _paths.Observe("t", mail, [new SigmaMatchResult { RuleId = "b", RuleTitle = "B", Level = SigmaRuleLevel.High }], person);
+
+        Assert.NotNull(path);
+        Assert.Equal(@"CORP\somchai", path.Name);
+        Assert.Equal([false, true, true], path.Steps.Select(s => s.Likely));
+        for (int i = 0; i < 9; i++)
+        {
+            Assert.Null(See(10 + i, "T10" + (10 + i), SigmaRuleLevel.High, "srv" + i, "k***a@corp.example"));   // who this is, nobody knows
+            Assert.Null(See(10 + i, "T10" + (10 + i), SigmaRuleLevel.High, "box" + i, "info@shop" + i + ".example"));
+        }
+    }
+
+    [Fact]
     public void Much_Of_The_Same_Is_Not_A_Path()
     {
         for (int i = 0; i < 100; i++)

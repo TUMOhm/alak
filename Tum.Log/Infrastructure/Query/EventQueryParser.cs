@@ -48,6 +48,7 @@ namespace Tum.Trust.Security.Infrastructure.Query
         ParentImage,
         Image,
         Hostname,
+        Account,   // the field "User" of Sysmon, which is not the user id of the event
         DestinationIp,
         DestinationPort,
         BytesReceived,
@@ -124,7 +125,7 @@ namespace Tum.Trust.Security.Infrastructure.Query
         {
             QueryField.EventName or QueryField.ClientIp or QueryField.UserId
                 or QueryField.RequestPath or QueryField.StandardAction
-                or QueryField.ParentImage or QueryField.Image or QueryField.Hostname or QueryField.DestinationIp => MatchKind.Wildcard,
+                or QueryField.ParentImage or QueryField.Image or QueryField.Hostname or QueryField.Account or QueryField.DestinationIp => MatchKind.Wildcard,
             QueryField.StatusCode => MatchKind.Integer,
             QueryField.LogId or QueryField.CorrelationId => MatchKind.Exact,
             QueryField.Payload => MatchKind.Contains,
@@ -281,6 +282,7 @@ namespace Tum.Trust.Security.Infrastructure.Query
                 "correlation" or "correlationid" or "correlation_id" => QueryField.CorrelationId,
                 "parentimage" or "parent" => QueryField.ParentImage,
                 "image" or "process" => QueryField.Image,
+                "account" => QueryField.Account,
                 "host" or "hostname" or "computer" => QueryField.Hostname,
                 "dstip" or "destinationip" or "dst_ip" => QueryField.DestinationIp,
                 "dstport" or "destinationport" or "dst_port" => QueryField.DestinationPort,

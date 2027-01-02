@@ -273,6 +273,7 @@ namespace Tum.Trust.Security.Infrastructure.Query
                 QueryField.StatusCode => _ => null,
                 QueryField.ParentImage => e => TumLogAttributes.Get(e, TumLogAttributes.ParentImage),
                 QueryField.Image => e => TumLogAttributes.Get(e, TumLogAttributes.Image),
+                QueryField.Account => e => TumLogAttributes.Get(e, "User"),
                 QueryField.Hostname => e => TumLogAttributes.Get(e, TumLogAttributes.Hostname),
                 QueryField.DestinationIp => e => TumLogAttributes.Get(e, TumLogAttributes.DestinationIp),
                 QueryField.DestinationPort => e => TumLogAttributes.Get(e, TumLogAttributes.DestinationPort),

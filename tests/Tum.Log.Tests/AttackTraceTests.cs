@@ -82,6 +82,21 @@ public class AttackTraceTests
     }
 
     [Fact]
+    public async Task A_Name_Written_Differently_Is_Followed_As_Likely()
+    {
+        string first = Add(0, "BAD", "pc7", @"CORP\somchai");
+        Add(5, "BAD", "srv2", "somchai@corp.example");
+        Add(6, "BAD", "srv3", "somchainoi");   // somebody else
+        Add(7, "BAD", "pc8");
+        _events[^1].Attributes!["User"] = @"CORP\somchai";   // Sysmon
+
+        var trace = await Trace(first);
+
+        Assert.Equal(["pc7", "srv2", "pc8"], trace!.Computers);
+        Assert.Equal([false, true, false], trace.Steps.Select(s => s.Likely));
+    }
+
+    [Fact]
     public async Task An_Address_That_Many_People_Use_Is_Named_And_Not_Followed()
     {
         for (int i = 0; i < 8; i++)

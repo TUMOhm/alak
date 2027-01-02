@@ -14,7 +14,7 @@ using Tum.Trust.Security.Infrastructure.Sigma;
 namespace Tum.Siem.Infrastructure.Detection;
 
 /// <summary>One step of a traced way. <paramref name="Rule"/> is null for a sign-in, which shows how somebody moved.</summary>
-/// <param name="Likely">Joined by an address only; otherwise the log itself names the computer or the account.</param>
+/// <param name="Likely">Joined by an address, or by a name that the logs write differently; otherwise the log itself names the computer or the account.</param>
 /// <param name="Via">The clue that led here, such as <c>user somchai</c>.</param>
 public sealed record AttackTraceStep(DateTimeOffset AtUtc, string LogId, string EventName, string? Rule, string? Level, string? Computer, string? User, string? FromIp, string? ToIp, bool Likely, string Via);
 
@@ -89,10 +89,12 @@ public sealed class AttackTraceService
         var read = new HashSet<string>(StringComparer.Ordinal);
         var steps = new Dictionary<string, AttackTraceStep>(StringComparer.Ordinal);
         var known = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);   // a person, and how the first log wrote the name
         var shared = new List<string>();
         bool incomplete = false;
         var next = CluesOf(start).ToList();
         known.UnionWith(next.Select(c => c.ToString()));
+        Name(start);
 
         for (int depth = 0; depth < MaxDepth && next.Count > 0; depth++)
         {
@@ -103,7 +105,7 @@ public sealed class AttackTraceService
             foreach (Clue address in level.Where(c => c.Kind == "address").ToList())
             {
                 var those = events.Where(e => Is(e.ClientIp, address.Name)).ToList();
-                if (those.Select(e => e.UserId ?? Host(e)).Where(w => !string.IsNullOrEmpty(w)).Distinct(StringComparer.OrdinalIgnoreCase).Count() > AttackPathTracker.MaxSharers)
+                if (those.Select(e => AttackPathTracker.UserOf(e) ?? Host(e)).Where(w => !string.IsNullOrEmpty(w)).Distinct(StringComparer.OrdinalIgnoreCase).Count() > AttackPathTracker.MaxSharers)
                 {
                     shared.Add(address.Name);
                     level.Remove(address);
@@ -150,7 +152,9 @@ public sealed class AttackTraceService
                 }
 
                 steps[entry.LogId] = new AttackTraceStep(entry.TimestampUtc, entry.LogId, entry.EventName, sign?.RuleTitle, sign?.Level.ToString(),
-                    Host(entry), Text(entry.UserId), AttackPathTracker.Address(entry.ClientIp), To(entry), via.Value.Kind == "address", via.Value.ToString());
+                    Host(entry), AttackPathTracker.UserOf(entry), AttackPathTracker.Address(entry.ClientIp), To(entry),
+                    via.Value.Kind == "address" || (via.Value.Kind == "user" && !Is(AttackPathTracker.UserOf(entry), names[via.Value.Name])), via.Value.ToString());
+                Name(entry);
                 foreach (Clue clue in CluesOf(entry))
                 {
                     Follow(clue);
@@ -164,6 +168,14 @@ public sealed class AttackTraceService
             .GroupBy(s => (s.Rule, s.EventName, s.Computer, s.User, s.FromIp, s.ToIp)).Select(g => g.FirstOrDefault(s => s.LogId == logId) ?? g.First())
             .OrderBy(s => s.AtUtc).ToList();
         return new AttackTrace(logId, from, to, way.Select(s => s.Computer).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList(), way, shared, read.Count, incomplete);
+
+        void Name(TumLogEntry entry)
+        {
+            if (AttackPathTracker.PersonOf(entry) is { } person)
+            {
+                names.TryAdd(person, AttackPathTracker.UserOf(entry)!);
+            }
+        }
 
         void Follow(Clue clue)
         {
@@ -209,7 +221,7 @@ public sealed class AttackTraceService
         foreach (Clue clue in clues)
         {
             string name = clue.Name.Replace("\"", "", StringComparison.Ordinal);
-            string query = clue.Kind switch { "computer" => $"host:\"{name}\"", "user" => $"user:\"{name}\"", _ => $"ip:\"{name}\" OR dstip:\"{name}\"" };
+            string query = clue.Kind switch { "computer" => $"host:\"{name}\"", "user" => $"user:\"*{name}*\" OR account:\"*{name}*\"", _ => $"ip:\"{name}\" OR dstip:\"{name}\"" };
             if (clock.Elapsed > Budget)
             {
                 return (events, true);
@@ -238,9 +250,9 @@ public sealed class AttackTraceService
             yield return new Clue("computer", host);
         }
 
-        if (Text(entry.UserId) is { } user && AttackPathTracker.IsPersonal(user))
+        if (AttackPathTracker.PersonOf(entry) is { } person)
         {
-            yield return new Clue("user", user);
+            yield return new Clue("user", person);
         }
 
         if (AttackPathTracker.Address(entry.ClientIp) is { } from && !ByAgent(entry))
@@ -260,7 +272,7 @@ public sealed class AttackTraceService
         Clue? best = null;
         foreach (Clue clue in clues)
         {
-            if (clue.Kind switch { "computer" => Is(Host(entry), clue.Name), "user" => Is(entry.UserId, clue.Name), _ => Is(entry.ClientIp, clue.Name) || Is(To(entry), clue.Name) })
+            if (clue.Kind switch { "computer" => Is(Host(entry), clue.Name), "user" => AttackPathTracker.PersonOf(entry) == clue.Name, _ => Is(entry.ClientIp, clue.Name) || Is(To(entry), clue.Name) })
             {
                 if (clue.Kind == "user")
                 {

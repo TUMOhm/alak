@@ -8,7 +8,7 @@ using Tum.Trust.Security.Core.Models.Sigma;
 
 namespace Tum.Siem.Infrastructure.Detection;
 
-/// <summary>One sign on a path. <paramref name="Likely"/>: joined by an address that belongs to the computer, not named by the log itself.</summary>
+/// <summary>One sign on a path. <paramref name="Likely"/>: joined by an address that belongs to the computer, or by a name that the logs write differently.</summary>
 public sealed record AttackPathStep(DateTimeOffset At, string LogId, string Rule, SigmaRuleLevel Level, string? Host, string? User, string? FromIp, string? ToIp, bool Likely);
 
 /// <summary>The signs about one computer, user or address, in the order they happened.</summary>
@@ -19,7 +19,7 @@ public sealed record AttackPath(string Kind, string Name, double Points, IReadOn
     {
         string?[] way = [s.FromIp, s.Host, s.ToIp];
         string where = string.Join(" -> ", way.Where(w => w != null));
-        return $"{s.At.UtcDateTime:yyyy-MM-dd HH:mm:ss}Z {where}{(s.User != null ? $" ({s.User})" : "")}: {s.Rule} [{s.Level}]{(s.Likely ? " (likely: joined by address)" : "")}";
+        return $"{s.At.UtcDateTime:yyyy-MM-dd HH:mm:ss}Z {where}{(s.User != null ? $" ({s.User})" : "")}: {s.Rule} [{s.Level}]{(s.Likely ? " (likely)" : "")}";
     }));
 }
 
@@ -46,13 +46,16 @@ public sealed class AttackPathTracker
     private static readonly HashSet<string> EverywhereAccounts = new(StringComparer.OrdinalIgnoreCase)
     {
         "root", "admin", "administrator", "system", "local service", "network service", "anonymous logon", "anonymous", "guest", "user",
-        "nobody", "daemon", "www-data", "apache", "nginx", "postgres", "mysql", "oracle", "ubuntu", "ec2-user", "debian", "test", "unknown", "n/a", "none", "null"
+        "nobody", "daemon", "www-data", "apache", "nginx", "postgres", "mysql", "oracle", "ubuntu", "ec2-user", "debian", "test", "unknown", "n/a", "none", "null",
+        // mailboxes of a role, which every company has
+        "info", "sales", "support", "contact", "office", "mail", "noreply", "no-reply", "postmaster", "webmaster", "billing", "service", "help", "helpdesk", "hr", "it", "security"
     };
 
     private sealed class Entity
     {
         public readonly Dictionary<(string Kind, string? Host, string? ToIp), AttackPathStep> Steps = new();
         public readonly HashSet<string> Sharers = new(StringComparer.OrdinalIgnoreCase);
+        public string? Name;   // as the first log wrote it
         public DateTimeOffset LastSeen;
         public DateTimeOffset? AlertedUntil;
     }
@@ -74,7 +77,8 @@ public sealed class AttackPathTracker
     };
 
     /// <summary>Adds what the rules saw in one event; returns the path that this event completes, if any.</summary>
-    public AttackPath? Observe(string tenant, TumLogEntry entry, IReadOnlyList<SigmaMatchResult> matches)
+    /// <param name="person"><see cref="PersonOf"/> the event before masking: a masked address of two people looks the same. Kept in memory only.</param>
+    public AttackPath? Observe(string tenant, TumLogEntry entry, IReadOnlyList<SigmaMatchResult> matches, string? person = null)
     {
         string? host = Clean(TumLogAttributes.Get(entry, TumLogAttributes.Hostname));
         string? from = Address(entry.ClientIp);
@@ -116,7 +120,8 @@ public sealed class AttackPathTracker
                 _hostOfIp.TryGetValue(tenant + "|" + to, out toHost);
             }
 
-            string? user = Clean(entry.UserId);
+            string? user = UserOf(entry);
+            person ??= PersonOf(entry);
             string kind = sign!.MitreTechniques.Count > 0 ? sign.MitreTechniques[0].Split('.')[0] : sign.RuleId;
             var step = new AttackPathStep(at, entry.LogId, sign.RuleTitle, sign.Level, host, user, from, to, false);
 
@@ -126,9 +131,11 @@ public sealed class AttackPathTracker
                 touched.Add(("computer", host, step));
             }
 
-            if (user != null && IsPersonal(user))
+            if (user != null && person != null)
             {
-                touched.Add(("user", user, step));
+                // CORP\somchai, somchai@corp.com and somchai are most likely one person.
+                string known = Get($"{tenant}|user|{person}", at).Name ??= user;
+                touched.Add(("user", person, step with { Likely = !string.Equals(known, user, StringComparison.OrdinalIgnoreCase) }));
             }
 
             // The address of the agent itself says nothing that its computer does not.
@@ -166,7 +173,7 @@ public sealed class AttackPathTracker
                 double points = Score(entity, out int kinds);
                 if (points >= Threshold && kinds >= MinKinds && (best == null || points > best.Points))
                 {
-                    best = new AttackPath(what, name, points, entity.Steps.Values.OrderBy(x => x.At).ToList());
+                    best = new AttackPath(what, entity.Name ?? name, points, entity.Steps.Values.OrderBy(x => x.At).ToList());
                 }
             }
 
@@ -259,11 +266,22 @@ public sealed class AttackPathTracker
     }
 
     /// <summary>False for accounts that every computer has, and for the accounts of computers.</summary>
-    internal static bool IsPersonal(string user) => !EverywhereAccounts.Contains(Bare(user)) && !user.EndsWith('$');
+    internal static bool IsPersonal(string user) => Bare(user) is { Length: > 1 } bare && !EverywhereAccounts.Contains(bare) && !user.EndsWith('$') && !user.Contains("***", StringComparison.Ordinal);
+
+    /// <summary>The account of an event; Sysmon names it in a field of its own.</summary>
+    internal static string? UserOf(TumLogEntry entry) => Clean(entry.UserId) ?? Clean(TumLogAttributes.Get(entry, "User"));
+
+    /// <summary>The name to join a person by, without domain; null for accounts that say nothing about a person.</summary>
+    internal static string? PersonOf(TumLogEntry entry) => UserOf(entry) is { } user && IsPersonal(user) ? Bare(user).ToLowerInvariant() : null;
 
     internal static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) || text.Trim() == "-" ? null : text.Trim();
 
-    private static string Bare(string user) => user[(user.LastIndexOf('\\') + 1)..];
+    internal static string Bare(string user)
+    {
+        string name = user[(user.LastIndexOf('\\') + 1)..];
+        int at = name.IndexOf('@', StringComparison.Ordinal);
+        return at > 0 ? name[..at] : name;
+    }
 
     internal static string? Address(string? text) =>
         IPAddress.TryParse(Clean(text), out var ip) && !IPAddress.IsLoopback(ip) && !ip.Equals(IPAddress.Any) && !ip.Equals(IPAddress.IPv6Any) ? ip.ToString() : null;
