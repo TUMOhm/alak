@@ -84,7 +84,12 @@ detection:
             - 'SELINUX=(?:disabled|permissive)[^\n]*/etc/(?:selinux/config|sysconfig/selinux)'
             - '\bsystemctl\s+(?:-\S+\s+)*(?:stop|disable|mask)\s+[^\n;|&]*\bapparmor'
             - '\baa-(?:teardown|disable)\b'
-    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (stop or remove or rules or audit_files or journal or blocked_names or mac)
+    audit_forwarding:
+        CommandLine|contains:
+            - 'audisp/plugins.d/'
+            - 'audit/plugins.d/'
+        CommandLine|re: '(?:\bsed\s[^\n;|&]*|\becho\s[^\n;|&]*>\s*[^\n;|&]*)active\s*=\s*no\b(?!\s*/\s*active)[^\n]*/plugins\.d/'
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (stop or remove or rules or audit_files or audit_forwarding or journal or blocked_names or mac)
 falsepositives:
     - Administrators who look for the cause of a problem
     - Installation guides that turn SELinux off

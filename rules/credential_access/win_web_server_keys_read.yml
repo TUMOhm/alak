@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Secret Keys Of A Web Server Read By A Script
+id: 586a9515-9d43-5638-8e1f-0aebcb7eb2b2
+status: stable
+description: A script reads the keys with which a web server of Microsoft signs its pages. Who has them can make the server run any command later, even after it was patched.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1552.001
+    - attack.t1552.004
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'machineKey'
+        CommandLine|re:
+            - '(?i)GetSection\(\s*["'']system\.web/machineKey["'']'
+            - '(?i)\bMachineKeySection\b.{0,300}\b(?:DecryptionKey|ValidationKey)\b'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'machineKey'
+        ScriptBlockText|re:
+            - '(?i)GetSection\(\s*["'']system\.web/machineKey["'']'
+            - '(?i)\bMachineKeySection\b.{0,300}\b(?:DecryptionKey|ValidationKey)\b'
+    condition: (start and command) or script
+falsepositives:
+    - An administrator who copies the keys to a second server

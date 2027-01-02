@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: All Privacy Permissions Of A Mac Reset By A Command
+id: ba074087-140b-5118-870f-a390f9281211
+status: stable
+description: A command forgot which programs may see the screen, the files or the camera, so that the Mac asks its owner again. A harmful program does this to get a second chance.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1548.006
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|re: '(?i)\btccutil\s{1,3}reset\s{1,3}All\s*$'
+    
+    condition: mac and command
+falsepositives:
+    - A developer who tests a program

@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Answer Of A File Server Was Changed On Its Way
+id: b8452d65-81d4-5c11-a69b-4998f82c0905
+status: stable
+description: Windows received an answer of a file server whose signature is wrong. Somebody between the two computers may be changing the traffic.
+level: high
+tags:
+    - attack.credential_access
+    - attack.collection
+    - attack.t1557
+logsource:
+    product: windows
+detection:
+    event:
+        EventID:
+            - '31012'
+            - '31013'
+        provider: 'Microsoft-Windows-SMBClient'
+    condition: event
+falsepositives:
+    - A faulty network accelerator or storage box

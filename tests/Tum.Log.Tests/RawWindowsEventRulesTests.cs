@@ -236,11 +236,20 @@ public sealed class RawWindowsEventRulesTests
     [InlineData("Microsoft-Windows-TerminalServices-LocalSessionManager", 21, "<UserData><EventXML><Address>198.51.100.9</Address></EventXML></UserData>", "198.51.100.9")]
     [InlineData("Microsoft-Windows-TerminalServices-LocalSessionManager", 21, "<UserData><EventXML><Address>LOCAL</Address></EventXML></UserData>", null)]
     [InlineData("Microsoft-Windows-TerminalServices-RemoteConnectionManager", 1149, "<UserData><EventXML><Param3>198.51.100.9</Param3></EventXML></UserData>", "198.51.100.9")]
+    [InlineData("Microsoft-Windows-Security-Auditing", 4825, "<EventData><Data Name='AccountName'>nok</Data><Data Name='ClientAddress'>198.51.100.9</Data></EventData>", "198.51.100.9", "nok")]
+    [InlineData("Microsoft-Windows-SMBServer", 551, "<EventData><Data Name='UserName'>EXAMPLE\\nok</Data><Data Name='ClientName'>\\\\198.51.100.9</Data></EventData>", "198.51.100.9", "EXAMPLE\\nok")]
+    [InlineData("Microsoft-Windows-SMBServer", 551, "<EventData><Data Name='ClientName'>\\\\PC-07</Data><Data Name='ClientAddress'>0200D3CCC63364090000000000000000</Data></EventData>", "198.51.100.9")]
+    [InlineData("Microsoft-Windows-SMBServer", 551, "<EventData><Data Name='ClientName'>\\\\PC-07</Data><Data Name='ClientAddress'>1700EDB00000000020010DB800000000000000000000000900000000</Data></EventData>", "2001:db8::9")]
+    [InlineData("Microsoft-Windows-SMBServer", 551, "<EventData><Data Name='ClientName'>\\\\PC-07</Data><Data Name='ClientAddress'>0200D3CCZZ3364090000000000000000</Data></EventData>", null)]
+    [InlineData("Microsoft-Windows-SMBServer", 3000, "<EventData><Data Name='ClientName'>198.51.100.9</Data></EventData>", "198.51.100.9")]
+    [InlineData("Microsoft-Windows-TerminalServices-Gateway", 201, "<UserData><EventInfo><Username>EXAMPLE\\nok</Username><IpAddress>198.51.100.9</IpAddress></EventInfo></UserData>", "198.51.100.9", "EXAMPLE\\nok")]
     [InlineData("Another-Program", 131, "<EventData><Data Name='ClientIP'>198.51.100.9</Data></EventData>", null)]
-    public void Remote_Desktop_Events_Name_The_Address_Of_The_Other_Computer(string provider, int id, string data, string? expected)
+    public void Remote_Desktop_Events_Name_The_Address_Of_The_Other_Computer(string provider, int id, string data, string? expected, string? user = null)
     {
         string xml = $"<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='{provider}'/><EventID>{id}</EventID>" +
             $"<Level>4</Level><EventRecordID>1</EventRecordID><Channel>x</Channel><Computer>PC-07</Computer></System>{data}</Event>";
-        Assert.Equal(expected, MoreLogSourcePacksTests.Pipeline.Decode(xml).ClientIp);
+        var entry = MoreLogSourcePacksTests.Pipeline.Decode(xml);
+        Assert.Equal(expected, entry.ClientIp);
+        Assert.Equal(user, entry.UserId);
     }
 }

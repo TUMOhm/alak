@@ -31,6 +31,7 @@ detection:
         User|contains:
             - 'SYSTEM'
             - 'Système'
+            - 'СИСТЕМА'
     condition: parent and shell and system
 falsepositives:
     - A script that the company runs when the VPN connects

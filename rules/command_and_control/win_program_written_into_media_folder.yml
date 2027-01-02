@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Written Into The Folder For Music, Pictures Or Videos
+id: c5fb3480-3817-50a7-9d2a-4db3ce11f6f7
+status: stable
+description: A program was put into a folder that is meant for music, pictures or videos. Attackers keep their tools where nobody looks for programs.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.defense_evasion
+    - attack.t1105
+    - attack.t1036.005
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+    file:
+        TargetFilename|re: '(?i)^[A-Z]:\\Users\\[^\\]{1,80}\\(?:Music|Pictures|Videos|Saved Games|Contacts|Links|Favorites)\\(?:[^\\]{1,80}\\){0,2}[^\\]{1,120}\.(?:exe|dll|scr|sys)$'
+    condition: event and file
+falsepositives:
+    - A person who sorts downloads in an unusual way

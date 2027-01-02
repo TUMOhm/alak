@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Written Straight Into The Settings Folder Or The Public Folder
+id: 9c7b80e5-da8e-5f5e-b895-1690e97036d6
+status: stable
+description: A script was written directly into AppData or into the folder that all users share. Programs keep their files in a folder of their own.
+level: medium
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1059.005
+    - attack.t1105
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+    file:
+        TargetFilename|re: '(?i)^[A-Z]:\\Users\\(?:[^\\]{1,80}\\AppData\\(?:Roaming|Local)\\[^\\]{1,120}|Public\\.{1,200})\.(?:vbs|vbe|jse|wsf|hta)$'
+    condition: event and file
+falsepositives:
+    - A home-made script of an administrator

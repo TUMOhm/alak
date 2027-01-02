@@ -20,7 +20,9 @@ detection:
         EventName: 'SERVICE.STOP'
         service_name|re: '^(?:auditd|audit|falcon-sensor|falco\w*|wazuh-agent|ossec\w*|osqueryd|alak-agent|tum-siem-agent|tumsiem\S*|clamav-daemon|clamd\S*|clamonacc|mdatp|sentinel(?:one|d|ctl)\S*|cbagentd|cbdaemon|ds_agent|xagt|elastic-agent|auditbeat|filebeat|packetbeat|sysmon|samhain\w*|aide\S*|rkhunter|suricata\S*|snort\S*|crowdsec\S*|fail2ban|esets?\b|sophos-\S+|sav-protect|traps_pmd|cortex\S*|nessusagent|qualys-cloud-agent|rsyslogd?|syslog-ng|splunk\S*|splunkd|aliyun\S*|aegis|cloudmonitor|qcloud\S*|YDService|hostguard|bcm-agent|amazon-ssm-agent|google-osconfig-agent|tetragon|kunai)(?:\.service)?$'
     audit_end:
-        EventName: 'AUDIT.DAEMON_END'
+        EventName:
+            - 'AUDIT.DAEMON_END'
+            - 'AUDIT.DAEMON_ABORT'
         login_user|re: '\S'
     condition: stopped or audit_end
 falsepositives:

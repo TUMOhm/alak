@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: macos-eslogger-file
+version: "1.0.0"
+vendor: Apple
+name: Eslogger File Change
+description: Decodes the changes of files that eslogger of macOS and the telemetry of Jamf Protect write as JSON.
+priority: 31
+format: Eslogger-File-Change
+event_name: FILE.CHANGE
+category: AuditTrail
+
+logsource:
+  product: macos
+  service: endpoint-security
+  category: file_event
+
+match:
+  literals:
+    - '"event":{"create":{'
+    - '"event":{"rename":{'
+    - '"event":{"write":{'
+    - '"event":{"clone":{'
+    - '"event":{"copyfile":{'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: [time, message.time]
+  attributes:
+    TargetFilename: [event.create.destination.existing_file.path, message.event.create.destination.existing_file.path, event.rename.destination.existing_file.path, message.event.rename.destination.existing_file.path, event.write.target.path, message.event.write.target.path]
+    target_folder: [event.create.destination.new_path.dir.path, message.event.create.destination.new_path.dir.path, event.rename.destination.new_path.dir.path, message.event.rename.destination.new_path.dir.path, event.clone.target_dir.path, message.event.clone.target_dir.path, event.copyfile.target_dir.path, message.event.copyfile.target_dir.path]
+    target_name: [event.create.destination.new_path.filename, message.event.create.destination.new_path.filename, event.rename.destination.new_path.filename, message.event.rename.destination.new_path.filename, event.clone.target_name, message.event.clone.target_name, event.copyfile.target_name, message.event.copyfile.target_name]
+    SourceFilename: [event.rename.source.path, message.event.rename.source.path, event.clone.source.path, message.event.clone.source.path, event.copyfile.source.path, message.event.copyfile.source.path]
+    Image: [process.executable.path, message.process.executable.path]
+    ProcessId: [process.audit_token.pid, message.process.audit_token.pid]
+    ParentProcessId: [process.ppid, message.process.ppid]
+    uid: [process.audit_token.euid, message.process.audit_token.euid]
+    signer: [process.signing_id, message.process.signing_id]

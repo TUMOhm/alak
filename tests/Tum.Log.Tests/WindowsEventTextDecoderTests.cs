@@ -73,6 +73,25 @@ namespace Tum.Trust.Security.Tests
         }
 
         [Fact]
+        public void A_Refused_Sign_In_In_German_Has_The_Same_Fields()
+        {
+            var fields = Fields(Event("Security", "Microsoft Windows security auditing.", 4625,
+                "Fehler beim Anmelden eines Kontos.\n\nAntragsteller:\n\tSicherheits-ID:\t\tNT-AUTORITÄT\\SYSTEM\n\tKontoname:\t\tSRV01$\n\tKontodomäne:\t\tEXAMPLE\n\tAnmelde-ID:\t\t0x3e7\n\n" +
+                "Anmeldetyp:\t\t\t10\n\nKonto, für das die Anmeldung fehlgeschlagen ist:\n\tSicherheits-ID:\t\tNULL SID\n\tKontoname:\t\tbert\n\tKontodomäne:\t\tEXAMPLE\n\n" +
+                "Fehlerinformationen:\n\tFehlerursache:\t\tUnbekannter Benutzername oder ungültiges Kennwort.\n\tStatus:\t\t\t0xC000006D\n\tUnterstatus:\t\t0xC000006A\n\n" +
+                "Prozessinformationen:\n\tAufrufprozess-ID:\t0x4d0\n\tAufrufprozessname:\tC:\\Windows\\System32\\svchost.exe\n\nNetzwerkinformationen:\n\tArbeitsstationsname:\tPC7\n" +
+                "\tQuellnetzwerkadresse:\t192.0.2.17\n\tQuellport:\t\t50123\n\nDetaillierte Authentifizierungsinformationen:\n\tAnmeldeprozess:\t\tUser32 \n" +
+                "\tAuthentifizierungspaket:\tNegotiate\n\tPaketname (nur NTLM):\t-\n\tSchlüssellänge:\t\t0\n\nDieses Ereignis wird beim Fehlschlagen einer Anmeldeanforderung generiert."));
+            Assert.Equal("S-1-5-18", fields["SubjectUserSid"]);
+            Assert.Equal("bert", fields["TargetUserName"]);
+            Assert.Equal("10", fields["LogonType"]);
+            Assert.Equal("0xC000006A", fields["SubStatus"]);
+            Assert.Equal("PC7", fields["WorkstationName"]);
+            Assert.Equal("192.0.2.17", fields["IpAddress"]);
+            Assert.Equal("Negotiate", fields["AuthenticationPackageName"]);
+        }
+
+        [Fact]
         public void Replication_Rights_Get_Their_Numbers_Back()
         {
             var fields = Fields(Event("Security", "Microsoft Windows security auditing.", 4662,

@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Start Item Of A Mac Written By A Shell Or A Program In A Temporary Folder
+id: 766287f6-8cbe-549c-9b3d-577c3d220d5f
+status: stable
+description: A program that starts with the Mac was set up by a script or by a program in a temporary folder. Installers use their own program for that.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1543.001
+    - attack.t1543.004
+logsource:
+    product: tumlog
+detection:
+    item:
+        logsource.service: 'endpoint-security'
+        EventName: 'MACOS.SECURITY_EVENT'
+        event_number: '124'
+    made_by:
+        instigator|re: '^(?:/private)?/(?:tmp|var/tmp|var/folders)/|/(?:osascript|curl|python3?|perl|ruby)$'
+    program:
+        item_program|re: '^(?:/private)?/(?:tmp|var/tmp|var/folders)/|^/Users/(?:Shared/|[^/]{1,80}/\.)|/(?:osascript|curl)$'
+    file:
+        logsource.product: 'macos'
+        logsource.category: 'file_event'
+        TargetFilename|re: '/Library/Launch(?:Agents|Daemons)/[^/]{1,160}\.plist$'
+        Image|re: '^(?:/private)?/(?:tmp|var/tmp|var/folders)/|/(?:osascript|curl|python3?|perl|ruby)$'
+    
+    condition: (item and (made_by or program)) or file
+falsepositives:
+    - A script of the device management

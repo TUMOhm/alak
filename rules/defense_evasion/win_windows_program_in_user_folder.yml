@@ -43,6 +43,8 @@ detection:
             - ':\Users\'
             - ':\ProgramData\'
             - ':\Windows\Temp\'
+            - ':\Windows\SYSVOL'
+            - ':\Windows\Tasks\'
             - ':\Temp\'
             - ':\PerfLogs\'
     # Event 4688 has no version data; there the name has to do.

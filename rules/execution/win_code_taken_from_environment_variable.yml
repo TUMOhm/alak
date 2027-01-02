@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PowerShell Runs Code That Waits In A Variable
+id: 4cd1d49c-7fe7-50e7-bf92-f6f39742faf0
+status: stable
+description: PowerShell takes a command out of an environment variable and runs it. The real command appears neither in the log of program starts nor in a file.
+level: high
+tags:
+    - attack.execution
+    - attack.defense_evasion
+    - attack.t1059.001
+    - attack.t1027
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    powershell:
+        CommandLine|re|all:
+            - '(?i)\b(?:powershell|pwsh)(?:\.exe)?\b'
+            - '(?i)\$env:\w{1,40}'
+        CommandLine|re:
+            - '(?i)\$(?:\{)?\w{1,20}\}?\s*=\s*\$env:\w{1,40}\s*;.{0,200}\b(?:iex|Invoke-Expression)\s+\(?\$\w'
+            - '(?i)\b(?:iex|Invoke-Expression)\s+\(?\$env:\w'
+            - '(?i)\$env:\w{1,40}\s*\|\s*(?:iex|Invoke-Expression)\b'
+    condition: start and powershell
+falsepositives:
+    - None known

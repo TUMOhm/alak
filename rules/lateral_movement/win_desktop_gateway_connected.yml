@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Computer Opened Through The Remote Desktop Gateway
+id: 21e646e9-7315-538b-aaf2-c85bdecd2151
+status: stable
+description: A person reached a computer behind the gateway. Ordinary work; the counting rule sees one account that opens many.
+level: low
+tags:
+    - attack.lateral_movement
+    - attack.t1021.001
+    - attack.t1133
+logsource:
+    product: windows
+detection:
+    event:
+        EventID:
+            - '302'
+        provider: 'Microsoft-Windows-TerminalServices-Gateway'
+    condition: event
+falsepositives:
+    - Work from home

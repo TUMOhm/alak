@@ -1,0 +1,54 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Update Client Or Resource Monitor Of Windows Used As Cover
+id: eb599b3a-0d8e-5386-8a60-60ab110fa6b1
+status: stable
+description: The update client or the resource monitor of Windows was started by a program that never does so, or starts commands that look around. Foreign code hides in it.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1055
+    - attack.t1036
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    update:
+        Image|endswith: '\wuauclt.exe'
+    update_usual:
+        ParentImage|endswith:
+            - '\svchost.exe'
+            - '\explorer.exe'
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\services.exe'
+            - '\taskeng.exe'
+            - '\taskhostw.exe'
+            - '\wuauclt.exe'
+            - '\CcmExec.exe'
+            - '\usoclient.exe'
+    no_parent:
+        # an event without the program that started it
+        ParentImage|re: '^.{0,3}$'
+    child:
+        ParentImage|endswith:
+            - '\wuauclt.exe'
+            - '\resmon.exe'
+        Image|endswith:
+            - '\tasklist.exe'
+            - '\ipconfig.exe'
+            - '\net.exe'
+            - '\nltest.exe'
+            - '\systeminfo.exe'
+            - '\ping.exe'
+            - '\rundll32.exe'
+            - '\wuauclt.exe'
+    condition: start and ((update and not no_parent and not update_usual) or child)
+falsepositives:
+    - None known

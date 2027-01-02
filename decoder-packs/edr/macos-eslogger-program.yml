@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: macos-eslogger-program
+version: "1.0.0"
+vendor: Apple
+name: Eslogger Program Start
+description: Decodes the program starts that eslogger of macOS and the telemetry of Jamf Protect write as JSON.
+priority: 31
+format: Eslogger-Program-Start
+event_name: PROCESS.START
+category: AuditTrail
+
+logsource:
+  product: macos
+  service: endpoint-security
+  category: process_creation
+
+match:
+  literals:
+    - '"event":{"exec":{'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: [time, message.time]
+  attributes:
+    Image: [event.exec.target.executable.path, message.event.exec.target.executable.path]
+    CommandLine: [event.exec.args.*, message.event.exec.args.*]
+    ParentImage: [process.executable.path, message.process.executable.path]
+    CurrentDirectory: [event.exec.cwd.path, message.event.exec.cwd.path]
+    ProcessId: [event.exec.target.audit_token.pid, message.event.exec.target.audit_token.pid]
+    ParentProcessId: [event.exec.target.ppid, message.event.exec.target.ppid]
+    uid: [event.exec.target.audit_token.euid, message.event.exec.target.audit_token.euid]
+    signer: [event.exec.target.signing_id, message.event.exec.target.signing_id]
+    signer_team: [event.exec.target.team_id, message.event.exec.target.team_id]

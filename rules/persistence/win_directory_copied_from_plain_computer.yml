@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Plain Computer Acted As A Domain Controller
+id: 27ed4e3f-1e6b-58a2-ba86-455b1c52d933
+status: stable
+description: A domain controller was told to take changes from a computer that it knows only by its plain name. This is how a false domain controller writes changes into the directory without a trace in the other logs.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1207
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '4928'
+            - '4929'
+        provider: 'Microsoft-Windows-Security-Auditing'
+        # Domain controllers name each other by number: 1f2e...._msdcs.example.com
+        SourceAddr|re: '(?i)^[a-z0-9][a-z0-9-]{0,62}(?:\.[a-z0-9][a-z0-9-]{0,62}){1,6}$'
+    filter_controller:
+        SourceAddr|contains: '._msdcs.'
+    condition: event and not filter_controller
+falsepositives:
+    - An administrator who ties two domain controllers by hand with repadmin

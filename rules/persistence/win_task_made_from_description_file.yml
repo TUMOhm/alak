@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Scheduled Task Made From A Description File
+id: 364fa397-ba5c-5164-9f00-f2237e01ec99
+status: stable
+description: A command made a scheduled task from an XML file, so that neither the program nor the time appear in the command. Winter Vivern and Trickbot set up their tasks this way.
+level: medium
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1053.005
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    create:
+        CommandLine|re|all:
+            - '(?i)schtasks(?:\.exe)?"?\s.{0,400}[/-]create\b'
+            - '(?i)schtasks(?:\.exe)?"?\s.{0,400}[/-]xml\b'
+    filter_installer:
+        ParentImage|contains:
+            - '\msiexec.exe'
+            - ':\Program Files\'
+            - ':\Program Files (x86)\'
+            - '\is-'
+            - '\nsExec'
+    condition: start and create and not filter_installer
+falsepositives:
+    - An administrator who copies a task from another computer

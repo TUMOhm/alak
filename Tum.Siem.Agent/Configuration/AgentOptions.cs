@@ -119,6 +119,17 @@ public sealed class AgentOptions
         "Microsoft-Windows-Hyper-V-VMMS-Admin",
         "Microsoft-Windows-Hyper-V-VMMS-Networking",
         "Microsoft-Windows-Hyper-V-Worker-Admin",
+        "Microsoft-Windows-SMBServer/Security",
+        "Microsoft-Windows-SMBServer/Operational",
+        "Microsoft-Windows-SMBServer/Audit",   // off in Windows until an administrator audits SMB1
+        "Microsoft-Windows-SmbClient/Security",
+        "Microsoft-Windows-NTLM/Operational",
+        "Microsoft-Windows-VHDMP-Operational",
+        "Microsoft-Windows-TerminalServices-Gateway/Operational",
+        "Microsoft-IIS-Configuration/Operational",   // off in Windows until an administrator turns it on
+        "CiscoSecureEndpoint/Events",
+        "CrowdStrike-Falcon Sensor-CSFalconService/Operational",
+        "Splashtop-Splashtop Streamer-Remote Session/Operational",
         "Veeam Backup",
         "Kaspersky Endpoint Security",
         "SentinelOne/Operational",

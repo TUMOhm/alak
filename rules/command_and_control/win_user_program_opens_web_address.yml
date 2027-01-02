@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program In A User Folder Or A Script Takes Over A Web Address
+id: a3e56390-4896-58e7-a7fd-ced24a3fc1aa
+status: stable
+description: The web service of Windows now passes the requests for an address to a script or to a program in the folder of a user. Back doors use this to answer on a port that is open already.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.persistence
+    - attack.t1071.001
+logsource:
+    product: windows
+detection:
+    event:
+        EventID: '113'
+        provider: 'Microsoft-Windows-HttpService'
+    open_to_all:
+        # The name "Url" means the path of a web request in rules.
+        PayloadSanitized|re: '(?i)\bUrl=https?://(?:[+*]|(?:\d{1,3}\.){3}\d{1,3}):'
+    filter_own_computer:
+        PayloadSanitized|contains: '://127.'
+    program:
+        ExecutablePath|re: '(?i)\\(?:Users|Temp|ProgramData|PerfLogs)\\|\\(?:powershell|pwsh|cscript|wscript|mshta|rundll32|regsvr32|dllhost)\.exe$'
+    condition: event and open_to_all and program and not filter_own_computer
+falsepositives:
+    - Programs that a developer tries out
