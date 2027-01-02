@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:[ :*.\d]|[A-Z][a-z]{2} +\d|[A-Z]{2,5}: |\d[\dTZywdh:.+-]+[: ])*(?:[A-Za-z][\w.-]*[ :]+[*.]?(?:\d|[A-Z][a-z]{2} +\d)(?:[ :*.\d]|[A-Z][a-z]{2} +\d|[A-Z]{2,5}: |\d[\dTZywdh:.+-]+[: ])*)?%SYS-5-CONFIG_I: Configured from (?<from>[^\s]+)(?: by (?<user>[^\s]+))?(?: on (?<line>[^\s]+))?(?: \((?<src>[0-9a-fA-F:.]+)\))?'
+  pattern: '^(?:<\d+>)?(?:[ :*.\d]|[A-Z][a-z]{2} +\d|[A-Z]{2,5}: |\d[\dTZywdh:.+-]+[: ])*(?:[A-Za-z][\w.-]*[ :]+[*.]?(?:\d[\dywdh]*|[A-Z][a-z]{2} +\d)(?:[ :*.\d]|[A-Z][a-z]{2} +\d|[A-Z]{2,5}: |\d[\dTZywdh:.+-]+[: ])*)?%SYS-5-CONFIG_I: Configured from (?<from>[^\s]+)(?: by (?<user>[^\s]+))?(?: on (?<line>[^\s]+))?(?: \((?<src>[0-9a-fA-F:.]+)\))?'
 
 mappings:
   keep_unmapped: false
