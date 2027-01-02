@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?[^%"=]*%SEC_LOGIN-5-LOGIN_SUCCESS: Login Success \[user: (?<user>.*)\] \[Source: (?<src>[0-9a-fA-F:.]+)\](?: \[localport: (?<dpt>\d+)\])?(?: at [\d:.]+[^\[\]]*)?$'
+  pattern: '^(?:<\d+>)?(?:[ :*.\d]|[A-Z][a-z]{2} +\d|[A-Z]{2,5}: |\d[\dTZywdh:.+-]+[: ])*(?:[A-Za-z][\w.-]*[ :]+[*.]?(?:\d|[A-Z][a-z]{2} +\d)(?:[ :*.\d]|[A-Z][a-z]{2} +\d|[A-Z]{2,5}: |\d[\dTZywdh:.+-]+[: ])*)?%SEC_LOGIN-5-LOGIN_SUCCESS: Login Success \[user: (?<user>.*)\] \[Source: (?<src>[0-9a-fA-F:.]+)\](?: \[localport: (?<dpt>\d+)\])?(?: at [\d:.]+[^\[\]]*)?$'
 
 mappings:
   keep_unmapped: false

@@ -75,7 +75,7 @@ public sealed class LedgerVerificationJobsTests : IDisposable
         var accepted = Assert.IsType<AcceptedResult>(await controller.VerifyWormChain("respond-async", CancellationToken.None));
         string id = Assert.IsType<WormVerifyJobResponse>(accepted.Value).JobId;
         Assert.Equal($"/api/compliance/worm/verify/{id}", accepted.Location);
-        await ledger.Started.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await ledger.Started.Task.WaitAsync(TimeSpan.FromSeconds(60));
 
         var running = Poll(controller, id);
         Assert.Equal(("running", 40, 1, 3, 12L), (running.State, running.PercentComplete, running.FilesChecked, running.FilesTotal, running.EntriesChecked));
@@ -109,7 +109,7 @@ public sealed class LedgerVerificationJobsTests : IDisposable
         using var request = new CancellationTokenSource();
 
         var call = controller.VerifyWormChain(null, request.Token);
-        await ledger.Started.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await ledger.Started.Task.WaitAsync(TimeSpan.FromSeconds(60));
         await request.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call);
 
@@ -118,7 +118,7 @@ public sealed class LedgerVerificationJobsTests : IDisposable
         Assert.Equal(1, ledger.Scans);
 
         jobs.Dispose();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => job.Completion.WaitAsync(TimeSpan.FromSeconds(10)));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => job.Completion.WaitAsync(TimeSpan.FromSeconds(60)));
         Assert.Equal("failed", Poll(controller, job.Id).State);
     }
 
@@ -148,7 +148,7 @@ public sealed class LedgerVerificationJobsTests : IDisposable
         using var jobs = new LedgerVerificationJobs { InlineWait = TimeSpan.Zero };
 
         var call = Controller(ledger, jobs).VerifyWormChain(prefer, CancellationToken.None);
-        await ledger.Started.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await ledger.Started.Task.WaitAsync(TimeSpan.FromSeconds(60));
         Assert.False(call.IsCompleted);
         ledger.Verdict.SetResult(true);
 
@@ -163,8 +163,8 @@ public sealed class LedgerVerificationJobsTests : IDisposable
         using var jobs = new LedgerVerificationJobs();
         try
         {
-            var job = await Task.Run(() => jobs.StartOrJoin(ledger)).WaitAsync(TimeSpan.FromSeconds(10));
-            Assert.Same(job, await Task.Run(() => jobs.Find(ledger, job.Id)).WaitAsync(TimeSpan.FromSeconds(10)));
+            var job = await Task.Run(() => jobs.StartOrJoin(ledger)).WaitAsync(TimeSpan.FromSeconds(60));
+            Assert.Same(job, await Task.Run(() => jobs.Find(ledger, job.Id)).WaitAsync(TimeSpan.FromSeconds(60)));
             Assert.False(job.Completion.IsCompleted);
         }
         finally

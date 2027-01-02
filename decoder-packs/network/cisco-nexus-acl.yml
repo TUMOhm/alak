@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?[^%"=|]*(?:%LOG_\w*-\d-SYSTEM_MSG [^%"=|]*)?%ACLLOG-\d-ACLLOG_(?:PKTLOG_(?<act>PERMIT|DENY)|FLOW_INTERVAL): .*?(?:SIP|Src IP): (?<src>[0-9a-fA-F:.]+), (?:DIP|Dst IP): (?<dst>[0-9a-fA-F:.]+), (?:SPort|Src Port): (?<spt>\d+), (?:DPort|Dst Port): (?<dpt>\d+), Src Intf: (?<if>[^,]+), Proto(?:col)?: (?<proto>[^,]+)(?:, ACL Name: (?<acl>[^,]+), ACE Action: (?<act>\w+))?'
+  pattern: '^(?:<\d+>)?[^%"=|\[\]]*(?:%LOG_\w*-\d-SYSTEM_MSG [^%"=|]*)?%ACLLOG-\d-ACLLOG_(?:PKTLOG_(?<act>PERMIT|DENY)|FLOW_INTERVAL): .*?(?:SIP|Src IP): (?<src>[0-9a-fA-F:.]+), (?:DIP|Dst IP): (?<dst>[0-9a-fA-F:.]+), (?:SPort|Src Port): (?<spt>\d+), (?:DPort|Dst Port): (?<dpt>\d+), Src Intf: (?<if>[^,]+), Proto(?:col)?: (?<proto>[^,]+)(?:, ACL Name: (?<acl>[^,]+), ACE Action: (?<act>\w+))?'
 
 mappings:
   keep_unmapped: false

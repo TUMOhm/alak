@@ -26,7 +26,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?[^%"=]*%%10(?:SHELL|SSHS)/\d/(?<mn>\w+): *(?:-\w+=[^;]*; ?)?(?:(?:TELNET|SSH) user (?:(?<user>\S+) | )?failed to log in from (?<src>[0-9a-fA-F:.]+)|Authentication failed for (?<user>\S+) from (?<src>[0-9a-fA-F:.]+) port )'
+  pattern: '^(?:<\d+>)?(?:[ :*.\d]|[A-Z][a-z]{2} +\d|[A-Z]{2,5}: |\d[\dTZywdh:.+-]+[: ])*(?:[\w.-]+ +)?%%10(?:SHELL|SSHS)/\d/(?<mn>\w+): *(?:-\w+=[^;]*; ?)?(?:(?:TELNET|SSH) user (?:(?<user>\S+) | )?failed to log in from (?<src>[0-9a-fA-F:.]+)|Authentication failed for (?<user>\S+) from (?<src>[0-9a-fA-F:.]+) port )'
 
 mappings:
   keep_unmapped: false
