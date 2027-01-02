@@ -2,7 +2,6 @@
 // Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
-using Moq;
 using Tum.Siem.Infrastructure.Detection;
 using Tum.Trust.Security.Core.Interfaces.Logging;
 using Tum.Trust.Security.Core.Models.Logging;
@@ -30,6 +29,16 @@ public class AttackTraceTests
         }
     }
 
+    private sealed class Ledger(List<TumLogEntry> events) : ITamperProofLogStorage
+    {
+        public long TotalEntryCount => events.Count;
+        public IEnumerable<TumLogEntry> ReadSealedEntries() => events;
+        public Task<TamperProofReceipt> AppendEntryAsync(TumLogEntry entry, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<bool> VerifyChainIntegrityAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<TumLogEntry>> GetRecentEntriesAsync(int count = 100, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<string> ExportComplianceAuditLogAsync(DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
+
     private string Add(int minute, string name, string? host = null, string? user = null, string? from = null, string? to = null, bool agent = false)
     {
         var a = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -54,9 +63,7 @@ public class AttackTraceTests
                     EventName: 'BAD'
                 condition: selection
             """));
-        var ledger = new Mock<ITamperProofLogStorage>();
-        ledger.Setup(l => l.ReadSealedEntries()).Returns(() => _events);
-        return new AttackTraceService(new Store(_events, backend), ledger.Object, rules).TraceAsync(logId, 24);
+        return new AttackTraceService(new Store(_events, backend), new Ledger(_events), rules).TraceAsync(logId, 24);
     }
 
     [Theory]
