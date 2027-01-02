@@ -24,12 +24,13 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]+ [\w.-]+ )?[Ss]nort: |suricata: |\d\d/\d\d(?:/\d{2,4})?-[\d:.]+ +)?(?:\[Drop\] )?(?:\[\*\*\] )?\[(?<gid>\d+):(?<sid>\d+):\d+\] (?<rule>.*?)(?: \[\*\*\])?(?: \[Impact: [^\]]*\] From \S+ at [\w: ]+)?(?: \[Classification: (?<class>[^\]]*)\])? \[Priority: (?<prio>\d)\]:? (?:<\w+> )?\{(?<proto>[\w:-]+)\} (?<src>[0-9a-fA-F:.]+?)(?::(?<spt>\d+))? ?-> ?(?<dst>[0-9a-fA-F:.]+?)(?::(?<dpt>\d+))?$'
+  pattern: '^(?:<\d+>)?(?:(?:(?:[A-Z][a-z]{2} +\d+ [\d:]+|\d{4}-\d\d-\d\dT\S+) (?<host>[\w.-]+) )?[Ss]nort: |suricata: |\d\d/\d\d(?:/\d{2,4})?-[\d:.]+ +)?(?:\[Drop\] )?(?:\[\*\*\] )?\[(?<gid>\d+):(?<sid>\d+):\d+\] (?<rule>.*?)(?: \[\*\*\])?(?: \[Impact: [^\]]*\] From \S+ at [\w: ]+)?(?: \[Classification: (?<class>[^\]]*)\])? \[Priority: (?<prio>\d)\]:? (?:<\w+> )?\{(?<proto>[\w:-]+)\} (?<src>[0-9a-fA-F:.]+?)(?::(?<spt>\d+))? ?-> ?(?<dst>[0-9a-fA-F:.]+?)(?::(?<dpt>\d+))?$'
 
 # No message on purpose: the rules read the whole line.
 mappings:
   keep_unmapped: false
   client_ip: src
+  hostname: host
   destination_ip: dst
   source_port: spt
   destination_port: dpt

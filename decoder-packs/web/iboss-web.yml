@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:[A-Z][a-z]{2} +\d+ [\d:]+ (?<host>\S+) )?\{"exception":.*?"privateIp":"(?<src>[^"]*)".*?"sAction":"(?<act>[^"]*)".*?"host":"(?<site>[^"]*)".*?"categoryName":"(?<cat>[^"]*)".*?"url":"(?<url>[^"]*)".*?"username":"(?<user>[^"]*)"'
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]+|\d{4}-\d\d-\d\dT\S+) (?<host>\S+) )?\{"exception":.*?"privateIp":"(?<src>[^"]*)".*?"sAction":"(?<act>[^"]*)".*?"host":"(?<site>[^"]*)".*?"categoryName":"(?<cat>[^"]*)".*?"url":"(?<url>[^"]*)".*?"username":"(?<user>[^"]*)"'
 
 mappings:
   keep_unmapped: false

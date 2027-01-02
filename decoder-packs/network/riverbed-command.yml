@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+> ?)?(?:[A-Z][a-z]{2} +\d+ [\d:]+ )?(?:(?<host>[\w.-]+) )?(?:cli\[\d+\]: )?\[cli\.\w+\]: user (?<user>\S+): Executing command: (?<cmd>.*)$'
+  pattern: '^(?:<\d+> ?)?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]+|\d{4}-\d\d-\d\dT\S+) )?(?:(?<host>[\w.-]+) )?(?:cli\[\d+\]: )?\[cli\.\w+\]: user (?<user>\S+): Executing command: (?<cmd>.*)$'
 
 mappings:
   keep_unmapped: false
