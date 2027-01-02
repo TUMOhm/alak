@@ -5,7 +5,7 @@
 title: Second Sign-in Step Of One Person Removed
 id: 331e5aaf-deab-5dd7-a62f-deff99c65e1e
 status: stable
-description: At OneLogin, Bitwarden, JumpCloud or a cloud such as Alibaba, Tencent, Huawei or Oracle the second sign-in step of an account was taken away. An intruder does that after a theft of the password.
+description: At OneLogin, Bitwarden, JumpCloud, DocuSign or a cloud such as Alibaba, Tencent, Huawei or Oracle the second sign-in step of an account was taken away. An intruder does that after a theft of the password.
 level: medium
 tags:
     - attack.persistence
@@ -41,6 +41,10 @@ detection:
             - 'huaweicloud'
             - 'tencentcloud'
         audit_action|re: '(?i)^(?:UnbindMFADevice|UnBindMFA|UnbindStoken|DeleteVirtualMFADevice|DeleteMfaTotpDevice)$'
-    condition: onelogin or bitwarden or jumpcloud or dropbox or clouds
+    docusign:
+        logsource.product: 'docusign'
+        setting: '2FA'
+        audit_action: 'Updated'
+    condition: onelogin or bitwarden or jumpcloud or dropbox or clouds or docusign
 falsepositives:
     - A lost or new phone

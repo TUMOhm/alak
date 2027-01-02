@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"timestamp":"2026-04-12T10:00:00Z","status_code":200,"organization_id":"1","request_method":"POST","request_url":"cloud.elastic.co/api/v1/deployments/00aa/_shutdown","client_ip":"203.0.113.10","user_email":"dana","user_id":"1","request_payload":null}

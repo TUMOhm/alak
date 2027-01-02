@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"id":"7d1c2b6e-1111-2222-3333-000000000001","new":{"appType":"OKTA","employee":{"email":"kim"},"mode":"BLOCK","sourceIpAddress":"203.0.113.10","url":"https://login.example.net/okta"},"object":"PASSWORD_PHISHING","old":null,"timestamp":1776000000,"type":"CREATE","version":"1"}

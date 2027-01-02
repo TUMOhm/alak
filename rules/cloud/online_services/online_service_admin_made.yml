@@ -5,7 +5,7 @@
 title: Administrator Or Owner Made In An Online Service
 id: 267357f6-8a04-5749-8fec-5c47e3502b32
 status: stable
-description: Somebody received the rights of an administrator, an owner or a privileged group at Slack, Zoom, Netskope, Cloudflare, 1Password, Snowflake, JumpCloud, GitLab, Atlassian, Databricks or Azure DevOps.
+description: Somebody received the rights of an administrator, an owner or a privileged group at Slack, Zoom, Netskope, Cloudflare, 1Password, Snowflake, JumpCloud, GitLab, Atlassian, Databricks, Azure DevOps, Doppler, Snyk, LiteLLM, Wiz or Greenhouse.
 level: medium
 tags:
     - attack.persistence
@@ -108,6 +108,43 @@ detection:
     devops_owner:
         logsource.product: 'azuredevops'
         audit_action: 'Organization.Update.Owner'
-    condition: slack or zoom or netskope or cloudflare or onepassword or snowflake or jumpcloud or gitlab or salesforce or onelogin or atlassian or asana or mongo or notion or auth0 or zendesk or databricks or databricks_group or databricks_owner or devops or devops_owner
+    doppler:
+        logsource.product: 'doppler'
+        audit_action|startswith: 'enclave.project.access.'
+        details|re: '(?i)(?:to|with|given) <strong>admin</strong>'
+    doppler_role:
+        logsource.product: 'doppler'
+        audit_action:
+            - 'custom_roles.create'
+            - 'custom_roles.update'
+    snyk:
+        logsource.product: 'snyk'
+        audit_action:
+            - 'group.user.role.edit'
+            - 'org.user.role.edit'
+        PayloadSanitized|re: '(?i)"after"\s*:\s*\{?[^{}]{0,80}admin'
+    litellm:
+        logsource.product: 'litellm'
+        object_type: 'LiteLLM_UserTable'
+        PayloadSanitized|re: '"updated_values"\s*:\s*"?\{[^{}]*\\?"user_role\\?"\s*:\s*\\?"proxy_admin'
+    bitbucket:
+        logsource.product: 'atlassian'
+        audit_action: 'Global permission granted'
+        PayloadSanitized|re: '"(?:SYS_ADMIN|ADMIN)"'
+    bitbucket_group:
+        logsource.product: 'atlassian'
+        audit_action: 'User added to user group'
+        PayloadSanitized|re: '(?i)"[a-z-]*administrators"'
+    wiz:
+        logsource.product: 'wiz'
+        audit_action:
+            - 'CreateUser'
+            - 'UpdateUser'
+        role|contains: 'ADMIN'
+    greenhouse:
+        logsource.product: 'greenhouse'
+        object_type: 'User'
+        PayloadSanitized|re: '"role"\s*:\s*\[[^\]]*,\s*"Site Admin"\s*\]'
+    condition: slack or zoom or netskope or cloudflare or onepassword or snowflake or jumpcloud or gitlab or salesforce or onelogin or atlassian or asana or mongo or notion or auth0 or zendesk or databricks or databricks_group or databricks_owner or devops or devops_owner or doppler or doppler_role or snyk or litellm or bitbucket or bitbucket_group or wiz or greenhouse
 falsepositives:
     - A new member of the administration

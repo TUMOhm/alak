@@ -36,7 +36,10 @@ detection:
         logsource.product: 'terraform'
         object_type: 'organization'
         audit_action: 'destroy'
-    condition: slack or sf or bw or op or terraform
+    snyk:
+        logsource.product: 'snyk'
+        audit_action: 'org.delete'
+    condition: slack or sf or bw or op or terraform or snyk
 falsepositives:
     - The end of a project
     - Old records that are cleared

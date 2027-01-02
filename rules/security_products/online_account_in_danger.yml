@@ -5,7 +5,7 @@
 title: Account Behaves Oddly Or Its Password Was Found In A Breach
 id: 17f7a23d-ea0f-567f-8625-4588a5a7f1c2
 status: stable
-description: Netskope says that an account behaves oddly, is used by several people, or that its password was found in stolen data; or Slack found a malicious file that an account shared.
+description: Netskope says that an account behaves oddly, is used by several people, or that its password was found in stolen data; Push Security or SOCRadar found its password in stolen data; or DocuSign warns; or Slack found a malicious file that an account shared.
 level: medium
 tags:
     - attack.initial_access
@@ -25,6 +25,20 @@ detection:
         logsource.product: 'slack'
         audit_action:
             - 'file_malicious_content_detected'
-    condition: uba or leak or slackfile
+    push:
+        logsource.product: 'pushsecurity'
+        finding_type:
+            - 'STOLEN_CREDENTIALS'
+            - 'LEAKED_PASSWORD'
+        alert_status: 'OPEN'
+    radar:
+        logsource.product: 'socradar'
+        finding_title|re: '(?i)stealer|credential|leak'
+        alert_status|re: '(?i)open'
+    docusign:
+        logsource.product: 'docusign'
+        object_type: 'Alert'
+        alert_severity|re: '(?i)high|critical'
+    condition: uba or leak or slackfile or push or radar or docusign
 falsepositives:
     - A shared mailbox

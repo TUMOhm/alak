@@ -287,6 +287,24 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "azuredevops",
             "terraform",
             "circleci",
+            "docusign",
+            "doppler",
+            "snyk",
+            "litellm",
+            "prismacloud",
+            "sysdig",
+            "sentinel",
+            "iru",
+            "kolide",
+            "tines",
+            "pushsecurity",
+            "axonius",
+            "tracebit",
+            "upwind",
+            "socradar",
+            "elasticcloud",
+            "lumos",
+            "greenhouse",
         };
 
         private static readonly HashSet<string> ServiceSet = new(StringComparer.OrdinalIgnoreCase)
@@ -580,6 +598,11 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "atlas",
             "actiontrail",
             "cts",
+            "monitor",
+            "requests",
+            "security_command_center",
+            "defender_for_cloud",
+            "browser",
         };
 
         private static readonly HashSet<string> CategorySet = new(StringComparer.OrdinalIgnoreCase)

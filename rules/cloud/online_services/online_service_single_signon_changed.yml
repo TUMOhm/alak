@@ -77,6 +77,24 @@ detection:
     devops:
         logsource.product: 'azuredevops'
         audit_action|startswith: 'Organization.UnlinkFromAAD'
-    condition: ((slack or bitwarden or onepassword or zoom or gitlab or cloudflare) and not cf_read) or clouds or databricks or terraform or devops
+    snyk:
+        logsource.product: 'snyk'
+        audit_action:
+            - 'group.sso.edit'
+            - 'group.sso.create'
+            - 'group.sso.delete'
+    kolide:
+        logsource.product: 'kolide'
+        details|re: '(?i)^(?:Updated SSO configuration|Kolide IdP settings were updated)'
+    wiz:
+        logsource.product: 'wiz'
+        audit_action:
+            - 'DeleteSAMLIdentityProvider'
+            - 'CreateSAMLIdentityProvider'
+            - 'UpdateSAMLIdentityProvider'
+    tines:
+        logsource.product: 'tines'
+        audit_action|startswith: 'SsoConfiguration'
+    condition: (((slack or bitwarden or onepassword or zoom or gitlab or cloudflare) and not cf_read) or clouds or databricks or terraform or devops) or snyk or kolide or wiz or tines
 falsepositives:
     - A new certificate or a planned change of the identity provider

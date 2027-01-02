@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"_id":"00aa","acknowledged":false,"accountID":"prod","audits":[{"attackTechniques":["x"],"attackType":"cloudMetadataProbing","msg":"Container process contacted the metadata service","severity":"high"}],"category":"cloudMetadataProbing","hostname":"node-1","time":"2026-04-12T10:00:00Z","type":"container"}

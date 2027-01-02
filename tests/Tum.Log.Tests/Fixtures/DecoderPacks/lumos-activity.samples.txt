@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"actor":{"actor_type":"Lumos user","email":"dana"},"event_began_at":"2026-04-12T10:00:00","event_hash":"00","event_type":"SOD_POLICY_DELETED","event_type_user_friendly":"SOD Policy Deleted","outcome":"Succeeded","targets":[]}
