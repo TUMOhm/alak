@@ -71,7 +71,35 @@ async function handleResponse<T>(res: Response): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+export interface AttackTraceStep {
+  atUtc: string;
+  logId: string;
+  eventName: string;
+  rule: string | null;
+  level: string | null;
+  computer: string | null;
+  user: string | null;
+  fromIp: string | null;
+  toIp: string | null;
+  likely: boolean;
+  via: string;
+}
+
+export interface AttackTrace {
+  logId: string;
+  computers: string[];
+  steps: AttackTraceStep[];
+  shared: string[];
+  eventsRead: number;
+  incomplete: boolean;
+}
+
 export const siemApi = {
+  /** What the computer, the account and the address of one event did elsewhere, as a timeline. */
+  async traceEvent(logId: string): Promise<AttackTrace> {
+    return handleResponse<AttackTrace>(await authorizedFetch(`${API_BASE}/logs/${encodeURIComponent(logId)}/trace`));
+  },
+
   // Authentication Endpoints (OAuth 2.0 Authorization Code + PKCE S256 with controlled fallback)
   async login(username: string, password: string): Promise<LoginResponse> {
     try {

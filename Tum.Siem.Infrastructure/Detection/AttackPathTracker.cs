@@ -126,7 +126,7 @@ public sealed class AttackPathTracker
                 touched.Add(("computer", host, step));
             }
 
-            if (user != null && !EverywhereAccounts.Contains(Bare(user)) && !user.EndsWith('$'))
+            if (user != null && IsPersonal(user))
             {
                 touched.Add(("user", user, step));
             }
@@ -258,10 +258,13 @@ public sealed class AttackPathTracker
         return entity;
     }
 
-    private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) || text.Trim() == "-" ? null : text.Trim();
+    /// <summary>False for accounts that every computer has, and for the accounts of computers.</summary>
+    internal static bool IsPersonal(string user) => !EverywhereAccounts.Contains(Bare(user)) && !user.EndsWith('$');
+
+    internal static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) || text.Trim() == "-" ? null : text.Trim();
 
     private static string Bare(string user) => user[(user.LastIndexOf('\\') + 1)..];
 
-    private static string? Address(string? text) =>
+    internal static string? Address(string? text) =>
         IPAddress.TryParse(Clean(text), out var ip) && !IPAddress.IsLoopback(ip) && !ip.Equals(IPAddress.Any) && !ip.Equals(IPAddress.IPv6Any) ? ip.ToString() : null;
 }

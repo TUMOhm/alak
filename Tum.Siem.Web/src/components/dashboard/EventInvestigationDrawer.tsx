@@ -7,6 +7,7 @@ import { Briefcase, Cpu, Lock, ShieldAlert, X } from 'lucide-react';
 import type { TumLogEntry } from '../../types/siem';
 import { tr, type Language } from '../../i18n/translations';
 import { threatName } from './threatName';
+import { AttackTracePanel } from './AttackTracePanel';
 
 interface EventInvestigationDrawerProps {
   event: TumLogEntry | null;
@@ -145,6 +146,8 @@ export const EventInvestigationDrawer: React.FC<EventInvestigationDrawerProps> =
               {event.payloadSanitized || JSON.stringify(event, null, 2)}
             </pre>
           </div>
+
+          <AttackTracePanel key={event.logId} logId={event.logId} lang={lang} />
         </div>
 
         {(onAnalyzeEvent || onCreateIncident) && (

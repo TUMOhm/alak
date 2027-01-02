@@ -575,6 +575,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
                 ApplicationName = "tum-siem",
                 Environment = last.Environment,
                 ClientIp = last.ClientIp,
+                UserId = last.UserId,
                 StandardAction = "ATTACK_PATH",
                 PayloadSanitized = title + "\n" + path.Describe(),
                 Attributes = last.Attributes != null && last.Attributes.TryGetValue(TumLogAttributes.Hostname, out string? host)

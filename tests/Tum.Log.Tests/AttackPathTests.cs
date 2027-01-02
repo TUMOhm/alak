@@ -18,10 +18,10 @@ public class AttackPathTests
     private AttackPath? See(int minute, string technique, SigmaRuleLevel level, string? host = null, string? user = null, string? from = null, string? to = null, bool agent = false, string tenant = "t")
     {
         var a = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        if (host != null) a[TumLogAttributes.Hostname] = host;
-        if (to != null) a[TumLogAttributes.DestinationIp] = to;
+        if (host is not null) a[TumLogAttributes.Hostname] = host;
+        if (to is not null) a[TumLogAttributes.DestinationIp] = to;
         if (agent) a["agent_id"] = "agt-" + host;
-        var entry = new TumLogEntry { TimestampUtc = Start.AddMinutes(minute), EventName = "X", UserId = user, ClientIp = from, Attributes = a };
+        var entry = new TumLogEntry { TimestampUtc = Start.AddMinutes(minute), EventName = "X", UserId = user, ClientIp = from ?? "", Attributes = a };
         return _paths.Observe(tenant, entry, technique.Length == 0 ? [] :
             [new SigmaMatchResult { RuleId = technique, RuleTitle = "Rule " + technique, Level = level, MitreTechniques = [technique] }]);
     }

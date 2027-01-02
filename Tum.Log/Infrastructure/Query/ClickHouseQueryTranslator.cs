@@ -119,6 +119,7 @@ namespace Tum.Trust.Security.Infrastructure.Query
             QueryField.Payload => "payload_sanitized",
             QueryField.ParentImage => AttributeColumn(TumLogAttributes.ParentImage),
             QueryField.Image => AttributeColumn(TumLogAttributes.Image),
+            QueryField.Hostname => AttributeColumn(TumLogAttributes.Hostname),
             QueryField.DestinationIp => AttributeColumn(TumLogAttributes.DestinationIp),
             QueryField.DestinationPort => AttributeColumn(TumLogAttributes.DestinationPort),
             QueryField.BytesReceived => AttributeColumn(TumLogAttributes.BytesReceived),
