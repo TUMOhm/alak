@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Server Refuses One Address Again And Again
+id: acbb4f25-e462-53a2-802f-36b11a1044e3
+status: stable
+description: Thirty refused sign-ins from one address at a file server in five minutes. A program tries passwords, or passes on the sign-in of somebody else.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+    - attack.t1021.002
+correlation:
+    type: event_count
+    rules:
+        - 190c4471-6349-5ba5-868d-dd24184f1d4e # win_file_server_signin_refused
+    group-by:
+        - ClientIp
+    timespan: 5m
+    condition:
+        gte: 30
+    generate: true
+falsepositives:
+    - A service with an old password that tries without a pause

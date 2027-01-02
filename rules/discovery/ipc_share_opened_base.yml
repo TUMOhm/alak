@@ -24,6 +24,8 @@ detection:
             - 'ANONYMOUS LOGON'
             - 'ANONYMOUS-ANMELDUNG'
             - 'ACCESSO ANONIMO'
+    filter_nobody_id:
+        SubjectUserSid: 'S-1-5-7'
     condition: share and not 1 of filter_*
 falsepositives:
     - Every use of a file server

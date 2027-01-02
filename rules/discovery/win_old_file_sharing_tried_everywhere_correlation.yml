@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: One Computer Tries The First Version Of File Sharing At Many Computers
+id: 90e8e2e4-a983-5814-835d-5944bf485ff5
+status: stable
+description: One address asked five computers for SMB1 within ten minutes. Search programs for holes such as EternalBlue do this, and worms that use them.
+level: high
+tags:
+    - attack.discovery
+    - attack.lateral_movement
+    - attack.t1046
+    - attack.t1210
+correlation:
+    type: value_count
+    rules:
+        - a7ecd595-2809-577d-a7c9-b29842c6b8ef # win_first_version_of_file_sharing_used
+    group-by:
+        - ClientIp
+    field: Hostname
+    timespan: 10m
+    condition:
+        gte: 5
+    generate: true
+falsepositives:
+    - An ordered scan of the network

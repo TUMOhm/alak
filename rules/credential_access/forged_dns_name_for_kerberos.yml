@@ -20,6 +20,8 @@ detection:
             - '5136'
             - '5137'
             - '515'
+            - '516'
+            - '519'
         PayloadSanitized|contains: '1UWhRCAAAA'
     question:
         EventID: '22'

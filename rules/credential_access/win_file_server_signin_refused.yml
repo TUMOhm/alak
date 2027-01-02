@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Server Refused A Sign-in
+id: 190c4471-6349-5ba5-868d-dd24184f1d4e
+status: stable
+description: A file server refused the sign-in of another computer. One alone is an old password; the counting rule sees very many.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110
+    - attack.t1021.002
+logsource:
+    product: windows
+detection:
+    event:
+        EventID:
+            - '551'
+        provider: 'Microsoft-Windows-SMBServer'
+    condition: event
+falsepositives:
+    - A mapped drive with an old password

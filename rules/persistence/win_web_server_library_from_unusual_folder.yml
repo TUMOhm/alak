@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Server IIS Loads A Library From An Unusual Folder
+id: 172faa89-ee12-5db2-8080-5a7c54ed66c5
+status: stable
+description: A library was added to the web server as a module, and it is not in the folder of IIS or of a program. A module sees every request and every password that the server gets.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1505.004
+logsource:
+    product: windows
+detection:
+    event:
+        EventID: '29'
+        provider: 'Microsoft-Windows-IIS-Configuration'
+        Configuration|contains: '/system.webServer/globalModules/add'
+        Configuration|endswith: '/@image'
+        NewValue|re: '^\S'
+    usual_folder:
+        NewValue|re: '(?i)^(?:%(?:windir|SystemRoot|ProgramFiles(?:\(x86\))?|IIS_BIN)%|[a-z]:\\Windows\\(?:System32\\inetsrv|SysWOW64\\inetsrv|Microsoft\.NET)|[a-z]:\\Program Files(?: \(x86\))?)\\'
+    condition: event and not usual_folder
+falsepositives:
+    - Own modules of the web site

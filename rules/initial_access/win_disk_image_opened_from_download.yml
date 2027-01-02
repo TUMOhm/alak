@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Disk Image Opened From A Download Folder
+id: e3885a68-6d88-5f40-be70-5fe7caa5fd1e
+status: stable
+description: A person opened a disk image that came from the Internet or a mail. Attackers pack their program into an image because Windows then does not warn about it.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.defense_evasion
+    - attack.t1553.005
+    - attack.t1204.002
+logsource:
+    product: windows
+detection:
+    event:
+        EventID: '1'
+        provider: 'Microsoft-Windows-VHDMP'
+        VhdFileName|re: '(?i)\\(?:Downloads|Temp|INetCache|Content\.Outlook)\\(?:[^\\]{1,120}\\){0,4}[^\\]{1,200}\.(?:iso|img|vhdx?)$'
+    condition: event
+falsepositives:
+    - Setup disks of Windows, Office and other programs

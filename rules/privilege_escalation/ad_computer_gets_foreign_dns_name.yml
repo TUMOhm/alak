@@ -28,7 +28,9 @@ detection:
             - 'ANONYMOUS LOGON'
             - 'ANONYMOUS-ANMELDUNG'
             - 'ACCESSO ANONIMO'
-    condition: event and person and not filter_nobody
+    filter_nobody_id:
+        SubjectUserSid: 'S-1-5-7'
+    condition: event and person and not 1 of filter_*
 
 falsepositives:
     - An administrator who joins or renames a computer

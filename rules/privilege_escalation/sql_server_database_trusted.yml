@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SQL Server Now Trusts The Code In A Data Base
+id: ec016314-24f6-5132-924b-c81cf380bf04
+status: stable
+description: The option TRUSTWORTHY was switched on. The owner of the data base can then run code as the administrator of the server.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.t1505.001
+    - attack.t1078
+logsource:
+    product: tumlog
+detection:
+    option:
+        PayloadSanitized|contains: 'TRUSTWORTHY'
+        PayloadSanitized|re: '\bTRUSTWORTHY\b.{1,40}\bON\b'
+    message:
+        - EventID: '5084'
+        - PayloadSanitized|contains: 'Setting database option'
+    condition: option and message
+falsepositives:
+    - Setup of products that need it, such as the catalogue of SSIS
