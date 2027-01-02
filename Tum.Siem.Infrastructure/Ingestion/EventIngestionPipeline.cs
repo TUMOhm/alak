@@ -566,12 +566,18 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
     private async Task ReportPathAsync(AttackPath path, TumLogEntry last)
     {
         string title = $"Attack path: {path.Steps.Select(s => s.Rule).Distinct().Count()} different signs on {path.Kind} {path.Name}";
+        var attributes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [AttackPathTracker.EventsAttribute] = string.Join(',', path.Steps.Select(s => s.LogId)) };
+        if (TumLogAttributes.Get(last, TumLogAttributes.Hostname) is { Length: > 0 } host)
+        {
+            attributes[TumLogAttributes.Hostname] = host;
+        }
+
         try
         {
             var sealedPath = await _engine.LogAsync(new TumLogEntry
             {
                 TimestampUtc = last.TimestampUtc,
-                EventName = "ATTACK.PATH",
+                EventName = AttackPathTracker.EventName,
                 Category = LogCategory.SecurityThreat,
                 Severity = "Critical",
                 ApplicationName = "tum-siem",
@@ -580,9 +586,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
                 UserId = AttackPathTracker.UserOf(last),
                 StandardAction = "ATTACK_PATH",
                 PayloadSanitized = title + "\n" + path.Describe(),
-                Attributes = last.Attributes != null && last.Attributes.TryGetValue(TumLogAttributes.Hostname, out string? host)
-                    ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [TumLogAttributes.Hostname] = host }
-                    : null
+                Attributes = attributes
             }).ConfigureAwait(false);
             _analytics.RecordEvent(sealedPath,
                 [new SigmaMatchResult { RuleId = "attack-path", RuleTitle = title, Level = SigmaRuleLevel.Critical, LogId = sealedPath.LogId, MatchedAtUtc = last.TimestampUtc }]);

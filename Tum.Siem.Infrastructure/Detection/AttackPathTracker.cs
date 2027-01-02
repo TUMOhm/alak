@@ -31,6 +31,8 @@ public sealed record AttackPath(string Kind, string Name, double Points, IReadOn
 /// </summary>
 public sealed class AttackPathTracker
 {
+    /// <summary>The event that a path is sealed as, and its attribute with the ids of the events on the path.</summary>
+    public const string EventName = "ATTACK.PATH", EventsAttribute = "path_events";
     public const double Threshold = 90;
     /// <summary>Different kinds of signs (techniques) a path needs, whatever its points.</summary>
     public const int MinKinds = 3;
@@ -284,5 +286,7 @@ public sealed class AttackPathTracker
     }
 
     internal static string? Address(string? text) =>
-        IPAddress.TryParse(Clean(text), out var ip) && !IPAddress.IsLoopback(ip) && !ip.Equals(IPAddress.Any) && !ip.Equals(IPAddress.IPv6Any) ? ip.ToString() : null;
+        IPAddress.TryParse(Clean(text), out var ip) && !IPAddress.IsLoopback(ip) && !ip.Equals(IPAddress.Any) && !ip.Equals(IPAddress.IPv6Any)
+            ? (ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip).ToString()   // Windows writes ::ffff:10.0.0.7
+            : null;
 }

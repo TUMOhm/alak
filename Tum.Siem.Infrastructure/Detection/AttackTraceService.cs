@@ -92,19 +92,20 @@ public sealed class AttackTraceService
         var names = new Dictionary<string, string>(StringComparer.Ordinal);   // a person, and how the first log wrote the name
         var shared = new List<string>();
         bool incomplete = false;
+        var told = await OnOnePathAsync(start, from, to, ledger, clock, cancellationToken).ConfigureAwait(false);
         var next = CluesOf(start).ToList();
         known.UnionWith(next.Select(c => c.ToString()));
         Name(start);
 
-        for (int depth = 0; depth < MaxDepth && next.Count > 0; depth++)
+        for (int depth = 0; depth < MaxDepth && (next.Count > 0 || (depth == 0 && told.Count > 0)); depth++)
         {
-            var (events, cut) = await ReadAsync(next, from, to, ledger, clock, cancellationToken).ConfigureAwait(false);
+            var (events, cut) = await ReadAsync(next, depth == 0 ? told : [], from, to, ledger, clock, cancellationToken).ConfigureAwait(false);
             incomplete |= cut;
             var level = next;
             next = [];
             foreach (Clue address in level.Where(c => c.Kind == "address").ToList())
             {
-                var those = events.Where(e => Is(e.ClientIp, address.Name)).ToList();
+                var those = events.Where(e => Is(AttackPathTracker.Address(e.ClientIp), address.Name)).ToList();
                 if (those.Select(e => AttackPathTracker.UserOf(e) ?? Host(e)).Where(w => !string.IsNullOrEmpty(w)).Distinct(StringComparer.OrdinalIgnoreCase).Count() > AttackPathTracker.MaxSharers)
                 {
                     shared.Add(address.Name);
@@ -124,7 +125,7 @@ public sealed class AttackTraceService
             foreach (TumLogEntry entry in events.OrderBy(e => e.TimestampUtc))
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                Clue? via = Via(entry, level);
+                Clue? via = Via(entry, level) ?? (told.Contains(entry.LogId) ? new Clue("alert", AttackPathTracker.EventName) : null);
                 if (via == null || read.Contains(entry.LogId))
                 {
                     continue;
@@ -140,7 +141,7 @@ public sealed class AttackTraceService
                 SigmaMatchResult? sign = state.Evaluate(entry).Where(m => AttackPathTracker.PointsOf(m.Level) > 0).MaxBy(m => m.Level);
                 bool signIn = entry.EventName == StandardEventAction.AuthLogin || entry.StandardAction == StandardEventAction.AuthLogin;
                 // Everybody signs in to a server all day: only the sign-ins of a followed account or address show a way.
-                if ((sign == null && !(signIn && via.Value.Kind != "computer") && entry.LogId != logId) || entry.EventName == "ATTACK.PATH")
+                if ((sign == null && !(signIn && via.Value.Kind != "computer") && entry.LogId != logId) || entry.EventName == AttackPathTracker.EventName)
                 {
                     continue;
                 }
@@ -195,7 +196,17 @@ public sealed class AttackTraceService
         }
     }
 
-    private async Task<(List<TumLogEntry> Events, bool Cut)> ReadAsync(List<Clue> clues, DateTimeOffset from, DateTimeOffset to, bool ledger, Stopwatch clock, CancellationToken cancellationToken)
+    /// <summary>The events of the path alert that this event is, or is part of: it was joined before names were masked.</summary>
+    private async Task<HashSet<string>> OnOnePathAsync(TumLogEntry start, DateTimeOffset from, DateTimeOffset to, bool ledger, Stopwatch clock, CancellationToken cancellationToken)
+    {
+        IEnumerable<TumLogEntry> alerts = start.EventName == AttackPathTracker.EventName ? [start]
+            : ledger ? _ledger.ReadSealedEntries().TakeWhile(_ => clock.Elapsed < Budget).Where(e => e.EventName == AttackPathTracker.EventName)
+            : (await _store.QueryAsync(new EventQueryRequest { Query = "event:" + AttackPathTracker.EventName, FromUtc = from, ToUtc = to, Limit = PageSize }, cancellationToken).ConfigureAwait(false)).Items;
+        return alerts.Select(e => (TumLogAttributes.Get(e, AttackPathTracker.EventsAttribute) ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+            .Where(ids => ids.Contains(start.LogId) || start.EventName == AttackPathTracker.EventName).SelectMany(ids => ids).ToHashSet(StringComparer.Ordinal);
+    }
+
+    private async Task<(List<TumLogEntry> Events, bool Cut)> ReadAsync(List<Clue> clues, HashSet<string> told, DateTimeOffset from, DateTimeOffset to, bool ledger, Stopwatch clock, CancellationToken cancellationToken)
     {
         var events = new List<TumLogEntry>();
         if (ledger)
@@ -208,7 +219,7 @@ public sealed class AttackTraceService
                     return (events, true);
                 }
 
-                if (entry.TimestampUtc >= from && entry.TimestampUtc <= to && Via(entry, clues) != null)
+                if (entry.TimestampUtc >= from && entry.TimestampUtc <= to && (told.Contains(entry.LogId) || Via(entry, clues) != null))
                 {
                     events.Add(entry);
                 }
@@ -218,10 +229,15 @@ public sealed class AttackTraceService
         }
 
         bool cut = false;
+        if (told.Count > 0)
+        {
+            events.AddRange((await _store.QueryAsync(new EventQueryRequest { Query = "*", LogIds = told.ToList(), Limit = told.Count }, cancellationToken).ConfigureAwait(false)).Items);
+        }
+
         foreach (Clue clue in clues)
         {
             string name = clue.Name.Replace("\"", "", StringComparison.Ordinal);
-            string query = clue.Kind switch { "computer" => $"host:\"{name}\"", "user" => $"user:\"*{name}*\" OR account:\"*{name}*\"", _ => $"ip:\"{name}\" OR dstip:\"{name}\"" };
+            string query = clue.Kind switch { "computer" => $"host:\"{name}\"", "user" => $"user:\"*{name}*\" OR account:\"*{name}*\"", _ => $"ip:\"{name}\" OR ip:\"::ffff:{name}\" OR dstip:\"{name}\" OR dstip:\"::ffff:{name}\"" };
             if (clock.Elapsed > Budget)
             {
                 return (events, true);
@@ -272,7 +288,7 @@ public sealed class AttackTraceService
         Clue? best = null;
         foreach (Clue clue in clues)
         {
-            if (clue.Kind switch { "computer" => Is(Host(entry), clue.Name), "user" => AttackPathTracker.PersonOf(entry) == clue.Name, _ => Is(entry.ClientIp, clue.Name) || Is(To(entry), clue.Name) })
+            if (clue.Kind switch { "computer" => Is(Host(entry), clue.Name), "user" => AttackPathTracker.PersonOf(entry) == clue.Name, _ => Is(AttackPathTracker.Address(entry.ClientIp), clue.Name) || Is(To(entry), clue.Name) })
             {
                 if (clue.Kind == "user")
                 {

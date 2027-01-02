@@ -103,6 +103,21 @@ public class AttackTraceTests
         Assert.Equal([false, true, false], trace.Steps.Select(s => s.Likely));
     }
 
+    [Theory]
+    [InlineData("ClickHouse")]
+    [InlineData(LogQueryBackends.InMemoryRecent)]
+    public async Task A_Masked_Name_Is_Followed_Through_The_Alert_That_Joined_It(string backend)
+    {
+        string mail = Add(0, "BAD", "mail", "s***i@corp.example");
+        string pc = Add(5, "BAD", "pc7", "somchai", "::ffff:10.0.0.7");   // as Windows writes an address
+        Add(6, "BAD", "srv2", "backup7", "10.0.0.7");
+        string alert = Add(7, AttackPathTracker.EventName, "pc7", "somchai");
+        _events[^1].Attributes![AttackPathTracker.EventsAttribute] = mail + "," + pc;
+
+        Assert.Equal(["mail", "pc7", "srv2"], (await Trace(mail, backend))!.Computers);
+        Assert.Equal(["mail", "pc7", "srv2"], (await Trace(alert, backend))!.Computers);
+    }
+
     [Fact]
     public async Task An_Address_That_Many_People_Use_Is_Named_And_Not_Followed()
     {
