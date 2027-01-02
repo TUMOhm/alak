@@ -28,7 +28,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?[^%"=]*%SEC_LOGIN(?:-\w+)?-4-(?:WEB)?LOGIN_FAILED: +Login failed +\[user: *(?<user>.*)\] +\[Source: *(?<src>[0-9a-fA-F:.]+)\](?: +\[localport: *(?<dpt>\d+)\])?(?: +\[Reason: *(?<why>[^\]]*)\])?(?: +at [\d:.]+[^\[\]]*)?$'
+  pattern: '^(?:<\d+>)?(?:[^%"=]*[\d.](?: [A-Z][\w+-]{1,6})?: *|(?:[A-Z][a-z]{2} +\d+ [\d:]{8} )?[^\s:]+ +)?%SEC_LOGIN(?:-\w+)?-4-(?:WEB)?LOGIN_FAILED: +Login failed +\[user: *(?<user>.*)\] +\[Source: *(?<src>[0-9a-fA-F:.]+)\](?: +\[localport: *(?<dpt>\d+)\])?(?: +\[Reason: *(?<why>[^\]]*)\])?(?: +at [\d:.]+[^\[\]]*)?$'
 
 mappings:
   keep_unmapped: false
