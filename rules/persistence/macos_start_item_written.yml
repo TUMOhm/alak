@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Start Item Written By A Command On A Mac
+id: bbf6e8df-a8e0-5e07-9dfb-5bee53f13f46
+status: stable
+description: A command put a program where macOS starts it at each start or sign-in.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1543.001
+    - attack.t1543.004
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|re:
+            - '(?i)(?:>\s*|\b(?:cp|mv|tee|install|ln|ditto)\s.{0,200})["\'']?(?:/Users/[^/\s]+|~)?/Library/Launch(?:Agents|Daemons)/'
+            - '(?i)\blaunchctl\s{1,3}load\s.{0,20}-w?\s*\S*/Library/Launch(?:Agents|Daemons)/(?!com\.apple\.)'
+    file:
+        # Santa names the file and the program. Installers and the system itself write here every day; shells and scripts do not.
+        logsource.product: 'macos'
+        logsource.category: 'file_event'
+        file_action:
+            - 'WRITE'
+            - 'RENAME'
+            - 'LINK'
+        TargetFilename|re: '(?i)/Library/Launch(?:Agents|Daemons)/(?!com\.apple\.)[^/]+\.plist$'
+        Image|re: '(?i)/(?:(?:ba|z|da|tc|k)?sh|osascript|python[\d.]*|Python|perl[\d.]*|ruby|node|curl|tee|cp|mv|plutil|PlistBuddy|defaults)$|^/(?:private/)?(?:tmp|var/tmp|var/folders)/|^/Users/(?:Shared|[^/]+/Downloads)/'
+    condition: (mac and command) or file
+falsepositives:
+    - Installers and package tools

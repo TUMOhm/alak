@@ -789,6 +789,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                 else if (Correlation.Type == SigmaCorrelationType.ValueCount)
                 {
                     SigmaFieldMap.TryGetValue(entry, Correlation.Field!, out value);
+                    value = Unmasked(entry, value);
                 }
 
                 lock (_gate)
@@ -853,6 +854,10 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             private bool HasCompleteGroupKey(TumLogEntry entry)
                 => Correlation.GroupBy.All(field => SigmaFieldMap.TryGetValue(entry, field, out string? v) && !string.IsNullOrWhiteSpace(v));
 
+            /// <summary>What tells this value from others: two people whose addresses look the same after masking stay two.</summary>
+            private static string? Unmasked(TumLogEntry entry, string? value)
+                => value != null && entry.MaskedValueKeys?.TryGetValue(value, out string? key) == true ? key : value;
+
             private (string Key, string Display) BuildGroupKey(TumLogEntry entry)
             {
                 if (Correlation.GroupBy.Count == 0)
@@ -869,7 +874,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                     .ToList();
 
                 // Length-prefixed tokens keep null ("N") and arbitrary string values unambiguous.
-                string key = string.Join("|", values.Select(p => p.v == null ? "N" : $"S{p.v.Length}:{p.v}"));
+                string key = string.Join("|", values.Select(p => Unmasked(entry, p.v)).Select(v => v == null ? "N" : $"S{v.Length}:{v}"));
                 string display = string.Join(", ", values.Select(p => $"{p.field}={p.v}"));
                 return (key, display);
             }

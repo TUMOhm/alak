@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AWS Network Connected To The Internet By Hand
+id: b59e5aed-80e2-5d43-a3a5-d641e4849873
+status: stable
+description: A gateway or route to the internet was added to a network by a person.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1562.007
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+    g:
+        PayloadSanitized|contains:
+            - '"AttachInternetGateway"'
+    r:
+        PayloadSanitized|contains:
+            - '"CreateRoute"'
+            - '"ReplaceRoute"'
+    w:
+        PayloadSanitized|re: '"destination(?:Ipv6)?CidrBlock"\s*:\s*"(?:0\.0\.0\.0/0|::/0)"'
+    i:
+        PayloadSanitized|contains: '"igw-'
+    robots:
+        userAgent|contains:
+            - 'cloudformation.amazonaws.com'
+            - 'Terraform'
+            - 'terraform'
+            - 'config.amazonaws.com'
+            - 'backup.amazonaws.com'
+            - 'trustedadvisor.amazonaws.com'
+            - 'AWS Internal'
+            - 'HashiCorp'
+    failed:
+        errorCode|re: '\S'
+    condition: aws and (g or (r and w and i)) and not robots and not failed
+falsepositives:
+    - Setup of a new network

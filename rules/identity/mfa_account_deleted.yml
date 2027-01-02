@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Account Deleted In Duo
+id: d3a103fe-2cec-53d3-84c2-3ffdc38caae7
+status: experimental
+description: Somebody deleted an account or a telephone in Duo. Ordinary when a person leaves; many at once stop the work of a company.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.impact
+    - attack.t1531
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    duo:
+        logsource.product: 'duo'
+        duo_action:
+            - 'user_delete'
+            - 'phone_delete'
+            - 'hardtoken_delete'
+            - 'group_delete'
+            - 'integration_delete'
+            - 'user_pending_delete'
+    condition: duo
+falsepositives:
+    - A person who left the company

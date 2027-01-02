@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: joomla-auth-failed
+version: "1.0.0"
+vendor: Joomla
+name: Joomla Sign-in Failed
+description: Decodes refused sign-ins from the log of the web site program Joomla.
+priority: 31
+format: joomla-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: joomla
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'joomlafailure'
+    - 'Joomla FAILURE: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\w{3} +\d+ [\d:]+ (?<host>\S+) )?(?:[\w.-]+: )?(?:\d{4}-\d\d-\d\d[T ][\d:]+\S*\s+)?INFO\s+(?<src>[0-9a-fA-F:.]+)\s+joomlafailure\s+(?<why>.*?)(?: \("(?<user>.*)"\))?$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    reason: why
+    client_address: src

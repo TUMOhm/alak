@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: vormetric-access-refused
+version: "1.0.0"
+vendor: Thales
+name: Vormetric Access Refused
+description: Decodes that the file encryption Vormetric (CipherTrust) refused a program or person a protected file.
+priority: 31
+format: vormetric-access-refused
+event_name: STORAGE.REFUSED
+category: AuditTrail
+
+logsource:
+  product: vormetric
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '[CGP@'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:1 )?(?:\S+ \S+ )?vee-\S+ .*?\[CGP@\d+ sev="[^"]*" msg="(?<msg>Reject [^"]*)" cat="\\?\[(?<mode>[^"\\\]]*)\\?\]" pol="(?<pol>[^"]*)" uinfo="(?<user>[^",]*)[^"]*" sproc="(?<proc>[^"]*)" act="(?<op>[^"]*)" gp="(?<dir>[^"]*)".*? denyStr="(?<act>DENIED)"'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  action: act
+  attributes:
+    audit_action: msg
+    mode: mode
+    process_name: proc
+    operation: op
+    target: dir
+    policy: pol

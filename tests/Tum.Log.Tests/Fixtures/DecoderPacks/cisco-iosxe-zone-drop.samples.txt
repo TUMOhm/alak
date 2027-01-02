@@ -1,0 +1,2 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<190>4711: Dec 31 10:09:03.123: %IOSXE-6-PLATFORM: R0/0: cpp_cp: QFP:0.0 Thread:001 TS:00013807835737559120 %FW-6-DROP_PKT: Dropping tcp pkt from GigabitEthernet1/0/2.6 192.0.2.44:53836 => 203.0.113.12:443(target:class)-(in-out:class-default)

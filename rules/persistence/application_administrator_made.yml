@@ -1,0 +1,106 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Right Given In A Business Application
+id: b614f6fd-a0c6-56c9-ad0c-4678c44f1411
+status: stable
+description: A person or group got administrator rights in Jira, Confluence, Bitbucket, Teleport, Claude, ChatGPT or Mattermost. Whoever holds them reads everything in the application and makes further accounts.
+level: medium
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1098.003
+    - attack.t1098
+
+logsource:
+    product: tumlog
+
+detection:
+    atlassian:
+        EventName: 'ATLASSIAN.AUDIT'
+        audit_action:
+            - 'User added to group'
+            - 'User added to user group'
+            - 'Group membership added'
+    atlassian_group:
+        PayloadSanitized|re: '(?i)"name": ?"[^"]*admin[^"]*", ?"typeName": ?"GROUP"|"name": ?"(?:[\w -]*admin[\w -]*|sysadmin\w*)","type": ?"GROUP"|"type": ?"GROUP","name": ?"[\w -]*admin|"name": ?"[^"]*admin[^"]*", ?"type": ?"group"'
+    atlassian_right:
+        EventName: 'ATLASSIAN.AUDIT'
+        audit_action:
+            - 'Global permission added'
+            - 'Global permission granted'
+        PayloadSanitized|re: '(?:System Administrators|Jira Administrators|Administer Jira|Administer Confluence|ADMINISTRATECONFLUENCE|SYSTEMADMINISTRATOR|SYS_ADMIN|"ADMIN"|\\"ADMIN\\")'
+    teleport:
+        EventName: 'TELEPORT.EVENT'
+        audit_action:
+            - 'user.create'
+            - 'user.update'
+            - 'access_list.member.add'
+        PayloadSanitized|re: '"roles": ?\[[^\]]*"(?:admin|editor|access-admin)"'
+    ai:
+        logsource.product:
+            - 'anthropic'
+            - 'openai'
+        audit_action:
+            - 'claude_user_role_updated'
+            - 'user_role_updated'
+            - 'role_assignment_granted'
+            - 'org_user_invite_sent'
+            - 'USER_ROLE_UPDATED'
+            - 'INVITE_SEND'
+            - 'user.updated'
+            - 'invite.sent'
+        role:
+            - 'admin'
+            - 'owner'
+            - 'primary_owner'
+            - 'account-owner'
+            - 'account-admin'
+            - 'manager'
+    owner:
+        logsource.product: 'anthropic'
+        audit_action: 'primary_owner_transferred'
+    cursor:
+        EventName: 'CURSOR.AUDIT'
+        audit_action:
+            - 'update_user_role'
+            - 'add_user'
+        role|re: '(?i)^(?:admin|owner|unpaid_admin)$'
+    nexus:
+        EventName: 'NEXUS.AUDIT'
+        target_type: 'security.user'
+        PayloadSanitized|re: '"roles": ?"[^"]*nx-admin'
+    lastpass:
+        EventName: 'LASTPASS.EVENT'
+        audit_action:
+            - 'Make Admin'
+    pingone:
+        EventName: 'PINGONE.ACTIVITY'
+        audit_action:
+            - 'ROLE_ASSIGNMENT.CREATED'
+    cyberark:
+        EventName: 'CYBERARK.AUDIT'
+        message_id:
+            - '265'
+        source_user|re: '(?i)admin'
+    artifactory:
+        EventName: 'ARTIFACTORY.AUDIT'
+        entity_type:
+            - 'USR'
+            - 'GRP'
+        change:
+            - 'C'
+            - 'U'
+        PayloadSanitized|re: '(?i)"(?:admin|isAdmin|customData\.artifactory_admin|[^"]*\.admin)": ?"?true|"added":\{[^}]*groups\.[\w-]*admin'
+    zimbra:
+        EventName: 'ZIMBRA.EVENT'
+        PayloadSanitized|contains: 'zimbraIsAdminAccount=TRUE'
+    openai_owner:
+        logsource.product: 'openai'
+        audit_action: 'role.assignment.created'
+        PayloadSanitized|re: 'role-api-organization-owner|role-api-project-owner'
+    condition: (cursor or (atlassian and atlassian_group) or atlassian_right or teleport or ai or owner) or nexus or lastpass or pingone or cyberark or artifactory or zimbra or openai_owner
+
+falsepositives:
+    - A new administrator

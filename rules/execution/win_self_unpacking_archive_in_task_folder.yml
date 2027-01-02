@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Self-Unpacking Archive Tests Whether It May Write To A Windows Folder
+id: f7c8a676-8f61-5ca8-9c40-ab0cab849f8c
+status: stable
+description: A self-unpacking archive of WinRAR checks that it may write into a folder of Windows itself. Setup programs unpack to a temporary folder or the folder for programs; malware unpacks among the files of Windows.
+level: high
+tags:
+    - attack.execution
+    - attack.t1027.013
+    - attack.defense_evasion
+    - attack.t1036.005
+logsource:
+    product: windows
+    category: file_event
+detection:
+    event:
+        EventID: '11'
+    file:
+        TargetFilename|contains: '\__tmp_rar_sfx_access_check_'
+    place:
+        TargetFilename|re: '(?i)^[a-z]:\\(Windows\\|ProgramData\\__|Users\\Public\\|PerfLogs\\)'
+    filter_temp:
+        TargetFilename|contains: '\Windows\Temp\'
+    condition: event and file and place and not filter_temp
+falsepositives:
+    - A few drivers that unpack into the Windows folder

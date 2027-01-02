@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Question To MongoDB Runs Program Text
+id: 880a7057-7850-5a1b-b5da-e57126c79ebb
+status: stable
+description: A question to MongoDB carries program text that waits, loops, reads passwords or calls functions of the server. A web page that puts the text of a visitor into its question lets this happen.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.t1059.007
+
+logsource:
+    product: tumlog
+
+detection:
+    log:
+        logsource.product: 'mongodb'
+    text:
+        PayloadSanitized|re: '(?i)"\$(?:where|function|accumulator)".{0,400}?(?:sleep\s*\(|while\s*\(|\bpassw|constructor|process\.|require\s*\(|new Date\(\)|\.match\(|\.charAt\(|\|\| ?\W?[\''1])'
+    condition: log and text
+
+falsepositives:
+    - A program with its own functions in the database

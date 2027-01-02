@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Port Of A Switch Became A Trunk
+id: 2e9e6fcf-a90c-5d8a-b4a4-fde676d44bca
+status: stable
+description: A port of a switch now carries every virtual network. On a port for a computer somebody may have pretended to be a switch.
+level: low
+tags:
+    - attack.initial_access
+    - attack.lateral_movement
+    - attack.t1599
+    - attack.t1200
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains:
+            - '%DTP-5-TRUNKPORTON'
+            - '%DTP-SP-5-TRUNKPORTON'
+    condition: event
+
+falsepositives:
+    - A new switch

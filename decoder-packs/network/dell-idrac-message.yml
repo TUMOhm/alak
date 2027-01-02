@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dell-idrac-message
+version: "1.0.0"
+vendor: Dell
+name: Dell iDRAC Message
+description: Decodes every further message of the management card of Dell servers: level, kind, number and text.
+priority: 34
+format: dell-idrac-message
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: dell
+  service: idrac
+  category: audit
+
+match:
+  literals:
+    - 'MessageID: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^Severity: (?<lvl>\w+), Category: (?<cat>[^,]+), MessageID: (?<id>\w+), Message: (?<text>.+)$'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    message_level: lvl
+    facility: cat
+    event_id: id
+    message_text: text

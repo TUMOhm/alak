@@ -57,6 +57,16 @@ public sealed class OtProtocolLogDecoderTests
     [InlineData("bacnet", "writeProperty", "analog-value,3", "fan_speed", OtEventNames.CommandWrite)]
     [InlineData("mqtt", "PUBLISH", "site/a/ahu1/temp", "temp_c", OtEventNames.TelemetrySample)]
     [InlineData("mqtt", "PUBLISH", "site/a/ahu1/setpoint", "temp_c", OtEventNames.SetpointChange)]
+    [InlineData("s7comm", "readVar", "DB1.DBD0", "temp_c", OtEventNames.TelemetrySample)]
+    [InlineData("s7comm", "plcStop", "P_PROGRAM", "", OtEventNames.CommandWrite)]
+    [InlineData("dnp3", "1", "30,1", "level", OtEventNames.TelemetrySample)]
+    [InlineData("dnp3", "13", "", "", OtEventNames.CommandWrite)]
+    [InlineData("opcua", "Read", "ns=2;s=Pump.Speed", "speed", OtEventNames.TelemetrySample)]
+    [InlineData("opcua", "Write", "ns=2;s=Pump.Speed", "speed", OtEventNames.CommandWrite)]
+    [InlineData("iec104", "13", "1001", "level", OtEventNames.TelemetrySample)]
+    [InlineData("iec104", "45", "1001", "breaker", OtEventNames.CommandWrite)]
+    [InlineData("enip", "ReadTag", "Speed", "speed", OtEventNames.TelemetrySample)]
+    [InlineData("enip", "Reset", "", "", OtEventNames.CommandWrite)]
     public void Functions_Map_To_Ot_Events(string protocol, string function, string target, string metric, string expected)
     {
         var entry = Decode(Record(protocol, function, target, metric, "4.2"));
@@ -210,6 +220,25 @@ public sealed class OtProtocolLogDecoderTests
             string ledger = LedgerText(dir);
             Assert.Contains(write.LogId, ledger, StringComparison.Ordinal);
             Assert.DoesNotContain(sample.LogId, ledger, StringComparison.Ordinal);
+        });
+    }
+
+    [Theory]
+    [InlineData("enip", "ListIdentity", "", "10.9.0.66")]             // asks a device what it is
+    [InlineData("opcua", "ActivateSession", "BadUserAccessDenied", "10.9.0.66")]   // refused
+    [InlineData("modbus", "3", "temp_c", "203.0.113.5")]              // read from the internet
+    public async Task Requests_That_Are_No_Reading_Go_To_The_Rules(string protocol, string function, string metric, string source)
+    {
+        var store = new FakeOtStore();
+        await WithPipeline(store, async (pipeline, _) =>
+        {
+            var result = await pipeline.IngestAsync(Decode(System.Text.Json.JsonSerializer.Serialize(new
+            {
+                ot_protocol = protocol, device_id = "plc-1", function_code = function, metric_name = metric, src_ip = source, dst_ip = "10.9.1.1", ts = "2027-01-02T07:28:01Z"
+            })));
+
+            Assert.NotEmpty(result.TamperProofHash);
+            Assert.Empty(store.Samples);
         });
     }
 

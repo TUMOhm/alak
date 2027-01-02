@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: asterisk-auth-failed
+version: "1.0.0"
+vendor: Asterisk
+name: Asterisk Registration Failed
+description: Decodes refused registrations and manager sign-ins from the message log of Asterisk and FreePBX.
+priority: 31
+format: asterisk-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: asterisk
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ''' failed for '''
+    - ' failed to authenticate as '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\[[^\]]*\] )?(?:asterisk: )?(?<lvl>[A-Z]+)\[\d+\](?:\[C-[0-9a-f]+\])?:? [\w./]+\.c(?::\d+)?(?: [\w ]+)?: (?:(?:Registration|Request(?: \x27\w+\x27)?) from .*\x27 failed for \x27(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])(?::\d+)?\x27(?: \(callid: [^)]*\))? - (?<why>[\w /()]+)|(?:Host )?(?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) failed to authenticate as \x27(?<user>[^\x27]*)\x27)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

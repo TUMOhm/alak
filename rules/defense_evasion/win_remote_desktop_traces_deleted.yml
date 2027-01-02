@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Traces Of Remote Desktop Use Deleted
+id: 0bed6231-b559-50f9-aeba-ddb8d6c44b87
+status: stable
+description: A file that shows where somebody connected with Remote Desktop, or a piece of the screen kept by it, was deleted by something other than the Remote Desktop program.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1070.004
+logsource:
+    product: windows
+    category: file_delete
+detection:
+    event:
+        EventID:
+            - '23'
+            - '26'
+    file:
+        - TargetFilename|endswith: '\Default.rdp'
+        - TargetFilename|re: '(?i)\\Terminal Server Client\\Cache\\.{1,40}\.(bmc|bin)$'
+    filter_client:
+        Image|endswith: '\mstsc.exe'
+    condition: event and file and not filter_client
+falsepositives:
+    - Clean-up tools for user profiles

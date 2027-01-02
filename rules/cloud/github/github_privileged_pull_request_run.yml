@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Workflow With Secrets Ran For A Pull Request
+id: eb8f2cf6-a417-5a6b-8e23-1a622e660682
+status: stable
+description: A workflow ran by the trigger pull_request_target. It has the secrets of the repository, so a pull request of a stranger must not decide what it runs.
+level: low
+tags:
+    - attack.initial_access
+    - attack.execution
+    - attack.t1195.002
+logsource:
+    product: tumlog
+detection:
+    hook:
+        logsource.product: 'github'
+    s:
+        PayloadSanitized|re: '"event"\s*:\s*"pull_request_target"'
+    condition: hook and s
+falsepositives:
+    - Workflows that only put labels on requests

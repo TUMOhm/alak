@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Rundll32 Or Regsvr32 Started A Program From The Temporary Folder
+id: 5296f686-5d0a-5ab2-914b-53cc10d987e6
+status: stable
+description: A library that runs in rundll32 or regsvr32 started a program from a temporary folder. Loaders fetch the next part and start it like this.
+level: high
+tags:
+    - attack.execution
+    - attack.t1218.011
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    parent:
+        ParentImage|re: '(?i)\\(?:rundll32|regsvr32)\.exe$'
+        ParentCommandLine|re: '(?i)^(?!.*\bmsi\w*\.tmp\b)'
+    parent_only:
+        ParentImage|re: '(?i)\\(?:rundll32|regsvr32)\.exe$'
+    child:
+        Image|re: '(?i)\\(?:AppData\\Local\\Temp|Windows\\Temp|Users\\Public|ProgramData)\\[^\\]+\.(?:exe|com|scr)$'
+    setup:
+        ParentCommandLine|re: '(?i)\bmsi\w*\.tmp\b|zzzzInvokeManagedCustomActionOutOfProc|dfshim'
+    condition: start and (parent or parent_only) and child and not setup
+falsepositives:
+    - Installers with a library of their own

@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Deletion Of A Whole Organization Asked For
+id: ffa86eb3-4b93-512c-bad7-fb2ac46eec53
+status: stable
+description: Somebody asked Claude to delete a whole organization with all its chats, projects and keys.
+level: high
+tags:
+    - attack.impact
+    - attack.t1485
+    - attack.t1531
+
+logsource:
+    product: tumlog
+
+detection:
+    claude:
+        logsource.product: 'anthropic'
+        audit_action:
+            - 'org_deletion_requested'
+            - 'org_bulk_delete_initiated'
+            - 'org_deleted_via_bulk'
+    condition: claude
+
+falsepositives:
+    - End of a contract

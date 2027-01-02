@@ -1,0 +1,9 @@
+# In the form of lines that others published; names and addresses are made up.
+2026-12-31T09:05:54,991Z [http-nio-8080-exec-9] WARN  o.a.g.r.auth.AuthenticationService - Authentication attempt from [203.0.113.77, 10.0.0.2] for user "backup2" failed.
+Dec 31 09:22:22 dav radicale[932]: [932/Thread-2605] [WARNING] Failed login attempt from 127.0.0.1 (forwarded for '203.0.113.77'): 'somchai@example.com' (dovecot)
+Dec 31 11:17:51 media1 Prowlarr[8213]: [Warn] Auth: Auth-Failure ip 203.0.113.77 username 'backup2'
+2026-12-31 10:33:45: [error] App: 403: POST /api/sessions: 203.0.113.77: Invalid username or password: {"email":"somchai@example.com"}
+2026-12-31T09:52:17.637Z [warn][API]: Failed sign-in attempt using invalid Overseerr password {"ip":"::ffff:203.0.113.77","email":"backup2@example.com"}
+[2026-12-31 05:34:01 UTC] [203.0.113.77:50051] DnsServerCore.DnsWebServiceException: Invalid username or password for user: admin
+WARN: [Dec 31 05:05:24.643] failed to validate user credentials (invalid format) ip=203.0.113.77:28050 subsystem=sftp username=admin
+12/31/26 16:08:02.393003 web_php[118770].ERR [203.0.113.77] [Could not retrieve user backup2 details] at /usr/share/zoneminder/www/includes/auth.php line 313

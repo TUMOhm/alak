@@ -794,6 +794,13 @@ public static class DependencyInjection
                 Tum.Siem.Infrastructure.Security.SecretProtector.Create(configuration, storageDirectory),
                 sp.GetServices<IConnectorPack>(),
                 sp.GetRequiredService<IServiceScopeFactory>())));
+        services.AddHostedService(sp => new CloudConnectorSyncWorker(
+            sp.GetRequiredService<ICloudConnectorsService>(),
+            () => tenancyEnabled
+                ? IncidentSlaMonitor.PersistedTenantIds(storageDirectory)
+                : [Tum.Siem.Domain.Entities.Identity.TenantIds.Default],
+            TimeSpan.FromMinutes(Math.Clamp(sp.GetRequiredService<IOptions<SiemServerOptions>>().Value.CloudConnectorSyncIntervalMinutes, 0, 1440)),
+            sp.GetRequiredService<ILogger<CloudConnectorSyncWorker>>()));
         services.AddSingleton<IReadOnlyApiKeyService>(sp => new ReadOnlyApiKeyService(
             sp.GetRequiredService<IOptions<SiemServerOptions>>(),
             sp.GetRequiredService<ILogger<ReadOnlyApiKeyService>>(),

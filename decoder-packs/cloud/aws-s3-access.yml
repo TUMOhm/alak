@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: aws-s3-access
+version: "1.0.0"
+vendor: AWS
+name: AWS S3 Server Access Log
+description: Decodes the access log of an S3 bucket.
+priority: 32
+format: aws-s3-access
+category: AuditTrail
+
+logsource:
+  product: aws
+  service: s3access
+  category: webserver
+
+match:
+  literals:
+    - ' REST.'
+    - ' WEBSITE.'
+    - ' BATCH.'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<owner>[0-9a-f]{64}|-) (?<bucket>[a-z0-9.-]+) \[(?<ts>[^\]]+)\] (?<ip>\S+) (?<who>\S+) (?<rid>\S+) (?<op>(?:REST|WEBSITE|BATCH)\.\S+) (?<key>\S+) (?:"(?<verb>\S+) (?<uri>\S+)[^"]*"|-) (?<status>\d{3}|-) (?<err>\S+) (?<sent>\d+|-)'
+
+mappings:
+  client_ip: ip
+  user_id: who
+  event_name: op
+  http_method: verb
+  request_path: uri
+  status_code: status
+  attributes:
+    bucket: bucket
+    object_key: key
+    requester: who
+    error_code: err
+    BytesSent: sent
+    operation: op

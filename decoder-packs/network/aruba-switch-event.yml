@@ -1,0 +1,49 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: aruba-switch-event
+version: "1.0.0"
+vendor: Aruba
+name: ArubaOS-Switch Message
+description: Decodes messages of ArubaOS-Switch and ProCurve switches.
+priority: 40
+format: aruba-switch-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: aruba
+  service: arubaos
+  category: network
+
+match:
+  literals:
+    - ' auth: '
+    - ' mgr: '
+    - ' sys: '
+    - ' snmp: '
+    - ' ssl: '
+    - ' crypto: '
+    - ' ports: '
+    - ' dhcp-s'
+    - ' arp-protect: '
+    - ' system: '
+    - ' chassis: '
+    - ' FFI: '
+    - ' SNTP: '
+    - ' stp: '
+    - ' port-sec: '
+    - ' ip: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\d\d-\d\dT\S+) +)?(?:(?<host>[\w.-]+) +)?\d{5} (?<mod>[\w.-]+): +(?:ST\d+-\w+: +)?(?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    module: mod
+    message_text: text

@@ -21,7 +21,7 @@ detection:
         EventID: 13
         TargetObject|contains: '\Explorer\RunMRU\'
     script_url:
-        Details|re: '(?i)(mshta|rundll32|regsvr32|msiexec|certutil|bitsadmin|curl|wscript|cscript)(\.exe)?"?\s.*(https?:|\\\\[^\\]+@|javascript:)'
+        Details|re: '(?i)(pcalua|conhost|forfiles|finger|ftp|ssh|mshta|rundll32|regsvr32|msiexec|certutil|bitsadmin|curl|wscript|cscript)(\.exe)?"?\s.*(https?:|\\\\[^\\]+@|javascript:)'
     powershell:
         Details|re: '(?i)(powershell|pwsh)(\.exe)?"?\s.*(-w(in|indowstyle)?\s+(hidden|h|1)\b|-e(nc|c|ncodedcommand)?\s+[A-Za-z0-9+/]{20}|https?:|\biex\b|\biwr\b|\birm\b|Invoke-(Expression|WebRequest|RestMethod)|DownloadString|FromBase64String)'
     condition: selection and (script_url or powershell)

@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: citrix-adc-event
+version: "1.1.0"
+vendor: Citrix
+name: Citrix NetScaler ADC Event
+description: Decodes the other log lines of Citrix NetScaler ADC and Gateway.
+priority: 33
+format: citrix-adc-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: citrix
+  service: adc
+  category: network
+
+match:
+  literals:
+    - '-PPE-'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)? ?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?:[\w.-]+ )?)?(?:[\d/:]+ (?:[A-Z]+ )?)?(?<host>\S+) +\d+-PPE-\d+ : +(?:default )?(?<mod>\w+) (?<ev>\w+) \d+ \d+ : (?:.*?\bSessionId: (?<sess>\d+) ?- ?)?(?:.*?\bUser (?<user>\S+) - )?(?:(?:Client_ip|Remote_ip) (?<src>[0-9a-fA-F:.]+) - )?(?:.*?\bCommand "(?<cmd>[^"]*)")?(?:.*?\bSource (?<src>[\d.]+):(?<spt>\d+))?(?:.*?\bDestination (?<dst>[\d.]+):(?<dpt>\d+))?'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  user_id: user
+  hostname: host
+  attributes:
+    module: mod
+    event_type: ev
+    command: cmd
+    session_id: sess

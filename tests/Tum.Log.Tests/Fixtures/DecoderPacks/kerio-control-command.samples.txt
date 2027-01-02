@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 09:10:11 kc-1 keriocontrol[1234]: [02/Jan/2027 09:10:11] somchai - insert StaticRoutes set Enabled='1', Description='VPN', Net='192.0.2.0', Mask='255.255.255.0', Gateway='198.51.100.16', Interface='LAN', Metric='1'

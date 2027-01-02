@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+Jan  2 10:00:01 192.168.1.1 HQ: [SSL]Portal login fail from IP 203.0.113.9!
+Jan  2 10:00:02 V3910: [PPTP][Radius/LDAP][0:admin][@203.0.113.9] Radius authentication fail
+Jan  2 10:00:03 192.168.1.1 HQ: [SSL]Portal login fail from IP 192.168.1.4!

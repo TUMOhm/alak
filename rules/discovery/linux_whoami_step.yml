@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Person Asks For The Own Account Name
+id: f7f1ca9d-da51-44a4-bdc7-d7a06ffb56d4
+status: stable
+description: A program of a signed-in user, or of a shell, asked for the own account name. Alone it means nothing; linux_whoami_repeated counts it.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1033
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    tool:
+        Image|endswith: '/whoami'
+    person:
+        login_user|re: '\S'
+    shell:
+        ParentImage|endswith:
+            - '/bash'
+            - '/sh'
+            - '/dash'
+            - '/zsh'
+    condition: tool and (person or shell)
+falsepositives:
+    - Everybody

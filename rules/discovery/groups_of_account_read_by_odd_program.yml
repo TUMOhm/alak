@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Groups Of A Local Account Read By An Unusual Program
+id: 8ca0dab9-4343-5780-9718-bd6b706dfd82
+status: stable
+description: A program that belongs neither to Windows nor to the installed programs asked in which local groups an account is. Password stealers do this to find out who is administrator.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1087.001
+    - attack.t1069.001
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID:
+            - '4798'
+            - '4799'
+    program:
+        CallerProcessName|contains: '\'
+    filter_known:
+        CallerProcessName|re: '(?i)^[A-Z]:\\(Program Files( \(x86\))?\\|ProgramData\\Microsoft\\|Windows\\((System32|SysWOW64|servicing|WinSxS|CCM|uus|SystemApps|Microsoft\.NET)\\|[^\\]+\.exe$|ImmersiveControlPanel\\[^\\]+\.exe$))'
+    condition: event and program and not filter_known
+falsepositives:
+    - Portable tools and programs installed for one user

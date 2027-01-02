@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Several Backup And Database Services Stopped
+id: 9c8811ab-f973-5664-ab2b-c37905fb8f6c
+status: stable
+description: At least four different services for backups, databases, mail or protection stopped on one computer within five minutes. Ransomware ends them, so that their files can be encrypted.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1489
+    - attack.t1490
+correlation:
+    type: value_count
+    rules:
+        - 297ae317-937c-5b5b-aace-eef345dd06e8 # win_backup_or_database_service_stopped_base
+    group-by:
+        - Hostname
+    field: param1
+    timespan: 5m
+    condition:
+        gte: 4
+    generate: true
+falsepositives:
+    - A restart of the server

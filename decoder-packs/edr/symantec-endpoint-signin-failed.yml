@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: symantec-endpoint-signin-failed
+version: "1.0.0"
+vendor: Broadcom
+name: Symantec Endpoint Protection Console Sign-in Failed
+description: Decodes refused sign-ins to the management console of Symantec Endpoint Protection. The line names no address.
+priority: 31
+format: symantec-endpoint-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: symantec
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'log on failed'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\d{4}-\d\d-\d\d [\d:]+,\w+,)?Site: [^,]*,Server(?: Name)?: (?<host>[^,]*),Domain(?: Name)?: [^,]*,Admin: (?<user>[^,]*),(?<why>Administrator +log on failed)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  hostname: host
+  attributes:
+    reason: why

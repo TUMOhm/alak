@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Background Download By A Program That Does Not Need It
+id: 7bf4867d-f444-54c8-bca8-d43c26091856
+status: stable
+description: The download service of Windows (BITS) got a job from a program that has no reason to download, or a job that starts a program at its end. Such jobs survive a restart.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1197
+    - attack.t1105
+logsource:
+    product: windows
+detection:
+    created:
+        provider: 'Microsoft-Windows-Bits-Client'
+        EventID:
+            - '3'
+        processPath|endswith:
+            - '\desktopimgdownldr.exe'
+            - '\mshta.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+            - '\certutil.exe'
+    notify:
+        # The job starts a program when it is done.
+        provider: 'Microsoft-Windows-Bits-Client'
+        EventID:
+            - '64'
+    condition: created or notify
+falsepositives:
+    - Software distribution that starts its setup this way

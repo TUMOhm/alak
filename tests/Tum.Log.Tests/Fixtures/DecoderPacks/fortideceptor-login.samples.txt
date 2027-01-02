@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<14>2027-01-02T10:00:04 devhost=FDC-VM01 devid=FDC-VM01 logver=25 tzone=25200 tz=ICT date=2027-01-02 time=10:00:01 logid=0106000001 type=event subtype=system level=information user=somchai ui=GUI action=Login
+<14>2027-01-02T10:00:05 devhost=FDC-VM01 devid=FDC-VM01 logver=25 tzone=25200 tz=ICT date=2027-01-02 time=10:00:01 logid=0106000001 type=event subtype=system level=information user=somchai ui=GUI action=Login
+<14>2027-01-02T10:00:06 devhost=FDC-VM01 devid=FDC-VM01 logver=25 tzone=25200 tz=ICT date=2027-01-02 time=10:00:01 logid=0106000001 type=event subtype=system level=information user=somchai ui=GUI action=Login

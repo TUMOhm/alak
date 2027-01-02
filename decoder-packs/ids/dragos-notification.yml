@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dragos-notification
+version: "1.0.0"
+vendor: Dragos
+name: Dragos Platform Notification
+description: Decodes the notifications of the Dragos Platform for plant networks.
+priority: 40
+format: dragos-notification
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: dragos
+  service: ips
+  category: ids
+
+match:
+  literals:
+    - 'system="Dragos Platform"'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+):? +(?:(?<host>\w[\w.-]*):? +)?)?(?:(?:\d )?[\dT:.Z-]+ \S+ )?(?:dragos_syslog(?: -)*:? )?(?:- )*system="Dragos Platform" .*?summary="(?<name>[^"]*)" severity="(?<risk>\d+)" (?:content="(?<text>[^"]*)" )?(?:.*?dst_asset_ip="(?<dst>[0-9a-fA-F:.]*)" )?(?:.*?src_asset_ip="(?<src>[0-9a-fA-F:.]*)" )?(?:.*?type="(?<type>[^"]*)")?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  hostname: host
+  attributes:
+    attack_name: name
+    finding_severity: risk
+    attack_type: type
+    event_text: text
+    client_address: src

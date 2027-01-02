@@ -33,12 +33,12 @@ parse:
 mappings:
   timestamp: time
   hostname: [origin, orig, hostname]
-  client_ip: [src, src_ip]
+  client_ip: [src, src_ip, client_ip]
   destination_ip: [dst, dst_ip]
   source_port: [s_port, spt, src_port]
-  destination_port: [service, dpt, dst_port]
+  destination_port: [service, service_id, dpt, dst_port]
   protocol: [proto, protocol]
-  user_id: [src_user_name, user, dst_user_name]
+  user_id: [src_user_name, user, dst_user_name, administrator]
   application_name: [app, product]
   action: action
   severity: severity
@@ -50,6 +50,7 @@ mappings:
     rule_name: [rule_name, rule]
     rule_uid: rule_uid
     product: product
+    operation: operation
     in_interface: ifname
     in_zone: inzone
     out_zone: outzone

@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: zscaler-audit
+version: "1.0.0"
+vendor: Zscaler
+name: Zscaler Administration
+description: Decodes the administration log of Zscaler Internet Access (NSS feed in JSON).
+priority: 32
+format: zscaler-audit
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: zscaler
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"auditlogtype"'
+    - '"adminid"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  timestamp: event.time
+  client_ip: event.clientip
+  user_id: event.adminid
+  action: event.action
+  attributes:
+    operation: event.action
+    command: [event.subcategory, event.category]
+    target: event.resource
+    audit_action: event.subcategory
+    zs_action: event.action
+    zs_category: event.category
+    zs_subcategory: event.subcategory
+    TargetObject: event.resource
+    result: event.result

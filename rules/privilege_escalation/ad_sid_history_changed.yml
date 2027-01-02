@@ -6,7 +6,7 @@ title: SID History Added To An Account
 id: c479587b-3f38-4332-a51b-a3c5b3be1575
 status: stable
 description: SID history was added to an account, or an attempt to do so failed. Ordinary only while accounts are moved from another domain with a migration tool.
-level: high
+level: critical
 tags:
     - attack.privilege_escalation
     - attack.defense_evasion
@@ -23,6 +23,22 @@ detection:
         EventID: '5136'
         AttributeLDAPDisplayName: 'sIDHistory'
         OperationType: '%%14674'
-    condition: event or written
+    # The identity of an administrator has a rule of its own.
+    filter_privileged:
+        EventID: '4765'
+        SourceSid|endswith:
+            - '-500'
+            - '-502'
+            - '-512'
+            - '-516'
+            - '-518'
+            - '-519'
+            - '-520'
+            - '-521'
+            - '-526'
+            - '-527'
+            - 'S-1-5-18'
+            - 'S-1-5-32-544'
+    condition: (event or written) and not filter_privileged
 falsepositives:
     - A planned domain migration

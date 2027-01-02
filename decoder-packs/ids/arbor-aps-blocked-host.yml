@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: arbor-aps-blocked-host
+version: "1.0.0"
+vendor: Arbor
+name: Arbor APS Blocked Host
+description: Decodes the hosts that Arbor Availability Protection System (Pravail) blocked.
+priority: 40
+format: arbor-aps-blocked-host
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: arbor
+  service: ips
+  category: ids
+
+match:
+  literals:
+    - 'Blocked Host: Blocked host '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+):? +(?:(?<host>\w[\w.-]*):? +)?)?arbor-networks-aps(?:\[\d+\])?: Blocked Host: (?<act>Blocked) host (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) at [\d:]+ by (?<name>.*?) using (?<proto>\w+)(?:/(?<dpt>\d+))?(?: \([^)]*\))? destination (?<dst>[0-9a-fA-F:.]*[0-9a-fA-F])(?: source port (?<spt>\d+))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  action: act
+  hostname: host
+  attributes:
+    attack_name: name
+    device_action: act
+    client_address: src

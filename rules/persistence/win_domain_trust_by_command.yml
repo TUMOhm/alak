@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Trust Between Two Domains Made By A Command
+id: afd0a4b1-22f6-5a2f-a540-1a990002bfdf
+status: stable
+description: A command ties a domain to another one, so that accounts of the other domain can work here. An attacker uses this to come back with an account that nobody looks at.
+level: high
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1484.002
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'trust'
+            - 'CreateTrustRelationship'
+        CommandLine|re:
+            - '(?i)\bnetdom(?:\.exe)?"?\s+trust\s.{0,300}/add\b'
+            - '(?i)\.CreateTrustRelationship\('
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'trust'
+            - 'CreateTrustRelationship'
+        ScriptBlockText|re:
+            - '(?i)\bnetdom(?:\.exe)?"?\s+trust\s.{0,300}/add\b'
+            - '(?i)\.CreateTrustRelationship\('
+    condition: (start and command) or script
+falsepositives:
+    - Joining the networks of two companies

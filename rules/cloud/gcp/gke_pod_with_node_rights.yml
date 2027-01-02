@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Pod With Rights Of The Node Made In A Google Cluster
+id: 6c3c9bf9-ce79-5ba5-b993-fd4e5d93a893
+status: stable
+description: A pod was made that has every right of the node, sees its programs or files, or uses its network. Who controls it controls the node.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.t1611
+logsource:
+    product: tumlog
+detection:
+    gcp:
+        logsource.product: 'gcp'
+    s:
+        protoPayload.methodName|contains:
+            - 'core.v1.pods.create'
+            - 'core.v1.pods.update'
+            - 'apps.v1.deployments.create'
+            - 'apps.v1.daemonsets.create'
+            - 'batch.v1.jobs.create'
+            - 'batch.v1.cronjobs.create'
+    r:
+        PayloadSanitized|re: '"(?:privileged|hostPID|hostIPC|hostNetwork)"\s*:\s*true|"hostPath"\s*:\s*\{[^}]{0,200}"path"\s*:\s*"/(?:"|etc|root|proc|var/(?:run|lib/(?:kubelet|docker|containerd)))'
+    sysa:
+        protoPayload.authenticationInfo.principalEmail|startswith: 'system:'
+    bad:
+        protoPayload.status.code|re: '^[1-9]'
+    condition: gcp and s and r and not sysa and not bad
+falsepositives:
+    - Sensors and network programs for the cluster

@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<134>Jan  1 10:00:00 bigip-1 ASM:unit_hostname="bigip-1",management_ip_address="192.0.2.1",http_class_name="/Common/web",policy_name="/Common/web",violations="Attack signature detected",support_id="1",request_status="blocked",response_code="0",ip_client="203.0.113.8",method="GET",protocol="HTTPS",uri="/login",attack_type="SQL-Injection",severity="Critical",sig_names="SQL-INJ"

@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Group Policy Made To Run Programs
+id: 6466050b-0148-5cbf-91f9-cbe15269729d
+status: stable
+description: A group policy was given a scheduled task, a start or sign-in script, or a software package, or the file with such a setting was written to the shared policy folder. Every computer under the policy then runs it, which is how ransomware is spread over a whole domain.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.execution
+    - attack.t1484.001
+    - attack.t1053.005
+logsource:
+    product: windows
+detection:
+    changed:
+        EventID: '5136'
+        ObjectClass: 'groupPolicyContainer'
+        AttributeLDAPDisplayName|startswith: 'gPC'
+        OperationType: '%%14674'
+        # Scheduled tasks for computers and users, scripts, software installation
+        AttributeValue|re: '(?i)(AADCED64-746C-4633-A97C-D61349046527|CAB54552-DEEA-4691-817E-ED4A4D1AFC72|42B5FAAE-6536-11D2-AE5A-0000F87571E3|C6DC5466-785A-11D2-84D0-00C04FB169F7)'
+    monitor_computer:
+        gPCMachineExtensionNames|re: '(?i)(AADCED64-746C-4633-A97C-D61349046527|CAB54552-DEEA-4691-817E-ED4A4D1AFC72|42B5FAAE-6536-11D2-AE5A-0000F87571E3|C6DC5466-785A-11D2-84D0-00C04FB169F7)'
+    monitor_user:
+        gPCUserExtensionNames|re: '(?i)(AADCED64-746C-4633-A97C-D61349046527|CAB54552-DEEA-4691-817E-ED4A4D1AFC72|42B5FAAE-6536-11D2-AE5A-0000F87571E3|C6DC5466-785A-11D2-84D0-00C04FB169F7)'
+    share:
+        EventID: '5145'
+        ShareName|endswith: '\SYSVOL'
+        # The bit for writing data
+        AccessMask|re: '(?i)^0x[0-9a-f]*[2367abef]$'
+        RelativeTargetName|re: '(?i)\\Policies\\.*(\\(Immediate|Scheduled)Tasks\.xml|\\Scripts\\(ps)?scripts\.ini|\\Scripts\\(Startup|Shutdown|Logon|Logoff)\\[^\\]+\.(exe|dll|msi|ps1|bat|cmd|vbs|js))$'
+    condition: changed or monitor_computer or monitor_user or share
+falsepositives:
+    - An administrator who installs software or sets up tasks through group policy

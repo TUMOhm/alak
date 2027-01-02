@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: aws-vpc-flow
+version: "1.0.0"
+vendor: AWS
+name: AWS VPC Flow Log
+description: Decodes the accepted connections in flow logs of an AWS network in the default order of the fields.
+priority: 32
+format: aws-vpc-flow
+category: AuditTrail
+
+logsource:
+  product: aws
+  service: vpcflow
+  category: firewall
+
+match:
+  literals:
+    - ' ACCEPT OK'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[2-9]|1\d) (?<account>\d{12}) (?<iface>eni-[0-9a-f]+) (?<src>[0-9a-fA-F.:]+) (?<dst>[0-9a-fA-F.:]+) (?<spt>\d+) (?<dpt>\d+) (?<proto>\d+) (?<packets>\d+) (?<bytes>\d+) (?<start>\d+) (?<end>\d+) (?<act>ACCEPT) OK'
+
+mappings:
+  timestamp: start
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  action: act
+  attributes:
+    flow_action: act
+    BytesSent: bytes
+    aws_account: account
+    interface: iface

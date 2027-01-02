@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Hidden Scheduled Task Starts A Program From A User Folder
+id: 52bc76e7-6e82-5603-8027-ae8580c0a009
+status: stable
+description: A new scheduled task is marked as hidden and starts a program from the profile of a user. An honest program has no reason for both.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1053.005
+    - attack.defense_evasion
+    - attack.t1564
+logsource:
+    product: windows
+    service: security
+detection:
+    event:
+        EventID: '4698'
+    hidden:
+        TaskContent|contains: '<Hidden>true</Hidden>'
+    user_folder:
+        TaskContent|re: '(?i)<Command>\s*"?([a-z]:\\Users\\|[a-z]:\\ProgramData\\|%(localappdata|appdata|temp|tmp|userprofile|public|programdata)%)'
+    condition: event and hidden and user_folder
+falsepositives:
+    - A few update programs that hide their task

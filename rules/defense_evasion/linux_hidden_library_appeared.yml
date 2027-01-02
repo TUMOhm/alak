@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Hidden Library In A System Folder Of Linux
+id: d733aab3-c0ea-582d-a15b-9fda24cb8c09
+status: stable
+description: A program library whose name starts with a dot, so that "ls" does not show it, appeared in a system folder. Malware puts its own library there, or the original that it replaced.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1564.001
+logsource:
+    product: tumlog
+detection:
+    file:
+        EventName:
+            - 'FIM.FILE_CREATED'
+            - 'FIM.FILE_RENAMED'
+        RequestPath|re: '^/(?:usr/(?:local/)?)?lib(?:32|64|/[a-z0-9_]+-linux-gnu)?/(?:security/)?\.[^/]+\.so(?:\.[0-9.]+)?(?:\.(?:backup|bak|orig|old))?$|^/(?:usr/(?:local/)?)?(?:lib(?:32|64|exec|/[a-z0-9_]+-linux-gnu)?|s?bin)/\.(?!build-id|hmac|keep|[^/]+\.hmac)[^/]+$'
+    condition: file
+falsepositives:
+    - None known

@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sophos-utm-vpn
+version: "1.0.0"
+vendor: Sophos
+name: Sophos UTM VPN Session
+description: Decodes the sessions of VPN users on Sophos UTM.
+priority: 30
+format: sophos-utm-vpn
+event_name: VPN.CONNECTED
+category: AuditTrail
+
+logsource:
+  product: sophos_utm
+  service: utm
+  category: vpn
+
+match:
+  literals:
+    - 'event="Connection started"'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?\d{4}:\d\d:\d\d-[\d:]+ (?<host>\S+) (?<app>[\w-]+)(?:\[\d+\])?: id="(?<id>\d+)" .*?event="(?<name>[^"]*)" username="(?<user>[^"]*)"(?: variant="(?<how>[^"]*)")?(?: srcip="(?<src>[0-9a-fA-F:.]+)")?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  hostname: host
+  application_name: app
+  attributes:
+    message_id: id
+    message_text: name
+    method: how

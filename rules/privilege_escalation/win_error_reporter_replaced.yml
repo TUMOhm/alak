@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Crash Program Of Windows Redirected Or Rebuilt Elsewhere
+id: 1aaed32f-6e9a-58d0-aacd-83edc04698b1
+status: experimental
+description: 'The program that Windows runs as SYSTEM after a crash got another program as its debugger, or a copy of it was put into a system folder rebuilt at another place. Both lead to a foreign program running as SYSTEM: Black Basta used the first (CVE-2024-26169), the second belongs to CVE-2023-36874.'
+references:
+    - https://www.security.com/threat-intelligence/black-basta-ransomware-zero-day
+    - https://www.crowdstrike.com/en-us/blog/falcon-complete-zero-day-exploit-cve-2023-36874/
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+    - attack.persistence
+    - attack.t1546.012
+
+logsource:
+    product: windows
+
+detection:
+    registry:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+        TargetObject|re: '(?i)\\Image File Execution Options\\(?:WerFault|wermgr|WerFaultSecure)\.exe\\Debugger$'
+    copied:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+        TargetFilename|re: '(?i)^[a-z]:\\(?:[^\\]{1,80}\\){1,8}System32\\(?:wermgr|WerFault)\.exe$'
+    filter_right_place:
+        TargetFilename|re: '(?i)^[a-z]:\\(?:Windows(?:\.old)?|\$WINDOWS\.~BT\\.*|\$WinREAgent\\.*|Windows\\.*)\\System32\\'
+    condition: registry or (copied and not filter_right_place)
+
+falsepositives:
+    - Somebody who examines crashes of Windows itself

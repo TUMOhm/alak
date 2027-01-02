@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"event_simpleName":"PdfFileWritten","event_platform":"Win","aid":"a1","ComputerName":"pc7","TargetFileName":"\\Device\\HarddiskVolume2\\Users\\malee\\Documents\\plan.pdf","ContextBaseFileName":"winword.exe","timestamp":"1798700525000"}

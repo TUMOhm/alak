@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Rare Start Setting Of Windows Points To An Odd Library
+id: f2b5fbb1-3669-5b99-834c-dad58c7d2d53
+status: stable
+description: One of the seldom used places from which Windows loads a library now points to a file outside the usual folder: print monitor, dial-up helper, sound driver, or the folder of the Linux subsystem.
+level: high
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1547.010
+    - attack.t1547.001
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+    monitor:
+        # A print monitor is named without a folder. With a folder it was not put there by a printer setup.
+        TargetObject|re: '(?i)\\Control\\Print\\Monitors\\[^\\]{1,120}\\Driver$'
+        Details|re: '^"?(?:[A-Za-z]:|\\)\\'
+    dial:
+        TargetObject|endswith: '\WinSock2\Parameters\AutodialDLL'
+    dial_usual:
+        Details|re: '(?i)^"?(?:(?:%SystemRoot%|%windir%|C:\\Windows)\\System32\\)?rasadhlp\.dll"?$'
+    subsystem:
+        # Folder from which the Windows subsystem for Linux starts its program
+        TargetObject|endswith: '\CurrentVersion\Lxss\MSI\InstallLocation'
+    subsystem_usual:
+        Details|re: '(?i)^"?C:\\Program Files\\WSL\\?"?$'
+    drivers:
+        TargetObject|re: '(?i)\\CurrentVersion\\Drivers32\\[^\\]{1,60}$'
+        Details|re: '(?i)\\(?:Users|ProgramData|Temp|PerfLogs)\\'
+    condition: event and (monitor or (dial and not dial_usual) or (subsystem and not subsystem_usual) or drivers)
+falsepositives:
+    - A maker of printer drivers at work

@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Lasting Work Made In A Google Cluster By A Person
+id: 72d76a48-1030-5a54-bdba-d393ff6abe35
+status: stable
+description: A person made a scheduled job, a program for every node or a port on every node of a cluster.
+level: low
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1053.007
+    - attack.t1543.005
+logsource:
+    product: tumlog
+detection:
+    gcp:
+        logsource.product: 'gcp'
+    robot:
+        protoPayload.authenticationInfo.principalEmail|endswith:
+            - 'gserviceaccount.com'
+    bad:
+        protoPayload.status.code|re: '^[1-9]'
+    s:
+        protoPayload.methodName|contains:
+            - 'batch.v1.cronjobs.create'
+            - 'batch.v1beta1.cronjobs.create'
+            - 'apps.v1.daemonsets.create'
+    v:
+        protoPayload.methodName|contains:
+            - 'core.v1.services.create'
+            - 'core.v1.services.update'
+    n:
+        PayloadSanitized|re: '"type"\s*:\s*"NodePort"'
+    sysa:
+        protoPayload.authenticationInfo.principalEmail|startswith: 'system:'
+    condition: gcp and (s or (v and n)) and not robot and not sysa and not bad
+falsepositives:
+    - Developers who install by hand

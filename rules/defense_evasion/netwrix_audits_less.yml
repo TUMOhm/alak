@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Netwrix Auditor Told To Watch Less
+id: d6e95d0e-8ab4-5322-a1c3-5bb69b863551
+status: stable
+description: Somebody removed a monitoring plan, a data source or a watched system from Netwrix Auditor or changed its global settings. What happens there afterwards leaves no trace in the audit.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        cef_vendor: 'Netwrix'
+        cef_product: 'Self-audit'
+        cef_name|re: '(?i)^(?:Removed (?:Monitoring Plan|Data source|Item)|Modified Netwrix Auditor global settings)$'
+    condition: event
+
+falsepositives:
+    - Clean-up by the administrator of the audit

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Honeypot Of A UniFi Gateway Touched
+id: 802780be-62cb-56d0-af56-c75e2a8e0378
+status: stable
+description: A computer of your network tried to reach the honeypot of a UniFi gateway. No program has a reason to go there; look at that computer.
+level: high
+tags:
+    - attack.discovery
+    - attack.lateral_movement
+    - attack.t1046
+    - attack.t1018
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        cef_vendor: 'Ubiquiti'
+        cef_name|contains: 'Honeypot'
+    condition: event
+
+falsepositives:
+    - Your own search for devices or for weak points

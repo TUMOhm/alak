@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Compatibility Helper Starts A Program
+id: 2f58c62e-388e-5c5d-9f34-041a88fd3323
+status: stable
+description: pcwrun, the helper for old programs, started a program. Attackers use it so that a program of Windows is the parent.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1218
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)\bpcwrun(?:\.exe)?"?\s+\S.{0,200}\.(?:exe|dll|bat|cmd|ps1|vbs|js|lnk)'
+    filter_explorer:
+        ParentImage|endswith: '\explorer.exe'
+    condition: start and command and not filter_explorer
+falsepositives:
+    - A user who tries an old program

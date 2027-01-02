@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Of An Application Worked As Somebody Else
+id: 23a72fca-ff81-55a7-86c8-1d4c40ecde78
+status: stable
+description: An administrator of authentik or GitLab used the function that signs in as another person. What they did then stands under the name of that person.
+level: medium
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1134.003
+    - attack.t1078
+
+logsource:
+    product: tumlog
+
+detection:
+    authentik:
+        EventName: 'AUTHENTIK.EVENT'
+        audit_action: 'impersonation_started'
+    gitlab:
+        logsource.product: 'gitlab'
+        PayloadSanitized|re: '"message": ?"User [^"]{1,80} has (?:started|stopped) impersonating |"custom_message": ?"Started Impersonation"'
+    keycloak:
+        EventName: 'KEYCLOAK.IMPERSONATE'
+    condition: authentik or gitlab or keycloak
+
+falsepositives:
+    - Support work

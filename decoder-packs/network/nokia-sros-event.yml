@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: nokia-sros-event
+version: "1.0.0"
+vendor: Nokia
+name: Nokia SR OS Event
+description: Decodes the other events of Nokia service routers.
+priority: 47
+format: nokia-sros-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: nokia
+  service: event
+  category: network
+
+match:
+  literals:
+    - '-CRITICAL-'
+    - '-MAJOR-'
+    - '-MINOR-'
+    - '-WARNING-'
+    - '-INFO-'
+    - '-CLEARED-'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+) )?(?:(?<host>\w[\w.:-]*\w) )?(?:[\w.-]+: )?\d+ (?<vrf>[\w.-]+) (?<mod>[A-Z][A-Z0-9_]{1,19})-(?<lvl>CRITICAL|MAJOR|MINOR|WARNING|INFO|CLEARED|INDETERMINATE)-(?<mn>\w+)-(?<id>\d+) \[(?<subj>[^\]]*)\]: +(?<text>(?:.*?\bSrc IP: (?<src>[\d.]+)(?::(?<spt>\d+))? Dst IP: (?<dst>[\d.]+))?.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  hostname: host
+  attributes:
+    message_text: text
+    module: mod
+    message_level: lvl
+    message_name: mn
+    client_address: src

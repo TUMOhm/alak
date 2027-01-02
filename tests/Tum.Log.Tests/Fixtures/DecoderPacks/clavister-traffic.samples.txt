@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>[2027-01-02 10:00:04] EFW: CONN: prio=1 id=00600005 rev=1 event=conn_close_natsat action=close rule=lan_out conn=close connipproto=TCP connrecvif=If3 connsrcip=192.168.1.4 connsrcport=43344 conndestif=If1 conndestip=198.51.100.4 conndestport=443 origsent=1395 termsent=5763 conntime=83
+<134>[2027-01-02 10:00:05] EFW: CONN: prio=1 id=00600005 rev=1 event=conn_close_natsat action=close rule=lan_out conn=close connipproto=TCP connrecvif=If3 connsrcip=192.168.1.5 connsrcport=43345 conndestif=If1 conndestip=198.51.100.4 conndestport=443 origsent=1395 termsent=5763 conntime=83
+<134>[2027-01-02 10:00:06] EFW: CONN: prio=1 id=00600005 rev=1 event=conn_close_natsat action=close rule=lan_out conn=close connipproto=TCP connrecvif=If3 connsrcip=192.168.1.6 connsrcport=43346 conndestif=If1 conndestip=198.51.100.4 conndestport=443 origsent=1395 termsent=5763 conntime=83

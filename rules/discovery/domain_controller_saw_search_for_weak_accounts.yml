@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Domain Controller Saw A Search For Accounts That Are Easy To Attack
+id: b3552ef8-e390-5b71-ade0-f05969953624
+status: stable
+description: Somebody asked the directory for all accounts whose password can be worked out from a ticket, or that may act for others. Attack programs start with these searches.
+level: high
+tags:
+    - attack.discovery
+    - attack.credential_access
+    - attack.t1087.002
+    - attack.t1558.003
+    - attack.t1558.004
+logsource:
+    product: windows
+detection:
+    event:
+        EventID: '1644'
+        provider|contains: 'ActiveDirectory_DomainService'
+    search:
+        # all accounts of services, accounts without the first step of Kerberos, computers that may act for everybody
+        PayloadSanitized|re:
+            - '(?i)\(servicePrincipalName=\*(?:/\*)?\)'
+            - '(?i)userAccountControl(?::1\.2\.840\.113556\.1\.4\.803:|&)=?\s?(?:4194304|524288|16777216)\b'
+            - '(?i)\(msDS-AllowedTo(?:ActOnBehalfOfOtherIdentity|DelegateTo)=\*\)'
+    condition: event and search
+falsepositives:
+    - Programs that check the directory for weak points

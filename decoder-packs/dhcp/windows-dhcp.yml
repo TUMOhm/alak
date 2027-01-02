@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: windows-dhcp
+version: "1.0.0"
+vendor: Microsoft
+name: Windows DHCP Server Log
+description: Decodes the daily audit log of the DHCP server of Windows.
+priority: 31
+format: windows-dhcp
+event_name: DHCP.EVENT
+category: AuditTrail
+
+logsource:
+  product: windows
+  service: dhcp
+  category: dhcp
+
+match:
+  literals:
+    - ','
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<id>\d\d|110\d\d|11\d\d),(?<date>\d\d/\d\d/\d\d),(?<time>\d\d:\d\d:\d\d),(?<text>[^,]*),(?<ip>[^,]*),(?<host>[^,]*),(?<dom>[^,]*)(?:,|$)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: ip
+  attributes:
+    message_code: id
+    message_text: text
+    client_hostname: host
+    client_mac: dom

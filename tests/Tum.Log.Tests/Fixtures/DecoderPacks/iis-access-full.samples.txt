@@ -1,2 +1,3 @@
 # Written by hand after the layout of the product; not captured from a product.
 2026-12-31 01:00:00 W3SVC1 WEB-01 192.0.2.20 GET /default.aspx - 443 - 198.51.100.9 HTTP/1.1 Mozilla/5.0 - - www.example.com 200 0 0 5120 400 15
+2026-12-31 01:00:00 W3SVC1 WEB-01 192.0.2.20 GET /default.aspx file=../../../../../../windows/win.ini 443 - 198.51.100.9 HTTP/1.1 Mozilla/5.0 - - www.example.com 200 0 0 5120 400 15

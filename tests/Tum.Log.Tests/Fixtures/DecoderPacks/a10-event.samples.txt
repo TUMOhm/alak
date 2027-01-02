@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:03:01 adc1 a10logd: [GSLB]<6> partition-id<1> <dns> GSLB Server - web1.example.com (192.0.2.1) port 8080 changes state from Down to Up
+<134>Jan  2 10:03:02 adc1 a10logd: [audit log]<134> Partition: shared,  [admin] web: [222:192.0.2.1:22222] RESP HTTP status 200 OK
+<132>Jan  2 10:03:03 adc1 a10logd: [SSL]<4> partition-id<3> <dmz> [Src IP: 192.0.2.3] [Src port: 1246] [Dst IP: 192.0.2.4] [Dst port: 8443] Session closed

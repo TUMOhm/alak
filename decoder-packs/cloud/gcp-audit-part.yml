@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: gcp-audit-part
+version: "1.0.0"
+vendor: Google
+name: Google Cloud Audit Log, Some Fields Only Or In An Envelope (JSON)
+description: Decodes audit log entries of Google Cloud that lost a part of their fields on the way or are wrapped in a field "data", as the Google Cloud add-on of Splunk writes them.
+priority: 33
+format: GCP-Audit-Part-JSON
+category: AuditTrail
+
+logsource:
+  product: gcp
+  service: gcp.audit
+  category: audit
+
+match:
+  # A whole entry is read by the pack gcp-audit, which comes first.
+  literals:
+    - "\"protoPayload\""
+    - "\"authorizationInfo\""
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  timestamp: [data.timestamp, timestamp]
+  client_ip: [data.protoPayload.requestMetadata.callerIp, protoPayload.requestMetadata.callerIp, src]
+  user_id: [data.protoPayload.authenticationInfo.principalEmail, protoPayload.authenticationInfo.principalEmail, src_user]
+  event_name: [data.protoPayload.methodName, protoPayload.methodName, data.protoPayload.authorizationInfo.0.permission, protoPayload.authorizationInfo.0.permission]
+  application_name: [data.protoPayload.serviceName, protoPayload.serviceName]
+  attributes:
+    protoPayload.methodName: [data.protoPayload.methodName, protoPayload.methodName]
+    protoPayload.status.code: [data.protoPayload.status.code, protoPayload.status.code]

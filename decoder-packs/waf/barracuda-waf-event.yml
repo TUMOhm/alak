@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: barracuda-waf-event
+version: "1.0.0"
+vendor: Barracuda
+name: Barracuda WAF Attack
+description: Decodes the attack lines of the Barracuda web application firewall in the field form.
+priority: 40
+format: barracuda-waf-event
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: barracuda
+  service: waf
+  category: ids
+
+match:
+  literals:
+    - 'attackDescription='
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.,+Z -]+ )?(?:(?<host>[\w./-]+) )?(?:[\w.-]+:? )?(?:- )*src=(?<src>[0-9a-fA-F:.]+) spt=(?<spt>\d+) dst=(?<dst>[0-9a-fA-F:.]+) dpt=(?<dpt>\d+) actionTaken=(?<act>\w+) attackDescription=(?<name>\S+) attackDetails=.*?attackGroup=(?<cat>.*?)(?: (?:attackId|cs1|ruleType|\w+)=|$)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  action: act
+  hostname: host
+  attributes:
+    attack_name: name
+    device_action: act
+    alert_category: cat
+    client_address: src

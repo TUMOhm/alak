@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: VPN Session Presented From Another Address
+id: b1123050-7c0b-513c-8e81-2096f405f51b
+status: experimental
+description: The VPN gateway saw a running session come from another address than the one that signed in. A telephone that changes its network does this; so does somebody with a stolen session.
+author: TUM Trust Security
+date: 2027/01/01
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1539
+    - attack.defense_evasion
+    - attack.t1550.004
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    ivanti:
+        logsource.product: 'ivanti'
+        PayloadSanitized|contains: 'Remote address for user '
+    changed:
+        PayloadSanitized|contains: ' changed from '
+    condition: ivanti and changed
+falsepositives:
+    - A telephone or laptop that changes its network

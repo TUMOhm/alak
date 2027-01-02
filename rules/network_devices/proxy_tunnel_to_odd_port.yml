@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Proxy Tunnel To An Unusual Port
+id: 910f819b-1f12-5d7b-a120-e67f54243e87
+status: experimental
+description: A computer opened a tunnel through the web proxy to a port that is not for web pages. Remote control programs and SSH tunnels pass the firewall this way.
+author: TUM Trust Security
+date: 2027/01/01
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1090
+    - attack.t1572
+    - attack.t1571
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    proxy:
+        logsource.category: 'proxy'
+        http_method: 'CONNECT'
+    usual:
+        RequestPath|re: ':(?:443|8443|563|9443|5223|5228|4443|10443|2083|2087|2096)/?$'
+    port:
+        RequestPath|re: ':\d{1,5}/?$'
+    refused:
+        StatusCode:
+            - '403'
+            - '407'
+            - '400'
+            - '404'
+            - '502'
+            - '503'
+    condition: proxy and port and not usual and not refused
+falsepositives:
+    - A program of the company that uses its own port; allow its address

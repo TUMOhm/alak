@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: asterisk-security-failed
+version: "1.0.0"
+vendor: Asterisk
+name: Asterisk Sign-in Failed
+description: Decodes refused registrations, calls and manager sign-ins from the security log of Asterisk and FreePBX.
+priority: 31
+format: asterisk-security-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: asterisk
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'SecurityEvent="InvalidAccountID"'
+    - 'SecurityEvent="InvalidPassword"'
+    - 'SecurityEvent="ChallengeResponseFailed"'
+    - 'SecurityEvent="FailedACL"'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\[[^\]]*\] )?(?:asterisk: )?(?<lvl>[A-Z]+)\[\d+\](?:\[C-[0-9a-f]+\])?:? res_security_log\.c[^"]*?SecurityEvent="(?<why>InvalidAccountID|InvalidPassword|ChallengeResponseFailed|FailedACL)".*?Service="(?<svc>[^"]*)".*?AccountID="(?<user>[^"]*)".*RemoteAddress="IPV[46]/\w+/(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])/\d+"'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    component: svc
+    client_address: src

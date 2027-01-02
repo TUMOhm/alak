@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Service Name Of A Computer Account Changed By A Person
+id: 17db37b4-c321-5188-b842-7a6f404d30ed
+status: stable
+description: A user, not the computer itself, changed under which service names a computer account can be reached. This is done by hand when a service is moved, and by intruders who want tickets meant for another computer.
+level: medium
+tags:
+    - attack.persistence
+    - attack.credential_access
+    - attack.t1098
+    - attack.t1558.003
+logsource:
+    product: windows
+detection:
+    change:
+        EventID: '5136'
+        ObjectClass: 'computer'
+        AttributeLDAPDisplayName: 'servicePrincipalName'
+    filter_computer:
+        SubjectUserName|endswith: '$'
+    condition: change and not filter_computer
+falsepositives:
+    - Joining a computer to the domain, and setting up a service by hand

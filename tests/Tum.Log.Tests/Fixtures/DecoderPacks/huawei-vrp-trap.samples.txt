@@ -1,0 +1,2 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<188>Dec 31 2026 10:09:03 sw1 192.0.2.5 IFNET/4/IF_STATE:OID 1.3.6.1.6.3.1.1.5.3 Interface 12 turned into DOWN state.

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many S3 Objects Fetched By One User
+id: a094a24d-846f-5494-91a9-28a621fa1591
+status: stable
+description: An IAM user fetched five hundred objects within ten minutes with a script or the command line. CloudTrail writes this only if data events are switched on for the bucket.
+level: high
+tags:
+    - attack.collection
+    - attack.exfiltration
+    - attack.t1530
+    - attack.t1119
+correlation:
+    type: event_count
+    rules:
+        - 6d801757-c00a-5220-858a-e54426bbab18 # aws_object_read_by_script
+    group-by:
+        - UserId
+    timespan: 10m
+    condition:
+        gte: 500
+    generate: false
+falsepositives:
+    - Backup or synchronization that runs as a user

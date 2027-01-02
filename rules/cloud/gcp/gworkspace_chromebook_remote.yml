@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Chromebook Controlled From Afar Or Wiped
+id: 971e27bf-69e0-5fc7-b1d9-cc34a0b81b4a
+status: stable
+description: Somebody offered or began remote control of a Chromebook, or the device was wiped.
+level: low
+tags:
+    - attack.lateral_movement
+    - attack.impact
+    - attack.t1219
+    - attack.t1485
+logsource:
+    product: tumlog
+detection:
+    gw:
+        logsource.product: 'google_workspace'
+    s:
+        PayloadSanitized|contains:
+            - '"CHROME_OS_CRD_CLIENT_CONNECTED"'
+            - '"CHROME_OS_CRD_HOST_STARTED"'
+            - '"CHROMEOS_POWERWASH_INITIATED"'
+    condition: gw and s
+falsepositives:
+    - Help by the support team

@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: vaultwarden-auth-failed
+version: "1.1.0"
+vendor: Vaultwarden
+name: Vaultwarden Sign-in Failed
+description: Decodes refused sign-ins on Vaultwarden.
+priority: 31
+format: vaultwarden-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: vaultwarden
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Username or password is incorrect'
+    - 'Invalid admin token. IP:'
+    - 'Invalid admin token! IP:'
+    - 'Token is invalid! IP:'
+    - 'Invalid TOTP code'
+    - 'Invalid Passkey'
+    - 'Invalid Yubikey'
+    - 'User does not exist'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\[[^\]]*\])?\[vaultwarden::(?<part>[\w:]+)\]\[\w+\] (?<why>[^.!]+)[.!].*?IP: (?<src>[0-9a-fA-F:.]+)(?:\. Username: (?<user>\S+?)\.?)?$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    module: part
+    client_address: src

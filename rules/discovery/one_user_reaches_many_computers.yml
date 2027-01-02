@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: One User Asks For Tickets To Many Computers
+id: 609810f1-7923-52ae-bdd5-8cdaf01d2716
+status: stable
+description: One user got Kerberos tickets for fifteen or more different computers within five minutes. Tools that look for open shares or for computers where the user is administrator do this.
+level: medium
+tags:
+    - attack.discovery
+    - attack.lateral_movement
+    - attack.t1135
+    - attack.t1018
+correlation:
+    type: value_count
+    rules:
+        - 13612639-d7f3-5026-93ba-eb19b6b6c94c # computer_reached_by_user_base
+    group-by:
+        - TargetUserName
+        - IpAddress
+    timespan: 5m
+    condition:
+        field: ServiceName
+        gte: 15
+    generate: false
+falsepositives:
+    - Inventory, backup and monitoring accounts

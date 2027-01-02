@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text.Json;
 using Tum.Log.Core.Interfaces;
 using Tum.Log.Core.Models;
@@ -62,6 +63,14 @@ namespace Tum.Log.Infrastructure.Decoders
                 }
 
                 JsonElement root = doc.RootElement;
+
+                // Azure (AKS) puts the event into properties.log, as an object or as text.
+                JsonElement? wrapped = Get(Get(root, "properties"), "log");
+                using JsonDocument? inner = wrapped is { ValueKind: JsonValueKind.String } innerText
+                    ? JsonDocument.Parse(innerText.GetString()!, new JsonDocumentOptions { MaxDepth = 32 })
+                    : null;
+                root = inner?.RootElement ?? (wrapped is { ValueKind: JsonValueKind.Object } innerObject ? innerObject : root);
+
                 string apiVersion = GetString(root, "apiVersion") ?? string.Empty;
                 string kind = GetString(root, "kind") ?? string.Empty;
                 string verb = GetString(root, "verb") ?? string.Empty;
@@ -142,6 +151,8 @@ namespace Tum.Log.Infrastructure.Decoders
                     GetString(actsAs, "username") is { Length: > 0 } actsAsName)
                 {
                     fields["k8s_impersonated_user"] = actsAsName;
+                    string groups = string.Join(',', Items(Get(actsAs, "groups")).Where(g => g.ValueKind == JsonValueKind.String).Select(g => g.GetString()));
+                    if (groups.Length > 0) fields["k8s_impersonated_groups"] = groups;
                 }
 
                 if (root.TryGetProperty("requestObject", out JsonElement requestObject))
@@ -152,6 +163,19 @@ namespace Tum.Log.Infrastructure.Decoders
                 if (statusCode.HasValue) fields["http_status"] = statusCode.Value.ToString(CultureInfo.InvariantCulture);
 
                 (string eventName, LogCategory category, string severity) = ClassifyEvent(verb, resource, subresource, statusCode);
+
+                // The sign-in server of OpenShift writes who signed in, and whether it let them in, into the annotations.
+                if (Get(root, "annotations") is { ValueKind: JsonValueKind.Object } notes &&
+                    GetString(notes, "authentication.openshift.io/username") is { Length: > 0 } signsIn &&
+                    GetString(notes, "authentication.openshift.io/decision") is "allow" or "deny" or "error")
+                {
+                    bool letIn = GetString(notes, "authentication.openshift.io/decision") == "allow";
+                    (eventName, category, severity) = letIn
+                        ? ("AUTH.LOGIN", LogCategory.AuditTrail, "Information")
+                        : ("AUTH.FAILED", LogCategory.SecurityThreat, "Warning");
+                    fields["user"] = username = signsIn;
+                }
+
                 string summary = $"k8s_verb={verb} resource={resource} subresource={(string.IsNullOrEmpty(subresource) ? "-" : subresource)} " +
                                  $"namespace={(string.IsNullOrEmpty(ns) ? "cluster" : ns)} name={(string.IsNullOrEmpty(objName) ? "-" : objName)} " +
                                  $"user={username ?? "unknown"} status={(statusCode?.ToString(CultureInfo.InvariantCulture) ?? "-")}";
@@ -205,6 +229,31 @@ namespace Tum.Log.Infrastructure.Decoders
                 fields["k8s_role_ref"] = roleName;
             }
 
+            foreach (JsonElement rule in Items(Get(request, "rules")))
+            {
+                if (HasStar(rule, "verbs") && HasStar(rule, "resources")) fields["k8s_role_allows_all"] = "true";
+            }
+
+            // Text of these annotations goes into the settings of the ingress server as it stands.
+            if (Get(Get(request, "metadata"), "annotations") is { ValueKind: JsonValueKind.Object } annotations &&
+                annotations.EnumerateObject().Any(a => a.Name.Contains("ingress", StringComparison.OrdinalIgnoreCase) && a.Name.EndsWith("-snippet", StringComparison.Ordinal)))
+            {
+                fields["k8s_ingress_snippet"] = "true";
+            }
+
+            if (Get(Get(request, "metadata"), "labels") is { ValueKind: JsonValueKind.Object } labels &&
+                GetString(labels, "pod-security.kubernetes.io/enforce") is { Length: > 0 } podGuard)
+            {
+                fields["k8s_pod_guard"] = podGuard;
+            }
+
+            if (Get(Get(request, "spec"), "type") is { ValueKind: JsonValueKind.String } serviceType)
+            {
+                fields["k8s_service_type"] = serviceType.GetString()!;
+            }
+
+            AddImages(request, fields);
+
             // Shortest first: an attribute ends at 2048 characters, and long made-up names must not push "/" or "ALL" out.
             var shortestFirst = Comparer<string>.Create((a, b) => a.Length != b.Length ? a.Length - b.Length : string.CompareOrdinal(a, b));
             var hostPaths = new SortedSet<string>(shortestFirst);
@@ -247,6 +296,43 @@ namespace Tum.Log.Infrastructure.Decoders
 
             if (hostPaths.Count > 0) fields["k8s_host_path"] = string.Join(',', hostPaths);
             if (capabilities.Count > 0) fields["k8s_added_capabilities"] = string.Join(',', capabilities);
+        }
+
+        private static bool HasStar(JsonElement rule, string list) =>
+            Items(Get(rule, list)).Any(item => item.ValueKind == JsonValueKind.String && item.ValueEquals("*"));
+
+        /// <summary>The images of a pod or workload; for a message of a node, the image that it fetches.</summary>
+        private static void AddImages(JsonElement request, Dictionary<string, string> fields)
+        {
+            var images = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (string[] path in PodSpecPaths)
+            {
+                JsonElement? spec = request;
+                foreach (string step in path)
+                {
+                    spec = Get(spec, step);
+                }
+
+                foreach (string list in ContainerLists)
+                {
+                    foreach (JsonElement container in Items(Get(spec, list)))
+                    {
+                        if (Get(container, "image") is { ValueKind: JsonValueKind.String } image)
+                        {
+                            images.Add(image.GetString()!);
+                        }
+                    }
+                }
+            }
+
+            const string Pulling = "Pulling image \"";
+            if (Get(request, "message") is { ValueKind: JsonValueKind.String } text && text.GetString() is { } message &&
+                message.StartsWith(Pulling, StringComparison.Ordinal) && message.EndsWith('"') && message.Length > Pulling.Length)
+            {
+                images.Add(message[Pulling.Length..^1]);
+            }
+
+            if (images.Count > 0) fields["k8s_image"] = string.Join(',', images);
         }
 
         private static JsonElement? Get(JsonElement? obj, string name) =>

@@ -1,0 +1,46 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: m365-defender-process-linux
+version: "1.0.0"
+vendor: Microsoft
+name: Defender XDR program starts on Linux and macOS
+description: Decodes DeviceProcessEvents of Linux and macOS and CloudProcessEvents of containers from the Defender XDR streaming API.
+priority: 31
+format: m365-defender-process-linux
+event_name: PROCESS.START
+category: AuditTrail
+
+logsource:
+  product: linux
+  service: defender-endpoint
+  category: process_creation
+
+match:
+  literals:
+    - 'AdvancedHunting-DeviceProcessEvents"'
+    - '"FolderPath":"/'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: [properties.Timestamp, time]
+  hostname: [properties.DeviceName, properties.KubernetesPodName]
+  user_id: [properties.AccountUpn, properties.AccountName, properties.InitiatingProcessAccountUpn, properties.InitiatingProcessAccountName]
+  message: properties.ProcessCommandLine
+  attributes:
+    Image: [properties.FolderPath, properties.FileName]
+    CommandLine: properties.ProcessCommandLine
+    ProcessId: properties.ProcessId
+    User: [properties.AccountUpn, properties.AccountName]
+    ParentImage: [properties.InitiatingProcessFolderPath, properties.InitiatingProcessFileName, properties.ParentProcessName]
+    ParentCommandLine: properties.InitiatingProcessCommandLine
+    OriginalFileName: properties.ProcessVersionInfoOriginalFileName
+    IntegrityLevel: properties.ProcessIntegrityLevel
+    sha256: properties.SHA256
+    md5: properties.MD5
+    agent_id: properties.DeviceId

@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Access To Google Workspace Refused By A Rule
+id: e6c1b718-e845-56b6-ad64-411e6bc3ae8b
+status: stable
+description: A rule on devices, places or addresses refused access to an application of Google Workspace, or would have.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1078.004
+logsource:
+    product: tumlog
+detection:
+    gw:
+        logsource.product: 'google_workspace'
+    s:
+        PayloadSanitized|contains:
+            - '"ACCESS_DENY_EVENT"'
+            - '"MONITOR_MODE_ACCESS_DENY_EVENT"'
+    condition: gw and s
+falsepositives:
+    - A new device

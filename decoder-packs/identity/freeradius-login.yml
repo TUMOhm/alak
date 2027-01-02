@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: freeradius-login
+version: "1.0.0"
+vendor: FreeRADIUS
+name: FreeRADIUS Answer
+description: Decodes the answers that a FreeRADIUS server gave to sign-ins at switches, wireless networks and tunnels.
+priority: 31
+format: freeradius-login
+event_name: NAC.EVENT
+category: AuditTrail
+
+logsource:
+  product: freeradius
+  service: freeradius
+  category: network
+
+match:
+  literals:
+    - 'Login OK'
+    - 'Login incorrect'
+    - 'Invalid user'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:radiusd|freeradius): +|\w{3} \w{3} +\d+ [\d:]+ \d{4} : )(?:(?:Auth|Info|Error): +)?(?:\(\d+\) +)?(?:Auth: +)?(?<text>Login OK|Login incorrect|Invalid user)(?: \((?<why>.*?)\))?: \[(?<user>[^\]]*?)(?:/<[^>\]]*>)?\] \(from client (?<nad>\S+) port \d+(?: cli (?<mac>[^\s)]+))?'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    message_text: text
+    reason: why
+    network_device: nad
+    calling_station: mac

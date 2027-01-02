@@ -1,0 +1,3 @@
+# In the form of lines that others published; names and addresses are made up.
+May 16 12:11:39 172.25.0.1 core[1160]: 2023-05-16T12:11:39Z [ERROR] [/server/middleware/security/basic_auth.go:72][client IP="203.0.113.1, 10.0.32.1" requestID="dfdfecc8-f49b-48b1-b32f-85b640ffe85f" user agent="docker/23.0.6 go/go1.19.9 os/linux arch/amd64"]: failed to authenticate user:somchai, error:Failed to authenticate user, due to error 'Invalid credentials'
+<11>Jan  2 12:11:39 hb1 core[1160]: 2027-01-02T12:11:39Z [ERROR] [/server/middleware/security/basic_auth.go:72][client IP="192.0.2.4, 192.0.2.1" requestID="dfdf" user agent="docker/23.0.6 os/linux"]: failed to authenticate user:somchai, error:Failed to authenticate user, due to error 'Invalid credentials'

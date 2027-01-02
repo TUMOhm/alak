@@ -1,0 +1,3 @@
+# Written by hand after records of the real service; names and addresses are made up.
+{"ActorIpAddress":"192.0.2.41","Actor":[{"ID":"dana@example.com","Type":"5"}],"signature":"Add service principal credentials.","ResultStatus":"Success"}
+{"Operation":"Add-FederatedDomain","ObjectId":"Federation","OriginatingServer":"SRV1 (15.20.1)","UserId":"admin@example.com"}

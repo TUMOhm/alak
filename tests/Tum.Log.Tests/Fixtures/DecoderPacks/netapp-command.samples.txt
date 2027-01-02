@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<14>Dec 31 11:36:46 cl1-01: cl1-01: 00000030.00c8f1e2 11e5347f Thu Dec 31 2026 11:36:44 +07:00 [kern_audit:info:3167] 8004b7000021e73b:4005f7000021e73d :: cl1:ssh :: 192.0.2.6:32879 :: cl1:somchai :: volume show :: Success

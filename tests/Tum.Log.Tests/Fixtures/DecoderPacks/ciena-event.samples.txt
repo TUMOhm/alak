@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:02:01.123 [info] 192.0.2.1 00:00:5E:00:53:01 saos-1 system: interface(vlan100): :service_200, Interface vlan100 state changed to UP
+<134>Jan  2 10:02:02.123 [info] 192.0.2.1 00:00:5E:00:53:01 saos-1 snmp: chassis(1): SNMP trap from 192.0.2.1 notification to 192.0.2.8 sent successfully
+<134>Jan  2 10:02:03.123 [info] 192.0.2.1 00:00:5E:00:53:01 saos-1 system: chassis(1): User somchai:File transfer result: DownloadManager: File /flash/image.bin transferred successfully

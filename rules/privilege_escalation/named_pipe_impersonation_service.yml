@@ -59,6 +59,12 @@ detection:
         CommandLine|contains|all:
             - 'rundll32'
             - ',a /p:'
-    condition: (system_log and (system_path or system_dll)) or (security_log and (security_path or security_dll)) or (registry and (registry_path or registry_dll)) or (process and (process_path or process_dll))
+    # The same without the name of the parent, which older logs do not have.
+    any_start:
+        EventID:
+            - '1'
+            - '4688'
+        CommandLine|re: '(?i)\bcmd(?:\.exe)?"?\s{1,3}/c\s{1,3}"?echo\s{1,3}\w{4,64}\s{1,3}>\s{0,3}\\\\\.\\pipe\\\w{3,64}'
+    condition: any_start or (system_log and (system_path or system_dll)) or (security_log and (security_path or security_dll)) or (registry and (registry_path or registry_dll)) or (process and (process_path or process_dll))
 falsepositives:
     - Unknown

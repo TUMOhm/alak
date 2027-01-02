@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-In Over Remote Desktop
+id: 6a4c04b2-a85f-5b9f-8635-32fde3a80e5f
+status: stable
+description: Somebody signed in to this computer over Remote Desktop. Everyday for administrators; helps to follow somebody through the network.
+level: low
+tags:
+    - attack.lateral_movement
+    - attack.t1021.001
+logsource:
+    product: windows
+detection:
+    logon:
+        EventID: '4624'
+        LogonType: '10'
+    session:
+        EventID: '1149'
+        provider: 'Microsoft-Windows-TerminalServices-RemoteConnectionManager'
+    condition: logon or session
+falsepositives:
+    - Administrators and people who work on a terminal server

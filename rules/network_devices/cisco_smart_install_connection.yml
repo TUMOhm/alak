@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Connection To The Smart Install Port Of A Switch
+id: c52e7793-ec95-55b5-bbfb-d5df125ed517
+status: stable
+description: Somebody sends data to port 4786, where old Cisco switches wait for orders of Smart Install without any password. Whoever reaches it can read and replace the configuration. Cisco gave the function up years ago, and state attackers still search for it.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.lateral_movement
+    - attack.t1210
+logsource:
+    product: tumlog
+detection:
+    flow:
+        EventName:
+            - 'NET.FLOW'
+            - 'NET.CONNECT'
+            - 'FW.CONNECTION'
+            - 'FIREWALL.ACTION.ALLOW'
+            - 'IDS.FLOW'
+    port:
+        DestinationPort: '4786'
+    empty:
+        BytesReceived: '0'
+    condition: flow and port and not empty
+falsepositives:
+    - A Smart Install director that is still in use

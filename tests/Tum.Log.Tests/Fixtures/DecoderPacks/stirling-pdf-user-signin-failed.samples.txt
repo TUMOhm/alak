@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+2026-12-31 10:00:00,366 WARN  s.s.p.s.c.a.AuthController [jetty-169] Invalid password for user: malee from IP: 192.0.2.6

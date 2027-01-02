@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: mcafee-sidewinder-attack
+version: "1.0.0"
+vendor: McAfee
+name: McAfee Firewall Enterprise Attack
+description: Decodes the attacks that McAfee Firewall Enterprise (Sidewinder) records.
+priority: 40
+format: mcafee-sidewinder-attack
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: mcafee
+  service: firewall
+  category: ids
+
+match:
+  literals:
+    - 'type=t_attack,'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:[A-Z][a-z]{2} +\d+ [\d:]{8} )?(?:[\w.-]+ )*(?:auditd(?:\[\d+\])?: )?date="[^"]*",fac=\w+,area=\w+, ?type=(?<type>t_attack),pri=(?<lvl>\w+),.*?(?:hostname=(?<host>[^,]*),)?(?:.*?category=(?<cat>\w+),)?(?:event="(?<name>[^"]*)",)?.*?(?:srcip|attackip)=(?<src>[0-9a-fA-F:.]+)(?:, ?(?:srcport|attackport)=(?<spt>\d+))?.*?(?:, ?dstip=(?<dst>[0-9a-fA-F:.]+)(?:, ?dstport=(?<dpt>\d+))?|$)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  hostname: host
+  attributes:
+    attack_name: name
+    attack_type: cat
+    client_address: src

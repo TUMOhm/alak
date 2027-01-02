@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sendmail-login
+version: "1.0.0"
+vendor: Sendmail
+name: Sendmail Sign-in
+description: Reads accepted sign-ins of Sendmail.
+priority: 30
+format: sendmail-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: sendmail
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'AUTH=server, relay='
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\w+: )?AUTH=server, relay=[^\[]*\[(?<src>[0-9a-fA-F:.]+)\].*authid=(?<user>[^,]*)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    client_address: src

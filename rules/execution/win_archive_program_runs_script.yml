@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Archive Program Starts A Script From An Archive With A False Ending
+id: 7cc60ca5-a7f5-5ab7-8f5d-927659636ea7
+status: stable
+description: An archive program starts a script from its temporary folder whose name ends like a document, then a space, then the ending of a script (as in "list.pdf .cmd"). This is how a hole in WinRAR (CVE-2023-38831) is used: the user opens a document and a script runs.
+level: critical
+tags:
+    - attack.execution
+    - attack.t1203
+    - attack.t1204.002
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)\\Temp\\(\d+\\)?(Rar\$|7z|wz)[^"]{1,200}\.\w{2,5}\s+\.(cmd|bat|vbs|js|ps1|exe|lnk|com|pif|wsf|hta)'
+    condition: start and command
+falsepositives:
+    - None known

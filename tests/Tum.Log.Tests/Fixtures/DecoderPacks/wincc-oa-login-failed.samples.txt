@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+WCCOActrl (1), 2027.01.02 10:30:39.498, PARAM,SEVERE, 201/OaLogin, Failed Login, User: root, Source: UI/7

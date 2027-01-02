@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Runs From The Temporary Folder Of A Mac
+id: dfefabb2-4ed4-576f-8907-b6cf7ea7501a
+status: stable
+description: A program started directly from /tmp. Macs clean this folder, so nothing is installed there; downloads of password thieves are.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1204.002
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    program:
+        Image|re: '^/(?:private/)?(?:tmp|var/tmp)/(?:[^/]+|(?:[^/]+/){0,3}[^/]+\.app/Contents/MacOS/[^/]+)$'
+    usual:
+        Image|re: '(?i)(?:\.sh|install|setup|node|python|homebrew|brew|go-build|cc-?test|conftest)[^/]*$'
+    condition: mac and program and not usual
+falsepositives:
+    - A tool that a developer builds or unpacks there

@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Office Loads The Script Engine Of The Old Internet Explorer
+id: 7fcafd98-ebbe-5aca-b184-53c5ded14730
+status: experimental
+description: An Office program loaded the old engine for JavaScript. A document with a part from the internet does this, and the faults CVE-2022-41128, CVE-2024-38178 and CVE-2025-30397 lie in that engine. Old add-ins load it as well, so it counts only together with something else.
+level: low
+tags:
+    - attack.execution
+    - attack.t1203
+
+logsource:
+    product: windows
+    category: image_load
+
+detection:
+    load:
+        EventID: '7'
+        provider: 'Microsoft-Windows-Sysmon'
+        ImageLoaded|endswith:
+            - '\jscript9.dll'
+            - '\jscript.dll'
+        Image|endswith:
+            - '\WINWORD.EXE'
+            - '\EXCEL.EXE'
+            - '\POWERPNT.EXE'
+    condition: load
+
+falsepositives:
+    - An old add-in that shows web pages

@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Service Or Driver Added To Safe Mode
+id: c0af26df-35af-5d99-a6ba-0adaf4c0c522
+status: stable
+description: A command or a program in a user folder wrote a service into the list of what starts in safe mode. Ransomware restarts the computer there, because antivirus programs do not run.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.009
+    - attack.t1112
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+    key:
+        TargetObject|re: '(?i)\\Control\\SafeBoot\\(?:Minimal|Network)\\[^\\]{1,120}\\\(Default\)$'
+        Details:
+            - 'Service'
+            - 'Driver'
+            - 'Driver Group'
+    tool:
+        Image|re: '(?i)(?:\\(?:reg|regedit|cmd|powershell|pwsh|wscript|cscript|mshta|rundll32)\.exe$|\\(?:Users|ProgramData|Temp|PerfLogs)\\)'
+    condition: event and key and tool
+falsepositives:
+    - Remote support programs that want to work in safe mode

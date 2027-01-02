@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Short File Names Of An IIS Server Guessed
+id: 8d76ba86-6d52-5057-b66c-d045681173dd
+status: stable
+description: Somebody asks an IIS server with a star and a tilde whether files with a short name exist. Only tools do this.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1083
+    - attack.t1595.003
+
+logsource:
+    category: webserver
+
+detection:
+    event:
+        RequestPath|re: '\*~\d+\*?|\?{2,}~\d'
+    condition: event
+
+falsepositives:
+    - A security test

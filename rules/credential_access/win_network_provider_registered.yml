@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in Library Registered From An Odd Place Or By A Tool
+id: 2dde9787-2f57-5279-a5a4-bc6c506a0940
+status: stable
+description: The list of libraries that get every password at sign-in was changed by a command tool, or a library outside the Windows and program folders was put in it.
+level: high
+tags:
+    - attack.credential_access
+    - attack.persistence
+    - attack.t1556.008
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+    order:
+        TargetObject|re: '(?i)\\Control\\NetworkProvider\\(?:Hw)?Order\\ProviderOrder$'
+        Image|re: '(?i)\\(?:reg|regedit|cmd|powershell|pwsh|wscript|cscript|mshta)\.exe$'
+    path:
+        TargetObject|re: '(?i)\\Services\\[^\\]{1,120}\\NetworkProvider\\ProviderPath$'
+    path_usual:
+        Details|re: '(?i)^"?(?:%SystemRoot%|%windir%|[a-z]:\\windows|[a-z]:\\Program Files(?: \(x86\))?|%ProgramFiles%)\\'
+    path_tool:
+        Image|re: '(?i)\\(?:reg|regedit|cmd|powershell|pwsh|wscript|cscript|mshta)\.exe$'
+    condition: event and (order or (path and (path_tool or not path_usual)))
+falsepositives:
+    - Setup scripts of VPN and file sharing programs

@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<14>Dec 31 10:00:00 wsa1 accesslog_syslog: Info: 1798700525.150 97 192.0.2.27 TCP_MISS/200 8187 GET http://www.example.com/ malee DIRECT/www.example.com text/plain DEFAULT_CASE_11-PolicyGroup-Identity-Outbound-DataSecurity-ExternalDLP-Routing <IW_comp,6.9,-,"-",-,-,-,-,"-",-,-,-,"-",-,-,"-","-",-,-,IW_comp,-,"-","-","Unknown","Unknown","-","-",198.34,0,-,"-","-"> -

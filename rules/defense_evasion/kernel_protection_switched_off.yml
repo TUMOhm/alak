@@ -21,6 +21,11 @@ detection:
             - '\Control\Lsa\LsaCfgFlags'
             - '\DeviceGuard\LsaCfgFlags'
         Details: 'DWORD (0x00000000)'
+    registry_removed:
+        # Taking the policy away has the same effect; group policy itself runs in svchost.
+        EventType: 'DeleteValue'
+        TargetObject|contains: '\Policies\Microsoft\Windows\DeviceGuard\'
+        Image|re: '(?i)\\(reg|regedit|cmd|powershell|pwsh|wscript|cscript|mshta)\.exe$'
     command_name:
         PayloadSanitized|contains:
             - 'HypervisorEnforcedCodeIntegrity'
@@ -29,6 +34,6 @@ detection:
             - 'LsaCfgFlags'
     command_value:
         PayloadSanitized|re: '(?i)(/d\s+"?(0x)?0+\b|-Value\s+[''"]?0\b)'
-    condition: registry or (command_name and command_value)
+    condition: registry or registry_removed or (command_name and command_value)
 falsepositives:
     - People who turn memory integrity off for games or other virtual machine software

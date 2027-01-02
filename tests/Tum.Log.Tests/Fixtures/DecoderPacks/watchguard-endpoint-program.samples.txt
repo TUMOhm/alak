@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"event_id": 1415,"event_type": 3,"date": "2026-12-31T16:20:00","host_name": "pc7","item_name": "javaw.exe","path": "PROGRAM_FILES|\\APP\\bin\\javaw.exe","was_run": false,"accessed_data": false,"made_external_connections": true,"likelihood_of_being_malicious": 1,"protection_mode": 3,"action": 0,"hash": "0bac"}

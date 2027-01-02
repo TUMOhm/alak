@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program In A User Folder Ends Other Programs By Force
+id: c3830ad7-e0a1-577a-aa70-6bf680ab2721
+status: stable
+description: A program that lies in a folder of a user calls taskkill to end another program. Malware clears its way like this.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+    - attack.t1489
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        Image|endswith: '\taskkill.exe'
+        ParentImage|contains:
+            - '\AppData\Local\Temp\'
+            - '\AppData\Roaming\'
+            - ':\Users\Public\'
+            - '\Downloads\'
+            - '\Desktop\'
+            - ':\ProgramData\'
+            - ':\Temp\'
+            - ':\Windows\Temp\'
+            - ':\PerfLogs\'
+    filter_installer:
+        ParentImage|re: '(?i)\\Temp\\(\d+\\)?(is-\w+\.tmp\\|ns\w+\.tmp)|setup|install|update|\\Microsoft\\Windows Defender\\'
+    condition: start and command and not filter_installer
+falsepositives:
+    - Portable programs that restart themselves

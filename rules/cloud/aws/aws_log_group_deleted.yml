@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AWS Log Group Or Log Stream Deleted
+id: bfcf452f-8ffe-5dc3-8025-f03db9dabf97
+status: stable
+description: Stored logs of CloudWatch were deleted. Log groups whose name speaks of audit or security have a stronger rule.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1562.008
+    - attack.t1070
+logsource:
+    product: tumlog
+detection:
+    aws:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+    selection:
+        PayloadSanitized|contains:
+            - '"DeleteLogGroup"'
+            - '"DeleteLogStream"'
+    failed:
+        errorCode|re: '\S'
+    condition: aws and selection and not failed
+falsepositives:
+    - Removal of a program together with its logs

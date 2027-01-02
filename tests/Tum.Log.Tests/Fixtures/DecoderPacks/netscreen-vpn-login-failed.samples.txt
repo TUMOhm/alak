@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>ns-1: NetScreen device_id=ns-1  [Root]system-information-00536: IKE<203.0.113.8>: XAuth login was refused for gateway <dialup-gw>, username <somchai>, retry: 0. (2027-01-02 09:10:11)

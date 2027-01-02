@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: WMI Waits For The Start Of The Computer Or The Clock
+id: 0fcae43f-b7d8-5a74-b1ab-434a50a3b060
+status: stable
+description: A filter was made in WMI that fires some minutes after the start, at a time of day, at a sign-in or at the start of a program. It is the first half of a hidden start entry; the second half is a consumer that runs the program.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1546.003
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '19'
+        provider: 'Microsoft-Windows-Sysmon'
+        Operation: 'Created'
+    query:
+        Query|re: '(?i)(?:Win32_PerfFormattedData_PerfOS_System|Win32_LocalTime|Win32_LogonSession|Win32_LoggedOnUser|Win32_ProcessStartTrace|Win32_UTCTime)'
+    condition: event and query
+falsepositives:
+    - Management programs of computer makers

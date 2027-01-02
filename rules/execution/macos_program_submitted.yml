@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Handed To launchd Without A Settings File
+id: fabf28ef-85a0-5a9f-a284-4ba436bc1e83
+status: stable
+description: A command had launchd start a program and keep it running, without the settings file that installers write.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1569.001
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|re:
+            - '(?i)\blaunchctl\s{1,3}submit\b'
+    condition: mac and command
+falsepositives:
+    - Scripts of developers

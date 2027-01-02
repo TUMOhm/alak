@@ -17,6 +17,17 @@ logsource:
 detection:
     selection:
         PayloadSanitized|contains: '/api/v1/validate/code'
-    condition: selection
+    refused:
+        StatusCode:
+            - 400
+            - 401
+            - 403
+            - 404
+            - 405
+            - 410
+            - 429
+            - 301
+            - 308
+    condition: selection and not refused
 falsepositives:
     - Authenticated developers testing flows on an internal, patched Langflow instance

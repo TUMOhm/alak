@@ -42,7 +42,7 @@ export interface MultiFrameworkComplianceResponse {
   frameworks: ComplianceFrameworkReport[];
 }
 
-export type ConnectorSettingName = 'endpointUrl' | 'targetScope' | 'accessToken';
+export type ConnectorSettingName = 'endpointUrl' | 'targetScope' | 'directoryId' | 'clientId' | 'accessToken';
 
 export interface ConnectorFieldSchema {
   type: 'string';
@@ -70,6 +70,8 @@ export interface CloudConnectorItem {
   enabled: boolean;
   endpointUrl: string;
   targetScope: string;
+  directoryId: string;
+  clientId: string;
   hasAccessToken: boolean;
   accessTokenMasked?: string | null;
   status: string;
@@ -83,6 +85,9 @@ export interface UpdateCloudConnectorRequest {
   enabled: boolean;
   endpointUrl: string;
   targetScope?: string;
+  directoryId?: string;
+  clientId?: string;
+  /** The client secret when directoryId and clientId are given, otherwise a token. */
   accessToken?: string;
   clearAccessToken?: boolean;
 }

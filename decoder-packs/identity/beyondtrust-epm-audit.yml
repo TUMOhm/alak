@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: beyondtrust-epm-audit
+version: "1.0.0"
+vendor: BeyondTrust
+name: BeyondTrust EPM Audit
+description: Decodes what administrators change in BeyondTrust Endpoint Privilege Management.
+priority: 30
+format: beyondtrust-epm-audit
+event_name: PRODUCT.ADMIN
+category: AuditTrail
+
+logsource:
+  product: beyondtrust
+  service: epm_audit
+  category: audit
+
+match:
+  literals:
+    - '"auditType"'
+    - '"entityName"'
+    - '"changedBy"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    audit_action: auditType
+    target_type: entity
+    target: entityName
+    message_text: details

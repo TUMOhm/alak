@@ -1,0 +1,2 @@
+# Rewritten from lines published by users of the product or its maker; names and addresses are made up.
+{"time": 1798700525, "host": "decoy1", "source": "SSH_LOGIN_ATTEMPT", "sourcetype": "_json", "event": {"device": "honeypot", "client": {"ip": "192.0.2.66", "port": 41958}, "server": {"ip": "192.0.2.9", "port": 22}, "user": {"name": "root"}, "session": {"id": "1"}, "logtype": 4002, "tracking_id": "b1", "action": "login", "status": "failed"}}

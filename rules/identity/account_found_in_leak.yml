@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Leaked Password Typed Again By An Employee
+id: 094dbcf9-7623-5098-958d-e93f3e5d9080
+status: stable
+description: The protected browser saw an employee type a password that is known from a data leak.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1078
+
+logsource:
+    product: tumlog
+
+detection:
+    typed:
+        EventName: 'BROWSER.FINDING'
+        finding_title|re: '(?i)compromised credential'
+    condition: typed
+
+falsepositives:
+    - Old leaks whose passwords were changed long ago

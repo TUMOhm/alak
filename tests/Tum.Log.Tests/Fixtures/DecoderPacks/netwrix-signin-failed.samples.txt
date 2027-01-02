@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<14>Dec 31 10:00:00 nwx1 CEF:0|Netwrix|Logon Activity|1.0|Failed Logon|Failed Logon Logon|0|shost=srv7 cat=Logon suser=EXAMPLE\malee filePath=N/A msg=Cause: User logon with misspelled or bad password

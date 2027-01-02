@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: harfanglab-alert
+version: "1.1.0"
+vendor: HarfangLab
+name: HarfangLab EDR Alert
+description: Decodes alerts of HarfangLab EDR, rule, weight, kind, state and computer.
+priority: 31
+format: harfanglab-alert
+event_name: ENDPOINT.ALERT
+category: SecurityThreat
+
+logsource:
+  product: harfanglab
+  service: edr
+  category: edr
+
+match:
+  literals:
+    - '"log_type":"alert"'
+    - '"log_type": "alert"'
+  condition: any
+  exclude_literals:
+    - '"receive_ts"'
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  hostname: agent.hostname
+  attributes:
+    finding_title: rule_name
+    finding_severity: level
+    finding_type: alert_type
+    alert_status: status
+    technique: tags.1
+    finding_description: msg

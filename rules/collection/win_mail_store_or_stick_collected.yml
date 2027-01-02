@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Gathers Mail Or The Documents Of A USB Stick
+id: fb28bce0-5ece-5941-be95-eda2bc190c0f
+status: stable
+description: A script copied the mail store of the Windows mail program, or looked through a USB stick for documents.
+level: high
+tags:
+    - attack.collection
+    - attack.t1114.001
+    - attack.t1025
+    - attack.t1119
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'Unistore'
+            - 'Removable'
+        CommandLine|re:
+            - '(?i)\b(?:Copy-Item|copy|cp|cpi|xcopy|robocopy|Compress-Archive|Get-ChildItem)\b.{0,200}\\Comms\\Unistore\\data'
+            - '(?i)DriveType\s.{0,12}(?:Removable|2)\b.{0,300}Get-ChildItem\b.{0,200}\*?\.(?:docx?|xlsx?|pdf|kdbx|pptx?)'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'Unistore'
+            - 'Removable'
+        ScriptBlockText|re:
+            - '(?i)\b(?:Copy-Item|copy|cp|cpi|xcopy|robocopy|Compress-Archive|Get-ChildItem)\b.{0,200}\\Comms\\Unistore\\data'
+            - '(?i)DriveType\s.{0,12}(?:Removable|2)\b.{0,300}Get-ChildItem\b.{0,200}\*?\.(?:docx?|xlsx?|pdf|kdbx|pptx?)'
+    condition: (start and command) or script
+falsepositives:
+    - A script that moves the data of a user to a new computer

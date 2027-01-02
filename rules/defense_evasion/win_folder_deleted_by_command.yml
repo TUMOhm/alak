@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Folder Deleted With All Its Content By A Windows Command
+id: 2e09c67b-c2cc-5fa6-ae16-8ed2bd691202
+status: stable
+description: rmdir or del was told to delete a folder with everything in it and to ask nothing. Builds and clean-up jobs do this all day, and intruders remove their tools this way; it gives context to other alerts on the same computer.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1070.004
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    windows:
+        logsource.product: 'windows'
+    command:
+        CommandLine|contains:
+            - 'rmdir'
+            - 'rd '
+            - 'del '
+            - 'erase '
+        CommandLine|re: '(?i)\b(?:(?:rmdir|rd)\s+(?:/q\s+)?/s\b[^&|]*|(?:del|erase)\s+(?:/\w+\s+)*/s\b[^&|]*)'
+    quiet:
+        CommandLine|re: '(?i)\s/q\b'
+    condition: windows and command and quiet
+falsepositives:
+    - Builds, CI jobs and clean-up scripts

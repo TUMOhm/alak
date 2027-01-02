@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<187>2001: rt1: Dec 31 03:04:05.678: %DMI-3-AUTHENTICATION_FAILED: R0/0: dmiauthd: Authentication failure from 192.0.2.5:51022 for netconf over ssh.

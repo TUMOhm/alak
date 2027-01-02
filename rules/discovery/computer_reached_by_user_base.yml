@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: User Reaches A Computer
+id: 13612639-d7f3-5026-93ba-eb19b6b6c94c
+status: stable
+description: A user, not a computer account, got a ticket for a computer. Counted by another rule.
+level: informational
+tags:
+    - attack.discovery
+    - attack.t1135
+    - attack.t1018
+logsource:
+    product: windows
+    service: security
+detection:
+    ticket:
+        EventID: '4769'
+        ServiceName|endswith: '$'
+        Status: '0x0'
+    filter_computer:
+        TargetUserName|contains: '$@'
+    condition: ticket and not filter_computer
+falsepositives:
+    - Every use of a server

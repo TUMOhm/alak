@@ -1,0 +1,53 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Storage Of Another Cloud Opened
+id: 53e8ba48-09ae-516f-8697-f1dfffe0b87a
+status: stable
+description: A storage area of Alibaba Cloud or Oracle Cloud was opened to everybody, or a copy of a disk was given to another account.
+level: high
+tags:
+    - attack.exfiltration
+    - attack.collection
+    - attack.t1537
+    - attack.t1530
+logsource:
+    product: tumlog
+detection:
+    acl:
+        logsource.product:
+            - 'alibaba'
+            - 'tencentcloud'
+            - 'huaweicloud'
+        audit_action|re: '(?i)^(?:Put|set)Bucket(?:Acl|Policy)?$'
+        PayloadSanitized|contains:
+            - 'public-read'
+            - 'public-read-write'
+    bucket:
+        logsource.product: 'oraclecloud'
+        audit_action:
+            - 'UpdateBucket'
+            - 'CreateBucket'
+        PayloadSanitized|re: '"publicAccessType"\s*:\s*"ObjectRead'
+    copy:
+        logsource.product: 'alibaba'
+        audit_action|re: '(?i)^Modify(?:Snapshot|Image)(?:Attribute|SharePermission)$'
+        PayloadSanitized|contains: 'AddAccount'
+    copy_tencent:
+        logsource.product: 'tencentcloud'
+        audit_action|re: '(?i)^Modify(?:Snapshots?|Image)SharePermission$'
+        PayloadSanitized|re: '(?i)"Permission\\?"\s*:\s*\\?"SHARE'
+    refused:
+        errorCode|re: '[A-Za-z]'
+    refused_call:
+        logsource.product: 'oraclecloud'
+        status|re: '^[45]'
+    refused_trace:
+        trace_rating:
+            - 'warning'
+            - 'incident'
+    condition: (acl or bucket or copy or copy_tencent) and not refused and not refused_call and not refused_trace
+falsepositives:
+    - Content that is meant for everybody
+    - Accounts of one company that share pictures of machines

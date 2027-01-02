@@ -4,7 +4,7 @@
 
 # One request can match several rules; with the OWASP rule set the refusal is a line of its own, see the pack for refused requests.
 id: modsecurity-detected
-version: "1.0.0"
+version: "1.1.0"
 vendor: OWASP
 name: ModSecurity Rule Match
 description: Decodes ModSecurity rules that matched without refusing the request by themselves.
@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:\[[A-Z.]+\] )?(?:(?:\[[^\]]+\] )?\[[a-z0-9_]*:[a-z]+\] \[pid [^\]]+\] (?:\[remote [^\]]+\] )?|\d{4}/\d\d/\d\d [\d:]+ \[[a-z]+\] \d+#\d+: (?:\*\d+ )?)\[client \\?"?(?:(?<a>\d+\.\d+\.\d+\.\d+)(?::(?<spt>\d+))?|(?<b>[0-9a-fA-F:.]+))\\?"?\] ModSecurity: Warning.*?\[id \\?"(?<id>[^"\\]*)\\?"\].*?\[msg \\?"(?<msg>[^"\\]*)\\?"\](?:.*?\[severity \\?"(?<sev>[^"\\]*)\\?"\])?(?:.*?\[uri \\?"(?<uri>[^"\\]*)\\?"\])?(?:.*?\[unique_id \\?"(?<uid>[^"\\]*)\\?"\])?'
+  pattern: '^(?:\[[A-Z.]+\] )?(?:(?:\[[^\]]+\] )?\[[a-z0-9_]*:[a-z]+\] \[pid [^\]]+\] (?:\[remote [^\]]+\] )?|\d{4}/\d\d/\d\d [\d:]+ \[[a-z]+\] \d+#\d+: (?:\*\d+ )?)\[client \\?"?(?:(?<a>\d+\.\d+\.\d+\.\d+)(?::(?<spt>\d+))?|(?<b>[0-9a-fA-F:.]+))\\?"?\] [^"M]*ModSecurity: Warning.*?\[id \\?"(?<id>[^"\\]*)\\?"\].*?\[msg \\?"(?<msg>[^"\\]*)\\?"\](?:.*?\[severity \\?"(?<sev>[^"\\]*)\\?"\])?(?:.*?\[uri \\?"(?<uri>[^"\\]*)\\?"\])?(?:.*?\[unique_id \\?"(?<uid>[^"\\]*)\\?"\])?'
 
 mappings:
   keep_unmapped: false

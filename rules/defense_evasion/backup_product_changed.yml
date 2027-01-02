@@ -1,0 +1,56 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Alert, Account Or Connection Of A Backup Product Changed
+id: aeb60370-fc7e-5b92-af3f-3fc9760205e6
+status: stable
+description: Somebody deleted an alert, stopped a running backup, added a connection to the outside or changed an account or a watch in Commvault or Cohesity; or the product itself reports something odd.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1562.001
+    - attack.t1098
+
+logsource:
+    product: tumlog
+
+detection:
+    product:
+        EventName: 'BACKUP.EVENT'
+        logsource.product:
+            - 'commvault'
+            - 'cohesity'
+    commvault:
+        event_type|re: '(?i)^(?:(?:delete|disable|edit|modify) (?:alert|monitoring policy|user\w*|security\w*|role|company|credential\w*|two factor\w*)|(?:add|create) (?:webhook|user\w*|role|credential\w*|identity server|workflow|api\w*)|kill job|user account locked|.*anomal|.*ransomware|.*malware|(?:reset|change) (?:user )?password)'
+    cohesity:
+        event_type:
+            - 'Create'
+            - 'Modify'
+            - 'Delete'
+            - 'Update'
+            - 'Deactivate'
+        event_object|re: '(?i)^(?:user|role|active directory|idp|access token|api key|alert\w*|syslog\w*|cluster|group|remote cluster|external target)'
+    acronis:
+        cef_vendor:
+            - 'Acronis'
+            - 'Acronis audit'
+    acronis_change:
+        cef_signature_id:
+            - 'policy.revoke'
+            - 'policy.delete'
+            - 'offering_item.turn_off'
+            - 'BackupCanceled'
+            - 'user.delete'
+            - 'user.create'
+    acronis_guard:
+        cs1|re: '"object_name":"uninstall_protection"|"remove_components":\["'
+    odd_files:
+        # One odd backup proves nothing yet: worth a look, not an alarm.
+        event_text|re: '(?i)\banomaly\b'
+        finding_severity|re: '(?i)^(?:high|critical)$'
+    condition: (product and (commvault or cohesity or odd_files)) or (acronis and (acronis_change or acronis_guard))
+
+falsepositives:
+    - Planned work

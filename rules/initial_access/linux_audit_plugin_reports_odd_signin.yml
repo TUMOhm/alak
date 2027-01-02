@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Audit Plug-In Reports An Odd Sign-In Or Program
+id: 3a31d09b-8dcd-535a-bc01-e2b1550755f3
+status: stable
+description: The plug-in of the Linux audit service that looks for intruders says that somebody signed in from an unusual place or at an unusual time, or that a watched program was started.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1078.003
+logsource:
+    product: linux
+    service: auditd
+detection:
+    event:
+        EventName:
+            - 'AUDIT.ANOM_LOGIN_FAILURES'
+            - 'AUDIT.ANOM_LOGIN_TIME'
+            - 'AUDIT.ANOM_LOGIN_SESSIONS'
+            - 'AUDIT.ANOM_LOGIN_LOCATION'
+            - 'AUDIT.ANOM_LOGIN_ACCT'
+            - 'AUDIT.ANOM_LOGIN_ROOT'
+            - 'AUDIT.ANOM_LOGIN_SERVICE'
+            - 'AUDIT.ANOM_ORIGIN_FAILURES'
+            - 'AUDIT.ANOM_ROOT_TRANS'
+            - 'AUDIT.ANOM_EXEC'
+            - 'AUDIT.ANOM_MK_EXEC'
+    condition: event
+falsepositives:
+    - A watch list that is set too tight

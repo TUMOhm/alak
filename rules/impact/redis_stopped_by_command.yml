@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Redis Stopped By A User
+id: 027a57e0-d06d-5f52-890c-d716078583a9
+status: stable
+description: A client or an administrator told Redis to stop.
+level: low
+tags:
+    - attack.impact
+    - attack.t1489
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'REDIS.EVENT'
+        message_text|contains: 'User requested shutdown'
+    condition: event
+
+falsepositives:
+    - A restart after an update

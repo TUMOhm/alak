@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Office Or The Explorer Speaks File Sharing To The Internet
+id: e4d20505-fba5-5f46-847c-4b9054c7d582
+status: experimental
+description: Outlook, Word, Excel or the Explorer opened a connection for file sharing to an address on the internet. The other side gets the name and the password hash of the user at once. A mail with a prepared reminder (CVE-2023-23397), a link (CVE-2024-21413), a library file or a shortcut (CVE-2024-43451, CVE-2025-24054, CVE-2026-32202) is enough, often without a click.
+references:
+    - https://research.checkpoint.com/2025/cve-2025-24054-ntlm-exploit-in-the-wild/
+    - https://www.akamai.com/blog/security-research/2026/apr/incomplete-patch-apt28s-zero-day-cve-2026-32202
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1187
+
+logsource:
+    product: windows
+    category: network_connection
+
+detection:
+    connection:
+        EventID: '3'
+        DestinationPort:
+            - '445'
+            - '139'
+        Image|endswith:
+            - '\OUTLOOK.EXE'
+            - '\WINWORD.EXE'
+            - '\EXCEL.EXE'
+            - '\POWERPNT.EXE'
+            - '\WORDPAD.EXE'
+            - '\explorer.exe'
+    filter_inside:
+        DestinationIp|re: '(?i)^(?:10\.|127\.|169\.254\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|::1|f[cde])'
+    filter_cloud_name:
+        DestinationHostname|endswith: '.file.core.windows.net'
+    condition: connection and not filter_inside and not filter_cloud_name
+
+falsepositives:
+    - A company that uses public addresses inside its own network

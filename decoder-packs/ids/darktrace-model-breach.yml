@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: darktrace-model-breach
+version: "1.0.0"
+vendor: Darktrace
+name: Darktrace Model Breach
+description: Decodes breaches of a model of Darktrace as its own interface gives them, name of the model, class and weight.
+priority: 30
+format: darktrace-model-breach
+event_name: DARKTRACE.BREACH
+category: SecurityThreat
+
+logsource:
+  product: darktrace
+  service: model_breach
+  category: ids
+
+match:
+  literals:
+    - '"pbid"'
+    - '"then"'
+    - '"model"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: device.ip
+  hostname: device.hostname
+  attributes:
+    rule_name: model.then.name
+    finding_category: model.then.category
+    priority: model.then.priority
+    score: score
+    finding_description: model.then.description

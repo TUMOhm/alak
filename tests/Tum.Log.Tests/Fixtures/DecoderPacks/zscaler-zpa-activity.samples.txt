@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+{"LogTimestamp":"Sat Feb  6 09:33:34 2027","Customer":"Example","SessionID":"x","ConnectionID":"x","InternalReason":"BRK_MT_SETUP_FAIL_REJECTED_BY_POLICY","ConnectionStatus":"close","IPProtocol":6,"DoubleEncryption":0,"Username":"administrator@example.com","ServicePort":3389,"ClientPublicIP":"198.51.100.221","ClientCountryCode":"TH","ClientZEN":"x","Policy":"Block","Connector":"x","ServerIP":"10.0.0.5","ServerPort":3389,"Application":"RDP"}

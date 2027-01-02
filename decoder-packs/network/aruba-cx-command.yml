@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: aruba-cx-command
+version: "1.0.0"
+vendor: Aruba
+name: Aruba CX Typed Command
+description: Decodes the commands that the accounting of Aruba AOS-CX switches records.
+priority: 29
+format: aruba-cx-command
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: aruba
+  service: aoscx
+  category: audit
+
+match:
+  literals:
+    - 'op=CLI:command data='
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w-]+: )?(?:Event\|[^|]*\|LOG_\w+\|[^|]*\|[^|]*\|)?type=USER_ACCT msg=audit\([^)]*\)?: msg=\x27op=CLI:command data="(?<cmd>.*?)" +acct="(?<user>[^"]*)" exe="[^"]*" hostname=\S+ addr=(?<src>[0-9a-fA-F:.]+|\?) terminal=(?<tty>\S+) res=(?<res>\w+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    command: cmd
+    terminal: tty
+    result: res

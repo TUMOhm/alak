@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: fastiron-event
+version: "1.0.0"
+vendor: Ruckus
+name: FastIron Message
+description: Decodes messages of FastIron, NetIron and ICX switches.
+priority: 40
+format: fastiron-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: ruckus
+  service: fastiron
+  category: network
+
+match:
+  literals:
+    - 'Security: '
+    - 'System: Interface'
+    - 'System: PoE'
+    - 'System: Stack'
+    - 'System: Module'
+    - 'STP: VLAN'
+    - 'OSPF: '
+    - 'BGP: Peer'
+    - 'MAC Based '
+    - 'DOT1X: '
+    - 'Port Security'
+    - 'System: Syslog'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<mod>Security|System|STP|OSPF|BGP|DOT1X|MAC Based Vlan|Port Security|IPv6|VRRP): (?<text>(?:VLAN \d|Interface|PoE|Stack|Module|Peer|Syslog|SSH|[Tt]elnet|console|Web|SNMP|running-config|startup-config|interface |nbr|neighbor|itf |port |[Pp]ort |User ).*)$'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    module: mod
+    message_text: text

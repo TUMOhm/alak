@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: synology-file
+version: "1.0.0"
+vendor: Synology
+name: Synology File Transfer Log
+description: Decodes files that users read, write, rename and delete on Synology DSM.
+priority: 31
+format: synology-file
+event_name: STORAGE.FILE
+category: AuditTrail
+
+logsource:
+  product: synology
+  service: dsm
+  category: storage
+
+match:
+  literals:
+    - ', File/Folder: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<log>\w+): Event: (?<ev>[\w ]+), Path: (?<file>.*?), File/Folder: (?<kind>\w+), Size: (?<size>[^,]*), User: (?<user>[^,]*), IP: (?<src>[0-9a-fA-F:.]+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    event_type: ev
+    file_name: file
+    event_log: log
+    file_size: size

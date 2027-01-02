@@ -1,0 +1,21 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: SELinux Switched To Watching Only
+id: ae8f88b9-4896-5629-bd4b-a7a26e350f14
+status: stable
+description: SELinux no longer stops programs, it only writes down what it would stop.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    product: linux
+detection:
+    event:
+        PayloadSanitized|contains: 'type=MAC_STATUS'
+        PayloadSanitized|re: '\benforcing=0 old_enforcing=1\b'
+    condition: event
+falsepositives:
+    - An administrator who looks for a fault

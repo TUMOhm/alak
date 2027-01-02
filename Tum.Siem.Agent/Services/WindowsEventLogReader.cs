@@ -24,6 +24,7 @@ public sealed partial class WindowsEventLogReader
     private const uint EvtQueryReverseDirection = 0x200;
     private const int EvtRenderEventXml = 1;
     private const int ErrorInsufficientBuffer = 122;
+    private const int ErrorChannelNotFound = 15007;
 
     // The server's decoder refuses a line over 32 KiB. Long values are cut first, so padding one field (a command
     // line, for example) cannot push out the others.
@@ -43,6 +44,52 @@ public sealed partial class WindowsEventLogReader
             "System[(EventID=104 or EventID=131 or EventID=140 or EventID=168)] or (System[EventID=148] and EventData[Data[@Name='ChannelName']='MS_T120'])",
         // 316 driver added
         ["Microsoft-Windows-PrintService/Operational"] = "System[EventID=316]",
+        // 1072 one account copied to another domain controller, 1644 search (off until an administrator turns it on)
+        ["Directory Service"] = "System[(EventID=1072 or EventID=1644)]",
+        // Program refused. What AppLocker allowed is as many events as programs started.
+        ["Microsoft-Windows-AppLocker/EXE and DLL"] = "System[EventID=8004]",
+        ["Microsoft-Windows-AppLocker/MSI and Script"] = "System[EventID=8007]",
+        ["Microsoft-Windows-AppLocker/Packaged app-Execution"] = "System[EventID=8022]",
+        ["Microsoft-Windows-AppLocker/Packaged app-Deployment"] = "System[EventID=8025]",
+        // App package added, with the place it came from
+        ["Microsoft-Windows-AppXDeploymentServer/Operational"] = "System[(EventID=400 or EventID=401 or EventID=603 or EventID=854)]",
+        // 70 private key of a certificate used, 81 signature check failed (level 2 only)
+        ["Microsoft-Windows-CAPI2/Operational"] = "System[EventID=70 or (EventID=81 and Level=2)]",
+        // 1007 certificate exported
+        ["Microsoft-Windows-CertificateServicesClient-Lifecycle-System/Operational"] = "System[EventID=1007]",
+        ["Microsoft-Windows-CertificateServicesClient-Lifecycle-User/Operational"] = "System[EventID=1007]",
+        // 106 task registered, 141 task deleted, 142 task switched off, 200 program of a task started
+        ["Microsoft-Windows-TaskScheduler/Operational"] = "System[(EventID=106 or EventID=141 or EventID=142 or EventID=200)]",
+        // The address this computer connects to
+        ["Microsoft-Windows-TerminalServices-RDPClient/Operational"] = "System[(EventID=1024 or EventID=1026 or EventID=1102)]",
+        // Firewall: 2003 and 2082 settings, the others rules added or changed (Windows 10, then 11)
+        ["Microsoft-Windows-Windows Firewall With Advanced Security/Firewall"] =
+            "System[(EventID=2003 or EventID=2004 or EventID=2005 or EventID=2071 or EventID=2073 or EventID=2082 or EventID=2097 or EventID=2099)]",
+        // Driver or library refused
+        ["Microsoft-Windows-CodeIntegrity/Operational"] = "System[(EventID=3033 or EventID=3077)]",
+        // Program started at sign-in
+        ["Microsoft-Windows-Shell-Core/Operational"] = "System[EventID=9707]",
+        ["Microsoft-Windows-WinINet-Config/ProxyConfigChanged"] = "System[EventID=5600]",
+        // PowerShell started, with its command line; 4104 text of a script
+        ["Windows PowerShell"] = "System[EventID=400]",
+        ["PowerShellCore/Operational"] = "System[EventID=4104]",
+        // 150 plugin refused, 770 plugin loaded, 6001 zone copied
+        ["DNS Server"] = "System[(EventID=150 or EventID=770 or EventID=6001)]",
+        // 307 setting of the service changed
+        ["AD FS/Admin"] = "System[(EventID=307 or EventID=1132 or EventID=1135 or EventID=1136 or EventID=1137)]",
+        // 551 sign-in refused; 3000 a computer used SMB1
+        ["Microsoft-Windows-SMBServer/Security"] = "System[EventID=551]",
+        ["Microsoft-Windows-SMBServer/Operational"] = "System[EventID=1001]",
+        ["Microsoft-Windows-SMBServer/Audit"] = "System[EventID=3000]",
+        // 31012 and 31013 answer of a file server changed on its way, 31017 and 31022 file server let everybody in
+        ["Microsoft-Windows-SmbClient/Security"] = "System[(EventID=31012 or EventID=31013 or EventID=31017 or EventID=31022)]",
+        // Sign-ins sent out. 8002 and 8003 are as many as the sign-ins that arrive.
+        ["Microsoft-Windows-NTLM/Operational"] = "System[(EventID=4001 or EventID=4020 or EventID=4021 or EventID=8001)]",
+        // 1 disk image opened; the others are written for every read of the virtual disks
+        ["Microsoft-Windows-VHDMP-Operational"] = "System[EventID=1]",
+        // 201 and 301 refused, 302 connected to a computer behind the gateway
+        ["Microsoft-Windows-TerminalServices-Gateway/Operational"] = "System[(EventID=201 or EventID=301 or EventID=302)]",
+        ["Microsoft-IIS-Configuration/Operational"] = "System[EventID=29]",
     };
 
     private readonly IReadOnlyList<string> _channels;
@@ -86,6 +133,12 @@ public sealed partial class WindowsEventLogReader
         lock (_lock)
         {
             string[] failed = _channels.Where(_channelErrors.ContainsKey).ToArray();
+            if (failed.Length < _channels.Count)
+            {
+                // A log of a product that this computer does not have is nothing to report.
+                failed = failed.Where(c => _channelErrors[c] != ErrorChannelNotFound || _lastRecordIds.ContainsKey(c)).ToArray();
+            }
+
             if (_channels.Count == 0)
             {
                 return AgentCollectorStatus.Off(name, "No channels configured.");

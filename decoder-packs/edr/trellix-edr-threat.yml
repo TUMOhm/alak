@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: trellix-edr-threat
+version: "1.0.0"
+vendor: Trellix
+name: Trellix EDR Threat
+description: Decodes threats that Trellix EDR keeps, name, weight and state.
+priority: 30
+format: trellix-edr-threat
+event_name: ENDPOINT.ALERT
+category: AuditTrail
+
+logsource:
+  product: trellix
+  service: edr
+  category: edr
+
+match:
+  literals:
+    - '"aggregationKey"'
+    - '"firstDetected"'
+    - '"hashes"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    finding_title: attributes.name
+    finding_type: attributes.type
+    finding_severity: attributes.severity
+    alert_status: attributes.status

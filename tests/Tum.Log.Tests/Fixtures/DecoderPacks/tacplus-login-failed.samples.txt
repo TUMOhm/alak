@@ -1,0 +1,3 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<35>Jan  2 10:01:01 aaa1 tac_plus[2210]: login failure: root 192.0.2.1 (192.0.2.1) vty1
+<35>Jan  2 10:01:02 aaa1 tac_plus[2211]: login failure: somchai 192.0.2.1 (192.0.2.1) vty0

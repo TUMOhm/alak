@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PostgreSQL Asked For A Name That Does Not Exist
+id: 1b6c1cbb-3ca0-5adb-86d0-7fb9d7e9010b
+status: stable
+description: Somebody tried to sign in to PostgreSQL with a name or for a database that does not exist. Programs that guess names cause many of these.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110.003
+    - attack.t1087
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: 'FATAL:  (?:role|database) "[^"]{1,80}" does not exist'
+    condition: event
+
+falsepositives:
+    - A program with an old setting

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Image Tool Loads An Unsigned Library From The System Folder
+id: c2f85765-1c36-5fc5-a2c7-fd1416392294
+status: stable
+description: The program Dism loads its core library without a valid signature from the main system folder. The real one is signed and lies in its own folder; a planted one gives an attacker raised rights without a question.
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.t1548.002
+    - attack.t1574.001
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '7'
+        provider: 'Microsoft-Windows-Sysmon'
+    library:
+        Image|endswith: '\Dism.exe'
+        ImageLoaded|re: '(?i)\\Windows\\(System32|SysWOW64)\\dismcore\.dll$'
+    condition: event and library
+falsepositives:
+    - None known

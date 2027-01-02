@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Table Of Snowflake Written Out To Files
+id: c1c930cc-7776-525c-9562-45efaff39078
+status: stable
+description: The content of a table was written to files, in a file area of Snowflake or straight to storage elsewhere.
+level: medium
+tags:
+    - attack.collection
+    - attack.exfiltration
+    - attack.t1530
+logsource:
+    product: tumlog
+detection:
+    unload:
+        logsource.product: 'snowflake'
+        QUERY_TYPE: 'UNLOAD'
+    text:
+        logsource.product: 'snowflake'
+        QUERY_TEXT|re: '(?i)^\s*copy\s+into\s+''?(?:@|s3:|azure:|gcs:)'
+    condition: unload or text
+falsepositives:
+    - Nightly export of reports

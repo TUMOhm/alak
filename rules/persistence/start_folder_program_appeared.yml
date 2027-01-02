@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Or Script Appeared In A Start Folder
+id: 572ddb27-c719-5a24-8a23-909a3af68e47
+status: stable
+description: File integrity monitoring saw a new entry in a folder from which Windows or macOS starts programs by itself.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1547.001
+    - attack.t1543.001
+    - attack.t1543.004
+logsource:
+    product: tumlog
+    category: file_event
+detection:
+    event:
+        EventName:
+            - 'FIM.FILE_CREATED'
+            - 'FIM.FILE_RENAMED'
+        RequestPath|re: '(?i)(?:[/\x5c]Start Menu[/\x5c]Programs[/\x5c]Startup[/\x5c][^/\x5c]+\.(?:exe|com|scr|bat|cmd|vbs|vbe|js|jse|wsf|hta|ps1|lnk|url)|/Library/Launch(?:Agents|Daemons)/[^/]+\.plist)$'
+    condition: event
+falsepositives:
+    - Installing a program

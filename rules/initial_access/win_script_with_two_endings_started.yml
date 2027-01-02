@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Disguised As A Document Was Started
+id: 218a4547-a6dd-5a36-8dc5-eef036ac7ad8
+status: stable
+description: A program or script was started whose name ends like a document first, for example invoice.pdf.vbs. The user thought that it was a document.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.execution
+    - attack.t1036.007
+    - attack.t1204.002
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)[\w )-]\.(?:docx?|xlsx?|pptx?|pdf|rtf|jpe?g|png|mp4)[ _]{0,80}\.(?:exe|scr|com|pif|bat|cmd|vb[se]|jse?|wsf|hta|ps1)(?:["\s]|$)'
+    filter_tools:
+        Image|re: '(?i)\\(?:node|code|git|tsc|esbuild|msbuild|7z\w*|robocopy|xcopy|findstr)\.exe$'
+    condition: start and command and not filter_tools
+falsepositives:
+    - None known

@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: proxmox-login-failed
+version: "1.0.0"
+vendor: Proxmox
+name: Proxmox VE Sign-in Failed
+description: Decodes refused sign-ins on Proxmox VE, Backup Server and Mail Gateway.
+priority: 31
+format: proxmox-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: proxmox
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'authentication failure; rhost='
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:pvedaemon|pveproxy|pmgdaemon|proxmox-backup-api|proxmox-backup-proxy): |\d{4}-\d\d-\d\dT[\d:.]+(?:Z|[+-]\d\d:\d\d): )(?<why>authentication failure); rhost=(?:\[?::ffff:)?(?<src>[0-9a-fA-F:.]+)(?:\]?:\d+)? user=(?<user>\S+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

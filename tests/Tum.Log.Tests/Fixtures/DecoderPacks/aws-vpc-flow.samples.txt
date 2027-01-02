@@ -1,0 +1,2 @@
+# Written by hand after the documented layout; not captured from a product.
+2 222222222222 eni-0a1b2c3d4e5f60001 203.0.113.70 10.0.4.20 50112 3389 6 1200 980000 1700000000 1700000060 ACCEPT OK

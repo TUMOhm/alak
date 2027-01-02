@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: aws-guardduty-finding
+version: "1.0.0"
+vendor: AWS
+name: AWS GuardDuty Finding
+description: Decodes findings of Amazon GuardDuty, straight from the service or from a file of its export.
+priority: 32
+format: aws-guardduty-finding
+category: SecurityThreat
+
+logsource:
+  product: aws
+  service: guardduty
+  category: security_product
+
+match:
+  literals:
+    - '"detectorId"'
+    - '"resourceRole"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: [updatedAt, detail.updatedAt]
+  client_ip: [service.action.awsApiCallAction.remoteIpDetails.ipAddressV4, detail.service.action.awsApiCallAction.remoteIpDetails.ipAddressV4, service.action.networkConnectionAction.remoteIpDetails.ipAddressV4, detail.service.action.networkConnectionAction.remoteIpDetails.ipAddressV4]
+  user_id: [resource.accessKeyDetails.userName, detail.resource.accessKeyDetails.userName]
+  hostname: [resource.instanceDetails.instanceId, detail.resource.instanceDetails.instanceId]
+  event_name: [type, detail.type]
+  attributes:
+    audit_action: [type, detail.type]
+    finding_severity: [severity, detail.severity]
+    detail.severity: detail.severity
+    finding_type: [type, detail.type]
+    finding_title: [title, detail.title]
+    resource_type: [resource.resourceType, detail.resource.resourceType]

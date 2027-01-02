@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cloudflare-access-signin
+version: "1.0.0"
+vendor: Cloudflare
+name: Cloudflare Access Sign-in
+description: Decodes who was let into an application behind Cloudflare Access.
+priority: 32
+format: cloudflare-access-signin
+category: AuditTrail
+
+logsource:
+  product: cloudflare
+  service: access
+  category: audit
+
+match:
+  literals:
+    - '"AppUUID"'
+    - '"Allowed"'
+    - '"IPAddress"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: CreatedAt
+  client_ip: IPAddress
+  user_id: Email
+  event_name: Action
+  attributes:
+    audit_action: Action
+    action_result: Allowed
+    target: AppDomain
+    signin_method: Connection

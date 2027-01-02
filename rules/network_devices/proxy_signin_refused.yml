@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Password Refused By The Web Proxy
+id: 453b358b-0865-57d4-96e4-0f406ad6522f
+status: experimental
+description: Squid refused a request although the program sent a user name. Low on its own, since a program with an old password does it all day; the spraying rule counts how many accounts one address tries.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1110.001
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    squid:
+        logsource.product: 'squid'
+        EventName: 'PROXY.DENIED'
+        cache_result|startswith: 'TCP_DENIED'
+        StatusCode: '407'
+    bluecoat:
+        logsource.product: 'bluecoat'
+        reason:
+            - 'authentication_failed'
+            - 'invalid_credentials'
+    user:
+        UserId|re: '[^\s-]'
+    condition: (squid or bluecoat) and user
+falsepositives:
+    - A program that keeps an old password

@@ -1,0 +1,5 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+Dec 31 10:00:00 ftp1 proftpd[517]: ftp1.example.com (host6.example.net[192.0.2.6]) - USER malee (Login failed): Incorrect password
+2026-12-31 10:00:00,124 ftp1 proftpd[498625] ftp1 (192.0.2.6[192.0.2.6]): USER malee: no such user found from 192.0.2.6 [192.0.2.6] to ::ffff:192.0.2.9:21
+Dec 31 10:00:00 ftp1 proftpd[517]: ftp1.example.com (192.0.2.6[192.0.2.6]) - SECURITY VIOLATION: Root login attempted
+Dec 31 10:00:00 ftp1 proftpd[15302]: ftp1.example.com (::ffff:192.0.2.6[::ffff:192.0.2.6]) - Maximum login attempts (3) exceeded 

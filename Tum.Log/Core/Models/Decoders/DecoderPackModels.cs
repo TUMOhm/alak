@@ -20,7 +20,7 @@ namespace Tum.Log.Core.Models.Decoders
         public const int MaxPackLines = 1000;
 
         /// <summary>Maximum number of packs loaded from a directory snapshot.</summary>
-        public const int MaxPacksPerDirectory = 256;
+        public const int MaxPacksPerDirectory = 2048;
 
         /// <summary>Maximum literal pre-match strings permitted per pack (fits in a 32-bit bitmask).</summary>
         public const int MaxLiteralsPerPack = 16;

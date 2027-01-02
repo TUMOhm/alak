@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:00:01 avi1 Avi-Controller - - - INFO [ten.gen: reason: Syslog for Config Events occured] At 2027-01-02 10:00:00+00:00 event VS_UP occurred on object web in tenant shop
+<134>Jan  2 10:00:02 avi1 Avi-Controller - - - INFO [ten.gen: reason: Syslog for Config Events occured] At 2027-01-02 10:00:00+00:00 event SERVER_UP occurred on object web in tenant shop
+<134>Jan  2 10:00:03 avi1 Avi-Controller - - - INFO [ten.gen: reason: Syslog for Config Events occured] At 2027-01-02 10:00:00+00:00 event POOL_UP occurred on object web in tenant shop

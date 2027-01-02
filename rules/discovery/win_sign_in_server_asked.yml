@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Command Asks Which Server Signs In The User
+id: adfed4e2-9398-5012-a33e-4dae52773fc7
+status: stable
+description: A command asked for the domain or the server that signed the user in. With it an intruder finds the domain controller.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1016
+    - attack.t1018
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)(?:\bsysteminfo(?:\.exe)?"?\s*\|\s*find(?:str)?\s.{0,40}(?:Logon|Domain)|\becho\s+%(?:LOGONSERVER|USERDNSDOMAIN)%|\bset\s+(?:logonserver|userdnsdomain)\b)'
+    condition: start and command
+falsepositives:
+    - Sign-in scripts

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Name Of The Hidden Network Tor Asked
+id: fc31c3ee-85d6-55df-96fe-40f287f91ec0
+status: stable
+description: A computer asked the DNS server for a name that ends with .onion. Only a program that wants to reach the hidden network has such a name; ransomware and remote control programs do.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1090.003
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        dns_query|re: '(?i)\.onion\.?$'
+    gateway:
+        dns_query|re: '(?i)\.(?:onion\.(?:to|ws|ly|cab|pet|link|city)|tor2web\.\w+)\.?$'
+    condition: event or gateway
+
+falsepositives:
+    - A curious person

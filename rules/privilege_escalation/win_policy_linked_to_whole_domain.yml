@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Group Policy Linked To The Whole Domain By A Command
+id: 74ac74db-4f25-5246-8ff4-ddf141408e11
+status: stable
+description: A command ties a group policy to the whole domain instead of one department. Ransomware reaches every computer at once this way.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.lateral_movement
+    - attack.t1484.001
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'New-GPLink'
+            - 'Set-GPLink'
+        CommandLine|re:
+            - '(?i)\b(?:New|Set)-GPLink\b.{0,160}-Target\s{1,3}["'']?DC='
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'New-GPLink'
+            - 'Set-GPLink'
+        ScriptBlockText|re:
+            - '(?i)\b(?:New|Set)-GPLink\b.{0,160}-Target\s{1,3}["'']?DC='
+    condition: (start and command) or script
+falsepositives:
+    - A first set-up of the domain

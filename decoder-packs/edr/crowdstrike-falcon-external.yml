@@ -1,0 +1,46 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: crowdstrike-falcon-external
+version: "1.0.0"
+vendor: CrowdStrike
+name: CrowdStrike Falcon events, flat form
+description: Decodes events of the Falcon Event Streams that a collector wrote without the metadata part.
+priority: 32
+format: crowdstrike-falcon-external
+category: SecurityThreat
+
+logsource:
+  product: crowdstrike
+  service: falcon
+  category: edr
+
+match:
+  literals:
+    - '"ExternalApiType"'
+    - '"CustomerIdString"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: [timestamp, unknown_payload.timestamp]
+  hostname: [Hostname, ComputerName, unknown_payload.HostnameField]
+  client_ip: [LocalIP, unknown_payload.LocalIP]
+  user_id: [UserName, unknown_payload.UserName]
+  severity: SeverityName
+  application_name: FileName
+  event_name: [ExternalApiType, unknown_payload.ExternalApiType]
+  attributes:
+    external_type: [ExternalApiType, unknown_payload.ExternalApiType]
+    falcon_severity: SeverityName
+    command_line: CommandLine
+    file_path: FilePath
+    sha256: SHA256String
+    mitre_tactic: Tactic
+    mitre_technique: Technique
+    rule_name: [DetectName, Name]
+    action_taken: PatternDispositionDescription

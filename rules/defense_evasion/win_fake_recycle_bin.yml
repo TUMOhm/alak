@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Written Into A Folder Named Like The Recycle Bin
+id: 39ed18a2-56b0-5221-9367-92ec241430d7
+status: stable
+description: A program was written into a folder that looks like the recycle bin but is not it. Worms on USB sticks hide like this.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1036.005
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+    name:
+        TargetFilename|re: '(?i)^[a-z]:\\(?:RECYCLERS?(?:\.BIN)?|\$?RECYCLE(?:R|RS)?\.BIN[^\\]{1,10}|RECYCLED?)\\[^\\]{1,200}\.(?:exe|dll|scr|com|bat|cmd|ps1|vbs|js|hta|lnk|dat)$'
+    filter_real:
+        TargetFilename|re: '(?i)^[a-z]:\\(?:\$RECYCLE\.BIN|RECYCLER)\\S-1-'
+    condition: event and name and not filter_real
+falsepositives:
+    - None known

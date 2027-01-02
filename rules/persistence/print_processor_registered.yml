@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Print Processor Setting Changed
+id: 41893756-f0c5-53ce-83c8-c9079a078ebc
+status: stable
+description: The registry key was changed that lists the libraries which the print service loads to prepare print jobs. Printer setup does this; a program other than the print service is suspicious.
+level: medium
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1547.012
+logsource:
+    product: windows
+detection:
+    change:
+        EventID:
+            - '12'
+            - '13'
+            - '14'
+        TargetObject|contains|all:
+            - '\Print\Environments\'
+            - '\Print Processors\'
+    filter_spooler:
+        Image|endswith:
+            - '\spoolsv.exe'
+            - '\drvinst.exe'
+            - '\msiexec.exe'
+            - '\TiWorker.exe'
+    condition: change and not filter_spooler
+falsepositives:
+    - Setup programs of printers

@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: ogo-shield-blocked
+version: "1.0.0"
+vendor: OGO Security
+name: OGO Shield Blocked Request
+description: Decodes requests that OGO Shield did not let through to the website, with the reason.
+priority: 30
+format: ogo-shield-blocked
+event_name: WAF.BLOCK
+category: AuditTrail
+
+logsource:
+  product: ogo
+  service: shield
+  category: waf
+
+match:
+  literals:
+    - '"appliedAction"'
+    - '"blocked":"true"'
+    - '"whitelistedIp"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: clientIP
+  attributes:
+    finding_title: ogo.driveLabel
+    device_action: ogo.appliedAction
+    url: requestUrl
+    site: site
+    method: requestInfo.method

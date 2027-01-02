@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: splunk-audit
+version: "1.0.0"
+vendor: Splunk
+name: Splunk audit trail
+description: Decodes the audit trail of Splunk, who searched and changed what.
+priority: 33
+format: splunk-audit
+event_name: SIEM.AUDIT
+category: AuditTrail
+
+logsource:
+  product: splunk
+  service: audittrail
+  category: audit
+
+match:
+  literals:
+    - 'Audit:[timestamp='
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:\S+ \S+ \S+ \S+ )?Audit:\[timestamp=(?<ts>[^,]+), (?:id=\d+, )?user=(?<user>[^,]*), action=(?<act>[^,]*), info=(?<info>\w*)(?:[\s\S]*?, search=''(?<search>[\s\S]*?)'', autojoin=)?(?:[\s\S]*?savedsearch_name="(?<saved>[^"]*)")?(?:[\s\S]*?provenance="(?<prov>[^"]*)")?'
+
+mappings:
+  keep_unmapped: false
+  timestamp: ts
+  user_id: user
+  action: act
+  attributes:
+    audit_action: act
+    result: info
+    search: search
+    saved_search: saved
+    provenance: prov

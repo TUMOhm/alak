@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PHP Object Sent In A Request Or File Name
+id: fdf7d2db-227e-5520-a8d1-24f28fe649c8
+status: stable
+description: A request carries a stored PHP object behind a session variable name, in its content or in the name of an uploaded file, or a file name that is PHP code. PHP writes that form only into its own session files; whoever sends it wants the server to read it as one and run what is in it.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.execution
+    - attack.t1059
+logsource:
+    product: tumlog
+detection:
+    session_body:
+        post_body|re: '^\w{0,40}\|[OC]:\d{1,4}:'
+    session_name:
+        upload_name|re: '^\w{0,40}\|[OC]:\d{1,4}:'
+    session_file:
+        file_name|re: '^\w{0,40}\|[OC]:\d{1,4}:'
+    code_name:
+        file_name|contains: '<?php'
+    code_upload:
+        upload_name|contains: '<?php'
+    condition: session_body or session_name or session_file or code_name or code_upload
+falsepositives:
+    - An authorised test

@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>1 2027-01-02T10:00:01.123Z waf1 - - - - src=203.0.113.9 spt=33217 dst=192.0.2.20 dpt=443 actionTaken=DENY attackDescription=SQL_INJECTION_IN_PARAM attackDetails=type sql-injection-medium attackGroup=Injection Attacks attackId=130

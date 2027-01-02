@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Forwarder Or Catch-all Name Set On Infoblox
+id: 92d1170b-ee96-5b52-af29-73446f759692
+status: stable
+description: Somebody changed the servers that Infoblox asks for names, or made a name that catches every unknown name.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1557
+    - attack.t1584.002
+
+logsource:
+    product: tumlog
+
+detection:
+    forward:
+        PayloadSanitized|re: '\]: (?:Created|Modified) \w+\b.*(?:forwarders|forward_to|custom_root_name_servers|recursive_query_list|allow_transfer|allow_update)\b'
+    star:
+        PayloadSanitized|re: '\]: Created \w*(?:Record|Host|Alias)\w* \*\.'
+    condition: forward or star
+
+falsepositives:
+    - Planned changes

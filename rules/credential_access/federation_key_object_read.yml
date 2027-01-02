@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Key Of The Federation Service Read By A Person
+id: 1cb27fdb-1bce-5808-b170-f4d52bca12b7
+status: experimental
+description: An account that is no computer read the object in the directory that holds the key for the sign-in certificates of AD FS. Whoever has it can make a valid sign-in for any user (Golden SAML). Too wide rights on this object are the fault CVE-2026-56155. Only the account of the service needs it; put a service account of your own into an exception.
+references:
+    - https://support.microsoft.com/help/5121391
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1552.004
+    - attack.t1606.002
+
+logsource:
+    product: windows
+    service: security
+
+detection:
+    event:
+        EventID: '4662'
+        ObjectName|re: '(?i)CN=ADFS,CN=Microsoft,CN=Program Data,DC='
+    person:
+        SubjectUserName|re: '[^$]$'
+    condition: event and person
+
+falsepositives:
+    - The account of the federation service if it is an ordinary user account

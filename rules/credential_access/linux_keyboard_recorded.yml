@@ -18,7 +18,9 @@ detection:
     # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
     # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
     src_process:
-        logsource.product: 'linux'
+        logsource.product:
+            - 'linux'
+            - 'macos'
         logsource.category: 'process_creation'
     src_title:
         # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
@@ -39,14 +41,22 @@ detection:
     command:
         CommandLine|contains:
             - 'xinput '
+            - 'script '
             - 'logkeys'
             - 'xspy'
+            - 'pam_tty_audit'
             - 'xkeylogger'
             - '/dev/input/event'
         CommandLine|re:
             - '\bxinput\s+test(?:-xi2)?\b[^\n]*(?:>|\btee\b|\|)'
             - '(?:^|[\s/;&|])(?:logkeys\s+(?:-s|--start)|xspy\b|xkeylogger\b)'
+            # PAM writes down what is typed, passwords too
+            - 'pam_tty_audit\.so[^\n]*\blog_passwd\b[^\n]*(?:>|\btee\b)[^\n]*/pam\.d/'
             - '\b(?:cat|dd|xxd|hexdump|strings)\s[^\n;|&]*/dev/input/event\d+[^\n]*(?:>|\bof=|\|)'
+            # The keys of one keyboard, named by device number, shown as they are pressed
+            - '(?:^|[;&|]\s*|\bsudo\s+)(?:/\S*/)?xinput\s+test\s+\d+\s*$'
+            # The session recorded into a hidden file
+            - '(?:^|[;&|]\s*|\bsudo\s+)(?:/\S*/)?script\s+(?:-\w+\s+)*(?:\S*/)?\.\w\S*\s*(?:$|[;&|])'
     condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command)
 falsepositives:
     - A developer who tests a keyboard

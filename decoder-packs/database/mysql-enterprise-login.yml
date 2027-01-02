@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: mysql-enterprise-login
+version: "1.0.0"
+vendor: Oracle
+name: Oracle Sign-in
+description: Decodes accepted sign-ins in the JSON audit log of MySQL Enterprise.
+priority: 12
+format: mysql-enterprise-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: mysql
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"connection_data"'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?\{(?:[^"]|"(?:[^"\\]|\\.)*")*?"event": ?"connect".*"login": ?\{ ?"user": ?"(?<user>[^"]*)".*?"ip": ?"(?<src>[0-9a-fA-F:.]*)".*"status": ?0\b'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    client_address: src

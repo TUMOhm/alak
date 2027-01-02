@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: menlo-web
+version: "1.0.0"
+vendor: Menlo Security
+name: Menlo Security Web
+description: Decodes web requests through Menlo Security, user, page, kind and what was done.
+priority: 30
+format: menlo-web
+event_name: PROXY.REQUEST
+category: AuditTrail
+
+logsource:
+  product: menlo
+  service: proxy
+  category: proxy
+
+match:
+  literals:
+    - '"Menlo Security"'
+    - '"pe_action"'
+  condition: all
+  exclude_literals:
+    - '"ccl_ids"'
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: event.userid
+  client_ip: "event.x-client-ip"
+  attributes:
+    url: event.url
+    domain: event.domain
+    device_action: event.pe_action
+    risk: event.risk_score
+    web_category: event.categories
+    rule_name: event.pe_rulename
+    threat_name: event.threat_types

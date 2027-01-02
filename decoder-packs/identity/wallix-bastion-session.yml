@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: wallix-bastion-session
+version: "1.0.0"
+vendor: Wallix
+name: Wallix Bastion Session
+description: Decodes what happens inside sessions through Wallix Bastion, programs started, files moved, beginning and end.
+priority: 31
+format: wallix-bastion-session
+event_name: PAM.SESSION
+category: AuditTrail
+
+logsource:
+  product: wallix
+  service: pam
+  category: audit
+
+match:
+  literals:
+    - '[SSH Session] '
+    - '[RDP Session] '
+    - '[VNC Session] '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:- - )?\[(?:SSH|RDP|VNC) Session\] (?:session_id="[^"]*" )?client_ip="(?<src>[^"]*)" target_ip="(?<dst>[^"]*)" user="(?<user>[^"]*)" device="(?<host>[^"]*)" service="(?<svc>[^"]*)" account="(?<acct>[^"]*)" type="(?<type>[^"]*)"(?: (?:command_line|data|pattern|title|file_name|file_path)="(?<text>(?:[^"\\]|\\.)*)")?'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  destination_ip: dst
+  attributes:
+    event_type: type
+    target_user: acct
+    service_name: svc
+    process_command: text

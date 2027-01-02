@@ -1,0 +1,3 @@
+# Written by hand in the form of the product; names and addresses are made up.
+Jan  2 10:00:01 gw-7 ALEOS_WEB_ACEmanager: User [user] login failed from IP [203.0.113.9]
+<134>Jan  2 10:00:02 gw-7 ALEOS_WEB_ACEmanager: User [somchai] login failed from IP [192.168.13.2]

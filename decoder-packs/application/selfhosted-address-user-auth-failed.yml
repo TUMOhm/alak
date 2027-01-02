@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: selfhosted-address-user-auth-failed
+version: "1.1.0"
+vendor: Self-hosted
+name: Self-hosted Sign-in Failed
+description: Decodes refused sign-ins of web programs that write the address first and the name after it, such as Apache Guacamole, Radicale, Prowlarr, Sonarr, Joplin Server, Jellyseerr, Technitium DNS, ZoneMinder and Pterodactyl Wings.
+priority: 33
+format: selfhosted-address-user-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: selfhosted
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Authentication attempt from ['
+    - '(forwarded for '''
+    - 'Auth-Failure ip '
+    - 'Failed login attempt from user with '
+    - 'POST /api/sessions: '
+    - 'Failed sign-in attempt '
+    - 'DnsWebServiceException: Invalid username or password'
+    - 'failed to validate user credentials'
+    - '[Could not retrieve user '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^[\w:.,/ +()\[\]|-]*?(?:attempt from \[|forwarded for \x27(?:[0-9a-fA-F:.]+, )*|Auth-Failure ip |/api/sessions: |\{(?:"account":\{)?"ip":"(?:::ffff:)?|UTC\] \[|\bip=|ERR \[)(?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F:]*[0-9a-fA-F])(?:\W).*?(?:for user: | for user "|username=|username \x27|"email":"|\): \x27|retrieve user )(?<user>[^\s\x27"]+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    client_address: src

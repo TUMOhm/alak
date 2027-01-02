@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Link To A File Of A Storage Device Made For Others
+id: 7930fa6b-ff74-56c8-806b-34d357545aad
+status: stable
+description: Somebody made a link with which others get a file or folder of a storage device without an account.
+level: low
+tags:
+    - attack.exfiltration
+    - attack.t1567.002
+
+logsource:
+    product: tumlog
+
+detection:
+    product:
+        logsource.product:
+            - 'synology'
+            - 'qnap'
+    text:
+        PayloadSanitized|re: '(?i)create sharing link|shared? links? .{0,80}(?:created|was|for)|created .{0,40}shar\w+ link'
+    condition: product and text
+
+falsepositives:
+    - People who share files with customers

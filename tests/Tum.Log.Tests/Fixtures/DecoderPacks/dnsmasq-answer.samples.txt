@@ -1,0 +1,8 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<30>Dec 31 10:07:02 dns1 dnsmasq[30461]: reply www.example.com is 192.0.2.94
+<30>Dec 31 10:07:02 dns1 dnsmasq[30461]: forwarded www.example.com to 192.0.2.53#5335
+<30>Dec 31 10:07:02 dns1 dnsmasq[30461]: validation result is INSECURE
+<30>Dec 31 06:53:21 dns1 dnsmasq[1524]: UDP 296674 192.0.2.1/63805 DHCP 192.0.2.5 is ap-lobby
+<30>Dec 31 10:07:02 dns1 dnsmasq[30461]: validation bad.example is BOGUS
+<30>Nov 14 00:03:12 dns1 dnsmasq[22964]: reply com is BOGUS DS
+<30>Feb 10 00:00:03 pi1 dnsmasq[17723]: /etc/pihole/custom.list 192.0.2.4 is files.example

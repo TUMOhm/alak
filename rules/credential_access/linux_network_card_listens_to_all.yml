@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Card Of A Linux Computer Listens To Everything
+id: 0f864446-beba-5bb8-9eb9-ff2407953e5e
+status: stable
+description: The network card takes in the traffic of others too. A program records the network, or a bridge for virtual machines was set up.
+level: low
+tags:
+    - attack.credential_access
+    - attack.discovery
+    - attack.t1040
+logsource:
+    product: linux
+detection:
+    kernel:
+        PayloadSanitized|re: '\b(?:device )?(?!veth|docker|br-|virbr|cni|cali|tap|vnet|flannel|lxc)[\w.-]+:? entered promiscuous mode'
+    audit:
+        PayloadSanitized|contains: 'type=ANOM_PROMISCUOUS'
+        PayloadSanitized|re: '\bdev=(?!veth|docker|br-|virbr|cni|cali|tap|vnet|flannel|lxc)\S+ prom=256\b'
+    condition: kernel or audit
+falsepositives:
+    - An administrator with a network recorder
+    - Bridges for virtual machines and containers

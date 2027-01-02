@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Attack Command In A Session Through The Gateway For Administrators
+id: 6aa96e74-4093-5b23-b458-68a0ab5d03e5
+status: stable
+description: In a session that Wallix Bastion records, somebody started a command that deletes shadow copies or logs, or that copies the store of passwords. Administrators do not do this in daily work.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1003
+    - attack.impact
+    - attack.t1490
+    - attack.defense_evasion
+    - attack.t1070.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'PAM.SESSION'
+        event_type: 'NEW_PROCESS'
+    command:
+        process_command|re: '(?i)(?:vssadmin(?:\.exe)?[\\" ]+delete +shadows|wmic(?:\.exe)?[\\" ]+shadowcopy +delete|wevtutil(?:\.exe)?[\\" ]+(?:cl|clear-log) |bcdedit.{0,60}recoveryenabled +no|comsvcs(?:\.dll)?[, ]+(?:#?\+?0*24|MiniDump)|ntdsutil.{0,60}ifm|reg(?:\.exe)?[\\" ]+save +hklm.(?:sam|security|system)|mimikatz|sekurlsa|procdump.{0,60}lsass)'
+    condition: event and command
+
+falsepositives:
+    - A penetration test

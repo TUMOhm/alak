@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"id":"alert://priv:example:1","attack_technique_ids":["T1053"],"status":"OPEN","sensor_types":["ENDPOINT"],"combined_username":"malee","threat_score":2.0,"tenant":{"id":"1"},"metadata":{"title":"Rare scheduled task created","description":"A task was made.","severity":0.2,"confidence":0.5}}

@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: ironscales-incident
+version: "1.0.0"
+vendor: IRONSCALES
+name: IRONSCALES Incident
+description: Decodes mail incidents of IRONSCALES, verdict, sender, recipient and how many mailboxes hold the mail.
+priority: 30
+format: ironscales-incident
+event_name: MAIL.FINDING
+category: AuditTrail
+
+logsource:
+  product: ironscales
+  service: mail
+  category: email
+
+match:
+  literals:
+    - '"emailSubject"'
+    - '"affectedMailboxesCount"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: recipientEmail
+  client_ip: mail_server.ip
+  attributes:
+    finding_type: classification
+    mail_from: senderEmail
+    mail_to: recipientEmail
+    subject: emailSubject
+    mailboxes: affectedMailboxesCount
+    reported_by: reportedBy

@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Deleted On A Storage Device
+id: 924bc45c-e52a-5bb2-8316-4083f9e349d9
+status: stable
+description: One file or folder deleted over the network. Only counted, by storage_many_files_deleted_correlation.
+level: low
+tags:
+    - attack.impact
+    - attack.t1485
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName:
+            - 'STORAGE.FILE'
+            - 'STORAGE.EVENT'
+        event_type:
+            - 'delete'
+            - 'Delete'
+            - 'Deleted'
+            - 'UNLINK'
+    condition: event
+
+falsepositives:
+    - Every ordinary day

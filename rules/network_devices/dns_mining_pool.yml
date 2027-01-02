@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: DNS Query For A Crypto Mining Pool
+id: 0d3c3cae-f15a-5fe3-9e83-69af248eb226
+status: stable
+description: A computer asks for the name of a server that hands out work to crypto miners.
+level: high
+tags:
+    - attack.impact
+    - attack.t1496
+
+logsource:
+    category: dns
+
+detection:
+    query:
+        dns_query|re: '(?i)(?:^|\.)(?:nanopool\.org|2miners\.com|minexmr\.com|supportxmr\.com|moneroocean\.stream|hashvault\.pro|herominers\.com|c3pool\.(?:com|org)|f2pool\.com|ethermine\.org|unmineable\.com|nicehash\.com|xmrpool\.eu|monerohash\.com|poolin\.(?:com|me)|viabtc\.(?:com|net)|kryptex\.network|zpool\.ca|prohashing\.com|dwarfpool\.com|xmr\.pt|p2pool\.io|donate\.v2\.xmrig\.com|auto\.c3pool\.org)\.?$'
+    condition: query
+
+falsepositives:
+    - Somebody who reads the web page of such a pool

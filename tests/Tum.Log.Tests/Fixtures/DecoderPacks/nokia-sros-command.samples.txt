@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<190>Jan  2 09:10:11 192.0.2.1 pe1: 2025 Base USER-MINOR-cli_config_io-2011 [admin]:  User from 192.0.2.9: A:pe1>config>router# interface "to-core" no shutdown

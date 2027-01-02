@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Entra ID Protection Says A Person Is At Risk
+id: 638df691-3855-511e-a87a-4d892859e526
+status: stable
+description: Entra ID Protection raised the risk of a person, a program or one event to medium and nobody has settled it. Somebody else may know the password.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1078.004
+logsource:
+    product: tumlog
+detection:
+    source:
+        PayloadSanitized|contains:
+            - '"RiskyUsers"'
+            - '"RiskyServicePrincipals"'
+    medium:
+        properties.riskLevel: 'medium'
+        properties.riskState: 'atRisk'
+    condition: source and medium
+falsepositives:
+    - Travel or a new VPN service

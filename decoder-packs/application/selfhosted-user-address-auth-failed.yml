@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: selfhosted-user-address-auth-failed
+version: "1.0.0"
+vendor: Self-hosted
+name: Self-hosted Sign-in Failed
+description: Decodes refused sign-ins of web programs that write the name first and the address after it, such as Immich, Jellyfin, Paperless-ngx, Uptime Kuma, Dockge, Calibre-Web, Firefly III, ISPConfig, Audiobookshelf and Sharry.
+priority: 34
+format: selfhosted-user-address-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: selfhosted
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Failed login attempt for user'
+    - 'Login failed for user'
+    - 'Incorrect username or password for user '
+    - 'Invalid token provided for user '
+    - 'Failed login for user '''
+    - 'Authentication attempt failure for username '
+    - 'has been denied (IP: '
+    - 'Login failed. Attempt for user'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^[\w:.,/ +()\[\]-]*?(?:\{.*?[^\\]"message":"(?:\[\w+\] )?|\{[\w.:]+\} )?(?<why>Invalid token|Incorrect|Failed login|Login failed|failure|Authentication request)\b[^`"\x27]*? for (?:user(?:name)? )?[\\"\x27`]*(?<user>[^\\"\x27`\s]+?)[\\"\x27`]*\.? (?:from (?:private |public )?(?:ip |IP )?(?:address )?|IP-address: |IP=|has been denied \(IP: |failed\. \()[\\"\x27`]*(?<src>[0-9a-fA-F:.]+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: snyk-audit
+version: "1.0.0"
+vendor: Snyk
+name: Snyk Audit Log
+description: Decodes the audit log of Snyk in the old and the new spelling.
+priority: 32
+format: snyk-audit
+category: AuditTrail
+
+logsource:
+  product: snyk
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"content"'
+    - '"created"'
+    - '"event"'
+  condition: all
+  exclude_literals:
+    - '"action"'
+    - '"doppler"'
+    - '"workflow_run"'
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: created
+  user_id: [user_id, userId]
+  event_name: event
+  attributes:
+    audit_action: event
+    organisation_id: [org_id, orgId, groupId]

@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Command Line Loop Over The Output Of Another Command
+id: 995b0206-7305-50a9-84ee-784a6073144b
+status: stable
+description: The command line runs a loop over the output of another command. Administrators write such lines; scripts of attackers use them to hide what they start.
+level: low
+tags:
+    - attack.execution
+    - attack.t1059.003
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        Image|endswith: '\cmd.exe'
+        CommandLine|re: '(?i)\bfor\s+/f\s.{0,120}\sin\s*\(\s*[''`"].{1,300}\bdo\b'
+    parent:
+        ParentCommandLine|re: '(?i)cmd(\.exe)?"?\s.{0,40}\bfor\s+/f\s.{0,120}\sin\s*\(\s*[''`"].{1,300}\bdo\b'
+    condition: start and (command or parent)
+falsepositives:
+    - Batch files of administrators and build tools

@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: wincc-oa-login-failed
+version: "1.0.0"
+vendor: Siemens
+name: WinCC OA Sign-in Failed
+description: Decodes refused sign-ins to the control room program WinCC OA and its web server.
+priority: 31
+format: wincc-oa-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: siemens
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Failed Login, User: '
+    - 'Unauthorized connect from '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '(?:^|: )WCCOA\w+ +\(\d+\), [\d.]+ [\d:.]+, \w+, ?\w+, [^,]*, (?<why>Failed Login|Unauthorized connect)(?:, User: (?<user>[^,]*), Source: .*| from (?<user>[^@]*)@(?:(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])|[^,;]*).*)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

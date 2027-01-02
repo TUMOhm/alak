@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Stops Backup, Data Bases And Mail By Parts Of Their Names
+id: 9cb1b15a-0b3a-500d-9d55-4db16d92b8b4
+status: stable
+description: A script stops every service whose name has one of many words in it, such as backup, SQL or virtual machines. Ransomware does this so that no file is in use when it encrypts.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1489
+    - attack.t1490
+logsource:
+    product: windows
+detection:
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4104'
+    stop:
+        PayloadSanitized|re: '(?i)(?:Stop-(?:Service|Process|VM)|\.Stop\(|\bKill\()'
+    names:
+        # four or more names between asterisks, one after the other
+        PayloadSanitized|re: '(?i)(?:\*[\w .$-]{2,30}\*[^\w*]{1,8}){4}'
+    targets:
+        PayloadSanitized|contains:
+            - 'veeam'
+            - 'backup'
+            - '*sql'
+            - 'acronis'
+            - 'vmms'
+    condition: source and stop and names and targets
+falsepositives:
+    - None known

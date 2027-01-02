@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: arbor-event
+version: "1.0.0"
+vendor: NETSCOUT
+name: Arbor Sightline Event
+description: Decodes the other messages of Arbor Sightline.
+priority: 47
+format: arbor-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: arbor
+  service: event
+  category: network
+
+match:
+  literals:
+    - 'arbor: '
+    - 'arbor-networks: '
+    - 'pfsp: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)?(?:arbor(?:-networks)?|pfsp)(?:\[\d+\])?: (?<text>(?:(?:TMS|Flow|BGP|SNMP|Autoclassification|Device|Hardware|Fingerprint|Blackhole|Interface|Host Detection|Profiled|System|Login|GRE|The|Configuration|Script|Change|BGP)\b).*)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    message_text: text

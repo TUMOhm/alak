@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: nsd-ratelimit
+version: "1.0.0"
+vendor: NLnet Labs
+name: NSD Rate Limit
+description: Decodes the floods of queries that the name server NSD slowed down.
+priority: 40
+format: nsd-ratelimit
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: nsd
+  service: dns
+  category: dns
+
+match:
+  literals:
+    - 'ratelimit block '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+) (?<host>[\w.-]+) )?(?:\[[\d :.-]+\] )?nsd(?:\[\d+\])?: (?:info: )?(?<name>ratelimit block) (?<zone>\S+?)\.? type (?<type>\S+) target \S+ query (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) '
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  hostname: host
+  attributes:
+    attack_name: name
+    dns_query: zone
+    attack_type: type
+    client_address: src

@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: tintri-event
+version: "1.0.0"
+vendor: Tintri
+name: Tintri Storage Event
+description: Decodes the audit lines of Tintri storage.
+priority: 31
+format: tintri-event
+event_name: STORAGE.EVENT
+category: AuditTrail
+
+logsource:
+  product: tintri
+  service: vmstore
+  category: storage
+
+match:
+  literals:
+    - 'LOG-AUDIT-'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) ?: )?(?:Scrubbed@ \S+ )?tomcat: \[[^\]]*\] \w+ +: (?<log>\w+):AUDIT:(?<id>LOG-AUDIT-\d+): \[[^\]]*\] (?<text>.+?)(?:#012.*)?$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    event_log: log
+    event_id: id
+    event_text: text

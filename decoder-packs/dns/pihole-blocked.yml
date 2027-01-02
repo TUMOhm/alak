@@ -27,11 +27,14 @@ match:
     - 'regex blacklisted'
     - 'blocked upstream'
     - 'blocked during CNAME'
+    - '/etc/pihole/gravity.list '
+    - '/etc/pihole/black.list '
+    - '/etc/pihole/regex.list '
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:dnsmasq|pihole-FTL)(?:\[\d+\])?: (?:\d+ [^\s]+ )?(?<why>gravity blocked|exactly denied|regex denied|exactly blacklisted|regex blacklisted|blocked upstream[^\s]*(?: with [^\s]+)?|blocked during CNAME inspection) (?<name>[^\s]+) is (?<ans>[^\s]+)\s*$'
+  pattern: '^(?:dnsmasq|pihole-FTL)(?:\[\d+\])?: (?:\d+ [^\s]+ )?(?<why>gravity blocked|exactly denied|regex denied|exactly blacklisted|regex blacklisted|blocked upstream[^\s]*(?: with [^\s]+)?|blocked during CNAME inspection|/etc/pihole/(?:gravity|black|regex)\.list) (?<name>[^\s]+) is (?<ans>[^\s]+)\s*$'
 
 mappings:
   keep_unmapped: false

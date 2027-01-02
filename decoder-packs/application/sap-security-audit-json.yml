@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sap-security-audit-json
+version: "1.0.0"
+vendor: SAP
+name: SAP Security Audit Log (JSON)
+description: Decodes the security audit log of SAP when a collector sends it with field names, code, user, terminal, transaction and program.
+priority: 31
+format: sap-security-audit-json
+event_name: SAP.AUDIT
+category: AuditTrail
+
+logsource:
+  product: sap
+  service: audit
+  category: application
+
+match:
+  literals:
+    - '"MessageID"'
+    - '"Terminal"'
+    - '"Username"'
+    - '"Client"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: Username
+  attributes:
+    event_id: MessageID
+    terminal: Terminal
+    transaction: [TransmissionCode, TransactionCode]
+    Image: Program
+    message_text: [MessageText, MessageData]
+    sap_client: Client

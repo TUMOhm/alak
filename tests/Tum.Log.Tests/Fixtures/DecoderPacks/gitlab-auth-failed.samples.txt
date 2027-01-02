@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+{"severity":"INFO","time":"2024-05-31T14:32:44.108Z","correlation_id":"01HZ7H2EJ8HC6DDJRA73B7G325","meta.caller_id":"SessionsController#new","meta.remote_ip":"203.0.113.1","meta.feature_category":"system_access","meta.client_id":"user/1","message":"Failed Login: username=somchai ip=203.0.113.1"}

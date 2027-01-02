@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Certificate With Its Private Key Exported
+id: b33c2ca0-a8e2-5322-a4d2-3840a901ce18
+status: stable
+description: A certificate was exported together with its private key. Whoever has the file can sign in or sign programs in the name of its owner.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1649
+    - attack.t1552.004
+logsource:
+    product: windows
+detection:
+    script:
+        EventID: '4104'
+        ScriptBlockText|re: '(?im)(^|[;|{(]\s*|\s)Export-PfxCertificate\s+-'
+    command:
+        EventID:
+            - '1'
+            - '4688'
+        CommandLine|re: '(?i)(certutil(\.exe)?"?\s.{0,80}-exportpfx|Export-PfxCertificate\s)'
+    event:
+        EventID: '1007'
+        provider|startswith: 'Microsoft-Windows-CertificateServicesClient-Lifecycle'
+    condition: script or command or event
+falsepositives:
+    - Administrators who move a web server certificate, or make a backup of it

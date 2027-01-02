@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Person Takes A Token Of A Google Cloud Service Account
+id: 42c224a3-8760-5ce7-9747-8975bd6177d7
+status: stable
+description: A person made a token of a service account or let it sign. From then on they work with its rights.
+level: low
+tags:
+    - attack.privilege_escalation
+    - attack.credential_access
+    - attack.t1548.005
+    - attack.t1528
+logsource:
+    product: tumlog
+detection:
+    gcp:
+        logsource.product: 'gcp'
+    m:
+        protoPayload.methodName|re: '(?:^|\.)(?:GenerateAccessToken|GenerateIdToken|SignJwt|SignBlob)$'
+    robot:
+        protoPayload.authenticationInfo.principalEmail|endswith:
+            - 'gserviceaccount.com'
+    bad:
+        protoPayload.status.code|re: '^[1-9]'
+    condition: gcp and m and not robot and not bad
+falsepositives:
+    - Administrators who work that way by rule

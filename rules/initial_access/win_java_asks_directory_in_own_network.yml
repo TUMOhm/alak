@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Java Program Asks A Directory On The Port Of Attack Tools
+id: f29a9bb9-d2e1-5cbf-b2eb-687770b64f0f
+status: stable
+description: A Java program on Windows asked a directory in the own network on port 1389. The published tools for Log4Shell listen there; an address on the internet has a rule of its own.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.execution
+    - attack.t1190
+    - attack.t1203
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '3'
+        provider: 'Microsoft-Windows-Sysmon'
+    java:
+        Image|endswith:
+            - '\java.exe'
+            - '\javaw.exe'
+        DestinationPort: '1389'
+        Initiated: 'true'
+    private:
+        DestinationIp|re: '^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.)'
+    condition: event and java and private
+falsepositives:
+    - A directory of Oracle or OpenDJ that uses this port

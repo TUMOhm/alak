@@ -1,0 +1,5 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<189>Jan  2 10:00:01 sw-3: %STKUNIT0-M:CP %SEC-5-LOGIN_SUCCESS: Login successful for user admin on line vty0 ( 203.0.113.9 )
+<189>Jan  2 10:00:04 sw-3: %STKUNIT0-M:CP %SEC-5-LOGIN_SUCCESS: Login successful for user somchai on line vty0 ( 192.168.1.4 )
+<189>Jan  2 10:00:05 sw-3: %STKUNIT0-M:CP %SEC-5-LOGIN_SUCCESS: Login successful for user somchai on line vty0 ( 192.168.1.5 )
+<189>Jan  2 10:00:06 sw-3: %STKUNIT0-M:CP %SEC-5-LOGIN_SUCCESS: Login successful for user somchai on line vty0 ( 192.168.1.6 )

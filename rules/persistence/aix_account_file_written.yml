@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: AIX File Of Accounts Written By An Ordinary Program
+id: a886ebf5-661e-5264-a86d-74756302cad2
+status: stable
+description: The audit of IBM AIX saw a write to a file with accounts, passwords or groups by something other than the programs that manage accounts.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1136.001
+    - attack.credential_access
+    - attack.t1003.008
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'AIX.AUDIT'
+        event_type|re: '^S_(?:USER|PASSWD|GROUP|ENVIRON|LIMITS|LOGIN|PRIV)\w*_WRITE$'
+    manager:
+        program|re: '(?i)(?:^|/)(?:passwd|chuser|mkuser|rmuser|chgroup|mkgroup|rmgroup|chsec|pwdadm|smitty|smit|tsm|login|sshd|pwdck|usrck|grpck|chpasswd)$'
+    condition: event and not manager
+
+falsepositives:
+    - An administrator who edits the file by hand

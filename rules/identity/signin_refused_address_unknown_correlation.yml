@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Refused Sign-ins Of One Account From An Unknown Address
+id: 312f1917-fd31-5f21-81e2-29d026f0e4e2
+status: stable
+description: Thirty sign-ins of one account were refused within ten minutes, and the log of the program does not say from which address.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1110
+
+correlation:
+    type: event_count
+    rules:
+        - 68e2ea49-60c4-5822-8432-351f7eacd288 # signin_refused_address_unknown
+    group-by:
+        - UserId
+    timespan: 10m
+    condition:
+        gte: 30
+    generate: false
+
+falsepositives:
+    - A program with an old password

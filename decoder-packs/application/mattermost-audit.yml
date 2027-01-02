@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: mattermost-audit
+version: "1.0.0"
+vendor: Mattermost
+name: Mattermost Audit
+description: Decodes the audit log of Mattermost.
+priority: 33
+format: mattermost-audit
+event_name: MATTERMOST.AUDIT
+category: AuditTrail
+
+logsource:
+  product: mattermost
+  service: audit
+
+match:
+  literals:
+    - '"api_path"'
+    - '"cluster_id"'
+    - '"ip_address"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: true
+  client_ip: ip_address
+  user_id: [login_id, user.name]
+  timestamp: timestamp
+  action: event
+  attributes:
+    audit_action: event
+    result: status
+    request_path_called: api_path
+    actor_id: user_id

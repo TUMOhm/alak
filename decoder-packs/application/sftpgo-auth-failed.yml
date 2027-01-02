@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sftpgo-auth-failed
+version: "1.0.0"
+vendor: SFTPGo
+name: SFTPGo Sign-in Failed
+description: Decodes refused sign-ins on SFTPGo.
+priority: 30
+format: sftpgo-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: sftpgo
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"sender":"connection_failed"'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: client_ip
+  user_id: username
+  attributes:
+    reason: error
+    client_address: client_ip
+    login_type: login_type

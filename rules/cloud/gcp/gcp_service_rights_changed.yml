@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Rights On A Google Cloud Service Or Key Changed By A Person
+id: a5bdd218-4c2b-5bd4-a94a-f745287bcb7e
+status: stable
+description: A person changed who may call a Cloud Run service or use an encryption key.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1098.003
+logsource:
+    product: tumlog
+detection:
+    gcp:
+        logsource.product: 'gcp'
+    robot:
+        protoPayload.authenticationInfo.principalEmail|endswith:
+            - 'gserviceaccount.com'
+    bad:
+        protoPayload.status.code|re: '^[1-9]'
+    s:
+        PayloadSanitized|re: '"methodName"\s*:\s*"[^"]{0,80}SetIamPolicy"'
+    v:
+        protoPayload.serviceName:
+            - 'run.googleapis.com'
+            - 'cloudkms.googleapis.com'
+            - 'secretmanager.googleapis.com'
+            - 'cloudfunctions.googleapis.com'
+    condition: gcp and s and v and not robot and not bad
+falsepositives:
+    - Planned changes

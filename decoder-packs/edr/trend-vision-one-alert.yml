@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: trend-vision-one-alert
+version: "1.0.0"
+vendor: Trend Micro
+name: Trend Vision One Workbench Alert
+description: Decodes workbench alerts of Trend Vision One.
+priority: 32
+format: trend-vision-one-alert
+category: SecurityThreat
+
+logsource:
+  product: trendmicro
+  service: vision_one
+  category: security_product
+
+match:
+  literals:
+    - '"investigationStatus"'
+    - '"alertProvider"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: createdDateTime
+  client_ip: impactScope.entities.0.entityValue.ips.0
+  hostname: impactScope.entities.0.entityValue.name
+  event_name: model
+  severity: severity
+  attributes:
+    title: model
+    finding_description: description
+    alert_status: status
+    investigation_status: investigationStatus
+    score: score

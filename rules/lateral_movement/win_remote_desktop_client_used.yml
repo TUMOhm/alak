@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Desktop Used To Reach Another Computer
+id: a096b64f-9935-5c55-9cfb-f102fb903812
+status: stable
+description: The Remote Desktop program left its traces: the file with the last connection or stored pieces of the screen. Or its log names the computer it connected to. Everyday work for administrators; helps to follow somebody through the network.
+level: low
+tags:
+    - attack.lateral_movement
+    - attack.t1021.001
+logsource:
+    product: windows
+detection:
+    file:
+        EventID: '11'
+        Image|endswith: '\mstsc.exe'
+    places:
+        - TargetFilename|endswith: '\Default.rdp'
+        - TargetFilename|contains: '\Terminal Server Client\Cache\'
+    client_log:
+        EventID:
+            - '1024'
+            - '1026'
+            - '1102'
+        provider: 'Microsoft-Windows-TerminalServices-ClientActiveXCore'
+    condition: (file and places) or client_log
+falsepositives:
+    - Administrators and people who work on a terminal server

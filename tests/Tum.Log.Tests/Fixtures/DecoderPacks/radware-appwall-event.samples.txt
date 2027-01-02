@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+OLF6 appwall	2.1	date="01/02/2027 10:00:04 +00"	milli.1=92	et=Initialization	sev=notice	subj="Subsystem started"	evtid=15-4	hostname=waf-1	hostip=192.0.2.5	module=SystemType	msg="The subsystem is running."
+OLF6 appwall	2.1	date="01/02/2027 10:00:05 +00"	milli.1=92	et=Initialization	sev=notice	subj="Subsystem started"	evtid=15-5	hostname=waf-1	hostip=192.0.2.5	module=SystemType	msg="The subsystem is running."
+OLF6 appwall	2.1	date="01/02/2027 10:00:06 +00"	milli.1=92	et=Initialization	sev=notice	subj="Subsystem started"	evtid=15-6	hostname=waf-1	hostip=192.0.2.5	module=SystemType	msg="The subsystem is running."

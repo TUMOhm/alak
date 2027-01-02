@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Computer Shut Down Or User Signed Out By An Unknown Program
+id: c0eff82c-d84c-566d-85d2-e5c1120b98a8
+status: stable
+description: A program from a user or temporary folder, or a PowerShell session, shut the computer down or threw users out. Malware does this to make its changes work or to disturb.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1529
+    - attack.t1531
+logsource:
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        Image|endswith:
+            - '\shutdown.exe'
+            - '\logoff.exe'
+            - '\tsdiscon.exe'
+    parent_place:
+        ParentImage|re: '(?i)^[A-Z]:\\(Users|Temp|Tmp|ProgramData|Windows\\Temp|Perflogs)\\'
+    throw_out:
+        Image|endswith: '\logoff.exe'
+        ParentImage|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+    condition: process and (parent_place or throw_out)
+falsepositives:
+    - Setup programs that restart the computer, and an administrator who ends old sessions

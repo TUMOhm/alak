@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File In A Place That The Perfctl Malware Uses
+id: 8d9551da-15f2-5c2b-96df-a64f68e19451
+status: stable
+description: A file appeared in a place and under a name that the Linux malware perfctl uses. It mines coins and hides itself with a library that every program loads.
+level: critical
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1053.003
+    - attack.t1574.006
+logsource:
+    product: tumlog
+detection:
+    event:
+        EventName:
+            - 'FIM.FILE_CREATED'
+            - 'FIM.FILE_MODIFIED'
+        RequestPath|re: '(?:/\.config/cron/perfcc|/\.local/bin/perfcc|/usr/bin/(?:perfcc|wizlmsh)|/lib/libpprocps\.so|/libgcwrap\.so|/libfsnldev\.so|/\.configrc\d*/\S{1,40}|/\.?xmrig\.json|/dota\d?\.tar\.gz)$'
+    condition: event
+falsepositives:
+    - None known

@@ -1,0 +1,62 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: macos-eslogger-security
+version: "1.0.0"
+vendor: Apple
+name: Eslogger Security Event
+description: Decodes the events about accounts, sign-ins, start items and malware that eslogger of macOS and the telemetry of Jamf Protect write as JSON.
+priority: 31
+format: Eslogger-Security-Event
+event_name: MACOS.SECURITY_EVENT
+category: AuditTrail
+
+logsource:
+  product: macos
+  service: endpoint-security
+
+match:
+  literals:
+    - '"event":{"od_'
+    - '"event":{"su":{'
+    - '"event":{"sudo":{'
+    - '"event":{"openssh_log'
+    - '"event":{"screensharing_'
+    - '"event":{"authentication":{'
+    - '"event":{"btm_launch_item_'
+    - '"event":{"xp_malware_'
+    - '"event":{"profile_'
+    - '"event":{"gatekeeper_user_override":{'
+    - '"event":{"tcc_modify":{'
+    - '"event":{"lw_session_'
+    - '"event":{"login_log'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: [time, message.time]
+  user_id: [event.od_create_user.user_name, message.event.od_create_user.user_name, event.od_delete_user.user_name, message.event.od_delete_user.user_name, event.od_enable_user.user_name, message.event.od_enable_user.user_name, event.od_disable_user.user_name, message.event.od_disable_user.user_name, event.od_modify_password.account_name, message.event.od_modify_password.account_name, event.su.to_username, message.event.su.to_username, event.sudo.to_username, message.event.sudo.to_username, event.openssh_login.username, message.event.openssh_login.username, event.screensharing_attach.authentication_username, message.event.screensharing_attach.authentication_username, event.login_login.username, message.event.login_login.username, event.lw_session_login.username, message.event.lw_session_login.username]
+  client_ip: [event.openssh_login.source_address, message.event.openssh_login.source_address, event.screensharing_attach.source_address, message.event.screensharing_attach.source_address]
+  attributes:
+    event_number: [event_type, message.event_type]
+    succeeded: [event.openssh_login.success, message.event.openssh_login.success, event.screensharing_attach.success, message.event.screensharing_attach.success, event.su.success, message.event.su.success, event.sudo.success, message.event.sudo.success, event.authentication.success, message.event.authentication.success, event.login_login.success, message.event.login_login.success]
+    error_code: [event.od_create_user.error_code, message.event.od_create_user.error_code, event.od_create_group.error_code, message.event.od_create_group.error_code, event.od_delete_user.error_code, message.event.od_delete_user.error_code, event.od_group_add.error_code, message.event.od_group_add.error_code, event.od_modify_password.error_code, message.event.od_modify_password.error_code]
+    from_user: [event.su.from_username, message.event.su.from_username, event.sudo.from_username, message.event.sudo.from_username]
+    command: [event.sudo.command, message.event.sudo.command, event.su.argv.*, message.event.su.argv.*]
+    target_group: [event.od_group_add.group_name, message.event.od_group_add.group_name, event.od_create_group.group_name, message.event.od_create_group.group_name, event.od_delete_group.group_name, message.event.od_delete_group.group_name, event.od_group_remove.group_name, message.event.od_group_remove.group_name]
+    member: [event.od_group_add.member.member_value, message.event.od_group_add.member.member_value, event.od_group_add.member.member_value.name, message.event.od_group_add.member.member_value.name]
+    item_url: [event.btm_launch_item_add.item.item_url, message.event.btm_launch_item_add.item.item_url, event.btm_launch_item_remove.item.item_url, message.event.btm_launch_item_remove.item.item_url]
+    item_program: [event.btm_launch_item_add.executable_path, message.event.btm_launch_item_add.executable_path]
+    item_managed: [event.btm_launch_item_add.item.managed, message.event.btm_launch_item_add.item.managed]
+    malware: [event.xp_malware_detected.malware_identifier, message.event.xp_malware_detected.malware_identifier, event.xp_malware_remediated.malware_identifier, message.event.xp_malware_remediated.malware_identifier]
+    malware_file: [event.xp_malware_detected.detected_path, message.event.xp_malware_detected.detected_path, event.xp_malware_remediated.remediated_path, message.event.xp_malware_remediated.remediated_path]
+    gatekeeper_file: [event.gatekeeper_user_override.file.path, message.event.gatekeeper_user_override.file.path]
+    privacy_program: [event.tcc_modify.identity, message.event.tcc_modify.identity]
+    privacy_service: [event.tcc_modify.service, message.event.tcc_modify.service]
+    profile: [event.profile_add.profile.identifier, message.event.profile_add.profile.identifier, event.profile_remove.profile.identifier, message.event.profile_remove.profile.identifier]
+    instigator: [event.od_create_user.instigator.executable.path, message.event.od_create_user.instigator.executable.path, event.od_group_add.instigator.executable.path, message.event.od_group_add.instigator.executable.path, event.od_modify_password.instigator.executable.path, message.event.od_modify_password.instigator.executable.path, event.btm_launch_item_add.instigator.executable.path, message.event.btm_launch_item_add.instigator.executable.path, event.profile_add.instigator.executable.path, message.event.profile_add.instigator.executable.path]
+    reporting_program: [process.executable.path, message.process.executable.path]

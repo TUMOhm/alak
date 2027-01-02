@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dell-switch-event
+version: "1.0.0"
+vendor: Dell
+name: Dell Switch Message
+description: Decodes messages of Dell N-series, Netgear and other FASTPATH switches.
+priority: 40
+format: dell-switch-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: dell
+  service: fastpath
+  category: network
+
+match:
+  literals:
+    - ' %% '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<mod>[A-Za-z][\w.-]*): (?<file>\w+\.c)\(\d+\) \d+ %% (?:(?<lvl>[A-Z]+) )?(?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    module: mod
+    message_level: lvl
+    message_text: text

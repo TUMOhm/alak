@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: game-server-rcon-failed
+version: "1.0.0"
+vendor: Valve
+name: Game Server Remote Console Refused
+description: Decodes wrong passwords for the remote console of a game server of the Source engine.
+priority: 31
+format: game-server-rcon-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: source_engine
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Bad Rcon: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[\d+\])?: )?L \d\d/\d\d/\d{4} - [\d:]+: (?<why>Bad Rcon): .* from "(?<src>[0-9a-fA-F:.]*[0-9a-fA-F]):\d+"$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

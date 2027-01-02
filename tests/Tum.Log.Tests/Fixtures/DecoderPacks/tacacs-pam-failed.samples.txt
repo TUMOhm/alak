@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:00:01 sw1 PAM-tacplus[12021]: connection to server opened
+<134>Jan  2 10:00:02 sw1 PAM-tacplus[12022]: auth failed: 2
+<134>Jan  2 10:00:03 sw1 PAM-tacplus[12023]: accounting start

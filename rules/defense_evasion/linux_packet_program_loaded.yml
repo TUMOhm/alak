@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program For Packets Loaded Into The Kernel On Linux
+id: 3aaf9482-70dc-5be8-add9-c14de2aaa8f1
+status: stable
+description: A command put a program into the way of the packets of a Linux computer. Hidden doors listen this way without an open port; networks for containers work so too.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.command_and_control
+    - attack.t1014
+    - attack.t1205.002
+
+logsource:
+    product: linux
+    category: process_creation
+
+detection:
+    event:
+        CommandLine|re: '\btc\s.{0,120}\bbpf\b.{0,60}\bobj(?:ect-file)?\s|\bip\s+(?:-\S+\s+)*link\s.{0,80}\bxdp(?:generic|drv|offload)?\s+obj|\bbpftool\s+(?:prog\s+load|net\s+attach)'
+    condition: event
+
+falsepositives:
+    - Cilium, Calico and tools for measuring the network

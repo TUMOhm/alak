@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: fastiron-acl-permitted
+version: "1.0.0"
+vendor: Ruckus
+name: FastIron Filter Permitted
+description: Decodes the packets that a filter of a FastIron or BigIron device let through.
+priority: 40
+format: fastiron-acl-permitted
+event_name: FIREWALL.TRAFFIC
+category: AuditTrail
+
+logsource:
+  product: ruckus
+  service: fastiron
+  category: firewall
+
+match:
+  literals:
+    - ' permitted '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:[A-Z][a-z]{2} +\d+ [\d:]{8} (?:[\d.]+ )?)?(?<host>\w[\w.-]*), list (?<rule>\S+) (?<act>permitted) (?<proto>\w+) (?<src>[\d.]+)(?:\((?:(?<spt>\d+)|[\w-]+)\))?(?:\([^)]*\))? -> (?<dst>[\d.]+)(?:\((?:(?<dpt>\d+)|[\w-]+)\))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  action: act
+  hostname: host
+  attributes:
+    device_action: act
+    rule_name: rule
+    client_address: src

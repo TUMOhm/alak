@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: m365-defender-file
+version: "1.0.0"
+vendor: Microsoft
+name: Defender XDR file events
+description: Decodes DeviceFileEvents of the Defender XDR streaming API.
+priority: 32
+format: m365-defender-file
+event_name: FILE.EVENT
+category: AuditTrail
+
+logsource:
+  product: windows
+  service: defender-endpoint
+  category: file_event
+
+match:
+  literals:
+    - 'AdvancedHunting-DeviceFileEvents"'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: [properties.Timestamp, time]
+  hostname: properties.DeviceName
+  user_id: [properties.InitiatingProcessAccountUpn, properties.InitiatingProcessAccountName]
+  attributes:
+    TargetFilename: properties.FolderPath
+    Image: properties.InitiatingProcessFolderPath
+    CommandLine: properties.InitiatingProcessCommandLine
+    sha256: properties.SHA256
+    action_type: properties.ActionType

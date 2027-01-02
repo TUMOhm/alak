@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"id":53820480,"eventCode":"92","eventLevel":0,"eventText":"Execution of file blocked by policy","eventTime":"2026-12-31T10:00:00.000Z","eventTimeUTC":"2026-12-31T10:00:00.000Z","computerName":"PC7","userAccount":"EXAMPLE\\malee","userName":"Malee","rollback":false,"application":{"file":"a.exe","path":"C:\\Users\\malee","name":"a","sha256":"3BC4"}}

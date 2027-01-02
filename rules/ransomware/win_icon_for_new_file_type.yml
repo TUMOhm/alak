@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Icon Set For An Unknown File Type By A Program Of The User
+id: f3c97ec7-d4da-5ce5-bcba-766f1cc773f1
+status: stable
+description: A program in a folder of the user gave a new file type its own icon. Encryptors do that for the files that they have encrypted.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1486
+logsource:
+    product: tumlog
+detection:
+    registry:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+        TargetObject|re: '(?i)(?:^HKCR|\\Classes)\\\.[a-z0-9]{4,10}\\DefaultIcon(?:\\\(Default\))?$'
+        Image|re: '(?i)\\(?:Users|ProgramData|Temp|PerfLogs)\\'
+    usual:
+        Image|re: '(?i)\\(?:Program Files|AppData\\Local\\Programs|\.vscode|JetBrains)|(?:setup|install|update)[^\\]*$'
+    condition: registry and not usual
+falsepositives:
+    - Small programs without an installer

@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<13>Dec 31 10:00:00 smc1 StealthWatch: Stealthwatch|7.3|99|0x7C|src=192.0.2.6|dst=203.0.113.22|dstPort=80|proto=6|msg=The host has been observed doing something bad to another host.|start=2026-12-31T08:48:34Z|end=|cat=Anomaly|alarmID=3Y|sourceHG=Department, Inside|targetHG=target, Outside|domain=Corporate 

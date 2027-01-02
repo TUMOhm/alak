@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: redis-log
+version: "1.0.0"
+vendor: Redis
+name: Redis Log
+description: Decodes the log of Redis and Valkey.
+priority: 31
+format: redis-log
+event_name: REDIS.EVENT
+category: SystemDiagnostic
+
+logsource:
+  product: redis
+  service: redis
+
+match:
+  literals:
+    - ':M '
+    - ':S '
+    - ':C '
+    - ':X '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w-]+: )?(?<pid>\d+):(?<role>[MSCX]) (?<ts>\d\d [A-Z][a-z]{2} \d{4} [\d:.]+) (?<lvl>[.*#-]) (?<text>.*?(?:Connection from (?<src>\d+\.\d+\.\d+\.\d+).*)?)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    role: role
+    message_level: lvl
+    message_text: text
+    ProcessId: pid

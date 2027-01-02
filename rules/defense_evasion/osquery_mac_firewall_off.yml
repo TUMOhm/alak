@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Firewall Of A Mac Off
+id: 64397d4e-1451-5726-b253-cf81031bc894
+status: stable
+description: osquery found that the firewall of a Mac is switched off.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.004
+logsource:
+    product: tumlog
+detection:
+    os:
+        logsource.product: 'osquery'
+    add:
+        result_action: 'added'
+    n:
+        query_name|re: '(?i)[_/-]alf\b'
+    s:
+        columns.global_state: '0'
+    condition: os and add and n and s
+falsepositives:
+    - Macs without a company policy

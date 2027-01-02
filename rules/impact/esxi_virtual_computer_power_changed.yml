@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Virtual Computer On ESXi Switched On Or Off
+id: 262ce55c-1824-4c5e-a003-67c3ff306e4c
+status: stable
+description: VMware ESXi reports that a virtual computer was switched on or off. Attackers start forgotten virtual computers to work from them, and switch the others off before they encrypt the disks. Look whether you know the name.
+level: low
+tags:
+    - attack.impact
+    - attack.t1529
+    - attack.defense_evasion
+    - attack.t1564.006
+logsource:
+    product: tumlog
+detection:
+    power:
+        PayloadSanitized|contains:
+            - ' has powered on'
+            - ' is powered off'
+            - ' is powered on'
+    event:
+        PayloadSanitized|re: '\bEvent \d+ : .{1,200} on\s+\S+ in \S+ (?:has powered on|is powered (?:on|off))'
+    condition: power and event
+falsepositives:
+    - Administrators and backup programs

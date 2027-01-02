@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Archive From A Mail Opened In Outlook
+id: e3f443a8-c00f-50cb-9bc3-459fb53d1d81
+status: stable
+description: Outlook wrote an archive or disk image from a message to its cache, so somebody opened the attachment. Everyday for many people; the first step of many attacks.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1566.001
+logsource:
+    product: windows
+    category: file_event
+detection:
+    event:
+        EventID: '11'
+    file:
+        Image|endswith: '\OUTLOOK.EXE'
+        TargetFilename|contains: '\Content.Outlook\'
+        TargetFilename|endswith:
+            - '.zip'
+            - '.rar'
+            - '.7z'
+            - '.iso'
+            - '.img'
+            - '.vhd'
+            - '.gz'
+            - '.cab'
+    condition: event and file
+falsepositives:
+    - People who send archives by mail

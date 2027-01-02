@@ -1,0 +1,21 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Firewall Of A Windows Computer Is Off
+id: 6fa072f1-baca-535e-895a-2a8154ea5cc7
+status: stable
+description: The regular check of the agent found the firewall of a Windows computer switched off.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.004
+logsource:
+    product: tumlog
+detection:
+    event:
+        EventName: 'AGENT.OS_POSTURE'
+        PayloadSanitized|re: 'key=windows\.firewall\.enabled\s.{0,40}available=True\s+value=0\b'
+    condition: event
+falsepositives:
+    - Companies that use another firewall

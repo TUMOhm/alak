@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: openvpn-as-refused-no-address
+version: "1.0.0"
+vendor: OpenVPN
+name: OpenVPN Access Server Sign-in Refused
+description: Decodes refused sign-ins of OpenVPN Access Server that name no address.
+priority: 33
+format: openvpn-as-refused-no-address
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: openvpn
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'VPN Auth Failed: '
+    - 'AUTH ERROR: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)?openvpnas(?:\[\d+\])?: \[-\] (?:VPN Auth Failed: ''(?<why>[^'']*)''|AUTH ERROR: (?<why>.*?)[.:]? (?:\S+ )*?user=(?<user>.*))'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  hostname: host
+  attributes:
+    reason: why

@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Service Of A Security Product Has Stopped
+id: 3bc6828d-c19f-5c3d-bd86-04236bc66a2e
+status: stable
+description: The service manager of Windows says that the service of an antivirus or sensor product has stopped. It happens at every update of the product; without an update it needs a look.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+    - attack.t1489
+logsource:
+    product: windows
+    service: system
+detection:
+    event:
+        EventID: '7036'
+        provider: 'Service Control Manager'
+    state:
+        param2|re: '(?i)^(stopped|beendet|.*arr.t.*|detenido|arrestato|.*停止.*|.*หยุด.*|.*중지.*)$'
+    name:
+        param1|re: '(?i)(Cisco (Secure Endpoint|AMP|Security Connector)|CrowdStrike|Falcon Sensor|SentinelOne|Sentinel Agent|Carbon Black|CylancePROTECT|Sophos|Kaspersky|Trend Micro|Symantec Endpoint|McAfee|Trellix|ESET Service|Malwarebytes Service|Bitdefender|Cortex XDR|Elastic Endpoint|FortiEDR|FortiClient|Sysmon|ALAK)'
+    filter_on_demand:
+        param1|contains:
+            - 'Network Inspection'
+            - 'Update'
+    condition: event and state and name and not filter_on_demand
+falsepositives:
+    - Updates and restarts of the product, shutdown of the computer

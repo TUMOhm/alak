@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Page Opened Through The File Explorer
+id: e11319bd-2fad-5393-9b7d-50f484405dc1
+status: stable
+description: The file explorer was started with a web address, which opens the page in the browser under the name of the explorer. Malware uses this to hide who opened the page.
+level: medium
+tags:
+    - attack.execution
+    - attack.defense_evasion
+    - attack.t1204.001
+    - attack.t1202
+logsource:
+    product: windows
+detection:
+    process:
+        EventID:
+            - '1'
+            - '4688'
+        Image|endswith: '\explorer.exe'
+    address:
+        CommandLine|re: '(?i)explorer(\.exe)?"?\s+"?(https?|ftp)://'
+    condition: process and address
+falsepositives:
+    - Programs that open their help page this way

@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Of Duo Added Or Changed
+id: 5e32b6d2-2163-5a48-9f1d-2acf792a3420
+status: experimental
+description: Somebody added an administrator of Duo, gave one another role, made a bypass code, or let new users in without the second step.
+author: TUM Trust Security
+date: 2027/01/01
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1098
+    - attack.t1136.003
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    duo:
+        logsource.product: 'duo'
+    action:
+        duo_action:
+            - 'admin_create'
+            - 'admin_update'
+            - 'admin_reactivate'
+            - 'admin_rotate_skey'
+            - 'bypass_create'
+            - 'admin_activate_duo_push'
+            - 'integration_skey_view'
+            - 'integration_skey_rotate'
+            - 'customer_update'
+            - 'policy_update'
+            - 'policy_create'
+            - 'policy_delete'
+            - 'integration_create'
+            - 'integration_update'
+            - 'integration_delete'
+    text:
+        PayloadSanitized|re: 'new_user_behavior\\?"\s*:\s*\\?"(?:No 2FA|Allow|allow)'
+    condition: duo and (action or text)
+falsepositives:
+    - A planned change

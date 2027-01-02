@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Database Server Stopped
+id: 16fa967f-ef65-52c7-8079-a183679642dc
+status: stable
+description: A database server stopped because somebody or the system told it to.
+level: low
+tags:
+    - attack.impact
+    - attack.t1489
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: 'LOG:  received (?:fast|smart|immediate) shutdown request|SQL Server is terminating (?:because of a system shutdown|in response to)|SQL Trace was stopped due to server shutdown|Received SHUTDOWN from user <via user signal>'
+    condition: event
+
+falsepositives:
+    - An update, a restart

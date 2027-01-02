@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: GitHub Workflow Switched Off
+id: e969d3cc-30f9-54b4-a128-59f9dd20bc5f
+status: stable
+description: Somebody switched off a workflow. If it checks the code for holes or secrets, nobody checks it now.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+    - attack.t1195.002
+logsource:
+    product: github
+    service: audit
+detection:
+    selection:
+        EventName:
+            - 'WORKFLOWS.DISABLE_WORKFLOW'
+            - 'REPO.ACTIONS_DISABLED'
+    condition: selection
+falsepositives:
+    - An old workflow that nobody needs

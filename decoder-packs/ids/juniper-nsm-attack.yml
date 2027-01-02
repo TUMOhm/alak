@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: juniper-nsm-attack
+version: "1.0.0"
+vendor: Juniper
+name: Juniper NSM Attack
+description: Decodes the scans and attacks that Juniper Network and Security Manager passes on from IDP sensors and firewalls.
+priority: 40
+format: juniper-nsm-attack
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: juniper
+  service: ips
+  category: ids
+
+match:
+  literals:
+    - ', (NULL), '
+  condition: any
+  exclude_literals:
+    - ', traffic log, '
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+) )?(?:(?<host>[\w.-]+) )?\d{8}, \d+, [\d/]+ [\d:]+, [\d/]+ [\d:]+, [^,]*, \d+, (?<dev>[^,]*), [\d.]+, (?<cat>[\w -]+), (?<name>[^,]+), (?<in>[^,]*), [^,]*, (?<src>[\d.]+), (?<spt>\d+), [^,]*, \d+, (?<out>[^,]*), [^,]*, (?<dst>[\d.]+), (?<dpt>\d+), [^,]*, \d+, (?<proto>\w+), [^,]*, [^,]*, (?<rule>[^,]*), [^,]*, [^,]*, (?<act>[\w ]+),'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  action: act
+  hostname: host
+  attributes:
+    attack_name: name
+    attack_type: cat
+    device_action: act
+    rule_name: rule
+    device_name: dev
+    client_address: src

@@ -1,0 +1,4 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<33>Dec 30 20:15:00 ids-1 snort[87537]: [1:2100366:8] GPL ICMP_INFO PING example [Classification: Misc activity] [Priority: 3] {ICMP} 192.0.2.10 -> 198.51.100.20
+12/30/2026-20:15:00.251216  [**] [1:2008578:4] Example Scan [**] [Classification: Attempted Information Leak] [Priority: 2] {UDP} 203.0.113.216:5116 -> 192.0.2.55:5060
+<188>Jan  2 09:10:11 ids-1 Snort: [119:15:1] http_inspect: OVERSIZE REQUEST-URI DIRECTORY [Impact: Unknown] From Engine_1/Sensor1 at Sat Jan  2 09:10:11 2027 UTC [Classification: Potentially Bad Traffic] [Priority: 2] {tcp} 10.0.0.44:57689->203.0.113.66:80

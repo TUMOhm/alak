@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cloudflare-http-request
+version: "1.0.0"
+vendor: Cloudflare
+name: Cloudflare HTTP Request
+description: Decodes the web requests that Cloudflare Logpush sends.
+priority: 32
+format: cloudflare-http-request
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: cloudflare
+  service: webserver
+  category: webserver
+
+match:
+  literals:
+    - '"ClientRequestURI"'
+    - '"EdgeResponseStatus"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: EdgeStartTimestamp
+  client_ip: ClientIP
+  http_method: ClientRequestMethod
+  request_path: ClientRequestURI
+  status_code: EdgeResponseStatus
+  hostname: ClientRequestHost
+  attributes:
+    user_agent: ClientRequestUserAgent
+    referer: ClientRequestReferer
+    waf_action: [SecurityAction, WAFAction]

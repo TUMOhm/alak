@@ -1,0 +1,3 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<14>Jan  1 10:00:00 fmc-1 mojo_server.pl: fmc-1: admin@192.0.2.50, Devices > Device Management > Deploy, Policy Deployment to ftd-1 - SUCCESS
+<14>Jan  1 10:00:00 fmc-1 mojo_server.pl: fmc-1: admin@192.0.2.50, System > Users > Create User, Save User support2

@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:00:01 kc1 keriocontrol[1234]: [DROP] proto:TCP, len:48, 198.51.100.1:12345->192.0.2.2:80, len:48, if:eth0, rule:Default
+<134>Jan  2 10:00:02 kc1 keriocontrol[1234]: [DROP] proto:TCP, len:48, 198.51.100.2:12345->192.0.2.2:443, len:48, if:eth0, rule:Default
+<134>Jan  2 10:00:03 kc1 keriocontrol[1234]: [DROP] proto:TCP, len:48, 198.51.100.3:12345->192.0.2.2:8080, len:48, if:eth0, rule:Default

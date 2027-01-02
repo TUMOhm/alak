@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Started At Once Through at From A Shell
+id: 95e96e90-5220-5e96-8f74-c4b1fa54849c
+status: stable
+description: Somebody at a shell gave a program to at to be started now or in a minute or two. The program then runs without any tie to that person or shell, which is why intruders do it. Installers that restart themselves use at from a script; those are not meant here.
+level: critical
+tags:
+    - attack.execution
+    - attack.persistence
+    - attack.t1053.002
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    on_linux:
+        logsource.product: 'linux'
+        logsource.category: 'process_creation'
+    command:
+        CommandLine|contains: 'now'
+        CommandLine|re: '(?:^|/)at\s+(?:-[mMlv]\s+|-q\s*\w\s+)*now(?:\s*\+\s*[12]\s*min(?:ute)?s?)?\s*$'
+    shell:
+        # A shell without a script: "-bash", "/bin/bash", "bash -i"
+        ParentCommandLine|re: '^-?(?:/\S*/)?(?:ba|da|z|k)?sh(?:\s+(?:-i|-l|--login))?$'
+    condition: on_linux and command and shell
+falsepositives:
+    - An administrator who tries out at

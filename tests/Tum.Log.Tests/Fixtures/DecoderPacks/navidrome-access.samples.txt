@@ -1,0 +1,2 @@
+# In the form of lines that others published; names and addresses are made up.
+time="2026-12-31T05:07:37Z" level=warning msg="HTTP: POST http://music.example.com/auth/login" elapsedTime="792.538µs" httpStatus=401 remoteAddr=203.0.113.77 requestId=navidrome-0/YzKDTM4yVE-001467 responseSize=40 userAgent="Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:132.0) Gecko/20100101 Firefox/132.0"

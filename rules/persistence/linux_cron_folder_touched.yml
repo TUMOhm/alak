@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Folder For Timed Jobs Opened Or Changed
+id: c198db26-2a0b-51ba-84be-327a4c7aab9f
+status: stable
+description: The audit log names one of the folders from which Linux starts jobs at fixed times. The record does not say what was done there, so it only helps next to other signs.
+level: low
+tags:
+    - attack.persistence
+    - attack.t1053.003
+logsource:
+    product: tumlog
+detection:
+    selection:
+        EventName: 'FILE.PATH'
+        TargetFilename|re: '^/etc/cron\.(?:d|hourly|daily|weekly|monthly)/?$'
+        nametype: 'NORMAL'
+    condition: selection
+falsepositives:
+    - The timed jobs themselves
+    - Updates of the system

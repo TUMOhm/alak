@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Named Like An Invitation Or An Official Letter Opened
+id: ca06de9b-dad2-5ed3-b9df-54aeca8252f9
+status: stable
+description: Somebody opened a program whose name says that it is an invitation, a contract, a statement or a letter of an authority. Real letters are not programs; these bring tools for remote control.
+level: high
+tags:
+    - attack.initial_access
+    - attack.execution
+    - attack.t1204.002
+    - attack.t1036
+    - attack.t1566.002
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    from_user:
+        ParentImage|endswith:
+            - '\explorer.exe'
+            - '\chrome.exe'
+            - '\msedge.exe'
+            - '\firefox.exe'
+            - '\brave.exe'
+            - '\OUTLOOK.EXE'
+            - '\WinRAR.exe'
+            - '\7zFM.exe'
+    place:
+        CommandLine|re: '(?i)\\(?:Downloads|Desktop|Temp|INetCache)\\[^"]{0,160}'
+        CommandLine|re|all:
+            - '(?i)(?:invit(?:e|ation)|\brsvp|e-?statement|social.?security|\bSSA[_ -]|remittance|contract|invoice|voice.?mail|payment.?(?:advice|slip)|tax.?(?:return|refund|form)|payslip|[_ .-]pdf)[^\\"]{0,80}\.(?:exe|scr|msi|com|pif)\b'
+            - '\\[^\\"]+$|\\[^\\"]+"'
+    filter_setup:
+        CommandLine|re: '(?i)(?:setup|install(?:er)?|reader|converter|editor|viewer|creator|printer|PDF(?:24|sam|XChange|Creator)|ninja)[^\\"]{0,60}\.(?:exe|msi)\b'
+    condition: start and from_user and place and not filter_setup
+falsepositives:
+    - A program for invoices or invitations

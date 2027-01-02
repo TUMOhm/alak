@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Encrypted File Refused To A Program Or Person
+id: 3446ea50-67e5-57c4-9b6f-e19140fc1f71
+status: stable
+description: The file encryption Vormetric (Thales CipherTrust) refused a program or a person a file that only the named programs may read, for example a copy of a database file.
+level: medium
+tags:
+    - attack.collection
+    - attack.t1005
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'STORAGE.REFUSED'
+        logsource.product: 'vormetric'
+    learning:
+        mode|re: '(?i)learn'
+    condition: event and not learning
+
+falsepositives:
+    - New backup or maintenance program that is not in the policy yet

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Folder Closed For Administrators And The System
+id: 0691f9f3-8e7c-55fb-a8c6-29537c56bd9d
+status: stable
+description: The command icacls denies administrators, the system or everybody access to a folder or file. Mining malware locks its own files and the folders of its rivals like this.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1222.001
+    - attack.t1562
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)icacls(\.exe)?"?\s.{0,260}/deny\s+"?(\*?S-1-1-0|\*?S-1-5-18|\*?S-1-5-32-544|everyone|system|administrators|users|jeder|administratoren)\b'
+    condition: start and command
+falsepositives:
+    - Administrators who protect a folder against deletion

@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: defender-for-cloud-alert
+version: "1.0.0"
+vendor: Microsoft
+name: Defender for Cloud Alert
+description: Decodes the alerts that Defender for Cloud sends to an event hub.
+priority: 32
+format: defender-for-cloud-alert
+category: SecurityThreat
+
+logsource:
+  product: azure
+  service: defender_for_cloud
+  category: audit
+
+match:
+  literals:
+    - '"VendorName"'
+    - '"AlertType"'
+    - '"AlertDisplayName"'
+    - '"SystemAlertId"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: TimeGenerated
+  hostname: CompromisedEntity
+  event_name: AlertType
+  attributes:
+    finding_title: AlertDisplayName
+    finding_severity: Severity
+    alert_status: Status
+    client_address: Entities.0.Address
+    product_name: ProductName

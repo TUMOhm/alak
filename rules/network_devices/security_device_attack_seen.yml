@@ -29,6 +29,35 @@ detection:
             - 'Web Application Attack'
             - 'Executable code was detected'
             - 'A Network Trojan was detected'
+            - 'Misc Attack'
+            - 'Potentially Bad Traffic'
+            - 'Attempted Information Leak'
+            - 'Information Leak'
+            - 'Large Scale Information Leak'
+            - 'Attempted Denial of Service'
+            - 'Denial of Service'
+            - 'Exploit Kit Activity Detected'
+            - 'Targeted Malicious Activity was Detected'
+            - 'Unsuccessful User Privilege Gain'
+            - 'Access to a Potentially Vulnerable Web Application'
+            - 'Possibly Unwanted Program Detected'
+            - 'Possible Social Engineering Attempted'
+            - 'A Suspicious Filename was Detected'
+            - 'A Suspicious String was Detected'
+            - 'An Attempted Login Using a Suspicious Username was Detected'
+            - 'Attempt to Login By a Default Username and Password'
+            - 'Domain Observed Used for C2 Detected'
+            - 'Malware Command and Control Activity Detected'
+            - 'Device Retrieving External IP Address Detected'
+            - 'Detection of a Denial of Service Attack'
+            - 'Detection of a Non-Standard Protocol or Event'
+            - 'Decode of an RPC Query'
+            - 'A system call was detected'
+            - 'A client was using an unusual port'
+            - 'Crypto Currency Mining Activity Detected'
+            - 'Successful Credential Theft Detected'
+            - 'A suspicious filename was detected'
+            - 'access to a potentially vulnerable web application'
     generic:
         EventName:
             - 'CEF.ACTION.ALLOW'
@@ -57,6 +86,22 @@ detection:
             - 'huawei'
             - 'sangfor'
             - 'sophos'
+            - 'cisco'
+            - 'stormshield'
+            - 'sonicwall'
+            - 'juniper'
+            - 'watchguard'
+            - 'sophos_utm'
+            - 'barracuda'
+            - 'f5'
+            - 'citrix'
+            - 'fortinet'
+            - 'meraki'
+            - 'snort'
+            - 'ubiquiti'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
         Severity:
             - 'Warning'
             - 'Error'
@@ -70,6 +115,16 @@ detection:
             - 'passthrough'
             - 'monitor'
             - 'log'
+            - 'permit'
+            - 'none'
+            - 'alerted'
+            - 'allowed'
+            - 'detection'
+            - 'not blocked'
+            - 'logged'
+            - 'notify'
+            - 'transformed'
+            - 'would have dropped'
     vendor_attack_fortigate:
         fortigate_subtype: 'ips'
     vendor_attack_paloalto:
@@ -84,6 +139,96 @@ detection:
         attack_type|re: '\S'
     vendor_attack_sophos:
         log_type: 'IDP'
-    condition: suricata or (generic and generic_attack) or (vendor and 1 of vendor_attack_*)
+    vendor_attack_stormshield:
+        logsource.product: 'stormshield'
+        log_type: 'alarm'
+    snort:
+        logsource.product: 'snort'
+        rule_priority:
+            - '1'
+            - '2'
+    stormshield_passed:
+        logsource.product: 'stormshield'
+        log_type: 'alarm'
+        alarm_level: '1'
+        device_action: 'pass'
+    scan_class:
+        logsource.product: 'suricata'
+        alert_category: 'Detection of a Network Scan'
+    scan_class_snort:
+        logsource.product: 'snort'
+        PayloadSanitized|contains: '[Classification: Detection of a Network Scan]'
+    meraki_ids:
+        logsource.product: 'meraki'
+        event_type:
+            - 'ids_alerted'
+            - 'ids-alerts'
+    meraki_stopped:
+        device_action: 'blocked'
+    cloudgen:
+        logsource.product: 'barracuda'
+        log_type: 'box_Firewall_threat'
+    zyxel_ips:
+        logsource.product: 'zyxel'
+        event_category:
+            - 'IPS'
+            - 'IDP'
+            - 'ADP'
+    # These tell only that something was seen.
+    reported:
+        EventName: 'IDS.NOTICE'
+        logsource.product:
+            - 'tippingpoint'
+            - 'f5'
+            - 'juniper'
+            - 'extreme'
+            - 'cisco'
+            - 'dragos'
+            - 'nsd'
+            - 'a10'
+            - 'arbor'
+            - 'aviatrix'
+            - 'forescout'
+            - 'kemp'
+            - 'mcafee'
+            - 'radware'
+        attack_name|re: '\S'
+    # Sensors that send only what they saw.
+    leef_sensor:
+        leef_vendor:
+            - 'Lancope'
+            - 'Fidelis Cybersecurity'
+    leef_paloalto:
+        leef_vendor: 'Palo Alto Networks'
+        PayloadSanitized|contains: 'cat=THREAT|'
+    leef_discovery:
+        leef_vendor: 'Trend Micro'
+        leef_event_id:
+            - 'SECURITY_RISK_DETECTION'
+            - 'DISRUPTIVE_APPLICATION_DETECTION'
+    fortigate_old:
+        logsource.product: 'fortigate'
+        fortigate_type: 'ips'
+        status: 'detected'
+    securesphere:
+        cef_vendor: 'Imperva Inc.'
+        cef_product: 'SecureSphere'
+        cat: 'Alert'
+        act: 'None'
+    sdwan_edge:
+        PayloadSanitized|re: '\b(?:IDS|IPS)_ALERT=1 .{0,80}\bSIGNATURE(?:_ID)?='
+    reported_stopped:
+        device_action|re: '(?i)block|drop|reject|deni'
+    # ntopng rates each flow; from 50 on it calls it a warning.
+    versa_seen:
+        logsource.product: 'versa'
+        rule_priority:
+            - '1'
+            - '2'
+        device_action|re: '(?i)^(?:alert|allow)$'
+    ntopng_flow:
+        is_flow_alert|re: '(?i)^true$'
+        score|re: '^(?:[5-9]\d|\d{3,})$'
+    condition: versa_seen or ntopng_flow or securesphere or sdwan_edge or (reported and not reported_stopped) or 1 of leef_* or fortigate_old or suricata or (generic and generic_attack) or (vendor and 1 of vendor_attack_*) or snort or stormshield_passed or scan_class or scan_class_snort or (meraki_ids and not meraki_stopped) or cloudgen or zyxel_ips
 falsepositives:
     - Vulnerability scanners

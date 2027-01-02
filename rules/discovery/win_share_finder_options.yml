@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Tool Looks For Open Shares In The Whole Domain
+id: 1262e249-645a-562c-9653-553f5a491134
+status: stable
+description: A tool asks the domain for all computers and then tries the shares of each one.
+level: high
+tags:
+    - attack.discovery
+    - attack.t1135
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - '/ldap:'
+        CommandLine|re:
+            - '(?i)\s/ldap:(?:all|dc|exclude-dc|servers|servers-exclude-dc)\b'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - '/ldap:'
+        ScriptBlockText|re:
+            - '(?i)\s/ldap:(?:all|dc|exclude-dc|servers|servers-exclude-dc)\b'
+    condition: (start and command) or script
+falsepositives:
+    - Tests by a security team

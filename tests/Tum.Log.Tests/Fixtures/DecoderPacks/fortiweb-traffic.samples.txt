@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<188>date=2027-01-22 time=17:18:19 log_id=11000000 msg_id=000000000070 device_id=FVVM00UNLICENSED vd="root" timezone="(GMT+7:00)Bangkok" type=traffic pri=notice proto=tcp service=https status=success policy="web" src=203.0.113.77 src_port=4001 dst=10.0.0.5 dst_port=443 http_method=post http_url="/api/v2.0/cmdb/system/admin%3f/../../../../../cgi-bin/fwbcgi" http_retcode=200 msg="HTTP post request"

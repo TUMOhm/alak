@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Tool Starts A Program With The Rights Of Windows Itself
+id: d8f30e75-b075-560d-90a2-23c7e2f41f28
+status: stable
+description: AdvancedRun, NSudo, PowerRun or a similar tool started a program as SYSTEM or TrustedInstaller. With these rights a program can stop the antivirus. Several ransomware groups brought such a tool along.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1134.002
+    - attack.t1562.001
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    advancedrun:
+        CommandLine|re: '(?i)\s/RunAs\s+"?(?:4|8|9)\b.{0,200}/Run\b'
+    others:
+        Image|re: '(?i)\\(?:nsudo\w*|powerrun(?:_x64)?|runassystem|runasti|superuser(?:64)?)\.exe$'
+    condition: start and (advancedrun or others)
+falsepositives:
+    - A person who tunes Windows

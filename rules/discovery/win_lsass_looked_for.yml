@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Command Looks For The Program That Holds The Passwords
+id: 8fd482d0-b081-5f43-8775-062cdf073880
+status: stable
+description: A command looked for the number of the process LSASS. It holds the passwords of everybody who is signed in, and a tool that reads them needs this number first.
+level: medium
+tags:
+    - attack.discovery
+    - attack.credential_access
+    - attack.t1057
+    - attack.t1003.001
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'lsass'
+        CommandLine|re:
+            - '(?i)\b(?:tasklist|findstr|find|wmic|Get-Process|gps|Select-String)(?:\.exe)?"?\s.{0,120}\blsass(?:\.exe)?\b'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'lsass'
+        ScriptBlockText|re:
+            - '(?i)\b(?:tasklist|findstr|find|wmic|Get-Process|gps|Select-String)(?:\.exe)?"?\s.{0,120}\blsass(?:\.exe)?\b'
+    condition: (start and command) or script
+falsepositives:
+    - A check whether LSASS is protected

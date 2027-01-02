@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-nxos-auth-failed
+version: "1.0.0"
+vendor: Cisco
+name: Cisco NX-OS Sign-in Failed
+description: Decodes refused sign-ins on Cisco NX-OS switches.
+priority: 31
+format: cisco-nxos-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '%AUTHPRIV-'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?[: ]*(?:(?:[A-Z\d*.][\w.:/[\]+-]*[: ]+)(?:[a-z][\w.[\]-]*[: ]+)?)*%AUTHPRIV-\d-SYSTEM_MSG: pam_(?:unix|aaa)\([\w:-]+\): (?<why>[Aa]uthentication failure); logname=\S* uid=\S* euid=\S* tty=\S* ruser=\S* rhost=(?:(?<src>[0-9a-fA-F:.]+)|\S*)(?: +user=(?<user>\S+))?'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    client_address: src
+    reason: why

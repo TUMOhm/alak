@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Time Set To A Far Year
+id: 913e845e-112d-5c57-8049-f46ca3861d97
+status: stable
+description: A program gave a file a creation time far in the future. Attack tools do that by mistake or to fall out of a search by date.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1070.006
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '2'
+        provider: 'Microsoft-Windows-Sysmon'
+    year:
+        CreationUtcTime|re: '^20(?:[3-9]\d)-'
+    condition: event and year
+falsepositives:
+    - A computer whose clock was wrong

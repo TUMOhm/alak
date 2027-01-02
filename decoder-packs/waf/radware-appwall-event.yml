@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: radware-appwall-event
+version: "1.0.0"
+vendor: Radware
+name: Radware AppWall Event
+description: Decodes the system messages of the web application firewall Radware AppWall.
+priority: 40
+format: radware-appwall-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: radware
+  service: waf
+  category: network
+
+match:
+  literals:
+    - 'OLF6 appwall'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+):? +(?:(?<host>\w[\w.-]*):? +)?)?OLF6 appwall\s+\S+\s+date="[^"]*"\s+(?:milli\.\d=\d+\s+)?et=(?<cat>[^\t]*?)\s+sev=(?<lvl>\w+)\s+subj="(?<subj>[^"]*)"\s.*?(?:hostname=(?<host>\S+)\s.*?)?msg="(?<text>[^"]*)"'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    event_type: cat
+    message_level: lvl
+    message_name: subj
+    message_text: text

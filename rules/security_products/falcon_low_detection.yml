@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Falcon Reports Something Of Low Severity
+id: 2110b408-b555-5ee9-91df-10e4db1a71de
+status: stable
+description: CrowdStrike Falcon reports a detection that it rates low or informational itself. One alone is seldom an attack, but it tells where to look when other signs come from the same computer.
+level: low
+tags:
+    - attack.execution
+    - attack.t1204
+logsource:
+    product: crowdstrike
+    category: edr
+    service: falcon
+detection:
+    selection:
+        metadata.eventType:
+            - 'DetectionSummaryEvent'
+            - 'EppDetectionSummaryEvent'
+    level:
+        event.SeverityName:
+            - 'Low'
+            - 'Informational'
+    flat:
+        external_type:
+            - 'Event_DetectionSummaryEvent'
+            - 'Event_EppDetectionSummaryEvent'
+        falcon_severity:
+            - 'Low'
+            - 'Informational'
+    condition: (selection and level) or flat
+falsepositives:
+    - Tests of the product
+    - Unusual but harmless programs

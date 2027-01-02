@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Log Server Of Infoblox Removed
+id: bf38d16a-aea6-5b20-93a9-41d2d54256a7
+status: stable
+description: Somebody took away the server that gets the log of Infoblox, or switched sending off.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|contains: ']: Modified '
+    text:
+        PayloadSanitized|re: 'syslog_servers:\[.+\]->\[\]|(?:external_syslog_server_enable|enable_external_syslog)\S*:"?True"?->"?False'
+    condition: event and text
+
+falsepositives:
+    - An administrator who moves the log

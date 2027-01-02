@@ -1,0 +1,6 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<134>Jan  1 10:00:00 mt-edge01 system,info configuration reset by admin
+<134>Jan  1 10:00:00 mt-edge01 system,info item added by ssh:admin@203.0.113.8 (*1 = /system scheduler add interval=30s name=U6 on-event="/tool fetch url=http://203.0.113.8/a mode=http")
+<134>Jan  1 10:00:00 mt-edge01 system,info dns changed by admin
+<134>Jan  1 10:00:00 mt-edge01 system,info,critical time adjusted by NTP
+<30>Dec 31 10:07:02 rt1 system,error,critical router was rebooted without proper shutdown

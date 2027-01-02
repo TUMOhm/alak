@@ -1,0 +1,50 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Traffic Recorded With Tools Of Windows
+id: 3edc6c4b-71bd-5cc6-bdac-28faecd282d2
+status: stable
+description: Windows was told to record network traffic into a file. Old protocols show passwords there.
+level: medium
+tags:
+    - attack.collection
+    - attack.credential_access
+    - attack.t1040
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'pktmon'
+            - 'NetEventSession'
+            - 'PacketCaptureProvider'
+            - 'netsh'
+            - 'tshark'
+            - 'windump'
+        CommandLine|re:
+            - '(?i)\bpktmon(?:\.exe)?"?\s+start\b.{0,100}(?:--etw|--capture|-c\b)'
+            - '(?i)\b(?:New-NetEventSession|Add-NetEventPacketCaptureProvider)\b'
+            - '(?i)\bnetsh(?:\.exe)?"?\s+trace\s+start\b.{0,200}\bcapture\s?=\s?yes\b'
+            - '(?i)(?:^|[\\\s"])(?:tshark|windump)(?:\.exe)?"?\s.{0,120}-[wi]\s?\S'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'pktmon'
+            - 'NetEventSession'
+            - 'PacketCaptureProvider'
+            - 'netsh'
+            - 'tshark'
+            - 'windump'
+        ScriptBlockText|re:
+            - '(?i)\bpktmon(?:\.exe)?"?\s+start\b.{0,100}(?:--etw|--capture|-c\b)'
+            - '(?i)\b(?:New-NetEventSession|Add-NetEventPacketCaptureProvider)\b'
+            - '(?i)\bnetsh(?:\.exe)?"?\s+trace\s+start\b.{0,200}\bcapture\s?=\s?yes\b'
+            - '(?i)(?:^|[\\\s"])(?:tshark|windump)(?:\.exe)?"?\s.{0,120}-[wi]\s?\S'
+    condition: (start and command) or script
+falsepositives:
+    - A network fault that somebody is looking for

@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Autostart Value Runs A Hidden Script
+id: 1af883b1-4abb-592f-922a-3bb7f0be7503
+status: stable
+description: A new value in the autostart list of the registry starts a script program with a hidden window or with encoded text.
+level: critical
+tags:
+    - attack.persistence
+    - attack.t1547.001
+    - attack.execution
+    - attack.t1059.001
+
+logsource:
+    product: windows
+
+detection:
+    event:
+        EventID: 13
+        TargetObject|contains: '\CurrentVersion\Run'
+        Details|re: '(?i)(?:powershell|pwsh)(?:\.exe)?.{0,80} -(?:e|en|enc|encodedcommand|w(?:in\w*)? +h\w*)\b|mshta(?:\.exe)?.{0,10} (?:https?|javascript|vbscript):|regsvr32(?:\.exe)?.{0,40}/i:http'
+    condition: event
+
+falsepositives:
+    - A management program that puts its script into the autostart

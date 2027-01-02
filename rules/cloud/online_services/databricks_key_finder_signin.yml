@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program That Looks For Lost Keys Signs In At Databricks
+id: da9eb47a-3d83-5e94-9d38-d9b9f6a66d18
+status: stable
+description: The program that signed in at Databricks is one that searches code for lost keys and tries them. Somebody found a token of this company.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1552.001
+    - attack.t1078.004
+logsource:
+    product: tumlog
+detection:
+    finder:
+        logsource.product: 'databricks'
+        user_agent|contains: 'trufflehog'
+    condition: finder
+falsepositives:
+    - A test by the own security team

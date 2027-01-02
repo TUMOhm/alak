@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: mcafee-nsm-alert-list
+version: "1.0.0"
+vendor: McAfee
+name: McAfee Network Security Alert (List)
+description: Decodes the alerts that McAfee Network Security Manager passes on as a list with bars.
+priority: 40
+format: mcafee-nsm-alert-list
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: mcafee
+  service: ips
+  category: ids
+
+match:
+  literals:
+    - 'SyslogAlertForwarder'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+):? +(?:(?<host>\w[\w.-]*):? +)?)?SyslogAlertForwarder(?:\[\d+\])?: \|\d+\|(?<cat>[^|]*)\|[^|]*\|"?(?<name>[^"|]*)"?\|[^|]*\|(?<risk>[^|]*)\|(?<act>[^|]*)\|[^|]*\|[^|]*\|(?<dev>[^|]*)\|[^|]*\|(?<src>[0-9a-fA-F:.]+)\|(?<spt>\d*)\|(?<dst>[0-9a-fA-F:.]+)\|(?<dpt>\d*)\|(?<proto>[^|]*)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  action: act
+  hostname: host
+  attributes:
+    attack_name: name
+    attack_type: cat
+    finding_severity: risk
+    device_action: act
+    device_name: dev
+    client_address: src

@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<134>Jan  1 10:00:00 ngaf-1 fwlog: Log type: system operation, user:admin, IP:203.0.113.8, operation object:administrator, operation type:add, description:add administrator support2 successfully

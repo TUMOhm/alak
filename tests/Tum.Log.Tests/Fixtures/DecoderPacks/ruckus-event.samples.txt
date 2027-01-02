@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<132>Dec 31 10:09:03 zd1 syslog: eventd_to_syslog():User[02:11:22:33:44:55] joins WLAN[CORP] from AP[ap1]

@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Certificate Exported By A Command
+id: 922dd796-86a8-5625-a7a9-c94ef2906412
+status: stable
+description: A command writes a certificate of this computer or user to a file, often with its private key. Who has the key can sign in as its owner, even after the password was changed.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1552.004
+    - attack.t1649
+logsource:
+    product: windows
+detection:
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4103'
+            - '4104'
+            - '800'
+    export:
+        PayloadSanitized|re: '(?i)(\bExport-(Pfx)?Certificate\b(?!["'']?\s*=)|\bcertutil(\.exe)?"?\s.{0,80}[-/]exportpfx\b|X509ContentType\]::(Pfx|Pkcs12))'
+    filter_module:
+        PayloadSanitized|contains:
+            - 'function Export-'
+            - 'CmdletsToExport'
+    condition: source and export and not filter_module
+falsepositives:
+    - Renewing the certificates of web servers

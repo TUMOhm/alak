@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: azure-firewall-network-refused
+version: "1.0.0"
+vendor: Microsoft
+name: Azure Firewall, Connection Refused
+description: Decodes the connections that Azure Firewall refused.
+priority: 31
+format: azure-firewall-network-refused
+event_name: FIREWALL.BLOCK
+category: AuditTrail
+
+logsource:
+  product: azure
+  service: firewall
+  category: firewall
+
+match:
+  literals:
+    - '"AZFWNetworkRule"'
+    - '"Deny"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: time
+  client_ip: properties.SourceIp
+  source_port: properties.SourcePort
+  destination_ip: properties.DestinationIp
+  destination_port: properties.DestinationPort
+  protocol: properties.Protocol
+  attributes:
+    device_action: properties.Action
+    record_type: category
+    rule_name: [properties.Description, properties.ThreatDescription, properties.Rule]
+    signature_id: properties.SignatureId
+    alert_category: properties.Category
+    rule_priority: properties.Severity
+    http_host: properties.Fqdn
+    dns_query: properties.QueryName

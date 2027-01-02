@@ -1,0 +1,2 @@
+# Written by hand after records of the real service; names and addresses are made up.
+{"_tenant":"example","_time":"1798617600000","dest_device_id":"abc1","dest_device_primary_artifact":"srv1","dest_device_dns_names":["srv1"],"process":"\"C:\\Windows\\System32\\ipconfig.exe\" /all","process_name":"ipconfig.exe","parent_process_name":"C:\\Windows\\System32\\cmd.exe","process_path":"c:\\windows\\system32","_datamodels":["Endpoint_Processes"],"parent_process_id":1204,"process_id":3320}

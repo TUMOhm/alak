@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sophos Taegis Suspects An Attack
+id: 5098a17f-f10e-5f1f-a10b-a307f07fabcf
+status: stable
+description: Sophos Taegis (Secureworks) gives what it saw a score between 3 and 7 out of 10, or a weight of more than half when there is no score.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1059
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'TAEGIS.ALERT'
+    score:
+        threat_score|re: '^[3-6](?:\.\d+)?$'
+    none:
+        threat_score|re: '^\d'
+    weight:
+        finding_severity|re: '^(?:0\.[5-9]\d*|1(?:\.0)?)$'
+    closed:
+        alert_status|re: '(?i)resolved|suppressed|closed|benign|false'
+    condition: event and (score or (weight and not none)) and not closed
+
+falsepositives:
+    - Administration programs

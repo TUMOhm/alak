@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: PowerShell Script Spells Names Backwards
+id: 3470f8e9-2305-527e-9211-0a8386862a9e
+status: stable
+description: A PowerShell script or a command holds names of functions written from back to front, so that a scanner does not find them. The script turns them round before use.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.execution
+    - attack.t1027
+    - attack.t1140
+    - attack.t1059.001
+logsource:
+    product: windows
+detection:
+    script:
+        EventID: '4104'
+        ScriptBlockText|re: '(?i)(gnirtS46esaBmorF|txeTllAdaeR|setyBllAdaeR|gnirtSdaolnwoD|eliFdaolnwoD|noisserpxE-ekovnI|tcejbO-weN|tneilCbeW|slitUismA)'
+    command:
+        EventID:
+            - '1'
+            - '4688'
+        CommandLine|re: '(?i)(gnirtS46esaBmorF|txeTllAdaeR|setyBllAdaeR|gnirtSdaolnwoD|eliFdaolnwoD|noisserpxE-ekovnI|tcejbO-weN|tneilCbeW|slitUismA)'
+    condition: script or command
+falsepositives:
+    - None known

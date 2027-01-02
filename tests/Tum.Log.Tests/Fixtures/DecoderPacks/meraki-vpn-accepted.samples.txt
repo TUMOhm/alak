@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<134>1 1801456109.9 mx_22 events type=anyconnect_vpn_auth_success msg= 'Peer IP=198.51.100.181 Peer port=5000 AAA[1]: AAA Server request succeeded'

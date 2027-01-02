@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: mongodb-auth-failed
+version: "1.0.0"
+vendor: MongoDB
+name: MongoDB Sign-in Failed
+description: Decodes refused sign-ins in the log of MongoDB.
+priority: 11
+format: mongodb-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: mongodb
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"msg":"Authentication failed"'
+    - '"msg":"Failed to authenticate"'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^\{"t":\{"\$date":"(?<ts>[^"]+)"\}, *"s":"\w", *"c":"ACCESS",[^{]*"msg":"(?<why>Authentication failed|Failed to authenticate)", *"attr":\{(?:[^{]*"(?:principalName|user)":"(?<user>[^"]*)")?[^{]*"(?:remote|client)":"\[?(?<src>[0-9a-fA-F:.]+)\]?:\d+"(?:[^{]*"(?:principalName|user)":"(?<user2>[^"]*)")?'
+
+mappings:
+  keep_unmapped: false
+  user_id: [user, user2]
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

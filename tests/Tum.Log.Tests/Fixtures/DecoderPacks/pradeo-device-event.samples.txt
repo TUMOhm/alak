@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"id":"1","creationDate":"2026-12-31T10:00:00.000Z","source":"device","type":"DeviceStatusHistoryUpdated","content":{"deviceId":"3DGA","event":{"id":"a","kind":"RogueCellTower","value":2}},"device":{"id":"3DGA","name":"malee phone","byod":false,"declaredOperatingSystem":"Android"}}

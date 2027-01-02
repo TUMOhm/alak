@@ -18,7 +18,9 @@ detection:
     # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
     # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
     src_process:
-        logsource.product: 'linux'
+        logsource.product:
+            - 'linux'
+            - 'macos'
         logsource.category: 'process_creation'
     src_title:
         # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
@@ -45,6 +47,7 @@ detection:
         CommandLine|contains:
             - 'ngrok'
             - 'frpc'
+            - 'frps'
             - 'cloudflared'
             - 'bore '
             - 'serveo.net'
@@ -57,10 +60,12 @@ detection:
             - 'tmate'
             - 'sish'
             - 'zrok '
+            - 'gost '
         CommandLine|re:
             - '\bngrok\S*\s+(?:tcp|http|tls|start)\b'
-            - '\bfrpc\S*\s+-c\s'
+            - '\bfrp[cs]\S*\s+-c\s'
             - '\bcloudflared\s+(?:\S+\s+)*--url\b'
+            - '\bnohup\s+\S*cloudflared\s'
             - '\bbore\s+local\s'
             - '\bssh\s[^\n]*(?:serveo\.net|localhost\.run|pinggy\.io)'
             - '\bnpc\s+-server='
@@ -68,6 +73,7 @@ detection:
             - '\brathole\s+\S*client'
             - '\b(?:lt|localtunnel)\s+--port\b'
             - '\bzrok\s+share\s+public'
+            - '(?:^|[\s/;&|(])gost\S*\s[^\n]*-[LF][= ]?\s*\S*://'
     socat:
         CommandLine|contains:
             - 'socat'

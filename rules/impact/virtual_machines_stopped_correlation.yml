@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Virtual Machines Stopped
+id: 782e8a98-7982-5af2-9f55-6de1f9c4aaf9
+status: stable
+description: Ten virtual machines or more were switched off on one server within five minutes. Ransomware groups do this so that they can encrypt the disks.
+level: high
+tags:
+    - attack.impact
+    - attack.t1489
+    - attack.t1486
+
+correlation:
+    type: event_count
+    rules:
+        - 7084e621-6b76-5855-a389-86465e24e0b4 # virtual_machine_stopped
+    group-by:
+        - Hostname
+    timespan: 5m
+    condition:
+        gte: 10
+    generate: false
+
+falsepositives:
+    - Planned maintenance of a server

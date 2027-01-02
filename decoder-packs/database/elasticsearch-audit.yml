@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: elasticsearch-audit
+version: "1.0.0"
+vendor: Elastic
+name: Elasticsearch Audit
+description: Decodes the audit log of Elasticsearch and OpenSearch.
+priority: 33
+format: elasticsearch-audit
+event_name: ELASTICSEARCH.AUDIT
+category: AuditTrail
+
+logsource:
+  product: elasticsearch
+  service: audit
+
+match:
+  literals:
+    - '"event.action"'
+    - '"node.id"'
+    - '"origin.address"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: [origin.address]
+  user_id: user.name
+  http_method: request.method
+  request_path: url.path
+  attributes:
+    audit_action: event.action
+    operation: action
+    request_name: request.name
+    index_name: indices.0
+    realm: user.realm

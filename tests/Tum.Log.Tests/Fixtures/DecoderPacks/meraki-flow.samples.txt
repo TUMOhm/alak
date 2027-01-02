@@ -1,0 +1,3 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<134>1 1798636500.429996761 MX84 flows src=192.0.2.11 dst=198.51.100.23 mac=00:00:5E:00:53:D8 protocol=tcp sport=64138 dport=445 pattern: deny all
+<134>1 1798636500.289402144 MX84 flows allow src=192.0.2.170 dst=192.0.2.34 mac=00:00:5E:00:53:F2 protocol=udp sport=54841 dport=15600

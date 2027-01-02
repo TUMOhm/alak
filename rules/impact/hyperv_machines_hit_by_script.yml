@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Checkpoints Or Machines Of Hyper-V Hit By A Script
+id: 9e228f6c-1a0c-5e64-a311-9d67dc30e508
+status: stable
+description: A PowerShell command removes the checkpoints of virtual machines, or switches off or deletes all of them. Ransomware does this before it encrypts their disks.
+level: high
+tags:
+    - attack.impact
+    - attack.t1490
+    - attack.t1489
+
+logsource:
+    product: windows
+
+detection:
+    event:
+        PayloadSanitized|re: '(?i)\bGet-VM\b[^|]{0,80}\|(?:[^|]{1,80}\|){0,2}\s*(?:Stop-VM|Remove-VM|Remove-VMSnapshot|Remove-VMCheckpoint|Get-VMSnapshot|Get-VMCheckpoint)\b.{0,80}|\bRemove-VM(?:Snapshot|Checkpoint)\b.{0,80}(?:-VMName \*|-Name \*|-IncludeAllChildSnapshots)'
+    listing:
+        PayloadSanitized|re: '(?i)\bGet-VM\b[^|]{0,80}\|\s*Get-VM(?:Snapshot|Checkpoint)\b(?!.{0,200}Remove-VM)'
+    condition: event and not listing
+
+falsepositives:
+    - A script for the night that stops test machines

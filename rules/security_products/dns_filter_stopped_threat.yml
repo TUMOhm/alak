@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: DNS Filter Stopped A Dangerous Name
+id: 14049a34-0376-553e-bf92-33fdf0792370
+status: stable
+description: Cisco Umbrella, Cloudflare Gateway or the DNS firewall of AWS refused a name of malware, phishing, a botnet or a tunnel. The computer that asked may be infected.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1071.004
+logsource:
+    product: tumlog
+detection:
+    dns:
+        logsource.category: 'dns'
+        logsource.product:
+            - 'cisco'
+            - 'cloudflare'
+    bad:
+        threat_category|re: '(?i)(?:malware|botnet|command and control|phishing|cryptomin|dns tunneling|malnet|malicious|ransomware|exploit)'
+    bad2:
+        threat_category_2|re: '(?i)(?:malware|botnet|command and control|phishing|cryptomin|dns tunneling|malnet|malicious|ransomware|exploit)'
+    ip:
+        logsource.product: 'cisco'
+        logsource.service: 'umbrella_ip'
+    open:
+        dns_decision:
+            - 'Allowed'
+            - 'allowedByQueryName'
+            - 'allowedOnNoPolicyMatch'
+            - 'allowedOnNoLocation'
+            - 'allowedRuleNotMatched'
+            - '1'
+            - '2'
+    route53:
+        logsource.product: 'aws'
+        logsource.service: 'dns'
+        dns_decision: 'BLOCK'
+    condition: ((dns and (bad or bad2) and not open) or (ip and bad)) or route53
+falsepositives:
+    - A link that somebody clicked

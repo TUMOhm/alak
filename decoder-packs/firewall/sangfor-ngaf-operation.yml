@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sangfor-ngaf-operation
+version: "1.0.0"
+vendor: Sangfor
+name: Sangfor NGAF Administration
+description: Decodes the log of administrator operations on Sangfor NGAF.
+priority: 30
+format: sangfor-ngaf-operation
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: sangfor
+  service: ngaf
+  category: audit
+
+match:
+  literals:
+    - 'ype: system operation'
+    - 'ype:system operation'
+  condition: any
+  exclude_literals:
+    - 'login failed'
+
+parse:
+  primitive: regex
+  pattern: '^(?:fwlog(?:\[\d+\])?: )?Log [Tt]ype: ?system operation, ?user: ?(?<user>.*), ?IP: ?(?<src>[0-9a-fA-F:.]+), ?operation object: ?(?<obj>[^,]*), ?operation type: ?(?<op>[^,]*), ?description: ?(?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    operation: op
+    target: obj
+    command: text

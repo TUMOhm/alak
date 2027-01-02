@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Jamf Protect Reports An Attack On A Mac
+id: 798f3983-8670-5bdc-9c6d-1d17f2ded68c
+status: stable
+description: Jamf Protect rated something on a Mac as medium or high: a start entry, a known piece of malware, or a program that behaves like one.
+level: high
+tags:
+    - attack.execution
+    - attack.t1204.002
+logsource:
+    product: tumlog
+detection:
+    event:
+        EventName: 'EDR.ALERT'
+        logsource.service: 'jamf_protect'
+        jamf_severity:
+            - '2'
+            - '3'
+    condition: event
+falsepositives:
+    - A harmless program that Jamf Protect takes for an attack

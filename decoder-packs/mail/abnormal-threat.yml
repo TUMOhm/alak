@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: abnormal-threat
+version: "1.0.0"
+vendor: Abnormal Security
+name: Abnormal Security Threat
+description: Decodes mails that Abnormal Security rates as an attack, kind, sender, recipient and what became of the mail.
+priority: 30
+format: abnormal-threat
+event_name: MAIL.FINDING
+category: AuditTrail
+
+logsource:
+  product: abnormal
+  service: mail
+  category: email
+
+match:
+  literals:
+    - '"abxMessageId"'
+    - '"attackType"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: recipientAddress
+  client_ip: senderIpAddress
+  attributes:
+    finding_type: attackType
+    device_action: remediationStatus
+    mail_from: fromAddress
+    mail_to: recipientAddress
+    subject: subject
+    attack_vector: attackVector

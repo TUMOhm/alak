@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: azure-app-service-refused-address
+version: "1.0.0"
+vendor: Microsoft
+name: Azure App Service Refused Address
+description: Decodes requests that the address list of an Azure App Service let in or refused.
+priority: 32
+format: azure-app-service-refused-address
+category: AuditTrail
+
+logsource:
+  product: azure
+  service: app_service
+  category: firewall
+
+match:
+  literals:
+    - '"AppServiceIPSecAuditLogs"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: time
+  client_ip: Properties.CIp
+  hostname: Properties.CsHost
+  attributes:
+    device_action: Properties.Result
+    details: Properties.Details

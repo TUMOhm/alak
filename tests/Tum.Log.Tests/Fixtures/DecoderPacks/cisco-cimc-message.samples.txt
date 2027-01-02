@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+Jan  2 10:16:10 cimc1 AUDIT[2257]: CIMC Locator LED is modified to "ON" by User:somchai from Interface:webgui

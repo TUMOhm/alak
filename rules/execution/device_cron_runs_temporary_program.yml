@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Planned Task Runs A Program From A Temporary Folder
+id: 70c01216-ddc7-5a4e-818c-fc96c2900f37
+status: stable
+description: The log of cron on a router, appliance or server says that it runs a program out of a folder for temporary files. Everybody can write there, and software that stays does not live there.
+level: medium
+tags:
+    - attack.execution
+    - attack.persistence
+    - attack.t1053.003
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        PayloadSanitized|re: '\(\w[\w.-]*\) CMD \(.{0,120}?(?:/var/tmp|/tmp|/dev/shm|/mfs/var/tmp)/\S'
+    condition: event
+
+falsepositives:
+    - A script that an administrator tries out

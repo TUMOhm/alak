@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"EntryType":"2","MessageID":"AU1","EventTime":"2026-12-31 17:15:01","ProcessID":"07798","Task":"00001","ProcessType":"D1","Terminal":"SV01","Username":"MALEE","TransmissionCode":"SESSION_MANAGER","Program":"SAPMSYST","Client":"001","DialogMode":"1","MessageData":"A&0&P"}

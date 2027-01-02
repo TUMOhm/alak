@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: gitea-auth-failed
+version: "1.0.0"
+vendor: Gitea
+name: Gitea Sign-in Failed
+description: Decodes refused sign-ins on Gitea and Forgejo.
+priority: 31
+format: gitea-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: gitea
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Failed authentication attempt for '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?[\[\d][\w:.,/ +-]*(?:\][\w:.,/ +-]*)?[\w.()*:/-]* \[\w\] (?:\[[\w-]+\] )*Failed authentication attempt for (?<user>.*?) from \[?(?<src>[0-9a-fA-F:.]+)\]?(?::\d+)?: (?<why>[^\[]*)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

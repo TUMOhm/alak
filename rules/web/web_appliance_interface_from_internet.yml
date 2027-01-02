@@ -1,0 +1,99 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administration Interface Of An Appliance Answered An Address On The Internet
+id: dd3e9a9d-0811-5b57-bde2-d7588b6a2b93
+status: stable
+description: An address on the internet reached a page that only administrators or other machines of the same product use, and the server answered. Attackers take over firewalls, switches, cameras, recorders and management servers through these pages, often with what they send in the body, which no access log holds.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.t1133
+logsource:
+    category: webserver
+detection:
+    sel_request:
+        EventName:
+            - 'HTTP.REQUEST'
+            - 'IDS.HTTP'
+    sel_line:
+        EventName|startswith:
+            - 'RAW.'
+            - 'SYSLOG.'
+            - 'JSON.'
+            - 'WEB.ERROR'
+        PayloadSanitized|re:
+            - '(?:"|request )(?:GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS)\s{1,3}(?:/|https?://)'
+            - '^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S.{0,200}?\s(?:GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS)\s/\S*\s\S+\s\d{1,5}\s'
+            - '"(?:method|request_method|http_method)":\s?"(?:GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS)"'
+    page:
+        PayloadSanitized|re:
+            # D-Link CVE-2025-29635, CVE-2024-0769, CVE-2021-40655, CVE-2020-25078 and CVE-2023-25280
+            - '(?i)/goform/set_prohibiting\b|/hedwig\.cgi\b|/getcfg\.php\b|/config/getuser\?|/ping\.ccp\b'
+            # Asus CVE-2021-32030 and CVE-2023-39780, TP-Link CVE-2023-33538 and CVE-2025-9377, Cisco RV CVE-2023-20118
+            - '(?i)/appGet\.cgi\?|/start_apply\.htm\b|/userRpm/\w{1,40}\.htm\?|/cgi-bin/config_mirror\.exp\b'
+            # GeoVision CVE-2024-11120, Edimax CVE-2025-1316, PTZOptics CVE-2024-8956, NUUO CVE-2022-23227, Digiever CVE-2023-52163, Sunhillo CVE-2021-36380
+            - '(?i)/DateSetting\.cgi\b|/camera-cgi/admin/|/cgi-bin/param\.cgi\?(?:get|post)_|/handle_import_user\.php\b|/cgi-bin/cgi_main\.cgi\b|/cgi/networkDiag\.cgi\b'
+            # Zyxel GS1900 CVE-2026-7273, Cisco IOS CVE-2008-4128, Mitel telephones CVE-2024-41710
+            - '(?i)/cgi-bin/dispatcher\.cgi\b|/level/15/(?:exec|configure)/|/8021xsupport\.html\b'
+            # SonicWall CVE-2023-44221, Cisco CSLU CVE-2024-20439, Cisco FMC CVE-2026-20079
+            - '(?i)/spog/diagnostics\b|/cslu/v1/|/sajaxintf\.cgi\b|/pjb\.cgi\b'
+            # Ivanti: Endpoint Manager CVE-2024-13159, CVE-2024-29824 and CVE-2026-1603, CSA CVE-2024-8190 and CVE-2024-9380, Sentry CVE-2026-10520, traffic manager CVE-2024-7593
+            - '(?i)/WSVulnerabilityCore/VulCore\.asmx\b|/WSStatusEvents/EventHandler\.asmx\b|/RemoteControlAuth/api/|/gsb/\w{1,40}\.php\b|/mics/api/v\d/|/apps/zxtm/'
+            # F5 CVE-2023-46747, CVE-2022-1388 and CVE-2021-22986, Pulse Secure CVE-2019-11539
+            - '(?i)/mgmt/(?:tm|shared)/|/dana-admin/'
+            # Mitel MiCollab CVE-2026-133324, ScadaBR CVE-2021-26828, FreePBX CVE-2025-64328
+            - '(?i)/awcuser/cgi-bin/|/ScadaBR/(?:view_edit|system_settings)\.shtm\b|/admin/ajax\.php\?[^\s"]{0,120}?command=testconnection'
+            # D-Link CVE-2021-45382, CVE-2022-26258, CVE-2019-16920, CVE-2019-20500, CVE-2020-9377 and CVE-2020-25506
+            - '(?i)/(?:ddns_check|get_set)\.ccp\b|/apply_sec\.cgi\b|/admin\.cgi\?action=config_save|POST /command\.php\b|/cgi-bin/system_mgr\.cgi\b'
+            # NETGEAR CVE-2017-5521, CVE-2016-10174, CVE-2017-6077 and CVE-2017-6334, Tenda CVE-2020-10987 and CVE-2021-31755
+            - '(?i)/passwordrecovered\.cgi\b|/apply\.cgi\?/lang_check\.html|POST /(?:ping|dnslookup)\.cgi\b|/goform/(?:setmac|setUsbUnload)\b'
+            # TP-Link CVE-2023-1389, DrayTek CVE-2020-8515, Zyxel CVE-2017-18368, QNAP VioStor CVE-2023-47565
+            - '(?i)/cgi-bin/luci/;stok=/locale\?form=country|POST /cgi-bin/mainfunction\.cgi(?=[\s"?])|/cgi-bin/ViewLog\.asp\b|/cgi-bin/server/server\.cgi\?func=server02'
+            # Cisco RV320 CVE-2019-1652, CVE-2019-1653 and CVE-2019-15271, HyperFlex CVE-2021-1498
+            - '(?i)/certificate_handle2\.htm\b|/cgi-bin/config\.exp\b|/storfs-asup\b'
+            # Juniper J-Web CVE-2023-36844, CVE-2023-36847 and CVE-2023-36851, Citrix SD-WAN CVE-2019-12989, U.motion Builder CVE-2018-7841
+            - '(?i)/webauth_operation\.php\?[^"\s]{0,80}?rs=do_upload|/installAppPackage\.php\b|/sdwan/nitro/v1/config/get_package_file\b|/umotion/modules/reporting/'
+            # Sophos UTM CVE-2020-25223 and Web Appliance CVE-2023-1671: the page that lets a user of the office go on to a blocked site
+            - 'POST /var(?=[\s"])|(?i:/index\.php\?c=blocked&action=continue)'
+    private_address:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    no_address:
+        ClientIp:
+            - '0.0.0.0'
+            - ''
+    refused:
+        StatusCode:
+            - 301
+            - 302
+            - 303
+            - 307
+            - 308
+            - 400
+            - 401
+            - 403
+            - 404
+            - 405
+            - 410
+            - 414
+            - 429
+            - 444
+            - 501
+    refused_line:
+        PayloadSanitized|re:
+            - '"\s(?:30[12378]|40[01345]|410|414|429|444|501)\s(?:\d+|-)(?:\s|$)'
+            - '\s(?:30[12378]|40[01345]|410|414|429|444|501)\s\d+\s\d+\s\d+(?:\s\d+){0,2}\s*$'
+    condition: (sel_request or sel_line) and page and not private_address and not no_address and not refused and not refused_line
+falsepositives:
+    - An administrator who works from home without a VPN; close the page to the internet

@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: bind-event
+version: "1.0.0"
+vendor: ISC
+name: BIND Message
+description: Decodes the other messages of a BIND name server: zones, transfers, resolver and start.
+priority: 46
+format: bind-event
+event_name: DNS.EVENT
+category: AuditTrail
+
+logsource:
+  product: bind
+  service: dns
+  category: dns
+
+match:
+  literals:
+    - 'named: '
+    - ' named['
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+>)?[A-Z][a-z]{2} +\d+ [\d:]+ [\w./-]+ (?:info|notice|warning|err|debug) )?named(?:\[\d+\])?: (?:\d\d-\w{3}-\d{4} [\d:.]+ )?(?<text>\S{1,120}(?:\s.*)?)$'
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    message_text: text

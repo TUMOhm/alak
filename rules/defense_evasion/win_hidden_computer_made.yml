@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Virtual Computer Without Safe Start Made By A Script
+id: c4d03ae5-cee5-5aac-8677-7ee453f6238b
+status: stable
+description: A script made a virtual computer that starts any system, or one from a user folder. Ransomware and spies work inside such a computer, where the antivirus does not look.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1564.006
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'New-VM'
+        CommandLine|re:
+            - '(?i)\bNew-VM\b.{0,600}-EnableSecureBoot\s+Off\b'
+            - '(?i)\bNew-VM\b.{0,300}-(?:VHDPath|BootDevice)\s+["\x27]?(?:C:\\Users\\|C:\\ProgramData\\|\$env:(?:TEMP|APPDATA|PUBLIC))'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'New-VM'
+        ScriptBlockText|re:
+            - '(?i)\bNew-VM\b.{0,600}-EnableSecureBoot\s+Off\b'
+            - '(?i)\bNew-VM\b.{0,300}-(?:VHDPath|BootDevice)\s+["\x27]?(?:C:\\Users\\|C:\\ProgramData\\|\$env:(?:TEMP|APPDATA|PUBLIC))'
+    condition: (start and command) or script
+falsepositives:
+    - Developers and administrators who test

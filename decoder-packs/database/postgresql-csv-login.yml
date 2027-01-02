@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: postgresql-csv-login
+version: "1.0.0"
+vendor: PostgreSQL
+name: PostgreSQL Sign-in
+description: Decodes accepted sign-ins in the CSV log of PostgreSQL.
+priority: 30
+format: postgresql-csv-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: postgresql
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ',"connection authorized: user='
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<ts>\d{4}-\d\d-\d\d [\d:.]+ \w+),"(?<user>[^"]*)",(?:"(?<db>[^"]*)")?,\d*,"(?:(?<src>[0-9a-fA-F:.]+):\d+|\[local\])",'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    client_address: src

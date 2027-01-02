@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<12> printer: User Authentication; time="2026-Dec-31 11:54 AM (UTC-07:00)" user="somchai" source_IP="192.0.2.6" outcome=failure interface=Wired

@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Program Loads The Password Library Of Firefox
+id: 1811c6b7-c603-52a9-9910-9394556efc88
+status: stable
+description: A program of Windows that runs libraries loads the library with which Firefox unlocks its saved passwords. Malware that runs inside this program is reading them.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1555.003
+    - attack.defense_evasion
+    - attack.t1218.010
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '7'
+        provider: 'Microsoft-Windows-Sysmon'
+    library:
+        ImageLoaded|endswith:
+            - '\nss3.dll'
+            - '\mozglue.dll'
+            - '\softokn3.dll'
+        Image|endswith:
+            - '\regsvr32.exe'
+            - '\rundll32.exe'
+            - '\mshta.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\powershell.exe'
+            - '\explorer.exe'
+            - '\svchost.exe'
+            - '\RegAsm.exe'
+            - '\vbc.exe'
+            - '\InstallUtil.exe'
+    condition: event and library
+falsepositives:
+    - None known

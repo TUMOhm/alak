@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Duo Administrator Signs In From Two Countries Within Hours
+id: 1ab68909-968a-5268-ad2a-957cab3fd29e
+status: stable
+description: The same administrator signs in to the console of Duo from two countries within four hours. Nobody travels that fast; a VPN does, and so does somebody who has the password and the session.
+level: high
+tags:
+    - attack.initial_access
+    - attack.t1078
+    - attack.credential_access
+    - attack.t1556.006
+correlation:
+    type: value_count
+    rules:
+        - 1a321ae8-a6be-57f2-8128-70450cb7c050 # duo_administrator_signed_in
+    group-by:
+        - UserId
+    timespan: 4h
+    field: country
+    condition:
+        gte: 2
+    generate: false
+falsepositives:
+    - An administrator who switches a VPN on

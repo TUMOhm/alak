@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: openvpn-user-accepted
+version: "1.0.0"
+vendor: OpenVPN
+name: OpenVPN User Accepted
+description: Decodes users whom the sign-in script of an OpenVPN server accepted, as pfSense and OPNsense write it. The line names no address.
+priority: 33
+format: openvpn-user-accepted
+event_name: VPN.CONNECTED
+category: AuditTrail
+
+logsource:
+  product: openvpn
+  service: server
+  category: vpn
+
+match:
+  literals:
+    - ''' authenticated'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:openvpn(?:\[\d+\])?: )?user ''(?<user>[^'']*)'' authenticated'
+
+mappings:
+  keep_unmapped: false
+  user_id: user

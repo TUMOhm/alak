@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File With The Name Of A Windows Program Written Elsewhere
+id: dc3a5b24-7df1-5b15-bc86-6844b4096761
+status: stable
+description: A program file with a name such as svchost.exe or rundll32.exe was written outside the folders of Windows. Malware takes these names to look harmless in the task list.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1036.005
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+    name:
+        TargetFilename|re: '(?i)\\(?:svchost|lsass|csrss|winlogon|services|smss|wininit|spoolsv|taskhostw|dllhost|lsaiso|lsm|conhost|ctfmon|sihost|fontdrvhost|dwm|runtimebroker|searchindexer|wuauclt|bitsadmin|certutil|mshta|regsvr32|rundll32)\.exe$'
+    filter_windows:
+        TargetFilename|re: '(?i)\\(?:Windows\\(?:System32|SysWOW64|WinSxS|servicing|SoftwareDistribution|UUS|SystemTemp|CbsTemp|Installer)|\$WINDOWS\.~BT|\$WinREAgent|Windows\.old|\$Windows\.~WS|\$GetCurrent|Program Files(?: \(x86\))?)\\'
+    filter_setup:
+        Image|re: '(?i)\\(?:TiWorker|TrustedInstaller|dismhost|dism|SetupHost|msiexec|MsMpEng|wimserv|robocopy|veeam\w*|7z\w*|vmcompute|docker\w*|containerd\w*)\.exe$'
+    condition: event and name and not 1 of filter_*
+falsepositives:
+    - Copying or unpacking an image of Windows with an unusual tool

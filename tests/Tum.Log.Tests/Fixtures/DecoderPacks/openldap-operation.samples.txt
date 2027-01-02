@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<167>Dec 31 10:00:00 ldap1 slapd[811]: conn=11 op=1 BIND dn="uid=somchai,ou=people,dc=example,dc=com" method=128

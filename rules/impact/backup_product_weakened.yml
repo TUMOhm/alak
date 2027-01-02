@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Backup Deleted Or Its Plan Switched Off In Commvault, Cohesity Or Avamar
+id: 7baccd7d-35b4-5da9-9c46-893c2574ac55
+status: stable
+description: Somebody deleted a backup, a client or a plan, switched a schedule off, or shortened how long backups are kept, in Commvault, Cohesity or Dell Avamar.
+level: high
+tags:
+    - attack.impact
+    - attack.t1490
+    - attack.t1562.001
+
+logsource:
+    product: tumlog
+
+detection:
+    product:
+        EventName: 'BACKUP.EVENT'
+        logsource.product:
+            - 'commvault'
+            - 'cohesity'
+            - 'dell'
+    commvault:
+        event_type|re: '(?i)^(?:(?:delete|disable) (?:schedule|client|subclient|backup\s?set|instance|agent|storage\w*|plan|library|media\w*|job\w*|copy|disk\w*|activity|data aging|array|hypervisor|virtual\w*)|delete (?:data|backup\w*)|disable .*(?:encryption|ransomware|activity|lock)\w*)'
+    cohesity:
+        event_type: 'Delete'
+        event_object|re: '(?i)protection|snapshot|view|source|policy|storage domain|vault|archiv|target'
+    avamar:
+        event_text|re: '(?i)(?:deleted?|expired|retired|disabled|removed) .*(?:backup|client|dataset|schedule|policy|group)|changed backup expiration'
+    condition: product and (commvault or cohesity or avamar)
+
+falsepositives:
+    - An administrator who tidies up

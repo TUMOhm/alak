@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-esa-consolidated
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Secure Email Consolidated Event
+description: Decodes the consolidated event log of the Cisco email gateway (ESA) in the common event format.
+priority: 33
+format: cisco-esa-consolidated
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: esa
+  category: email
+
+match:
+  literals:
+    - '|ESA_CONSOLIDATED_LOG_EVENT|'
+  condition: any
+
+parse:
+  primitive: cef_leef
+  variant: cef
+
+mappings:
+  client_ip: [src, sourceAddress]
+  user_id: duser
+  action: act
+  event_name: cef_signature_id
+  hostname: dvchost
+  attributes:
+    mail_from: suser
+    mail_to: duser
+    device_action: act
+    mail_subject: msg
+    amp_verdict: ESAAMPVerdict
+    av_verdict: ESAAVVerdict
+    outbreak_verdict: ESAOFVerdict
+    spam_verdict: ESAASVerdict
+    spf_verdict: ESASPFVerdict
+    attachments: ESAAttachmentDetails

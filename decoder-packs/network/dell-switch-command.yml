@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dell-switch-command
+version: "1.0.0"
+vendor: Dell
+name: Dell Switch Command
+description: Decodes commands that people give at the console of Dell N-series, Netgear and other FASTPATH switches.
+priority: 31
+format: dell-switch-command
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: dell
+  service: fastpath
+  category: network
+
+match:
+  literals:
+    - ' CLI:'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[A-Z][A-Z0-9_]+): \w+\.c\(\d+\) \d+ %% (?:(?<lvl>[A-Z]+) )?CLI:(?<src>[0-9a-fA-F:.]+|[\w.-]+):(?<user>[^:]*):(?<cmd>.*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    command: cmd
+    message_level: lvl
+    client_address: src

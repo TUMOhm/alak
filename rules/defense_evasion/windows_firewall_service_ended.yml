@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Firewall Service Ended Or Could Not Work
+id: 8caf1c22-d7c2-50a9-982e-5bd1b3f507fb
+status: stable
+description: The service or the driver of the Windows firewall ended or did not start.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1562.004
+logsource:
+    product: windows
+    service: security
+detection:
+    # 5025 ended, 5030 could not start, 5034 driver ended, 5035 driver could not start, 5037 driver ended by a grave error
+    event:
+        EventID:
+            - '5025'
+            - '5030'
+            - '5034'
+            - '5035'
+            - '5037'
+        provider: 'Microsoft-Windows-Security-Auditing'
+    condition: event
+falsepositives:
+    - The computer is shut down

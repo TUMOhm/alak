@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+Dec 31 10:00:00 mx1 amavis[4051607]: (4051607-09) Blocked INFECTED (Win.Dropper.7) {DiscardedInbound,Quarantined}, [198.51.100.66]:1434 [198.51.100.66] <billing@example.net> -> <malee@example.com>, quarantine: 2/virus-26W2, Queue-ID: 83B7, Message-ID: <2026@example.net>, mail_id: 26W2, Hits: -, size: 28646, 104 ms

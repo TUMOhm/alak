@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<174>ddsh: {epoch=1798649171;id='AUDIT-DDSH-00001';desc='DDSH CLI command';level=3;user='somchai';role='admin';app='ddsh';host='dd1';detail='cmd=cifs show detailed-stats';}

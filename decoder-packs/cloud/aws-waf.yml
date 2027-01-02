@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: aws-waf
+version: "1.0.0"
+vendor: AWS
+name: AWS WAF
+description: Decodes the web requests that AWS WAF let through or stopped.
+priority: 32
+format: aws-waf
+category: SecurityThreat
+
+logsource:
+  product: aws
+  service: waf
+  category: waf
+
+match:
+  literals:
+    - '"webaclId"'
+    - '"httpRequest"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: timestamp
+  client_ip: httpRequest.clientIp
+  http_method: httpRequest.httpMethod
+  request_path: httpRequest.uri
+  action: action
+  attributes:
+    rule_id: terminatingRuleId
+    device_action: action
+    query: httpRequest.args
+    attack_kind: terminatingRuleMatchDetails.0.conditionType
+    country: httpRequest.country

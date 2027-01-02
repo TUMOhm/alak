@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program In A User Folder Writes Settings In The Name Of Windows
+id: 6a171b4f-f518-5c69-b021-dc05472f281f
+status: stable
+description: A program in a public or temporary folder writes to the part of the registry that belongs to Microsoft, and the value names a program in such a folder. Malware keeps its own path there.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1112
+    - attack.t1027.011
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+    program:
+        Image|contains:
+            - ':\Users\Public\'
+            - ':\Temp\'
+            - ':\Windows\Temp\'
+            - ':\PerfLogs\'
+    value:
+        TargetObject|startswith: 'HKLM\SOFTWARE\Microsoft\'
+        Details|re: '(?i)^"?[a-z]:\\(ProgramData|Users|Temp|PerfLogs)\\.{1,200}\.(exe|dll|ps1|bat|vbs)'
+    condition: event and program and value
+falsepositives:
+    - Installers that run from a temporary folder

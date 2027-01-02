@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: upwind-detection
+version: "1.0.0"
+vendor: Upwind
+name: Upwind Detection
+description: Decodes the detections of Upwind.
+priority: 32
+format: upwind-detection
+category: SecurityThreat
+
+logsource:
+  product: upwind
+  service: alert
+  category: audit
+
+match:
+  literals:
+    - '"upwind_console_link"'
+    - '"severity"'
+    - '"title"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: last_seen_time
+  event_name: type
+  attributes:
+    finding_title: title
+    finding_severity: severity
+    finding_type: type
+    alert_status: status
+    target: resource.name

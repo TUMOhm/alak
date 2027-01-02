@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mailbox Opened From The Internet
+id: faa9afc0-d3f9-5b86-b9ac-781caf8330ab
+status: stable
+description: A sign-in to a mailbox of Dovecot from the internet. Only counted, by mailboxes_one_address_correlation.
+level: low
+tags:
+    - attack.collection
+    - attack.t1114.002
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'AUTH.LOGIN'
+        logsource.product: 'dovecot'
+    inside:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    condition: event and not inside
+
+falsepositives:
+    - Every telephone

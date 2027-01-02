@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"alert_id":"550e","asset_id":"a313","date":"2026-12-31 10:00:00.5","log_action":true,"alert_timestamp":1798711200,"alert_data":{"id":"550e","port":22,"type":"network_alert","title":"Exploitation Attempt","module":"Risk","actions":["log"],"details":"Browser: Chrome","asset_ip":"192.0.2.16","protocol":"SSH","severity":"Critical","client_ip":"192.0.2.6","server_ip":"192.0.2.16","asset_name":"GEService","asset_type":"PACS Server"}}

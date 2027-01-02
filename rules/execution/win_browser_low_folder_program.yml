@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Started From The Closed Folder Of The Browser
+id: 0c52980d-1086-582e-9575-b88aa782c2ef
+status: experimental
+description: A browser started a program from its own low-rights temporary folder. Downloads of a user never go there; code inside the browser does, after a fault in the browser or in Flash was used.
+level: high
+tags:
+    - attack.execution
+    - attack.t1203
+    - attack.initial_access
+    - attack.t1189
+
+logsource:
+    product: windows
+    category: process_creation
+
+detection:
+    event:
+        EventID:
+            - '1'
+            - '4688'
+        Image|re: '(?i)\\AppData\\(?:Local\\Temp\\Low|LocalLow\\Temp)\\[^\\]{1,160}$'
+        ParentImage|endswith:
+            - '\iexplore.exe'
+            - '\chrome.exe'
+            - '\msedge.exe'
+            - '\firefox.exe'
+    condition: event
+
+falsepositives:
+    - None known in ordinary work

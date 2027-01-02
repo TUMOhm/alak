@@ -1,0 +1,5 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<14>Jan  2 10:01:01 balance1 Admin: admin (203.0.113.9) login successful
+<14>Jan  2 10:01:02 balance1 Admin: somchai (192.168.50.10) login successful
+Jan  2 10:01:03	Admin: admin (10.10.3.14) login successful
+Jan  2 10:01:04 Admin: malee (192.168.50.12) login successful

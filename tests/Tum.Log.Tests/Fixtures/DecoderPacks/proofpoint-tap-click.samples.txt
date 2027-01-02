@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"campaignId":"","classification":"SPAM","clickIP":"192.0.2.7","clickTime":"2026-12-31T19:17:44.000Z","GUID":"4444","id":"8c8b","messageID":"<1@example.net>","recipient":"malee@example.com","sender":"anong@example.net","senderIP":"198.51.100.9","threatStatus":"cleared","url":"http://www.example.net/","userAgent":"Mozilla/5.0","type":"blocked"}

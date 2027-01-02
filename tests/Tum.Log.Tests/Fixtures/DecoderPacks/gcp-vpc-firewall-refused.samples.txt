@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"insertId":"1","jsonPayload":{"connection":{"dest_ip":"10.128.0.16","dest_port":80,"protocol":6,"src_ip":"203.0.113.9","src_port":57794},"disposition":"DENIED","instance":{"vm_name":"web-1"},"rule_details":{"action":"DENY","direction":"INGRESS","reference":"network:default/firewall:x"}},"logName":"projects/p/logs/compute.googleapis.com%2Ffirewall","receiveTimestamp":"2026-04-12T10:00:00Z","resource":{"type":"gce_subnetwork"},"timestamp":"2026-04-12T10:00:00Z"}

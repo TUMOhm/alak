@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<14>Dec 31 10:00:00 cs1 Opid = {48}  Audittime = {31 Dec 2026 16:51:55}  Severitylevel = {Low}  Commcellname = {cs1}  Userid = {2}  Username = {somchai}  Operation = {User Logged out}  Details = { Logout : Login name: [somchai], Host: [192.0.2.10]}  Companyid = {0}

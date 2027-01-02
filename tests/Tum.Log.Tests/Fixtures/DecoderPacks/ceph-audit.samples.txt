@@ -1,0 +1,3 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<30>Jan  2 10:45:28 ceph1 ceph-mon[2101]: 2027-01-02T10:45:28.864+0700 7f67e7f8f700  0 log_channel(audit) log [INF] : from='client.? 192.0.2.4:0/4130230187' entity='client.admin' cmd=[{"prefix":"df","format":"json"}]: dispatch
+<30>Jan  2 10:45:28 ceph1 ceph-mon[2101]: 2027-01-02T10:45:28.864+0700 7f67e7f8f700  0 log_channel(audit) log [INF] : from='client.? 192.0.2.4:0/4130230187' entity='client.admin' cmd=[{"prefix":"osd pool delete","pool":"vm","pool2":"vm"}]: dispatch

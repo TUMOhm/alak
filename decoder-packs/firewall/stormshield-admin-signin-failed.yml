@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: stormshield-admin-signin-failed
+version: "1.0.0"
+vendor: Stormshield
+name: Stormshield Administrator Sign-in Refused
+description: Decodes refused sign-ins of administrators on Stormshield Network Security firewalls.
+priority: 30
+format: stormshield-admin-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: stormshield
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'id=firewall time='
+    - 'logtype="server"'
+    - 'uthentication '
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^id=firewall time=.* fw="(?<host>[^"]*)".*? error=[1-9]\d* user="(?<user>[^"]*)" address=(?<src>[0-9a-fA-F:.]+) .*?msg="(?<why>(?:[\w ]{0,40} )?[Aa]uthentication (?:request )?(?:failed|invalid|refused|error)[^"]*)"'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    client_address: src
+    reason: why

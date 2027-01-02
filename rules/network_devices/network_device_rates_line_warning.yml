@@ -1,0 +1,321 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Message That The Network Device Itself Rates As A Warning
+id: c7df8518-65b8-5012-b40b-5aa55b57dd8b
+status: experimental
+description: A firewall, router, switch or gateway gave one of its own messages the level warning or error. Low, since most are faults of lines and neighbours: read it together with other signs about the same device.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.impact
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    fortinet_state:
+        fortigate_type: 'event'
+        logdesc|re: '(?i)\b(?:down|failed|failure|error|mismatch|crash\w*|disconnected)\b'
+    fortinet_vpn:
+        fortigate_subtype:
+            - 'vpn'
+            - 'user'
+    fortinet_fsso:
+        fortigate_type: 'event'
+        logdesc|contains: 'FSSO server down'
+    license:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+        PayloadSanitized|re: '(?i)\b(?:license|subscription|certificate) (?:has |is |was )?expired\b'
+    ise_level:
+        logsource.product: 'cisco'
+        logsource.service: 'ise'
+        message_level:
+            - 'WARN'
+            - 'ERROR'
+            - 'FATAL'
+    job_failed:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+        PayloadSanitized|re: '(?i)\b(?:firmware|upgrade|update|backup|restore|synchroni[sz]ation|commit) (?:\w+ ){0,2}failed\b'
+    ha_change:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+        PayloadSanitized|re: '(?i)transitioned from|fail-?over (?:occurred|condition|from)|moved from state|changed role from|becomes (?:master|backup|standalone)'
+    down_words:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+        PayloadSanitized|re: '(?i)\b(?:member|node|peer|unit|service|server|device|gateway|agent|pool|power supply|fan)\b.{0,80}\b(?:is|went|state|status|monitor status)[ :="]{1,4}(?:now )?(?:down|failed|unreachable|offline)\b'
+    disk_full:
+        app_name: 'kernel'
+        syslog_message|re: '(?i)file ?system (?:is )?full'
+    cef_system:
+        cef_vendor:
+            - 'Imperva Inc.'
+            - 'Imperva'
+        cat: 'SystemEvent'
+        cef_severity:
+            - 'High'
+            - 'Critical'
+            - 'Very-High'
+    table_full:
+        logsource.product:
+            - 'fortigate'
+            - 'fortinet'
+            - 'fortimail'
+            - 'fortiproxy'
+            - 'paloalto'
+            - 'checkpoint'
+            - 'cisco'
+            - 'sophos'
+            - 'sophos_utm'
+            - 'sonicwall'
+            - 'juniper'
+            - 'stormshield'
+            - 'watchguard'
+            - 'huawei'
+            - 'sangfor'
+            - 'pfsense'
+            - 'opnsense'
+            - 'mikrotik'
+            - 'ubiquiti'
+            - 'meraki'
+            - 'ivanti'
+            - 'citrix'
+            - 'f5'
+            - 'barracuda'
+            - 'zscaler'
+            - 'umbrella'
+            - 'aruba'
+            - 'netskope'
+            - 'hillstone'
+            - 'zyxel'
+            - 'forcepoint'
+            - 'aruba'
+            - 'infoblox'
+            - 'fortimanager'
+        PayloadSanitized|re: '(?i)(?:session|connection|state|xlate|nat) table (?:is |was )?(?:full|exhausted)'
+    unifi_offline:
+        logsource.product: 'ubiquiti'
+        cef_name|contains:
+            - 'Offline'
+            - 'Disconnected From Internet'
+    unifi_client:
+        cef_name|contains: 'Client'
+    haproxy:
+        app_name: 'haproxy'
+        syslog_message|contains:
+            - 'has no server available'
+            - 'is DOWN'
+    fortigate:
+        logsource.product:
+            - 'fortigate'
+            - 'fortiproxy'
+        fortigate_type: 'event'
+        level:
+            - 'warning'
+            - 'error'
+    paloalto:
+        logsource.product: 'paloalto'
+        log_type: 'SYSTEM'
+        Severity: 'Warning'
+    ios:
+        logsource.product: 'cisco'
+        PayloadSanitized|re: '%[A-Z][A-Z0-9_]+(?:-SW\d+)?-[34]-[A-Z]'
+    huawei:
+        logsource.product: 'huawei'
+        PayloadSanitized|re: '%%\d\d\w+/[34]/'
+    sophos:
+        logsource.product: 'sophos'
+        log_type:
+            - 'Event'
+            - 'System Health'
+        severity:
+            - 'Warning'
+            - 'Error'
+            - 'Critical'
+            - 'Alert'
+            - 'Emergency'
+    sonicwall:
+        logsource.product: 'sonicwall'
+        message_level:
+            - '2'
+            - '3'
+    mikrotik:
+        logsource.product: 'mikrotik'
+        topic|re: '\b(?:error|critical|warning)\b'
+    aruba:
+        logsource.product: 'aruba'
+        PayloadSanitized|re: '\|LOG_(?:WARN|ERR|CRIT|ALERT|EMERG)|<(?:WARN|ERRS)>'
+    infoblox:
+        logsource.product: 'infoblox'
+        PayloadSanitized|re: '(?i)\b(?:warning|error|critical)\b'
+    syslog_level:
+        logsource.product:
+            - 'juniper'
+            - 'f5'
+            - 'stormshield'
+            - 'hillstone'
+            - 'zyxel'
+            - 'infoblox'
+            - 'checkpoint'
+            - 'barracuda'
+            - 'sophos_utm'
+            - 'openwrt'
+            - 'pfsense'
+            - 'opnsense'
+        syslog_severity:
+            - '0'
+            - '1'
+            - '2'
+            - '3'
+    link:
+        PayloadSanitized|re: '(?i)%LINK-|%LINEPROTO-|/LINK_STATE|/IF_STATE|%%\d\dNTP/|%NTP-|ntp change time|%ETHPORT-\d-IF_'
+    asa_number:
+        logsource.product: 'cisco'
+        PayloadSanitized|re: '%(?:ASA|FTD|PIX|FWSM)-\d-(?:10601[23678]|10602[0-2]|106101|10700[12]|10800[34]|10900[568]|10901[017]|10902[4578]|11100[1347]|11300[56]|113029|113038|11301[3-7]|113021|11900[1256]|19900[1-6]|20100[2-9]|20201[0-2]|20101[0-3]|208005|20900[3-5]|21200[3-9]|21201[01]|214001|30400[3-9]|30800[12]|31500[4]|31501[1-3]|32100[1-4]|32200[1-4]|32300[1-7]|32400[0-7]|33[18]\d{3}|400\d{3}|40100[1-5]|40211[4-9]|40212[0-9]|40500[12]|40600[12]|407\d{3}|41000[1-4]|4150(?:0[1-9]|1\d|20)|41600[1-4]|41800[1-3]|41900[1-4]|42000[1-8]|42100[1-7]|431\d{3}|444\d{3}|50000[1-5]|50210[1-9]|50211[12]|60500[45]|60600[1-4]|60700[1-4]|60800[1-5]|61110[1-4]|702307|71000[36]|7130(?:48|56|72|98)|713119|713167|713194|71320[16]|71325[1-6]|71390[2-5]|71600[2367]|7160(?:39|23|5[6-9])|7170(?:0[1-9]|1\d|2[0-9]|3[0-9]|4\d|5\d)|72203[34]|7220(?:51|55)|73310[0-5]|73400[1-4]|735\d{3}|737\d{3}|74600[1-9]|750\d{3}|751\d{3})\b'
+    # A sign-in with an address has rules of its own, which count it.
+    sign_in:
+        EventName|startswith: 'AUTH'
+        client_address|re: '\S'
+    # Without an address network_access_refused reports it.
+    vpn_refused:
+        PayloadSanitized|re: '\b(?:pptp|l2tp|sstp|ovpn|pppoe),(?:ppp,)?error:? <\d+>: user \S+ authentication failed'
+    condition: (((fortinet_state and not fortinet_vpn) or fortinet_fsso or license or ise_level or job_failed or ha_change or down_words or disk_full or cef_system or table_full or (unifi_offline and not unifi_client) or haproxy or fortigate or paloalto or ios or huawei or sophos or sonicwall or mikrotik or aruba or infoblox or syslog_level or asa_number) and not link) and not sign_in and not vpn_refused
+falsepositives:
+    - Faults of lines, neighbours and time servers
+    - Programs that use the network in a way the device does not expect

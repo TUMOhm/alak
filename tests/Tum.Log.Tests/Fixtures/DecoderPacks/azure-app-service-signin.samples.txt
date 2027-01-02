@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"time":"2026-04-12T10:17:57Z","ResourceId":"/SUBSCRIPTIONS/0000","Category":"AppServiceAuditLogs","Properties":{"User":"1","UserDisplayName":"kim","UserAddress":"203.0.113.10:5432","Protocol":"AAD"}}

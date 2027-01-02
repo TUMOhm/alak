@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Debugger Or Foreign Library Folder Used To Become Root
+id: e62ed1c3-77b0-5e9c-9f24-ba37df6699be
+status: experimental
+description: A debugger was attached to a running process with a command file from a temporary folder, or sudo was called with a Python or VMware folder set from outside. Both let a limited account of an appliance run its own code as root; it was seen on vCenter and other appliances in 2024 (CVE-2024-38813) and 2026.
+references:
+    - https://cloud.google.com/blog/topics/threat-intelligence/armory-castle-exploits-vsphere
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+    - attack.defense_evasion
+    - attack.t1055.008
+
+logsource:
+    product: linux
+    category: process_creation
+
+detection:
+    debugger:
+        Image|endswith: '/gdb'
+        CommandLine|re: '(?:--?command[= ]|-x[= ]?)/(?:tmp|var/tmp|dev/shm)/'
+    attached:
+        CommandLine|re: '\s(?:-p|--?pid)[= ]?\d+'
+    environment:
+        CommandLine|re: '\bsudo\s+(?:-\w+\s+)*(?:\w+=\S*\s+)*(?:PYTHONPATH|VMWARE_PYTHON_PATH|VMWARE_PYTHON_BIN|VMWARE_CFG_DIR|PERL5LIB)=/(?:tmp|var/tmp|dev/shm|home)/'
+    condition: (debugger and attached) or environment
+
+falsepositives:
+    - A developer who examines a program of their own

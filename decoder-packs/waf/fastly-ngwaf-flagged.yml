@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: fastly-ngwaf-flagged
+version: "1.0.0"
+vendor: Fastly
+name: Fastly WAF Flagged Address
+description: Decodes addresses that the web guard of Fastly (Signal Sciences) marks because they attack.
+priority: 30
+format: fastly-ngwaf-flagged
+event_name: WAF.DETECT
+category: AuditTrail
+
+logsource:
+  product: fastly
+  service: waf
+  category: waf
+
+match:
+  literals:
+    - '"remoteCountryCode"'
+    - '"tagCount"'
+    - '"reasons"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: source
+  attributes:
+    finding_type: type
+    device_action: action
+    hits: requestCount

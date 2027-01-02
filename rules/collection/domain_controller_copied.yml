@@ -1,0 +1,47 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Virtual Domain Controller Copied Or Exported
+id: 646cb6e5-4948-5f01-866c-178d0ea370f0
+status: stable
+description: Somebody cloned or exported a virtual machine, or opened its backup, whose name says that it is a domain controller, vCenter, or the server of passwords or certificates.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1003.003
+
+logsource:
+    product: tumlog
+
+detection:
+    vmware:
+        event_type:
+            - 'vim.event.VmBeingClonedEvent'
+            - 'vim.event.VmClonedEvent'
+            - 'vim.event.VmExportEvent'
+    name:
+        event_text|re: '(?i)(?:^Cloning |^Clone of |^Export\S* |^File or directory (?:\[[^\]]*\] )?|^)[\w.-]*(?:\bdc\d*\b|\bad\d*\b|[-_]dc\d*\b|[-_]ad\d*\b|domain ?controller|pdc|vcsa|vcenter|vault|keepass|adcs|\bca\d*\b)'
+    foreign_disk:
+        event_type: 'vim.event.VmReconfiguredEvent'
+        event_text|re: '(?is)^Reconfigured (\S+) on .*Added:.*"\[[^\]]+\] (?!\1/)[^"/]*(?:\bdc\d*\b|[-_]dc\d*\b|\bad\d*\b|pdc|vcsa|vcenter)[^"/]*/[^"]+\.vmdk'
+    foreign_disk_path:
+        event_type: 'vim.event.VmReconfiguredEvent'
+        event_text|re: '(?is)^Reconfigured (\S+) on .*Added:.*fileName = ''ds:///[^'']*/(?!\1/)[^''/]*(?:\bdc\d*\b|[-_]dc\d*\b|\bad\d*\b|pdc|vcsa|vcenter)[^''/]*/[^''/]+\.vmdk'
+    shell:
+        logsource.service: 'esxi-shell'
+        CommandLine|re: '(?i)\b(?:vmkfstools\s.*(?:-i|--clonevirtualdisk)|cp|scp|tar|dd)\s[^;|&]*/[^/]*(?:\bdc\d*\b|[-_]dc\d*\b|\bad\d*\b|pdc|vcsa|vcenter)[^/]*/[^/]*\.(?:vmdk|vmem|vmsn)'
+    # A snapshot with the memory holds every password in use; backups leave the memory out.
+    memory:
+        EventName: 'ESXI.EVENT'
+        event_text|re: '^Create Snapshot: .*\bmemory=true'
+        object_name|re: '(?i)/[^/]*(?:\bdc\d*\b|[-_]dc\d*\b|\bad\d*\b|pdc|vcsa|vcenter)[^/]*\.vmx$'
+    # A backup opened as a disk gives its files to the person who opened it.
+    backup_opened:
+        logsource.product: 'veeam'
+        event_id: '41500'
+        PayloadSanitized|re: '(?i) Reason="[^"]*(?:\bdc\d*\b|[-_]dc\d*\b|\bad\d*\b|domain ?controller|pdc|vcsa|vcenter)'
+    condition: (vmware and name) or foreign_disk or foreign_disk_path or shell or memory or backup_opened
+
+falsepositives:
+    - A backup product that clones; an administrator who tests an update

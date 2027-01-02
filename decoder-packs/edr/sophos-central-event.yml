@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sophos-central-event
+version: "1.0.0"
+vendor: Sophos
+name: Sophos Central Event
+description: Decodes events and alerts of Sophos Central (Intercept X).
+priority: 32
+format: sophos-central-event
+category: SecurityThreat
+
+logsource:
+  product: sophos
+  service: central
+  category: antivirus
+
+match:
+  literals:
+    - '"Event::'
+    - '"customer_id"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: [rt, when, created_at]
+  client_ip: source_info.ip
+  user_id: [suser, source]
+  hostname: [dhost, location]
+  event_name: type
+  severity: severity
+  attributes:
+    central_type: type
+    finding_name: name
+    threat_name: threat
+    finding_group: group

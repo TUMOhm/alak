@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: stealthwatch-alarm
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Stealthwatch Alarm
+description: Decodes the alarms of Cisco Secure Network Analytics (Stealthwatch).
+priority: 40
+format: stealthwatch-alarm
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: cisco
+  service: ips
+  category: ids
+
+match:
+  literals:
+    - 'Lancope|StealthWatch|'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+):? +(?:(?<host>\w[\w.-]*):? +)?)?StealthWatch(?:\[\d+\])?: Lancope\|StealthWatch\|(?:[^|]*\|)*?alarm_severity_id=(?<risk>\d+)\|alarm_type_id=\d+\|alarm_type_description=(?<name>[^|]*)(?:\|.*?source_ip=(?<src>[0-9a-fA-F:.]+)(?:\|.*?target_ip=(?<dst>[0-9a-fA-F:.]+))?)?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  hostname: host
+  attributes:
+    attack_name: name
+    finding_severity: risk
+    client_address: src

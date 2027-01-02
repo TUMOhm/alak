@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Task Of The System Runs A Script In ProgramData
+id: ff266d39-54cb-5401-9d15-831802124a88
+status: stable
+description: A scheduled task that runs with the rights of the system starts a script in ProgramData, where many programs and users can write.
+level: medium
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1053.005
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    create:
+        CommandLine|re: '(?i)schtasks(?:\.exe)?"?\s.{0,300}[/-]create\b'
+    script:
+        CommandLine|re: '(?i)[/-]tr\s+\S{0,4}(?:cmd\S{0,6}\s+/c\s+\S{0,3})?(?:[a-z]:\\ProgramData|%ProgramData%)\\[^"]{1,160}\.(?:bat|cmd|vbs|js|ps1)\b'
+    system:
+        CommandLine|re: '(?i)[/-]ru\s+"?(?:NT AUTHORITY\\)?SYSTEM\b'
+    condition: start and create and script and system
+falsepositives:
+    - Update scripts of some products

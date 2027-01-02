@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cohesity-audit
+version: "1.0.0"
+vendor: Cohesity
+name: Cohesity Audit
+description: Decodes what people change on Cohesity: user, object, action and text.
+priority: 33
+format: cohesity-audit
+event_name: BACKUP.EVENT
+category: AuditTrail
+
+logsource:
+  product: cohesity
+  service: cluster-audit
+  category: audit
+
+match:
+  literals:
+    - 'cluster_audit'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^cluster_audit(?:\[\d+\])?: \{.*?"EntityType" ?: ?"(?<obj>[^"]*)".*?"EntityName" ?: ?"(?<name>[^"]*)".*?"User" ?: ?"(?<user>[^"]*)".*?"Action" ?: ?"(?<act2>[^"]*)".*?"Description" ?: ?"(?<text>[^"]*)"'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    event_type: act2
+    event_object: obj
+    object_name: name
+    event_text: text

@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Log File Of The Windows Log Driver Made In A Shared Folder
+id: 64a65482-89b3-5f7c-aad4-0203d0e88341
+status: experimental
+description: A program made a base log file (.blf) in the public folder or directly below ProgramData. Ordinary programs never make such files there. Exploits for the Common Log File System driver need one they can spoil, and ransomware groups used at least six of them (CVE-2022-24521, CVE-2022-37969, CVE-2023-23376, CVE-2023-28252, CVE-2024-49138, CVE-2025-29824).
+references:
+    - https://securelist.com/nokoyawa-ransomware-attacks-with-windows-zero-day/109483/
+    - https://www.microsoft.com/en-us/security/blog/2025/04/08/exploitation-of-clfs-zero-day-leads-to-ransomware-activity/
+level: critical
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+
+logsource:
+    product: windows
+    category: file_event
+
+detection:
+    written:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+        TargetFilename|endswith: '.blf'
+        TargetFilename|contains:
+            - ':\Users\Public\'
+            - ':\ProgramData\'
+            - ':\Windows\Temp\'
+            - ':\PerfLogs\'
+    filter_registry:
+        # Transaction logs of registry files: NTUSER.DAT{...}.TM.blf
+        TargetFilename|endswith: '.TM.blf'
+    filter_windows:
+        TargetFilename|contains:
+            - ':\ProgramData\Microsoft\'
+            - ':\ProgramData\Packages\'
+    condition: written and not filter_registry and not filter_windows
+
+falsepositives:
+    - None known in ordinary work

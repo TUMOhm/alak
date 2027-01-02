@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Network Scanner Opened A Remote Desktop
+id: ef4f89e6-e8f5-532e-927f-8209484b2b19
+status: stable
+description: A program that looks for computers in the network started the next step itself: a remote desktop, a shell or a remote control program for a computer that it found.
+level: high
+tags:
+    - attack.lateral_movement
+    - attack.t1021.001
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    scanner:
+        ParentImage|re: '(?i)\\(?:netscan\w*|advanced_ip_scanner\w*|advanced_port_scanner\w*|ipscan\w*|angryip\w*|masscan|rustscan)\.exe$'
+    child:
+        Image|re: '(?i)\\(?:mstsc|psexec(?:64)?|cmd|powershell|radmin|putty|msra)\.exe$'
+    condition: start and scanner and child
+falsepositives:
+    - An administrator who works with such a scanner

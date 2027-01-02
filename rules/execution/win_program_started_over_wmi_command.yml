@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Started Over WMI By A Command
+id: 9b183c16-305f-5af8-b3b6-c502097a9e06
+status: stable
+description: A command had WMI start a program, here or on another computer. The program then has no visible connection with the one who started it.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1047
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'call'
+            - 'Win32_Process'
+        CommandLine|re:
+            - '(?i)\bwmic(?:\.exe)?"?\s.{0,200}\bprocess\s{1,3}call\s{1,3}"?create\b'
+            - '(?i)Invoke-(?:Wmi|Cim)Method\b.{0,200}\bWin32_Process\b.{0,80}\bCreate\b'
+            - '(?i)\[wmiclass\].{0,60}Win32_Process.{0,20}\)?\.Create\('
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'call'
+            - 'Win32_Process'
+        ScriptBlockText|re:
+            - '(?i)\bwmic(?:\.exe)?"?\s.{0,200}\bprocess\s{1,3}call\s{1,3}"?create\b'
+            - '(?i)Invoke-(?:Wmi|Cim)Method\b.{0,200}\bWin32_Process\b.{0,80}\bCreate\b'
+            - '(?i)\[wmiclass\].{0,60}Win32_Process.{0,20}\)?\.Create\('
+    condition: (start and command) or script
+falsepositives:
+    - Scripts of administrators that start a program on many computers

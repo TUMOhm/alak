@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<37>Dec 31 11:04:00 eos1 Aaa: %AAA-4-LOGIN_FAILED: user somchai failed to login [from: 192.0.2.5] [service: sshd] [reason: Authentication failed - Bad secrets]

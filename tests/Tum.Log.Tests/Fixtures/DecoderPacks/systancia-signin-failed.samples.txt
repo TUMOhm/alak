@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+Echec de la connexion au portail web : erreur d'authentification d'un utilisateur org:example, user:malee@EXAMPLE, ip:192.0.2.6

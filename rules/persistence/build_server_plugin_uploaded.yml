@@ -16,9 +16,8 @@ logsource:
     product: tumlog
 detection:
     selection:
-        PayloadSanitized|contains|all:
-            - 'ACTIVITIES.AUDIT'
-            - 'plugin_uploaded: '
+        EventName: 'TEAMCITY.EVENT'
+        PayloadSanitized|contains: 'plugin_uploaded: '
     condition: selection
 falsepositives:
     - An administrator who installs or updates a plugin

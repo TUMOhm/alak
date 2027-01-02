@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<14>Jan  2 10:00:01 balance1 Admin: root (203.0.113.9) login failed
+Jan  2 10:00:02	PPTP: guest/203.0.113.9 Authentication failed
+<14>Jan  2 10:00:03 balance1 Admin: somchai (192.168.50.10) login failed [TACACS+]

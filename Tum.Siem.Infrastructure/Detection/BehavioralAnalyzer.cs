@@ -60,7 +60,7 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
 
     /// <summary>The name of an app package, which ends with the 13 characters of its publisher, of a part of Windows itself
     /// (WinSxS), or of the folder of an error report. All are measured part by part.</summary>
-    private static readonly Regex WindowsPackage = new(@"(_[0-9a-hjkmnp-tv-z]{13}(![\w.]+)?|^(amd64|x86|wow64|arm64|msil)_.+_[0-9a-f]{16}_.+_[0-9a-f]{16}|^(AppCrash|AppHang|Critical|NonCritical)_.+_[0-9a-f]{8}_[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})\z", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+    private static readonly Regex WindowsPackage = new(@"(_[0-9a-hjkmnp-tv-z]{13}(![\w.]+|-(In|Out)-(Block|Allow))?|^(amd64|x86|wow64|arm64|msil)_.+_[0-9a-f]{16}_.+_[0-9a-f]{16}|^(AppCrash|AppHang|Critical|NonCritical)_.+_[0-9a-f]{8}_[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})\z", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
 
     // sshd writes the fingerprint of the key at each sign-in. The exact length only: longer text with this prefix is still measured.
     private static readonly Regex KeyFingerprint = new(@"^SHA256:[A-Za-z0-9+/]{43}=?\z", RegexOptions.Compiled, TimeSpan.FromMilliseconds(100));
@@ -116,6 +116,10 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
         bool windows = forwardedWindows || (isAgent && from?.StartsWith("winevt://", StringComparison.Ordinal) == true);
         bool paths = programs || windows || entry.EventName == "SYSLOG.EVENT" ||
                      (isAgent && from?.StartsWith("journald://", StringComparison.Ordinal) == true);
+        // A service that writes its report to the journal of its computer, such as the daily audit of lynis, writes as fast as it
+        // works. A line that a reader understood, such as a web server's, keeps its own name and the address of the visitor.
+        bool ownPace = programs || (isAgent && from?.StartsWith("journald://", StringComparison.Ordinal) == true &&
+                                    entry.EventName?.StartsWith("JOURNALD_", StringComparison.OrdinalIgnoreCase) == true);
         string? payload = entry.PayloadSanitized;
         if (windows && payload is not null)
         {
@@ -149,7 +153,7 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
             var state = StateFor(source, at);
             state.LastSeen = now;   // observation time: a backfilled event must not make an active source look idle to eviction
 
-            if (!programs)
+            if (!ownPace)
             {
                 state.Recent.Enqueue(at);
             }
@@ -159,7 +163,7 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
                 state.Recent.Dequeue();
             }
 
-            if (!programs && state.Recent.Count == CadenceWindow &&
+            if (!ownPace && state.Recent.Count == CadenceWindow &&
                 (state.CadenceReportedUntil is null || at > state.CadenceReportedUntil) &&
                 Cadence(state.Recent) is { } cadence)
             {
@@ -409,6 +413,12 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
 
     private static void EvaluateCandidateToken(ReadOnlySpan<char> candidate, bool paths, ref (string Token, int Length, double Entropy, string Encoding)? best)
     {
+        // Before anything is cut at a slash: half of all fingerprints hold one.
+        if (candidate.Length <= 51 && KeyFingerprint.IsMatch(candidate))
+        {
+            return;
+        }
+
         if (paths && IsSystemdUnit(candidate))
         {
             // The unit of a mount is its path with '-' for '/': var-lib-docker-overlay2-<id>-merged.mount
@@ -422,7 +432,7 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
 
         if (paths && candidate.Length <= 260 && WindowsPackage.IsMatch(candidate))
         {
-            foreach (Range part in candidate.Split('_'))
+            foreach (Range part in candidate.SplitAny('_', '.'))
             {
                 EvaluateCandidateToken(candidate[part], paths: false, ref best);
             }
@@ -451,11 +461,6 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
         }
 
         string token = candidate.ToString();
-        if (token.Length <= 51 && KeyFingerprint.IsMatch(token))
-        {
-            return;
-        }
-
         double h = ShannonEntropy(token);
         string encoding = EncodingOf(token);
         if ((h >= MinEntropy || encoding != "none") && (best is null || h > best.Value.Entropy))

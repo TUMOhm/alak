@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Service With A Random Name In The Windows Folder
+id: 26a7c91b-6b71-5921-add8-e7c1c1663798
+status: stable
+description: A service was made whose program lies directly in the Windows folder and has a name of mixed letters. Attack tools that start programs on other computers make such services.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1543.003
+    - attack.t1569.002
+logsource:
+    product: tumlog
+detection:
+    new:
+        EventID:
+            - '7045'
+            - '4697'
+    path:
+        ImagePath|re: '^"?(?i:%systemroot%|[a-z]:\\windows|\\\\[^\\]{1,60}\\admin\$)\\(?:[a-z]+[A-Z][A-Za-z]*|[A-Z]{2,}[a-z]+[A-Z]?[A-Za-z]*|[A-Z][a-z]*[A-Z][A-Za-z]*)\.exe"?$'
+    path_security:
+        ServiceFileName|re: '^"?(?i:%systemroot%|[a-z]:\\windows|\\\\[^\\]{1,60}\\admin\$)\\(?:[a-z]+[A-Z][A-Za-z]*|[A-Z]{2,}[a-z]+[A-Z]?[A-Za-z]*|[A-Z][a-z]*[A-Z][A-Za-z]*)\.exe"?$'
+    known:
+        PayloadSanitized|re: '(?i)PSEXESVC|PAExec|RemCom|PDQ|BESClient|CCMSetup|RtkAud|LansweeperAgent|AdminArsenal'
+    condition: new and (path or path_security) and not known
+falsepositives:
+    - Old drivers and tools for administration

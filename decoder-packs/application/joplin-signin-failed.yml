@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: joplin-signin-failed
+version: "1.0.0"
+vendor: Joplin
+name: Joplin Server Sign-in Failed
+description: Decodes refused sign-ins at the web page of Joplin Server.
+priority: 31
+format: joplin-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: joplin
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ': POST /login (403) '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\d:]+ \d+\|app +\| )?(?:[\w./-]+(?:\[\d+\])?: )?[\d-]+ [\d:]+: App: (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]): \d+ B: POST /login \((?<why>403)\) '
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

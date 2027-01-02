@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: stormshield-endpoint-event
+version: "1.0.0"
+vendor: Stormshield
+name: Stormshield Endpoint Security Event
+description: Decodes what the agent of Stormshield Endpoint Security (SES Evolution) stopped or noted, kind, weight and the program that did it.
+priority: 30
+format: stormshield-endpoint-event
+event_name: ENDPOINT.ALERT
+category: AuditTrail
+
+logsource:
+  product: stormshield
+  service: endpoint
+  category: edr
+
+match:
+  literals:
+    - '"TypeComputedMap"'
+    - '"AttributesComputedBitMap"'
+    - '"SpecificData"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: SpecificData.SourceProcess.UserNameLookup
+  attributes:
+    finding_title: TypeComputedMap
+    finding_severity: Severity
+    device_action: AttributesComputedBitMap.0
+    process_path: SpecificData.SourceProcess.ProcessImageName
+    process_command: SpecificData.SourceProcess.ProcessCommandLine
+    file_path: SpecificData.Path

@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: mguard-flood
+version: "1.0.0"
+vendor: Phoenix Contact
+name: mGuard Flood Stopped
+description: Decodes the packets that the flood protection of mGuard firewalls dropped.
+priority: 20
+format: mguard-flood
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: phoenix_contact
+  service: firewall
+  category: ids
+
+match:
+  literals:
+    - 'firewall: fw-SYN-flood'
+    - 'firewall: fw-ICMP-flood'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:\d{4}-\d\d-\d\d_[\d:.]+ |(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)firewall: fw-(?<name>SYN-flood|ICMP-flood)\S* act=(?<act>\w+) IN=\S* (?:OUT=\S* )?(?:MAC=\S* )?SRC=(?<src>[0-9a-fA-F:.]+) DST=(?<dst>[0-9a-fA-F:.]+)(?:.*? PROTO=(?<proto>\w+))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  protocol: proto
+  action: act
+  hostname: host
+  attributes:
+    attack_name: name
+    device_action: act
+    client_address: src

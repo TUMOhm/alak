@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"id":10574823,"details":"User malee viewed the computers","userId":"a7b5","user":"malee@example.com","entity":"Computer","entityName":"PC7","auditType":"ComputerViewed","created":"2026-12-31T10:00:00.000Z","changedBy":"Portal"}

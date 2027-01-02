@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Mailbox Exported From Exchange
+id: 6491577a-ad49-5ff5-9eb0-f9479cfc03ed
+status: stable
+description: Somebody exported a whole mailbox of an Exchange server to a file. Attackers read mail this way, and with a file name ending in aspx they put a page of their own on the server.
+level: high
+tags:
+    - attack.collection
+    - attack.persistence
+    - attack.t1114.002
+    - attack.t1505.003
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.service:
+            - 'msexchange management'
+            - 'msexchange-management'
+        PayloadSanitized|contains: 'New-MailboxExportRequest'
+    condition: event
+
+falsepositives:
+    - An administrator who keeps the mailbox of somebody who leaves

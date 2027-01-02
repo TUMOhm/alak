@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Trend Vision One Observed A Notable Technique
+id: fa81e0ae-9047-5270-93a6-5e40610d12fc
+status: stable
+description: Trend Vision One observed an attack technique of medium or high risk. Techniques of low risk stay in the log.
+level: medium
+tags:
+    - attack.discovery
+    - attack.t1046
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'TREND.TECHNIQUE'
+        finding_severity|re: '(?i)^(?:medium|high)$'
+    condition: event
+
+falsepositives:
+    - Administration programs

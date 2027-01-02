@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Inherited Rights Of A Folder Changed By Command
+id: 74be14d0-09d3-559b-8c5d-cb14a5f1e0d7
+status: stable
+description: The command icacls cuts a file or folder off from the rights of the folder above, or joins it again. Installers do this; so does malware that protects its files.
+level: low
+tags:
+    - attack.defense_evasion
+    - attack.t1222.001
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)icacls(\.exe)?"?\s.{0,260}/inheritance:[rde]\b'
+    condition: start and command
+falsepositives:
+    - Installers and administrators

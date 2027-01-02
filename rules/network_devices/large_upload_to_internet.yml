@@ -1,0 +1,55 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Large Amount Of Data Sent To The Internet
+id: 7a14924a-f42e-519b-a424-278dd8cd6acd
+status: experimental
+description: A firewall closed one connection in which a computer inside sent five gigabytes or more to an address on the internet. Backups and video do this; so does an attacker who takes files before encrypting them.
+author: TUM Trust Security
+date: 2027/01/01
+level: medium
+tags:
+    - attack.exfiltration
+    - attack.t1048
+    - attack.t1567
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    from_inside:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    to_inside:
+        DestinationIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    bytes:
+        bytes_sent|re: '^(?:[5-9]\d{9}|\d{11,})$'
+    vpn_user:
+        cisco_message_id: '113019'
+    bytes_forti:
+        sentbyte|re: '^(?:[5-9]\d{9}|\d{11,})$'
+    bytes_text:
+        PayloadSanitized|re: '(?:InitiatorBytes: |client_outbound_bytes:"|\b(?:sent|out)=|sent_bytes="|sentBytes=|"outbytes":"|send bytes )(?:[5-9]\d{9}|\d{11,})\b'
+    address:
+        DestinationIp|re: '[.:]'
+    condition: (from_inside and address and not to_inside and (bytes or bytes_forti or bytes_text)) or (vpn_user and bytes and not from_inside)
+falsepositives:
+    - A backup to the cloud
+    - Large uploads of video or pictures

@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"id":"01","enterprise_guid":"org-1","created_time":"2026-12-31T10:00:00.000Z","type":"SMISHING_ALERT","change_type":"CREATED","target":{"guid":"2b4b","type":"SMISHING_ALERT"},"actor":{"guid":"2b4b","type":"DEVICE"},"smishing_alert":{"guid":"ab2b","detections":[{"category":"EMBEDDED_PHISHING_URL","alert_type":"URL_DETECTION","original_url":"https://login.example.net/a"}]}}

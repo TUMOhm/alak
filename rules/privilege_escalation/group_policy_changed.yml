@@ -1,0 +1,53 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Group Policy Created, Deleted Or Switched Off
+id: 3adab2e7-70fb-588d-8540-5395c2de25be
+status: stable
+description: A group policy of the domain was created, deleted, switched off, or its link to a part of the domain was removed. Group policies reach every computer, so an intruder uses them to spread a program or to take protection away. Look at who did it. Reads the directory change events of a domain controller and the records of the Splunk Active Directory monitor.
+level: medium
+tags:
+    - attack.privilege_escalation
+    - attack.defense_evasion
+    - attack.t1484.001
+logsource:
+    product: windows
+detection:
+    made_or_gone:
+        EventID:
+            - '5137'
+            - '5141'
+        ObjectClass: 'groupPolicyContainer'
+    changed:
+        EventID: '5136'
+    switched_off:
+        ObjectClass: 'groupPolicyContainer'
+        AttributeLDAPDisplayName: 'flags'
+        AttributeValue:
+            - '1'
+            - '2'
+            - '3'
+    named:
+        ObjectClass: 'groupPolicyContainer'
+        AttributeLDAPDisplayName: 'displayName'
+    unlinked:
+        AttributeLDAPDisplayName: 'gPLink'
+        OperationType: '%%14675'
+    monitor:
+        admonEventType|re: '.'
+        ObjectClass|contains: 'groupPolicyContainer'
+    monitor_off:
+        flags:
+            - '1'
+            - '2'
+            - '3'
+    monitor_new:
+        versionNumber: '0'
+    monitor_gone:
+        isDeleted|contains: 'TRUE'
+    monitor_delete:
+        admonEventType: 'Delete'
+    condition: made_or_gone or (changed and (switched_off or named or unlinked)) or (monitor and (monitor_off or monitor_new or monitor_gone or monitor_delete))
+falsepositives:
+    - An administrator who works on group policies

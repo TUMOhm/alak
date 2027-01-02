@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sendmail-visitor
+version: "1.0.0"
+vendor: Sendmail
+name: Sendmail visitor without a letter
+description: Reads connections to Sendmail that brought no mail.
+priority: 31
+format: sendmail-visitor
+event_name: MAIL.NO_COMMAND
+category: AuditTrail
+
+logsource:
+  product: sendmail
+  service: mail
+  category: mail
+
+match:
+  literals:
+    - 'did not issue MAIL/EXPN/VRFY/ETRN'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\w+: )?(?:[\w.-]+ )?\[(?<src>[0-9a-fA-F:.]+)\] did not issue '
+
+mappings:
+  keep_unmapped: false
+  client_ip: src

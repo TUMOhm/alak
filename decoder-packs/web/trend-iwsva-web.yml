@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: trend-iwsva-web
+version: "1.0.0"
+vendor: Trend Micro
+name: Trend Micro InterScan Web Access
+description: Decodes the web requests that Trend Micro InterScan Web Security let through or blocked.
+priority: 40
+format: trend-iwsva-web
+event_name: PROXY.EVENT
+category: AuditTrail
+
+logsource:
+  product: trendmicro
+  service: proxy
+  category: proxy
+
+match:
+  literals:
+    - '[EVT_URL_BLOCKING|'
+    - '[EVT_URL_ACCESS_TRACKING|'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?<host>[\w.-]+): )?<[^>]*> \[(?<act>EVT_URL_\w+)\|\w+\] .*?tk_username=(?<user>[^,]*),.*?tk_url=(?<url>[^,]*),(?:.*?tk_rule_name=(?<rule>[^,]*),)?(?:.*?tk_category=(?<cat>[^,]*))?'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  hostname: host
+  attributes:
+    device_action: act
+    url: url
+    rule_name: rule
+    threat_category: cat

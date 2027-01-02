@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dell-powerscale-file
+version: "1.0.0"
+vendor: Dell
+name: Dell PowerScale File
+description: Decodes files that computers create, rename or delete on a Dell PowerScale (Isilon) storage system.
+priority: 31
+format: dell-powerscale-file
+event_name: STORAGE.FILE
+category: AuditTrail
+
+logsource:
+  product: dell
+  service: powerscale
+  category: storage
+
+match:
+  literals:
+    - 'audit_protocol'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^audit_protocol: (?<user>[^|]*)\|(?<zone>[^|]*)\|(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\|(?:OPEN\|(?<res>\w+)\|[^|]*\|\w+\|(?<ev>CREATED)|(?<ev>RENAME|DELETE)\|(?<res>\w+)\|)(?:.*\|)?(?<file>[^|]*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    event_type: ev
+    file_name: file
+    result: res

@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Text Record Asked From A Name Server Of The Internet
+id: c097a4a6-0a7e-5b94-a922-4a51cee6f9cc
+status: stable
+description: A script asked a public name server for a text record. Malware gets its commands this way, and the own name server does not see the question.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1071.004
+    - attack.t1105
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)\bnslookup(?:\.exe)?"?\s.{0,40}-(?:q|type|querytype|ty)=txt\s+"?[\w.-]{3,200}"?\s+"?(?:8\.8\.[48]\.[48]|1\.[01]\.[01]\.1|9\.9\.9\.9|208\.67\.22[02]\.22[02])'
+    parent:
+        ParentImage|re: '(?i)\\(?:powershell|pwsh|wscript|cscript|mshta|rundll32|python\w*)\.exe$'
+    condition: start and command and parent
+falsepositives:
+    - An administrator who checks mail settings such as SPF

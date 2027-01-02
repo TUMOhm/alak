@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: beelzebub-decoy
+version: "1.0.0"
+vendor: Beelzebub
+name: Beelzebub Decoy
+description: Decodes visits to a Beelzebub decoy, who came, by which protocol, with which name and command.
+priority: 30
+format: beelzebub-decoy
+event_name: CANARY.INCIDENT
+category: SecurityThreat
+
+logsource:
+  product: beelzebub
+  service: decoy
+  category: ids
+
+match:
+  literals:
+    - '"RemoteAddr"'
+    - '"SourceIp"'
+    - '"New Event"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: event.SourceIp
+  attributes:
+    finding_title: event.Msg
+    decoy_name: event.Description
+    target_user: event.User
+    process_command: event.Command
+    protocol: event.Protocol

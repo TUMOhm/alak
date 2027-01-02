@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: guardicore-saas-audit
+version: "1.0.0"
+vendor: Akamai
+name: Akamai Guardicore Audit
+description: Decodes the audit log of Akamai Guardicore Segmentation in its text form, who, from where and what.
+priority: 31
+format: guardicore-saas-audit
+event_name: SEGMENTATION.ADMIN
+category: AuditTrail
+
+logsource:
+  product: guardicore
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - 'Guardicore Security Suite;;'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[\w./-]+(?:\[[\w-]+\])?: )?New [Aa]udit log entry reported by the Guardicore Security Suite;;Username: (?<user>[^;]*);IP Address: (?<src>[^;]*);; ?Title: (?<act>[^;]*);;? ?Description: (?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  action: act
+  attributes:
+    audit_action: act
+    event_text: text

@@ -13,12 +13,13 @@ tags:
     - attack.t1098
 logsource:
     product: tumlog
-    category: process_creation
 detection:
     # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
     # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
     src_process:
-        logsource.product: 'linux'
+        logsource.product:
+            - 'linux'
+            - 'macos'
         logsource.category: 'process_creation'
     src_title:
         # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
@@ -54,7 +55,18 @@ detection:
         CommandLine|re:
             - '\badd ''[^'']+'' to group ''(?:sudo|wheel|root|admin|shadow|disk)'''
             - 'user \S+ added by \S+ to group (?:sudo|wheel|root|admin|shadow|disk)\b'
-    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command or log)
+    # The same step as usermod, gpasswd or useradd write it into the audit log
+    audit:
+        EventName: 'AUDIT.USER_MGMT'
+        operation|contains: 'add-user-to-group'
+        target_group:
+            - 'sudo'
+            - 'wheel'
+            - 'root'
+            - 'admin'
+            - 'shadow'
+            - 'disk'
+    condition: ((src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (command or log)) or audit
 falsepositives:
     - A new administrator
     - The first start of a cloud server, which makes its first account

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many System Folders Deleted One After Another
+id: 6ad3849a-c1dc-5e33-be3b-f8a02fdb64d5
+status: stable
+description: Within a minute, fifteen or more different commands deleted folders in system places of a Linux computer. Wipers such as AcidRain and AwfulShred work through the system like this.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1485
+correlation:
+    type: value_count
+    rules:
+        - 5f5590bb-c089-582c-a174-19a16740b67a # linux_system_folder_deleted
+    group-by:
+        - Hostname
+    timespan: 1m
+    field: CommandLine
+    condition:
+        gte: 15
+    generate: true
+falsepositives:
+    - A script that removes a large program which was installed without a package

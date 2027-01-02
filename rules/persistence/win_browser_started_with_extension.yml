@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Browser Started With An Extension From A Temporary Folder
+id: f9dfbdde-be80-524d-bae4-e01ae8a06d1b
+status: stable
+description: A browser was started with an extension that lies in a temporary or shared folder and did not come from the store. Thieves read sessions, passwords and payment data with such an extension.
+level: high
+tags:
+    - attack.persistence
+    - attack.credential_access
+    - attack.t1176.001
+    - attack.t1539
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    browser:
+        CommandLine|re: '(?i)(?:chrome|msedge|brave|opera|vivaldi|chromium)(?:\.exe)?"?\s.{0,300}--load-extension="?(?:[a-z]:\\(?:users\\public|programdata|temp|perflogs|windows\\(?:temp|tasks))\\|[a-z]:\\users\\[^\\"]+\\(?:appdata|downloads|desktop|documents|music|pictures|videos)\\|%(?:temp|tmp|public|appdata|localappdata|userprofile)%)'
+    filter_test:
+        # Test programs steer a browser in the same way.
+        ParentImage|re: '(?i)\\(?:chromedriver|msedgedriver|operadriver|node|java|python\w*)\.exe$'
+    condition: start and browser and not filter_test
+falsepositives:
+    - A developer who tries out an own extension

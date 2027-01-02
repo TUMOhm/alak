@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Mailboxes Of Exchange Searched
+id: d8772e19-6ef4-5d68-a7e6-eee17f9c857a
+status: stable
+description: Somebody searched the mailboxes of other people on an Exchange server. Lawyers and auditors do this with an order.
+level: medium
+tags:
+    - attack.collection
+    - attack.t1114.002
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.service:
+            - 'msexchange management'
+            - 'msexchange-management'
+    text:
+        PayloadSanitized|re: '(?i)(?:New-ComplianceSearch|New-MailboxSearch|Search-Mailbox|New-ComplianceSearchAction)\b'
+    condition: event and text
+
+falsepositives:
+    - A search with an order

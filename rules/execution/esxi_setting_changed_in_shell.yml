@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Setting Changed In The Shell Of ESXi
+id: 78b12e64-d82d-5829-9bc0-6c96338c38ed
+status: stable
+description: Somebody changed something in the shell of an ESXi server. Ordinary work uses vCenter. This is the trace of who did what; rules of their own judge the dangerous commands.
+level: low
+tags:
+    - attack.execution
+    - attack.defense_evasion
+    - attack.t1059.012
+    - attack.t1562
+
+logsource:
+    product: tumlog
+
+detection:
+    source:
+        logsource.service: 'esxi-shell'
+    command:
+        CommandLine|re: '(?i)\b(?:esxcli\s.*\s(?:set|add|remove|delete|install|update|unload|load|enable|disable|unmount|mount|reboot|poweroff|kill|restart)\b|esxcfg-\w+ -\w|vim-cmd\s+\S*(?:enable|disable|start|stop|create|destroy|remove|set|power|register|update|enter|exit|shutdown|reboot)|/etc/init\.d/\S+ (?:stop|start|restart)|services\.sh|chkconfig \S+ (?:on|off)|passwd\b|kill -\w+ \d+)|>>?\s*/(?:etc|var/spool|bootbank|usr/lib)/|\b(?:mv|rm|cp|sed -i|chmod|chown|ln)\s.*/(?:etc|bootbank|altbootbank|vmfs/volumes|var/log|var/spool)/'
+    condition: source and command
+
+falsepositives:
+    - An administrator who looks for a fault

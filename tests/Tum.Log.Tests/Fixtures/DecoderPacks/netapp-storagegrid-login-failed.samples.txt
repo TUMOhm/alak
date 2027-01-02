@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<14>Dec 31 11:36:46 grid1 NMS: {"MGAU":{"sourceIp":"192.0.2.5","destinationIp":"192.0.2.1","requestMethod":"POST","requestBody":"{\"username\":\"somchai\",\"password\":\"********\"}","requestPath":"/api/v3/authorize","queryParameters":"","responseCode":401}}

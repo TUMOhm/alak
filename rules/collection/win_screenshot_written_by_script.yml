@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Script Writes A Screenshot Into A Temporary Folder
+id: 6f13b54f-53e9-56c2-a193-f929babfbdcd
+status: stable
+description: A script engine or unknown program saves a picture named screenshot in a temporary folder. Password thieves send one along.
+level: medium
+tags:
+    - attack.collection
+    - attack.t1113
+logsource:
+    product: windows
+    category: file_event
+detection:
+    event:
+        EventID: '11'
+    file:
+        TargetFilename|re: '(?i)\\Temp\\.{0,160}(screen_?shot|screen_?capture|desktop_?shot)\w*\.(png|jpe?g|bmp)$'
+    filter_known:
+        Image|endswith:
+            - '\ScreenSketch.exe'
+            - '\SnippingTool.exe'
+            - '\msedge.exe'
+            - '\chrome.exe'
+            - '\firefox.exe'
+            - '\explorer.exe'
+    condition: event and file and not filter_known
+falsepositives:
+    - Screenshot tools and test automation

@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: m365-defender-process-windows
+version: "1.0.0"
+vendor: Microsoft
+name: Defender XDR program starts on Windows
+description: Decodes DeviceProcessEvents of the Defender XDR streaming API.
+priority: 32
+format: m365-defender-process-windows
+event_name: PROCESS.START
+category: AuditTrail
+
+logsource:
+  product: windows
+  service: defender-endpoint
+  category: process_creation
+
+match:
+  literals:
+    - 'AdvancedHunting-DeviceProcessEvents"'
+  condition: any
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  timestamp: [properties.Timestamp, time]
+  hostname: [properties.DeviceName, properties.KubernetesPodName]
+  user_id: [properties.AccountUpn, properties.AccountName, properties.InitiatingProcessAccountUpn, properties.InitiatingProcessAccountName]
+  message: properties.ProcessCommandLine
+  attributes:
+    Image: properties.FolderPath
+    CommandLine: properties.ProcessCommandLine
+    ProcessId: properties.ProcessId
+    User: [properties.AccountUpn, properties.AccountName]
+    ParentImage: [properties.InitiatingProcessFolderPath, properties.InitiatingProcessFileName, properties.ParentProcessName]
+    ParentCommandLine: properties.InitiatingProcessCommandLine
+    OriginalFileName: properties.ProcessVersionInfoOriginalFileName
+    IntegrityLevel: properties.ProcessIntegrityLevel
+    sha256: properties.SHA256
+    md5: properties.MD5
+    agent_id: properties.DeviceId

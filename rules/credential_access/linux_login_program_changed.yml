@@ -19,7 +19,9 @@ detection:
     # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
     # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
     src_process:
-        logsource.product: 'linux'
+        logsource.product:
+            - 'linux'
+            - 'macos'
         logsource.category: 'process_creation'
     src_title:
         # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
@@ -48,10 +50,16 @@ detection:
             - 'pam_exec.so'
             - 'pam_succeed_if.so'
             - 'pam_python.so'
+    library:
+        # A library that did not come with the system
+        CommandLine|re: '\s(?:/tmp|/var/tmp|/dev/shm|/home|/root|/opt)/\S+\.so\b'
+        CommandLine|contains|all:
+            - '/etc/pam.d/'
+            - '.so'
     auth:
         CommandLine|contains:
             - 'auth'
             - 'session'
-    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (write and content and auth)
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (write and (content or library) and auth)
 falsepositives:
     - Setup scripts of products that use pam_exec for a second factor

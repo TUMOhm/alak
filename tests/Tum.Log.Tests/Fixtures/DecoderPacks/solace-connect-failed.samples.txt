@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<134>Dec 31 10:00:00 srv7 event: SYSTEM: SYSTEM_CLIENT_CONNECT_FAIL: - - Message VPN (prod) Sol Client username malee clientname app1 connect failed from 192.0.2.6:33454 - Unauthorized: Username or Password is incorrect

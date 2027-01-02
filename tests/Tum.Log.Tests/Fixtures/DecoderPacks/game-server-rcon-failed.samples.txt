@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+L 12/31/2026 - 10:00:00: Bad Rcon: "rcon 260639614 "admin"  sv_contact "x"" from "192.0.2.6:53772"

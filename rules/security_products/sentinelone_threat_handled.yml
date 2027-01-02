@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Threat Handled By SentinelOne
+id: 6d1262d9-da31-50a7-80da-cc475b0639d3
+status: stable
+description: SentinelOne ended or put away a program, or one of its rules with a low or medium rating fired.
+level: low
+tags:
+    - attack.execution
+    - attack.t1204
+logsource:
+    product: tumlog
+detection:
+    s1:
+        logsource.product: 'sentinelone'
+        logsource.service: 'activity'
+    k:
+        activity_type:
+            - '2001'
+            - '2002'
+            - '2003'
+            - '2004'
+    t:
+        activity_type:
+            - '3608'
+            - '3784'
+    high:
+        PayloadSanitized|re: '"severity"\s*:\s*"(?:E_)?(?:HIGH|CRITICAL)"'
+    condition: s1 and (k or (t and not high))
+falsepositives:
+    - Unwanted but harmless programs

@@ -35,12 +35,13 @@ mappings:
   message: process_exec.process.arguments
   attributes:
     Image: process_exec.process.binary
-    CommandLine: process_exec.process.arguments
+    # Tetragon writes the program and its arguments apart; the rules look for both in one line.
+    CommandLine: [process_exec.process.binary+process_exec.process.arguments, process_exec.process.binary]
     ProcessId: process_exec.process.pid
     User: process_exec.process.uid
     CurrentDirectory: process_exec.process.cwd
     ParentImage: process_exec.parent.binary
-    ParentCommandLine: process_exec.parent.arguments
+    ParentCommandLine: [process_exec.parent.binary+process_exec.parent.arguments, process_exec.parent.binary]
     ParentProcessId: process_exec.parent.pid
     namespace: process_exec.process.pod.namespace
     pod: process_exec.process.pod.name

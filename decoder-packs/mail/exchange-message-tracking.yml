@@ -1,0 +1,50 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: exchange-message-tracking
+version: "1.0.0"
+vendor: Microsoft
+name: Exchange Message Tracking
+description: Decodes the message tracking log of Exchange.
+priority: 32
+format: exchange-message-tracking
+event_name: MAIL.TRACKED
+category: AuditTrail
+
+logsource:
+  product: exchange
+  service: messagetracking
+  category: mail
+
+match:
+  literals:
+    - ',SMTP,RECEIVE,'
+    - ',SMTP,SEND,'
+    - ',SMTP,FAIL,'
+    - ',SMTP,DEFER,'
+    - ',STOREDRIVER,'
+    - ',SMTP,HA'
+    - ',ROUTING,'
+    - ',AGENT,'
+    - ',DNS,FAIL,'
+    - ',MAPI,'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?<ts>\d{4}-\d\d-\d\dT[\d:.]+Z),(?<src>[^,]*),(?<chost>[^,]*),(?<sip>[^,]*),(?<shost>[^,]*),(?:"[^"]*"|[^,]*),(?<conn>[^,]*),(?<from>[A-Z]+),(?<ev>[A-Z]+),[^,]*,(?:"[^"]*"|[^,]*),[^,]*,(?:"(?<rcpt>[^"]*)"|(?<rcpt2>[^,]*)),(?:"(?<st>[^"]*)"|(?<st2>[^,]*)),(?<size>\d*),(?<n>\d*),[^,]*,(?:"[^"]*"|[^,]*),(?:"(?<subj>(?:[^"]|"")*)"|(?<subj2>[^,]*)),(?<sender>[^,]*),'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  hostname: shost
+  action: ev
+  attributes:
+    mail_from: sender
+    mail_to: [rcpt, rcpt2]
+    mail_subject: [subj, subj2]
+    message_size: size
+    recipient_count: n
+    recipient_status: [st, st2]
+    connector: conn

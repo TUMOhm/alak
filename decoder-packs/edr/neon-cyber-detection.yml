@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: neon-cyber-detection
+version: "1.0.0"
+vendor: Neon Cyber
+name: Neon Cyber Detection
+description: Decodes what the browser part of Neon Cyber catches, false sign-in pages, leaked passwords and downloads.
+priority: 30
+format: neon-cyber-detection
+event_name: BROWSER.FINDING
+category: AuditTrail
+
+logsource:
+  product: neoncyber
+  service: browser
+  category: edr
+
+match:
+  literals:
+    - '"detection_type"'
+    - '"registration_id"'
+    - '"deployment_id"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: user_email
+  client_ip: ip
+  attributes:
+    finding_type: detection_type
+    finding_title: source
+    url: url

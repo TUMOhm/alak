@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Settings Of Virtual Machines Rewritten By A Script
+id: b1fd3778-7157-58eb-a591-8334b9200edb
+status: stable
+description: A command replaced text in the settings of virtual machines in the shell of ESXi. The ransomware ESXiArgs changed the names of the disks this way, so that the machines could not be started again.
+level: high
+tags:
+    - attack.impact
+    - attack.t1486
+    - attack.t1565.001
+
+logsource:
+    product: tumlog
+
+detection:
+    source:
+        logsource.service: 'esxi-shell'
+    command:
+        CommandLine|re: '(?i)\bsed\s[^\n;|&]*-i[^\n;|&]*(?:\.vmdk|\.vmx|\.vswp|\.nvram)'
+    condition: source and command
+
+falsepositives:
+    - An administrator who moves machines by hand

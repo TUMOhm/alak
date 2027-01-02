@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Root Signed In To A Brocade Switch
+id: bb794752-95d7-51a5-8dc1-2c9dfdd98cb2
+status: experimental
+description: The account root signed in to a storage switch of Brocade. It is switched off when the switch is delivered and only support uses it. An administrator account that is allowed to can run its own code as root through the fault CVE-2025-1976.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.t1078
+    - attack.t1068
+
+logsource:
+    product: tumlog
+
+detection:
+    audit:
+        PayloadSanitized|re: '\[SEC-3020\], \w+, SECURITY, root/root/'
+    success:
+        PayloadSanitized|contains: 'Status: success'
+    condition: audit and success
+
+falsepositives:
+    - Support of the maker that works on the switch

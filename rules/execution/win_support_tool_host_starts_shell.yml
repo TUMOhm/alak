@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Host Of The Windows Support Tool Starts A Shell
+id: c6b5f4f3-9c52-5433-afb5-f2798e308a5c
+status: experimental
+description: The program behind the problem solver of Windows started a shell. With a prepared document it runs the commands of an attacker (Follina, CVE-2022-30190). A few problem solvers of Windows start one for a moment, so read the command.
+level: high
+tags:
+    - attack.execution
+    - attack.t1203
+    - attack.defense_evasion
+    - attack.t1218
+
+logsource:
+    product: windows
+    category: process_creation
+
+detection:
+    event:
+        EventID:
+            - '1'
+            - '4688'
+        ParentImage|endswith: '\sdiagnhost.exe'
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\mshta.exe'
+            - '\rundll32.exe'
+            - '\certutil.exe'
+    condition: event
+
+falsepositives:
+    - A problem solver of Windows or of the maker of the computer

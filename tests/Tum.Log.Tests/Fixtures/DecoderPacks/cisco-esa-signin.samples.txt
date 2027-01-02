@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<166>Dec 31 18:24:37 gui_logs: Info: SourceIP:192.0.2.6 Destination:/login Username:somchai Privilege:admin session:Yk3 Action: The HTTPS session has been established successfully.

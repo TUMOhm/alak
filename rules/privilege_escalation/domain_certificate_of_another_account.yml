@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Certificate Of Another Account Used To Sign In To The Domain
+id: b3172552-0c87-583e-b7c3-80cd7d753dab
+status: stable
+description: The certificate carries the number of one account but was used to sign in as another one. This is what a forged or misused certificate looks like.
+level: high
+tags:
+    - attack.privilege_escalation
+    - attack.credential_access
+    - attack.t1649
+logsource:
+    product: windows
+detection:
+    event:
+        provider:
+            - 'Microsoft-Windows-Kerberos-Key-Distribution-Center'
+        EventID:
+            - '41'
+            - '49'
+    condition: event
+falsepositives:
+    - An account that was made again, or moved from another domain

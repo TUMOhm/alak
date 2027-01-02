@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Shell Writes A Data File To The Root Of The System Drive
+id: d6c36dc8-11c1-5bc4-9efd-3ec8014adb0e
+status: stable
+description: A shell writes a small data file directly to the root of the system drive. Only administrators may do that, so malware tests its rights this way.
+level: low
+tags:
+    - attack.execution
+    - attack.discovery
+    - attack.t1069.001
+logsource:
+    product: windows
+    category: file_event
+detection:
+    event:
+        EventID: '11'
+    file:
+        TargetFilename|re: '(?i)^C:\\[^\\]{1,40}\.(dat|tmp|txt|bin|log)$'
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+    filter_known:
+        TargetFilename|endswith:
+            - '\DumpStack.log'
+            - '\DumpStack.log.tmp'
+    condition: event and file and not filter_known
+falsepositives:
+    - Scripts of administrators that keep a log there

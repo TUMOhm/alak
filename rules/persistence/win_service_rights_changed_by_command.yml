@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Rights Of A Service Changed By Command
+id: 367f8d4f-c191-5677-a1a5-4eee4cf4f75e
+status: stable
+description: A command replaced the list of who may start, stop or change a service. Intruders open a service to everybody like this and later start their own program with it.
+level: medium
+tags:
+    - attack.persistence
+    - attack.defense_evasion
+    - attack.t1543.003
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)\bsc(?:\.exe)?"?\s+(?:\\\\\S+\s+)?sdset\s+\S'
+    filter_known:
+        # Another rule reports a service that is hidden like this.
+        CommandLine|re: '\(D;;[A-Z]*(?:LC|RP|WP|DC)[A-Z]*;;;(?:IU|SU|BA|WD|AU)\)'
+    condition: start and command and not filter_known
+falsepositives:
+    - An administrator who lets a support group restart a service

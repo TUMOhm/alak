@@ -1308,7 +1308,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
                     }
                     try
                     {
-                        var m = regex.Match(actualValue);
+                        var m = regex.MatchRetrying(actualValue);   // as the engine does: a pause of a busy computer is no "no match"
                         if (m.Success)
                         {
                             regexMatchValue = m.Value;

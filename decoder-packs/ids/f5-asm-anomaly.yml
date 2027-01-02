@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: f5-asm-anomaly
+version: "1.0.0"
+vendor: F5
+name: F5 ASM Anomaly
+description: Decodes the brute force, scraping and denial of service attacks that F5 BIG-IP ASM found over many requests.
+priority: 20
+format: f5-asm-anomaly
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: f5
+  service: waf
+  category: ids
+
+match:
+  literals:
+    - 'anomaly_attack_type="'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+):? +(?:(?<host>\w[\w.-]*):? +)?)?ASM: ?(?:[^"=]+="[^"]*",)*?current_mitigation="(?<act>[^"]*)",.*?anomaly_attack_type="(?<cat>[^"]*)",(?:uri="(?<uri>[^"]*)",)?(?:attack_status="(?<st>[^"]*)",)?(?:.*?detection_mode="(?<name>[^"]*)",)?(?:severity="(?<risk>[^"]*)")?'
+
+mappings:
+  keep_unmapped: false
+  action: act
+  hostname: host
+  attributes:
+    attack_name: name
+    attack_type: cat
+    device_action: act
+    alert_status: st
+    finding_severity: risk
+    http_path: uri

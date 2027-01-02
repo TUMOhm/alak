@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Kept Or Started In A Hidden File Stream
+id: 127b805e-c8e4-50e4-a4b1-dab240dca7c2
+status: stable
+description: The command names a second, hidden part of a file, which no folder window shows. Programs and scripts are hidden there.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1564.004
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re:
+            - '(?i)\.(?:exe|txt|log|dll|dat|ini|jpg|png|pdf|docx?|xlsx?|zip|tmp|bin):[\w-][\w.-]{0,60}\.(?:exe|dll|bat|cmd|vbs|vbe|js|ps1|hta|cab|reg|ini|txt|jar|scr|cpl)\b(?!\S*@)'
+            - '(?i)\btar(?:\.exe)?"?\s+-[cx]\w*f\s+[^\s"]+\.\w{2,4}:\w+'
+    address:
+        CommandLine|re: '(?i)https?://\S{1,120}:|image:|docker'
+    condition: start and command and not address
+falsepositives:
+    - A few backup and test programs

@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Storage Device Cannot Update Or Is Overloaded
+id: 91952840-7c3f-5738-9481-4c2feb3c85e5
+status: stable
+description: A QNAP or Synology storage device could not reach the server for updates, or its processor was busy for a long time. Harmful programs for these devices block updates and mine coins; a broken line or a large copy does the same.
+level: low
+tags:
+    - attack.impact
+    - attack.defense_evasion
+    - attack.t1496
+    - attack.t1562.001
+
+logsource:
+    product: tumlog
+
+detection:
+    product:
+        logsource.product:
+            - 'synology'
+            - 'qnap'
+    text:
+        PayloadSanitized|re: '(?i)Failed to (?:check|download|update).{0,60}(?:firmware|update)|Cannot reach the update server|CPU usage (?:has )?exceeded|(?:malware|virus) definitions? .{0,40}fail'
+    condition: product and text
+
+falsepositives:
+    - A line that was down

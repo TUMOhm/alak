@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:00:01 ctl1 cloudxd: AviatrixGuardDuty: Account [aws], Region [us-east-1], Instance ID [i-0a000000000000001], at 2027-01-02T02:05:35Z, 203.0.113.9 is performing SSH brute force attacks against i-0a000000000000001. 

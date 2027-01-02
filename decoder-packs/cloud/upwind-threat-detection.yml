@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: upwind-threat-detection
+version: "1.0.0"
+vendor: Upwind
+name: Upwind Threat Detection
+description: Decodes detections of Upwind on cloud resources, weight, state and resource.
+priority: 30
+format: upwind-threat-detection
+event_name: ENDPOINT.ALERT
+category: SecurityThreat
+
+logsource:
+  product: upwind
+  service: detection
+  category: edr
+
+match:
+  literals:
+    - '"triggers"'
+    - '"occurrence_count"'
+    - '"first_seen_time"'
+  condition: all
+  exclude_literals:
+    - '"upwind_console_link"'
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  hostname: resource.name
+  attributes:
+    finding_title: title
+    finding_type: type
+    finding_severity: severity
+    alert_status: status
+    finding_description: description
+    resource_type: resource.type

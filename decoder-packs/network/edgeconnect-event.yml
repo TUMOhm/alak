@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: edgeconnect-event
+version: "1.0.0"
+vendor: HPE Aruba
+name: Aruba EdgeConnect Event
+description: Decodes the management log of Aruba EdgeConnect (Silver Peak) appliances.
+priority: 47
+format: edgeconnect-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: edgeconnect
+  service: event
+  category: network
+
+match:
+  literals:
+    - 'mgmtd'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)?(?:mgmtd|sysd|cli|wsmd|tunneld)(?:\[\d+\])?: (?<text>(?:CPU \d+ )?TID \d+: \[\S+?\.(?<lvl>[A-Z]+)\]: .*|(?<user>[\w.-]+)@(?<from>[\w.-]+) action (?<act>\S+) \w+.*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  hostname: host
+  attributes:
+    message_text: text
+    message_level: lvl

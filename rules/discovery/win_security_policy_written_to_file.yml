@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Security Policy Of The Computer Written To A File
+id: d59bc933-4c42-5aca-836d-f7687faaf066
+status: stable
+description: The password rules and user rights of the computer were written to a file in an open folder. That tells an intruder how many guesses are free and who may do what.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1201
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)\bsecedit(?:\.exe)?"?\s.{0,40}/export\b.{0,80}/cfg\s+"?(?:[a-z]:\\[^\\\s"]+\.\w+|[a-z]:\\(?:users|temp|programdata|perflogs)\\|%temp%|\\\\)'
+    condition: start and command
+falsepositives:
+    - Checks of security settings

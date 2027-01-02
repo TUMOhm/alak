@@ -44,4 +44,5 @@ mappings:
     entity_type: properties.EntityType
     evidence_role: properties.EvidenceRole
     command_line: properties.ProcessCommandLine
+    CommandLine: properties.ProcessCommandLine
     file_name: properties.FileName

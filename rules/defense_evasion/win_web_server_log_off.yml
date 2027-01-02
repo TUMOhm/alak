@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Web Server IIS Told To Write No Log
+id: b7aef7f3-b5e6-5276-8688-78640170854d
+status: stable
+description: After this command the web server keeps no record of requests.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1562.002
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'dontLog'
+        CommandLine|re:
+            - '(?i)dontLog["'']?\s*(?::|=|-value)\s*["''$]{0,2}(?:true|1)\b'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'dontLog'
+        ScriptBlockText|re:
+            - '(?i)dontLog["'']?\s*(?::|=|-value)\s*["''$]{0,2}(?:true|1)\b'
+    condition: (start and command) or script
+falsepositives:
+    - A test server

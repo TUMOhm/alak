@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: symantec-vip-refused
+version: "1.0.0"
+vendor: Broadcom
+name: Symantec VIP Code Refused
+description: Decodes second steps of a sign-in that the gateway of Symantec VIP refused; it names no address.
+priority: 31
+format: symantec-vip-refused
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: symantec_vip
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Sending Acces-Reject for user '
+    - 'Sending Access-Reject for user '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[\d+\])?: )?INFO "[^"]*" \S+ \S+ \d+ \d+ \d+ "text=Sending Access?-Reject for user \[(?<user>.*)\] , reason=(?<why>\d+ .*?)" Thread-\d+ '
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  attributes:
+    reason: why

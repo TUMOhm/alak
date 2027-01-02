@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: huawei-attack
+version: "1.0.0"
+vendor: Huawei
+name: Huawei Attack Defence
+description: Decodes the attack defence lines of Huawei firewalls.
+priority: 30
+format: huawei-attack
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: huawei
+  service: usg
+  category: ids
+
+match:
+  literals:
+    - 'FIREWALLATCK'
+    - 'AttackType='
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]+ |\d\d:|\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?%%\d\d(?<mod>\w+)/\d/\w+\(\w\)(?:\[\d+\])?: ?.*?AttackType="(?<name>[^"]*)".*?(?:proto="(?<proto>\w*)")?,? ?src="(?<src>[\d.]+)(?::(?<spt>\d+))?[^"]*", ?dst="(?<dst>[\d.]+)(?::(?<dpt>\d+))?.*?(?:Action="(?<act>[^"]*)")?$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  action: act
+  attributes:
+    attack_name: name
+    device_action: act
+    module: mod

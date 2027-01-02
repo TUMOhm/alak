@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: azure-application-gateway-access
+version: "1.0.0"
+vendor: Microsoft
+name: Azure Application Gateway Access Log
+description: Decodes the access log of an Azure Application Gateway.
+priority: 32
+format: azure-application-gateway-access
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: azure
+  service: application_gateway
+  category: webserver
+
+match:
+  literals:
+    - '"ApplicationGatewayAccessLog"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: [time, timestamp, timeStamp]
+  client_ip: properties.clientIP
+  source_port: properties.clientPort
+  http_method: properties.httpMethod
+  request_path: properties.requestUri
+  status_code: properties.httpStatus
+  hostname: [properties.originalHost, properties.host]
+  attributes:
+    user_agent: properties.userAgent
+    query: properties.requestQuery

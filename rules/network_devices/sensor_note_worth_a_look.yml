@@ -1,0 +1,211 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sensor Notes Traffic That Is Worth A Look
+id: 3104afe6-2c4b-51d3-82d5-601e15c46979
+status: experimental
+description: Suricata rates the line as information only, or the content filter of FortiMail stopped a letter with a program, but its name speaks of hidden or unusual traffic: encrypted DNS, a tunnel, a VPN, Tor, a file service or the name of a script program. Low, for the record.
+author: TUM Trust Security
+date: 2027/01/01
+level: low
+tags:
+    - attack.command_and_control
+    - attack.t1071.001
+    - attack.t1572
+logsource:
+    category: firewall
+    product: tumlog
+detection:
+    suricata:
+        logsource.product: 'suricata'
+        EventName: 'IDS.ALERT'
+    fortinet_utm:
+        fortigate_type: 'utm'
+        fortigate_subtype:
+            - 'ssh'
+            - 'file-filter'
+            - 'voip'
+            - 'icap'
+            - 'casb'
+            - 'virtual-patch'
+    fortinet_note:
+        fortigate_type: 'utm'
+        eventtype:
+            - 'content-disarm'
+            - 'ssl-anomaly'
+            - 'ssl-negotiation'
+            - 'waf-http-constraint'
+            - 'waf-http-method'
+    paloalto_site:
+        logsource.product: 'paloalto'
+        log_type: 'THREAT'
+        url_category:
+            - 'dynamic-dns'
+            - 'hacking'
+            - 'newly-registered-domain'
+            - 'dns-new-domain'
+            - 'dns-ddns'
+            - 'dns-proxy'
+            - 'dns-grayware'
+            - 'questionable'
+    juniper_content:
+        logsource.product: 'juniper'
+        PayloadSanitized|contains: 'CONTENT_FILTERING_BLOCKED'
+    script_in_temp:
+        app_name:
+            - 'openvpn'
+            - 'cron'
+            - 'CRON'
+            - 'crond'
+            - '/usr/sbin/cron'
+            - 'charon'
+        syslog_message|re: '^(?:\([\w-]+\) CMD \( *)?/(?:tmp|var/tmp|dev/shm)/'
+    zeek_scripted_ssh:
+        logsource.product: 'zeek'
+        logsource.service: 'ssh'
+        client_version|re: '(?i)paramiko|libssh|asyncssh|Go\b|golang|nmap|hydra|ncrack'
+    zeek_account_list:
+        logsource.product: 'zeek'
+        EventName: 'RPC.CALL'
+        operation:
+            - 'SamrEnumerateUsersInDomain'
+            - 'SamrQueryDisplayInformation'
+            - 'SamrEnumerateAliasesInDomain'
+            - 'SamrEnumerateGroupsInDomain'
+            - 'LsarEnumerateTrustedDomains'
+            - 'NetrSessionEnum'
+            - 'NetrShareEnum'
+            - 'NetrShareEnumAll'
+            - 'NetrWkstaUserEnum'
+            - 'DsrEnumerateDomainTrusts'
+    zeek_rdp_out:
+        logsource.product: 'zeek'
+        PayloadSanitized|contains: '"_path":"rdp"'
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+        DestinationIp|re: '^(?:[2-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|17[013-9]|19[013-9]|2[01]\d|22[0-3])\.\d{1,3}\.\d{1,3}\.\d{1,3}$'
+    rpz:
+        logsource.product: 'bind'
+        device_action|contains:
+            - 'PASSTHRU'
+            - 'NXDOMAIN'
+            - 'NODATA'
+            - 'DROP'
+            - 'Local-Data'
+            - 'TCP-ONLY'
+            - 'CNAME'
+    fortimail_history:
+        logsource.service: 'fortimail'
+        classifier|re: '(?i)impersonat|phish|virus|malware|sandbox|outbreak|business email|cousin|spoof|dmarc|dkim'
+    to_private:
+        DestinationIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    paloalto_weak_tls:
+        logsource.product: 'paloalto'
+        log_type: 'DECRYPTION'
+        PayloadSanitized|re: '(?i),(?:SSLv?[23](?:\.0)?|TLS1\.0|RC4[_\w]*)[,;]|untrusted|expired|self-?signed'
+    stormshield_flaw:
+        logsource.product: 'stormshield'
+        log_type: 'pvm'
+        alarm_level:
+            - '0'
+            - '1'
+            - '2'
+    eve_scripted_ssh:
+        logsource.product: 'suricata'
+        eve_type: 'ssh'
+        PayloadSanitized|re: '(?i)"software_version":"(?:SSH-2\.0-)?(?:paramiko|libssh|asyncssh|Go\b|golang|ncrack|hydra)'
+    eve_rdp_out:
+        logsource.product: 'suricata'
+        eve_type: 'rdp'
+        DestinationIp|re: '^(?:[2-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|17[013-9]|19[013-9]|2[01]\d|22[0-3])\.\d{1,3}\.\d{1,3}\.\d{1,3}$'
+    eve_script:
+        logsource.product: 'suricata'
+        eve_type: 'fileinfo'
+        PayloadSanitized|re: '(?i)"filename":"[^"]*\.(?:ps1|hta|vbs|vbe|jse|wsf|bat|cmd|scr|lnk|iso|img|vhdx?|one|xll|chm)"'
+    zeek_strange_mail:
+        logsource.product: 'zeek'
+        PayloadSanitized|re: '(?i)"user_agent":"(?:swaks|phpmailer|python|gophish)'
+    zeek_snmp_written:
+        logsource.product: 'zeek'
+        PayloadSanitized|re: '"set_requests":[1-9]'
+    zeek_hacker_computer:
+        logsource.product: 'zeek'
+        PayloadSanitized|re: '(?i)"host_?name":"(?:kali|parrot|blackarch|pwnagotchi|flipper|wifipineapple|raspberrypi)'
+    dynamic_name:
+        logsource.category: 'dns'
+        PayloadSanitized|re: '(?i)\b[\w-]+\.(?:duckdns\.org|no-ip\.(?:org|biz|com)|ddns\.net|hopto\.org|zapto\.org|sytes\.net|dynu\.(?:com|net)|trycloudflare\.com|ngrok(?:-free)?\.(?:io|app|dev)|portmap\.io|serveo\.net|loca\.lt)\b'
+    squid_odd_port:
+        logsource.product: 'squid'
+        PayloadSanitized|re: ' CONNECT \S{1,200}:(?:4444|4445|1337|31337|666[6-9]|5555|7777|9001|9030|3333|14444|45700) '
+    dhcp_hacker_name:
+        logsource.category: 'dhcp'
+        client_hostname|re: '(?i)^(?:kali|parrot|blackarch|pwnagotchi|flipper|wifipineapple)\b'
+    dhcp_hacker_computer:
+        PayloadSanitized|re: '(?i)DHCP(?:DISCOVER|REQUEST|ACK|OFFER).{0,120}\b(?:kali|parrot|blackarch|pwnagotchi|flipper|wifipineapple)\b'
+    known_fingerprint:
+        logsource.product: 'suricata'
+        rule_name|contains: 'Hash - Possible Malware'
+    zeek_renamed:
+        logsource.product: 'zeek'
+        PayloadSanitized|contains: 'SMB::FILE_RENAME'
+        file_name|re: '(?i)\.(?:locked|encrypted|crypted|crypt|ransom|enc|lockbit|akira)$'
+    sophos_tls:
+        logsource.product: 'sophos'
+        log_type: 'SSL'
+        log_subtype:
+            - 'Error'
+            - 'Block'
+            - 'Blocked'
+    broken_certificate:
+        PayloadSanitized|re: 'https_validation:"(?:Untrusted|Expired|Revoked)|log_type="?SSL"? .{0,300}certificate'
+    paloalto_file:
+        logsource.product: 'paloalto'
+        log_type: 'THREAT'
+        subtype: 'file'
+        threat_id|re: '(?i)executable|\bEXE\b|DLL|script|\bHTA\b|\bLNK\b|\bMSI\b|encrypted'
+    squid_refused:
+        logsource.product: 'squid'
+        EventName: 'PROXY.DENIED'
+        PayloadSanitized|re: '(?i)https?://(?:[2-9]|1[1-9]|[2-9]\d|1[013-689]\d|12[0-689]|17[013-9]|19[013-9]|2[01]\d|22[0-3])\.\d{1,3}\.\d{1,3}\.\d{1,3}(?::\d+)?/\S*\.(?:exe|dll|ps1|bat|cmd|hta|vbs|js|scr|msi|sh|elf|jar|py|iso|lnk)\b'
+    chat_service:
+        logsource.category:
+            - 'proxy'
+            - 'dns'
+        PayloadSanitized|re: '(?i)\bapi\.telegram\.org\b|\bdiscord(?:app)?\.com/api/webhooks/|\bhooks\.slack\.com\b'
+    rspamd_phish:
+        PayloadSanitized|re: 'rspamd_task_write_log: .*?[\[,;} ]PHISHING\((?:[3-9]|\d\d)'
+    zeek_file:
+        logsource.product: 'zeek'
+        PayloadSanitized|re: '"source":"(?:HTTP|FTP_DATA)".{0,300}"mime_type":"application/x-(?:dosexec|msi|executable)"'
+    zeek_tls:
+        logsource.product: 'zeek'
+        PayloadSanitized|re: '"version":"SSLv[23]"|"cipher":"[^"]*(?:_NULL_|_EXPORT|_anon_)'
+    fortimail:
+        logsource.service: 'fortimail'
+        log_subtype: 'content'
+    name:
+        rule_name|re: '(?i)dns over https|\bDoH\b|tunnel|\btor\b|\bvpn\b|proxy|file.?shar|paste|user.?agent|powershell|curl|wget|python|dynamic.?dns|\bdyn|telegram|discord|executable|\bexe\b|\.(?:zip|top|xyz|ru|onion)\b|self.?signed|lets? ?encrypt|plaintext|cleartext|password|evasion'
+    stealthwatch:
+        logsource.product: 'stealthwatch'
+        finding_type|re: '(?i)^anomaly$'
+    condition: stealthwatch or (suricata and name) or fortimail or zeek_file or zeek_tls or fortinet_utm or paloalto_file or squid_refused or fortinet_note or paloalto_site or broken_certificate or sophos_tls or zeek_renamed or known_fingerprint or squid_odd_port or dhcp_hacker_computer or dhcp_hacker_name or paloalto_weak_tls or stormshield_flaw or eve_scripted_ssh or (eve_rdp_out and not to_private) or eve_script or zeek_strange_mail or zeek_snmp_written or zeek_hacker_computer or dynamic_name or zeek_scripted_ssh or zeek_account_list or (zeek_rdp_out and not to_private) or rpz or fortimail_history or script_in_temp or juniper_content or chat_service or rspamd_phish
+falsepositives:
+    - Ordinary programs and browsers

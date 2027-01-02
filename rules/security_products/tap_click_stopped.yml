@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Employee Clicked A Dangerous Link That Was Stopped
+id: 1ce70045-e65c-506c-bcdd-40f8fd873b66
+status: stable
+description: Proofpoint Targeted Attack Protection stopped the page behind a dangerous link that an employee clicked. The mail is still in the box.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1566.002
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'MAIL.CLICK'
+        result: 'blocked'
+    bad:
+        finding_type|re: '(?i)^(?:malware|phish|impostor|toad)'
+    cleared:
+        threat_status|re: '(?i)^(?:cleared|falsepositive)$'
+    condition: event and bad and not cleared
+
+falsepositives:
+    - Training mails that imitate phishing

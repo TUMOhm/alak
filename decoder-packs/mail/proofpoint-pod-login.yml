@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: proofpoint-pod-login
+version: "1.0.0"
+vendor: Proofpoint
+name: Proofpoint On Demand Sign-in
+description: Decodes sign-ins to the console of Proofpoint on Demand.
+priority: 30
+format: proofpoint-pod-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: proofpoint
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"audit"'
+    - '"eventSubCategory"'
+    - '"login"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: audit.user.email
+  client_ip: audit.user.ipAddress
+  attributes:
+    client_address: audit.user.ipAddress

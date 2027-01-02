@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: databricks-audit
+version: "1.0.0"
+vendor: Databricks
+name: Databricks Audit Log
+description: Decodes the audit log of a Databricks account or workspace.
+priority: 32
+format: databricks-audit
+category: AuditTrail
+
+logsource:
+  product: databricks
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"auditLevel"'
+    - '"actionName"'
+    - '"serviceName"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: timestamp
+  client_ip: sourceIPAddress
+  user_id: [userIdentity.email, userIdentity.subjectName]
+  event_name: actionName
+  attributes:
+    audit_action: actionName
+    service_name: serviceName
+    status: response.statusCode
+    user_agent: userAgent
+    target_user: requestParams.targetUserName
+    target_group: requestParams.targetGroupName
+    setting: requestParams.workspaceConfKeys
+    setting_value: requestParams.workspaceConfValues
+    TargetObject: requestParams.key

@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Backup Or Snapshots Of Virtual Machines Deleted
+id: 9e853013-fe9a-5609-bbbc-2837b75bbd9a
+status: stable
+description: Somebody deleted a backup or all snapshots of a virtual machine.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1490
+
+logsource:
+    product: tumlog
+
+detection:
+    proxmox:
+        EventName: 'PROXMOX.TASK'
+        event_type:
+            - 'imgdel'
+            - 'qmdelsnapshot'
+            - 'vzdelsnapshot'
+            - 'zfsremove'
+            - 'wipedisk'
+    vmware:
+        event_type|startswith: 'vim.event.'
+        event_text|contains:
+            - 'Remove all snapshots'
+            - 'RemoveAllSnapshots'
+            - 'Delete virtual disk'
+            - 'destroyed datastore'
+            - 'Removed datastore'
+    condition: proxmox or vmware
+
+falsepositives:
+    - An administrator who tidies up

@@ -1,0 +1,30 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Windows Itself Reports That A Known Hole Was Tried
+id: c46ef077-867c-5150-a6f2-b80203d9affd
+status: experimental
+description: Windows wrote an event of the source Audit-CVE. A program uses it only when it meets data that fits a known hole which has been closed, for example a certificate with a made-up curve (CVE-2020-0601). The computer is safe from this one, but somebody sent the attack.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+    - attack.execution
+    - attack.t1203
+
+logsource:
+    product: windows
+    service: application
+
+detection:
+    event:
+        provider:
+            - 'Microsoft-Windows-Audit-CVE'
+            - 'Audit-CVE'
+    number:
+        PayloadSanitized|re: '(?i)CVE-20\d\d-\d{4,7}'
+    condition: event and number
+
+falsepositives:
+    - A test of an administrator with a known sample

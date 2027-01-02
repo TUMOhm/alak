@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+{"sourcetype":"zscalernss-fw","event":{"datetime":"2027-01-03 11:12:13","user":"somchai@example.com","department":"IT","locationname":"HQ","csip":"10.0.0.22","cdip":"198.51.100.44","csport":"50000","cdport":"4444","action":"Drop","rulelabel":"IPS","ipcat":"Advanced Security","threatcat":"Botnet Callback","threatname":"Win32.Backdoor.Agent","nwapp":"tcp","proto":"TCP"}}

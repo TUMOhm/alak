@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: forescout-attack
+version: "1.0.0"
+vendor: Forescout
+name: Forescout Attack Seen
+description: 'Decodes the findings of the threat protection of Forescout: scans, touched decoys, infection attempts and blocked hosts.'
+priority: 40
+format: forescout-attack
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: forescout
+  service: event
+  category: ids
+
+match:
+  literals:
+    - 'Port bite'
+    - 'Scan event'
+    - 'Potentially malicious running process found'
+    - 'Block Event'
+    - 'Infection Attempt'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)?(?:forescout-syslog|ACTIONidentity)(?:\[\d+\])?: (?<name>Port bite|Potentially malicious running process found|Scan event|(?<act>Block) Event|[\w ]*Infection Attempt)(?:[.:]? ?(?:Source|Host): (?<src>[\d.]*\d)[.,]?(?: (?:Destination|Target): ?(?<dst>[\d.]*\d)(?::(?<dpt>\d+))?)?|\s*$)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  destination_port: dpt
+  action: act
+  hostname: host
+  attributes:
+    attack_name: name
+    device_action: act
+    client_address: src

@@ -1,0 +1,2 @@
+# Rewritten after lines that the product wrote; names and addresses are made up.
+<29>Dec 31 10:09:03 ns1 httpd[]: 2026-12-31 03:09:03.705Z [somchai]: Logout - - ip=192.0.2.22 group=admin-group trigger_event=Session\040Expiration

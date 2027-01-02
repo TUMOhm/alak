@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Protection Of Azure Weakened
+id: 1f01e986-aeac-586f-a979-45581def9426
+status: stable
+description: A firewall policy was deleted, a storage was opened to every network or to plain keys, or its bin for deleted files was switched off.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.impact
+    - attack.t1562.007
+    - attack.t1490
+logsource:
+    product: tumlog
+detection:
+    fw:
+        PayloadSanitized|contains:
+            - 'Microsoft.Network/firewallPolicies/delete'
+            - 'Microsoft.Network/azureFirewalls/delete'
+    st:
+        PayloadSanitized|contains: 'Microsoft.Storage/storageAccounts/write'
+    open:
+        PayloadSanitized|re: '(?i)allowSharedKeyAccess\\*"\s*:\s*true|networkAcls\\*"\s*:\s*\{[^}]{0,300}defaultAction\\*"\s*:\s*\\*"Allow'
+    bl:
+        PayloadSanitized|contains: 'storageAccounts/blobServices/write'
+    bin:
+        PayloadSanitized|re: '(?i)(?:deleteRetentionPolicy|containerDeleteRetentionPolicy)\\*"\s*:\s*\{[^}]{0,200}enabled\\*"\s*:\s*false|isVersioningEnabled\\*"\s*:\s*false'
+    failed:
+        resultType:
+            - 'Failure'
+            - 'Failed'
+    condition: (fw or (st and open) or (bl and bin)) and not failed
+falsepositives:
+    - Setup of a new storage

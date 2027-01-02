@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Way Back In Or Clear Passwords Through The Registry (Carbon Black)
+id: c9b3d108-6c0a-580a-8ebb-d86c3a7db355
+status: stable
+description: The sensor of Carbon Black saw a change of the registry that starts a program in place of the help keys at the sign-in, replaces the shell of Windows or makes Windows keep passwords in clear text.
+level: high
+tags:
+    - attack.persistence
+    - attack.credential_access
+    - attack.t1546.008
+    - attack.t1547.004
+    - attack.t1112
+logsource:
+    product: tumlog
+detection:
+    s:
+        logsource.service: 'carbon-black'
+    k:
+        TargetObject|re: '(?i)(?:\\Image File Execution Options\\(?:sethc|utilman|osk|magnify|narrator|displayswitch)\.exe\\(?:Debugger|MonitorProcess)|\\CurrentVersion\\Winlogon\\(?:Shell|Userinit)|\\WDigest\\UseLogonCredential)$'
+    condition: s and k
+falsepositives:
+    - Kiosk computers with a shell of their own

@@ -57,7 +57,7 @@ docker exec alak sh -c 'cat /app/tum_logs/tumlog_*.jsonl' \
 cut -d'|' -f1 "$W/ledger_pairs.txt" > "$W/ledger_ids.txt"
 
 # 2. Extract log_id|tamper_proof_hash from ClickHouse ReplacingMergeTree FINAL without passing password on CLI args.
-docker exec -e CLICKHOUSE_PWD="$CLICKHOUSE_PASSWORD" -e CLICKHOUSE_USR="${CLICKHOUSE_USER:-tum_admin}" alak-clickhouse-sink sh -c '
+docker exec -e CLICKHOUSE_PWD="$CLICKHOUSE_PASSWORD" -e CLICKHOUSE_USR="${CLICKHOUSE_USER:-tum_admin}" alak-clickhouse sh -c '
   dir=$(mktemp -d /tmp/ch_verify_XXXXXX)
   trap "rm -rf \"$dir\"" EXIT
   chmod 700 "$dir"

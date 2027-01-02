@@ -1,0 +1,29 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program In The Folder Of The Windows Registry
+id: 792fb429-c9c4-5a64-bd2a-c88082150a6f
+status: stable
+description: A program or library was written to, or started from, the folder in which Windows keeps its registry files. Nothing that can run belongs there.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.persistence
+    - attack.t1036.005
+    - attack.t1574
+logsource:
+    product: windows
+detection:
+    started:
+        EventID:
+            - '1'
+            - '4688'
+        CommandLine|re: '(?i)\\system32\\config\\[^\\"\s]{1,80}\.(?:dll|exe|ps1|bat|cmd|vbs|js|sys)\b'
+    written:
+        EventID: '11'
+        provider: 'Microsoft-Windows-Sysmon'
+        TargetFilename|re: '(?i)\\system32\\config\\[^\\]{1,80}\.(?:dll|exe|ps1|bat|cmd|vbs|js|sys)$'
+    condition: started or written
+falsepositives:
+    - None known

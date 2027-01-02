@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: File Downloaded By A PowerShell Command
+id: 7de03fb8-b78e-58ce-8c9a-caeaaf3df119
+status: stable
+description: A PowerShell command saved a file from the web. Installers and administrators do this all the time; it is kept as context.
+level: low
+tags:
+    - attack.command_and_control
+    - attack.t1105
+logsource:
+    product: windows
+detection:
+    source:
+        EventID:
+            - '1'
+            - '4688'
+            - '4103'
+            - '4104'
+            - '800'
+    download:
+        PayloadSanitized|re: '(?i)\b(Invoke-WebRequest|iwr|Invoke-RestMethod|irm|Start-BitsTransfer)\b.{0,300}\s-(OutFile|Out|Destination|O)\b'
+    condition: source and download
+falsepositives:
+    - Installation scripts

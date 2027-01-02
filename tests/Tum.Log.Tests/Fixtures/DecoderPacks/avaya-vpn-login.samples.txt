@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:00:04 vpn-1 SSL: Informational SSL VPN LoginSucceeded Vpn="1" SrcIp="198.51.100.4" Method="ipsec" User="somchai" Groups="staff " TunIP="192.0.2.77"
+<134>Jan  2 10:00:05 vpn-1 SSL: Informational SSL VPN LoginSucceeded Vpn="1" SrcIp="198.51.100.5" Method="ipsec" User="somchai" Groups="staff " TunIP="192.0.2.77"
+<134>Jan  2 10:00:06 vpn-1 SSL: Informational SSL VPN LoginSucceeded Vpn="1" SrcIp="198.51.100.6" Method="ipsec" User="somchai" Groups="staff " TunIP="192.0.2.77"

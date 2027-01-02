@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: asterisk-message
+version: "1.0.0"
+vendor: Asterisk
+name: Asterisk Message
+description: Decodes the other messages of Asterisk and FreePBX, level, part, address and text.
+priority: 34
+format: asterisk-message
+event_name: PBX.EVENT
+category: AuditTrail
+
+logsource:
+  product: asterisk
+  service: pbx
+  category: application
+
+match:
+  literals:
+    - '.c: '
+    - 'SecurityEvent="'
+    - 'Ext. s: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\[[^\]]*\] )?(?:asterisk: )?(?<lvl>[A-Z]+)\[\d+\](?:\[C-[0-9a-f]+\])?:? (?<part>[\w./]+\.c|Ext\. \w+)(?::\d+)?(?: [\w ]+)?: (?<text>(?:Call from \x27.*?\x27 \((?<src>[0-9a-fA-F:.]*[0-9a-fA-F]):\d+\) )?.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    message_level: lvl
+    component: part
+    message_text: text

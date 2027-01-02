@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: mikrotik-routeros-login-failed
+version: "1.0.0"
+vendor: MikroTik
+name: MikroTik RouterOS Sign-in Failed With The Name Of The Router Or Without An Address
+description: Decodes refused RouterOS sign-ins that name the router before the text, a user name with a space or no address.
+priority: 33
+format: mikrotik-routeros-login-failed
+event_name: AUTH.FAILED
+category: AuditTrail
+
+logsource:
+  product: mikrotik
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'login failure for user '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+) (?<host>\S+) )?(?:(?<topic>system,[a-z,]+):? (?:(?<host>[\w.-]+): )?|(?:[\w.-]+: ){1,2})login failure for user (?<user>.{0,80}?) ?(?:from (?<src>[0-9a-fA-F]*[.:][0-9a-fA-F:.]+) ?)?(?:by romon \S+ )?(?:via (?<proto>[\w/-]+))?$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  user_id: user
+  client_ip: src
+  protocol: proto
+  attributes:
+    topic: topic
+    client_address: src

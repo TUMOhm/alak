@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Of A Mac Calls Itself Apple, Microsoft Or Google
+id: 7d735605-f7d0-53cd-918e-a4dc97ba6b09
+status: stable
+description: A program lies straight in the folder of a user or in Library, with a name that begins like those of Apple, Microsoft or Google. Their own programs lie in /System, /Applications or in a package of their own.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.execution
+    - attack.t1036.005
+logsource:
+    product: tumlog
+detection:
+    mac:
+        logsource.product: 'macos'
+        logsource.category: 'process_creation'
+    program:
+        Image|re: '^(?:/Users/[^/]+|/var/root|/private/var/root)?/(?:Library/(?:Application Support/|Caches/|Google/|Services/|LaunchAgents/)?)?\.?com\.(?:apple|microsoft|google)\.[\w.]+(?:/[^/]+)?$'
+    made_ready:
+        CommandLine|re: '^(?:/\S*/)?(?:chmod\s+(?:777|755|\+x)|sudo|nohup)\s+["'']?(?:/Users/[^/]+|/var/root|/private/var/root)?/(?:Library/(?:Application Support/|Caches/|Google/|Services/|LaunchAgents/)?)?\.?com\.(?:apple|microsoft|google)\.[\w.]+(?:/[^/]+)?["'']?$'
+    filter_makers:
+        # The places where Apple and Microsoft themselves put helpers
+        Image|contains:
+            - '/Library/Apple/'
+            - '/Library/PrivilegedHelperTools/'
+            - '.app/Contents/'
+            - '.xpc/'
+    condition: mac and (program or made_ready) and not filter_makers
+falsepositives:
+    - None known

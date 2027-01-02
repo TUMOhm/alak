@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
+using System;
 using System.Text.Json;
 using Tum.Siem.Domain.Entities.Operations;
 
@@ -38,6 +39,17 @@ public interface IConnectorPack
     /// </summary>
     string BuildRequestUrl(string endpointUrl, string targetScope) => endpointUrl;
 
+    /// <summary>
+    /// For a source that is read page by page: the first page of the records between two times. Null, the default, reads
+    /// one response per sync. The host follows <c>@odata.nextLink</c> or the <c>Link</c> header with <c>rel="next"</c>,
+    /// remembers how far it came, and reads the last two hours again for records that arrive late: give an
+    /// <see cref="ItemKey"/>. A source may ignore <paramref name="until"/> if its pages never end, as Okta's do.
+    /// </summary>
+    string? BuildWindowUrl(string endpointUrl, string targetScope, DateTimeOffset from, DateTimeOffset until) => null;
+
+    /// <summary>The word before the access token in the Authorization header.</summary>
+    string AuthorizationScheme => "Bearer";
+
     /// <summary>Property holding the items when the response is an object. An array response needs none.</summary>
     string ItemsProperty => "value";
 
@@ -49,6 +61,9 @@ public interface IConnectorPack
     /// JSON. The host ingests an item once. Put into it whatever makes a changed item worth a new event.
     /// </summary>
     string? ItemKey(JsonElement item) => null;
+
+    /// <summary>The item in the form that the log decoders and rules know, or null when it already has it.</summary>
+    string? ToRecord(JsonElement item) => null;
 
     /// <summary>
     /// Sigma product and service of the items, for example <c>aws</c> and <c>cloudtrail</c>, so that rules for that source

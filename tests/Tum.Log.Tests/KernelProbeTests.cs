@@ -148,6 +148,31 @@ public sealed partial class KernelProbeTests(Xunit.Abstractions.ITestOutputHelpe
     public void An_Old_Bpftrace_Is_Named_As_The_Reason(string output, string? reason)
         => Assert.Equal(reason, KernelProbeHost.TooOld(output));
 
+    /// <summary>A script with a form for older versions uses it there, and only there.</summary>
+    [Theory]
+    [InlineData("bpftrace v0.14.0", "older")]
+    [InlineData("bpftrace v0.16.0-45-gabc\n", "older")]
+    [InlineData("bpftrace v0.17.0", "newer")]
+    [InlineData("bpftrace v0.20.2", "newer")]
+    [InlineData("bpftrace v1.0.0-rc1", "newer")]
+    [InlineData("bpftrace unknown", "newer")]
+    [InlineData("bpftrace v0.11.3", "bpftrace 0.11.3 is too old; 0.14 or later is needed")]
+    public void The_Version_Of_Bpftrace_Chooses_The_Form_Of_The_Script(string output, string expected)
+    {
+        var host = new KernelProbeHost("newer", _ => { }, olderScript: () => "older");
+        if (expected.Contains(' ', StringComparison.Ordinal))
+        {
+            Assert.Equal(expected, Assert.Throws<NotSupportedException>(() => host.ChooseScript(output)).Message);
+        }
+        else
+        {
+            Assert.Equal(expected, host.ChooseScript(output));
+        }
+
+        var only = new KernelProbeHost("newer", _ => { });
+        Assert.Equal(expected != "newer", Record.Exception(() => only.ChooseScript(output)) is NotSupportedException);
+    }
+
     [Fact]
     public void Probe_Output_Counts_Events_And_Kernel_Drops_And_Ignores_Noise()
     {

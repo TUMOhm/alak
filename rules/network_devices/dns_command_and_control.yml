@@ -18,8 +18,11 @@ detection:
         dns_query|re: '^(?:aaa|baa|caa|daa)\.stage\.[0-9a-zA-Z]+\.'
     cobalt_strike_data:
         dns_query|re: '^(?:post|cdn|www6|api)\.[0-9a-f]{8,}(?:\.[0-9a-f]{8,}){2,}\.'
+    cobalt_strike_session:
+        # A counter and a number of nine hexadecimal digits, then the eight digits of the session.
+        dns_query|re: '^(?:post|cdn|www6?|api)\.(?:[0-9a-f]{1,63}\.){0,4}[0-9a-f]{9}\.[0-9a-f]{8}\.'
     dnscat2:
         dns_query|re: '^dnscat\.[0-9a-f]{16,}'
-    condition: cobalt_strike or cobalt_strike_data or dnscat2
+    condition: cobalt_strike or cobalt_strike_data or cobalt_strike_session or dnscat2
 falsepositives:
     - Security staff who test these tools

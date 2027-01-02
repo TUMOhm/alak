@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Command In A Comment Or Commit At GitHub
+id: b70463c8-1bd6-55c6-b44f-99d6a0e1bb9d
+status: stable
+description: A comment or the message of a commit holds a shell command that loads a script and runs it. A workflow that puts the text into a script runs it.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.execution
+    - attack.t1195.002
+    - attack.t1059.004
+logsource:
+    product: tumlog
+detection:
+    hook:
+        logsource.product: 'github'
+    cmd:
+        PayloadSanitized|re: '(?i)"(?:body|message)"\s*:\s*"[^"]{0,1000}(?:\$\(|`)\s*(?:curl|wget)\b[^"`)]{0,300}\|\s*(?:ba|z|da)?sh\b'
+    condition: hook and cmd
+falsepositives:
+    - Instructions for an installation

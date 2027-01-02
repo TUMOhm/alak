@@ -1,0 +1,53 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Zone Or Setting Of A Windows DNS Server Changed
+id: 9ee0e231-82e2-5f91-b8e1-1cdbbb176d29
+status: stable
+description: Somebody made, changed or deleted a zone or a setting of the DNS service of a Windows server.
+level: low
+tags:
+    - attack.persistence
+    - attack.credential_access
+    - attack.t1584.002
+    - attack.t1557
+
+logsource:
+    product: windows
+
+detection:
+    event:
+        logsource.service|contains: 'dnsserver/audit'
+        EventID:
+            - 512
+            - 513
+            - 514
+            - 525
+            - 526
+            - 527
+            - 529
+            - 530
+            - 531
+            - 533
+            - 537
+            - 538
+            - 539
+            - 540
+            - 541
+            - 547
+            - 549
+            - 550
+            - 551
+            - 556
+            - 561
+            - 569
+            - 577
+            - 578
+            - 580
+            - 581
+            - 582
+    condition: event
+
+falsepositives:
+    - Every planned change

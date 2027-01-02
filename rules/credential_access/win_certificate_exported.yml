@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Certificate Exported Or Its Key Used
+id: 29a3de3c-cb20-5255-9d96-559d0c3fe367
+status: stable
+description: A certificate was exported without its private key, or Windows opened the private key of a certificate. Both happen on ordinary days; they help to follow a theft of certificates.
+level: low
+tags:
+    - attack.credential_access
+    - attack.t1649
+logsource:
+    product: windows
+detection:
+    script:
+        EventID: '4104'
+        ScriptBlockText|re: '(?i)Export-Certificate\s+-'
+    key_used:
+        EventID: '70'
+        provider: 'Microsoft-Windows-CAPI2'
+    condition: script or key_used
+falsepositives:
+    - Web servers, VPN programs and administrators

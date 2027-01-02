@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: apc-snmp-refused
+version: "1.0.0"
+vendor: Schneider Electric
+name: APC SNMP Access Refused
+description: Decodes that a power supply of APC refused somebody who asked over SNMP with a wrong word.
+priority: 29
+format: apc-snmp-refused
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: apc
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Detected an unauthorized user attempting to access the '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:\w{3} +\d+ [\d:]+|[\d-]+T[\d:.+Z-]+) (?:(?<host>[\w.-]+) )?)?(?:System\S* ?: )?(?<why>Detected an unauthorized user) attempting to access the (?<svc>.{1,40}?) interface from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\.? +0x[0-9A-F]{4}\s*$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  hostname: host
+  attributes:
+    reason: why
+    target: svc
+    client_address: src

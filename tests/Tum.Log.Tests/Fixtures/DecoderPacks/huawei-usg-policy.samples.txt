@@ -1,0 +1,2 @@
+# Written by hand after public lines of the real product; names and addresses are made up.
+<190>Dec 30 2026 20:15:00 USG-1 %%01POLICY/6/POLICYDENY(l):vsys=public, protocol=6, source-ip=203.0.113.9, source-port=52311, destination-ip=192.0.2.25, destination-port=3389, time=2026/12/30 20:15:00, source-zone=untrust, destination-zone=trust, rule-name=default.

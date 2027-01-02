@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Other Than A Browser Asks For A File Drop Site
+id: 6dc04419-58fa-5a85-a01f-b1691314eef6
+status: stable
+description: A program that is no browser looks up a web site where anybody can drop files without an account. Password thieves send their loot there.
+level: high
+tags:
+    - attack.exfiltration
+    - attack.t1567.002
+    - attack.t1071.004
+logsource:
+    product: windows
+    category: dns_query
+detection:
+    event:
+        EventID: '22'
+        provider: 'Microsoft-Windows-Sysmon'
+    site:
+        QueryName|re: '(?i)(^|\.)(anonfiles\.com|gofile\.io|transfer\.sh|temp\.sh|file\.io|bashupload\.com|catbox\.moe|0x0\.st|pixeldrain\.com|bayfiles\.com|ufile\.io|oshi\.at|tmpfiles\.org|filebin\.net|send\.exploit\.in|mega\.co\.nz)$'
+    filter_browser:
+        Image|re: '(?i)\\(chrome|msedge|firefox|brave|opera|vivaldi|iexplore|msedgewebview2|chromium|svchost|MsMpEng|OUTLOOK|Teams|ms-teams|slack|thunderbird|qqbrowser|safari|waterfox|librewolf|Discord|Telegram|WhatsApp|Line)\.exe$'
+    condition: event and site and not filter_browser
+falsepositives:
+    - Scripts of developers that share build results over such a site

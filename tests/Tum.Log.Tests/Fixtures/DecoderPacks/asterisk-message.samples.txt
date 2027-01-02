@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+[2026-12-31 10:34:31] NOTICE[3477][C-000003c3] chan_sip.c: Call from '' (192.0.2.4:10836) to extension '1001' rejected because extension not found in context 'default'.

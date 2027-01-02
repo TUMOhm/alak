@@ -1,0 +1,53 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: System Files Made Writable For Everyone
+id: 44e38f83-7a19-4c03-8141-78abf1eaf5c7
+status: stable
+description: A command lets every user write to the settings, programs or start files of a Linux computer, or gives a user rights on the password file. Any program can then make itself root.
+level: medium
+tags:
+    - attack.defense_evasion
+    - attack.t1222.002
+    - attack.privilege_escalation
+logsource:
+    product: tumlog
+    category: process_creation
+detection:
+    # Where the text of a command turns up: a program start (agent, auditd), sudo, and the lines of cron, shells and services
+    # in the journal, in syslog or in a log file. CommandLine is the whole message where a line has no command of its own.
+    src_process:
+        logsource.product:
+            - 'linux'
+            - 'macos'
+        logsource.category: 'process_creation'
+    src_title:
+        # auditd writes the command line of the process behind every record it keeps, also where program starts are not recorded.
+        EventName: 'PROCESS.TITLE'
+    src_sudo:
+        logsource.service: 'sudo'
+    src_journal:
+        logsource.service: 'systemd-journald'
+    src_syslog:
+        logsource.service: 'syslog'
+    src_file:
+        EventName:
+            - 'RAW.LOG'
+            - 'AGENT.LOG_LINE'
+    # A web server that logs a request with such text was only asked to run it; the web rules judge that.
+    web_text:
+        CommandLine|contains: ' HTTP/1.'
+    mode:
+        CommandLine|contains:
+            - 'chmod '
+        CommandLine|re:
+            - '\bchmod\s+(?:-\S+\s+)*(?:[0-7]{2,3}[2367]|[ug]*[oa][ugoa]*\+r?w[xX]?|\+rwx)\s+(?:\S+\s+){0,3}/(?:\*?\s*$|\*?\s*[;|&''"]|(?:etc|usr|lib\d*|s?bin|boot|root)(?:/|\s|$))'
+    list:
+        CommandLine|contains:
+            - 'setfacl '
+        CommandLine|re:
+            - '\bsetfacl\s[^\n;|&]*-\w*m\s*\S*:\S*:\S*[rw]\S*\s[^\n;|&]*/etc/(?:shadow|gshadow|passwd|sudoers)'
+    condition: (src_process or src_title or src_sudo or ((src_journal or src_syslog or src_file) and not web_text)) and (mode or list)
+falsepositives:
+    - Careless repair of access rights

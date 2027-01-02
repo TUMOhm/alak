@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Canva Member Made Administrator Or Owner
+id: 6b2b2218-75c7-5301-a901-0e9908034afd
+status: stable
+description: A member of a team or organization in Canva got the role of an administrator or owner.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1098
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        logsource.product: 'canva'
+        new_role|re: '(?i)^(?:ADMIN|OWNER|.*ADMIN\w*)$'
+    before:
+        old_role|re: '(?i)ADMIN|OWNER'
+    condition: event and not before
+
+falsepositives:
+    - A planned change of the team

@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: tracebit-alert
+version: "1.0.0"
+vendor: Tracebit
+name: Tracebit Decoy Alert
+description: Decodes the alerts of decoys that Tracebit puts into a cloud account.
+priority: 32
+format: tracebit-alert
+category: SecurityThreat
+
+logsource:
+  product: tracebit
+  service: alert
+  category: audit
+
+match:
+  literals:
+    - '"canary"'
+    - '"discriminator"'
+    - '"alert_id"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: timestamp
+  client_ip: event.request.ip
+  user_id: principal.id
+  event_name: discriminator.subtype
+  attributes:
+    finding_title: message
+    target: canary.name
+    operation: event.operation

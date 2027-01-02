@@ -1,0 +1,91 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Project, Queue Or Account Of An Application Deleted
+id: 3e23f3b3-f62a-5537-811c-a5e8d21ed2ff
+status: stable
+description: A project, group or account of GitLab, a queue of ActiveMQ or a space or project of Confluence or Jira was deleted or emptied; application_contents_deleted_correlation counts it for one person.
+level: low
+tags:
+    - attack.impact
+    - attack.t1485
+
+logsource:
+    product: tumlog
+
+detection:
+    gitlab:
+        logsource.product: 'gitlab'
+        PayloadSanitized|re: '"message": ?"(?:Project|Group|User) \\"[^"\\]+\\"[^"]{0,120} was (?:deleted|removed)"'
+    gitlab_audit:
+        logsource.product: 'gitlab'
+        removed:
+            - 'user'
+            - 'project'
+            - 'group'
+    activemq:
+        EventName: 'ACTIVEMQ.AUDIT'
+        operation|re: '(?i)(?:purgeDestination|deleteDestination)\.action$|\.(?:purge|removeQueue|removeTopic|removeMatchingMessages)$'
+    atlassian:
+        EventName: 'ATLASSIAN.AUDIT'
+        audit_action|re: '(?i)^(?:Space|Project|Repository|User|Group|Workflow) (?:deleted|removed)$'
+    ai:
+        logsource.product:
+            - 'anthropic'
+            - 'openai'
+        audit_action:
+            - 'org_user_deleted'
+            - 'platform_workspace_archived'
+            - 'project.deleted'
+            - 'project.archived'
+    lastpass:
+        EventName: 'LASTPASS.EVENT'
+        audit_action:
+            - 'Employee Account Deleted'
+            - 'Deleted Shared Folder'
+            - 'Deleted Sites'
+            - 'Delete Shared Sites'
+    pingone:
+        EventName: 'PINGONE.ACTIVITY'
+        audit_action:
+            - 'USER.DELETED'
+            - 'APPLICATION.DELETED'
+            - 'POPULATION.DELETED'
+    auth0:
+        logsource.product: 'auth0'
+        record_type: 'sapi'
+        operation:
+            - 'Delete a User'
+            - 'Delete a client'
+            - 'Delete a connection'
+    cyberark:
+        EventName: 'CYBERARK.AUDIT'
+        message_id:
+            - '52'
+    artifactory:
+        EventName: 'ARTIFACTORY.AUDIT'
+        entity_type:
+            - 'USR'
+            - 'PRJ'
+            - 'GRP'
+        change: 'D'
+    artifactory_file:
+        EventName: 'ARTIFACTORY.ACCESS'
+        audit_action: 'DELETE'
+    jenkins:
+        EventName: 'JENKINS.AUDIT'
+        audit_path|re: '(?i)/doDelete$'
+    sonatype:
+        EventName: 'NEXUS_IQ.AUDIT'
+        PayloadSanitized|contains: '"type":"delete"'
+    kibana:
+        EventName: 'KIBANA.AUDIT'
+        audit_action: 'space_delete'
+    zimbra:
+        EventName: 'ZIMBRA.EVENT'
+        PayloadSanitized|contains: 'cmd=DeleteAccount;'
+    condition: gitlab or gitlab_audit or activemq or atlassian or ai or lastpass or pingone or auth0 or cyberark or artifactory or artifactory_file or jenkins or sonatype or kibana or zimbra
+
+falsepositives:
+    - Tidying

@@ -1,0 +1,3 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+[31/Dec/2026 10:00:00] SMTP: User malee@example.com doesn't exist. Attempt from IP address 192.0.2.6.
+[31/Dec/2026 10:00:00] IMAP: Invalid password for user malee@example.com. Attempt from IP address 192.0.2.6.

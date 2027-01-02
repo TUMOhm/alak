@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Right Password Tried By Remote Desktop At Many Computers
+id: 0a1483cb-b78d-5d12-bdec-9041a382fdd7
+status: stable
+description: From one address, a valid password was tried at four computers that do not let the account in. An attacker with a stolen password looks for a computer that does.
+level: high
+tags:
+    - attack.lateral_movement
+    - attack.t1021.001
+    - attack.t1078.002
+correlation:
+    type: value_count
+    rules:
+        - 8bd39ecf-059f-5f63-b1eb-e6878f67e704 # win_remote_desktop_account_not_allowed
+    group-by:
+        - ClientIp
+    field: Hostname
+    timespan: 30m
+    condition:
+        gte: 4
+    generate: true
+falsepositives:
+    - A new colleague who looks for the right server

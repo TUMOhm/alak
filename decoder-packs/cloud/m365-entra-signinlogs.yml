@@ -51,10 +51,16 @@ mappings:
     rule_name: [properties.appliedConditionalAccessPolicies.0.displayName, appliedConditionalAccessPolicies.0.displayName]
     correlation_id: [correlationId, properties.correlationId]
     client_address: [properties.ipAddress, callerIpAddress, ipAddress]
+    # Names that counting rules can count.
+    country: [properties.location.countryOrRegion, location.countryOrRegion]
+    session_id: [properties.sessionId, sessionId]
     # A real record has more fields than a reader keeps. Those that rules use are named here, or they are lost.
     category: category
     properties.userAgent: [properties.userAgent, userAgent]
     properties.appDisplayName: [properties.appDisplayName, appDisplayName]
+    properties.appId: [properties.appId, appId]
+    properties.resourceDisplayName: [properties.resourceDisplayName, resourceDisplayName]
+    properties.deviceDetail.deviceId: [properties.deviceDetail.deviceId, deviceDetail.deviceId]
     properties.authenticationProtocol: [properties.authenticationProtocol, authenticationProtocol]
     properties.originalTransferMethod: [properties.originalTransferMethod, originalTransferMethod]
     properties.authenticationRequirement: [properties.authenticationRequirement, authenticationRequirement]

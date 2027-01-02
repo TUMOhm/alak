@@ -37,12 +37,20 @@ detection:
             - 'kubernetes-admin'
             - 'cluster-admin'
             - 'kubernetes-super-admin'
+    # Whoever borrows the name of a person with this group is master of the cluster too. Only the cluster itself has a reason.
+    acts_as_master:
+        k8s_impersonated_groups|contains: 'system:masters'
+    filter_cluster:
+        user|startswith:
+            - 'system:apiserver'
+            - 'aksService'
+            - 'system:masters-'
     filter_question:
         # "kubectl auth can-i --as" only asks what the other account may do.
         k8s_resource:
             - 'selfsubjectaccessreviews'
             - 'selfsubjectrulesreviews'
             - 'selfsubjectreviews'
-    condition: worked and acts_as and not filter_system and not filter_question
+    condition: worked and ((acts_as and not filter_system) or (acts_as_master and not filter_cluster)) and not filter_question
 falsepositives:
     - Administrators of OpenShift, who use --as system:admin in place of sudo

@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: modsecurity-blocked-old
+version: "1.0.0"
+vendor: Trustwave
+name: ModSecurity Blocked Old Form
+description: Decodes requests that ModSecurity refused in the form of its older versions, which put the rule before the decision.
+priority: 30
+format: modsecurity-blocked-old
+event_name: WAF.BLOCK
+category: AuditTrail
+
+logsource:
+  product: modsecurity
+  service: waf
+  category: waf
+
+match:
+  literals:
+    - 'ModSecurity: [file "'
+    - 'ModSecurity:  [file "'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^\[[^\]]+\] \[(?:[a-z0-9_]*:)?[a-z]+\] (?:\[pid [^\]]+\] )?\[client (?<src>\d+\.\d+\.\d+\.\d+|[0-9a-fA-F:]+)(?::\d+)?\] (?:\[client [^\]]*\] )?ModSecurity: +\[file "[^"]*"\] \[line "\d+"\] \[id "(?<id>\d+)"\](?: \[rev "[^"]*"\])? \[msg "(?<msg>[^"]*)"\](?: \[severity "(?<sev>[^"]*)"\])?.*? (?<act>Access denied) with code'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  action: act
+  message: msg
+  attributes:
+    rule_id: id
+    rule_msg: msg
+    waf_severity: sev

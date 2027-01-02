@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+<30>Dec 31 10:02:01 nas2 qulogd[1122]: conn log: Users: somchai, Source IP: 192.0.2.6, Computer name: ---, Connection type: HTTPS, Accessed resources: Administration, Action: Login OK

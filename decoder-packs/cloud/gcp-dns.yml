@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: gcp-dns
+version: "1.0.0"
+vendor: Google
+name: Google Cloud DNS Query Log
+description: Decodes which names the machines of a network in Google Cloud ask for.
+priority: 30
+format: gcp-dns
+category: AuditTrail
+
+logsource:
+  product: gcp
+  service: dns
+  category: dns
+
+match:
+  literals:
+    - 'dns.googleapis.com%2Fdns_queries'
+    - '"queryName"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: timestamp
+  client_ip: jsonPayload.sourceIP
+  hostname: jsonPayload.vmInstanceName
+  event_name: jsonPayload.queryType
+  attributes:
+    dns_query: jsonPayload.queryName
+    query_type: jsonPayload.queryType
+    response_code: jsonPayload.responseCode

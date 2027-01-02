@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Command Line Hands A Download Script To Another Program
+id: 11c6fc12-7eae-59b2-b21a-ef433b9af60f
+status: stable
+description: A command prompt prints a whole script that downloads something and hands it to another program through a pipe. Worms do this, often with a renamed copy of PowerShell.
+level: critical
+tags:
+    - attack.execution
+    - attack.command_and_control
+    - attack.t1059.003
+    - attack.t1059.001
+    - attack.t1105
+logsource:
+    product: windows
+detection:
+    command:
+        EventID:
+            - '1'
+            - '4688'
+        CommandLine|re: '(?is)\becho\b.{0,8000}(Net\.WebC|download(data|string|file)|Net\.WebRequest|Invoke-WebRequest).{0,8000}\|'
+    condition: command
+falsepositives:
+    - None known

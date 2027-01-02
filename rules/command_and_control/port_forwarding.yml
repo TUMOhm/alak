@@ -35,7 +35,7 @@ detection:
         Image|endswith:
             - '\ssh.exe'
             - '\plink.exe'
-        CommandLine|re: '\s-[a-zA-Z]*R\s*([\w.]+:)?\d{1,5}(\s|$)'
+        CommandLine|re: '\s-[a-zA-Z]*R\s*([\w.*]+:)?\d{1,5}(\s|$)'
     sel_tunnel_tool:
         EventID:
             - 1

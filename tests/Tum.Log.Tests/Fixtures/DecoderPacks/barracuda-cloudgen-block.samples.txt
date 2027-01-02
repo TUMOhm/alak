@@ -1,0 +1,2 @@
+# Written by hand after the public documentation of the product; names and addresses are made up.
+<134>Jan 15 10:11:12 cgf-2 box_Firewall_Activity: Info cgf-2 Detect: type=FWD|proto=TCP|srcIF=eth1|srcIP=198.51.100.77|srcPort=4000|srcMAC=00:00:5e:00:53:01|dstIP=10.0.0.5|dstPort=445|dstService=microsoft-ds|dstIF=eth0|rule=|info=Port Scan|srcNAT=0.0.0.0|dstNAT=0.0.0.0|duration=0|count=1|receivedBytes=0|sentBytes=0|receivedPackets=0|sentPackets=0|user=|protocol=|application=|target=|content=|urlcat=

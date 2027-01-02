@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"id": "0001","type": "alerts","attributes": {"traceId": "0001","detectionDate": "2026-12-31T15:46:52Z","eventType": "alert","severity": "s0","score": 5,"detectionTags": ["@ATA.Discovery"],"ruleId": "_system_info","rank": 5,"pid": 1111,"processName": "systeminfo.exe","user": "malee","cmdLine": "systeminfo","hostName": "pc7"}}

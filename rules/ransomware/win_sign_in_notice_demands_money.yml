@@ -1,0 +1,31 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Sign-in Notice Of Windows Holds A Demand For Money
+id: 07215dcd-e537-5e99-b383-b5c40ff35ad4
+status: stable
+description: The text that everybody sees before the sign-in says that data was encrypted or stolen, or names an address of blackmailers.
+level: critical
+tags:
+    - attack.impact
+    - attack.t1491.001
+    - attack.t1486
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    event:
+        EventID: '13'
+        provider: 'Microsoft-Windows-Sysmon'
+    key:
+        TargetObject|endswith:
+            - '\Policies\System\LegalNoticeText'
+            - '\Policies\System\LegalNoticeCaption'
+            - '\Winlogon\LegalNoticeText'
+            - '\Winlogon\LegalNoticeCaption'
+    words:
+        Details|re: '(?i)(?:\b(?:been|was|were|are)\s+(?:\w+\s+)?(?:encrypted|stolen|locked|hacked)|\bnetwork\s+is\s+encrypted|\bdecrypt|\bbitcoin|\bransom|@(?:onionmail|proton|protonmail|tutanota|tuta|cock|airmail|keemail|mailfence)\b|\.onion\b|\btox id\b|verschl.sselt|chiffr.s|暗号化|ถูกเข้ารหัส)'
+    condition: event and key and words
+falsepositives:
+    - None known

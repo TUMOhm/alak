@@ -1,0 +1,2 @@
+# Written by hand after the message reference of the product; not captured from a product.
+2027-01-02 14:14:08.234 vc1 vcenter-server: New role operators created

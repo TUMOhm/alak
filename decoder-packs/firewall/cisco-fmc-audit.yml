@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-fmc-audit
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Firewall Management Center Audit
+description: Decodes the audit log of Cisco Secure Firewall Management Center.
+priority: 32
+format: cisco-fmc-audit
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: fmc
+  category: audit
+
+match:
+  literals:
+    - 'sfdccsm'
+    - 'mojo_server.pl'
+    - 'ChangeReconciliation'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:sfdccsm|mojo_server\.pl|\w+\.\w+)(?:\[\d+\])?: (?:\[[\w-]+\] )?\S+: (?<user>[^@ ]+)@(?<src>[0-9a-fA-F:.]+|Default User IP|localhost), (?<page>.*?), (?<text>[^,]*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  attributes:
+    page: page
+    message_text: text

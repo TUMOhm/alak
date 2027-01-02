@@ -1,0 +1,46 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Trigger, Event Or Function With Foreign Rights Added To A Database
+id: bfb70dea-2349-59ba-92d8-6338d2fd88cc
+status: stable
+description: A statement added something that runs by itself later or with the rights of its owner.
+level: low
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1505.001
+    - attack.t1053
+
+logsource:
+    product: tumlog
+
+detection:
+    log:
+        PayloadSanitized|contains:
+            - 'LOG:  statement:'
+            - ',"statement: '
+            - ',"execute '
+            - 'LOG:  execute '
+            - 'STATEMENT:  '
+            - 'AUDIT: SESSION,'
+            - 'AUDIT: OBJECT,'
+            - " Query\t"
+            - ' Query '
+            - " Execute\t"
+            - '"sqltext"'
+            - '"sql_text"'
+            - '"statement"'
+            - '"query"'
+            - ',QUERY,'
+            - 'Oracle Audit['
+            - 'Oracle Unified Audit['
+    mssql:
+        EventID: 33205
+    text:
+        PayloadSanitized|re: '(?i)\bcreate\s+(?:or\s+(?:replace|alter)\s+)?(?:definer\s*=\s*\S+\s+)?(?:event\s+(?!trigger)\S+\s+on\s+schedule|event\s+trigger|trigger\s|(?:function|procedure)\s.*\bsecurity\s+definer)|\bcron\.schedule\s*\('
+    condition: (log or mssql) and text
+
+falsepositives:
+    - An update of a program

@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: commvault-commcell-login-failed
+version: "1.0.0"
+vendor: Commvault
+name: Commvault CommCell Sign-in Failed
+description: Decodes refused sign-ins from the audit trail of Commvault in the form with one field after the other.
+priority: 32
+format: commvault-commcell-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: commvault
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Operation = {Login Failed}'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:\w{3} +\d+ [\d:]+|\d{4}-\d\d-\d\dT\S+) (?<host>\S+) )?(?:[\w.-]+: )?(?:Utctimestamp = \{\d*\} +)?Opid = \{\d+\} .*?Username = \{(?<user>[^}]*)\}.*?Operation = \{(?<why>Login Failed)\}'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  hostname: host
+  attributes:
+    reason: why

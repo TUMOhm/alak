@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: huawei-signin-failed
+version: "1.0.0"
+vendor: Huawei
+name: Huawei Sign-in Failed
+description: Decodes refused sign-ins on Huawei firewalls, routers and switches.
+priority: 30
+format: huawei-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: huawei
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '_FAIL'
+    - 'LOGINFAIL'
+    - 'LOGIN_FAIL'
+    - 'LOGINFAILED'
+    - 'AUTHFAIL'
+    - 'login failed'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]+ |\d\d:|\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+) )?%%\d\d(?<mod>\w+)/\d/(?<ev>\w*FAIL\w*)\(\w\)(?:\[\d+\])?: ?(?<why>[Uu]ser ?(?:(?<user>.*) ?\(I[Pp]:(?<src>[0-9a-fA-F:.]+)[^()]*\)[^()]*|(?<user>.*) failed to log ?in\b.* from (?<src>\d+\.\d+\.\d+\.\d+).*))$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  client_ip: src
+  user_id: user
+  attributes:
+    client_address: src
+    module: mod
+    event_type: ev
+    reason: why

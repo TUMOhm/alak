@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Security Program Removed Through WMI
+id: ce32574f-6cf9-5abf-9d94-8cf2b1ce33ba
+status: stable
+description: A command removed an antivirus or protection product with wmic and without asking. Ransomware scripts hold a long list of such lines.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+    - attack.t1047
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|re: '(?i)\bwmic(?:\.exe)?"?\s.{0,40}product\s.{0,200}(?:AVG|Avast|Sophos|Symantec|McAfee|Trellix|Trend Micro|ESET|Kaspersky|Bitdefender|Malwarebytes|CrowdStrike|SentinelOne|Cylance|Carbon Black|Webroot|F-Secure|WithSecure|Endpoint|Security|Antivirus|Anti-Virus|Cortex|Defender|Fortinet|FortiClient|Panda|Sysmon|Wazuh|ALAK).{0,80}call\s+uninstall'
+    condition: start and command
+falsepositives:
+    - Change from one antivirus product to another

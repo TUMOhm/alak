@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Backup Of A UniFi Gateway Fetched Or Put Back
+id: bdd81a54-1087-5e7c-99fd-98886f2dc250
+status: stable
+description: Somebody fetched the backup of a UniFi gateway, with its keys and password hashes, or put an older one back.
+level: medium
+tags:
+    - attack.collection
+    - attack.t1602.002
+    - attack.t1005
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        cef_vendor: 'Ubiquiti'
+        cef_name|re: '(?i)\bBackup\b.{0,20}(?:Download|Export|Restor)|Support File.{0,20}Download'
+    condition: event
+
+falsepositives:
+    - The administrator before an update

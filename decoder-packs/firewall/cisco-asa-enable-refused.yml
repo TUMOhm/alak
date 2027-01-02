@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-asa-enable-refused
+version: "1.0.0"
+vendor: Cisco
+name: Cisco ASA Enable Password Refused
+description: Decodes wrong enable passwords on Cisco ASA (308001).
+priority: 31
+format: cisco-asa-enable-refused
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '-308001: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+>)?(?:[A-Z][a-z]+ [\d ]+|\d+-[\dT-]+)[\d:.Z+-]+(?: UTC)?:?(?: +(?<host>[^\s:%]+))?[ :]+)?%(?:ASA|FTD)-(?:[a-z]+-)?\d-308001: (?<why>[\w ]*enable password incorrect) for \d+ tries \(from (?<src>[0-9a-fA-F:.]+)\)'
+
+# No message on purpose: the rules read the whole line.
+mappings:
+  keep_unmapped: false
+  hostname: host
+  client_ip: src
+  attributes:
+    client_address: src
+    reason: why

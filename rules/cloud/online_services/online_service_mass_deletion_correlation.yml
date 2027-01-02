@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Many Things Deleted At An Online Service
+id: bb4d5a01-d9ca-5307-8363-39054646d70d
+status: stable
+description: One account deleted twenty accounts, projects, secrets or tables at an online service within ten minutes.
+level: high
+tags:
+    - attack.impact
+    - attack.t1485
+    - attack.t1531
+correlation:
+    type: event_count
+    rules:
+        - 9b4bf507-c3bb-51d7-a9ce-88cb0d170a96 # online_service_thing_deleted
+    group-by:
+        - UserId
+    timespan: 10m
+    condition:
+        gte: 20
+    generate: true
+falsepositives:
+    - A clean-up by an administrator

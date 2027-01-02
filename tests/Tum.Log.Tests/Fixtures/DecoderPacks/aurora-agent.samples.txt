@@ -1,0 +1,2 @@
+# Written in the form of the product. Names and addresses are made up.
+{"Computer":"PC-07","EventID":"1","Module":"Sigma","Rule_Id":"0001","Rule_Level":"medium","Rule_Title":"Example Rule","Rule_Description":"A program did something.","Image":"C:\\Users\\mali\\tool.exe","CommandLine":"tool.exe","User":"EXAMPLE\\mali","level":"warning","msg":"Sigma rule match found","source":"SystemLogger:Process","time":"2026-12-20T09:00:00Z"}

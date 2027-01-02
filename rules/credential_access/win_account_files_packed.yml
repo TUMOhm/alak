@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Copied Account Database Packed Or Sent
+id: 8bb61cfe-102b-5669-94e8-ad99b530038a
+status: stable
+description: Copies of the files with the passwords of Windows were packed or sent. Whoever has them knows the password hashes of all accounts.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1003.002
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - '.hive'
+            - '.hiv'
+            - 'ntds.dit'
+        CommandLine|re:
+            - '(?i)\b(?:Compress-Archive|7za?(?:\.exe)?"?\s+a|rar(?:\.exe)?"?\s+a|makecab|tar(?:\.exe)?"?\s+-\w*c|curl|copy|scp|rclone)\b.{0,200}(?:\\(?:\*|sam|system|security|sec|sys)\.(?:hive|hiv)|ntds\.dit)\b'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - '.hive'
+            - '.hiv'
+            - 'ntds.dit'
+        ScriptBlockText|re:
+            - '(?i)\b(?:Compress-Archive|7za?(?:\.exe)?"?\s+a|rar(?:\.exe)?"?\s+a|makecab|tar(?:\.exe)?"?\s+-\w*c|curl|copy|scp|rclone)\b.{0,200}(?:\\(?:\*|sam|system|security|sec|sys)\.(?:hive|hiv)|ntds\.dit)\b'
+    condition: (start and command) or script
+falsepositives:
+    - A tested way of backing up a domain controller

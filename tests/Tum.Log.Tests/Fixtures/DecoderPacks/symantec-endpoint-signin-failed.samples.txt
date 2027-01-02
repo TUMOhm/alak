@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<54>Dec 31 10:51:33 sepm1 SymantecServer: Site: HQ,Server: sepm1,Domain: Default,Admin: somchai,Administrator  log on failed

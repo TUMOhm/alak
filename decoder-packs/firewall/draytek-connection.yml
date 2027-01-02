@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: draytek-connection
+version: "1.0.0"
+vendor: DrayTek
+name: DrayTek User Access
+description: Decodes the connections of computers inside that a DrayTek router writes down.
+priority: 40
+format: draytek-connection
+event_name: FIREWALL.ACTION.ALLOW
+category: AuditTrail
+
+logsource:
+  product: draytek
+  service: firewall
+  category: firewall
+
+match:
+  literals:
+    - 'Local User'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} |\d{4}[-/])[\dT:.,+Z/ -]+ )?(?:(?<host>\w[\w.-]*) )?(?:[\w.-]+: |-- )?Local User(?: \(MAC=[\w:-]+\))?: (?<src>[\d.]+):(?<spt>\d+) -> (?<dst>[\d.]+):(?<dpt>\d+) \((?<proto>\w+)\)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  hostname: host
+  attributes:
+    client_address: src

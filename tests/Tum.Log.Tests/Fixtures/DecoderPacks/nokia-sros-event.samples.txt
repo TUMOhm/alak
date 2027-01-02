@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:02:01 192.0.2.1 pe1: 1002 vprn200 BGP-MAJOR-bgpRemoteEndClosedConn-2002 [Peer 2]: Peer 192.0.2.2: Group core: Peer 192.0.2.2: BGP peer connection closed by remote end
+<134>Jan  2 10:02:02 192.0.2.1 pe1: 1003 Base CHASSIS-CLEARED-tmnxPhysChassPwrSupInputFeedClr-2003 [Chassis 1]: Power supply input feed 1 on chassis 1 restored to normal operation
+<134>Jan  2 10:02:03 192.0.2.1 pe1: 1004 Base SAP-WARNING-sapStatusChanged-2004 [Service 5001]: Status changed for SAP 1/1/1:100 in service 5001 (customer 6001) status admin=Up oper=Down

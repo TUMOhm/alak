@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: DNS Server Used To Flood Somebody Else
+id: 4b1c70dd-1487-5115-bb02-1bd2603aaec2
+status: stable
+description: A hundred requests for all records of the same name came from the internet within a minute. Attackers forge the sender, so that the large answers hit a victim; your server should answer only its own clients, or limit its answers.
+level: high
+tags:
+    - attack.impact
+    - attack.t1498.002
+
+correlation:
+    type: event_count
+    rules:
+        - ea0da4ce-b8c4-5532-9c6e-7b2d7b99412b # dns_everything_asked
+    group-by:
+        - dns_query
+    timespan: 1m
+    condition:
+        gte: 100
+    generate: false
+
+falsepositives:
+    - A test of your DNS server from outside

@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<54>Dec 31 10:51:33 sepm1 SymantecServer: pc7,Local Host IP: 192.0.2.7,Local Port: 445,Local Host MAC: 000000000000,Remote Host IP: 192.0.2.9,Remote Host Name: ,Remote Port: 33424,Remote Host MAC: 000000000000,TCP,Inbound,Begin: 2026-12-31 10:50:00,End Time: 2026-12-31 10:50:05,Occurrences: 4,Application: C:/Windows/System32/ntoskrnl.exe,Rule: Block file sharing,Location: Default,User Name: malee,Domain Name: EXAMPLE,Action: Blocked,SHA-256: ,MD-5: 

@@ -1,0 +1,23 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Signed In To The Duo Console
+id: 1a321ae8-a6be-57f2-8128-70450cb7c050
+status: stable
+description: An administrator signed in to the console of Duo, which decides who needs a second factor. Useful next to other signs and counted by country.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1078
+logsource:
+    product: duo
+    category: audit
+    service: activity
+detection:
+    selection:
+        duo_action: 'admin_login'
+        result: 'SUCCESS'
+    condition: selection
+falsepositives:
+    - Administrators of Duo

@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-wips-event
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Adaptive Wireless IPS Event
+description: Decodes the alarms of the wireless intrusion prevention of Cisco.
+priority: 40
+format: cisco-wips-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: wifi
+  category: network
+
+match:
+  literals:
+    - 'CiscoWIPS: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)?CiscoWIPS: eventType=(?<type>\w+),(?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    message_name: type
+    message_text: text
