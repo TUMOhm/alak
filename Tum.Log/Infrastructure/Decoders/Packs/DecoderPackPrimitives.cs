@@ -588,6 +588,12 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
         private readonly Lazy<Regex> _regex;
         private readonly (string Name, int Number)[] _namedGroups;
 
+        // Checking a pattern takes about 10 ms, and the packs are read more than once: at the start, at each reload and for each
+        // trial in the studio. A checked pattern never changes, so all can share it.
+        // ponytail: emptied when full instead of dropping the oldest; enough while a server has some thousand patterns.
+        private const int MaxShared = 8_000;
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string Pattern, bool IgnoreCase, int TimeoutMs), RegexPackPrimitive> Shared = new();
+
         private RegexPackPrimitive(Lazy<Regex> regex, (string Name, int Number)[] namedGroups)
         {
             _regex = regex;
@@ -627,6 +633,11 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
                 errorCode = "INVALID_REGEX_TIMEOUT";
                 errorMessage = $"Regex timeout_ms ({timeoutMs}) must be between {DecoderPackLimits.MinRegexTimeoutMs} and {DecoderPackLimits.MaxRegexTimeoutMs}.";
                 return false;
+            }
+
+            if (Shared.TryGetValue((pattern, ignoreCase, timeoutMs), out primitive))
+            {
+                return true;
             }
 
             RegexOptions options = RegexOptions.NonBacktracking | RegexOptions.CultureInvariant;
@@ -681,6 +692,12 @@ namespace Tum.Log.Infrastructure.Decoders.Packs
             }
 
             primitive = new RegexPackPrimitive(new Lazy<Regex>(() => new Regex(pattern, options, TimeSpan.FromMilliseconds(timeoutMs))), named.ToArray());
+            if (Shared.Count >= MaxShared)
+            {
+                Shared.Clear();
+            }
+
+            Shared[(pattern, ignoreCase, timeoutMs)] = primitive;
             return true;
         }
 

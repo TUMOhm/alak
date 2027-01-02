@@ -75,7 +75,7 @@ public sealed partial class WindowsEventLogReader
         ["PowerShellCore/Operational"] = "System[EventID=4104]",
         // 770 plugin loaded, 6001 zone copied
         ["DNS Server"] = "System[(EventID=770 or EventID=6001)]",
-        ["AD FS/Admin"] = "System[(EventID=1132 or EventID=1135 or EventID=1136 or EventID=1137)]",
+        ["AD FS/Admin"] = "System[(EventID=307 or EventID=1132 or EventID=1135 or EventID=1136 or EventID=1137)]",
     };
 
     private readonly IReadOnlyList<string> _channels;

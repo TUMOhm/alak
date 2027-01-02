@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?[^%"=|]*%[A-Z_]+-\d-ACCTLOCAL: Username: (?<user>\S+) +Privilege level: (?<lvl>\d+) +Command: (?<cmd>.*?)(?: <cr>)?\s*$'
+  pattern: '^(?:<\d+>)?(?:[ :*.\d]|[A-Z][a-z]{2} +\d|[A-Z]{2,5}: |\d[\dTZywdh:.+-]+[: ])*(?:[A-Za-z][\w.-]*[ :]+[*.]?(?:\d|[A-Z][a-z]{2} +\d)(?:[ :*.\d]|[A-Z][a-z]{2} +\d|[A-Z]{2,5}: |\d[\dTZywdh:.+-]+[: ])*)?%[A-Z_]+-\d-ACCTLOCAL: Username: (?<user>\S+) +Privilege level: (?<lvl>\d+) +Command: (?<cmd>.*?)(?: <cr>)?\s*$'
 
 mappings:
   keep_unmapped: false

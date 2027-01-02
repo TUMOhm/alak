@@ -806,7 +806,7 @@ public sealed class SeaDecoderPacksTests
             ["bind-denied"] = "named[6067]: client @0x7f296383c000 192.0.2.50 (lab.example): zone transfer 'lab.example/AXFR/IN' denied",
             ["openvpn-auth-failed"] = "TLS Auth Error: Auth Username/Password verification failed for peer",
             ["strongswan-auth-failed"] = "charon: 13[IKE] tried 1 shared key for 'gw.example', but MAC mismatched",
-            ["bind-query"] = "named[6067]: queries: info: client @0x7f2966068000 192.0.2.50#40710 (www.lab.example): query: www.lab.example IN A ",
+            ["bind-query"] = "named[6067]: queries: info: client @0x7f2966068000 192.0.2.50#40710 (www.lab.example): query: www.lab.example IN ",
             ["dnsmasq-query"] = "dnsmasq[7160]: query[A] www.lab.example from ",
             ["pihole-blocked"] = "Dec 30 19:55:34 dnsmasq[210]: exactly denied ads.example is ",
             ["opnsense-auth-failed"] = "/index.php: Web GUI authentication error for 'root' from ",

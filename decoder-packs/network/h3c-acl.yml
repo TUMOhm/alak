@@ -23,7 +23,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?[^%"=]*%%10FILTER/\d/FLT_EXECUTION_LOG(?:\(\w\))?: *(?<if>\S+) (?<dir>inbound|outbound) ACL (?<acl>\S+) (?<act>deny|permit) (?<proto>\w+) \((?<src>[0-9a-fA-F:.]+)(?: (?<spt>\d+))?\) to \((?<dst>[0-9a-fA-F:.]+)(?: (?<dpt>\d+))?\) (?<n>\d+) packet'
+  pattern: '^(?:<\d+>)?(?:[ :*.\d]|[A-Z][a-z]{2} +\d|[A-Z]{2,5}: |\d[\dTZywdh:.+-]+[: ])*(?:[\w.-]+ +)?%%10FILTER/\d/FLT_EXECUTION_LOG(?:\(\w\))?: *(?<if>\S+) (?<dir>inbound|outbound) ACL (?<acl>\S+) (?<act>deny|permit) (?<proto>\w+) \((?<src>[0-9a-fA-F:.]+)(?: (?<spt>\d+))?\) to \((?<dst>[0-9a-fA-F:.]+)(?: (?<dpt>\d+))?\) (?<n>\d+) packet'
 
 mappings:
   keep_unmapped: false
