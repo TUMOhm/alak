@@ -51,6 +51,8 @@ detection:
             - 'Deauth Rate Anomaly'
             - 'AWIPS_SIGNATURE'
             - '%IDS_SIGNATURE'
+    words:
+        PayloadSanitized|re: '(?i)\brogue (?:ap|access point|device|ssid)s?\b.{0,20}\b(?:detected|found|discovered)\b'
     ruckus:
         logsource.product: 'ruckus'
         message_text|contains:
@@ -65,7 +67,7 @@ detection:
         event_type|re: '(?i)rogue|spoofing'
     gone:
         event_type|endswith: 'Timeout'
-    condition: meraki or text or ruckus or (smartzone and not gone)
+    condition: meraki or text or words or ruckus or (smartzone and not gone)
 
 falsepositives:
     - An access point of a neighbor, a telephone that shares its connection

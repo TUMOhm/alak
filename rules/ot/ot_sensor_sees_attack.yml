@@ -20,6 +20,9 @@ detection:
     nozomi:
         cef_vendor: 'Nozomi Networks'
         cef_signature_id|re: '^(?:SIGN:(?:MALWARE|MAN-IN-THE-MIDDLE|SCADA-INJECTION|MALICIOUS|OT_DEVICE-STOP|DDOS|TCP-SYN-FLOOD)|VI:NEW-NODE:MALICIOUS)'
+    cyberx:
+        cef_vendor: 'CyberX'
+        cef_name|re: '(?i)\b(?:malware|malicious|ransomware|exploit|(?:PLC|CPU|controller) stop|denial of service|backdoor)\b'
     claroty:
         cef_vendor: 'Claroty'
     claroty_kind:
@@ -32,7 +35,7 @@ detection:
             - 'Tenable OT Security'
             - 'Tenable.ot'
         cef_name|re: '(?i)\b(?:PLC|Controller|CPU|RTU|DCS) Stop$'
-    condition: nozomi or tenable or (claroty and (claroty_kind or claroty_alert))
+    condition: cyberx or nozomi or tenable or (claroty and (claroty_kind or claroty_alert))
 
 falsepositives:
     - The supplier of a controller who stops it for maintenance

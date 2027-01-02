@@ -17,7 +17,7 @@ logsource:
 
 match:
   literals:
-    - "device_name="
+    - "log_subtype="
     - "log_component="
   condition: all
 
@@ -26,7 +26,7 @@ parse:
 
 mappings:
   timestamp: [timestamp, date+time+timezone]
-  hostname: device_name
+  hostname: [device_name, device_serial_id]
   client_ip: [src_ip, sourceip]
   destination_ip: [dst_ip, destinationip]
   source_port: src_port

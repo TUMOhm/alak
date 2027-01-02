@@ -169,6 +169,14 @@ detection:
             - 'CISE_Administrative_and_Operational_Audit'
             - 'ObjectType=NSFAdminUser'
             - 'Admin User created'
-    condition: (1 of cli_* and command and not command_remove) or asa_user or fortigate or sophos or (paloalto_set and not paloalto_delete) or checkpoint or mikrotik or pfsense or opnsense or (device and added and not added_remove) or tacacs or aruba_command or paloalto_audit or (device and added_words and not added_remove) or fortinet_others or netscaler or ise or cisco_nexus or h3c
+    cato:
+        logsource.product: 'cato'
+        changed_type|re: '(?i)^admin'
+        change_type|re: '(?i)^(?:created|added)$'
+    clearpass:
+        cef_product: 'ClearPass'
+        cef_name: 'Admin User'
+        act: 'ADD'
+    condition: cato or clearpass or (1 of cli_* and command and not command_remove) or asa_user or fortigate or sophos or (paloalto_set and not paloalto_delete) or checkpoint or mikrotik or pfsense or opnsense or (device and added and not added_remove) or tacacs or aruba_command or paloalto_audit or (device and added_words and not added_remove) or fortinet_others or netscaler or ise or cisco_nexus or h3c
 falsepositives:
     - An administrator who adds a colleague

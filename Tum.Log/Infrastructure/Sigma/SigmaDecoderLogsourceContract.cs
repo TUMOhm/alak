@@ -18,6 +18,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
     {
         private static readonly HashSet<string> ProductSet = new(StringComparer.OrdinalIgnoreCase)
         {
+            "iboss",
+            "bluecat",
             "avaya",
             "dragos",
             "lantronix",
@@ -65,6 +67,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "exabeam",
             "besecure",
             "ubika",
+            "versa",
+            "velocloud",
+            "akamai",
             "ogo",
             "fastly",
             "datadome",
@@ -149,6 +154,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "powervault",
             "proofpoint",
             "kerio",
+            "riverbed",
             "vectra",
             "thinkst",
             "guardicore",
@@ -416,6 +422,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
         private static readonly HashSet<string> ServiceSet = new(StringComparer.OrdinalIgnoreCase)
         {
+            "web",
+            "nsx",
+            "rios",
             "honeypot",
             "ndr",
             "siem",

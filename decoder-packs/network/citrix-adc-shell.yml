@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: citrix-adc-shell
+version: "1.0.0"
+vendor: Citrix
+name: Citrix NetScaler Shell Command
+description: Decodes the commands that people type in the shell of a NetScaler.
+priority: 31
+format: citrix-adc-shell
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: citrix
+  service: adc
+  category: audit
+
+match:
+  literals:
+    - 'shell_command="'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]+|\d{4}-\d\d-\d\dT\S+) )?(?:<[\w.]+> )?(?:(?<host>[\w.-]+) )?(?:[a-z]+ )?bash\[\d+\]: (?<user>\S+) on (?<tty>\S+) shell_command="(?<cmd>.*)"'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  hostname: host
+  attributes:
+    command: cmd
+    terminal: tty

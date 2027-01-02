@@ -679,7 +679,6 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("isc-dhcpd")]
     [InlineData("kea-dhcp4")]
     [InlineData("dnsmasq-query")]
-    [InlineData("bind-query")]
     [InlineData("pfsense-filterlog")]
     [InlineData("opnsense-filterlog")]
     [InlineData("postfix-rejected")]
@@ -687,6 +686,14 @@ public sealed class MoreLogSourcePacksTests
     [InlineData("apache-error")]
     [InlineData("haproxy-tcp")]
     public void Everyday_Lines_Match_Nothing(string pack) => Assert.All(Run(Samples(pack)), Assert.Empty);
+
+    /// <summary>One of the questions asks for the whole zone (AXFR), and its address is a public one: noted, while the others stay quiet.</summary>
+    [Fact]
+    public void Only_The_Question_For_A_Whole_Zone_From_Outside_Is_Noted()
+    {
+        string[] lines = Samples("bind-query").ToArray();
+        Assert.All(lines.Zip(Run(lines)), x => Assert.Equal(x.First.Contains(" IN AXFR ") ? ["dns_server_probed"] : [], x.Second));
+    }
 
     /// <summary>
     /// The address in the samples of cisco-ios-login and squid-access is a public one, two lines of bind-denied refuse the copy of a whole zone,
