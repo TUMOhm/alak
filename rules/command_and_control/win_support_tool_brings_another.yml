@@ -1,0 +1,48 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Support Program Starts Another One Or A Script
+id: b72ebe8d-9e6a-5f5a-9e7b-0605e6708731
+status: stable
+description: A program for remote support started a second one of another maker, or a script in a window of its own. Attackers put several on a computer, so that one remains when another is found.
+level: high
+tags:
+    - attack.command_and_control
+    - attack.execution
+    - attack.t1219
+    - attack.t1059.005
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    parent:
+        ParentImage|re: '(?i)\\(?:ScreenConnect\.(?:ClientService|WindowsClient|WindowsBackstageShell)|AteraAgent|GoToResolve[\w.]{0,40}|pdq-connect-agent|PDQConnectAgent|SimpleService|Remote Access|ITSMAgent|RmmService|Syncro\.[\w.]{1,40}|SRServer|TacticalRMM|MeshAgent|NinjaRMMAgent|level|LogMeIn|action1_agent)\.exe$'
+    other:
+        Image|re: '(?i)\\(?:ScreenConnect\.(?:ClientSetup|ClientService)|JWrapper-Remote Access\\.{0,120}\\(?:SimpleService|Remote Access)|AnyDesk|rustdesk|MeshAgent\w{0,10}|tacticalagent[\w.-]{0,40}|AteraAgent|TiAgent|FleetDeck\w{0,20})\.exe$'
+    script:
+        Image|endswith:
+            - '\wscript.exe'
+            - '\mshta.exe'
+    same:
+        # the program starts its own parts
+        Image|contains|all:
+            - 'ScreenConnect'
+            - 'Client ('
+        ParentImage|contains: 'ScreenConnect'
+    filter_simplehelp:
+        Image|contains: 'JWrapper-Remote Access'
+        ParentImage|contains: 'JWrapper-Remote Access'
+    filter_mesh:
+        Image|endswith: '\MeshAgent.exe'
+        ParentImage|endswith: '\MeshAgent.exe'
+    filter_atera:
+        Image|endswith: '\AteraAgent.exe'
+        ParentImage|endswith: '\AteraAgent.exe'
+    condition: start and parent and (other or script) and not (same or filter_simplehelp or filter_mesh or filter_atera)
+falsepositives:
+    - A help desk that changes to another product

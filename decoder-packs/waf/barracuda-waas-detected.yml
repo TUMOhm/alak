@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: barracuda-waas-detected
+version: "1.0.0"
+vendor: Barracuda
+name: Barracuda WAF-as-a-Service Seen
+description: Decodes attacks that Barracuda WAF-as-a-Service only wrote down, in its form without a CEF header.
+priority: 32
+format: barracuda-waas-detected
+event_name: WAF.DETECT
+category: AuditTrail
+
+logsource:
+  product: barracuda
+  service: waf
+  category: waf
+
+match:
+  literals:
+    - ' cat=WF '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\w{3} +\d+ [\d:]+ )?(?:\S+ )?(?:Barracuda:? )?cat=WF dst=(?<dst>[0-9a-fA-F:.]*[0-9a-fA-F])? dpt=(?<dpt>\d*) act=(?<act>LOG) msg=(?<msg>(?:[^=]|="[^"]*")*?) duser=\S* src=(?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) spt=\d* requestMethod=(?<m>\S*) app=\S* requestContext=\S* rt=\d+ request=(?<url>\S*) .*? cs4=(?<grp>[^=]*) cs4Label=AttackGroup'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  action: act
+  destination_ip: dst
+  destination_port: dpt
+  http_method: m
+  request_path: url
+  attributes:
+    finding_type: grp
+    finding_title: msg
+    device_action: act

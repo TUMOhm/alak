@@ -18,7 +18,12 @@ detection:
     event:
         EventName: 'MAIL.FINDING'
         finding_type|re: '(?i)malicious_url_click'
-    condition: event
+    egress:
+        EventName: 'MAIL.FINDING'
+        logsource.product: 'egress'
+        finding_type: 'linkClick'
+        finding_severity|re: '(?i)^dangerous$'
+    condition: event or egress
 
 falsepositives:
     - A training with false phishing mails

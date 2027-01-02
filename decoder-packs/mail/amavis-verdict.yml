@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: amavis-verdict
+version: "1.0.0"
+vendor: amavis
+name: Amavis Verdict
+description: Decodes what amavis decided about a mail, virus, forbidden file or spam, with sender, recipient and server.
+priority: 31
+format: amavis-verdict
+event_name: MAIL.FINDING
+category: AuditTrail
+
+logsource:
+  product: amavis
+  service: mail
+  category: email
+
+match:
+  literals:
+    - ') Blocked '
+    - ') Passed '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^amavis(?:\[\d+\])?: \([\d-]+\) (?<act>Blocked|Passed) (?<kind>[\w-]+)(?: \((?<what>[^)]*)\))?(?: \{[^}]*\})?, (?:\S+ )?(?:LOCAL )?\[(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\](?::\d+)?(?: \[[^\]]*\])? <(?<from>[^>]*)> -> <(?<to>[^>]*)>'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  action: act
+  attributes:
+    finding_type: kind
+    finding_title: what
+    device_action: act
+    mail_from: from
+    mail_to: to

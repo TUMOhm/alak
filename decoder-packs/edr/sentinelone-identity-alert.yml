@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sentinelone-identity-alert
+version: "1.0.0"
+vendor: SentinelOne
+name: SentinelOne Identity Alert
+description: Decodes alerts of SentinelOne about accounts and the directory, kind, computer and how sure it is.
+priority: 30
+format: sentinelone-identity-alert
+event_name: ENDPOINT.ALERT
+category: AuditTrail
+
+logsource:
+  product: sentinelone
+  service: identity
+  category: edr
+
+match:
+  literals:
+    - '"attackSurfaces"'
+    - '"detectionSource"'
+    - '"confidenceLevel"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  hostname: asset.name
+  attributes:
+    finding_title: name
+    finding_type: classification
+    finding_severity: confidenceLevel
+    alert_status: status
+    process_command: process.cmdLine
+    process_path: process.file.path

@@ -35,8 +35,10 @@ detection:
     started:
         event_type: 'vim.event.HostServiceStartedEvent'
         event_text|re: '(?i)\b(?:SSH|TSM|ESXi? Shell)\b'
+    switched_on:
+        event_type|endswith: 'HostSshEnabledEvent'
     appliance:
         PayloadSanitized|re: '"(?:PUT|POST|PATCH) /(?:rest|api)/appliance/access/(?:ssh|shell)\b[^"]*" 20\d'
-    condition: (source and command) or event or started or appliance
+    condition: (source and command) or event or started or switched_on or appliance
 falsepositives:
     - Maintenance by an administrator

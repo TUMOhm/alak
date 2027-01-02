@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"org":"example","pod":"se01-useast1","created":"2026-04-12T10:58:27.962Z","id":"1","action":"AUTH_PASSED","type":"AUTH","actor":{"name":"dana"},"target":{"name":"kim"},"stack":"pigs","details":"1","trackingNumber":"1","ipAddress":"203.0.113.10","attributes":{},"objects":["x"],"operation":"AUTH_PASSED","status":"PASSED","name":"Auth_Passed","synced":"2026-04-12T10:58:28Z"}

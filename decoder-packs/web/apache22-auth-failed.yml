@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: apache22-auth-failed
+version: "1.0.0"
+vendor: Apache
+name: Apache 2.2 Sign-in Failed
+description: Decodes refused sign-ins that Apache before version 2.4 writes without a number.
+priority: 30
+format: apache22-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: apache
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '] [client '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:\[[^\]]+\] )?\[error\] \[client (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\] user (?<user>\S*)(?: (?<why>not found): |: (?<why>authentication failure) for "|: (?<why>password mismatch): )'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

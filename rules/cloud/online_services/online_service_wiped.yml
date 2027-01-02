@@ -32,7 +32,14 @@ detection:
         logsource.product: 'onepassword'
         audit_action: 'delete'
         object_type: 'account'
-    condition: slack or sf or bw or op
+    terraform:
+        logsource.product: 'terraform'
+        object_type: 'organization'
+        audit_action: 'destroy'
+    snyk:
+        logsource.product: 'snyk'
+        audit_action: 'org.delete'
+    condition: slack or sf or bw or op or terraform or snyk
 falsepositives:
     - The end of a project
     - Old records that are cleared

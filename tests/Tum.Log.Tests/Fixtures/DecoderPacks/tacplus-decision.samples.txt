@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:00:01 aaa1 tacplus: 192.0.2.1|somchai|vty0|10.0.0.4|PASS|shell|Authorization successful
+<134>Jan  2 10:00:02 aaa1 tacplus: 192.0.2.1|somchai|vty0|10.0.0.4|PASS|shell|Authorization successful
+<134>Jan  2 10:00:03 aaa1 tacplus: 192.0.2.1|somchai|vty0|10.0.0.4|PASS|shell|Authorization successful

@@ -1,0 +1,5 @@
+# Written by hand in the form of the product; names and addresses are made up.
+Jan  2 10:00:01 192.0.2.1	netadmin	tty1	203.0.113.9	stop	task_id=11	service=shell	priv-lvl=15	cmd=no logging host 192.0.2.50 <cr>
+Jan  2 10:00:02 192.0.2.1	somchai	tty1	10.0.0.4	stop	task_id=12	service=shell	priv-lvl=1	cmd=show interfaces status <cr>
+Jan  2 10:00:03 192.0.2.1	somchai	tty1	10.0.0.4	stop	task_id=13	service=shell	priv-lvl=1	cmd=show version <cr>
+Jan  2 10:00:04 192.0.2.1	somchai	tty1	10.0.0.4	stop	task_id=14	service=shell	priv-lvl=1	cmd=ping 192.0.2.9 <cr>

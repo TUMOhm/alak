@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"Action":"login","Allowed":true,"AppDomain":"intra.example.com/wiki","AppUUID":"7d1c2b6e-1111-2222-3333-000000000001","Connection":"onetimepin","Country":"us","CreatedAt":"2026-04-12T02:48:33Z","Email":"kim","IPAddress":"203.0.113.10","PurposeJustificationPrompt":"","PurposeJustificationResponse":"","RayID":"00c0","TemporaryAccessApprovers":[],"TemporaryAccessDuration":0,"UserUID":"7d1c2b6e-1111-2222-3333-000000000002"}

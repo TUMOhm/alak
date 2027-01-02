@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: gcp-vpc-firewall-refused
+version: "1.0.0"
+vendor: Google
+name: Google Cloud Firewall, Connection Refused
+description: Decodes the connections that Google Cloud Firewall refused.
+priority: 30
+format: gcp-vpc-firewall-refused
+event_name: FIREWALL.BLOCK
+category: AuditTrail
+
+logsource:
+  product: gcp
+  service: firewall
+  category: firewall
+
+match:
+  literals:
+    - 'compute.googleapis.com%2Ffirewall'
+    - '"disposition"'
+    - '"DENIED"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: timestamp
+  client_ip: jsonPayload.connection.src_ip
+  source_port: jsonPayload.connection.src_port
+  destination_ip: jsonPayload.connection.dest_ip
+  destination_port: jsonPayload.connection.dest_port
+  protocol: jsonPayload.connection.protocol
+  hostname: jsonPayload.instance.vm_name
+  attributes:
+    device_action: jsonPayload.disposition
+    rule_name: jsonPayload.rule_details.reference
+    direction: jsonPayload.rule_details.direction

@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Attack Reached The Code Of An Application
+id: d4856dc2-5f63-5f6d-a94e-6ba18f8855f2
+status: stable
+description: Dynatrace watches the application from the inside. It saw an attack reach the code that reads the database, starts programs or loads classes, and nothing stopped it.
+level: critical
+tags:
+    - attack.initial_access
+    - attack.t1190
+
+logsource:
+    product: tumlog
+
+detection:
+    event:
+        EventName: 'WAF.DETECT'
+        logsource.product: 'dynatrace'
+        device_action|re: '(?i)^exploited$'
+    condition: event
+
+falsepositives:
+    - A test of the application by its own team

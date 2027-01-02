@@ -23,6 +23,13 @@ detection:
         Operation: 'AirInvestigationData'
     none:
         PayloadSanitized|re: '(?i)"Status\\*"\s*:\s*\\*"(?:No threats found|Remediated|Terminated)'
-    condition: m and ((s and not high) or (air and not none))
+    forward_insight:
+        logsource.product: 'm365'
+        logsource.service: 'audit'
+        Operation: 'InsightGenerated'
+        PayloadSanitized|contains: 'forwarded emails'
+    insight_high:
+        PayloadSanitized|re: '"Severity":\s*"High"'
+    condition: (m and ((s and not high) or (air and not none))) or (forward_insight and insight_high)
 falsepositives:
     - Alerts about ordinary work

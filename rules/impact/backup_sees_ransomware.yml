@@ -24,7 +24,7 @@ detection:
         event_type|re: '(?i)ransomware|anomal|ThreatHunt|ThreatMonitoring'
     done:
         event_text|re: '(?i)\b(?:no (?:anomal|ransom|threat|match)|completed|successfully|started|scheduled|resolved)'
-    condition: event and (class or name) and not done
+    condition: (event and (class or name) and not done)
 
 falsepositives:
     - A program that packs or encrypts very many files

@@ -26,7 +26,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         public static bool TryExpand(
             string condition,
             IReadOnlyCollection<string> selectionNames,
-            out string expanded)
+            out string expanded,
+            bool lastTry = false)
         {
             expanded = condition;
             if (string.IsNullOrWhiteSpace(condition) || selectionNames.Count == 0)
@@ -131,7 +132,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             }
             catch (RegexMatchTimeoutException)
             {
-                return false;
+                // The limit is wall-clock time. Without a second try, a pause of a busy computer drops a good rule at load.
+                return !lastTry && TryExpand(condition, selectionNames, out expanded, lastTry: true);
             }
 
             if (failed)

@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: lastpass-event
-version: "1.0.0"
+version: "1.1.0"
 vendor: LastPass
 name: LastPass report of events
 description: Reads the report of events of LastPass Business.
@@ -20,6 +20,9 @@ match:
   literals:
     - '"IP_Address"'
   condition: any
+  exclude_literals:
+    - 'SpyCloud'
+    - '"TimeGenerated"'
 
 parse:
   primitive: json

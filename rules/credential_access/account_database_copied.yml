@@ -48,7 +48,7 @@ detection:
     filter_domain_service:
         Image: 'C:\Windows\System32\lsass.exe'
     local_file:
-        TargetFilename|re: '(?i)\\(sam|security)\.(save|sav|hive|hiv|bak|reg|dmp|dump|copy)$'
+        TargetFilename|re: '(?i)\\(sam|sec|security)\.(save|sav|hive|hiv|bak|reg|dmp|dump|copy)$'
     database_created:
         # The Windows database engine writes which file it created.
         EventID: '325'

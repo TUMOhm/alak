@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: ivanti-bar-event
+version: "1.0.0"
+vendor: Ivanti
+name: Ivanti Connect Secure Event With Bars
+description: Decodes the event lines of Ivanti and Pulse Connect Secure in the form with bars.
+priority: 44
+format: ivanti-bar-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: ivanti
+  service: vpn
+  category: network
+
+match:
+  literals:
+    - 'PulseSecure:'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.,+Z -]+ )?(?:(?<host>[\w./-]+) )?PulseSecure:+ (?:- - - )?(?<node>\w+) \| [\d :-]+ \| (?<id>[A-Z]{3}\d+) \| (?<lvl>\w+) \| (?<src>[0-9a-fA-F:.]+) \| [^|]*\| (?<src2>[0-9a-fA-F:.]*) \| (?<user>[^|]*?) \|(?:[^|]*\|){1,12} (?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    event_id: id
+    message_level: lvl
+    message_text: text
+    client_address: src

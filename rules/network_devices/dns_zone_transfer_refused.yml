@@ -15,9 +15,18 @@ logsource:
 detection:
     selection:
         EventName: 'DNS.DENIED'
-        dns_request: 'zone transfer'
+        dns_request:
+            - 'zone transfer'
+            - 'axfr'
     powerdns:
         PayloadSanitized|re: 'AXFR(?:-out)? .{1,200}(?:denied|refused|has no permission)'
-    condition: selection or powerdns
+    more_selection:
+        EventName: 'DNS.DENIED'
+        dns_request: 'zone transfer'
+    more_nsd:
+        EventName: 'DNS.DENIED'
+        logsource.product: 'nsd'
+    condition: (selection or powerdns) or (more_selection or more_nsd or powerdns)
+
 falsepositives:
     - A second DNS server that is missing in the configuration

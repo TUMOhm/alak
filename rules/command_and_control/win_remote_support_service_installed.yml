@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Remote Support Program Installed As A Service
+id: 8c8114e0-58bc-5d65-aec7-d5ce608405fc
+status: stable
+description: A program with which somebody can see and control the screen from afar now starts with the computer. Attackers use the same programs as the help desk.
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.persistence
+    - attack.t1219
+    - attack.t1543.003
+logsource:
+    product: windows
+detection:
+    event:
+        EventID:
+            - '4697'
+            - '7045'
+        ServiceName|re: '(?i)^(?:AnyDesk|Mesh ?Agent|RustDesk|ScreenConnect Client|Remote Access Service|AteraAgent|Splashtop|tvnserver|uvnc_service|TightVNC|Client32|NetSupport|Zoho Assist|ZohoAssist|DWAgent|A1Agent|Action1|LevelAgent|Syncro|FleetDeck|Supremo|TiService|TiAgent|TiPeerToPeer|ITarian|RemotePC|GoToResolve|LogMeIn|Tactical ?Agent|tacticalrmm|PDQConnectAgent|NinjaRMMAgent)'
+    condition: event
+falsepositives:
+    - The help desk uses this program

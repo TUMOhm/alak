@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<116>Jan  2 10:00:01 SyslogAlertForwarder: |5915530749831189905|Signature|2027-01-02 10:00:01 ICT|"HTTP: HTTP Login Bruteforce Detected"|0x0040256b|Medium|Unknown|High|Example|ips-1|G3/2|203.0.113.9|0|192.0.2.20|80|Unknown|brute-force

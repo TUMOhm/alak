@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"alarm_id":93001001,"alarm_asset":"example","alarm_risk_level":"HIGH","alarm_text":"t","alarm_type_details":{"alarm_main_type":"Credential Intelligence","alarm_sub_type":"Stealer Logs"},"content":{"username":"kim"},"date":"2026-04-12 09:00:00","status":"OPEN","is_approved":true,"notification_id":8810001}

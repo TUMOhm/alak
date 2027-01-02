@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<134>2026-12-31T10:00:00.000Z srv7 KES|11.0.0.0 - GNRL_EV_APPLICATION_LAUNCH_DENIED [event@23668 p1="829f" p2="EX\malee" p3="0000" p4="EAC0" p5="{"CertSerial":"" ,"CertIssuer":""}" p6="rm.bat" p7="C:\Windows\SysWOW64\config\systemprofile\rm.bat" p8=";DF4C"]

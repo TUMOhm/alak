@@ -1,0 +1,7 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<132>1 2027-01-02T10:01:01Z s615 SCALANCE - - - User somchai account is locked for 44 minutes after 10 unsuccessful login attempts.
+<132>1 2027-01-02T10:02:01Z s615 SCALANCE - - - WBM Session ID verification from 203.0.113.9 failed.
+<133>1 2027-01-02T10:03:01Z s615 SCALANCE - - - Telnet: User admin changed password of user somchai.
+<134>1 2027-01-02T10:04:01Z s615 SCALANCE - - - SSH: User "somchai" has logged out from 192.168.1.4.
+<134>1 2027-01-02T10:05:01Z s615 SCALANCE - - - WBM: The maximum number of 10 concurrent login sessions exceeded.
+<134>1 2027-01-02T10:06:01Z s615 SCALANCE - - - [IKE] <c1|1> establishing CHILD_SA c1

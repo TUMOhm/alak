@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+2027 01 02 10:01:01 +07:00 Info     event: [1071065] Insert Event from 127.0.0.1:43134 - (D|2|ccactivate|1|License|4700|Query Activation State)
+2027 01 02 10:01:02 +07:00 Internal event: [1070310] Confirm (worker: 2759) from 10.10.16.1
+2027 01 02 10:01:03 +07:00 Error   SET operation denied for user somchai — insufficient permissions

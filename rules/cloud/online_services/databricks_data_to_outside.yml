@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Databricks Connected To Storage With A Key
+id: 5daad8bf-0881-5e7c-b937-7cdef2bc6f4c
+status: stable
+description: Storage was connected to Databricks with a mount or a new credential. Data can be written there without another look at rights.
+level: medium
+tags:
+    - attack.exfiltration
+    - attack.t1537
+logsource:
+    product: tumlog
+detection:
+    mount:
+        logsource.product: 'databricks'
+        service_name: 'dbfs'
+        audit_action: 'mount'
+    credential:
+        logsource.product: 'databricks'
+        audit_action:
+            - 'createStorageCredential'
+            - 'createExternalLocation'
+    condition: mount or credential
+falsepositives:
+    - A new data source

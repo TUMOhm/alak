@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+[33m[Nest] 6  - [39m12/31/2026, 8:47:38 PM [33m   WARN[39m [38;5;3m[AuthService] [39m[33mFailed login attempt for user malee@example.com from ip address 192.0.2.6[39m

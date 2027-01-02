@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: prisma-cloud-alert
+version: "1.0.0"
+vendor: Palo Alto Networks
+name: Prisma Cloud Alert
+description: Decodes the alerts of Prisma Cloud.
+priority: 32
+format: prisma-cloud-alert
+category: SecurityThreat
+
+logsource:
+  product: prismacloud
+  service: alert
+  category: audit
+
+match:
+  literals:
+    - '"policy"'
+    - '"policyType"'
+    - '"reason"'
+    - '"resource"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: alertTime
+  event_name: reason
+  attributes:
+    finding_title: policy.name
+    finding_severity: policy.severity
+    finding_type: policy.policyType
+    alert_status: status
+    target: resource.name

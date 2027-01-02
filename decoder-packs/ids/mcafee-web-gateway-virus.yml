@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: mcafee-web-gateway-virus
+version: "1.0.0"
+vendor: McAfee
+name: McAfee Web Gateway Virus Found
+description: Decodes the notice of McAfee and Skyhigh Web Gateway that it stopped a virus on a web page.
+priority: 40
+format: mcafee-web-gateway-virus
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: mcafee
+  service: proxy
+  category: ids
+
+match:
+  literals:
+    - 'mwg: Virus Found'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)?mwg(?:\[\d+\])?: (?<why>Virus Found Alert).*?Cli[en]+t IP Address: (?<src>[\d.]+).*?Virus Name:? ?(?<name>[^#\s]+).*?URL: (?<url>[^#\s]+)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  hostname: host
+  attributes:
+    attack_name: name
+    url: url
+    reason: why
+    client_address: src

@@ -28,6 +28,9 @@ detection:
         PayloadSanitized|re: ' (?:installed|deinstalled|upgraded: )'
     device:
         logsource.product:
+            - 'siemens'
+            - 'lancom'
+            - 'phoenix_contact'
             - 'fortigate'
             - 'fortinet'
             - 'fortimail'
@@ -109,6 +112,9 @@ detection:
             - 'Imported configuration'
             - 'restored from backup'
             - ': Loaded configuration'
+            - 'oaded file type Firmware'
+            - 'oaded file type Config'
+            - 'Firmware upload started from '
     bsd:
         PayloadSanitized|re:
             - '(?:^|[ :\]])(?:pfSense-pkg|os)-[\w-]+-\d[\w.,]* (?:installed|deinstalled)$'

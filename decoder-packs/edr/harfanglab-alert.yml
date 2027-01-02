@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: harfanglab-alert
-version: "1.0.0"
+version: "1.1.0"
 vendor: HarfangLab
 name: HarfangLab EDR Alert
 description: Decodes alerts of HarfangLab EDR, rule, weight, kind, state and computer.
@@ -22,6 +22,8 @@ match:
     - '"log_type":"alert"'
     - '"log_type": "alert"'
   condition: any
+  exclude_literals:
+    - '"receive_ts"'
 
 parse:
   primitive: json

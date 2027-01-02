@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"id":"26704b44","type":"message_group.search","created_at":"2026-12-31T10:00:00.000Z","data":{"request":{"id":"ca817b01","path":"/v1/messages/groups/search","method":"GET","authentication_method":"api_key","ip":"192.0.2.6","user_agent":"Mozilla/5.0"}},"created_by":{"id":"6e6eca05","active":true,"first_name":"Malee","last_name":"S","email_address":"malee@example.com","role":"admin","is_enrolled":true}}

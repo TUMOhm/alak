@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: abnormal-audit
+version: "1.0.0"
+vendor: Abnormal Security
+name: Abnormal Security Audit Log
+description: Decodes what administrators did in the console of Abnormal Security.
+priority: 32
+format: abnormal-audit
+category: AuditTrail
+
+logsource:
+  product: abnormal
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"actionDetails"'
+    - '"tenantName"'
+    - '"category"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: timestamp
+  client_ip: sourceIp
+  user_id: user.email
+  event_name: action
+  attributes:
+    audit_action: action
+    action_result: status

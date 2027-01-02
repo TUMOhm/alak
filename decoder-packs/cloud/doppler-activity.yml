@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: doppler-activity
+version: "1.0.0"
+vendor: Doppler
+name: Doppler Activity Log
+description: Decodes the activity log of a Doppler workplace.
+priority: 32
+format: doppler-activity
+category: AuditTrail
+
+logsource:
+  product: doppler
+  service: activity
+  category: audit
+
+match:
+  literals:
+    - '"doppler"'
+    - '"workplace"'
+    - '"slug"'
+    - '"type"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: doppler.createdAt
+  user_id: [doppler.user.name, doppler.user.slug]
+  event_name: doppler.type
+  attributes:
+    audit_action: doppler.type
+    details: doppler.text

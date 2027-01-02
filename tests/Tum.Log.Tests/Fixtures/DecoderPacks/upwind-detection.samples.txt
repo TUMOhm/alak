@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"category":"Container Execution","description":"d","first_seen_time":"2026-04-12T09:55:00Z","id":"det-1","last_seen_time":"2026-04-12T10:00:00Z","occurrence_count":3,"severity":"MEDIUM","status":"open","title":"Connection to rare address","type":"network_threat","upwind_console_link":"https://console.upwind.io/detections/det-1","resource":{"name":"api","namespace":"production","type":"Pod"}}

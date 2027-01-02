@@ -468,6 +468,21 @@ public class AgentNativeReadersTests
         Assert.Contains("Microsoft-Windows-Application-Experience/Program-Compatibility-Assistant", AgentOptions.DefaultWindowsEventChannels);
     }
 
+    [Theory]
+    [InlineData("Microsoft-Windows-SMBServer/Security")]
+    [InlineData("Microsoft-Windows-SMBServer/Operational")]
+    [InlineData("Microsoft-Windows-SMBServer/Audit")]
+    [InlineData("Microsoft-Windows-SmbClient/Security")]
+    [InlineData("Microsoft-Windows-NTLM/Operational")]
+    [InlineData("Microsoft-Windows-VHDMP-Operational")]
+    [InlineData("Microsoft-Windows-TerminalServices-Gateway/Operational")]
+    [InlineData("Microsoft-IIS-Configuration/Operational")]
+    [InlineData("CiscoSecureEndpoint/Events")]
+    [InlineData("CrowdStrike-Falcon Sensor-CSFalconService/Operational")]
+    [InlineData("Splashtop-Splashtop Streamer-Remote Session/Operational")]
+    public void DefaultChannels_HaveTheLogsOfFileSharingGatewayAndSecurityProducts(string channel)
+        => Assert.Single(AgentOptions.DefaultWindowsEventChannels, channel);
+
     /// <summary>A rule for a Windows log that the agent does not send would never fire on most computers.</summary>
     [Fact]
     public void Agent_Reads_The_Windows_Logs_Of_All_Rules()
@@ -506,6 +521,10 @@ public class AgentNativeReadersTests
     [InlineData("Microsoft-Windows-PrintService/Operational", 42, "*[(System[EventID=316]) and System[EventRecordID>42]]")]
     [InlineData("Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational", 42,
         "*[(System[(EventID=104 or EventID=131 or EventID=140 or EventID=168)] or (System[EventID=148] and EventData[Data[@Name='ChannelName']='MS_T120'])) and System[EventRecordID>42]]")]
+    [InlineData("Microsoft-Windows-SMBServer/Security", 0, "*[System[EventID=551]]")]
+    [InlineData("Microsoft-Windows-VHDMP-Operational", 0, "*[System[EventID=1]]")]
+    [InlineData("Microsoft-Windows-NTLM/Operational", 42, "*[(System[(EventID=4001 or EventID=4020 or EventID=4021 or EventID=8001)]) and System[EventRecordID>42]]")]
+    [InlineData("CiscoSecureEndpoint/Events", 0, "*")]
     [InlineData("Microsoft-Windows-CAPI2/Operational", 42, "*[(System[EventID=70 or (EventID=81 and Level=2)]) and System[EventRecordID>42]]")]
     public void BuildQuery_LeavesOutEventsThatNoRuleNeeds(string channel, long after, string expected)
         => Assert.Equal(expected, WindowsEventLogReader.BuildQuery(channel, after));

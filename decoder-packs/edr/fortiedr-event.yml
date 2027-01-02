@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: fortiedr-event
+version: "1.0.0"
+vendor: Fortinet
+name: FortiEDR Event
+description: Decodes what FortiEDR sees on computers, program, rule, weight, user and whether it was stopped.
+priority: 31
+format: fortiedr-event
+event_name: ENDPOINT.ALERT
+category: SecurityThreat
+
+logsource:
+  product: fortiedr
+  service: event
+  category: edr
+
+match:
+  literals:
+    - 'enSilo'
+    - 'Rules List: '
+    - 'Raw Data ID: '
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:1 \S+ \S+ |\w{3} +\d+ [\d:]+ \S+ )?(?:enSilo|FortiEDR)[^\n;]*?Organization: [^;]*;[^\n]*?Device Name: (?<host>[^;]*);[^\n]*?Process Name: (?<proc>[^;]*);\s*Process Path: (?<path>[^;]*);[^\n]*?Severity: (?<sev>[^;]*);\s*Classification: (?<cls>[^;]*);\s*Destination: (?<dst1>[^;]*);[^\n]*?Action: (?<done>[^;]*);[^\n]*?Rules List: (?<rule>[^;]*);\s*Users: (?<user>[^;]*);'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  hostname: host
+  attributes:
+    finding_title: rule
+    finding_severity: sev
+    finding_type: cls
+    device_action: done
+    Image: path
+    target: dst1

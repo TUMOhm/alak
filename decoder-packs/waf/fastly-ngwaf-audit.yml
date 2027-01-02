@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: fastly-ngwaf-audit
+version: "1.0.0"
+vendor: Fastly
+name: Fastly WAF Audit
+description: Decodes what administrators do in the web guard of Fastly (Signal Sciences).
+priority: 30
+format: fastly-ngwaf-audit
+event_name: PRODUCT.ADMIN
+category: AuditTrail
+
+logsource:
+  product: fastly
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"eventType"'
+    - '"msgData"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: msgData.email
+  attributes:
+    audit_action: eventType
+    target: [msgData.tokenName, msgData.integrationType, msgData.siteName]
+    result: msgData.mode
+    before: msgData.oldMode
+    message_text: message

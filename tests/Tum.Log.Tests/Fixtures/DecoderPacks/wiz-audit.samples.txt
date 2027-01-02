@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"id":"1","action":"DeleteConnector","requestId":"7d1c2b6e-1111-2222-3333-000000000001","status":"SUCCESS","timestamp":"2026-04-12T10:00:00Z","actionParameters":{"input":{"id":"x"}},"userAgent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36","sourceIP":"203.0.113.10","serviceAccount":null,"user":{"id":"u1","name":"dana"}}

@@ -132,7 +132,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         /// </summary>
         internal static IEnumerable<string> ExpandWindowsDash(string value)
         {
-            var positions = WindowsDashRegex.Matches(value);
+            var positions = WindowsDashRegex.MatchesRetrying(value);   // a pause of a busy computer must not drop the rule
             if (positions.Count > MaxWindowsDashPositions)
             {
                 return Array.Empty<string>();

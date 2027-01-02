@@ -24,10 +24,12 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:(?<fac>System|UPS|PowerNet|Environment|RackPDU|Security)\S* ?: )(?<text>.+?)\.? (?<id>0x[0-9A-F]{4})\s*$'
+  pattern: '^(?:(?<fac>System|UPS|PowerNet|Environment|RackPDU|Security)\S* ?: |(?:<\d+>)?(?:[A-Z][a-z]{2} +\d+ [\d:]{8} (?<host>[\w.-]+) )?)(?<text>(?:Detected an unauthorized user attempting to access the \w+ interface from (?<src>[\d.]+\d)|[A-Z].*?))\.? (?<id>0x[0-9A-F]{4})\s*$'
 
 mappings:
   keep_unmapped: false
+  client_ip: src
+  hostname: host
   attributes:
     facility: fac
     event_id: id

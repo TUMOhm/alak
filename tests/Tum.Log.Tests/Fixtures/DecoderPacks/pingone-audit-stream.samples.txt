@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"_links":{},"id":"1","recordedAt":"2026-04-12T06:12:00.400Z","createdAt":"2026-04-12T06:12:00.697Z","correlationId":"1","actors":{"client":{"id":"adminui","name":"adminui","type":"CLIENT"},"user":{"id":"2","name":"dana","type":"USER"}},"action":{"type":"GROUP.UPDATED","description":"GROUP.UPDATED"},"resources":[{"type":"USER","id":"3","name":"kim"}],"result":{"status":"SUCCESS","description":"x"}}

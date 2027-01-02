@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Phishing Delivered Because Of An Own Mail Rule
+id: 45bcb924-cb1d-57e2-b36f-6233bfafe2c5
+status: stable
+description: Microsoft 365 recognised a phishing mail but delivered it, because a mail rule or an allow list of the organisation said so. Attackers make such rules, and old ones let their mails in.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1566
+logsource:
+    product: tumlog
+detection:
+    selection:
+        logsource.product: 'm365'
+        logsource.service: 'audit'
+        Operation: 'TIMailData'
+    phish:
+        PayloadSanitized|re: '(?i)"(?:Policy|Verdict)":\s*"(?:HighConfidence)?Phish'
+    delivered:
+        PayloadSanitized|re: '"DeliveryAction":\s*"Delivered'
+    override:
+        PayloadSanitized|re: '(?i)"FinalOverride":\s*"Yes"'
+    condition: selection and phish and delivered and override
+falsepositives:
+    - A phishing exercise of your own

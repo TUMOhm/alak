@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: jamf-pro-change
+version: "1.0.0"
+vendor: Jamf
+name: Jamf Pro Change
+description: Decodes what administrators read and change on a Jamf Pro server.
+priority: 31
+format: jamf-pro-change
+event_name: PRODUCT.ADMIN
+category: AuditTrail
+
+logsource:
+  product: jamf
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '(ID: '
+    - '] [CREATE] ['
+    - '] [UPDATE] ['
+    - '] [DELETE] ['
+    - '] [READ] ['
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\{"time":"[^"]*","message":")?(?:\[CHANGEMANAGEMENT\] )?\d{4}-\d\d-\d\d[T ][\d:,]+ \[\w+ *\] \[[^\]]*\] \[[^\]]*\] - \[(?<user>[^\]]*?) \(ID: -?\d+\)\] \[(?<act>\w+)\] \[(?<type>[^\]]*)\](?<text>[\s\S]*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  action: act
+  attributes:
+    audit_action: act
+    target_type: type
+    message_text: text

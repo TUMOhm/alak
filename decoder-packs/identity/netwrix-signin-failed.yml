@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: netwrix-signin-failed
+version: "1.0.0"
+vendor: Netwrix
+name: Netwrix Auditor Sign-in Failed
+description: Decodes refused sign-ins that Netwrix Auditor saw in the directory and on servers.
+priority: 12
+format: netwrix-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: netwrix
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'CEF:0|Netwrix|'
+    - '|Failed Logon|'
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:1 \S+ \S+ \S+ \S+ \S+ (?:- )?)?(?:\w{3} +\d+ [\d:]+ \S+ )?CEF:0\|Netwrix\|[^|]*\|[^|]*\|Failed Logon\|[^|]*\|[^|]*\|(?:[^\n]*?\bshost=(?<host>\S+))?[^\n]*?\bsuser=(?<user>[^=\n]*?) \w+=[^\n]*?\bmsg=(?<why>[^\n]*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  hostname: host
+  attributes:
+    reason: why

@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: siemens-scalance-firewall
+version: "1.0.0"
+vendor: Siemens
+name: Siemens SCALANCE Firewall Accept
+description: Decodes the accepted packets of the firewall of Siemens SCALANCE devices.
+priority: 40
+format: siemens-scalance-firewall
+event_name: FIREWALL.TRAFFIC
+category: AuditTrail
+
+logsource:
+  product: siemens
+  service: firewall
+  category: firewall
+
+match:
+  literals:
+    - 'ACCEPT('
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)?(?:\d )?(?:[\w.-]+(?:\[\d+\])?:? )?(?:- )*(?:\[timeQuality[^\]]*\] )?(?<act>ACCEPT)\(\d+\) in:(?<in>\S*) out:(?<out>\S*) len:\d+ .*?s-ip:(?<src>[\d.]+) d-ip:(?<dst>[\d.]+) (?<proto>\w+)(?::(?<spt>\d+)->(?<dpt>\d+))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  action: act
+  hostname: host
+  attributes:
+    device_action: act
+    client_address: src

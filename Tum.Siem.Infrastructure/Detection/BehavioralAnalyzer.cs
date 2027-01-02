@@ -60,7 +60,7 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
 
     /// <summary>The name of an app package, which ends with the 13 characters of its publisher, of a part of Windows itself
     /// (WinSxS), or of the folder of an error report. All are measured part by part.</summary>
-    private static readonly Regex WindowsPackage = new(@"(_[0-9a-hjkmnp-tv-z]{13}(![\w.]+)?|^(amd64|x86|wow64|arm64|msil)_.+_[0-9a-f]{16}_.+_[0-9a-f]{16}|^(AppCrash|AppHang|Critical|NonCritical)_.+_[0-9a-f]{8}_[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})\z", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+    private static readonly Regex WindowsPackage = new(@"(_[0-9a-hjkmnp-tv-z]{13}(![\w.]+|-(In|Out)-(Block|Allow))?|^(amd64|x86|wow64|arm64|msil)_.+_[0-9a-f]{16}_.+_[0-9a-f]{16}|^(AppCrash|AppHang|Critical|NonCritical)_.+_[0-9a-f]{8}_[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})\z", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
 
     // sshd writes the fingerprint of the key at each sign-in. The exact length only: longer text with this prefix is still measured.
     private static readonly Regex KeyFingerprint = new(@"^SHA256:[A-Za-z0-9+/]{43}=?\z", RegexOptions.Compiled, TimeSpan.FromMilliseconds(100));
@@ -432,7 +432,7 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
 
         if (paths && candidate.Length <= 260 && WindowsPackage.IsMatch(candidate))
         {
-            foreach (Range part in candidate.Split('_'))
+            foreach (Range part in candidate.SplitAny('_', '.'))
             {
                 EvaluateCandidateToken(candidate[part], paths: false, ref best);
             }

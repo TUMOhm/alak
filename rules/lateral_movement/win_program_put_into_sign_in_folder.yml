@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Program Copied Into The Folder That All Computers Of The Domain Read
+id: ac76bcb9-fbf0-5589-94f4-8dd674b75b02
+status: stable
+description: A program, or a list of scheduled tasks, was copied by command into the folder on the domain controllers that every computer reads at sign-in.
+level: high
+tags:
+    - attack.lateral_movement
+    - attack.t1570
+    - attack.t1484.001
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'NETLOGON'
+            - 'SYSVOL'
+        CommandLine|re:
+            - '(?i)\b(?:copy|xcopy|robocopy|move|cp|Copy-Item|Move-Item)\b[^|;\n]{0,300}\\\\[\w.-]{1,120}\\NETLOGON\\[^|;\n]{0,160}\.(?:exe|dll|scr|msi)\b'
+            - '(?i)\b(?:copy|xcopy|robocopy|move|cp|Copy-Item|Move-Item)\b[^|;\n]{0,300}\\\\[\w.-]{1,120}\\SYSVOL\\[^|;\n]{0,240}(?:\.(?:exe|dll|scr|msi)\b|\\ScheduledTasks\.xml\b)'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'NETLOGON'
+            - 'SYSVOL'
+        ScriptBlockText|re:
+            - '(?i)\b(?:copy|xcopy|robocopy|move|cp|Copy-Item|Move-Item)\b[^|;\n]{0,300}\\\\[\w.-]{1,120}\\NETLOGON\\[^|;\n]{0,160}\.(?:exe|dll|scr|msi)\b'
+            - '(?i)\b(?:copy|xcopy|robocopy|move|cp|Copy-Item|Move-Item)\b[^|;\n]{0,300}\\\\[\w.-]{1,120}\\SYSVOL\\[^|;\n]{0,240}(?:\.(?:exe|dll|scr|msi)\b|\\ScheduledTasks\.xml\b)'
+    condition: (start and command) or script
+falsepositives:
+    - An administrator who spreads a program this way

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Tum.Trust.Security.Core.Models.Logging;
@@ -36,6 +37,7 @@ namespace Tum.Trust.Security.Tests
             Assert.True(files.Length >= 20, $"Expected at least 20 Sigma rules, but found {files.Length}");
 
             var engine = new SigmaRuleEngine();
+            var dropped = new List<string>();
 
             foreach (var file in files)
             {
@@ -47,9 +49,12 @@ namespace Tum.Trust.Security.Tests
                 Assert.False(string.IsNullOrWhiteSpace(rule.Id), $"Rule in {file} is missing Id");
 
                 // Should compile without throwing exception
+                int before = engine.ActiveRuleCount;
                 engine.RegisterRule(rule);
+                if (engine.ActiveRuleCount != before + 1) dropped.Add(file);
             }
 
+            Assert.Empty(dropped);
             Assert.Equal(files.Length, engine.ActiveRuleCount);
         }
 

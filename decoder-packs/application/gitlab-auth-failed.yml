@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: gitlab-auth-failed
-version: "1.0.0"
+version: "1.1.0"
 vendor: GitLab
 name: GitLab Sign-in Failed
 description: Decodes refused sign-ins in application.json, application_json.log and auth.log of GitLab.
@@ -25,7 +25,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\{(?:[^"]|"(?:[^"\\]|\\.)*")*?"message":"|(?:\w, \[[^\]]*\] +\w+ -- : ))Failed Login: username=(?<user>\S+) ip=(?<src>[0-9a-fA-F:.]+)'
+  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:\{(?:[^"]|"(?:[^"\\]|\\.)*")*?"message":"|(?:\w, \[[^\]]*\] +\w+ -- : )|[\dT:.-]+Z: )Failed Login: username=(?<user>.*) ip=(?<src>[0-9a-fA-F:.]+)'
 
 mappings:
   keep_unmapped: false

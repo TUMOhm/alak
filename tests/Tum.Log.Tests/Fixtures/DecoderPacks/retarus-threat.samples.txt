@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"customer":"org-1","metaData":{"threatType":"VIRUS","details":"Trojan.Agent"},"host":"events.retarus.com","ts":"2026-12-31 10:00:00 +0200","version":"1.0","sourceIp":"198.51.100.66","sender":"it@example.net","type":"PZD","direction":"INBOUND","recipient":"malee@example.com","mimeId":"<1@example.net>","status":"DETECTED","class":"THREAT","rmxId":"20261231-1"}

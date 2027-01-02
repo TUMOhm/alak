@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: fortiauthenticator-login
+version: "1.0.0"
+vendor: Fortinet
+name: FortiAuthenticator Administrator Sign-in
+description: Decodes accepted sign-ins of administrators of FortiAuthenticator.
+priority: 31
+format: fortiauthenticator-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: fortinet
+  service: event
+  category: authentication
+
+match:
+  literals:
+    - 'subcategory="Admin Auth'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)??(?:[\w.-]+ )?fac_\w+(?:\[\d+\])?: +category="Authentication"(?: \w+="[^"]*")*? user="(?<user>[^"]*)"(?: nas="(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])?[^"]*")?(?: \w+="[^"]*")*? subcategory="Admin Auth\w*"(?: \w+="[^"]*")*? status="Success'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    client_address: src

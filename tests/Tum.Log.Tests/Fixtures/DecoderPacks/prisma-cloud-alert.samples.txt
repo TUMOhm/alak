@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"id":"N-3910","status":"open","reason":"NEW_ALERT","firstSeen":1776000000000,"lastSeen":1776000000000,"alertTime":1776000000000,"policy":{"policyId":"p1","name":"Excessive login failures","policyType":"anomaly","severity":"high"},"resource":{"id":"i-1","name":"web","account":"prod","cloudType":"aws"}}

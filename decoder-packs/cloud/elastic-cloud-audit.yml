@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: elastic-cloud-audit
+version: "1.0.0"
+vendor: Elastic
+name: Elastic Cloud Organisation Audit
+description: Decodes the audit log of an Elastic Cloud organisation.
+priority: 32
+format: elastic-cloud-audit
+category: AuditTrail
+
+logsource:
+  product: elasticcloud
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"request_url"'
+    - '"request_method"'
+    - '"organization_id"'
+    - '"client_ip"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: timestamp
+  client_ip: client_ip
+  user_id: [user_email, api_key_name, user_id]
+  event_name: request_method
+  attributes:
+    audit_action: request_method
+    request_url: request_url
+    status: status_code

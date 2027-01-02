@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>1 2027-01-02T10:01:01Z ion1 log - - -  ION_HOST="ion1" DEVICE_TIME="2027-01-02T10:01:01.882Z" MSG="sshd-login keyboard-interactive/pam" SEVERITY="minor" PROCESS_NAME="sshd" FACILITY="auth" USER="somchai"
+<134>1 2027-01-02T10:01:02Z ion1 log - - -  ION_HOST="ion1" DEVICE_TIME="2027-01-02T10:01:01.882Z" MSG="interface 1 link up" SEVERITY="minor" PROCESS_NAME="sshd" FACILITY="auth" USER="somchai"
+<134>1 2027-01-02T10:01:03Z ion1 log - - -  ION_HOST="ion1" DEVICE_TIME="2027-01-02T10:01:01.882Z" MSG="ntp time adjusted" SEVERITY="minor" PROCESS_NAME="sshd" FACILITY="auth" USER="somchai"

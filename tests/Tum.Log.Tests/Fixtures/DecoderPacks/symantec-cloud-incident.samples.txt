@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"customer_uid":"C1","incident_uid":"8e7edfb1","type":"INCIDENT_CREATION","resolution_id":1,"conclusion":"Suspicious Activity","priority_id":4,"category_id":1,"state_id":1,"id":4,"ref_incident_uid":102110,"rule_name":"Advanced Attack Technique","created":"2026-12-31T10:00:00.000Z","type_id":8075,"message":"PC7:Signed Binary Proxy Execution","product_name":"Symantec Integrated Cyber Defense Manager","detection_type":"Advanced Analytics","severity_id":4}

@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: List Of All Accounts Or Computers Written To An Open Folder
+id: 05362abd-0ce8-5120-a011-880692e5f321
+status: stable
+description: A command wrote the accounts or computers of the domain to a folder that everybody may write to. Intruders collect the list there before they move on.
+level: medium
+tags:
+    - attack.discovery
+    - attack.collection
+    - attack.t1087.002
+    - attack.t1018
+    - attack.t1074.001
+logsource:
+    product: windows
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    command:
+        CommandLine|contains:
+            - 'Get-ADUser'
+            - 'Get-ADComputer'
+        CommandLine|re:
+            - '(?i)Get-AD(?:User|Computer)\s[^\n]{0,900}\b(?:Export-Csv|Out-File|Set-Content)\s[^\n]{0,80}\\(?:Users\\Public|ProgramData|Windows\\Temp|PerfLogs)\\'
+    script:
+        EventID: '4104'
+        ScriptBlockText|contains:
+            - 'Get-ADUser'
+            - 'Get-ADComputer'
+        ScriptBlockText|re:
+            - '(?i)Get-AD(?:User|Computer)\s[^\n]{0,900}\b(?:Export-Csv|Out-File|Set-Content)\s[^\n]{0,80}\\(?:Users\\Public|ProgramData|Windows\\Temp|PerfLogs)\\'
+    condition: (start and command) or script
+falsepositives:
+    - An administrator who keeps lists in such a folder

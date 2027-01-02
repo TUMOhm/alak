@@ -1,0 +1,5 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:01:01.123 [info] 192.0.2.1 00:00:5E:00:53:01 saos-1 auth: chassis(1): :sshd[1234]: Accepted password for diag from 203.0.113.9 port 2222 on 192.0.2.1 port 22
+<134>Jan  2 10:01:02.123 [info] 192.0.2.1 00:00:5E:00:53:01 saos-1 auth: chassis(1): :sshd[1236]: Accepted password for somchai from 10.0.0.4 port 2222 on 192.0.2.1 port 22
+<134>Jan  2 10:01:02.123 [info] 192.0.2.1 00:00:5E:00:53:01 saos-1 auth: chassis(1): :sshd[1236]: Accepted password for somchai from 10.0.0.5 port 2222 on 192.0.2.1 port 22
+<134>Jan  2 10:01:02.123 [info] 192.0.2.1 00:00:5E:00:53:01 saos-1 auth: chassis(1): :sshd[1236]: Accepted password for somchai from 10.0.0.6 port 2222 on 192.0.2.1 port 22

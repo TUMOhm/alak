@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Access To AI Models Of AWS Opened
+id: 6468a656-fecd-5c20-9a9d-115722da64e4
+status: stable
+description: Somebody asked Amazon Bedrock for the use of a model or accepted its contract. Thieves of cloud keys do this first and then sell the use of the models at the cost of the owner.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1496
+logsource:
+    product: tumlog
+detection:
+    selection:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+        PayloadSanitized|contains:
+            - '"PutUseCaseForModelAccess"'
+            - '"CreateFoundationModelAgreement"'
+            - '"PutFoundationModelEntitlement"'
+    failed:
+        errorCode|re: '\S'
+    condition: selection and not failed
+falsepositives:
+    - A team that starts to work with Bedrock

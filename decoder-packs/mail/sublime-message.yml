@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sublime-message
+version: "1.0.0"
+vendor: Sublime Security
+name: Sublime Security Message
+description: Decodes mails that Sublime Security rated or that one of its rules caught.
+priority: 30
+format: sublime-message
+event_name: MAIL.FINDING
+category: AuditTrail
+
+logsource:
+  product: sublime
+  service: mail
+  category: email
+
+match:
+  literals:
+    - '"canonical_id"'
+    - '"message_source_id"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: [data.message.recipients.0.email, recipients.0.email]
+  attributes:
+    finding_type: [data.message.attack_score_verdict, attack_score_verdict]
+    finding_title: data.flagged_rules.0.name
+    finding_severity: data.flagged_rules.0.severity
+    mail_from: [data.message.sender.email, sender.email]
+    mail_to: [data.message.recipients.0.email, recipients.0.email]
+    subject: [data.message.subject, subject]

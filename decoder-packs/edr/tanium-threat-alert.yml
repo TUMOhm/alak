@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: tanium-threat-alert
+version: "1.0.0"
+vendor: Tanium
+name: Tanium Threat Response Alert
+description: Decodes matches that Tanium Threat Response finds on computers, rule, file or process.
+priority: 30
+format: tanium-threat-alert
+event_name: ENDPOINT.ALERT
+category: SecurityThreat
+
+logsource:
+  product: tanium
+  service: threat_response
+  category: edr
+
+match:
+  literals:
+    - '"Intel Name"'
+    - '"Computer Name"'
+    - '"Match Details"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: Computer IP
+  hostname: Computer Name
+  attributes:
+    finding_title: Intel Name
+    finding_type: Intel Type
+    file_name: Match Details.match.properties.fullpath
+    process_command: Match Details.match.properties.process.args
+    engine: Match Details.match.source

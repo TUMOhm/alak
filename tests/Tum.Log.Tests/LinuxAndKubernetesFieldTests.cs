@@ -67,6 +67,11 @@ public sealed class LinuxAndKubernetesFieldTests
     [InlineData("SERVICE_STOP", "pid=1 uid=0 auid=4294967295 msg='unit=example-agent comm=\"systemd\" exe=\"/usr/lib/systemd/systemd\" hostname=? addr=? terminal=? res=success'", "SERVICE.STOP", "service_name=example-agent;result=success;Image=/usr/lib/systemd/systemd")]
     [InlineData("SERVICE_START", "pid=1 uid=0 msg='unit=example-agent res=success'", "SERVICE.START", "service_name=example-agent")]
     [InlineData("DAEMON_END", "op=terminate auid=1000 uid=0 pid=8801 res=success", "AUDIT.DAEMON_END", "operation=terminate;ProcessId=8801;login_user=1000")]
+    [InlineData("UNKNOWN[1339]", "module=verity op=verify-data dev=7:0 sector=100 res=0", "AUDIT.DM_EVENT", "module=verity;operation=verify-data;result=0")]
+    [InlineData("UNKNOWN[1420]", "ipe_op=EXECUTE ipe_hook=BPRM_CHECK enforcing=1 pid=5 comm=\"bash\" path=\"/tmp/a\" rule=\"DEFAULT action=DENY\"", "AUDIT.IPE_ACCESS", "TargetFilename=/tmp/a;policy_rule=DEFAULT action=DENY")]
+    [InlineData("UNKNOWN[1999]", "pid=5 op=new res=1", "AUDIT.UNKNOWN[1999]", "operation=new")]
+    [InlineData("INTEGRITY_DATA", "pid=5 uid=0 auid=1000 op=appraise_data cause=invalid-signature comm=\"bash\" name=\"/tmp/a\" res=0", "AUDIT.INTEGRITY_DATA", "reason=invalid-signature;object_name=/tmp/a")]
+    [InlineData("SOFTWARE_UPDATE", "pid=5 uid=0 auid=1000 msg='op=install sw=\"tool-1.0-1.noarch\" sw_type=rpm key_enforce=0 gpg_res=0 exe=\"/usr/bin/rpm\" res=success'", "AUDIT.SOFTWARE_UPDATE", "package=tool-1.0-1.noarch;signature_good=0;operation=install")]
     [InlineData("DEL_USER", "pid=9 uid=0 auid=1000 msg='op=delete-user acct=\"backup2\" exe=\"/usr/sbin/userdel\" res=success'", "AUDIT.DEL_USER", "target_user=backup2;operation=delete-user")]
     public void Services_And_The_Audit_Daemon_Are_Read(string type, string body, string eventName, string fields)
     {

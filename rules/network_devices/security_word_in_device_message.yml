@@ -36,6 +36,28 @@ detection:
             - 'Infoblox'
     device:
         logsource.product:
+            - 'draytek'
+            - 'phoenix_contact'
+            - 'westermo'
+            - 'lancom'
+            - 'a10'
+            - 'arbor'
+            - 'aviatrix'
+            - 'brocade'
+            - 'cambium'
+            - 'ciena'
+            - 'digi'
+            - 'edgeconnect'
+            - 'forescout'
+            - 'kemp'
+            - 'nokia'
+            - 'peplink'
+            - 'prisma_sdwan'
+            - 'radware'
+            - 'sierra'
+            - 'tacacs'
+            - 'pihole'
+            - 'siemens'
             - 'fortigate'
             - 'fortinet'
             - 'fortimail'
@@ -75,7 +97,7 @@ detection:
             - 'strongswan'
             - 'snort'
     words:
-        PayloadSanitized|re: '(?i)\b(?:attacks?|attacker|intrusions?|exploit\w*|malicious|malware|ransomware|spyware|trojan|virus|botnet|backdoor|webshell|phish\w*|spoof\w*|hijack\w*|tamper\w*|brute.?force|unauthori[sz]ed|rogue|suspicious|anomal\w+|compromised?|quarantined?|(?:invalid|wrong|incorrect|bad) (?:password|credentials?|certificate|secret|user(?:name)?)|(?:login|logon|log-?in|sign-?in|authentication|authorization)[ _-](?:attempt )?(?:has )?(?:failed|failure|rejected|denied|refused)|failed (?:to )?(?:login|logon|log in|sign-?in|authenticat\w+)|(?:certificate|license|signature) (?:verification|validation|check) (?:has )?failed|permission denied|access denied|(?:certificate|country|region|host|user|address)(?: was| is| from \S+)? blocked|limit (?:was )?exceeded|(?:wrong|invalid|unknown) (?:community|md5|authentication|key|token|peer|client)|user \S+ .{0,60}(?:is |was )?rejected|bad reputation|not accessible|(?:check|scan) failed|access_?denied|http_resourceaccess_denied|shellcode|impersonat\w+|failed (?:to|in) (?:log ?in|authentication)|is not responding|channel (?:is )?blocked|(?:signature|certificate|key) (?:is )?(?:not valid|invalid)|bad authentication|security[ _]violation|disconnected by other|no valid (?:authentication|key|certificate)|assertion verification failed)\b'
+        PayloadSanitized|re: '(?i)\b(?:attacks?|attacker|intrusions?|exploit\w*|malicious|malware|ransomware|spyware|trojan|virus|botnet|backdoor|webshell|phish\w*|spoof\w*|hijack\w*|tamper\w*|brute.?force|unauthori[sz]ed|rogue|suspicious|anomal\w+|compromised?|quarantined?|(?:invalid|wrong|incorrect|bad) (?:password|credentials?|certificate|secret|user(?:name)?)|(?:login|logon|log-?in|sign-?in|authentication|authorization)[ _-](?:attempt )?(?:has )?(?:failed|failure|rejected|denied|refused)|failed (?:to )?(?:login|logon|log in|sign-?in|authenticat\w+)|(?:certificate|license|signature) (?:verification|validation|check) (?:has )?failed|permission denied|access denied|(?:certificate|country|region|host|user|address)(?: was| is| from \S+)? blocked|limit (?:was )?exceeded|(?:wrong|invalid|unknown) (?:community|md5|authentication|key|token|peer|client)|user \S+ .{0,60}(?:is |was )?rejected|bad reputation|not accessible|(?:check|scan) failed|access_?denied|http_resourceaccess_denied|shellcode|impersonat\w+|failed (?:to|in) (?:log ?in|authentication)|is not responding|login from \S+ failed|no such entry for \S+|E=691|session id verification from \S+ failed|channel (?:is )?blocked|(?:signature|certificate|key) (?:is )?(?:not valid|invalid)|bad authentication|security[ _]violation|disconnected by other|no valid (?:authentication|key|certificate)|assertion verification failed)\b'
     traffic:
         logsource.category:
             - 'webserver'

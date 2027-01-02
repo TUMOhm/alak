@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: vade-m365-remediation
+version: "1.0.0"
+vendor: Vade
+name: Vade for M365 Remediation
+description: Decodes that Vade for M365 took mails out of mailboxes after delivery, kind and how many were read before.
+priority: 30
+format: vade-m365-remediation
+event_name: MAIL.FINDING
+category: AuditTrail
+
+logsource:
+  product: vade
+  service: mail
+  category: email
+
+match:
+  literals:
+    - '"nb_messages_remediated"'
+    - '"nb_messages_remediated_read"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    finding_type: status.status
+    device_action: actions.0.action
+    reason: reason
+    mailboxes: nb_messages_remediated
+    read_before: nb_messages_remediated_read

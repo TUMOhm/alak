@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: tacplus-command
+version: "1.0.0"
+vendor: TACACS+
+name: TACACS Accounting Command
+description: Decodes the commands that tac_plus noted for network devices.
+priority: 39
+format: tacplus-command
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: tacacs
+  service: event
+  category: network
+
+match:
+  literals:
+    - 'cmd='
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?(?:[\w.-]+: )?(?:[A-Z][a-z]{2} +\d+ [\d:]{8} ?)?(?<dev>[0-9a-fA-F:.]*[0-9a-fA-F])\t(?<user>[^\t]*)\t(?<tty>[^\t]*)\t(?<src>[^\t]*)\t(?:start|stop|update)\t(?:[^\t]*\t)*?cmd=(?<cmd>[^\t]*?)(?: <cr>)?(?:\t.*)?$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    command: cmd
+    device_address: dev
+    terminal: tty
+    client_address: src

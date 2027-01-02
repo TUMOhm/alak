@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"Action":"drop","ColoCode":"NRT","DestinationIP":"192.0.2.80","DestinationPort":80,"Protocol":"tcp","SignatureID":2031296,"SignatureMessage":"ET MALWARE Example CnC Checkin","SignatureRevision":1,"SourceIP":"203.0.113.10","SourcePort":44667,"Timestamp":"2026-04-12T03:02:57Z","ColoCity":"Tokyo"}

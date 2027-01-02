@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: airdefense-attack
+version: "1.0.0"
+vendor: Extreme Networks
+name: AirDefense Wi-Fi Attack
+description: Decodes the foreign access points and the attacks that AirDefense sees on the Wi-Fi.
+priority: 40
+format: airdefense-attack
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: extreme
+  service: wifi
+  category: ids
+
+match:
+  literals:
+    - 'Category=Rogue Activity,'
+    - 'Category=Exploits,'
+    - 'Category=Reconnaissance,'
+    - 'Category=Anomalous Behavior,'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+):? +(?:(?<host>\w[\w.-]*):? +)?)?(?:Time=)?(?:\d{4}-[\d-]+T[\d:]+,)?Category=(?<cat>Rogue Activity|Exploits|Reconnaissance|Anomalous Behavior),CriticalityLevel=(?<risk>\w+),Desc=(?<name>[^,]*),device=(?<mac>[0-9a-fA-F:]+)[^,]*,sensor=(?<dev>.*)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    attack_name: name
+    attack_type: cat
+    finding_severity: risk
+    mac_address: mac
+    device_name: dev

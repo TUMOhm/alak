@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: retarus-event
+version: "1.0.0"
+vendor: Retarus
+name: Retarus Mail Event
+description: Decodes mails that Retarus Email Security took in or sent.
+priority: 30
+format: retarus-event
+event_name: MAIL.EVENT
+category: AuditTrail
+
+logsource:
+  product: retarus
+  service: mail
+  category: email
+
+match:
+  literals:
+    - '"rmxId"'
+    - '"mimeId"'
+    - '"class":"EVENT"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: recipient
+  client_ip: sourceIp
+  attributes:
+    verdict: status
+    mail_from: sender
+    mail_to: recipient
+    direction: direction

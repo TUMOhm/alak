@@ -1,0 +1,4 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+Dec 31 10:00:00 ftp1 vsftpd: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=malee rhost=192.0.2.6  user=malee
+Dec 31 10:00:00 ftp1 proftpd: (pam_unix) authentication failure; logname= uid=0 euid=0 tty= ruser= rhost=192.0.2.6  user=malee
+Dec 31 10:00:00 mail1 dovecot-auth: pam_unix(dovecot:auth): authentication failure; logname= uid=0 euid=0 tty=dovecot ruser=malee rhost=192.0.2.6

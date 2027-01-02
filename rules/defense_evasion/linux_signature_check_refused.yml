@@ -1,0 +1,56 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Linux Refused A File Without A Good Signature
+id: 6a5da657-5e7d-584a-9c67-f0a10e48f11c
+status: stable
+description: The check of signatures in the Linux kernel refused a program, or found that a file or a sealed disk was changed after it was signed.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.execution
+    - attack.t1553.002
+    - attack.t1565.001
+logsource:
+    product: linux
+    service: auditd
+detection:
+    # IMA: the content of a file does not fit its signature or its stored check value
+    changed:
+        EventName:
+            - 'AUDIT.INTEGRITY_DATA'
+            - 'AUDIT.INTEGRITY_USERSPACE'
+        reason:
+            - 'invalid-signature'
+            - 'invalid-hash'
+            - 'invalid-HMAC'
+    # A file without any check value is common where the check only looks; in a folder that everybody can write to it is not.
+    unsigned:
+        EventName:
+            - 'AUDIT.INTEGRITY_DATA'
+            - 'AUDIT.INTEGRITY_USERSPACE'
+        reason:
+            - 'missing-hash'
+            - 'missing-signature'
+            - 'IMA-signature-required'
+        object_name|startswith:
+            - '/tmp/'
+            - '/var/tmp/'
+            - '/dev/shm/'
+            - '/home/'
+    # IPE: the policy of the computer does not let the program start
+    policy:
+        EventName: 'AUDIT.IPE_ACCESS'
+        policy_rule|contains: 'action=DENY'
+        Message|contains: ' enforcing=1'
+    # dm-verity: a block of a protected disk is not what it was when the disk was sealed
+    disk:
+        EventName: 'AUDIT.DM_EVENT'
+        module: 'verity'
+        operation: 'verify-data'
+        result: '0'
+    condition: changed or unsigned or policy or disk
+falsepositives:
+    - A program that was installed past the package manager
+    - A failing disk

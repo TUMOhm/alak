@@ -1,0 +1,32 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Copy Of The Domain Taken With AD Explorer
+id: 8c552a53-bb84-50cf-8cb3-efd764b9de28
+status: stable
+description: AD Explorer of Microsoft was used to copy the whole directory of a domain into a file, or was started from a folder for downloads. Attackers read the copy at home.
+level: high
+tags:
+    - attack.discovery
+    - attack.t1087.002
+    - attack.t1482
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    start:
+        EventID:
+            - '1'
+            - '4688'
+    tool:
+        Image|re: '(?i)\\ADExp(?:lorer)?(?:64a?)?\.exe$'
+    renamed:
+        CommandLine|re: '(?i)\s[-/]snapshot\s+"{1,2}'
+    snapshot:
+        CommandLine|re: '(?i)\s[-/]snapshot\b'
+    from_user:
+        Image|re: '(?i)\\(?:Temp|Downloads|Public|PerfLogs|ProgramData)\\'
+    condition: start and ((tool and (snapshot or from_user)) or renamed)
+falsepositives:
+    - An administrator who keeps a copy for comparison

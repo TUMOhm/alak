@@ -5,7 +5,7 @@
 title: Somebody Touched A Decoy
 id: 76e16244-0e17-5d5e-a115-9812a65b7503
 status: stable
-description: A decoy computer, share or token of Thinkst Canary, Trapster or NeroSwarm was touched. Nobody has a reason to use it, so whoever did looks around in the network.
+description: A decoy computer, share, token or cloud resource of Thinkst Canary, Trapster, NeroSwarm or Tracebit was touched. Nobody has a reason to use it, so whoever did looks around in the network.
 level: critical
 tags:
     - attack.discovery
@@ -31,7 +31,28 @@ detection:
             - ''
     trial:
         audit_action: 'incident_test'
-    condition: event and named and not own and not nobody and not trial
+    tracebit:
+        logsource.product: 'tracebit'
+        EventName|contains: 'canary'
+    more_opencanary:
+        # Numbers below 2000 are notes of the program itself, such as its start.
+        logsource.product: 'opencanary'
+        finding_title|re: '^1\d{3}$'
+    more_lure:
+        # Decoys that often stand open to the internet: only a visitor from inside is worth an alarm.
+        logsource.product:
+            - 'cowrie'
+            - 'endlessh'
+            - 'beelzebub'
+            - 'sshesame'
+    more_inside:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - 'fc00::/7'
+    condition: tracebit or (event and named and (not more_lure or more_inside) and not own and not nobody and not trial and not more_opencanary)
 
 falsepositives:
     - A scanner of your own or an employee who is curious

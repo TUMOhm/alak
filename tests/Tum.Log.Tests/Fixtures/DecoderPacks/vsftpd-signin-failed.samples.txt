@@ -1,0 +1,4 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+Thu Dec 31 10:00:00 2026 [pid 27244] [malee] FAIL LOGIN: Client "::ffff:192.0.2.6"
+Dec 31 10:00:00 ftp1 vsftpd[1658]: [malee] FAIL LOGIN: Client "192.0.2.6"
+Thu Dec 31 10:00:00 2026 [pid 15019] [guest] FAIL LOGIN: Client "::ffff:192.0.2.6", "User is not in the allow user list."

@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:00:01 lb-1 1 2027-01-02T10:00:01.800131+07:00 lb-1 tmm 13301 23003142 [F5@12276 date_time="Jan 02 2027 10:00:01" bigip_mgmt_ip="192.0.2.5" hostname="lb-1" context_type="Virtual Server" context_name="/Common/vs_web" source_ip="203.0.113.9" dest_ip="192.0.2.20" source_port="8080" dest_port="443" vlan="/Common/ext" ip_protocol="TCP" route_domain="0" ip_intelligence_threat_name="windows_exploits,spam_sources" action="Drop" attack_type="custom_category"]

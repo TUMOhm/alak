@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: immich-signin-failed
+version: "1.0.0"
+vendor: Immich
+name: Immich Sign-in Failed
+description: Decodes refused sign-ins to the photo server Immich, whose log carries colours.
+priority: 29
+format: immich-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: immich
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Failed login attempt for user '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[\d+\])?: )?\x1b\[[\d;]*m\[Nest\] \d+ +- (?:\x1b\[[\d;]*m)?\d\d/\d\d/\d{4}, [\d:]+(?: [AP]M)? +(?:\x1b\[[\d;]*m)? *WARN(?:\x1b\[[\d;]*m)? (?:\x1b\[[\d;]*m)?\[AuthService\] (?:\x1b\[[\d;]*m){0,2}(?<why>Failed login attempt) for user (?<user>.*) from ip address (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])(?:\x1b(?:\[[\d;]*m)?)?\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

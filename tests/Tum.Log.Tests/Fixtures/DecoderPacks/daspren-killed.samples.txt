@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"time":"2026-12-31T10:00:00.000Z","message":"A process had a malicious behaviour and was killed.","level":"INFO","env_id":"7ba0","parad_version":"0.6.1","os":"Windows 10 Pro","machine_name":"pc14","executable":"C:\\Users\\malee\\Desktop\\a.exe","pid":6148,"hash":"e6f8","signed":false,"executable_basename":"a.exe"}

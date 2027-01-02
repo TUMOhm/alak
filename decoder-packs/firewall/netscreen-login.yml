@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: netscreen-login
+version: "1.0.0"
+vendor: Juniper
+name: ScreenOS Sign-in
+description: Decodes accepted sign-ins of administrators on ScreenOS firewalls.
+priority: 31
+format: netscreen-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: juniper
+  service: firewall
+  category: authentication
+
+match:
+  literals:
+    - 'NetScreen device_id='
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.,+Z -]+ )?(?:[\w./-]+:? )?(?:\w+: )?NetScreen device_id=(?<host>\S+) +\[\w+\]system-\w+-\d+(?:\([^)]*\))?: (?:Admin|ADM|Management)[\w ]*? user "?(?<user>\S+?)"? has logged on via (?<how>\w+) from (?<src>\d+\.\d+\.\d+\.\d+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    access_method: how
+    client_address: src

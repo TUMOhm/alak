@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"accountName":"shop","isProtected":false,"threatName":"Credential Stuffing","endpointName":"www.example.com login","startDateTime":"31 December, 10:00 UTC +00:00","requestsCount":"123,456","peakSpeed":"900","ipCount":"393","uaCount":"82","countryCount":"17","urlCount":"2"}

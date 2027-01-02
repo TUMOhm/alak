@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: kerio-control-drop
+version: "1.0.0"
+vendor: Kerio
+name: Kerio Control Packet Dropped
+description: Decodes packets that a rule of Kerio Control dropped or denied.
+priority: 40
+format: kerio-control-drop
+event_name: FIREWALL.ACTION.BLOCK
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: kerio
+  service: firewall
+  category: firewall
+
+match:
+  literals:
+    - '[DROP] '
+    - '[DENY] '
+    - 'DROP "'
+    - 'DENY "'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)?(?:[\w.-]+(?:\[\d+\])?: )?(?:\[\d\d/\w{3}/\d{4} [\d:]+\] )?(?:\[(?<act>DROP|DENY)\]|(?<act>DROP|DENY) "(?<rule>[^"]*)" packet \w+ \S.*?,) proto:(?<proto>\w+), len:\d+, (?:ip/port:)?(?<src>[0-9a-fA-F:.]*[0-9a-fA-F]):(?<spt>\d+) ?-> ?(?<dst>[0-9a-fA-F:.]*[0-9a-fA-F]):(?<dpt>\d+)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  hostname: host
+  attributes:
+    rule_name: rule
+    client_address: src

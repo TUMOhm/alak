@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sshesame-decoy
+version: "1.0.0"
+vendor: sshesame
+name: Sshesame Decoy
+description: Decodes sign-ins and commands at the SSH decoy sshesame.
+priority: 31
+format: sshesame-decoy
+event_name: CANARY.INCIDENT
+category: SecurityThreat
+
+logsource:
+  product: sshesame
+  service: decoy
+  category: ids
+
+match:
+  literals:
+    - 'authentication for user "'
+    - '] command "'
+    - 'direct TCP/IP forwarding from '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\d/]+ [\d:]+ |sshesame(?:\[\d+\])?: )\[(?<src>[0-9a-fA-F:.]*[0-9a-fA-F]):\d+\] (?:\[channel \d+\] )?(?:(?<t1>authentication) for user "(?<user>.*?)" |(?<t2>command) "(?<cmd>.*)" requested|(?<t3>direct TCP/IP forwarding) from \S+ to (?<to>\S+))'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    finding_title: [t1, t2, t3]
+    target_user: user
+    process_command: cmd
+    target: to

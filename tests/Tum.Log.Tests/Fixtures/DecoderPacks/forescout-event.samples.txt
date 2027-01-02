@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<165>Jan  2 10:03:01 nac1 forescout-syslog[2992]: Log: Logout by somchai@10.0.0.4. Details: User somchai@10.0.0.4 logged out. Severity: 6
+<165>Jan  2 10:03:02 nac1 forescout-syslog[2992]: Uptime 86400 seconds
+<165>Jan  2 10:03:03 nac1 forescout-syslog[2992]: Application status: installed: true

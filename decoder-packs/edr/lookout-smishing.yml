@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: lookout-smishing
+version: "1.0.0"
+vendor: Lookout
+name: Lookout Smishing Alert
+description: Decodes short messages with a link of attackers that Lookout found on a phone.
+priority: 30
+format: lookout-smishing
+event_name: MOBILE.THREAT
+category: AuditTrail
+
+logsource:
+  product: lookout
+  service: mobile
+  category: edr
+
+match:
+  literals:
+    - '"enterprise_guid"'
+    - '"smishing_alert"'
+    - '"detections"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  hostname: actor.guid
+  attributes:
+    finding_type: type
+    finding_title: smishing_alert.detections.0.category
+    change_type: change_type
+    url: smishing_alert.detections.0.original_url

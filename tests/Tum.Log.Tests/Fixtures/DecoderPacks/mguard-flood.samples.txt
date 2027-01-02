@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+2027-01-02_10:01:01.24439 firewall: fw-SYN-flood act=DROP IN=eth1 OUT=eth0 MAC=00:00:5e:00:53:01 SRC=203.0.113.9 DST=192.0.2.20 LEN=52 TOS=0x00 PROTO=TCP SPT=50001 DPT=80

@@ -46,7 +46,11 @@ detection:
             - 'user.create'
     acronis_guard:
         cs1|re: '"object_name":"uninstall_protection"|"remove_components":\["'
-    condition: (product and (commvault or cohesity)) or (acronis and (acronis_change or acronis_guard))
+    odd_files:
+        # One odd backup proves nothing yet: worth a look, not an alarm.
+        event_text|re: '(?i)\banomaly\b'
+        finding_severity|re: '(?i)^(?:high|critical)$'
+    condition: (product and (commvault or cohesity or odd_files)) or (acronis and (acronis_change or acronis_guard))
 
 falsepositives:
     - Planned work

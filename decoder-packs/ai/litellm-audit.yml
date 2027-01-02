@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: litellm-audit
+version: "1.0.0"
+vendor: BerriAI
+name: LiteLLM Audit Log
+description: Decodes what was changed in a LiteLLM gateway.
+priority: 32
+format: litellm-audit
+category: AuditTrail
+
+logsource:
+  product: litellm
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"changed_by"'
+    - '"table_name"'
+    - '"LiteLLM_'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: updated_at
+  user_id: [changed_by, changed_by_api_key]
+  event_name: action
+  attributes:
+    audit_action: action
+    object_type: table_name

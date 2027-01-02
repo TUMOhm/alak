@@ -28,6 +28,27 @@ detection:
         message_text|re: '(?i)disabled|uninstalled|tamper'
     device:
         logsource.product:
+            - 'draytek'
+            - 'phoenix_contact'
+            - 'westermo'
+            - 'lancom'
+            - 'a10'
+            - 'arbor'
+            - 'aviatrix'
+            - 'brocade'
+            - 'cambium'
+            - 'ciena'
+            - 'digi'
+            - 'edgeconnect'
+            - 'forescout'
+            - 'kemp'
+            - 'nokia'
+            - 'peplink'
+            - 'prisma_sdwan'
+            - 'radware'
+            - 'sierra'
+            - 'tacacs'
+            - 'siemens'
             - 'fortigate'
             - 'fortinet'
             - 'fortimail'
@@ -98,6 +119,10 @@ detection:
     # Rules of their own name these
     own_rule:
         PayloadSanitized|contains: 'CISE_Administrative_and_Operational_Audit'
-    condition: nvram_wiped or netskope_client or fabric or busybox or (device or cef_sender) and word and actor and not traffic and not noise and not own_rule
+    # The rule for new administrators names these.
+    new_account:
+        EventName: 'DEVICE.MESSAGE'
+        PayloadSanitized|re: '(?i)\b(?:admin\w*|(?:local )?user|user account|account) \S{1,60} (?:was |has been )?(?:successfully )?(?:added|created) by \S'
+    condition: nvram_wiped or netskope_client or fabric or busybox or (device or cef_sender) and word and actor and not traffic and not noise and not own_rule and not new_account
 falsepositives:
     - Ordinary administration

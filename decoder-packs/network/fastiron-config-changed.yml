@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: fastiron-config-changed
+version: "1.0.0"
+vendor: Ruckus
+name: FastIron Configuration Changed
+description: Decodes the configuration changes of Foundry, Brocade and Ruckus FastIron devices.
+priority: 40
+format: fastiron-config-changed
+event_name: CONFIG.CHANGED
+category: AuditTrail
+
+logsource:
+  product: ruckus
+  service: fastiron
+  category: audit
+
+match:
+  literals:
+    - '-config was changed from '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:[A-Z][a-z]{2} +\d+ [\d:]{8} (?:[\d.]+ )?)?(?<host>\w[\w.-]*), (?<what>running-config|startup-config) was changed from (?<how>\w+)(?: client (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  hostname: host
+  attributes:
+    config_source: how
+    target: what
+    client_address: src

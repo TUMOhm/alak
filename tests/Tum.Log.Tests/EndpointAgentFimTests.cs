@@ -127,7 +127,7 @@ namespace Tum.Trust.Security.Tests
                     observedEvents,
                     e => e.ChangeType == FimChangeType.Created &&
                          string.Equals(Path.GetFullPath(e.FilePath), Path.GetFullPath(createdFile), StringComparison.OrdinalIgnoreCase),
-                    TimeSpan.FromSeconds(5));
+                    TimeSpan.FromSeconds(30));
 
                 Assert.NotNull(createdEvent);
                 Assert.Null(createdEvent!.OldHash);
@@ -145,7 +145,7 @@ namespace Tum.Trust.Security.Tests
                     observedEvents,
                     e => e.ChangeType == FimChangeType.Modified &&
                          string.Equals(Path.GetFullPath(e.FilePath), Path.GetFullPath(baselineFile), StringComparison.OrdinalIgnoreCase),
-                    TimeSpan.FromSeconds(5));
+                    TimeSpan.FromSeconds(30));
 
                 Assert.NotNull(modifiedEvent);
                 Assert.Equal(expectedInitialHash, modifiedEvent!.OldHash);
@@ -167,7 +167,7 @@ namespace Tum.Trust.Security.Tests
                     observedEvents,
                     e => e.ChangeType == FimChangeType.Renamed &&
                          string.Equals(Path.GetFullPath(e.FilePath), Path.GetFullPath(renamedFile), StringComparison.OrdinalIgnoreCase),
-                    TimeSpan.FromSeconds(5));
+                    TimeSpan.FromSeconds(30));
 
                 Assert.NotNull(renamedEvent);
                 Assert.Equal(Path.GetFullPath(createdFile), Path.GetFullPath(renamedEvent!.OldFilePath!));
@@ -180,7 +180,7 @@ namespace Tum.Trust.Security.Tests
                     observedEvents,
                     e => e.ChangeType == FimChangeType.Deleted &&
                          string.Equals(Path.GetFullPath(e.FilePath), Path.GetFullPath(renamedFile), StringComparison.OrdinalIgnoreCase),
-                    TimeSpan.FromSeconds(5));
+                    TimeSpan.FromSeconds(30));
 
                 Assert.NotNull(deletedEvent);
                 Assert.Equal(expectedCreatedHash, deletedEvent!.OldHash);

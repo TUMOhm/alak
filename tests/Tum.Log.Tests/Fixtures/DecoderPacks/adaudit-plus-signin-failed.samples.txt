@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<14>Dec 31 10:00:00 adap1 CEF:0|ManageEngine|ADAuditPlus|1|EventLog|LogonReports|1|cat=LogonReports cs1=All Users Logon suser=malee cs2=192.0.2.66 shost=192.0.2.66 rt=1798700525000 outcome=Failure sntdom=example.org cs3=dc1.example.org reason=Bad password msg=Kerberos pre-authentication failed.

@@ -5,7 +5,7 @@
 title: Mail Protection Found Phishing Or Malware
 id: 72db523f-7f2f-57fa-8595-9c1440631bd1
 status: stable
-description: Check Point Harmony Email or Vade found phishing, malware or a dangerous link in a mail, or an account that behaves as if taken over.
+description: Check Point Harmony Email, Vade, Abnormal Security, IRONSCALES, Sublime Security or amavis found phishing, malware or a dangerous link in a mail, or an account that behaves as if taken over.
 level: medium
 tags:
     - attack.initial_access
@@ -17,10 +17,22 @@ logsource:
 detection:
     event:
         EventName: 'MAIL.FINDING'
-        finding_type|re: '(?i)phishing|malware|malicious_url|virus|scam|spear|anomaly'
+        finding_type|re: '(?i)phishing|malware|malicious_url|^malicious$|virus|scam|infected|banned|fraud|extortion|social engineering|reconnaissance|spear|anomaly'
+    retarus:
+        EventName: 'MAIL.FINDING'
+        logsource.product: 'retarus'
+        # Its four engines: known sender of a virus mail, forged manager, sandbox and virus scanners.
+        finding_type|re: '(?i)^(?:PZD|CxO|Sandboxing|MultiScan)$'
+    egress:
+        EventName: 'MAIL.FINDING'
+        logsource.product: 'egress'
+        finding_severity|re: '(?i)^dangerous$'
     click:
-        finding_type|re: '(?i)malicious_url_click'
-    condition: event and not click
+        finding_type|re: '(?i)malicious_url_click|^linkClick$'
+    left:
+        # dangerous_mail_left reports these.
+        device_action|re: '(?i)^(?:not remediated|would remediate|remediation failed|failed|post remediation failed|passed)$'
+    condition: (event or retarus or egress) and not click and not left
 
 falsepositives:
     - Mails that are wrongly rated

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Guest Made Owner Of A SharePoint Site
+id: 4ac03c1b-dcc1-5ecb-84b8-7b0d5db80259
+status: stable
+description: A person from outside was put into the group that owns a site on SharePoint or OneDrive. The guest can read all of it and let in others.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1098
+logsource:
+    product: tumlog
+detection:
+    selection:
+        logsource.product: 'm365'
+        logsource.service: 'audit'
+        Operation: 'AddedToGroup'
+    guest:
+        PayloadSanitized|re: '"TargetUserOrGroupType":\s*"Guest"'
+    owner:
+        PayloadSanitized|re: '(?i)"EventData":\s*"(?:<|\\u003c)Group(?:>|\\u003e)[^"<\\]{0,120}Owners'
+    condition: selection and guest and owner
+falsepositives:
+    - A partner who runs a common site

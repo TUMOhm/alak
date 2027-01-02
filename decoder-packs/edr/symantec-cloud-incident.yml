@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: symantec-cloud-incident
+version: "1.0.0"
+vendor: Broadcom
+name: Symantec Endpoint Security Incident
+description: Decodes incidents of the Symantec Endpoint Security cloud console.
+priority: 30
+format: symantec-cloud-incident
+event_name: ENDPOINT.ALERT
+category: SecurityThreat
+
+logsource:
+  product: symantec
+  service: incident
+  category: edr
+
+match:
+  literals:
+    - '"incident_uid"'
+    - '"ref_incident_uid"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  attributes:
+    finding_title: rule_name
+    finding_severity: severity_id
+    finding_type: detection_type
+    finding_description: message
+    alert_status: type

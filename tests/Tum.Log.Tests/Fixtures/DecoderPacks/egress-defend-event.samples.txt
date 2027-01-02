@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"event":"linkClick","time":"2026-12-31T10:00:00.000Z","linkClicked":"www.example.net","emailDetails":{"to":[{"domain":"example.com","localPart":"malee"}],"rcptTo":["malee@example.com"],"mailFrom":"teams@example.net","threat":"dangerous","subject":"New message","linksClicked":1,"trust":"low","senderIp":"192.0.2.6","phishType":["brandImpersonation"],"payloadType":"links"}}

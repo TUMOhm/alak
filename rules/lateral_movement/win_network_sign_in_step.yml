@@ -24,6 +24,8 @@ detection:
             - 'ANONYMOUS LOGON'
             - 'ANONYMOUS-ANMELDUNG'
             - 'ACCESSO ANONIMO'
-    condition: selection and not machine and not nobody
+    nobody_id:
+        TargetUserSid: 'S-1-5-7'
+    condition: selection and not machine and not 1 of nobody*
 falsepositives:
     - Every file server

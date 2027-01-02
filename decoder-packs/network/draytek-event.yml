@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: draytek-event
+version: "1.0.0"
+vendor: DrayTek
+name: DrayTek Vigor VPN Event
+description: Decodes the messages about VPN calls on DrayTek Vigor routers.
+priority: 45
+format: draytek-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: draytek
+  service: event
+  category: network
+
+match:
+  literals:
+    - 'Incoming Call Failed'
+    - '[IPSEC/IKE]'
+    - 'OpenVPN (VPN-'
+    - '[PPTP][@'
+    - 'PPTP (VPN-'
+    - 'L2TP (VPN-'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} |\d{4}[-/])[\dT:.,+Z/ -]+ )?(?:(?<host>\w[\w.-]*) )?(?:[\w.-]+: |-- )?(?<text>(?:Incoming Call Failed ?: No Such Entry for (?<user>.*)|\[IPSEC/IKE\]\[[^\]]*\]\[[^\]]*\]\[@(?<src>[\d.]+)\] .*|OpenVPN \(VPN-\d+, (?<src>[\d.]+)\) .*|\[PPTP\]\[@(?<src>[\d.]+)\] .*|(?:PPTP|L2TP) \(VPN-\d+, [^)]*\) .*))$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    message_text: text
+    client_address: src

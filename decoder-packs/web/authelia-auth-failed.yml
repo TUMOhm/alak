@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: authelia-auth-failed
-version: "1.0.0"
+version: "1.1.0"
 vendor: Authelia
 name: Authelia Sign-in Failed
 description: Decodes refused sign-ins on Authelia, for the password and the second step.
@@ -30,7 +30,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:authelia(?:\[\d+\])?: )?time="[^"]*" level=\w+ msg=\"(?<why>Unsuccessful \w+ authentication attempt) by user ''(?<user>[^'']*)''" (?:\w+=(?:"(?:[^"\\]|\\.)*"|[^" ]*) )*?remote_ip=\"?(?<src>[0-9a-fA-F:.]+)'
+  pattern: '^(?:authelia(?:\[\d+\])?: )?time="[^"]*" level=\w+ msg=\"(?<why>Unsuccessful \w+ authentication attempt) by user ''(?<user>[^'']*)''(?:: [^"]*)?" (?:\w+=(?:"(?:[^"\\]|\\.)*"|[^" ]*) )*?remote_ip=\"?(?<src>[0-9a-fA-F:.]+)'
 
 mappings:
   keep_unmapped: false

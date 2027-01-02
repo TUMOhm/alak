@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cisco-wsa-blocked
+version: "1.0.0"
+vendor: Cisco
+name: Cisco Web Appliance Blocked Connection
+description: Decodes connections that the traffic monitor of a Cisco web security appliance stopped.
+priority: 40
+format: cisco-wsa-blocked
+event_name: FIREWALL.ACTION.BLOCK
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: cisco
+  service: wsa
+  category: firewall
+
+match:
+  literals:
+    - 'Info: Firewall blocked '
+    - 'Warning: Firewall blocked '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)?(?:(?:\w{3} )?\w{3} +\d+ [\d:]+ \d{4}|\d\d \w{3} \d{4} [\d:]+ \([^)]*\)) \w+: Firewall blocked (?<proto>\w+) data from (?<src>[\d.]+\d)(?::(?<spt>\d+))?(?: \([^)]*\))? to (?<dst>[\d.]+\d)(?::(?<dpt>\d+))?(?: \((?<name>[^)]*)\))?\.?$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  hostname: host
+  attributes:
+    destination_host: name
+    client_address: src

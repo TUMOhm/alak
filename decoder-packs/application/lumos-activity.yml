@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: lumos-activity
+version: "1.0.0"
+vendor: Lumos
+name: Lumos Activity Log
+description: Decodes the activity log of Lumos.
+priority: 32
+format: lumos-activity
+category: AuditTrail
+
+logsource:
+  product: lumos
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"event_type_user_friendly"'
+    - '"event_hash"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: event_began_at
+  user_id: [actor.email, actor.given_name]
+  event_name: event_type
+  attributes:
+    audit_action: event_type
+    action_result: outcome

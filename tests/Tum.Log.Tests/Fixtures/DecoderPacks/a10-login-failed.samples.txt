@@ -1,0 +1,3 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:00:01 adc1 a10logd: [SYSTEM]<4> Local authentication failed (user: root).
+<134>Jan  2 10:00:02 adc1 a10logd: [SYSTEM]<4> RADIUS authentication failed (user: somchai).

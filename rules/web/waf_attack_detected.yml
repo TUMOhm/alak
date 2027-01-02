@@ -20,7 +20,22 @@ detection:
         rule_id|re: '^9(?:3[0-4]|4[1-4])\d{3}$'
     sel_kind_old:
         rule_id|re: '^(?:95[089]\d{3}|973\d{3}|9812[3-9]\d|9813[01]\d)$'
-    condition: sel_event and (sel_kind or sel_kind_old)
+    sel_named:
+        # Products that name the kind of attack instead of a rule number.
+        logsource.product:
+            - 'ubika'
+            - 'fastly'
+        finding_type|re: '(?i)injection|cross.?site|xss|traversal|inclusion|execution|information disclosure|deserial|shell|^attack$'
+    sel_barracuda:
+        logsource.product: 'barracuda'
+        finding_title|re: '(?i)injection|cross.?site|traversal|inclusion|execution|deserial|shell'
+    sel_suhosin:
+        logsource.product: 'suhosin'
+        finding_title|contains: 'ASCII-NUL'
+    sel_dynatrace:
+        logsource.product: 'dynatrace'
+        device_action|re: '(?i)^blocked$'
+    condition: sel_event and (sel_barracuda or sel_suhosin or sel_dynatrace or sel_named or sel_kind or sel_kind_old)
 falsepositives:
     - A rule that is too strict for the application
     - Your own vulnerability scanner or an authorised test

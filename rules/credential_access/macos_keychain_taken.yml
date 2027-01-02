@@ -20,7 +20,7 @@ detection:
         CommandLine|re:
             - '(?i)\bsecurity\s{1,3}dump-keychain\b'
             - '(?i)(?:^|[\s/;&|"\''(])(?:cp|mv|ditto|tar|zip|7z|rsync|scp|cat|base64|curl|sqlite3)\s.{0,300}/Library/Keychains(?:[\s"\''/]|$)'
-            - '(?i)\bsecurity\s{1,3}(?:2>&1\s{1,3}>?\s*)?find-generic-password\b.{0,80}\b(?:Chrome|Brave|Edge|Chromium|Opera|Safe Storage)\b'
+            - '(?i)\bsecurity\s{1,3}(?:2>&1\s{1,3}>?\s*)?find-generic-password\b.{0,80}\b(?:Chrome|Brave|Edge|Chromium|Opera|Safari|Firefox|Safe Storage)\b'
     condition: mac and command
 falsepositives:
     - Moving a user to a new Mac by hand

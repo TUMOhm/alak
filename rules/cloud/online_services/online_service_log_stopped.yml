@@ -5,7 +5,7 @@
 title: Log Of An Online Service Stopped Or Sent Elsewhere
 id: 71d35f5b-1fa4-5677-8fe7-363375a2a77b
 status: stable
-description: The log of Slack, Cloudflare or GitLab was switched off, or the place where it is sent was changed. After that this system no longer sees what happens there.
+description: The log of Slack, Cloudflare, GitLab, Databricks, Azure DevOps, Bitbucket or Wiz was switched off, or the place where it is sent was changed. After that this system no longer sees what happens there.
 level: high
 tags:
     - attack.defense_evasion
@@ -28,6 +28,28 @@ detection:
     gitlab:
         logsource.product: 'gitlab'
         audit_action|re: '(?i)(?:destroy|deleted?|update)(?:d)?_.*event_streaming_destination'
-    condition: slack or cloudflare or cf_log or gitlab
+    databricks:
+        logsource.product: 'databricks'
+        audit_action: 'workspaceConfEdit'
+        setting|contains: 'enableVerboseAuditLogs'
+        setting_value: 'false'
+    devops:
+        logsource.product: 'azuredevops'
+        audit_action:
+            - 'AuditLog.StreamDeleted'
+            - 'AuditLog.StreamDisabledByUser'
+            - 'AuditLog.StreamModified'
+    bitbucket:
+        logsource.product: 'atlassian'
+        audit_action: 'Audit Log configuration updated'
+    wiz:
+        logsource.product: 'wiz'
+        audit_action:
+            - 'DeleteIntegration'
+    cf_jobs:
+        logsource.product: 'cloudflare'
+        resource_product: 'logpush'
+        audit_action|re: '(?i)^(?:update|delete)$'
+    condition: slack or cloudflare or cf_log or gitlab or databricks or devops or bitbucket or wiz or cf_jobs
 falsepositives:
     - A new log system

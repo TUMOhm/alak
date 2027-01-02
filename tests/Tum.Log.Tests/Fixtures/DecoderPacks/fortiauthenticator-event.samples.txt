@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:02:01 fac1 fac_ldap[1002]: ldap/sync: 192.0.2.2 Added Remote LDAP User: somchai
+<134>Jan  2 10:02:02 fac1 fac_auth[1005]:  category="Directory" action="sync" status="Ongoing" msg="Syncing with example.com completed"
+<134>Jan  2 10:02:03 fac1 fac_auth[1004]:  category="System" action="update" user="somchai" level="information" status="Done" msg="Backup finished"

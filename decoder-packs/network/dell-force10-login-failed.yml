@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dell-force10-login-failed
+version: "1.0.0"
+vendor: Dell
+name: Dell Force10 Sign-in Failed
+description: Decodes refused sign-ins on Dell Force10 switches.
+priority: 31
+format: dell-force10-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: dell
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '%SEC-'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+)(?:: (?<host>\w[\w.-]*): | (?:\w[\w.-]*:? +)?))?(?:\w[\w.-]*: )?%(?:STKUNIT\d+-\w+:\w+|RPM\d+-\w+:\w+|SYSTEM(?:-\w+:\w+)?) %SEC-\d-\w+: (?<why>(?:Login|Authentication) fail\w*)(?: for user (?<user>.*?))? on (?:line )?(?<line>\w+)(?: \( ?(?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) ?\))'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    reason: why
+    terminal: line
+    client_address: src

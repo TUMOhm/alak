@@ -96,7 +96,11 @@ detection:
     zimbra:
         EventName: 'ZIMBRA.EVENT'
         PayloadSanitized|contains: 'zimbraIsAdminAccount=TRUE'
-    condition: (cursor or (atlassian and atlassian_group) or atlassian_right or teleport or ai or owner) or nexus or lastpass or pingone or cyberark or artifactory or zimbra
+    openai_owner:
+        logsource.product: 'openai'
+        audit_action: 'role.assignment.created'
+        PayloadSanitized|re: 'role-api-organization-owner|role-api-project-owner'
+    condition: (cursor or (atlassian and atlassian_group) or atlassian_right or teleport or ai or owner) or nexus or lastpass or pingone or cyberark or artifactory or zimbra or openai_owner
 
 falsepositives:
     - A new administrator

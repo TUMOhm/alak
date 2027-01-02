@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Name That Catches Everybody Written To The DNS Of The Domain
+id: 2101184c-3209-5e3c-a6e7-9c3b73996b20
+status: stable
+description: The name "*", "wpad" or "isatap" was written to the DNS of the domain. All requests for names that do not exist, or the search for the proxy, then go to the computer of the attacker.
+level: high
+tags:
+    - attack.credential_access
+    - attack.collection
+    - attack.t1557.001
+    - attack.t1584.002
+logsource:
+    product: windows
+detection:
+    event:
+        EventID:
+            - '515'
+            - '516'
+            - '519'
+        provider: 'Microsoft-Windows-DNSServer'
+        NAME|re: '(?i)^(?:\*|wpad|isatap)(?:\.|$)'
+    condition: event
+falsepositives:
+    - A proxy that is really announced by wpad

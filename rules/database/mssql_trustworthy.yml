@@ -18,7 +18,11 @@ logsource:
 detection:
     text:
         PayloadSanitized|contains: 'Setting database option TRUSTWORTHY to ON'
-    condition: text
+    # The same message in the Application log: the name of the option, then its new value
+    event:
+        EventID: '5084'
+        PayloadSanitized|re: '\bTRUSTWORTHY\b.{1,40}\bON\b'
+    condition: text or event
 
 falsepositives:
     - Setup of some products, for example Service Broker or a report server

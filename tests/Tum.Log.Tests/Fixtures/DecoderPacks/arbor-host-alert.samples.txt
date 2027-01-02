@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<26>Jan  2 10:00:01 sl1 arbor: Host Detection alert #1001, start 2027-01-02 10:00:00 UTC duration 60, direction incoming, host 192.0.2.20, signatures (UDP), impact 1.20 Gbps/900.00 Kpps, importance 2, managed_objects ("dmz"), (parent managed object "nil")

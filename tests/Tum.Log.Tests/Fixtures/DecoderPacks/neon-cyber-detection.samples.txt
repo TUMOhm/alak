@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"id":"344d53e6","deployment_id":"ec080215","client_id":"d19143bd","registration_id":"a00db187","detection_type":"phishing","detection_timestamp":"2026-12-31T10:00:00.000Z","source":"Phishing AI","tab_id":12345,"url":"https://bank.example.net/","incognito":false,"display":"Chrome","os":"win","ip":"192.0.2.7","user_email":"malee@example.com"}

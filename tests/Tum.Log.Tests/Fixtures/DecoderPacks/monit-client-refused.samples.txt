@@ -1,0 +1,3 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+[CEST Dec 31 10:00:00] error    : HttpRequest: access denied -- client [192.0.2.6]: wrong password for user 'malee'
+Dec 31 10:00:00 srv7 monit[5731]: HttpRequest: access denied -- client 192.0.2.6: missing or invalid Authorization header

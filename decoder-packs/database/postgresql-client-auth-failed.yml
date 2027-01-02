@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: postgresql-client-auth-failed
+version: "1.0.0"
+vendor: PostgreSQL
+name: PostgreSQL Sign-in Failed With Client Prefix
+description: Decodes refused sign-ins in the PostgreSQL log whose line prefix is the one that pgBadger asks for.
+priority: 31
+format: postgresql-client-auth-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: postgresql
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'FATAL: '
+    - ',client='
+    - 'failed for user "'
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^\d{4}-\d\d-\d\d [\d:.]+ \S+ \[\d+\]:? (?:\[[\d-]+\] )?user=[^\s,=]*,db=[^\s,=]*,(?:app=[^\s,=]*,)?client=(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])(?:\(\d+\))? FATAL: +(?<method>\S+) authentication failed for user "(?<user>.*)"\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    auth_method: method
+    client_address: src

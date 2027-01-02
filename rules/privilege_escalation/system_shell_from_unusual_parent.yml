@@ -122,6 +122,10 @@ detection:
             - 'LOKALER DIENST'
             - 'SERVICE RÉSEAU'
             - 'SERVICE LOCAL'
+            - 'SERVIZIO LOCALE'
+            - 'SERVIZIO DI RETE'
+            - 'SERVICIO LOC'
+            - 'SERVICIO DE RED'
     condition: process and ((shell and core_parent) or other_subject or (shell and service_account_parent) or ((system_sysmon or system_audit or system_audit_other) and ((shell and user_parent) or (look_around and writable_parent) or (shell and service_parent and (bare_shell or bare_name)))))
 falsepositives:
     - A build or support agent that runs as SYSTEM from a user's folder

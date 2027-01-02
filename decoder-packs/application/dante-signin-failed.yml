@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: dante-signin-failed
-version: "1.0.0"
+version: "1.1.0"
 vendor: Inferno Nettverk
 name: Dante Proxy Sign-in Failed
 description: Decodes refused passwords of the Dante SOCKS proxy.
@@ -21,11 +21,13 @@ logsource:
 match:
   literals:
     - 'password authentication failed for user '
+    - ': could not access user "'
+    - ': pam_authenticate() for user "'
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?:danted|sockd)(?:\[\d+\])?: )?info: block\(\d+\): \w+/accept \]: (?<src>\d+\.\d+\.\d+\.\d+)\.\d+ [^ ]+: error after [^"]*authentication failed for user "(?<user>.*)"$'
+  pattern: '^(?:<\d+>)?(?:(?:danted|sockd)(?:\[\d+\])?: )?info: block\(\d+\): \w+/accept \]: (?<src>\d+\.\d+\.\d+\.\d+)\.\d+ [^ ]+: error after [^"]*(?:authentication failed for user|could not access user|pam_authenticate\(\) for user) "(?<user>.*)"(?:''s records .*| failed: .*)?$'
 
 mappings:
   keep_unmapped: false

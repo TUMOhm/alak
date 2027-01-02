@@ -55,6 +55,7 @@ detection:
             - 'DisableOnAccessProtection'
             - 'DisableScanOnRealtimeEnable'
             - 'DisableIOAVProtection'
+            - 'DisableBlockAtFirstSeen'
     registry_command_value:
         PayloadSanitized|re: '(?i)(/d\s+"?(0x)?0*1\b|-Value\s+"?1\b)'
     preference:

@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"insertId":"1","jsonPayload":{"authAnswer":true,"protocol":"UDP","queryName":"www.example.com.","queryType":"A","responseCode":"NOERROR","serverLatency":14,"sourceIP":"10.154.0.3","sourceNetwork":"default","vmInstanceName":"web-1"},"logName":"projects/p/logs/dns.googleapis.com%2Fdns_queries","receiveTimestamp":"2026-04-12T10:00:00Z","resource":{"labels":{},"type":"dns_query"},"severity":"INFO","timestamp":"2026-04-12T10:00:00Z"}

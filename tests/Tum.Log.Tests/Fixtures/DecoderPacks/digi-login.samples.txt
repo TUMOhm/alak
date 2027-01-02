@@ -1,0 +1,5 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:01:01 site-9 wr-44 - 10:01:01, 2 Jan 2027,SSH Login OK by admin from 203.0.113.9
+<134>Jan  2 10:01:02 site-9 wr-44 - 10:01:02, 2 Jan 2027,SSH Login OK by somchai from 10.0.0.4
+<134>Jan  2 10:01:02 site-9 wr-44 - 10:01:02, 2 Jan 2027,SSH Login OK by somchai from 10.0.0.5
+<134>Jan  2 10:01:02 site-9 wr-44 - 10:01:02, 2 Jan 2027,SSH Login OK by somchai from 10.0.0.6

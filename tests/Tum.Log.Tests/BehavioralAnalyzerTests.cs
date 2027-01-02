@@ -139,6 +139,9 @@ public sealed class BehavioralAnalyzerTests
     [InlineData(@"C:\Windows\System32\a.exe", "a.exe Zx9Qk2Lm7Vb4Tr8Wn1Yc6Hs3Jp0Ud5Ae2Ig7Ko9Rf4Xt1Bq_S-1-5-21-905619203-2758799926-49858637-5003", true)]
     [InlineData(@"C:\Windows\System32\a.exe", @"a.exe C:\ProgramData\Microsoft\Windows\WER\ReportArchive\AppHang_Microsoft.Micros_c8fcd4bfedc9238ce3e9c3ae43c15187594cf36_b20a1fdb_cb1986f7-029f-4368-a4cb-5b58a7204e82", false)]
     [InlineData(@"C:\Windows\System32\a.exe", "a.exe AppHang_Zx9Qk2Lm7Vb4Tr8Wn1Yc6Hs3Jp0Ud5Ae2Ig7Ko9Rf4Xt1Bq_b20a1fdb_cb1986f7-029f-4368-a4cb-5b58a7204e82", true)]
+    [InlineData(@"C:\Windows\System32\a.exe", "a.exe MicrosoftCorporationII.WindowsSubsystemForLinux_8wekyb3d8bbwe-In-Block", false)]
+    [InlineData(@"C:\Windows\System32\a.exe", "a.exe @{Microsoft.Windows.XGpuEjectDialog_10.0.18362.449_neutral_neutral_cw5n1h2txyewy?ms-resource", false)]
+    [InlineData(@"C:\Windows\System32\a.exe", "a.exe Zx9Qk2Lm7Vb4Tr8Wn1Yc6Hs3Jp0Ud5Ae2Ig7Ko9Rf4Xt1Bq_8wekyb3d8bbwe-In-Block", true)]
     public async Task Only_The_Exact_Texts_Of_Windows_Itself_Are_Left_Out(string image, string command, bool found)
     {
         string xml = "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing'/><EventID>4688</EventID>" +

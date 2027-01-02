@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: freeswitch-auth-failed
-version: "1.0.0"
+version: "1.1.0"
 vendor: FreeSWITCH
 name: FreeSWITCH Sign-in Failed
 description: Reads refused registrations and calls of the FreeSWITCH telephone server.
@@ -28,7 +28,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:[0-9a-f-]{36} )?[\d: .-]+(?:% )?\[\w+\] (?:\[\w+\] )?\[?sofia\w*\.c:\d+\]? (?:Can''t find user |SIP auth failure \(\w+\) on sofia profile ''[^'']*'' for |IP )(?:\[(?<user>[^\]@]*)[^\]]*\] from (?:ip )?)?(?<src>[0-9a-fA-F:.]+)'
+  pattern: '^(?:[\d-]+ [\d:.]+ [\w.-]+ )?(?:[\w./-]+(?:\[[\w-]+\])?: )?(?:[0-9a-f-]{36} )?[\d: .-]+(?:% )?\[\w+\] (?:\[\w+\] )?\[?sofia\w*\.c:\d+\]? (?:Can''t find user |SIP auth failure \(\w+\) on sofia profile ''[^'']*'' for |IP )(?:\[(?<user>[^\]@]*)[^\]]*\] from (?:ip )?)?(?<src>[0-9a-fA-F:.]+)'
 
 mappings:
   keep_unmapped: false

@@ -5,7 +5,7 @@
 title: AWS Snapshot, Image Or Export Given To Another Account
 id: 9c4fbc4e-5eb7-4aff-8c7c-5e8e107e28f5
 status: stable
-description: A disk, image or database backup was shared with another account or exported.
+description: A disk, image or database, or a backup of one, was shared with another account or exported.
 level: high
 tags:
     - attack.exfiltration
@@ -41,6 +41,16 @@ detection:
         errorCode|re: '\S'
     failed_bus:
         detail.errorCode|re: '\S'
-    condition: aws and (selection or (share and userid) or (rds and rds_account)) and not failed and not failed_bus
+    ram:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+        PayloadSanitized|contains:
+            - '"AssociateResourceShare"'
+            - '"CreateResourceShare"'
+    ram_account:
+        PayloadSanitized|re: '"principals"\s*:\s*\[\s*"\d{12}"'
+    ram_data:
+        PayloadSanitized|re: '"arn:aws[\w-]*:(?:ec2:[^"]{0,60}:(?:volume|snapshot|image)/|rds:[^"]{0,60}:cluster:)'
+    condition: (aws and (selection or (share and userid) or (rds and rds_account)) and not failed and not failed_bus) or (ram and ram_account and ram_data and not failed)
 falsepositives:
     - Backups that are copied to a second account

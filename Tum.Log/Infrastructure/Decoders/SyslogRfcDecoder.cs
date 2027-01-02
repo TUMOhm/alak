@@ -61,11 +61,13 @@ namespace Tum.Log.Infrastructure.Decoders
             matchTimeoutMilliseconds: 100)]
         private static partial Regex Rfc3164Regex();
 
+        // ClearPass writes the year and the zone, Vectra "vectra_cef -:", AirTight "<2013.09.09 19:45:16>".
         // CEF and LEEF devices put the record straight after the header, without a program name, so the pattern above would take
         // "CEF" for one. Many leave out the priority, the time or the host, or write the time as ISO 8601. The record must
         // follow the header at once: CEF text further on belongs to another program's message and may come from an attacker.
+        // Some write a version as RFC 5424 does but none of its other fields, or a program with its number and no colon.
         [GeneratedRegex(
-            @"^(?=<\d|[A-Z][a-z]{2}\s+\d|\d{4}-)(?:<(?<pri>\d{1,3})>\s*)?(?:(?:(?<month>[A-Z][a-z]{2})\s+(?<day>\d{1,2})\s+(?<time>\d{2}:\d{2}:\d{2})|(?<iso>\d{4}-\d{2}-\d{2}T[0-9:.+\-Z]+))\s+(?:(?<host>[^\s|]+)\s+)?)?(?:(?<tag>[A-Za-z0-9_.\-\/]+)(?:\[(?<pid>\d+)\])?:\s*)?(?<msg>(?:[Cc][Ee][Ff]: ?0|[Ll][Ee][Ee][Ff]:[12]\.0)\|[\s\S]*)$",
+            @"^(?=<\d|[A-Z][a-z]{2}\s+\d|\d{4}-)(?:<(?<pri>\d{1,3})>\s*(?:1\s+(?=\d{4}-))?)?(?:(?:(?<month>[A-Z][a-z]{2})\s+(?<day>\d{1,2})\s+(?:20\d{2}\s+(?<time>\d{2}:\d{2}:\d{2})(?:\.\d{1,6})?(?:\s+[A-Z]{3,4})?|(?<time>\d{2}:\d{2}:\d{2}))|(?<iso>\d{4}-\d{2}-\d{2}T[0-9:.+\-Z]+))\s+(?:(?<host>[^\s|]+)\s+)?|<\d{4}\.\d\d\.\d\d [\d:]{8}>)?(?:(?<tag>[A-Za-z0-9_.\-\/]+)(?:(?:\[(?<pid>\d+)\]|\s-)?:\s*|\[(?<pid>\d+)\]\s+))?(?<msg>(?:[Cc][Ee][Ff]: ?0|[Ll][Ee][Ee][Ff]:[12]\.0)\|[\s\S]*)$",
             RegexOptions.CultureInvariant,
             matchTimeoutMilliseconds: 100)]
         private static partial Regex CefHeaderRegex();
