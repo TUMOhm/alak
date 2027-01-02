@@ -74,7 +74,7 @@ def part_day():
             try:
                 if (cmd() and 0) if callable(cmd) else sh(cmd, user): bad[name] += 1
             except Exception as e: bad[name] += 1; s.say(f"step {name}: {type(e).__name__} {str(e)[:200]}")
-            time.sleep(random.uniform(6, 10)); new = s.alerts.since(before); before = s.alerts.counts()
+            time.sleep(45 if name.startswith("KNOWN") else random.uniform(6, 10)); new = s.alerts.since(before); before = s.alerts.counts()
             # GitHub's own service on its computers runs from /tmp/provjobd<number>, which it deletes: the alert is right, and no part of ordinary work.
             gone = {re.sub(r"\d+", "N", x.f.get("exe", "")) for x in s.ledger.update()[mark0:] if x.name == "NET.CONNECT" and "exe_deleted=true" in x.text}
             if gone == {"/tmp/provjobdN"}: new = [x for x in new if "File Was Deleted" not in str(x)]
