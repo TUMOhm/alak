@@ -1,0 +1,24 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Events Of Build Systems Sent To An Address
+id: 9f38ec31-5b6c-5026-b3e1-fe6cc41f7bfe
+status: stable
+description: A webhook was made at Azure DevOps or CircleCI. It sends what happens there to an address of somebodys choice.
+level: low
+tags:
+    - attack.exfiltration
+    - attack.t1567
+logsource:
+    product: tumlog
+detection:
+    devops:
+        logsource.product: 'azuredevops'
+        audit_action: 'ServiceHooks.SubscriptionCreated'
+    circleci:
+        logsource.product: 'circleci'
+        audit_action|re: '^webhook[-.]create$'
+    condition: devops or circleci
+falsepositives:
+    - A new tool that watches the builds

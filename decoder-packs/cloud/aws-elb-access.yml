@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: aws-elb-access
+version: "1.0.0"
+vendor: AWS
+name: AWS Load Balancer Access Log
+description: Decodes the access log of an Application or Classic Load Balancer.
+priority: 32
+format: aws-elb-access
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: aws
+  service: elb
+  category: webserver
+
+match:
+  literals:
+    - 'arn:aws'
+    - 'Root='
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?<p>https?|h2|grpcs?|wss?) (?<t>\d{4}-\d\d-\d\dT\S+) (?<lb>\S+) (?<ip>[0-9a-fA-F.:]+):(?<spt>\d+) \S+ \S+ \S+ \S+ (?<st>\d+|-) \S+ \d+ \d+ "(?<m>[A-Z-]+) (?:\w+://(?<host>[^/:" ]*)(?::\d+)?)?(?<uri>[^" ]*)[^"]*" "(?<ua>[^"]*)"'
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: t
+  client_ip: ip
+  source_port: spt
+  http_method: m
+  request_path: uri
+  status_code: st
+  hostname: host
+  attributes:
+    user_agent: ua
+    load_balancer: lb
+    protocol_kind: p

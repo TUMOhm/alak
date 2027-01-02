@@ -1,0 +1,52 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Administrator Made In Another Cloud
+id: 896e6890-1ba7-5f92-ab49-6a6a3da21bd0
+status: stable
+description: An account of Alibaba Cloud, Tencent Cloud, Huawei Cloud or Oracle Cloud received all rights.
+level: high
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1098.003
+logsource:
+    product: tumlog
+detection:
+    policy:
+        logsource.product:
+            - 'alibaba'
+            - 'tencentcloud'
+        audit_action|re: '(?i)^Attach.*(?:Policy|Policies)'
+        PayloadSanitized|re: '(?i)"(?:AdministratorAccess|AliyunRAMFullAccess|QCloudResourceFullAccess|QcloudCamFullAccess)'
+    export:
+        logsource.product: 'alibaba'
+        audit_action|re: '(?i)^Attach.*Policy'
+        PayloadSanitized|contains:
+            - 'AdministratorAccess'
+            - 'AliyunRAMFullAccess'
+    group:
+        logsource.product:
+            - 'oraclecloud'
+            - 'huaweicloud'
+        audit_action: 'addUserToGroup'
+        PayloadSanitized|re: '(?i)"(?:administrators|admin)\\?"'
+    oracle_policy:
+        logsource.product: 'oraclecloud'
+        audit_action:
+            - 'CreatePolicy'
+            - 'UpdatePolicy'
+        PayloadSanitized|re: '(?i)to manage all-resources in tenancy'
+    refused:
+        errorCode|re: '[A-Za-z]'
+    refused_call:
+        logsource.product: 'oraclecloud'
+        status|re: '^[45]'
+    refused_trace:
+        trace_rating:
+            - 'warning'
+            - 'incident'
+    condition: (policy or export or group or oracle_policy) and not refused and not refused_call and not refused_trace
+falsepositives:
+    - A new administrator

@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: gcp-load-balancer
+version: "1.0.0"
+vendor: Google
+name: Google Cloud Load Balancer And Cloud Armor
+description: Decodes the requests to a load balancer of Google Cloud, with what Cloud Armor decided.
+priority: 30
+format: gcp-load-balancer
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: gcp
+  service: load_balancer
+  category: webserver
+
+match:
+  literals:
+    - '"httpRequest"'
+    - 'loadbalancing.type.LoadBalancerLogEntry'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: timestamp
+  client_ip: httpRequest.remoteIp
+  http_method: httpRequest.requestMethod
+  request_path: httpRequest.requestUrl
+  status_code: httpRequest.status
+  attributes:
+    user_agent: httpRequest.userAgent
+    attack_kind: jsonPayload.enforcedSecurityPolicy.preconfiguredExprIds.0
+    device_action: jsonPayload.enforcedSecurityPolicy.outcome
+    noted_attack_kind: jsonPayload.previewSecurityPolicy.preconfiguredExprIds.0
+    noted_action: jsonPayload.previewSecurityPolicy.outcome
+    answer_details: jsonPayload.statusDetails

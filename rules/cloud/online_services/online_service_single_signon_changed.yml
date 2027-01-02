@@ -53,6 +53,57 @@ detection:
         audit_action:
             - 'view'
             - 'login'
-    condition: (slack or bitwarden or onepassword or zoom or gitlab or cloudflare) and not cf_read
+    clouds:
+        logsource.product:
+            - 'alibaba'
+            - 'oraclecloud'
+            - 'huaweicloud'
+            - 'tencentcloud'
+        audit_action|re: '(?i)^(?:Create|Update|Delete)(?:SAMLProvider|IdentityProvider|OIDCProvider)$'
+    databricks:
+        logsource.product: 'databricks'
+        service_name: 'ssoConfigBackend'
+        audit_action:
+            - 'create'
+            - 'update'
+            - 'delete'
+    terraform:
+        logsource.product: 'terraform'
+        object_type: 'saml_configuration'
+        audit_action:
+            - 'disable'
+            - 'destroy'
+            - 'update'
+    devops:
+        logsource.product: 'azuredevops'
+        audit_action|startswith: 'Organization.UnlinkFromAAD'
+    snyk:
+        logsource.product: 'snyk'
+        audit_action:
+            - 'group.sso.edit'
+            - 'group.sso.create'
+            - 'group.sso.delete'
+    kolide:
+        logsource.product: 'kolide'
+        details|re: '(?i)^(?:Updated SSO configuration|Kolide IdP settings were updated)'
+    wiz:
+        logsource.product: 'wiz'
+        audit_action:
+            - 'DeleteSAMLIdentityProvider'
+            - 'CreateSAMLIdentityProvider'
+            - 'UpdateSAMLIdentityProvider'
+    tines:
+        logsource.product: 'tines'
+        audit_action|startswith: 'SsoConfiguration'
+    island:
+        logsource.product: 'island'
+        object_type:
+            - 'IdpConnection'
+            - 'BrowserEnforcementIdpEntity'
+        audit_action:
+            - 'Create'
+            - 'Update'
+            - 'Delete'
+    condition: ((((slack or bitwarden or onepassword or zoom or gitlab or cloudflare) and not cf_read) or clouds or databricks or terraform or devops) or snyk or kolide or wiz or tines) or island
 falsepositives:
     - A new certificate or a planned change of the identity provider

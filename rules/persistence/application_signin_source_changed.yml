@@ -67,7 +67,10 @@ detection:
         record_type: 'sapi'
         operation:
             - 'Create a connection'
-    condition: teleport or atlassian or authentik or claude or chatgpt or pingone or auth0
+    scim:
+        logsource.product: 'openai'
+        audit_action: 'scim.enabled'
+    condition: teleport or atlassian or authentik or claude or chatgpt or pingone or auth0 or scim
 
 falsepositives:
     - A change of the sign-in service

@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Management Port Opened To The Internet In Another Cloud
+id: 4ea2bce6-2bb6-5b1c-9b4b-13bf087b0008
+status: stable
+description: A firewall rule of Alibaba Cloud, Tencent Cloud, Huawei Cloud or Oracle Cloud lets every address reach the remote control of machines, or all ports.
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.initial_access
+    - attack.t1562.007
+logsource:
+    product: tumlog
+detection:
+    change:
+        logsource.product:
+            - 'alibaba'
+            - 'oraclecloud'
+            - 'huaweicloud'
+            - 'tencentcloud'
+        audit_action|re: '(?i)^(?:AuthorizeSecurityGroup|ModifySecurityGroupRule|CreateSecurityGroupPolicies|ReplaceSecurityGroupPolicy|(?:create|update)(?:Security-group-rule|SecurityList|NetworkSecurityGroupSecurityRules)|AddNetworkSecurityGroupSecurityRules)$'
+    world:
+        PayloadSanitized|re: '(?:0\.0\.0\.0/0|::/0)'
+    port:
+        PayloadSanitized|re: '(?i)\\?"(?:PortRange|Port|min|port_range_min)\\?"\s*:\s*\\?"?(?:22|3389|-1/-1|1/65535|22/22|3389/3389|all)\b'
+    out:
+        PayloadSanitized|re: '(?i)"direction\\?"\s*:\s*\\?"egress'
+    refused:
+        errorCode|re: '[A-Za-z]'
+    refused_call:
+        logsource.product: 'oraclecloud'
+        status|re: '^[45]'
+    refused_trace:
+        trace_rating:
+            - 'warning'
+            - 'incident'
+    condition: change and world and port and not out and not refused and not refused_call and not refused_trace
+falsepositives:
+    - A short test of a new machine

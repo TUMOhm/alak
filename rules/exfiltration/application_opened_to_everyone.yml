@@ -5,7 +5,7 @@
 title: Project Or Sharing Opened To Everyone
 id: 8077d235-6b69-59ea-987d-0d661cb010b1
 status: stable
-description: A project of GitLab was made public, sharing outside was switched on in ChatGPT, or strangers got a right in Confluence or Jira.
+description: A project of GitLab was made public, sharing outside was switched on in ChatGPT, a page made with Claude was opened to everybody, or strangers got a right in Confluence or Jira.
 level: medium
 tags:
     - attack.exfiltration
@@ -39,7 +39,11 @@ detection:
     atlassian_public:
         EventName: 'ATLASSIAN.AUDIT'
         audit_action|re: '(?i)^(?:Public|Anonymous) access.{0,40}(?:enabled|granted|on)$'
-    condition: gitlab or chatgpt or chatgpt_publish or atlassian or atlassian_public
+    claude:
+        logsource.product: 'anthropic'
+        audit_action: 'claude_artifact_sharing_updated'
+        PayloadSanitized|re: '"audience"\s*:\s*\[[^\]]*"public"'
+    condition: gitlab or chatgpt or chatgpt_publish or atlassian or atlassian_public or claude
 
 falsepositives:
     - Open source work

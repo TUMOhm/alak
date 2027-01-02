@@ -19,6 +19,8 @@ detection:
         HttpMethod: 'CONNECT'
     address:
         RequestPath|re: '(?i)^https?://'
-    condition: connect or address
+    google:
+        logsource.product: 'gcp'
+    condition: connect or (address and not google)
 falsepositives:
     - A web server that is a proxy on purpose

@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: sailpoint-event-stream
+version: "1.0.0"
+vendor: SailPoint
+name: SailPoint events from the search
+description: Decodes the events of SailPoint without the mark of the record type.
+priority: 31
+format: sailpoint-event-stream
+event_name: SAILPOINT.EVENT
+category: AuditTrail
+
+logsource:
+  product: sailpoint
+  service: audit
+
+match:
+  literals:
+    - '"trackingNumber"'
+    - '"pod"'
+    - '"stack"'
+    - '"operation"'
+  condition: all
+  exclude_literals:
+    - '"_type"'
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: actor.name
+  client_ip: ipAddress
+  attributes:
+    audit_action: action
+    record_type: type
+    target: target.name
+    result: status

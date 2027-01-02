@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Encryption Key Of Another Cloud Set For Deletion
+id: ec1039a1-b2d8-5440-897a-08f17e54533d
+status: stable
+description: A key or a whole vault of Alibaba Cloud, Tencent Cloud, Huawei Cloud or Oracle Cloud was set for deletion. What it encrypts is lost afterwards.
+level: high
+tags:
+    - attack.impact
+    - attack.t1485
+logsource:
+    product: tumlog
+detection:
+    key:
+        logsource.product:
+            - 'alibaba'
+            - 'oraclecloud'
+            - 'huaweicloud'
+            - 'tencentcloud'
+        audit_action:
+            - 'ScheduleVaultDeletion'
+            - 'ScheduleKeyDeletion'
+            - 'ScheduleKeyVersionDeletion'
+    refused:
+        errorCode|re: '[A-Za-z]'
+    refused_call:
+        logsource.product: 'oraclecloud'
+        status|re: '^[45]'
+    refused_trace:
+        trace_rating:
+            - 'warning'
+            - 'incident'
+    condition: key and not refused and not refused_call and not refused_trace
+falsepositives:
+    - The end of a project

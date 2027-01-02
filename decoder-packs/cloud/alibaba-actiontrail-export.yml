@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: alibaba-actiontrail-export
+version: "1.0.0"
+vendor: Alibaba Cloud
+name: Alibaba Cloud ActionTrail in a log store
+description: Reads a record of ActionTrail that a log store hands on as text within a record.
+priority: 31
+format: alibaba-actiontrail-export
+category: AuditTrail
+
+logsource:
+  product: alibaba
+  service: actiontrail
+  category: audit
+
+match:
+  literals:
+    - '"actiontrail_'
+    - '\"acsRegion\"'
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^\{"timestamp": ?\d+, ?"source": ?"actiontrail_[a-z]+", ?"contents": ?\{"event": ?"\{.*?\\"eventName\\": ?\\"(?<ev>[^"\\]+)\\".*?\\"sourceIpAddress\\": ?\\"(?<ip>[^"\\]+)\\".*?\\"userIdentity\\": ?\{.*?\\"type\\": ?\\"(?<type>[^"\\]+)\\"(?:, ?\\"userName\\": ?\\"(?<user>[^"\\]+)\\")?'
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  client_ip: ip
+  user_id: user
+  event_name: ev
+  attributes:
+    audit_action: ev
+    identity_type: type

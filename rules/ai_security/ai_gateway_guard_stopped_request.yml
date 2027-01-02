@@ -1,0 +1,21 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Guard Of An AI Gateway Stopped A Request
+id: 4a68f9d3-4384-55ee-a84e-79b2745a2a00
+status: stable
+description: A guard of LiteLLM found something that is not allowed in a request to a model, for example personal data or an attack by prompt, and stepped in.
+level: low
+tags:
+    - attack.initial_access
+    - attack.t1190
+logsource:
+    product: tumlog
+detection:
+    guard:
+        logsource.product: 'litellm'
+        guard_result|re: '(?i)intervened|blocked'
+    condition: guard
+falsepositives:
+    - People who paste customer data by mistake

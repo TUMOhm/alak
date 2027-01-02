@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Link Without Sign-in Made For Oracle Cloud Storage
+id: 959f80f1-9aae-5736-80eb-45a7d6dc3748
+status: stable
+description: A link was made with which anybody who knows it reads or writes a storage area of Oracle Cloud, without an account.
+level: medium
+tags:
+    - attack.exfiltration
+    - attack.t1567
+    - attack.t1530
+logsource:
+    product: tumlog
+detection:
+    link:
+        logsource.product: 'oraclecloud'
+        audit_action:
+            - 'CreatePreauthenticatedRequest'
+            - 'CreatePar'
+        status|re: '^2'
+    condition: link
+falsepositives:
+    - Files that are handed to a partner

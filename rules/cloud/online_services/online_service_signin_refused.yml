@@ -5,7 +5,7 @@
 title: Sign-in Refused By An Online Service
 id: aa42a128-c708-5e96-a9d7-d5158c8768fe
 status: stable
-description: One refused sign-in at JumpCloud, Salesforce, OneLogin, Netskope, Snowflake, 1Password, Bitwarden, Slack or Cloudflare. Low on its own, since people mistype; the burst and spraying rules count it.
+description: One refused sign-in at JumpCloud, Salesforce, OneLogin, Netskope, Snowflake, 1Password, Bitwarden, Slack, Cloudflare, Alibaba Cloud, Huawei Cloud, Databricks, DocuSign, Prisma Cloud, Bitbucket, Wiz, Axonius, Cloudflare Access or SailPoint. Low on its own, since people mistype; the burst and spraying rules count it.
 level: low
 tags:
     - attack.credential_access
@@ -49,6 +49,54 @@ detection:
         logsource.product: 'cloudflare'
         audit_action: 'login'
         action_result: 'false'
-    condition: jumpcloud or salesforce or onelogin or netskope or snowflake or onepassword or bitwarden or slack or cloudflare
+    alibaba:
+        logsource.product: 'alibaba'
+        audit_action: 'ConsoleSignin'
+        errorCode|re: '\S'
+    huawei:
+        logsource.product: 'huaweicloud'
+        audit_action|re: '(?i)LoginFailed$'
+    databricks:
+        logsource.product: 'databricks'
+        audit_action:
+            - 'login'
+            - 'tokenLogin'
+            - 'samlLogin'
+            - 'aadBrowserLogin'
+            - 'aadTokenLogin'
+            - 'oidcBrowserLogin'
+            - 'mfaLogin'
+            - 'IpAccessDenied'
+        status|re: '^4'
+    docusign:
+        logsource.product: 'docusign'
+        object_type: 'User'
+        audit_action: 'Login'
+        action_result: 'Failure'
+    prisma:
+        logsource.product: 'prismacloud'
+        audit_action|contains: 'log'
+        object_type: 'Login'
+        action_result: 'fail'
+    bitbucket:
+        logsource.product: 'atlassian'
+        audit_action: 'User login failed'
+    wiz:
+        logsource.product: 'wiz'
+        audit_action|endswith: 'Login'
+        action_result: 'FAILED'
+    axonius:
+        logsource.product: 'axonius'
+        audit_action: 'AuditAction.LoginFrom'
+        action_result: 'failure'
+    cf_access:
+        logsource.product: 'cloudflare'
+        logsource.service: 'access'
+        action_result|re: '(?i)^false$'
+    sailpoint:
+        logsource.product: 'sailpoint'
+        record_type: 'AUTH'
+        result: 'FAILED'
+    condition: jumpcloud or salesforce or onelogin or netskope or snowflake or onepassword or bitwarden or slack or cloudflare or alibaba or huawei or databricks or docusign or prisma or bitbucket or wiz or axonius or cf_access or sailpoint
 falsepositives:
     - Mistyped passwords

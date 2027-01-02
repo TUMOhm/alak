@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"doppler":{"source":"doppler","slug":"exampleslug0001","type":"custom_roles.create","title":"Activity Log: exampleslug0001","text":"Created custom role \"helper\"","user":{"kind":"user","slug":"7d1c2b6e-1111-2222-3333-000000000025","name":"Dana Example","username":"dana"},"link":"https://dashboard.doppler.com/workplace/example/logs?id=exampleslug0001","workplace":{"id":"example","name":"Example Corp"},"createdAt":"2026-04-12T03:08:36.001Z","metadata":{}}}

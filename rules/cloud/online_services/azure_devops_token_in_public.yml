@@ -1,0 +1,22 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Token Of Azure DevOps Found In Public
+id: 74b01554-d63f-56fc-aae9-de0636cba612
+status: stable
+description: Microsoft found a token of this Azure DevOps organisation in a public repository. Anybody can read and use it.
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1552.001
+    - attack.t1528
+logsource:
+    product: tumlog
+detection:
+    found:
+        logsource.product: 'azuredevops'
+        audit_action: 'Token.PatPublicDiscoveryEvent'
+    condition: found
+falsepositives:
+    - None known

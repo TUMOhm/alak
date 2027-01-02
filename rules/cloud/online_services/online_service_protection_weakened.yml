@@ -5,7 +5,7 @@
 title: Protection Of An Online Service Changed
 id: 5867e4d1-6aca-566c-97d0-a9b919164ec2
 status: stable
-description: A protection of Slack, Zoom, Bitwarden, Netskope, Cloudflare, Zscaler Private Access, 1Password or Atlassian was switched off, loosened or changed: data protection, meeting or password rules, filters or access policies.
+description: A protection of Slack, Zoom, Bitwarden, Netskope, Cloudflare, Zscaler Private Access, 1Password, Atlassian, Databricks, Azure DevOps, HCP Terraform, CircleCI, DocuSign, Snyk, LiteLLM, Prisma Cloud, Kolide, Wiz, Tines, Lumos or another cloud was switched off, loosened or changed: data protection, meeting or password rules, filters or access policies.
 level: medium
 tags:
     - attack.defense_evasion
@@ -75,6 +75,106 @@ detection:
             - 'auth_policy'
             - 'authentication_policy'
             - 'ip_allow'
-    condition: slack or zoom or bitwarden or bw_code or netskope or (cloudflare and cf_change) or (zpa and zpa_change) or onepassword or atlassian
+    clouds:
+        logsource.product:
+            - 'alibaba'
+            - 'oraclecloud'
+            - 'huaweicloud'
+            - 'tencentcloud'
+        audit_action|re: '(?i)^(?:SetSafeAuthFlag|modifySecurityPolicy|modifyLoginProtect|SetSecurityPreference|SetPasswordPolicy|DeleteDetectorRecipe|DeleteResponderRecipe|DeleteTarget)$'
+    databricks:
+        logsource.product: 'databricks'
+        audit_action: 'workspaceConfEdit'
+        setting|re: '(?i)^(?:enableIpAccessLists|maxTokenLifetimeDays|enableDeprecatedGlobalInitScripts|enforceUserIsolation)'
+        setting_value|re: '(?i)^(?:false|0|true)?$'
+    devops:
+        logsource.product: 'azuredevops'
+        audit_action:
+            - 'OrganizationPolicy.EnforcePolicyRemoved'
+            - 'Policy.PolicyConfigRemoved'
+            - 'CheckConfiguration.Disabled'
+            - 'CheckConfiguration.Deleted'
+            - 'Security.RemoveAllAccessControlLists'
+    devops_policy:
+        logsource.product: 'azuredevops'
+        audit_action: 'OrganizationPolicy.PolicyValueUpdated'
+        details|re: '(?i)(?:Policy\.Disallow\w+|Policy\.Enforce\w+|Policy\.LogAuditEvents) (?:policy )?was changed (?:from \S+ )?to OFF|Policy\.Allow\w+ (?:policy )?was changed (?:from \S+ )?to ON'
+    devops_setting:
+        logsource.product: 'azuredevops'
+        audit_action|endswith: 'ProjectSettings'
+        details|re: '(?i)"(?:Enforce|Status|Disable)\w+" changed from "True" to "False"'
+    devops_rights:
+        logsource.product: 'azuredevops'
+        audit_action: 'Security.ModifyPermission'
+        details|re: '(?i)(?:BypassPolic|Bypass polic|ManagePermissions|AdministerBuildPermissions).* was set to Allow'
+    terraform:
+        logsource.product: 'terraform'
+        object_type:
+            - 'policy_check'
+            - 'task_stage'
+            - 'policy_set'
+        audit_action:
+            - 'override'
+            - 'destroy'
+    circleci:
+        logsource.product: 'circleci'
+        audit_action:
+            - 'context.restriction.delete'
+    docusign:
+        logsource.product: 'docusign'
+        object_type: 'Account'
+        audit_action: 'SettingsChanged'
+        setting: 'Security Settings'
+    snyk:
+        logsource.product: 'snyk'
+        audit_action:
+            - 'org.project.stop_monitor'
+            - 'org.project.ignore.create'
+            - 'group.request_access_settings.edit'
+            - 'org.policy.delete'
+            - 'group.policy.delete'
+            - 'org.sast_settings.edit'
+            - 'org.project.pr_check.edit'
+    litellm:
+        logsource.product: 'litellm'
+        object_type: 'LiteLLM_GuardrailsTable'
+        audit_action:
+            - 'deleted'
+            - 'updated'
+    prisma:
+        logsource.product: 'prismacloud'
+        audit_action|re: '(?i)''\) (?:disabled|deleted) (?:alert rule|policy)'
+    kolide:
+        logsource.product: 'kolide'
+        details|re: '(?i)^(?:Changed ''Prevent Deregistration'' from ''true''|Paused check|Changed Default Authentication Mode.* to \"anyone\")'
+    wiz:
+        logsource.product: 'wiz'
+        audit_action:
+            - 'UpdateIPRestrictions'
+            - 'DeleteCloudConfigurationRule'
+            - 'DeleteConnector'
+            - 'UpdateScannerSettings'
+            - 'UpdateLoginSettings'
+            - 'DeleteCICDScanPolicy'
+            - 'DeleteAutomationRule'
+            - 'DeleteImageIntegrityValidator'
+            - 'DeleteDataClassifier'
+    tines:
+        logsource.product: 'tines'
+        audit_action:
+            - 'ActionsDisabledChange'
+            - 'CustomCertificateAuthoritySet'
+    elastic:
+        logsource.product: 'elasticcloud'
+        audit_action: 'DELETE'
+        request_url|contains: 'traffic-filter'
+        status|re: '^2'
+    lumos:
+        logsource.product: 'lumos'
+        audit_action: 'SOD_POLICY_DELETED'
+    sailpoint:
+        logsource.product: 'sailpoint'
+        audit_action: 'SOD_POLICY_DELETED'
+    condition: (slack or zoom or bitwarden or bw_code or netskope or (cloudflare and cf_change) or (zpa and zpa_change) or onepassword or atlassian) or clouds or databricks or devops or devops_policy or devops_setting or devops_rights or terraform or circleci or docusign or snyk or litellm or prisma or kolide or wiz or tines or elastic or lumos or sailpoint
 falsepositives:
     - Planned changes by an administrator

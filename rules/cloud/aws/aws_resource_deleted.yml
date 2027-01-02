@@ -33,6 +33,10 @@ detection:
             - '"DeleteKnowledgeBase"'
     failed:
         errorCode|re: '\S'
-    condition: selection and not failed
+    global:
+        logsource.product: 'aws'
+        logsource.service: 'cloudtrail'
+        PayloadSanitized|contains: '"DeleteGlobalCluster"'
+    condition: (selection and not failed) or (global and not failed)
 falsepositives:
     - Ordinary administration

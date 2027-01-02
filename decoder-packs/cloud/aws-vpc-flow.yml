@@ -6,7 +6,7 @@ id: aws-vpc-flow
 version: "1.0.0"
 vendor: AWS
 name: AWS VPC Flow Log
-description: Decodes flow logs of an AWS network in the default order of the fields.
+description: Decodes the accepted connections in flow logs of an AWS network in the default order of the fields.
 priority: 32
 format: aws-vpc-flow
 category: AuditTrail
@@ -19,12 +19,11 @@ logsource:
 match:
   literals:
     - ' ACCEPT OK'
-    - ' REJECT OK'
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:[2-9]|1\d) (?<account>\d{12}) (?<iface>eni-[0-9a-f]+) (?<src>[0-9a-fA-F.:]+) (?<dst>[0-9a-fA-F.:]+) (?<spt>\d+) (?<dpt>\d+) (?<proto>\d+) (?<packets>\d+) (?<bytes>\d+) (?<start>\d+) (?<end>\d+) (?<act>ACCEPT|REJECT) OK'
+  pattern: '^(?:[2-9]|1\d) (?<account>\d{12}) (?<iface>eni-[0-9a-f]+) (?<src>[0-9a-fA-F.:]+) (?<dst>[0-9a-fA-F.:]+) (?<spt>\d+) (?<dpt>\d+) (?<proto>\d+) (?<packets>\d+) (?<bytes>\d+) (?<start>\d+) (?<end>\d+) (?<act>ACCEPT) OK'
 
 mappings:
   timestamp: start

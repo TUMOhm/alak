@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cloudflare-warp-toggle
+version: "1.0.0"
+vendor: Cloudflare
+name: Cloudflare WARP Switched
+description: Decodes when somebody switched the WARP program of a computer on or off.
+priority: 32
+format: cloudflare-warp-toggle
+category: AuditTrail
+
+logsource:
+  product: cloudflare
+  service: warp
+  category: audit
+
+match:
+  literals:
+    - '"Toggled"'
+    - '"DeviceID"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: Timestamp
+  hostname: Hostname
+  user_id: UserEmail
+  attributes:
+    warp_on: Toggled

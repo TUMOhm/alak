@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: google-security-command-center
+version: "1.0.0"
+vendor: Google
+name: Google Security Command Center
+description: Decodes the findings of Google Security Command Center.
+priority: 32
+format: google-security-command-center
+category: SecurityThreat
+
+logsource:
+  product: gcp
+  service: security_command_center
+  category: audit
+
+match:
+  literals:
+    - '"finding"'
+    - '"findingClass"'
+    - '"resource"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: finding.eventTime
+  client_ip: finding.access.callerIp
+  user_id: finding.access.principalEmail
+  event_name: finding.findingClass
+  attributes:
+    finding.findingClass: finding.findingClass
+    finding.severity: finding.severity
+    finding.state: finding.state
+    finding_title: finding.category
+    target: resource.name

@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: push-security-event
+version: "1.0.0"
+vendor: Push Security
+name: Push Security Event
+description: Decodes what Push Security sees in the browsers of employees.
+priority: 32
+format: push-security-event
+category: AuditTrail
+
+logsource:
+  product: pushsecurity
+  service: browser
+  category: audit
+
+match:
+  literals:
+    - '"object"'
+    - '"new"'
+    - '"old"'
+    - '"version"'
+  condition: all
+  exclude_literals:
+    - '"action"'
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: timestamp
+  client_ip: new.sourceIpAddress
+  user_id: [new.employee.email, new.employeeId]
+  event_name: object
+  attributes:
+    object_type: object
+    browser_mode: new.mode
+    finding_type: new.type
+    alert_status: new.state
+    app_type: new.appType
+    url: new.url

@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: iru-audit
+version: "1.0.0"
+vendor: Iru
+name: Iru Audit Log
+description: Decodes the audit log of Iru, formerly Kandji, which manages Macs and phones.
+priority: 32
+format: iru-audit
+category: AuditTrail
+
+logsource:
+  product: iru
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"occurred_at"'
+    - '"target_type"'
+    - '"new_state"'
+    - '"actor_type"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: occurred_at
+  user_id: [admin.email, actor_id]
+  event_name: action
+  attributes:
+    audit_action: action
+    object_type: target_type
+    target_name: new_state.name
+    item_type: new_state.type

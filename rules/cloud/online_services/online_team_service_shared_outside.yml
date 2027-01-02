@@ -5,7 +5,7 @@
 title: Stranger Or New Person Let Into A Team Service
 id: 808e9175-3fb6-5246-b463-de68f95690c8
 status: stable
-description: A guest, a stranger or a new person got access to content of Notion, MongoDB Atlas, Box or Dropbox.
+description: A guest, a stranger or a new person got access to content of Notion, MongoDB Atlas, Box, Dropbox or Databricks.
 level: low
 tags:
     - attack.exfiltration
@@ -40,6 +40,12 @@ detection:
             - '"shared_content_add_member"'
             - '"shared_folder_transfer_ownership"'
             - '"shared_link_create"'
-    condition: notion or mongo or (box_t and box_s) or box_g or dropbox
+    databricks:
+        logsource.product: 'databricks'
+        audit_action:
+            - 'createRecipient'
+            - 'createShare'
+            - 'updateSharePermissions'
+    condition: (notion or mongo or (box_t and box_s) or box_g or dropbox) or databricks
 falsepositives:
     - Everyday work with partners

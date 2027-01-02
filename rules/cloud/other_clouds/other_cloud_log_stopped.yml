@@ -1,0 +1,56 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Log Of Another Cloud Stopped
+id: 5ca29c93-5d96-54fd-a94c-29f91c48c61c
+status: stable
+description: The record of calls of Alibaba Cloud, Tencent Cloud or Huawei Cloud was deleted or switched off, or Cloud Guard of Oracle Cloud was switched off. What happens next leaves no trace.
+level: critical
+tags:
+    - attack.defense_evasion
+    - attack.t1562.008
+logsource:
+    product: tumlog
+detection:
+    alibaba:
+        logsource.product: 'alibaba'
+        audit_action:
+            - 'DeleteTrail'
+            - 'StopLogging'
+            - 'DeleteInnerTrail'
+            - 'StopInnerTrailLogging'
+    tencent:
+        logsource.product: 'tencentcloud'
+        audit_action:
+            - 'DeleteAuditTrack'
+            - 'DeleteAudit'
+            - 'StopLogging'
+    tencent_off:
+        logsource.product: 'tencentcloud'
+        audit_action: 'ModifyAuditTrack'
+        requestParameters|re: '"Status"\s*:\s*0\b'
+    huawei:
+        logsource.product: 'huaweicloud'
+        audit_action: 'deleteTracker'
+    huawei_off:
+        logsource.product: 'huaweicloud'
+        audit_action: 'updateTracker'
+        request|contains: 'disabled'
+    oracle:
+        logsource.product: 'oraclecloud'
+        audit_action: 'UpdateConfiguration'
+        service_name: 'CloudGuard'
+        PayloadSanitized|re: '"status"\s*:\s*"DISABLED"'
+    refused:
+        errorCode|re: '[A-Za-z]'
+    refused_call:
+        logsource.product: 'oraclecloud'
+        status|re: '^[45]'
+    refused_trace:
+        trace_rating:
+            - 'warning'
+            - 'incident'
+    condition: (alibaba or tencent or tencent_off or huawei or huawei_off or oracle) and not refused and not refused_call and not refused_trace
+falsepositives:
+    - An account that is being closed

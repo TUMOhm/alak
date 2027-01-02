@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Main Account Of Another Cloud Signed In
+id: 6431afa5-bebe-5471-82c7-dfd0ec34800c
+status: stable
+description: The main account of Alibaba Cloud, Tencent Cloud or Huawei Cloud signed in. It can do everything and should stay unused.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.persistence
+    - attack.t1078.004
+logsource:
+    product: tumlog
+detection:
+    alibaba:
+        logsource.product: 'alibaba'
+        audit_action: 'ConsoleSignin'
+        identity_type: 'root-account'
+    tencent:
+        logsource.product: 'tencentcloud'
+        audit_action: 'ConsoleLogin'
+        identity_type: 'Root'
+    huawei:
+        logsource.product: 'huaweicloud'
+        audit_action: 'login'
+        root_user: 'true'
+    refused:
+        errorCode|re: '[A-Za-z]'
+    refused_call:
+        logsource.product: 'oraclecloud'
+        status|re: '^[45]'
+    refused_trace:
+        trace_rating:
+            - 'warning'
+            - 'incident'
+    condition: (alibaba or tencent or huawei) and not refused and not refused_call and not refused_trace
+falsepositives:
+    - A small company that has one account only

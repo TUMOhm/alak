@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: microsoft-sentinel-incident
+version: "1.0.0"
+vendor: Microsoft
+name: Microsoft Sentinel Incident Or Alert
+description: Decodes the incidents and alerts of Microsoft Sentinel.
+priority: 32
+format: microsoft-sentinel-incident
+category: SecurityThreat
+
+logsource:
+  product: sentinel
+  service: alert
+  category: audit
+
+match:
+  literals:
+    - '"Microsoft.SecurityInsights/'
+    - '"properties"'
+    - '"severity"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: [properties.createdTimeUtc, properties.timeGenerated]
+  event_name: [kind, type]
+  attributes:
+    finding_title: [properties.title, properties.alertDisplayName]
+    finding_severity: properties.severity
+    alert_status: properties.status
+    product_name: [properties.productName, properties.providerName]

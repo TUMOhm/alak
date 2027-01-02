@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"category":"AZFWNetworkRule","properties":{"Action":"Allow","ActionReason":"","DestinationIp":"198.51.100.9","DestinationPort":443,"Policy":"policy","Protocol":"TCP","Rule":"r","RuleCollection":"c","RuleCollectionGroup":"g","SourceIp":"10.0.2.4","SourcePort":1234},"resourceId":"/SUBSCRIPTIONS/0000/RESOURCEGROUPS/RG/PROVIDERS/MICROSOFT.NETWORK/AZUREFIREWALLS/FW01","time":"2026-04-12T10:39:59.849Z"}

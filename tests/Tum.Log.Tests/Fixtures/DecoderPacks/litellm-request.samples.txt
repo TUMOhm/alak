@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"request_id":"chatcmpl-1","call_type":"acompletion","spend":0.001,"total_tokens":120,"model":"gpt-4o","custom_llm_provider":"openai","user":"dana","status":"failure","startTime":"2026-04-12T11:46:50Z","metadata":{"guardrail_information":[{"guardrail_name":"presidio-pii","guardrail_provider":"presidio","guardrail_mode":"pre_call","guardrail_response":{},"guardrail_status":"guardrail_intervened"}]}}

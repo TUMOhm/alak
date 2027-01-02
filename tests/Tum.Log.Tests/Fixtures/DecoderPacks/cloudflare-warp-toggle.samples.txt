@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"AccountID":"a1","AccountName":"Example","DeviceID":"7d1c2b6e-1111-2222-3333-000000000001","DeviceRegistrationID":"7d1c2b6e-1111-2222-3333-000000000002","Hostname":"pc-7","SerialNumber":"C02","Timestamp":"2026-04-12T00:00:00Z","Toggled":false,"UserEmail":"kim"}

@@ -5,7 +5,7 @@
 title: Guard Of The Sign-in Removed In An Application
 id: b13c81d3-d2c0-5e7a-9b1c-fa2477ec422a
 status: stable
-description: The second step, the single sign-on or the limit to known addresses was removed or switched off in Teleport, authentik, Claude, GitLab or Nextcloud. Afterwards a stolen password is enough.
+description: The second step, the single sign-on or the limit to known addresses was removed or switched off in Teleport, authentik, Claude, the OpenAI platform, GitLab or Nextcloud. Afterwards a stolen password is enough.
 level: medium
 tags:
     - attack.persistence
@@ -76,7 +76,13 @@ detection:
         event_type:
             - 'REMOVE_TOTP'
             - 'REMOVE_CREDENTIAL'
-    condition: teleport or authentik or authentik_model or claude or claude_switch or gitlab or nextcloud or lastpass or pingone or auth0 or keycloak
+    openai:
+        logsource.product: 'openai'
+        audit_action:
+            - 'ip_allowlist.deleted'
+            - 'ip_allowlist.config.deactivated'
+            - 'scim.disabled'
+    condition: teleport or authentik or authentik_model or claude or claude_switch or gitlab or nextcloud or lastpass or pingone or auth0 or keycloak or openai
 
 falsepositives:
     - A lost telephone

@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: docusign-monitor
+version: "1.0.0"
+vendor: DocuSign
+name: DocuSign Monitor
+description: Decodes the events of DocuSign Monitor.
+priority: 32
+format: docusign-monitor
+category: AuditTrail
+
+logsource:
+  product: docusign
+  service: monitor
+  category: audit
+
+match:
+  literals:
+    - '"eventId"'
+    - '"organizationId"'
+    - '"ipAddressLocation"'
+    - '"object"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: timestamp
+  client_ip: ipAddress
+  user_id: userId
+  event_name: action
+  attributes:
+    audit_action: action
+    object_type: object
+    setting: property
+    action_result: result
+    alert_title: data.AlertName
+    alert_severity: data.Severity

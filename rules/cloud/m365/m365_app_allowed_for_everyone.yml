@@ -1,0 +1,26 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Application Allowed For Everybody In Microsoft 365
+id: c534bef2-7de4-56a0-8ffd-8deb7778b8bb
+status: stable
+description: An administrator gave an application its permissions in the name of all people of the organisation. Whoever controls the application reaches the data of everybody.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1098.003
+logsource:
+    product: tumlog
+detection:
+    selection:
+        logsource.product: 'm365'
+        logsource.service: 'audit'
+        Operation: 'Consent to application.'
+    all:
+        PayloadSanitized|re: '(?i)"ConsentContext\.OnBehalfOfAll",\s*"NewValue":\s*"\[?[^"]{0,20}True'
+    failed:
+        ResultStatus|startswith: 'Fail'
+    condition: selection and all and not failed
+falsepositives:
+    - A new business application

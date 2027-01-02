@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: azure-app-service-http
+version: "1.0.0"
+vendor: Microsoft
+name: Azure App Service Web Log
+description: Decodes the web requests to an Azure App Service.
+priority: 32
+format: azure-app-service-http
+event_name: HTTP.REQUEST
+category: AuditTrail
+
+logsource:
+  product: azure
+  service: app_service
+  category: webserver
+
+match:
+  literals:
+    - '"AppServiceHTTPLogs"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: time
+  client_ip: [Properties.CIp, properties.CIp]
+  http_method: [Properties.CsMethod, properties.CsMethod]
+  request_path: [Properties.CsUriStem, properties.CsUriStem]
+  status_code: [Properties.ScStatus, properties.ScStatus]
+  hostname: [Properties.CsHost, properties.CsHost]
+  attributes:
+    user_agent: [Properties.UserAgent, properties.UserAgent]
+    query: [Properties.CsUriQuery, properties.CsUriQuery]
