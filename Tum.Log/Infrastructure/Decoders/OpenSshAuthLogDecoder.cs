@@ -75,7 +75,9 @@ namespace Tum.Log.Infrastructure.Decoders
         private static partial Regex PenaltyRegex();
 
         [GeneratedRegex(
+#pragma warning disable S2068 // "PWD" is the working folder in a line of sudo, not a password
             @"^(?<user>[^\s:;]+)\s*:\s*(?:(?<err>[^;]+?)\s*;\s*)?TTY=(?<tty>[^;]*)\s*;\s*(?:CHROOT=(?<chroot>[^;]*)\s*;\s*)?PWD=(?<workingDir>[^;]*)\s*;\s*USER=(?<target>[^;]*)\s*;\s*(?:(?:GROUP|TSID|ENV)=[^;]*;\s*){0,3}COMMAND=(?<cmd>.+)$",
+#pragma warning restore S2068
             RegexOptions.CultureInvariant,
             matchTimeoutMilliseconds: 100)]
         private static partial Regex SudoExecRegex();
