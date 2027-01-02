@@ -246,7 +246,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
         private static readonly HashSet<string> CountableEventFields = new(StringComparer.OrdinalIgnoreCase)
         {
             "TargetUserName", "SubjectUserName", "SubjectLogonId", "TargetServerName", "WorkstationName", "IpAddress", "SourceAddress", "DestAddress", "DestPort",
-            "ShareName", "RelativeTargetName", "PipeName", "ServiceName", "TargetFilename", "TargetObject", "ObjectDN", "OperationType", "EventID", "TaskName", "param1", "param2",
+            "ShareName", "RelativeTargetName", "PipeName", "ServiceName", "TargetFilename", "TargetObject", "ObjectDN", "OperationType", "EventID", "TaskName", "Resource", "param1", "param2",
             "AuthenticationPackageName",
             // Fields of security products and cloud sign-ins.
             "rule_name", "risk_object", "country", "session_id",

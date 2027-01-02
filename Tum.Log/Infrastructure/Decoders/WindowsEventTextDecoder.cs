@@ -15,7 +15,7 @@ namespace Tum.Log.Infrastructure.Decoders
 {
     /// <summary>
     /// Windows events as a Splunk forwarder writes them without <c>renderXml</c>: the local time, then "LogName=", "EventCode="
-    /// and so on, and after "Message=" the English text of the Event Viewer. The labels of that text become the field names of
+    /// and so on, and after "Message=" the English text of the Event Viewer (a refused sign-in may be German). The labels of that text become the field names of
     /// the event's XML, and <see cref="WindowsEventXmlDecoder"/> does the rest.
     /// </summary>
     public sealed class WindowsEventTextDecoder : ILogDecoder
@@ -83,6 +83,35 @@ namespace Tum.Log.Infrastructure.Decoders
             ["7045 Service Account"] = "AccountName",
         };
 
+        /// <summary>The labels of a refused sign-in (4625) on a German Windows, as people published it. Other languages and the
+        /// other German events are not known: a label from memory that is wrong would silently lose its field.</summary>
+        private static readonly Dictionary<string, string> GermanLabels = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Antragsteller"] = "Subject",
+            ["Konto, für das die Anmeldung fehlgeschlagen ist"] = "Account For Which Logon Failed",
+            ["Sicherheits-ID"] = "Security ID",
+            ["Kontoname"] = "Account Name",
+            ["Kontodomäne"] = "Account Domain",
+            ["Anmelde-ID"] = "Logon ID",
+            ["Anmeldetyp"] = "Logon Type",
+            ["Fehlerinformationen"] = "Failure Information",
+            ["Fehlerursache"] = "Failure Reason",
+            ["Unterstatus"] = "Sub Status",
+            ["Prozessinformationen"] = "Process Information",
+            ["Aufrufprozess-ID"] = "Caller Process ID",
+            ["Aufrufprozessname"] = "Caller Process Name",
+            ["Netzwerkinformationen"] = "Network Information",
+            ["Arbeitsstationsname"] = "Workstation Name",
+            ["Quellnetzwerkadresse"] = "Source Network Address",
+            ["Quellport"] = "Source Port",
+            ["Detaillierte Authentifizierungsinformationen"] = "Detailed Authentication Information",
+            ["Anmeldeprozess"] = "Logon Process",
+            ["Authentifizierungspaket"] = "Authentication Package",
+            ["Übertragene Dienste"] = "Transited Services",
+            ["Paketname (nur NTLM)"] = "Package Name (NTLM only)",
+            ["Schlüssellänge"] = "Key Length",
+        };
+
         /// <summary>What the Event Viewer writes for the numbers that the event itself holds.</summary>
         private static readonly Dictionary<string, string> Accounts = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -92,6 +121,10 @@ namespace Tum.Log.Infrastructure.Decoders
             [@"NT AUTHORITY\LOCAL SERVICE"] = "S-1-5-19",
             [@"NT AUTHORITY\NETWORK SERVICE"] = "S-1-5-20",
             [@"BUILTIN\Administrators"] = "S-1-5-32-544",
+            [@"NT-AUTORITÄT\SYSTEM"] = "S-1-5-18",
+            [@"NT-AUTORITÄT\LOKALER DIENST"] = "S-1-5-19",
+            [@"NT-AUTORITÄT\NETZWERKDIENST"] = "S-1-5-20",
+            [@"VORDEFINIERT\Administratoren"] = "S-1-5-32-544",
             [@"BUILTIN\Remote Desktop Users"] = "S-1-5-32-555",
             [@"BUILTIN\Remote Management Users"] = "S-1-5-32-580",
         };
@@ -270,7 +303,8 @@ namespace Tum.Log.Infrastructure.Decoders
 
                 bool indented = char.IsWhiteSpace(line[0]);
                 int colon = content.IndexOf(':');
-                if (colon is < 2 or > 45 || !content.AsSpan(0, colon).ContainsOnlyLabelCharacters() ||
+                string? german = colon > 0 ? GermanLabels.GetValueOrDefault(content[..colon].Trim()) : null;
+                if (colon < 0 || (german is null && (colon is < 2 or > 45 || !content.AsSpan(0, colon).ContainsOnlyLabelCharacters())) ||
                     (colon + 1 < content.Length && !char.IsWhiteSpace(content[colon + 1])))
                 {
                     if (!indented && afterEmpty)
@@ -292,7 +326,7 @@ namespace Tum.Log.Infrastructure.Decoders
                 }
 
                 afterEmpty = false;
-                string label = content[..colon].Trim();
+                string label = german ?? content[..colon].Trim();
                 string value = content[(colon + 1)..].Trim();
                 if (!indented && value.Length == 0)
                 {
