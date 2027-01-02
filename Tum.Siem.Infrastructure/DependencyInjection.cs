@@ -812,7 +812,7 @@ public static class DependencyInjection
         services.AddSingleton<ProcessLineageTracker>();
         services.AddSingleton<IdentityRiskScorer>();
         services.AddSingleton<AttackPathTracker>();
-        services.AddSingleton<AttackTraceService>();
+        services.AddSingleton<IAttackTraceService, AttackTraceService>();
         services.AddSingleton<IIdentityRiskView>(sp => sp.GetRequiredService<IdentityRiskScorer>());   // per-identity windows outlive a request scope
         services.AddSingleton(OtDriftDetector.FromConfiguration(configuration));   // read now: a bad controller IP stops start-up
         // One OT drift detector per tenant (baselines, door state and alerts never mix); with tenancy off only the platform one.

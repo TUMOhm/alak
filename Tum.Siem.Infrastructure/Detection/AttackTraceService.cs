@@ -3,6 +3,8 @@
 // Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 using System.Diagnostics;
+using Tum.Siem.Application.Contracts.Detection;
+using Tum.Siem.Application.Ports.Detection;
 using Tum.Trust.Security.Core.Interfaces.Logging;
 using Tum.Trust.Security.Core.Models.Logging;
 using Tum.Trust.Security.Core.Models.Query;
@@ -13,21 +15,12 @@ using Tum.Trust.Security.Infrastructure.Sigma;
 
 namespace Tum.Siem.Infrastructure.Detection;
 
-/// <summary>One step of a traced way. <paramref name="Rule"/> is null for a sign-in, which shows how somebody moved.</summary>
-/// <param name="Likely">Joined by an address, by a name that the logs write differently, or through somebody else on the same computer; otherwise the log itself names the computer or the account.</param>
-/// <param name="Via">The clue that led here, such as <c>user somchai</c>.</param>
-public sealed record AttackTraceStep(DateTimeOffset AtUtc, string LogId, string EventName, string? Rule, string? Level, string? Computer, string? User, string? FromIp, string? ToIp, bool Likely, string Via);
-
-/// <param name="Shared">Addresses and computers that too many people use to follow everybody there.</param>
-/// <param name="Incomplete">Not every event of the time was read, or more clues were left: the way may be longer.</param>
-public sealed record AttackTrace(string LogId, DateTimeOffset FromUtc, DateTimeOffset ToUtc, IReadOnlyList<string> Computers, IReadOnlyList<AttackTraceStep> Steps, IReadOnlyList<string> Shared, int EventsRead, bool Incomplete);
-
 /// <summary>
 /// Follows one event through the sealed history: what else did its computer, its account and its address do, on which other
 /// computers, and so on from there. Only signs (a rule matches) and sign-ins become steps and give new clues. No AI.
 /// The rules run in an engine of their own, so that looking back does not count into the live counting rules.
 /// </summary>
-public sealed class AttackTraceService
+public sealed class AttackTraceService : IAttackTraceService
 {
     public const int MaxDepth = 6;
     public const int MaxClues = 15;
@@ -52,7 +45,7 @@ public sealed class AttackTraceService
         public override string ToString() => $"{Kind} {Name}";
     }
 
-    /// <summary>Null when the event is not in the history.</summary>
+    /// <inheritdoc />
     public async Task<AttackTrace?> TraceAsync(string logId, int hours, CancellationToken cancellationToken = default)
     {
         await _turns.WaitAsync(cancellationToken).ConfigureAwait(false);

@@ -8,7 +8,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Tum.Trust.Security.Core.Interfaces.Logging;
 using Tum.Trust.Security.Core.Models.Logging;
-using Tum.Siem.Infrastructure.Detection;
+using Tum.Siem.Application.Contracts.Detection;
+using Tum.Siem.Application.Ports.Detection;
 using Tum.Trust.Security.Core.Models.Query;
 using Tum.Siem.Application.Contracts.Ingestion;
 using Tum.Siem.Application.Ports.Ingestion;
@@ -187,7 +188,7 @@ public sealed class LogsController : ControllerBase
     [ProducesResponseType(typeof(AttackTrace), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
-    public async Task<IActionResult> Trace([FromRoute] string logId, [FromServices] AttackTraceService traces, [FromQuery] int hours = 24, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> Trace([FromRoute] string logId, [FromServices] IAttackTraceService traces, [FromQuery] int hours = 24, CancellationToken cancellationToken = default)
         => await traces.TraceAsync(logId, hours, cancellationToken) is { } trace ? Ok(trace) : NotFound();
 
     private static DateTimeOffset CeilingToSecond(DateTimeOffset value)
