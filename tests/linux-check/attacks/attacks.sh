@@ -6,7 +6,7 @@ export ASPNETCORE_ENVIRONMENT=Production ASPNETCORE_URLS=http://127.0.0.1:5200 S
 if [[ "${RULES:-}" == sigmahq ]]; then git clone -q --depth 1 https://github.com/SigmaHQ/sigma sigma; mkdir ext; cp -r sigma/rules/{windows,web,linux,network,application,cloud} ext/; export Siem__ExternalRulesDirectory="$W/ext" Siem__ExternalRulesMaxDirectoryFiles=10000; echo "SigmaHQ rule files: $(find ext -name '*.yml' | wc -l)"; fi
 [ "${1:-}" = rl ] && unset Auth__RateLimitPerMinute
 [ "${1:-}" = journal ] && export Siem__PublicBaseUrl=https://localhost:5200
-(cd "$SERVER"; exec dotnet Tum.Siem.Server.dll >"$W/server.log" 2>&1) &
+(cd "$SERVER"; exec dotnet Tum.Siem.Server.dll ${WEBROOT:+--webroot "$WEBROOT"} >"$W/server.log" 2>&1) &
 for _ in $(seq 60); do curl -fsS http://127.0.0.1:5200/health >/dev/null 2>&1 && break; sleep 1; done
 python3 -c 'import requests' 2>/dev/null || pip install -q --break-system-packages requests; A() { python3 "$H/attacks.py" "$@"; }
 ps -o rss= -C dotnet | awk '{s+=$1} END {print "     server memory at the start: " s/1024 " MB"}'; A rules; SECONDS=0
@@ -34,7 +34,9 @@ web)
   hydra -l root -P pw -t 4 ssh://127.0.0.1 >/dev/null 2>&1; sleep 2; sudo journalctl -t sshd -t sshd-session --since "$t0" -o short --no-pager | grep -v '^--' >ssh.log; A lines "hydra on SSH" ssh.log 192.0.2.206 ;;
 chains) python3 "$H/chains.py" ;;
 rl) python3 "$H/rl.py" ;;
-path) python3 "$H/path.py" "$PRODUCT"; rc=$? ;;
+path)
+  python3 "$H/path.py" "$PRODUCT" one; sleep 3; mkdir -p "$GITHUB_WORKSPACE/shots"; NODE_PATH="$PRODUCT/Tum.Siem.Web/node_modules" SHOTS="$GITHUB_WORKSPACE/shots" node "$H/trace.mjs"; r1=$?
+  python3 "$H/path.py" "$PRODUCT"; rc=$((r1 + $?)) ;;
 live) python3 "$H/live.py" ;;
 pentest) python3 "$H/pentest.py" ;;
 journal) bash "$H/jr.sh" ;;

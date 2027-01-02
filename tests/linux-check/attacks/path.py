@@ -27,11 +27,15 @@ for l in gzip.open(P + "/tests/Tum.Log.Tests/Fixtures/RuleSamples/rule-samples.t
     t = open(f, encoding="utf-8").read(); lv = re.search(r"^level:\s*(\w+)", t, re.M)[1]; k = re.search(r"attack\.(t\d+)", t)
     if lv in ("medium", "high") and k: best[rule] = (k[1], line)
 now = lambda: datetime.datetime.now(datetime.timezone.utc)
-weak = []
+weak = []; one_only = len(sys.argv) > 2
+if one_only: best = dict(list(best.items())[:40])
 for rule, (k, line) in best.items():
     n = next(N); e, risk, m = send(dress(line, f"probe{n}", now(), n))
     if m and risk < 70: weak.append((k, rule, line))
 print(f"     {len(best)} recorded signs of one person, {len(weak)} match a rule without an alert"); kinds = {k: (r, l) for k, r, l in weak}; names = sorted(kinds); print("     kinds", len(names))
+if one_only:  # one person, for the look at the console
+    for j, k in enumerate(names[:5]): send(dress(kinds[k][1], "somchai", now() - datetime.timedelta(minutes=50 - 9 * j), 900 + j))
+    sys.exit()
 check(len(names) >= 8, "enough weak signs to draw from", len(names)); time.sleep(3); got = collections.Counter(); seen = set(paths()); all_ = {}; ends = []
 for i in range(40):  # people who leave 5 different weak signs on 5 devices
     R.shuffle(names); who = f"walker{i:02}"; start = now() - datetime.timedelta(minutes=50)

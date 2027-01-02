@@ -33,11 +33,11 @@ jobs:
       fail-fast: false
       matrix:
         part: [windows, web, chains, live, pentest, journal, samples, quiet, rl, path]
-        product: [833c6e45db294435b95fcd42997f786eb1c683d3]
+        product: [c0e696091de5f0611b3f108be81703aa58fa45e9]
         rules: [builtin]
         include:
-          - { part: windows, product: 833c6e45db294435b95fcd42997f786eb1c683d3, rules: sigmahq }
-          - { part: quiet, product: 833c6e45db294435b95fcd42997f786eb1c683d3, rules: sigmahq }
+          - { part: windows, product: c0e696091de5f0611b3f108be81703aa58fa45e9, rules: sigmahq }
+          - { part: quiet, product: c0e696091de5f0611b3f108be81703aa58fa45e9, rules: sigmahq }
     runs-on: ubuntu-latest
     timeout-minutes: 40
     defaults:
@@ -62,4 +62,8 @@ jobs:
           cp -r product/rules server/
       - run: |
           gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n quiet -D quiet
+          if [ "${{ matrix.part }}" = path ]; then (cd product/Tum.Siem.Web && npm ci --ignore-scripts --no-audit --no-fund --loglevel error && npm run build >/dev/null && ./node_modules/.bin/playwright install --with-deps chromium >/dev/null); export WEBROOT="$PWD/product/Tum.Siem.Server/wwwroot"; fi
           RULES=${{ matrix.rules }} PRODUCT="$PWD/product" SERVER="$PWD/server" bash tests/linux-check/attacks/attacks.sh ${{ matrix.part }}
+      - if: always() && matrix.part == 'path'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: shots, path: shots, retention-days: 3 }
