@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^named: client (?:@0x[0-9a-f]+ )?(?<src>[0-9a-fA-F:.]+)#(?<spt>\d+)(?: \([^)]*\))?: (?:view [^:]+: )?answer: (?<name>\S+?)\.? (?<cls>[A-Z]+) (?<type>[A-Z0-9]+)(?: \((?<dst>[0-9a-fA-F:.]+)\))? -> (?<rc>[A-Z]+) ?(?<ans>.*)$'
+  pattern: '^(?:(?:<\d+>)?[A-Z][a-z]{2} +\d+ [\d:]+ [\w./-]+ (?:info|notice|warning|err|debug) )?named(?:\[\d+\])?: client (?:@0x[0-9a-f]+ )?(?<src>[0-9a-fA-F:.]+)#(?<spt>\d+)(?: \([^)]*\))?: (?:view [^:]+: )?answer: (?<name>\S+?)\.? (?<cls>[A-Z]+) (?<type>[A-Z0-9]+)(?: \((?<dst>[0-9a-fA-F:.]+)\))? -> (?<rc>[A-Z]+) ?(?<ans>.*)$'
 
 mappings:
   keep_unmapped: false

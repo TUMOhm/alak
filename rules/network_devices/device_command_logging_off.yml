@@ -26,6 +26,7 @@ detection:
             - '(?i)^undo info-center (?:enable|loghost|logfile)\b'
             - '(?i)^(?:reset (?:logbuffer|logfile|security-logfile)|info-center disable)'
             - '(?i)(?:^|; ?)no aaa accounting\b'
+            - '(?i)^(?:clear|del|delete) logging-servers?\b'
     old_rule:
         PayloadSanitized|contains: '%PARSER-5-CFGLOG_LOGGEDCMD:'
     junos:

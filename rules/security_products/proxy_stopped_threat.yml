@@ -5,7 +5,7 @@
 title: Web Proxy Found A Threat In The Traffic Of A User
 id: 531567c1-fffb-5996-b9bc-882fc7e83ba6
 status: stable
-description: The Zscaler web proxy names malware, a miner or an exploit in what a user opened.
+description: A web proxy (Zscaler, iboss, Barracuda) names malware, phishing, a miner or an exploit in what a user opened.
 level: high
 tags:
     - attack.command_and_control
@@ -24,6 +24,16 @@ detection:
             - 'none'
             - 'N/A'
             - '-'
-    condition: proxy and not filter_none
+    other_passed:
+        logsource.product:
+            - 'iboss'
+            - 'barracuda'
+        logsource.category: 'proxy'
+        device_action|re: '(?i)^(?:allowed|detected|warned|continue)$'
+    other_named:
+        url_category|re: '(?i)malware|phish|botnet|spyware|command and control'
+    other_reason:
+        reason|re: '(?i)virus|spyware|malware|phish|botnet'
+    condition: (proxy and not filter_none) or (other_passed and (other_named or other_reason))
 falsepositives:
     - A site that the proxy rates wrongly

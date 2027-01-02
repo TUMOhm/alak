@@ -30,7 +30,12 @@ detection:
             - '/SNMP_IP_LOCK'
             - '/SNMP_ACL_RESTRICTION'
             - '/SNMP_USM_NOTINTIMEWINDOW'
-    condition: event
+    words:
+        PayloadSanitized|re:
+            - '(?i)\b(?:TRAP_SENT|snmp(?:d|-?trap)?)\b.{0,40}\bauthentication ?failure\b'
+            - '(?i)\bsnmp.{0,60}\b(?:wrong|invalid|unknown|bad|incorrect) community\b'
+            - '(?i)\bwith (?:wrong|invalid|unknown|bad|incorrect) (?:snmp )?community\b'
+    condition: event or words
 
 falsepositives:
     - A monitoring server with old settings

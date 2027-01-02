@@ -42,3 +42,6 @@ mappings:
     rule_name: rule_name
     event_text: event_message
     login_type: login_type
+    changed_type: [model_type, fieldsMap.model_type]
+    change_type: [change_type, fieldsMap.change_type]
+    changed_name: [model_name, fieldsMap.model_name]

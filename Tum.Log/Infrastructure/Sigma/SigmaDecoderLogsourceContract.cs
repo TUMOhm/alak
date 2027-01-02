@@ -18,6 +18,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
     {
         private static readonly HashSet<string> ProductSet = new(StringComparer.OrdinalIgnoreCase)
         {
+            "iboss",
+            "bluecat",
             "avaya",
             "dragos",
             "lantronix",
@@ -416,6 +418,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
         private static readonly HashSet<string> ServiceSet = new(StringComparer.OrdinalIgnoreCase)
         {
+            "web",
+            "nsx",
             "honeypot",
             "ndr",
             "siem",

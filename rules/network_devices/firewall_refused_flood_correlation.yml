@@ -1,0 +1,27 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Flood Of Refused Connections From One Address
+id: c4feab1d-ee83-5a90-912a-883d492eb531
+status: experimental
+description: A firewall refused one internet address a hundred times or more within five minutes, whatever port it asked for. That is a flood or a machine that guesses, not a person.
+author: TUM Trust Security
+date: 2027/01/02
+# Medium: the firewall refused it.
+level: medium
+tags:
+    - attack.impact
+    - attack.t1498
+correlation:
+    type: event_count
+    rules:
+        - 2bffb316-4db4-488b-8d82-e11d0f12d04e # firewall_refused_from_outside
+    group-by:
+        - ClientIp
+    timespan: 5m
+    condition:
+        gte: 100
+    generate: false
+falsepositives:
+    - A monitoring service on the internet that nobody told about the firewall

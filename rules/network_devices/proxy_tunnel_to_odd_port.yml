@@ -22,9 +22,9 @@ detection:
         logsource.category: 'proxy'
         http_method: 'CONNECT'
     usual:
-        RequestPath|re: ':(?:443|8443|563|9443|5223|5228|4443|10443|2083|2087|2096)$'
+        RequestPath|re: ':(?:443|8443|563|9443|5223|5228|4443|10443|2083|2087|2096)/?$'
     port:
-        RequestPath|re: ':\d{1,5}$'
+        RequestPath|re: ':\d{1,5}/?$'
     refused:
         StatusCode:
             - '403'

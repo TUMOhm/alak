@@ -20,11 +20,12 @@ logsource:
 match:
   literals:
     - 'Web login successful'
+    - 'Web login authentication success'
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^openvpnas(?:\[\d+\])?: \[-\] WEB OUT: "\S+ \[-\] Web login successful: user ''(?<user>[^'']*)'' from (?<src>[0-9a-fA-F:.]+)(?: to (?<page>\w+))?'
+  pattern: '^openvpnas(?:\[\d+\])?: \[-\] \[?WEB\]? OUT: ["'']\S+ \[[\w#-]+\] Web login (?:successful: user ''(?<user>[^'']*)'' from (?<src>[0-9a-fA-F:.]+)(?: to (?<page>\w+))?|authentication success\w*: \{.*?\\?''user\\?'': \\?''(?<user>[^''\\]*)\\?''(?:.*?''remote_address\\?'': \\?''(?<src>[0-9a-fA-F:.]+))?)'
 
 mappings:
   keep_unmapped: false

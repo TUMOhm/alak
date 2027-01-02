@@ -65,6 +65,7 @@ detection:
             - 'aruba'
             - 'infoblox'
             - 'fortimanager'
+            - 'radware'
     software:
         PayloadSanitized|contains:
             - 'firmware upgrade'
@@ -122,6 +123,8 @@ detection:
     software_words:
         PayloadSanitized|re:
             - '(?i)^image loaded from\b'
+            - '(?i)\bupgrade device\b'
+            - '(?i)\b(?:image\d?|boot(?: kernel)?|firmware) (?:\S+ )?(?:down|up)loaded from (?:host )?[\da-f]'
             - '(?i)Container .guestshell. activated|New device detected by director'
             - '\bSystem upgrade requested by '
             - '(?i)\bpatch install(?:ation)? (?:initiated|started|succeeded|completed)'

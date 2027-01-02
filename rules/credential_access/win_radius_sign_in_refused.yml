@@ -21,6 +21,7 @@ detection:
         ReasonCode:
             - '8'
             - '16'
+            - '34'
     condition: event
 falsepositives:
     - Mistyped passwords

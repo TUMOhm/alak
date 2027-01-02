@@ -210,8 +210,15 @@ detection:
         logsource.product: 'fortigate'
         fortigate_type: 'ips'
         status: 'detected'
+    securesphere:
+        cef_vendor: 'Imperva Inc.'
+        cef_product: 'SecureSphere'
+        cat: 'Alert'
+        act: 'None'
+    sdwan_edge:
+        PayloadSanitized|re: '\b(?:IDS|IPS)_ALERT=1 .{0,80}\bSIGNATURE(?:_ID)?='
     reported_stopped:
         device_action|re: '(?i)block|drop|reject|deni'
-    condition: (reported and not reported_stopped) or 1 of leef_* or fortigate_old or suricata or (generic and generic_attack) or (vendor and 1 of vendor_attack_*) or snort or stormshield_passed or scan_class or scan_class_snort or (meraki_ids and not meraki_stopped) or cloudgen or zyxel_ips
+    condition: securesphere or sdwan_edge or (reported and not reported_stopped) or 1 of leef_* or fortigate_old or suricata or (generic and generic_attack) or (vendor and 1 of vendor_attack_*) or snort or stormshield_passed or scan_class or scan_class_snort or (meraki_ids and not meraki_stopped) or cloudgen or zyxel_ips
 falsepositives:
     - Vulnerability scanners

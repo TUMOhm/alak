@@ -20,11 +20,12 @@ logsource:
 match:
   literals:
     - 'system <'
+    - ' mgmt: '
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)??(?<lvl>[A-Z]+) +system +<(?<mod>\w*)>: (?<text>(?:.*? by (?<user>[^\s:]+) from \w+:(?<src>[\d.]+))?.*)$'
+  pattern: '^(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)??(?<lvl>[A-Z]+) +(?:system +<(?<mod>\w*)>|(?<mod>mgmt)): (?<text>(?:.*? by (?<user>[^\s:]+) from \w+:(?<src>[\d.]+))?.*)$'
 
 mappings:
   keep_unmapped: false

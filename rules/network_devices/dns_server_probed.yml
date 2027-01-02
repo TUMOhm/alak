@@ -5,7 +5,7 @@
 title: DNS Server Asked For Its Version Or Flooded
 id: 94539346-7270-5885-9daf-e36263e8cf99
 status: stable
-description: Somebody asks a DNS server for its version, sends it changes without the right, or asks so much that the server answers only part of it.
+description: Somebody asks a DNS server for its version, sends it changes without the right, asks from the internet for a whole zone, or asks so much that the server answers only part of it.
 level: low
 tags:
     - attack.reconnaissance
@@ -42,7 +42,23 @@ detection:
             - 'Maximum number of concurrent DNS queries reached'
             - 'ip_ratelimit exceeded '
             - 'notice: ratelimit exceeded '
-    condition: version or limit or update or busy
+    whole_zone:
+        EventName: 'DNS.QUERY'
+        dns_type:
+            - 'AXFR'
+            - 'IXFR'
+    inside:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - '169.254.0.0/16'
+            - '127.0.0.0/8'
+            - 'fc00::/7'
+            - 'fe80::/10'
+            - '::1/128'
+    condition: version or limit or update or busy or (whole_zone and not inside)
 
 falsepositives:
     - Scanners on the internet; Windows computers that try to register their name
