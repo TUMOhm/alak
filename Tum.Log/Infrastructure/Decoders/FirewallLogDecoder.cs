@@ -158,8 +158,9 @@ namespace Tum.Log.Infrastructure.Decoders
                     }
                     else
                     {
-                        // Linux writes only the prefix that the rule gives: "IPTABLES-DROP: IN=", "PVEFW-reject: IN=", UniFi "[WAN_LOCAL-D-100] DESCR=... IN=".
-                        int prefixEnd = Math.Max(0, trimmed.IndexOf("IN=", StringComparison.Ordinal));
+                        // Linux writes only the prefix that the rule gives: "IPTABLES-DROP: IN=", "PVEFW-reject: IN=", UniFi "[WAN_LOCAL-D-100] DESCR=... IN="; Peplink "Denied CONN=".
+                        int prefixEnd = trimmed.IndexOf("IN=", StringComparison.Ordinal);
+                        if (prefixEnd < 0) prefixEnd = Math.Max(0, trimmed.IndexOf("CONN=", StringComparison.Ordinal));
                         string prefix = trimmed[Math.Max(0, prefixEnd - 120)..prefixEnd];
                         Match unifi = UnifiRuleRegex().MatchRetrying(prefix);
                         Match word = PrefixActionRegex().MatchRetrying(prefix);

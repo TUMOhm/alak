@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:00:01 fmc1 SFIMS: Protocol: TCP, SrcIP: 10.0.0.1, OriginalClientIP: ::, DstIP: 198.51.100.4, SrcPort: 47091, DstPort: 443, TCPFlags: 0x0, DE: Primary Detection Engine, Policy: Default, ConnectType: End, AccessControlRuleName: web, AccessControlRuleAction: Allow
+<134>Jan  2 10:00:02 fmc1 SFIMS: Protocol: TCP, SrcIP: 10.0.0.2, OriginalClientIP: ::, DstIP: 198.51.100.4, SrcPort: 47092, DstPort: 443, TCPFlags: 0x0, DE: Primary Detection Engine, Policy: Default, ConnectType: End, AccessControlRuleName: web, AccessControlRuleAction: Allow
+<134>Jan  2 10:00:03 fmc1 SFIMS: Protocol: TCP, SrcIP: 10.0.0.3, OriginalClientIP: ::, DstIP: 198.51.100.4, SrcPort: 47093, DstPort: 443, TCPFlags: 0x0, DE: Primary Detection Engine, Policy: Default, ConnectType: End, AccessControlRuleName: web, AccessControlRuleAction: Allow

@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>devid=FI-100B0000000001 type=attack date=2027-01-02 time=10:00:00 tz=UTC spp=1 evecode=2 evesubcode=8 description="SYN flood" dir=in sip=203.0.113.9 dip=192.0.2.2 dport=443 dropcount=1500 subnetid=101 facility=Local7 level=Notice

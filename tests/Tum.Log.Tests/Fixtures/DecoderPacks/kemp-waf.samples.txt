@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<6>Jan  2 10:00:01 lm1 l7log: Detect: /shop/item [203.0.113.9:54321->192.0.2.1:443] id=1 union select - SQLi (sid:200101 rev:3) 

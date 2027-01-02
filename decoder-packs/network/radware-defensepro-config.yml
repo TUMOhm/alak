@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: radware-defensepro-config
+version: "1.0.0"
+vendor: Radware
+name: Radware DefensePro Configuration Change
+description: Decodes the configuration commands that DefensePro records with user and address.
+priority: 40
+format: radware-defensepro-config
+event_name: DEVICE.COMMAND
+category: AuditTrail
+
+logsource:
+  product: radware
+  service: defensepro
+  category: audit
+
+match:
+  literals:
+    - ' Configuration Auditing '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+):? +(?:(?<host>\w[\w.-]*):? +)?)?(?:DefensePro: )?\d\d-\d\d-\d{4} [\d:]+ [A-Z]+ Configuration Auditing (?<cmd>.*), ACTION: (?<op>\w+) by user (?<user>\S*) via (?<how>\w+)(?: source IP (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]))?'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    command: cmd
+    operation: op
+    access_method: how
+    client_address: src

@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: ciena-event
+version: "1.0.0"
+vendor: Ciena
+name: Ciena Event
+description: Decodes the other messages of Ciena packet network switches.
+priority: 47
+format: ciena-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: ciena
+  service: event
+  category: network
+
+match:
+  literals:
+    - '] '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?\[(?<lvl>\w+)\] (?<src0>[0-9a-fA-F:.]*[0-9a-fA-F]) [0-9A-Fa-f:]{17} (?<dev>\S+) (?<mod>auth|system|snmp|user|config|port|[a-z-]{2,20}): (?<text>\w+\([^)]*\): ?(?:User (?<user>[^\s:]+):|:)?.*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  hostname: host
+  attributes:
+    message_text: text
+    module: mod
+    message_level: lvl
+    device_address: src0

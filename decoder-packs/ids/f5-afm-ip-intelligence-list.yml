@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: f5-afm-ip-intelligence-list
+version: "1.0.0"
+vendor: F5
+name: F5 IP Intelligence Hit (List)
+description: Decodes the comma separated form of the IP intelligence messages of F5 BIG-IP.
+priority: 20
+format: f5-afm-ip-intelligence-list
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: f5
+  service: ips
+  category: ids
+
+match:
+  literals:
+    - ': 23003142 "'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+) \S+ )?(?:\w+ )?tmm\d*(?:\[\d+\])?: 23003142 (?:"[^"]*",){9}"(?<src>[0-9a-fA-F:.]+)","(?<dst>[0-9a-fA-F:.]+)","(?<spt>\d*)","(?<dpt>\d*)","[^"]*","(?<proto>\w*)","\d*","(?<name>[^"]+)","(?<act>\w*)"'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  action: act
+  attributes:
+    attack_name: name
+    device_action: act
+    client_address: src

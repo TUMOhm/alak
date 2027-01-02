@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<36>Jan  2 10:00:01 sw-2 NO authentication: HTTP(s) authentication failure [username: root, IP address = 203.0.113.9]
+<36>Jan  2 10:00:02 sw-2 NO authentication: HTTP(s) authentication failure [username: administrator]
+<36>Jan  2 10:00:03 sw-2 NO authentication: SSH authentication failure [username: somchai, IP address = 192.168.1.4]

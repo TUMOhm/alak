@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: juniper-ddos-secure
+version: "1.0.0"
+vendor: Juniper
+name: Juniper DDoS Secure Incident
+description: Decodes the incidents of Juniper DDoS Secure.
+priority: 40
+format: juniper-ddos-secure
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: juniper
+  service: ips
+  category: ids
+
+match:
+  literals:
+    - 'Juniper: End : '
+    - 'Juniper: Start : '
+    - 'Juniper: Update : '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+):? +(?:(?<host>\w[\w.-]*):? +)?)?Juniper: (?<st>\w+) : (?<src>[0-9a-fA-F:.]+) : (?<cat>\w+): (?<name>.*?) \(Peak (?<cnt>[^,)]*)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  hostname: host
+  attributes:
+    attack_name: name
+    attack_type: cat
+    event_type: st
+    count: cnt
+    client_address: src

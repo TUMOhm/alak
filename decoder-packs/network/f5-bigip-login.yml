@@ -20,11 +20,12 @@ logsource:
 match:
   literals:
     - 'AUDIT - user '
+    - '(pam_audit)['
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:(?<hts>[A-Z]\w\w +\d+ [\d:]+|2\S+) (?<host>\S+) )?(?:\w+ )?(?:httpd(?:\[\d+\])?: )?\w+:\d: AUDIT - user \S+ - RAW: \w+\((?:mod_auth_pam|pam_audit)\): user=(?<user>[^ (]+)\([^)]*\) partition=\[[^\]]*\] level=(?<role>.+?) tty=\S+ host=(?<src>[0-9a-fA-F:.]+) attempts=\d+ start="[^"]*"\.?$'
+  pattern: '^(?:<\d+>)?(?:(?<hts>[A-Z]\w\w +\d+ [\d:]+|2\S+) (?<host>\S+) )?(?:\w+ )?(?:httpd(?:\[\d+\])?: )?(?:\w+:\d: AUDIT - user \S+ - RAW: )?\w+\((?:mod_auth_pam|pam_audit)\)(?:\[\d+\])?: user=(?<user>[^ (]+)\([^)]*\) partition=\[[^\]]*\] level=(?<role>.+?) tty=\S+ host=(?<src>[0-9a-fA-F:.]+) attempts=\d+ start="[^"]*"\.?$'
 
 # No message on purpose: the rules read the whole line.
 mappings:

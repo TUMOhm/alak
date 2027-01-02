@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: tacplus-login-failed
+version: "1.0.0"
+vendor: TACACS+
+name: TACACS Sign-in Failed
+description: Decodes sign-ins to network devices that tac_plus refused.
+priority: 31
+format: tacplus-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: tacacs
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'login failure: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)?tac_plus(?:\[\d+\])?: (?<why>login failure): (?<user>\S*) (?<dev>\S+) \((?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\)(?: (?<tty>\S+))?$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    reason: why
+    device_address: dev
+    terminal: tty
+    client_address: src

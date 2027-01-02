@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: alteon-login-failed
+version: "1.0.0"
+vendor: Radware
+name: Radware Alteon Sign-in Failed
+description: Decodes refused sign-ins on Radware Alteon load balancers.
+priority: 31
+format: alteon-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: radware
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'failed login'
+    - 'login failed'
+    - 'Failed login'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)??(?:[A-Z]+ +)?system +<\w*>: (?<why>[Ff]ailed login)(?: attempt)? via (?<how>\S+) from host (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  hostname: host
+  attributes:
+    reason: why
+    access_method: how
+    client_address: src

@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+Jan  2 10:00:01 demo [INFO][mws-security-alert][Thread-43] MKS_Category="Security Incident" MKS_Type="Missing Host Header" MKS_Severity="2" MKS_ProfileName="p" MKS_SrcIP="203.0.113.9" MKS_pubkey="Y" MKS_url="http://localhost:80/" MKS_count="1"

@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<113>Jan  2 10:00:01 nsm1 ips-1 detected Inbound attack HTTP: Struts Remote Code Execution (severity = High). 203.0.113.9:51234 -> 192.0.2.20:8080 (result = Attack Blocked)

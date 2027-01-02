@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: websense-web
+version: "1.0.0"
+vendor: Forcepoint
+name: Forcepoint Web Security Access
+description: Decodes the web requests that Forcepoint (Websense) Web Security let through or blocked.
+priority: 40
+format: websense-web
+event_name: PROXY.EVENT
+category: AuditTrail
+
+logsource:
+  product: forcepoint
+  service: proxy
+  category: proxy
+
+match:
+  literals:
+    - 'vendor=Websense '
+    - 'vendor=Forcepoint '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+):? +(?:(?<host>\w[\w.-]*):? +)?)?(?:\S+ )?vendor=(?:Websense|Forcepoint) product=Security .*?action=(?<act>\w+) .*?category=(?<cat>\d+) user=(?<user>.*?) (?:loginID=\S* )?src_host=(?<src>\S+) src_port=(?<spt>\d+) dst_host=(?<dh>\S+) dst_ip=(?<dst>\S+) dst_port=(?<dpt>\d+) .*?url=(?<url>\S*)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  action: act
+  hostname: host
+  attributes:
+    device_action: act
+    threat_category: cat
+    proxy_host: dh
+    url: url
+    client_address: src

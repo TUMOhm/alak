@@ -1,0 +1,42 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: a10-waf
+version: "1.0.0"
+vendor: A10
+name: A10 Web Application Firewall
+description: Decodes requests that the web application firewall of an A10 load balancer stopped.
+priority: 40
+format: a10-waf
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: a10
+  service: waf
+  category: ids
+
+match:
+  literals:
+    - ' by WAF for SIP '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)a10logd(?:\[\d+\])?: \[WAF\]<\d> (?:.*?> )?request (?<act>\w+) by WAF for SIP (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) SPort (?<spt>\d+) DIP (?<dst>[0-9a-fA-F:.]*[0-9a-fA-F]) DPort (?<dpt>\d+) (?<name>Attack \w+)(?: Hostname (?<site>\S+))?(?: URI (?<uri>\S+))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  action: act
+  hostname: host
+  attributes:
+    attack_name: name
+    device_action: act
+    url_path: uri
+    client_address: src

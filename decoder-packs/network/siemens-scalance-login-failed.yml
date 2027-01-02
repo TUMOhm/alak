@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: siemens-scalance-login-failed
+version: "1.0.0"
+vendor: Siemens
+name: Siemens SCALANCE Sign-in Failed
+description: Decodes refused sign-ins on Siemens SCALANCE and RUGGEDCOM devices.
+priority: 31
+format: siemens-scalance-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: siemens
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ' failed to log in'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)?(?:\d )?(?:[\w.-]+(?:\[\d+\])?:? )?(?:- )*(?:\[timeQuality[^\]]*\] )?(?<how>WBM|SSH|TELNET|Telnet|HTTPS?|SNMP|CLI|PNAC|Console): (?:User |Default user )"?(?<user>[^"]*?)"? (?:has )?(?<why>failed to log in)(?: from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]))?\.?$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    reason: why
+    access_method: how
+    client_address: src

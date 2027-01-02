@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: avi-controller-event
+version: "1.0.0"
+vendor: VMware
+name: Avi Load Balancer Event
+description: Decodes the configuration and system events of the Avi controller.
+priority: 40
+format: avi-controller-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: vmware
+  service: event
+  category: network
+
+match:
+  literals:
+    - 'Avi-Controller'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.,+Z -]+ )?(?:(?<host>[\w./-]+) )?Avi-Controller:?(?: -){0,3} (?<lvl>\w+) \[[^\]]*\] At \S+ \S+ event (?<name>\w+) (?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    message_name: name
+    message_level: lvl
+    message_text: text

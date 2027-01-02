@@ -1,0 +1,5 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<30>Jan  2 10:00:01 fw1 iked[2001]: (192.0.2.1<->203.0.113.9)IKE phase-1 negotiation failed. Reason: authentication failed, mismatched shared secret
+<30>Jan  2 10:00:02 fw1 iked[2001]: (192.0.2.1<->198.51.100.5)Peer proposes phase one encryption 'AES256', expecting '3DES'
+<30>Jan  2 10:00:03 fw1 iked[2001]: (192.0.2.1<->198.51.100.5)Sending keep-alive
+<30>Jan  2 10:00:04 fw1 iked[2001]: (192.0.2.1<->198.51.100.5)Received DPD R_U_THERE

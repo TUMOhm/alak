@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: pihole-ftl-message
+version: "1.0.0"
+vendor: Pi-hole
+name: Pi-hole FTL Message
+description: Decodes the warnings and errors that the resolver of Pi-hole writes to its own log.
+priority: 47
+format: pihole-ftl-message
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: pihole
+  service: event
+  category: network
+
+match:
+  literals:
+    - 'WARNING'
+    - 'ERROR'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+>)?(?:[A-Z][a-z]{2} +\d+ [\d:]{8} [\w.-]+ )?pihole-FTL(?:\[\d+\])?: |\[?\d{4}-\d\d-\d\d )(?:\[?\d{4}-\d\d-\d\d )?(?:[\d:.]+ )?(?:\[?\d+[/\w]*\] )?(?<lvl>(?:REGEX )?WARNING|ERROR)(?: in dnsmasq core)?:? (?<text>(?:Rate-limiting (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) )?.*)$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    message_text: text
+    message_level: lvl
+    client_address: src

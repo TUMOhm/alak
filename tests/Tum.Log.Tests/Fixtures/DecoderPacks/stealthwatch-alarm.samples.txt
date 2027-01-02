@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<129>Jan  2 10:00:01 smc-1 StealthWatch[2699]: Lancope|StealthWatch|PRIORITY A|time=2027-01-02T10:00:01Z|target_hostname=|alarm_severity_id=5|alarm_type_id=60|alarm_type_description=Host may be infected with an SMB worm|source_ip=192.0.2.9|target_ip=192.0.2.20

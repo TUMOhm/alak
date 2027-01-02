@@ -1,0 +1,5 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:00:01 wips1 CiscoWIPS: eventType=ROGUE_AP_DETECTED,reportingEntityAddress=192.0.2.1,source=00:00:5E:00:53:01,displayName=rogue-1
+<134>Jan  2 10:00:02 wips1 CiscoWIPS: eventType=AP_ASSOCIATED,reportingEntityAddress=192.0.2.1,source=00:00:5E:00:53:02,displayName=host/pc2
+<134>Jan  2 10:00:03 wips1 CiscoWIPS: eventType=RADIO_UP,reportingEntityAddress=192.0.2.1,source=00:00:5E:00:53:03,displayName=host/pc3
+<134>Jan  2 10:00:04 wips1 CiscoWIPS: eventType=AP_JOINED,reportingEntityAddress=192.0.2.1,source=00:00:5E:00:53:04,displayName=host/pc4

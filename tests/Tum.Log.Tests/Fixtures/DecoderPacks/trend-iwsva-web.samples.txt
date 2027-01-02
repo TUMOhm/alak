@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<130>proxy-1: <Sat, 02 Jan 2027 10:00:04,ICT> [EVT_URL_BLOCKING|LOG_CRIT] Blocked URL log tk_username=192.168.1.4,tk_date_field=2027-01-02 10:00:01+0700,tk_protocol=https,tk_url=https://www.example.com:443/,tk_blocked_by=rule,tk_rule_name=example.com,tk_category=URL Blocking,tk_filter_action=0
+<130>proxy-1: <Sat, 02 Jan 2027 10:00:05,ICT> [EVT_URL_BLOCKING|LOG_CRIT] Blocked URL log tk_username=192.168.1.5,tk_date_field=2027-01-02 10:00:01+0700,tk_protocol=https,tk_url=https://www.example.com:443/,tk_blocked_by=rule,tk_rule_name=example.com,tk_category=URL Blocking,tk_filter_action=0
+<130>proxy-1: <Sat, 02 Jan 2027 10:00:06,ICT> [EVT_URL_BLOCKING|LOG_CRIT] Blocked URL log tk_username=192.168.1.6,tk_date_field=2027-01-02 10:00:01+0700,tk_protocol=https,tk_url=https://www.example.com:443/,tk_blocked_by=rule,tk_rule_name=example.com,tk_category=URL Blocking,tk_filter_action=0

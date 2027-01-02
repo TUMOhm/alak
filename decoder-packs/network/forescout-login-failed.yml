@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: forescout-login-failed
+version: "1.0.0"
+vendor: Forescout
+name: Forescout Sign-in Failed
+description: Decodes refused sign-ins of people who run Forescout.
+priority: 31
+format: forescout-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: forescout
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Log: Login failed'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)?forescout-syslog(?:\[\d+\])?: Log: (?<why>Login failed).*Details: User (?<user>.*) failed to login from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\.? Severity: \d+'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    reason: why
+    client_address: src

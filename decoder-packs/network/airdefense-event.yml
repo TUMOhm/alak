@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: airdefense-event
+version: "1.0.0"
+vendor: Extreme Networks
+name: AirDefense Event
+description: Decodes the performance and health messages of AirDefense.
+priority: 40
+format: airdefense-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: extreme
+  service: wifi
+  category: network
+
+match:
+  literals:
+    - 'Category=Performance,'
+    - 'Category=Platform Health,'
+    - 'Category=Policy Compliance,'
+    - 'Category=Infrastructure,'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+):? +(?:(?<host>\w[\w.-]*):? +)?)?(?:Time=)?(?:\d{4}-[\d-]+T[\d:]+,)?Category=(?<cat>Performance|Platform Health|Policy Compliance|Infrastructure),CriticalityLevel=(?<risk>\w+),Desc=(?<text>[^,]*),device=(?<mac>[0-9a-fA-F:]+)[^,]*,sensor=(?<dev>.*)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    message_text: text
+    module: cat
+    message_level: risk
+    mac_address: mac
+    device_name: dev

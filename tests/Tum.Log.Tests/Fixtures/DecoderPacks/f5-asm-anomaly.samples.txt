@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:00:01 lb-1 ASM:software_version="14.1.0",current_mitigation="alarm",unit_hostname="lb-1",management_ip_address="192.0.2.5",management_ip_address_2="",operation_mode="Transparent",date_time="2027-01-02 10:00:01",policy_name="/Common/web",vs_name="/Common/www",anomaly_attack_type="Distributed Attack",uri="/login",attack_status="ongoing",detection_mode="Number of Failed Logins Increased",severity="Emergency",mitigated_entity_name="username",mitigated_entity_value="somchai"

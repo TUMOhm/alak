@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<25>Jan  2 10:00:01 192.0.2.7 20270102, 58420081, 2027/01/02 10:00:01, 2027/01/02 10:00:02, global.IDP, 1631, idp-1, 192.0.2.8, traffic, tcp port scan in progress, untrust, (NULL), 203.0.113.9, 50211, 0.0.0.0, 0, dmz, (NULL), 192.0.2.20, 443, 0.0.0.0, 0, tcp, global.IDP, 1631, Policy A, traffic anomalies, 2, accepted, info, yes

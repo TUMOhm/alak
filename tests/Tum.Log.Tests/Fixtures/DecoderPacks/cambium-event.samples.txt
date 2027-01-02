@@ -1,0 +1,5 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:00:01 ap1 : Alert : ids_event="Rogue AP Detected" ids_status="Active" iap="192.0.2.9" ssid="office" bssid="00:00:5e:00:53:07" manufacturer="Unknown" channel="11" rssi="-60"
+<134>Jan  2 10:00:02 ap1 WIFI-1-CLIENT-DISCONNECTED Client [00-00-5E-00-53-11] disconnected from WLAN [office] after [120] secs
+<134>Jan  2 10:00:03 ap1 WIFI-2-CLIENT-CONNECTED Client [00-00-5E-00-53-12] connected to WLAN [guest] on radio [2]
+Jan  2 10:00:04 ap-2 DEVICE-AGENT[2869]: Not received PONG for the last ping (1)

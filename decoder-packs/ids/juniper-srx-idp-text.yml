@@ -1,0 +1,45 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: juniper-srx-idp-text
+version: "1.0.0"
+vendor: Juniper
+name: Juniper SRX Attack Text Line
+description: Decodes the attack lines of Juniper SRX in the unstructured form.
+priority: 40
+format: juniper-srx-idp-text
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: juniper
+  service: junos
+  category: ids
+
+match:
+  literals:
+    - 'IDP_ATTACK_LOG_EVENT: IDP: at '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.,+Z -]+ )?(?:(?<host>[\w./-]+) )?RT_IDP: IDP_ATTACK_LOG_EVENT: IDP: at \d+, (?<cat>\w+) Attack log <(?<src>[0-9a-fA-F:.]+)/(?<spt>\d+)->(?<dst>[0-9a-fA-F:.]+)/(?<dpt>\d+)> for (?<proto>\w+) protocol .*? by rule (?<rule>.*?) of .*?action=(?<act>\w+), threat-severity=(?<risk>\w+), name=(?<name>[^,]*)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  action: act
+  severity: risk
+  hostname: host
+  attributes:
+    attack_name: name
+    device_action: act
+    alert_category: cat
+    rule_name: rule
+    client_address: src

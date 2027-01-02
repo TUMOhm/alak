@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: draytek-login-failed
+version: "1.0.0"
+vendor: DrayTek
+name: DrayTek Vigor Sign-in Failed
+description: Decodes refused sign-ins of VPN users and administrators on DrayTek Vigor routers.
+priority: 31
+format: draytek-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: draytek
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Portal login fail'
+    - 'Radius authentication fail'
+    - 'login fail from'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} |\d{4}[-/])[\dT:.,+Z/ -]+ )?(?:(?<host>\w[\w.-]*) )?(?:[\w.-]+: |-- )?(?:\[(?<how>\w+)\] ?(?:Portal )?(?<why>[Ll]ogin fail)\w* from (?:IP )?(?<src>[\d.]+\d)!?|\[(?<how>\w+)\]\[Radius/LDAP\]\[\d+:(?<user>.*)\]\[@(?<src>[\d.]+)\] (?<why>Radius authentication fail))$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    reason: why
+    access_method: how
+    client_address: src

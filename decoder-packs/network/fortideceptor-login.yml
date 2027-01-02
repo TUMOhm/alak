@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: fortideceptor-login
+version: "1.0.0"
+vendor: Fortinet
+name: FortiDeceptor Sign-in
+description: Decodes accepted sign-ins to the administration of FortiDeceptor.
+priority: 31
+format: fortideceptor-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: fortinet
+  service: decoy
+  category: authentication
+
+match:
+  literals:
+    - ' devhost='
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?\d{4}-\S+ devhost=(?<host>\S+) devid=\S+ .*?type=event subtype=\w+ level=\w+ user=(?<user>\S+) ui=(?<ui>\w+)(?:\((?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\))? action=(?<act>Login|login)\s*$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    access_method: ui
+    client_address: src

@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:02:01 adc1 a10logd: [WAF]<6> partition-id<5> <shop> request blocked by WAF for SIP 203.0.113.9 SPort 1468 DIP 192.0.2.6 DPort 443 Attack BLOCKED Hostname shop.example.com URI /login Session 12

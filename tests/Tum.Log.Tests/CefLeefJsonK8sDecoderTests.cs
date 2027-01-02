@@ -97,6 +97,9 @@ public sealed class CefLeefJsonK8sDecoderTests
     [InlineData("Oct 26 20:01:31 fw-01 ", "fw-01", true)]
     [InlineData("2026-10-26T20:01:31Z fw-01 ", "fw-01", true)]
     [InlineData("<134>Oct 26 20:01:31 fw-01 exporter[42]: ", "fw-01", true)]
+    [InlineData("<143>Oct 26 2026 20:01:31.062 CDT clearpass-1 ", "clearpass-1", true)]
+    [InlineData("<13>Oct 26 20:01:31 vectra-1 vectra_cef -: ", "vectra-1", true)]
+    [InlineData("<30><2026.10.26 20:01:31>", null, false)]
     public void CefAndLeef_BehindASyslogHeader_AreDecodedLikeTheBareRecord(string header, string? host, bool hasTime)
     {
         foreach (string body in new[] { CefBody, LeefBody })

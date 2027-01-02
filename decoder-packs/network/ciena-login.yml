@@ -1,0 +1,35 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: ciena-login
+version: "1.0.0"
+vendor: Ciena
+name: Ciena Sign-in
+description: Decodes accepted sign-ins on Ciena packet network switches.
+priority: 31
+format: ciena-login
+event_name: AUTH.LOGIN
+category: AuditTrail
+
+logsource:
+  product: ciena
+  service: event
+  category: authentication
+
+match:
+  literals:
+    - 'Accepted '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?\[(?<lvl>\w+)\] (?<src0>[0-9a-fA-F:.]*[0-9a-fA-F]) [0-9A-Fa-f:]{17} (?<dev>\S+) auth: [^:]*: ?:?sshd\[\d+\]: Accepted \S+ for (?<user>.*) from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) port (?<spt>\d+)'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    client_address: src

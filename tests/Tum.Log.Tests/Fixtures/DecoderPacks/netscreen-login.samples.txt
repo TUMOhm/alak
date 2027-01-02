@@ -1,0 +1,5 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<164>Jan  2 10:00:01 fw-2: NetScreen device_id=fw-2  [Root]system-warning-00515: Admin user netscreen has logged on via Telnet from 203.0.113.9:37314 (2027-01-02 10:00:01)
+<164>fw-2: NetScreen device_id=fw-2  [Root]system-warning-00515: Admin user somchai has logged on via SSH from 192.168.1.4:37314 (2027-01-02 10:00:01)
+<164>fw-2: NetScreen device_id=fw-2  [Root]system-warning-00515: Admin user somchai has logged on via SSH from 192.168.1.5:37314 (2027-01-02 10:00:01)
+<164>fw-2: NetScreen device_id=fw-2  [Root]system-warning-00515: Admin user somchai has logged on via SSH from 192.168.1.6:37314 (2027-01-02 10:00:01)

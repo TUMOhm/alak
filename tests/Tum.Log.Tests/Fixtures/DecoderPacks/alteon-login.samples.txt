@@ -1,0 +1,5 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<189>2027-01-02T10:01:01Z lb1 NOTICE system <mgmt>: HTTPS user admin(admin) login from  host 203.0.113.9 port 443 to host 192.0.2.2 port 443 session started
+<189>2027-01-02T10:01:02Z lb1 NOTICE system <mgmt>: HTTPS user somchai(oper) login from  host 10.0.0.4 port 443 to host 192.0.2.2 port 443 session started
+<189>2027-01-02T10:01:02Z lb1 NOTICE system <mgmt>: HTTPS user somchai(oper) login from  host 10.0.0.5 port 443 to host 192.0.2.2 port 443 session started
+<189>2027-01-02T10:01:02Z lb1 NOTICE system <mgmt>: HTTPS user somchai(oper) login from  host 10.0.0.6 port 443 to host 192.0.2.2 port 443 session started

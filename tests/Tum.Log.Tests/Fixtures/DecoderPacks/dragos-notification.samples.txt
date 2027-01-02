@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<13>1 2027-01-02T10:00:01.538019Z dragos dragos_syslog - - system="Dragos Platform" createdAt="2027-01-02T10:00:01Z" summary="New program sent to a controller" severity="4" content="A program was written to PLC-4" asset_ip="192.0.2.9" asset_hostname="ews-1" dst_asset_ip="192.0.2.20" dst_asset_hostname="plc-4" src_asset_ip="192.0.2.9" src_asset_hostname="ews-1" id="1234567" type="Threat Behavior"

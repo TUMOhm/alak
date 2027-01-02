@@ -21,11 +21,12 @@ logsource:
 match:
   literals:
     - '%SEC_LOGIN-5-LOGIN_SUCCESS'
+    - '-5-LOGIN_SUCCESS: '
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:[ :*.\d]|[A-Z][a-z]{2} +\d|[A-Z]{2,5}: |\d[\dTZywdh:.+-]+[: ])*(?:[A-Za-z][\w.-]*[ :]+[*.]?(?:\d[\dywdh]*|[A-Z][a-z]{2} +\d)(?:[ :*.\d]|[A-Z][a-z]{2} +\d|[A-Z]{2,5}: |\d[\dTZywdh:.+-]+[: ])*)?%SEC_LOGIN-5-LOGIN_SUCCESS: Login Success \[user: (?<user>.*)\] \[Source: (?<src>[0-9a-fA-F:.]+)\](?: \[localport: (?<dpt>\d+)\])?(?: at [\d:.]+[^\[\]]*)?$'
+  pattern: '^(?:<\d+>)?(?:[ :*.\d]|[A-Z][a-z]{2} +\d|[A-Z]{2,5}: |\d[\dTZywdh:.+-]+[: ])*(?:[A-Za-z][\w.-]*[ :]+[*.]?(?:\d[\dywdh]*|[A-Z][a-z]{2} +\d)(?:[ :*.\d]|[A-Z][a-z]{2} +\d|[A-Z]{2,5}: |\d[\dTZywdh:.+-]+[: ])*)?%SEC_LOGIN(?:-\w+)?-5-LOGIN_SUCCESS: +Login Success +\[user: *(?<user>.*)\] +\[Source: *(?<src>[0-9a-fA-F:.]+)\](?: +\[localport: *(?<dpt>\d+)\])?(?: +at [\d:.]+[^\[\]]*)?$'
 
 mappings:
   keep_unmapped: false

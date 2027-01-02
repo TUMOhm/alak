@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: radware-attack-started
+version: "1.0.0"
+vendor: Radware
+name: Radware Attack Started
+description: Decodes the message of a Radware manager that attacks of one kind began.
+priority: 40
+format: radware-attack-started
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: radware
+  service: defensepro
+  category: ids
+
+match:
+  literals:
+    - 'attacks of type "'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)?\[Device: (?<dev>[^\]]*)\] (?<id>\w+): (?<cnt>\d+) attacks of type "(?<cat>[^"]*)" started .*?Attack name: (?<name>[^;]*)'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    attack_name: name
+    attack_type: cat
+    signature_id: id
+    count: cnt
+    device_name: dev

@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<12>sw-9, list 100 permitted udp 192.168.1.4(ntp)(Ethernet 2/1 0000.5e00.5301) -> 198.51.100.4(ntp), 1 event(s)
+<12>sw-9, list 100 permitted udp 192.168.1.5(ntp)(Ethernet 2/1 0000.5e00.5301) -> 198.51.100.4(ntp), 1 event(s)
+<12>sw-9, list 100 permitted udp 192.168.1.6(ntp)(Ethernet 2/1 0000.5e00.5301) -> 198.51.100.4(ntp), 1 event(s)

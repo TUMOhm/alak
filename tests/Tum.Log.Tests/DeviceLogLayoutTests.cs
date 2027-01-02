@@ -22,6 +22,7 @@ public sealed class DeviceLogLayoutTests
     [InlineData("<189>53: rtr-1: 2y10w: %SYS-5-CONFIG_I: Configured from console by somchai on vty0 (192.0.2.50)", "CONFIG.CHANGED", "somchai")]
     [InlineData("<14>1 2026-12-30T20:15:00.184+07:00 srx-1 RT_FLOW - RT_FLOW_SESSION_DENY [junos@2636.1.1.1.2.40 source-address=\"192.0.2.50\" source-port=\"59028\" destination-address=\"198.51.100.30\" destination-port=\"445\" service-name=\"None\" protocol-id=\"6\" policy-name=\"deny\" source-zone-name=\"trust\" destination-zone-name=\"untrust\" username=\"N/A\"]", "FIREWALL.ACTION.BLOCK", null)]
     [InlineData("<189>date=2026-12-30 time=20:15:00 devname=\"FG-1\" devid=\"FGT60E0000000001\" log_id=\"0000000013\" type=\"traffic\" subtype=\"forward\" level=\"notice\" vd=\"root\" srcip=192.0.2.50 srcport=51000 srcintf=\"lan\" dstip=198.51.100.20 dstport=445 dstintf=\"wan1\" proto=6 action=\"deny\" policyid=3 service=\"SMB\"", "FIREWALL.ACTION.BLOCK", null)]
+    [InlineData("<12>Dec 30 20:15:00 balance1 Firewall: Denied CONN=lan MAC=00:00:5e:00:53:01 SRC=192.0.2.50 DST=198.51.100.1 LEN=60 PROTO=TCP SPT=4000 DPT=22", "FIREWALL.BLOCK", null)]
     public void A_Device_Line_Gives_Its_Event_Address_And_User(string line, string eventName, string? user)
     {
         var result = MoreLogSourcePacksTests.Pipeline.Decode(line);

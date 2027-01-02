@@ -1,0 +1,5 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<174>xmsd: gen/info-Syslog server changed to 203.0.113.9
+<38>xwsd[32414]: auth/info-Web Authentication Success for user somchai
+<38>xwsd[32415]: auth/info-Web Authentication Success for user somchai
+<38>xwsd[32416]: auth/info-Web Authentication Success for user somchai
