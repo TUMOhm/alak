@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: dynatrace-attack
+version: "1.0.0"
+vendor: Dynatrace
+name: Dynatrace Attack
+description: Decodes attacks that Dynatrace sees inside a running application, and whether it stopped them.
+priority: 30
+format: dynatrace-attack
+event_name: WAF.DETECT
+category: AuditTrail
+
+logsource:
+  product: dynatrace
+  service: waf
+  category: waf
+
+match:
+  literals:
+    - '"attackId"'
+    - '"attackType"'
+    - '"displayId"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  client_ip: attacker.sourceIp
+  attributes:
+    finding_type: attackType
+    finding_title: displayName
+    device_action: state
+    target: affectedEntities.processGroupInstance.name

@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: digital-guardian-network-incident
+version: "1.0.0"
+vendor: Fortra
+name: Digital Guardian Network Incident
+description: Decodes incidents of the network part of Digital Guardian about data that leaves the company.
+priority: 31
+format: digital-guardian-network-incident
+event_name: DLP.INCIDENT
+category: AuditTrail
+
+logsource:
+  product: digitalguardian
+  service: dlp
+  category: audit
+
+match:
+  literals:
+    - 'DLP - INCADD incident_id='
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:\w{3} +\d+ [\d:]+ |\d+: [\d:.]+Z )?(?:[\w.-]+ )?DLP - INCADD incident_id=.*? incident_status="(?<st>[^"]*)" matched_policies_by_severity="(?<sev>[A-Za-z]+):(?<name>[^"]*)" .*? inspected_document="(?<file>[^"]*)" source="(?<user>[^"]*)" source_ip="(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])" .*? destination="(?<to>[^"]*)" destination_ip="(?<dst>[0-9a-fA-F:.]*[0-9a-fA-F])\"'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  destination_ip: dst
+  attributes:
+    finding_severity: sev
+    finding_title: name
+    alert_status: st
+    file_name: file
+    target: to

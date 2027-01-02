@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: pam-service-auth-failed
-version: "1.0.0"
+version: "1.1.0"
 vendor: Linux PAM
 name: Server Program Refused By PAM
 description: Decodes sign-ins that PAM refused to a server program such as an FTP or mail server, with the address of the client.
@@ -23,6 +23,7 @@ match:
     - ' authentication failure; logname='
   condition: any
   exclude_literals:
+    - 'synoscgi'
     - 'sshd'
     - 'sudo'
     - 'su:'

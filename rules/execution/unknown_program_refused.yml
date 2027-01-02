@@ -21,7 +21,10 @@ detection:
     airlock:
         EventName: 'APPCONTROL.EVENT'
         event_type|re: '^[12]$'
-    condition: rights or airlock
+    kaspersky:
+        EventName: 'APPCONTROL.EVENT'
+        logsource.product: 'kaspersky'
+    condition: rights or airlock or kaspersky
 
 falsepositives:
     - New programs that were not announced

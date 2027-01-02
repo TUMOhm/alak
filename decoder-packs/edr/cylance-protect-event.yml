@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: cylance-protect-event
-version: "1.0.0"
+version: "1.1.0"
 vendor: BlackBerry
 name: CylancePROTECT Event
 description: Decodes what CylancePROTECT finds on computers, file, state, classification and computer.
@@ -26,7 +26,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?:1 \S+ \S+ |\w{3} +\d+ [\d:]+ \S+ )?CylancePROTECT:? (?:\S+ \S+ (?:- )?)?\[[^\]]*\] Event Type: (?<type>\w+), Event Name: (?<name>\w+), (?:Device Name: (?<host>[^,]*), (?:Agent Version: [^,]*, )?IP Address: \((?<src>[0-9a-fA-F:.]*)[^)]*\), )?(?:File Name: (?<file>[^,]*), Path: (?<path>[^,]*), )?(?:(?<text>[^\n]*?)(?:, )?Status: (?<state>[^,]*),)?(?<rest>[^\n]*)$'
+  pattern: '^(?:<\d+>)?(?:(?:1 )?\d{4}-\S+ \S+ |\w{3} +\d+ [\d:]+ \S+ )?CylancePROTECT:? (?:(?:\S+ \S+ (?:- )?)?\[[^\]]*\] |- - - )?Event Type: (?<type>\w+), Event Name: (?<name>\w+), (?:Device Name: (?<host>[^,]*), (?:Agent Version: [^,]*, )?IP Address: \((?<src>[0-9a-fA-F:.]*)[^)]*\), )?(?:File Name: (?<file>[^,]*), Path: (?<path>[^,]*), )?(?:(?<text>[^\n]*?)(?:, )?Status: (?<state>[^,]*),)?(?<rest>[^\n]*)$'
 
 mappings:
   keep_unmapped: false

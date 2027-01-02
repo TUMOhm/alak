@@ -18,6 +18,30 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
     {
         private static readonly HashSet<string> ProductSet = new(StringComparer.OrdinalIgnoreCase)
         {
+            "tine20",
+            "seraphic",
+            "3proxy",
+            "cpanel",
+            "suhosin",
+            "dynatrace",
+            "vormetric",
+            "solid_pop3d",
+            "oracle_messaging",
+            "egress",
+            "forescout",
+            "endlessh",
+            "cynerio",
+            "cowrie",
+            "stealthwatch",
+            "symantec_vip",
+            "solace",
+            "joplin",
+            "immich",
+            "gotify",
+            "source_engine",
+            "filebrowser",
+            "exabeam",
+            "besecure",
             "ubika",
             "ogo",
             "fastly",
@@ -343,6 +367,9 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
         private static readonly HashSet<string> ServiceSet = new(StringComparer.OrdinalIgnoreCase)
         {
+            "honeypot",
+            "ndr",
+            "siem",
             "waap",
             "cloudprotector",
             "shield",

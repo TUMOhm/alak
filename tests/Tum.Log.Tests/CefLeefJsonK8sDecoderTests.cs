@@ -97,6 +97,9 @@ public sealed class CefLeefJsonK8sDecoderTests
     [InlineData("Oct 26 20:01:31 fw-01 ", "fw-01", true)]
     [InlineData("2026-10-26T20:01:31Z fw-01 ", "fw-01", true)]
     [InlineData("<134>Oct 26 20:01:31 fw-01 exporter[42]: ", "fw-01", true)]
+    [InlineData("<134>Oct 26 20:01:31 fw-01 exporter[42] ", "fw-01", true)]
+    [InlineData("Oct 26 20:01:31 fw-01 exporter[42] ", "fw-01", true)]
+    [InlineData("<134>1 2026-10-26T20:01:31Z fw-01 ", "fw-01", true)]
     public void CefAndLeef_BehindASyslogHeader_AreDecodedLikeTheBareRecord(string header, string? host, bool hasTime)
     {
         foreach (string body in new[] { CefBody, LeefBody })
@@ -123,6 +126,8 @@ public sealed class CefLeefJsonK8sDecoderTests
     [InlineData("<38>Oct 26 20:01:31 web-01 sshd[42]: Invalid user ")]
     [InlineData("<13>Oct 26 20:01:31 web-01 app: the client sent ")]
     [InlineData("<13>Oct 26 20:01:31 web-01 said ")]
+    [InlineData("<13>Oct 26 20:01:31 web-01 app[42] said ")]
+    [InlineData("<13>1 2026-10-26T20:01:31Z web-01 app said ")]
     [InlineData("Oct 26 20:01:31 web-01 said ")]
     public void CefInsideTheTextOfAnotherMessage_IsNotTakenAsARecord(string before)
     {

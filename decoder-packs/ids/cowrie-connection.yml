@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cowrie-connection
+version: "1.0.0"
+vendor: Cowrie
+name: Cowrie Decoy Touched
+description: Decodes visitors of the decoy for SSH and Telnet Cowrie in its text log.
+priority: 31
+format: cowrie-connection
+event_name: CANARY.INCIDENT
+category: AuditTrail
+
+logsource:
+  product: cowrie
+  service: honeypot
+  category: ids
+
+match:
+  literals:
+    - '] New connection: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:cowrie(?:\[\d+\])?: )?[\d-]+T[\d:.+Z-]+ \[cowrie\.[\w.]+\] (?<msg>New connection): (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]):\d+ \((?<dst>[0-9a-fA-F:.]*[0-9a-fA-F]):(?<dpt>\d+)\) \[session: (?<s>\w+)\]$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  destination_port: dpt
+  attributes:
+    finding_title: msg
+    session: s

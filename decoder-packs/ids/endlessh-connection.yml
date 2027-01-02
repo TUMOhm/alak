@@ -1,0 +1,33 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: endlessh-connection
+version: "1.0.0"
+vendor: endlessh
+name: endlessh Decoy Touched
+description: Decodes visitors of endlessh, a false SSH server that holds them up.
+priority: 31
+format: endlessh-connection
+event_name: CANARY.INCIDENT
+category: AuditTrail
+
+logsource:
+  product: endlessh
+  service: honeypot
+  category: ids
+
+match:
+  literals:
+    - 'ACCEPT host='
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:endlessh(?:\[\d+\])?: |[\d-]+T[\d:.+Z-]+ (?:\S+ endlessh(?:\[\d+\])?: )?|I\d{4} [\d:.]+ +\d+ client\.go:\d+\] )(?<msg>ACCEPT) host=(?:::ffff:)?(?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) port=\d+ '
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  attributes:
+    finding_title: msg

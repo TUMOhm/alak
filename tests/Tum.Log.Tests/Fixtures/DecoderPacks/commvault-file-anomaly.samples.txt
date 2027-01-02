@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"severity":"High","anomaly_sub_type":"File Type","originating_client":"fs1","affected_files_count":1340,"modified_files_count":20,"job_start_time":"2026-12-31 10:00:00","eventCode":"234881361","jobId":176312,"eventCodeString":"14:337","subsystem":"CvStatAnalysis","description":"Detected file type classification anomaly in job [176312] for client [fs1]. Number of files affected [1340]."}

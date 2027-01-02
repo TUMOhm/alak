@@ -171,6 +171,14 @@ detection:
     incapsula:
         cef_vendor: 'Incapsula'
         act|contains: 'BLOCKED'
-    condition: suricata or 1 of ftd_* or (generic and generic_attack) or (vendor_report and not not_stopped and 1 of vendor_attack_*) or (waf_event and waf_name) or (sophos_waf and not sophos_waf_empty) or stormshield_major or asa_shun or (netskope_threat and not netskope_open) or meraki_ids_stopped or incapsula
+    barracuda_cloud:
+        cef_vendor: 'BarracudaNetworks'
+        cat: 'WF'
+        act: 'DENY'
+    fortiweb_cloud:
+        cat: 'attack'
+        cs3Label: 'mainType'
+        cs3: 'IP Protection'
+    condition: suricata or barracuda_cloud or fortiweb_cloud or 1 of ftd_* or (generic and generic_attack) or (vendor_report and not not_stopped and 1 of vendor_attack_*) or (waf_event and waf_name) or (sophos_waf and not sophos_waf_empty) or stormshield_major or asa_shun or (netskope_threat and not netskope_open) or meraki_ids_stopped or incapsula
 falsepositives:
     - Signatures that are too strict for the application

@@ -27,7 +27,11 @@ detection:
         EventName: 'BROWSER.ACTION'
         device_action|re: '(?i)^block'
         reason|re: '(?i)\bdlp\b|sensitive data'
-    condition: (incident and (grave or found) and not closed) or browser
+    pasted:
+        EventName: 'DLP.INCIDENT'
+        logsource.product: 'seraphic'
+        finding_title|re: '(?i)^dlpViolation$'
+    condition: pasted or (incident and (grave or found) and not closed) or browser
 
 falsepositives:
     - Work with customers' data by employees who do not know the rules

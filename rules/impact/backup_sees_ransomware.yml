@@ -24,7 +24,12 @@ detection:
         event_type|re: '(?i)ransomware|anomal|ThreatHunt|ThreatMonitoring'
     done:
         event_text|re: '(?i)\b(?:no (?:anomal|ransom|threat|match)|completed|successfully|started|scheduled|resolved)'
-    condition: event and (class or name) and not done
+    commvault:
+        EventName: 'BACKUP.EVENT'
+        logsource.product: 'commvault'
+        finding_severity|re: '(?i)^(?:high|critical)$'
+        event_text|re: '(?i)\banomaly\b'
+    condition: commvault or (event and (class or name) and not done)
 
 falsepositives:
     - A program that packs or encrypts very many files

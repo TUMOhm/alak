@@ -5,7 +5,7 @@
 title: Network Analysis Suspects An Attack
 id: e756b73c-0cf0-51fb-8d6c-cf0ed886d1d5
 status: stable
-description: Darktrace, Gatewatcher, Seckiot or Vectra rates what a device or account does as suspicious, below its highest class.
+description: Darktrace, Cisco Stealthwatch, Cynerio, Forescout, Gatewatcher, Seckiot or Vectra rates what a device or account does as suspicious, below its highest class.
 level: high
 tags:
     - attack.command_and_control
@@ -49,7 +49,18 @@ detection:
         finding_severity: '1'
     sensor_file:
         finding_type|re: '(?i)^malcore$'
-    condition: vectra_entity or ((sensor or sensor_beacon) and not sensor_sure and not sensor_seen and not sensor_file) or (darktrace and not darktrace_sure) or model or (vectra and not vectra_sure)
+    named:
+        EventName: 'NDR.ALERT'
+        logsource.product: 'stealthwatch'
+        finding_type|re: '(?i)exfiltration|command|c&c|hoarding|recon|exploitation|ddos'
+    hospital:
+        EventName: 'NDR.ALERT'
+        logsource.product: 'cynerio'
+        finding_severity|re: '(?i)^(?:high|critical)$'
+    forescout:
+        EventName: 'NDR.ALERT'
+        logsource.product: 'forescout'
+    condition: named or hospital or forescout or vectra_entity or ((sensor or sensor_beacon) and not sensor_sure and not sensor_seen and not sensor_file) or (darktrace and not darktrace_sure) or model or (vectra and not vectra_sure)
 
 falsepositives:
     - Backup, scanning and administration programs

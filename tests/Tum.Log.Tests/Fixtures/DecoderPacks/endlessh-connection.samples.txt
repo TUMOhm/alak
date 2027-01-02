@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+2026-12-31T10:00:00.689651+02:00 pot2 endlessh[34256]: ACCEPT host=::ffff:192.0.2.6 port=43202 fd=5 n=1/4096

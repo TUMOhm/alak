@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+<13>Dec 31 10:00:00 vip1 symantecVIP: INFO "2026-12-31 10:00:00.906 GMT-0500" 0.0.0.0 TokenOnly:1812 0 0 86017 "text=Sending Acces-Reject for user [malee] , reason=12  Authentication Failed." Thread-2520 VSAuthOTPStandardControllerImpl.cpp

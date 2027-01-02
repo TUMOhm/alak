@@ -35,7 +35,19 @@ detection:
         finding_title|re: '^1\d{3}$'
     trial:
         audit_action: 'incident_test'
-    condition: event and named and not own and not nobody and not trial and not opencanary
+    lure:
+        # Decoys that often stand open to the internet: only a visitor from inside is worth an alarm.
+        logsource.product:
+            - 'cowrie'
+            - 'endlessh'
+    inside:
+        ClientIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '100.64.0.0/10'
+            - 'fc00::/7'
+    condition: event and named and (not lure or inside) and not own and not nobody and not trial and not opencanary
 
 falsepositives:
     - A scanner of your own or an employee who is curious

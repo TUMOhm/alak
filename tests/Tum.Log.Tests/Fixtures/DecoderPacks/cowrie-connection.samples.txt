@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+Dec 31 10:00:00 pot1 cowrie[2806]: 2026-12-31T10:00:00+0000 [cowrie.ssh.factory.CowrieSSHFactory] New connection: 192.0.2.6:47630 (192.0.2.9:2222) [session: 3e5a9212b91f]

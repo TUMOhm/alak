@@ -26,7 +26,16 @@ detection:
             - 'ubika'
             - 'fastly'
         finding_type|re: '(?i)injection|cross.?site|xss|traversal|inclusion|execution|information disclosure|deserial|shell|^attack$'
-    condition: sel_event and (sel_named or sel_kind or sel_kind_old)
+    sel_barracuda:
+        logsource.product: 'barracuda'
+        finding_title|re: '(?i)injection|cross.?site|traversal|inclusion|execution|deserial|shell'
+    sel_suhosin:
+        logsource.product: 'suhosin'
+        finding_title|contains: 'ASCII-NUL'
+    sel_dynatrace:
+        logsource.product: 'dynatrace'
+        device_action|re: '(?i)^blocked$'
+    condition: sel_event and (sel_barracuda or sel_suhosin or sel_dynatrace or sel_named or sel_kind or sel_kind_old)
 falsepositives:
     - A rule that is too strict for the application
     - Your own vulnerability scanner or an authorised test

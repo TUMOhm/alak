@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: forescout-threat-event
+version: "1.0.0"
+vendor: Forescout
+name: Forescout Threat Event
+description: Decodes what the threat protection of Forescout CounterACT sees: port scans, answers to its false ports and bad programs.
+priority: 31
+format: forescout-threat-event
+event_name: NDR.ALERT
+category: AuditTrail
+
+logsource:
+  product: forescout
+  service: ndr
+  category: ids
+
+match:
+  literals:
+    - 'Port bite. Source: '
+    - 'Scan event. Source: '
+    - 'Potentially malicious running process found'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[\d+\])?: )?(?<type>Port bite|Scan event|Potentially malicious running process found)(?:\. Source: (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])(?:\. Destination: (?<dst>[0-9a-fA-F:.]*[0-9a-fA-F])(?::(?<dpt>\d+))?)?)?\.?\s*$'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  destination_port: dpt
+  attributes:
+    finding_type: type

@@ -23,12 +23,16 @@ detection:
         logsource.product: 'retarus'
         # Its four engines: known sender of a virus mail, forged manager, sandbox and virus scanners.
         finding_type|re: '(?i)^(?:PZD|CxO|Sandboxing|MultiScan)$'
+    egress:
+        EventName: 'MAIL.FINDING'
+        logsource.product: 'egress'
+        finding_severity|re: '(?i)^dangerous$'
     click:
-        finding_type|re: '(?i)malicious_url_click'
+        finding_type|re: '(?i)malicious_url_click|^linkClick$'
     left:
         # dangerous_mail_left reports these.
         device_action|re: '(?i)^(?:not remediated|would remediate|remediation failed|failed|post remediation failed|passed)$'
-    condition: (event or retarus) and not click and not left
+    condition: (event or retarus or egress) and not click and not left
 
 falsepositives:
     - Mails that are wrongly rated

@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: besecure-signin-failed
+version: "1.0.0"
+vendor: Beyond Security
+name: beSECURE Sign-in Failed
+description: Decodes refused sign-ins to the scanner for weak spots beSECURE.
+priority: 31
+format: besecure-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: besecure
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"An invalid username/password combination has been provided"'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:[\w./-]+(?:\[\d+\])?: )?\{"additional_information":"Login used: (?<user>[^"]*)","audit_code":"[^"]*","audit_id":"\d+","audit_name":"(?<why>An invalid username/password combination has been provided)","originator_ip":"(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])"'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    reason: why
+    client_address: src

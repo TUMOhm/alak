@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+Dec 31 10:00:00 web7 suhosin[9636]: ALERT - ASCII-NUL chars not allowed within request variables - dropped variable 'templatefile' (attacker '192.0.2.6', file '/var/www/shop/cart.php')
