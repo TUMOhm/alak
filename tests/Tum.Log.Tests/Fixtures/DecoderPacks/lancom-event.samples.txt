@@ -1,0 +1,5 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<81>ADMIN_ALERT: Login from outband failed
+<149>ADMIN_INFO: Time set by NTP server
+<149>ADMIN_INFO: Firmware upload started from 192.168.1.4 {pc4} via TFTP
+<149>ADMIN_INFO: Device started

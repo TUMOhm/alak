@@ -30,7 +30,10 @@ detection:
             - 'is locked out due to too many failed login'
             - 'esx.audit.account.locked'
             - 'too many login attempts'
-    condition: event
+    scalance:
+        logsource.product: 'siemens'
+        PayloadSanitized|re: 'is locked for \d+ minutes after \d+ unsuccessful login attempts'
+    condition: event or scalance
 
 falsepositives:
     - A forgotten password in a program that signs in by itself

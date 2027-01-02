@@ -23,6 +23,9 @@ detection:
         logsource.product:
             - 'a10'
             - 'aviatrix'
+            - 'draytek'
+            - 'phoenix_contact'
+            - 'westermo'
             - 'brocade'
             - 'cambium'
             - 'ciena'

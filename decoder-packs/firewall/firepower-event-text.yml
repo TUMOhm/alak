@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:[^:]* )?(?:[\d:]{8} (?<host>[\w.-]+) )?SFIMS: (?:Protocol: (?<proto>\w+), )?SrcIP: (?<src>[0-9a-fA-F:.]+), .*?DstIP: (?<dst>[0-9a-fA-F:.]+), (?:SrcPort: (?<spt>\d+), DstPort: (?<dpt>\d+), )?.*?(?:AccessControlRuleAction): (?<act>[^,]*)'
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.,+Z -]+ )?(?:(?<host>[\w./-]+) )?SFIMS: (?:Protocol: (?<proto>\w+), )?SrcIP: (?<src>[0-9a-fA-F:.]+), .*?DstIP: (?<dst>[0-9a-fA-F:.]+), (?:SrcPort: (?<spt>\d+), DstPort: (?<dpt>\d+), )?.*?(?:AccessControlRuleAction): (?<act>[^,]*)'
 
 mappings:
   keep_unmapped: false

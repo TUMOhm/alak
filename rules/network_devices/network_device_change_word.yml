@@ -28,6 +28,10 @@ detection:
         message_text|re: '(?i)disabled|uninstalled|tamper'
     device:
         logsource.product:
+            - 'draytek'
+            - 'phoenix_contact'
+            - 'westermo'
+            - 'lancom'
             - 'a10'
             - 'arbor'
             - 'aviatrix'

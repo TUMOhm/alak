@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:00:01 vigor: [DOS][Block][tcp_flag, scanner=synfin_scan][203.0.113.9:0->192.0.2.20:0][TCP][HLen=20, TLen=60]

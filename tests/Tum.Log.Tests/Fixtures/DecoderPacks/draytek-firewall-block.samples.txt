@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:00:04 vigor: [FILTER][Block][LAN/RT/VPN->WAN, 0:53:53 ][@S:R=6:1, 192.168.1.4:60475->198.51.100.4:53][UDP][HLen=20, TLen=56]
+<134>Jan  2 10:00:05 vigor: [FILTER][Block][LAN/RT/VPN->WAN, 0:53:53 ][@S:R=6:1, 192.168.1.5:60475->198.51.100.4:53][UDP][HLen=20, TLen=56]
+<134>Jan  2 10:00:06 vigor: [FILTER][Block][LAN/RT/VPN->WAN, 0:53:53 ][@S:R=6:1, 192.168.1.6:60475->198.51.100.4:53][UDP][HLen=20, TLen=56]

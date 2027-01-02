@@ -24,10 +24,11 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^.{0,80}?\bAvi-Controller - - - (?<lvl>\w+) \[[^\]]*\] At \S+ \S+ event (?<name>\w+) (?<text>.*)$'
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.,+Z -]+ )?(?:(?<host>[\w./-]+) )?Avi-Controller:?(?: -){0,3} (?<lvl>\w+) \[[^\]]*\] At \S+ \S+ event (?<name>\w+) (?<text>.*)$'
 
 mappings:
   keep_unmapped: false
+  hostname: host
   attributes:
     message_name: name
     message_level: lvl

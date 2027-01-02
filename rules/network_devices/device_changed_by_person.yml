@@ -28,6 +28,12 @@ detection:
             - 'DHCP.EVENT'
     text:
         PayloadSanitized|re: '(?i)\b(?:added|created|deleted|removed|changed|modified|disabled|enabled|reset|cleared|erased|installed|uninstalled|upgraded|uploaded|downloaded|exported|imported|restored|generated|stopped|rebooted)\b.{0,80}\bby (?:the )?(?:(?:user|admin\w*|operator|account) )?[\x27\x22\[(]?[a-z][\w.@\\-]*|\b(?:user|admin\w*|operator)\b[ =:\[\x27\x22]{1,3}[a-z][\w.@\\-]*.{0,40}\b(?:added|created|deleted|removed|changes?d?|modified|disabled|enabled|reset|cleared|erased|installed|uninstalled|upgraded|uploaded|downloaded|exported|imported|restored|generate[sd]|stopped|rebooted)\b'
+    h3c_password:
+        logsource.product: 'h3c'
+        PayloadSanitized|contains: '/LS_PWD_MODIFY_SUCCESS'
+    mguard_password:
+        logsource.product: 'phoenix_contact'
+        message_text|startswith: 'change user '
     # RouterOS changes have rules of their own.
     routeros:
         logsource.product: 'mikrotik'
@@ -42,7 +48,7 @@ detection:
     new_account:
         EventName: 'DEVICE.MESSAGE'
         PayloadSanitized|re: '(?i)\b(?:admin\w*|(?:local )?user|user account|account) \S{1,60} (?:was |has been )?(?:successfully )?(?:added|created) by \S'
-    condition: product and text and not routeros and not aruba_client and not ise_signin and not new_account
+    condition: product and (text or h3c_password or mguard_password) and not routeros and not aruba_client and not ise_signin and not new_account
 
 falsepositives:
     - Every planned change

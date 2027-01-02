@@ -1,0 +1,5 @@
+# Written by hand in the form of the product; names and addresses are made up.
+2027-01-02_10:01:01.24439 Webinterface: Accepted login for 'admin' role 'admin' from 203.0.113.9 by Web
+2027-01-02_10:04:01.24439 Webinterface: Accepted login for 'somchai' role 'admin' from 192.168.1.4 by Web
+2027-01-02_10:05:01.24439 Webinterface: Accepted login for 'somchai' role 'admin' from 192.168.1.5 by Web
+2027-01-02_10:06:01.24439 Webinterface: Accepted login for 'somchai' role 'admin' from 192.168.1.6 by Web

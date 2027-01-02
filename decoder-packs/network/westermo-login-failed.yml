@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: westermo-login-failed
+version: "1.0.0"
+vendor: Westermo
+name: Westermo Sign-in Failed
+description: Decodes refused sign-ins on Westermo switches with WeOS.
+priority: 31
+format: westermo-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: westermo
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Authentication failed for user '''
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+>1? ?)?\d{4}-\S+ (?<host>[\w.-]+) )?(?<how>login|sshd|web|webd|httpd|console|weos)(?:\[\d+\]:?|:| \S+ \S+ \S+) (?<why>Authentication failed) for user ''(?<user>.*)'' from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F])$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    reason: why
+    access_method: how
+    client_address: src

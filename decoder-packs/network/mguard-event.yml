@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: mguard-event
+version: "1.0.0"
+vendor: Phoenix Contact
+name: mGuard Event
+description: Decodes the configuration changes and account messages of mGuard firewalls.
+priority: 45
+format: mguard-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: phoenix_contact
+  service: event
+  category: network
+
+match:
+  literals:
+    - 'maid['
+    - 'usermod['
+    - 'ECS-load: '
+    - 'ECS-save: '
+    - 'Webinterface: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:\d{4}-\d\d-\d\d_[\d:.]+ |(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)(?<app>maid|usermod|ECS-load|ECS-save|Webinterface)(?:\[\d+\])?:? (?<text>(?:User ''(?<user>[^'']*)'' performed a configuration change|change user ''|Configuration |Logout |[A-Z][A-Z0-9_]+ set to ).*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  hostname: host
+  attributes:
+    message_text: text
+    module: app

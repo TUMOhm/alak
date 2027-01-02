@@ -24,7 +24,7 @@ match:
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)??(?:[\w.-]+: )?\d+ (?<vrf>[\w.-]+) (?<mod>[A-Z][A-Z0-9_]{1,19})-(?<lvl>CRITICAL|MAJOR|MINOR|WARNING|INFO|CLEARED|INDETERMINATE)-(?<mn>\w+)-(?<id>\d+) \[(?<subj>[^\]]*)\]: +User (?<user>.*) from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) logged in'
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]{8}|\d{4}-\S+) )?(?:(?<host>\w[\w.:-]*\w) )?(?:[\w.-]+: )?\d+ (?<vrf>[\w.-]+) (?<mod>[A-Z][A-Z0-9_]{1,19})-(?<lvl>CRITICAL|MAJOR|MINOR|WARNING|INFO|CLEARED|INDETERMINATE)-(?<mn>\w+)-(?<id>\d+) \[(?<subj>[^\]]*)\]: +User (?<user>.*) from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) logged in'
 
 mappings:
   keep_unmapped: false

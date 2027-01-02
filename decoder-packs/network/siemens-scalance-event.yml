@@ -1,0 +1,43 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: siemens-scalance-event
+version: "1.0.0"
+vendor: Siemens
+name: Siemens SCALANCE Event
+description: Decodes the account, configuration, session and VPN messages of Siemens SCALANCE and RUGGEDCOM devices.
+priority: 45
+format: siemens-scalance-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: siemens
+  service: event
+  category: network
+
+match:
+  literals:
+    - 'WBM: '
+    - 'SSH: '
+    - 'Telnet: '
+    - 'TFTP: '
+    - 'WBM Session ID'
+    - 'unsuccessful login attempts'
+    - '[IKE] '
+    - 'Device configuration changed'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>1? ?)?(?:\d[\dT:.+Z -]* )?(?:\[time[^\]]*\] )?(?:SCALANCE:? )?(?:- )*(?<text>(?:(?<how>WBM|SSH|Telnet|[ST]FTP): (?:User "?(?<user>[^" ]+)"? (?:has )?[a-z]+ed |Loaded|Saved|Failed|The max).*|User (?<user>\S+) account is locked .*|WBM Session .* from (?<src>[\d.]+) failed\.?|Device configuration .*|\[IKE\] .*))$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  attributes:
+    message_text: text
+    access_method: how
+    client_address: src
