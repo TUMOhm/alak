@@ -86,6 +86,8 @@ detection:
             - 'restore default settings'
             - 'reset to default settings'
             - 'Restored factory defaults'
+    erased_words:
+        PayloadSanitized|re: '(?i)\bzeroi[sz](?:e|ed|ing) (?:the )?(?:device|switch|gateway|system|access point)\b'
     read_only:
         PayloadSanitized|contains:
             - 'command ''show '
@@ -105,6 +107,6 @@ detection:
             - 'column'
             # Aruba CX says whether the button on the front works.
             - 'Front-panel factory-reset is '
-    condition: device and erased and not read_only and not other_use
+    condition: device and (erased or erased_words) and not read_only and not other_use
 falsepositives:
     - A device that is taken out of service or returned; the change should be announced

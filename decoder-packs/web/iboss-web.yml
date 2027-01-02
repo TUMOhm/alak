@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: iboss-web
+version: "1.0.0"
+vendor: iboss
+name: iboss Cloud Gateway
+description: Decodes the web requests that the iboss cloud gateway logs.
+priority: 31
+format: iboss-web
+event_name: PROXY.REQUEST
+category: AuditTrail
+
+logsource:
+  product: iboss
+  service: web
+  category: proxy
+
+match:
+  literals:
+    - '"sAction"'
+    - '"categoryName"'
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:(?:[A-Z][a-z]{2} +\d+ [\d:]+|\d{4}-\d\d-\d\dT\S+) (?<host>\S+) )?\{"exception":.*?"privateIp":"(?<src>[^"]*)".*?"sAction":"(?<act>[^"]*)".*?"host":"(?<site>[^"]*)".*?"categoryName":"(?<cat>[^"]*)".*?"url":"(?<url>[^"]*)".*?"username":"(?<user>[^"]*)"'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  user_id: user
+  hostname: host
+  request_path: url
+  action: act
+  attributes:
+    device_action: act
+    url_category: cat
+    http_host: site
+    url: url

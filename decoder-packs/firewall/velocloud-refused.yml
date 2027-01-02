@@ -1,0 +1,40 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: velocloud-refused
+version: "1.0.0"
+vendor: VeloCloud
+name: VeloCloud Edge Refused Connection
+description: Decodes what the firewall of a VeloCloud edge refuses.
+priority: 25
+format: velocloud-refused
+event_name: FIREWALL.ACTION.BLOCK
+category: AuditTrail
+
+logsource:
+  product: velocloud
+  service: firewall
+  category: firewall
+
+match:
+  literals:
+    - 'ACTION=VCF '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} +\d+ [\d:.]{8,}|\d{4}-\d\d-\d\dT\S+) +)?(?:(?<host>[\w.-]+) +)?velocloud\.sdwan: ACTION=VCF (?<act>Deny|Drop|Reject) (?:.*? )?PROTO=(?<proto>\w+) SRC=(?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) DST=(?<dst>[0-9a-fA-F:.]*[0-9a-fA-F])(?: SPT=(?<spt>\d+) DPT=(?<dpt>\d+))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  action: act
+  hostname: host
+  attributes:
+    device_action: act
+    client_address: src

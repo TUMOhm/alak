@@ -30,7 +30,18 @@ detection:
             - 'Blacklist:'
     unbound:
         PayloadSanitized|re: 'info: \S+ (?:always_nxdomain|always_refuse|always_null|redirect|inform_deny|deny|refuse) \S+@\d+ '
-    condition: meraki or unbound or bind or infoblox
+    barracuda_web:
+        logsource.product: 'barracuda'
+        logsource.service: 'web'
+        reason|re: '(?i)virus|spyware|malware|phish|botnet'
+    barracuda_passed:
+        device_action|re: '(?i)^(?:allowed|detected|continue)$'
+    iboss_web:
+        logsource.product: 'iboss'
+        url_category|re: '(?i)malware|phish|botnet|spyware|command and control'
+    iboss_stopped:
+        device_action|re: '(?i)block|redirect'
+    condition: meraki or unbound or bind or infoblox or (barracuda_web and not barracuda_passed) or (iboss_web and iboss_stopped)
 
 falsepositives:
     - A site that the maker rates wrongly

@@ -32,7 +32,10 @@ detection:
     script:
         PayloadSanitized|contains: '%HA_EM-6-LOG'
         PayloadSanitized|re: '(?i)\b(?:tftp|ftp|scp|https?)://'
-    condition: (typed and command) or script
+    ciena:
+        logsource.product: 'ciena'
+        message_text|re: '(?i)File transfer result: .*\btransferred successfully'
+    condition: (typed and command) or script or ciena
 
 falsepositives:
     - The nightly backup of the settings

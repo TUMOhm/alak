@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 09:10:11 van-1 2027-01-02T02:10:11+0000 idpLog, applianceName=Branch1, tenantName=Customer1, flowId=33655871, signatureId=1000000530, signaturePriority=3, idpAction=alert, signatureMsg="PROTOCOL-ICMP PING", classMsg="Misc activity", sourceIPv4Address=10.0.0.9, destinationIPv4Address=10.0.0.5, sourceTransportPort=4000, destinationTransportPort=443, protocolIdentifier=6

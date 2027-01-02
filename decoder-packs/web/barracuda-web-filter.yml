@@ -1,0 +1,44 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: barracuda-web-filter
+version: "1.0.0"
+vendor: Barracuda
+name: Barracuda Web Security Gateway
+description: Decodes the web requests that Barracuda Web Security Gateways log.
+priority: 32
+format: barracuda-web-filter
+event_name: PROXY.REQUEST
+category: AuditTrail
+
+logsource:
+  product: barracuda
+  service: web
+  category: proxy
+
+match:
+  literals:
+    - 'http_scan'
+    - 'httpscan'
+    - 'http_proxy'
+    - 'http_filter'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^http_?(?:scan|proxy|filter)(?:\[\d+\])?: \d+ \d+ (?<src>[0-9a-fA-F:.]+) (?<dst>[0-9a-fA-F:.]+) (?<mime>\S+) \S+ (?<url>\S+) (?:(?<code>\d{3}) (?<m>[A-Z]+) |\d+ (?:\S+ )?)(?<act>ALLOWED|BLOCKED|DETECTED|WARNED|Allowed|Blocked|Detected|Warned|Continue) (?<why>\S+)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  status_code: code
+  http_method: m
+  request_path: url
+  action: act
+  attributes:
+    device_action: act
+    reason: why
+    content_type: mime
+    url: url

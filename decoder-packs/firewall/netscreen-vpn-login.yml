@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: netscreen-vpn-login
+version: "1.0.0"
+vendor: Juniper
+name: NetScreen VPN Sign-in
+description: Decodes accepted sign-ins of VPN users on Juniper ScreenOS firewalls.
+priority: 28
+format: netscreen-vpn-login
+event_name: VPN.CONNECTED
+category: AuditTrail
+
+logsource:
+  product: juniper
+  service: vpn
+  category: vpn
+
+match:
+  literals:
+    - 'NetScreen device_id='
+    - ': XAuth login was '
+  condition: all
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.,+Z -]+ )?(?:[\w./-]+:? )?(?:\w+: )?NetScreen device_id=(?<host>\S+) +\[\w+\]system-\w+-\d+(?:\([^)]*\))?: IKE<(?<src>[0-9a-fA-F:.]+)>: XAuth login was (?:passed|accepted|successful)[\w ]* for gateway <[^>]*>, username <(?<user>[^>]*)>'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    client_address: src

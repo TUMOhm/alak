@@ -1,3 +1,4 @@
+a10-command	<134>Jan  2 09:10:11 adc-1 a10logd: [audit log]<134> Partition: shared,  [admin] cli: [222:192.0.2.9:22222]
 a10-event	<134>Jan  2 10:03:01 adc1 a10logd: [GSLB]<6>
 a10-login	<134>Jan  2 10:01:01 adc1 a10logd: [SYSTEM]<6> Local authentication successful (user: somchai
 a10-login-failed	<134>Jan  2 10:00:01 adc1 a10logd: [SYSTEM]<4> Local authentication failed (user: root
@@ -15,6 +16,7 @@ airdefense-attack	Jan  2 10:00:01 Time=2027-01-02T10:00:01,Category=Rogue Activi
 airdefense-event	Jan  2 10:00:04 Time=2027-01-02T10:00:04,Category=Performance,CriticalityLevel=Minor,Desc=AP Channel Busy,device=00:00:5e:00:53:04(00:00:5e:00:53:04),sensor
 airlock-execution	{"checkpoint":"662bbf75","type":1,"username":"EXAMPLE\\malee","hostname":"PC7","netdomain":"EXAMPLE","filename":"C:\\Users\\malee\\Downloads\\a.exe","ppolicy":"Office","policyname":"Windows","policyver":"v485","commandline":"a.exe /s","publisher":"Not signed","pprocess":"explorer.exe","sha256":"a3f7","datetime":"2026-12-31T10:00:00.000Z"
 aix-audit	<13>Dec 31 16:25:23 aix1 auditpr: CRON_Finish cron root root OK 31 dec 2026 23:00:00.861158 No associated roles user = root pid = 393275
+akamai-siem	{"attackData":{"clientIP":"203.0.113.8","configId":"6724","policyId":"web_1","ruleActions":"YWxlcnQ%3d","ruleMessages":"U1FM","ruleTags":"T1dBU1BfQ1JTL1dFQl9BVFRBQ0svU1FMX0lOSkVDVElPTg%3d%3d","rules":"OTUwOTAx"},"format":"json","httpMessage":{"bytes":"1","host":"www.example.com","method":"GET","path":"/login","port":"443","protocol":"HTTP/1.1","requestId":"a1","start":"1798855811","status":"200"},
 alibaba-actiontrail	{"acsRegion":"ap-southeast-1","additionalEventData":{},"apiVersion":"2014-05-26","eventCategory":"Management","eventId":"7d1c2b6e-1111-2222-3333-000000000002","eventName":"StopLogging","eventRW":"Write","eventSource":"actiontrail.aliyuncs.com","eventTime":"2026-04-12T10:23:43Z","eventType":"ApiCall","eventVersion":"1","requestId":"7d1c2b6e-1111-2222-3333-000000000003","requestParameterJson":"{\"Na
 alibaba-actiontrail-export	{"timestamp":1776000000,"source":"actiontrail_internal","contents":{"event":"{\"acsRegion\":\"ap-southeast-1\",\"additionalEventData\":{},\"apiVersion\":\"2014-05-26\",\"eventCategory\":\"Management\",\"eventId\":\"7d1c2b6e-1111-2222-3333-000000000002\",\"eventName\":\"DeleteTrail\",\"eventRW\":\"Write\",\"eventSource\":\"actiontrail.aliyuncs.com\",\"eventTime\":\"2026-04-12T10:23:43Z\",\"eventTyp
 alteon-event	<189>2027-01-02T10:02:01Z lb1 INFO system <mgmt>:
@@ -48,6 +50,7 @@ aruba-controller-command	<188>Dec 31 11:07:00 2026 aruba7010 cli[3400]: USER:som
 aruba-controller-event	<188>Dec 31 10:05:05 2026 aruba7010 stm[3500]: <501093>
 aruba-controller-login	<188>Dec 31 10:05:04 2026 aruba7010 webui[3456]: USER: somchai has logged in from
 aruba-controller-login-failed	<188>Dec 31 10:05:03 2026 aruba7010 authmgr[3456]: <125022> <WARN> |aaa|  Authentication failed for User somchai, Logged in from 192.0.2.5 port
+aruba-cx-command	<109>1 2027-01-02T09:10:11.148824+07:00 sw-cx1 hpe-aaautilsd 886 - - Event|USER_ACCT|LOG_INFO|AMM|-|type=USER_ACCT msg=audit(Jan 02 2027 09:10:11.123:4412): msg='op=CLI:command data="ip route 0.0.0.0/0 203.0.113.99" acct="admin" exe="/usr/bin/vtysh" hostname=203.0.113.8 addr=203.0.113.8 terminal=ssh res=success
 aruba-cx-event	<190>Dec 30 20:15:00 sw-1 log-proxyd[762]: Event|5209|LOG_INFO|CDTR|1|User somchai logged out of SSH session from 192.0.2.1
 aruba-cx-login	<190>1 2026-12-31T10:05:01.000000+07:00 cx1 hpe-mgmdd 1234 - - Event|4602|LOG_INFO|AMM|-|User somchai logged in from 192.0.2.6 through SSH session
 aruba-cx-login-failed	<187>Dec 30 20:15:00 sw-1 hpe-restd[1956]: Event|4656|LOG_ERR|AMM|-|User somchai login from 192.0.2.10 for REST session has faile
@@ -130,6 +133,7 @@ barracuda-waf-event	<134>1 2027-01-02T10:00:01.123Z waf1 - - - - src=203.0.113.9
 barracuda-waf-network	<134>2026-12-30 20:15:00.959 +0700  waf-1 NF ALER TCP 203.0.113.9 57296 192.0.2.4 22 DENY
 barracuda-waf-signin	<134>2027-01-01 10:00:00.959 +0700  waf-1 AUDIT admin GUI 203.0.113.8 0 LOGIN SUCCESSFUL_LOGI
 barracuda-waf-signin-failed	<134>2027-01-01 10:00:00.959 +0700  waf-1 AUDIT admin GUI 203.0.113.8 0 LOGIN UNSUCCESSFUL_LOGI
+barracuda-web-filter	<134>Jan  2 09:10:11 web-1 http_proxy[1001]: 55555 1 10.0.0.2 203.0.113.3 text/html 203.0.113.4 https://www.example.com/index.html 200 GET Allowed PolicyRule01 HTTP traffic allowe
 beelzebub-decoy	{"event":{"DateTime":"2026-12-31T10:00:00.000Z","RemoteAddr":"192.0.2.66:60748","Protocol":"SSH","Command":"","CommandOutput":"","Status":"Stateless","Msg":"New SSH attempt","ID":"1974e109","User":"root","Password":"test","Client":"SSH-2.0-Go","Description":"SSH interactive","SourceIp":"192.0.2.66","SourcePort":"60748"},"level":"info","msg":"New Event","status":"Stateless","time":"2026-12-31T10:00
 besecure-signin-failed	{"additional_information":"Login used: malee","audit_code":"157CBCC7","audit_id":"165","audit_name":"An invalid username/password combination has been provided","originator_ip":"192.0.2.6
 beyondinsight-audit	{"AuditID":1,"ActionType":"Add","Section":"SecretsSafeFolder","UserID":-1,"UserName":"somchai@example.com","IPAddress":"198.51.100.15","CreateDate":"2026-12-31T17:59:40.36Z"
@@ -141,6 +145,7 @@ bind-client-event	<30>Dec 31 10:00:00 ns1 named[812]: client @0x7f1c 192.0.2.5#4
 bind-event	<30>Dec 31 10:09:03 ns1 named[812]: FORMERR resolving 'www.example.com/AAAA/IN': 198.51.100.6#5
 bind-rpz	<30>Feb  4 14:31:32 nios-9 named[999]: client @0x7f 10.0.0.59#5000 (b.example.net): rpz QNAME PASSTHRU rewrite b.example.net/A/IN via b.example.net.rpz.exampl
 bitwarden-event	{"bw_serviceName": "Generic HEC", "source": "bitwarden", "service": "event-logs", "event": {"object": "event", "type": "1616", "typeName": "Organization_CollectionManagement_AllowAdminAccessToAllCollectionItemsEnabled", "organizationId": "org-00000001", "actingUserId": "00000000-0000-0000-0000-000000000006", "date": "2026-10-29T14:13:45.5555555Z", "deviceName": "Chrome", "device": "9", "ipAddress"
+bluecat-dns-query	{   "sourceId" : "4201fad9-b30e-1dc5-0833-123456789123",   "sourcePort" : 57895,   "schemaVersion" : "1.0",   "sourceAddress" : "10.0.0.7",   "responsePort" : 53,   "socketFamily" : "INET",   "source_type" : "dnstap",   "serverId" : "bdds2",   "socketProtocol" : "TCP",   "messageType" : "ClientQuery",   "payloadType" : "dnstap",   "responseAddress" : "10.1.1.1",   "messageTypeId" : 5,   "requestDa
 bluecoat-proxysg-kv	2026-04-02T08:15:31Z proxy01.example.com bluecoat - access_log - c-ip=192.0.2.50 cs-bytes=734 cs-categories="Malicious Sources/Malnets" cs-host=dl.example.net cs-method=GET cs-uri-port=80 cs-uri-scheme=http cs-user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36
 bluecoat-proxysg-main	<14>Dec 31 16:16:01 proxy1 2026-12-31 16:16:01 382 192.0.2.36 200 TCP_ACCELERATED 39 356 CONNECT tcp www.example.com 443 / - malee - - - - - OBSERVED "Business/Economy" -
 bluecoat-proxysg-reporter	<14>Dec 31 16:16:01 proxy1 2026-12-31 16:16:01 12 192.0.2.36 malee staff - 192.0.2.3 "None" - - OBSERVED "Business/Economy" -  200 TCP_HIT GET text/html "http" www.example.com 80
@@ -205,6 +210,7 @@ cisco-esa-consolidated	CEF:0|Cisco|C390 Email Security Appliance|14.2.1-015|ESA_
 cisco-esa-mail	<166>Dec 31 18:24:37 mail_logs: Info: MID 6 ICID 5 From: <somchai@example.com
 cisco-esa-signin	<166>Dec 31 18:24:37 gui_logs: Info: SourceIP:192.0.2.6 Destination:/login Username:somchai Privilege:admin session:Yk3 Action: The HTTPS session has been established successfully
 cisco-fmc-audit	<14>Jan  1 10:00:00 fmc-1 mojo_server.pl: fmc-1: admin@192.0.2.50, Devices > Device Management > Deploy, Policy Deployment to ftd-1 - SUCCES
+cisco-fmc-signin	<14>Jan  2 09:10:11 fmc-1 sfdccsm: [FMC-AUDIT] fmc-1: somchai@10.0.0.9, Login, Login Succes
 cisco-fmc-signin-failed	<14>Jan  1 10:00:00 fmc-1 sfdccsm: [FMC-AUDIT] fmc-1: admin@203.0.113.8, Login, Login Faile
 cisco-ftd-connection	<118>2026-12-30T13:48:05Z: %FTD-6-430002: EventPriority: Low, DeviceUUID: 48a00000-8e53-11ec-9a0c-d396ffaa0000, InstanceID: 2, FirstPacketSecond: 2026-12-30T13:48:05Z, ConnectionID: 563, AccessControlRuleAction: Block, AccessControlRuleReason: IP Block, SrcIP: 192.0.2.10, DstIP: 198.51.100.20, SrcPort: 51234, DstPort: 445, Protocol:
 cisco-ftd-file	<113>2026-12-30T13:15:00Z ftd-1  %FTD-1-430004: SrcIP: 192.0.2.10, DstIP: 198.51.100.30, SrcPort: 41522, DstPort: 8000, Protocol:
@@ -258,6 +264,7 @@ cisco-wsa-proxy-auth-failed	<38>Jan  2 10:00:01 wsa-1 proxylogs: Info: PROX_AUTH
 citrix-adc-connected	<134> 12/30/2026:20:15:00 GMT adc-1 0-PPE-0 : default SSLVPN LOGIN 600000 0 : Context somchai@203.0.113.9 - SessionId: 343368 - User somchai - Client_ip 203.0.113.9 - Nat_ip "Mapped Ip" - Vserver
 citrix-adc-event	<134> 12/30/2026:20:15:00 GMT adc-1 0-PPE-0 : default TCP CONN_TERMINATE 100200300 0 :
 citrix-adc-failed	<134> 12/30/2026:20:15:00 GMT adc-1 0-PPE-0 : default AAA LOGIN_FAILED 4471 0 : User somchai - Client_ip 203.0.113.9 - Failure_reason "Invalid password
+citrix-adc-shell	<133>Jan  2 09:10:11 adc-1 notice bash[86111]: nsroot on /dev/pts/1 shell_command="ls
 citrix-adc-signin	<134> 01/01/2027:10:00:00 GMT adc-1 0-PPE-0 : default CLI CMD_EXECUTED 600000 0 : User nsroot - Remote_ip 203.0.113.8 - Command "login nsroot ********" - Status "Succes
 citrix-adc-signin-failed	<134> 01/02/2027:09:10:11 GMT adc-2 0-PPE-1 : default GUI CMD_EXECUTED 600001 0 : User nsroot - Remote_ip 203.0.113.9 - Command "login nsroot ********" - Status "ERRO
 citrix-adc-ssh-failed	<38> 01/18/2027:13:14:15 GMT adc-15 0-PPE-0 : default SSHD Message 0 0 : "Failed password for nsroot from 203.0.113.58 port
@@ -370,6 +377,7 @@ dovecot-disconnected	Oct 13 09:22:47 mail1 dovecot: pop3-login: Info: Disconnect
 dovecot-worker-auth-failed	Sep 8 07:16:29 mail1 dovecot: auth-worker(24058): pam(somchai,203.0.113.9,<youpi>): pam_authenticate() failed: Authentication failure (password mismatch?
 dragos-notification	<13>1 2027-01-02T10:00:01.538019Z dragos dragos_syslog - - system="Dragos Platform" createdAt="2027-01-02T10:00:01Z" summary="New program sent to a controller" severity="4"
 draytek-attack	<134>Jan  2 10:00:01 vigor: [DOS][Block][tcp_flag, scanner=synfin_scan][203.0.113.9:0->192.0.2.20:0][TCP
+draytek-connection	<150>Jan  2 09:10:11 V3910: Local User (MAC=00-00-5E-00-53-55): 10.0.0.44:51000 -> 203.0.113.20:443 (TCP
 draytek-event	Jan  2 10:00:04 V3910: OpenVPN (VPN-11, 198.51.100.4)
 draytek-firewall-block	<134>Jan  2 10:00:04 vigor: [FILTER][Block][LAN/RT/VPN->WAN, 0:53:53 ][@S:R=6:1, 192.168.1.4:60475->198.51.100.4:53][UDP
 draytek-login-failed	Jan  2 10:00:01 192.168.1.1 HQ: [SSL]Portal login fail from IP 203.0.113.
@@ -412,6 +420,7 @@ exchange-smtp-failed	2026-12-30T13:15:00.270Z,EX-1\Default Frontend EX-1,08DA4F7
 exim-auth-failed	2022-06-29 16:04:19 dovecot_login authenticator failed for ([198.51.100.5]) [203.0.113.4]:55379: 535
 exim-rejected	2022-06-29 15:33:46 H=mx.example.net [203.0.113.4]:53343 F=<info@example.net> rejected RCPT <somchai@example.com>:
 extrahop-detection	{"id": 1, "start_time": 1798700525000, "title": "Weak Cipher Suite", "risk_score": 20, "type": "weak_cipher_individual", "categories": ["sec", "sec.hardening"], "participants": [{"role": "offender", "object_type": "device", "object_value": "192.0.2.54", "hostname": "db1", "external": false}]
+extreme-exos-command	<14>Jan  2 09:10:11 sw-1 <Info:cli.logRemoteCmd> 192.0.2.9 (ssh) admin:
 extreme-exos-event	07/02/2026 14:19:26.01 <Info:nl.ClientAuthFailure
 extreme-exos-login	<134>Dec 31 10:07:02 sw1 AAA: Login passed for user somchai through
 extreme-exos-login-failed	<132>Dec 31 10:07:02 sw1 AAA: Login failed for user somchai through
@@ -549,6 +558,7 @@ huawei-vrp-login	<189>Dec 31 2026 10:08:01 hw1 %%01SHELL/5/LOGIN(s)[13]:VTY logi
 huawei-vrp-login-failed	<188>Dec 31 2026 10:08:00 hw1 %%01SSH/4/SSH_FAIL(s)[12]:Failed to login through SSH. (IP=
 huawei-vrp-trap	<188>Dec 31 2026 10:09:03 sw1 192.0.2.5 IFNET/4/IF_STATE:OID 1.3.6.1.6.3.1.1.5.3
 ibmmq-error-log	12/31/26 06:10:59 - Process(597.4) User(mqm) Program(amqrmppa) Host(mq1) Installation(Installation1) VRMF(9.2.4.0) QMgr(QM1) Time(2026-12-31T06:10:59.254Z) RemoteHost(203.0.113.77) ArithInsert2(TCP/IP) CommentInsert1(203.0.113.77) CommentInsert3(????) AMQ9207E:
+iboss-web	<46>Jan  2 09:10:11 swg.example.com {"exception":"-","totalByteUsage":"2903","policyLayers":"-","sourcePort":"4890","privateIp":"10.20.10.20","sAction":"Allowed","sourceIpAddress":"10.20.20.20","responseCode":"200","productVersion":"10.3.3.125","host":"www.example.com","action":"Allowed","uriPath":"/signin","ipAddress":"203.0.113.66","cncFlag":"0","destinationPort":"443","logType":"WEB","requestMe
 iis-access-full	2026-12-31 01:00:00 W3SVC1 WEB-01 192.0.2.20 GET /default.aspx - 443 - 198.51.100.9 HTTP/1.1 Mozilla/5.0 - - www.example.com 200 0
 iis-httperr	2026-12-31 05:05:55 203.0.113.77 12345 192.0.2.101 443 HTTP/1.1 GET ..\..\..\..\..\..\winnt\win.ini 400 - URL
 immich-signin-failed	[33m[Nest] 6  - [39m12/31/2026, 8:47:38 PM [33m   WARN[39m [38;5;3m[AuthService] [39m[33mFailed login attempt for user malee@example.com from ip address 192.0.2.6[39
@@ -611,6 +621,7 @@ kemp-waf	<6>Jan  2 10:00:01 lm1 l7log: Detect: /shop/item [203.0.113.9:54321->19
 kerio-connect-security	[31/Dec/2026 06:41:25] IP address
 kerio-connect-signin-failed	[31/Dec/2026 10:00:00] Failed SMTP login from 192.0.2.6 with SASL method CRAM-MD5
 kerio-connect-user-refused	[31/Dec/2026 10:00:00] SMTP: User malee@example.com doesn't exist. Attempt from IP address 192.0.2.6
+kerio-control-command	<134>Jan  2 09:10:11 kc-1 keriocontrol[1234]: [02/Jan/2027 09:10:11] somchai - insert StaticRoutes
 kerio-control-drop	<134>Jan  2 10:00:01 kc1 keriocontrol[1234]: [DROP] proto:TCP, len:48, 198.51.100.1:12345->192.0.2.2:
 keycloak-admin-event	2026-12-31 10:18:02,123 INFO  [org.keycloak.events] (executor-thread-7) operationType="UPDATE", realmId="r1", realmName="shop", clientId="c1", userId="u1", ipAddress="192.0.2.6", resourceType="CLIENT", resourcePath
 keycloak-ecs-login-failed	{"@timestamp":"2025-05-01T01:16:31.591777597Z","event.sequence":44,"log.logger":"org.keycloak.events","log.level":"WARN","message":"type=\"LOGIN_ERROR\", realmId=\"c1\", realmName=\"shop\", clientId=\"shop-web\", userId=\"null\", ipAddress=\"203.0.113.9\", error=\"
@@ -732,6 +743,8 @@ netapp-storagegrid-login-failed	<14>Dec 31 11:36:46 grid1 NMS: {"MGAU":{"sourceI
 netscreen-login	<164>Jan  2 10:00:01 fw-2: NetScreen device_id=fw-2  [Root]system-warning-00515: Admin user netscreen has logged on via Telnet from 203.0.113.
 netscreen-login-failed	<164>fw-2: NetScreen device_id=fw-2  [Root]system-warning-00518: Login attempt to system by admin netscreen via Telnet from 203.0.113.9:37314 has faile
 netscreen-traffic	<134>Jan  2 10:00:01 ns204: NetScreen device_id=ns1  [Root]system-notification-00257(traffic): start_time="2027-01-02 10:00:00" duration=0 policy_id=320001 service=tcp/port:1026 proto=6 src zone=Untrust dst zone=Trust action=Deny sent=0 rcvd=0 src=198.51.100.1 dst=
+netscreen-vpn-login	<134>ns-1: NetScreen device_id=ns-1  [Root]system-information-00536: IKE<192.0.2.7>: XAuth login was passed for gateway <dialup-gw>, username <somchai
+netscreen-vpn-login-failed	<134>ns-1: NetScreen device_id=ns-1  [Root]system-information-00536: IKE<203.0.113.8>: XAuth login was refused for gateway <dialup-gw>, username <somchai
 netskope-admin-audit	{"timestamp":1799982672,"type":"admin_audit_logs","user":"admin@example.com","severity_level":2,"audit_log_event":"Created new admin","supporting_data":{"data_type":"admin","data_values":["support12@example.net"]},"organization_unit":"","ur_normalized":"admin@example.com","ccl":"unknown","count":1,"_insertion_epoch_timestamp":1799982672
 netskope-alert	{"timestamp":1799241682,"alert":"yes","alert_type":"DLP","alert_name":"PII upload","policy":"PII","action":"alert","user":"somchai@example.com","srcip":"10.0.0.25","app":"Personal Drive","activity":"Upload","object":"list.xlsx"
 netskope-client	{"timestamp":1800613099,"type":"infrastructure","alarm_name":"Client disabled by user","user":"somchai@example.com","severity":"medium"
@@ -742,6 +755,7 @@ nextcloud-event	{"reqId":"U1rsiIxFtovEqTt77CJN","level":1,"time":"2022-01-16T15:
 nextron-thor-finding	{"campaign_id":"2b054111","time":"2026-12-31T10:00:00.000Z","hostname":"pc7","level":"Alert","module":"Filescan","message":"Malware file found","scanid":"S-Vav","score":96,"file":{"path":"C:\\Users\\Public\\a.exe","ext":".exe","type":"EXE","md5":"4417209fab0f7bc3c0b9f3933bddb9fb"},"log_version":"v2.0.0"
 nexus-audit	{"nodeId":"7FFA7361-6ED33978-36997BD4-47095CC4-331356BE","initiator":"admin/192.0.2.15","audit":{"domain":"security.user","type":"created","context":"build2
 nginx-kv-access	site="www.example.com" server="www.example.com" dest_port="443" dest_ip="198.51.100.20" src="192.0.2.10" src_ip="192.0.2.10" user="-" time_local="31/Dec/2026:08:00:00 +0700" protocol="HTTP/1.1" status="200" bytes_out="734" bytes_in="0" http_referer="-" http_user_agent="Mozilla/5.0" uri_query="-" uri_path="/index.html" http_method="GET
+nokia-sros-command	<190>Jan  2 09:10:11 192.0.2.1 pe1: 2025 Base USER-MINOR-cli_config_io-2011 [admin]:  User from 192.0.2.9: A:pe1>config>router
 nokia-sros-event	<134>Jan  2 10:02:01 192.0.2.1 pe1: 1002 vprn200 BGP-MAJOR-bgpRemoteEndClosedConn-2002 [Peer 2]:
 nokia-sros-login	<190>Jan  2 10:01:01 192.0.2.1 pe1: 2021 Base SECURITY-MINOR-ssh_user_login-2009 [admin]:  User admin from 203.0.113.9 logged i
 nokia-sros-login-failed	<188>Jan  2 10:00:01 192.0.2.1 pe1: 2011 Base SECURITY-MINOR-ssh_user_login_failed-2011 [root]:  User root from 203.0.113.9 failed authenticatio
@@ -877,6 +891,7 @@ redmine-auth-failed	W, [2023-03-13T09:25:23.245316 #1]  WARN -- : Failed login f
 redmine-login	I, [2023-03-13T09:18:03.678079 #1]  INFO -- : Successful authentication for 'somchai' from 203.0.113.1 at
 retarus-event	{"customer":"org-1","metaData":{},"host":"events.retarus.com","ts":"2026-12-31 10:00:00 +0200","version":"1.0","sourceIp":"198.51.100.66","sender":"it@example.net","type":"MTA","direction":"INBOUND","recipient":"malee@example.com","mimeId":"<1@example.net>","status":"ACCEPTED","class":"EVENT","rmxId":"20261231-1"
 retarus-threat	{"customer":"org-1","metaData":{"threatType":"VIRUS","details":"Trojan.Agent"},"host":"events.retarus.com","ts":"2026-12-31 10:00:00 +0200","version":"1.0","sourceIp":"198.51.100.66","sender":"it@example.net","type":"PZD","direction":"INBOUND","recipient":"malee@example.com","mimeId":"<1@example.net>","status":"DETECTED","class":"THREAT","rmxId":"20261231-1"
+riverbed-command	<133>Jan  2 09:10:11 sh-1 cli[20411]: [cli.NOTICE]: user admin: Executing command:
 roundcube-auth-failed	<11>Dec 31 03:06:37 web1 roundcube: IMAP Error: Login failed for malee from 192.0.2.5. AUTHENTICATE PLAIN: A0002 NO Login failed. in /usr/share/roundcube/program/include/rcube_imap.php on line 205 (POST /mail/?_task=login&_action=login
 rsa-am-audit	<14>Dec 31 11:21:58 11:21:58,165, am1.example.com, audit.admin.com.rsa.ims.admin.impl.PrincipalAdministrationImpl, INFO, f620,0e34,192.0.2.6,192.0.2.2,LOOKUP_PRINCIPAL,10055,SUCCESS,,e7ec,,somchai,0000,0000,somchai,Somchai,
 rsa-am-signin-failed	<11>Dec 31 11:26:43 11:26:43,377, am1.example.com, audit.runtime.com.rsa.ims.authn.impl.AuthenticationBrokerImpl, ERROR, 6b74,0e34,192.0.2.7,192.0.2.2,AUTHN_LOGIN_EVENT,23008,FAIL,AUTHN_METHOD_FAILED_SYNTAX_ERROR,,,,,malee,,,09f1,0000,192.0.2.7,vpn1,1,,,,,,,1,,,,,,,
@@ -979,6 +994,7 @@ stealthintercept-analytics	<134>Dec 31 10:00:00 srv7 StealthINTERCEPT - SI Analy
 stealthintercept-auth-failed	<134>Dec 31 10:00:00 srv7 StealthINTERCEPT - Authentication Auth failed - PolicyName="AD: Unsuccessful Account Authentications" Domain="EX" Server="EX\dc1" ServerAddress="192.0.2.9" Perpetrator="EX\malee" ClientHost="pc14.example.com" ClientAddress="192.0.2.6
 stealthwatch-alarm	<129>Jan  2 10:00:01 smc-1 StealthWatch[2699]: Lancope|StealthWatch|PRIORITY A|time=2027-01-02T10:00:01Z|target_hostname=|alarm_severity_id=5|alarm_type_id=60|alarm_type_description
 stirling-pdf-user-signin-failed	2026-12-31 10:00:00,366 WARN  s.s.p.s.c.a.AuthController [jetty-169] Invalid password for user: malee from IP: 192.0.2.
+stormshield-admin-signin-failed	<134>1 2027-01-02T09:10:11+07:00 sns-1 serverd - - - id=firewall time="2027-01-02 09:10:11" fw="sns-1" tz=+0700 startime="2027-01-02 09:10:11" error=1 user="somchai" address=203.0.113.8 sessionid=01 msg="Authentication failed" logtype="server
 stormshield-command	<134>1 2027-01-01T10:00:00+07:00 sns-1 asqd - - - id=firewall time="2027-01-01 10:00:00" fw="sns-1" tz=+0700 startime="2027-01-01 10:00:00" error=0 user="admin" address=203.0.113.8 sessionid=1 msg="CONFIG BACKUP list=all" logtype="server
 stormshield-endpoint-event	{"Type":43,"TypeComputedMap":"ProcessHollowing","Severity":0,"Attributes":2,"AttributesComputedBitMap":["Protection"],"EventGuid":"{AD0341EF}","Timestamp":"2026-12-31T10:00:00.000Z","GenerateIncident":false,"SpecificData":{"SourceProcess":{"PID":5,"ProcessImageName":"C:\\Users\\malee\\a.exe","ProcessCommandLine":"a.exe","UserNameLookup":"MALEE","UserDomainLookup":"EXAMPLE"}}
 stormshield-signin-failed	<134>1 2027-01-01T10:00:00+07:00 sns-1 asqd - - - id=firewall time="2027-01-01 10:00:00" fw="sns-1" tz=+0700 startime="2027-01-01 10:00:00" user="admin" src=203.0.113.8 confid=0 ruleid=0 method="PLAIN" error=4 msg="Authentication request invalid" logtype="auth
@@ -1060,6 +1076,7 @@ truenas-file	<14>1 2026-12-31T10:04:01+07:00 truenas1 TNAUDIT_SMB 1234 - - @cee:
 truenas-login	<14>1 2026-12-31T10:04:01+07:00 truenas1 TNAUDIT_MIDDLEWARE 1234 - - @cee:{"TNAUDIT": {"aid": "7f0c", "vers": {"major": 0, "minor": 1}, "addr": "192.0.2.6", "user": "somchai", "sess": "s1", "time": "2026-12-31 03:04:01.123456", "svc": "MIDDLEWARE", "svc_data": "{}", "event": "AUTHENTICATION", "event_data": "{\"error\": null}", "success": true}
 truenas-login-failed	<14>1 2026-12-31T10:04:01+07:00 truenas1 TNAUDIT_MIDDLEWARE 1234 - - @cee:{"TNAUDIT": {"aid": "7f0c", "vers": {"major": 0, "minor": 1}, "addr": "192.0.2.5", "user": "", "sess": "s1", "time": "2026-12-31 03:04:01.123456", "svc": "MIDDLEWARE", "svc_data": "{}", "event": "AUTHENTICATION", "event_data": "{\"credentials\": {\"credentials\": \"LOGIN_PASSWORD\", \"credentials_data\": {\"username\": \"som
 ubika-cloud-protector-alert	{"application_id":"www.example.com","reason":"module_name == 'eaccess' and event.SECURITY_URL == '/phpinfo.php'","http_method":"GET","rule_id":"10527-0 ","attack_family":"Information Disclosure","ip_source":"192.0.2.6","traffic_id":"ZhVp","path":"/phpinfo.php","timestamp":1798711200
+ubika-cloud-protector-next-alert	{"logAlertUid": "a1", "timestamp": "1798855811000", "request": {"uid": "b1", "body": "", "hostname": "www.example.com", "method": "GET", "path": "/", "headers": [], "cookies": [], "ipSource": "203.0.113.8", "query": "a=1"}, "context": {"assetName": "shop", "assetNamespace": "web", "reaction": "BLOCKED"}, "uid": "c1", "tokens": {"reason": "ICX Engine: Command Injection", "engineUid": "icxEngine", "
 ubika-waap-alert	{"logAlertUid":"ad97","@timestamp":"1798711200000","request":{"hostname":"www.example.com","ipDst":"192.0.2.9","ipSrc":"192.0.2.6","method":"GET","path":"/afs/login","portDst":80},"context":{"applianceName":"Management","reverseProxyName":"RP1","tunnelName":"tunnel1"},"events":[{"eventUid":"1554","tokens":{"eventType":"security","engineUid":"icxEngine","engineName":"ICX Engine","attackFamily":"SQL
 ubika-waap-signin-failed	{"logAlertUid":"ad98","@timestamp":"1798711200000","request":{"hostname":"www.example.com","ipSrc":"192.0.2.6","method":"POST","path":"/wam/login"},"context":{"applianceName":"Management"},"events":[{"eventUid":"90e8","eventType":1,"eventDetails":"Perimeter authentication failed","userId":"malee","resource":"Perim1","ticketId":""}]
 unbound-event	<30>Dec 31 10:09:03 ns1 unbound[17265]: [17265:0] info: generate keytag query _ta-4f66. NULL I
@@ -1097,6 +1114,10 @@ vectra-score	-: {"version": "114285", "account_id": 123456, "headend_addr": "192
 veeam-event	<14>1 2026-12-31T11:33:00.123456+07:00 bk1 Veeam_MP - - [origin enterpriseId="31023"] [categoryId=0 instanceId=23050 JobID="11111111-2222-3333-4444-555555555555" JobType="0" JobName="nightly" UserName="EXAMPLE\somchai" VbrHostName="bk1.example.com" Version="1" Description="Job nightly has been updated."
 veeam-login	<14>1 2027-01-02T11:16:16.765411+07:00 bk1 Veeam_MP - - [origin enterpriseId="31023"] [categoryId=0 instanceId=44003 SourceIpAddress="192.0.2.15
 veeam-login-failed	<14>1 2027-01-02T11:16:16.765411+07:00 bk1 Veeam_MP - - [origin enterpriseId="31023"] [categoryId=0 instanceId=44002 SourceIpAddress="192.0.2.15" ClientId="veeam-backup-web-ui" FriendlyName="somchai" Subject="UID-somchai" ResourceId="veeam-gateway-api-service" RedirectUri="/" Reason="1" VbrHostName="bk1.example.com" VbrVersion="13.2.0.193" Version="1" Description="Authorization was denied: an auth
+velocloud-connection	<158>Jan  2 09:10:11 b1-edge1 velocloud.sdwan: ACTION=VCF Open FW_POLICY_NAME=lan SID=0000012278 SEGMENT_NAME=Global Segment IN="IFNAME" PROTO=TCP SRC=10.0.0.44 DST=
+velocloud-refused	<158>Jan  2 09:10:11 b1-edge1 velocloud.sdwan: ACTION=VCF Deny FW_POLICY_NAME=lan SID=0000012278 SEGMENT_NAME=Global Segment IN="IFNAME" PROTO=TCP SRC=10.0.0.44 DST=
+versa-idp	<134>Jan  2 09:10:11 van-1 2027-01-02T02:10:11+0000 idpLog, applianceName=Branch1, tenantName=Customer1, flowId=33655871, signatureId=1000000530, signaturePriority=3, idpAction=alert, signatureMsg="PROTOCOL-ICMP PING", classMsg="Misc activity
+vmware-nsx-command	<182>1 2027-01-02T09:10:11.123Z nsx-mgr-1 NSX 3122 - [nsx@6876 audit="true" comp="nsx-manager" level="INFO" subcomp="cli" username="admin"] CMD: get interfaces (duration: 0.211s), Operation status: CMD_EXECUTE
 vormetric-access-refused	<134>1 2026-12-31T10:00:00Z srv7 vee-fs 20643922 CGP2602E [CGP@21513 sev="ERROR" msg="Reject access" cat="\[ALARM\]" pol="Oracle" uinfo="malee,uid=43047 (User Not Authenticated)" sproc="/usr/bin/cp" act="read_file" gp="/data" filePath="/users.dbf" key="K1" denyStr="DENIED
 vsftpd-signin	Thu Dec 31 10:00:00 2026 [pid 27307] [malee] OK LOGIN: Client "::ffff:192.0.2.6
 vsftpd-signin-failed	Thu Dec 31 10:00:00 2026 [pid 27244] [malee] FAIL LOGIN: Client "::ffff:192.0.2.6

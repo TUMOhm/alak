@@ -35,7 +35,12 @@ detection:
     sel_dynatrace:
         logsource.product: 'dynatrace'
         device_action|re: '(?i)^blocked$'
-    condition: sel_event and (sel_barracuda or sel_suhosin or sel_dynatrace or sel_named or sel_kind or sel_kind_old)
+    sel_akamai:
+        # base64 of alert and deny; the tag starts with OWASP_CRS/WEB_ATTACK.
+        logsource.product: 'akamai'
+        rule_actions|re: 'YWxlcnQ|ZGVueQ|QUxFUlQ|REVOWQ'
+        rule_tags|contains: 'T1dBU1BfQ1JTL1dFQl9BVFRBQ0'
+    condition: sel_event and (sel_akamai or sel_barracuda or sel_suhosin or sel_dynatrace or sel_named or sel_kind or sel_kind_old)
 falsepositives:
     - A rule that is too strict for the application
     - Your own vulnerability scanner or an authorised test

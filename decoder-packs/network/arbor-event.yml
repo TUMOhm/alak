@@ -21,11 +21,12 @@ match:
   literals:
     - 'arbor: '
     - 'arbor-networks: '
+    - 'pfsp: '
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)?arbor(?:-networks)?(?:\[\d+\])?: (?<text>(?:(?:TMS|Flow|BGP|SNMP|Autoclassification|Device|Hardware|Fingerprint|Blackhole|Interface|Host Detection|Profiled|System|Login|GRE|The|Configuration|Script|Change|BGP)\b).*)$'
+  pattern: '^(?:(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)?(?:arbor(?:-networks)?|pfsp)(?:\[\d+\])?: (?<text>(?:(?:TMS|Flow|BGP|SNMP|Autoclassification|Device|Hardware|Fingerprint|Blackhole|Interface|Host Detection|Profiled|System|Login|GRE|The|Configuration|Script|Change|BGP)\b).*)$'
 
 mappings:
   keep_unmapped: false
