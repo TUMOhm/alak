@@ -7,7 +7,7 @@ version: "1.0.0"
 vendor: AWS
 name: AWS Network Firewall
 description: Decodes the alerts and connections of AWS Network Firewall.
-priority: 30
+priority: 20
 format: aws-network-firewall
 category: SecurityThreat
 

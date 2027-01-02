@@ -615,6 +615,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "email",
             "cloudflare_ssh",
             "external_access",
+            "identity_protection",
         };
 
         private static readonly HashSet<string> CategorySet = new(StringComparer.OrdinalIgnoreCase)

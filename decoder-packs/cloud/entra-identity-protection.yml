@@ -1,0 +1,46 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: entra-identity-protection
+version: "1.0.0"
+vendor: Microsoft
+name: Entra ID Protection
+description: Decodes persons, programs and events that Entra ID Protection holds for risky.
+priority: 32
+format: entra-identity-protection
+category: SecurityThreat
+
+logsource:
+  product: azure
+  service: identity_protection
+  category: audit
+
+match:
+  literals:
+    - '"category"'
+    - '"riskState"'
+    - '"riskLevel"'
+    - '"properties"'
+  condition: all
+  exclude_literals:
+    - '"SignInLogs"'
+    - '"NonInteractiveUserSignInLogs"'
+    - '"appliedConditionalAccessPolicies"'
+    - '"AuditLogs"'
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: [properties.detectedDateTime, properties.riskLastUpdatedDateTime, time]
+  client_ip: [properties.ipAddress, callerIpAddress]
+  user_id: [properties.userPrincipalName, properties.servicePrincipalDisplayName, identity]
+  event_name: category
+  attributes:
+    record_type: category
+    risk_event: [properties.riskEventType, properties.riskType]
+    risk_rating: properties.riskLevel
+    risk_state: properties.riskState
+    country: location
