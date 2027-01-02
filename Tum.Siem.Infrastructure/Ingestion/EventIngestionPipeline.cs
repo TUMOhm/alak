@@ -42,6 +42,7 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
     private readonly Tum.Trust.Security.Core.Interfaces.Logging.ITumPiiSanitizer? _pii;
     private readonly ILogSourceActivityTracker? _sourceTracker;
     private readonly IIocMatcher? _ioc;
+    private readonly AttackPathTracker? _paths;
 
     public EventIngestionPipeline(
         ITumLogEngine engine,
@@ -61,8 +62,10 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
         Tum.Siem.Application.Ports.Identity.ITenantContext? tenants = null,
         OtActuationLock? otLock = null,
         ILogSourceActivityTracker? sourceTracker = null,
-        IIocMatcher? ioc = null)
+        IIocMatcher? ioc = null,
+        AttackPathTracker? paths = null)
     {
+        _paths = paths;
         _ioc = ioc;
         _tenants = tenants;
         _otLock = otLock;
@@ -468,8 +471,16 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
         // 4. Record into threat analytics and attack graph
         _analytics.RecordEvent(processed, sigmaMatches);
 
-        // 4b. Risk-based alerting per identity: many low signals about one account become one prioritized alert.
-        if (_identityRisk?.Observe(processed, sigmaMatches, risk.Score) is { } identityRisk)
+        // 4b. Signs too weak alone, joined by computer, user or address, become one alert with the whole path.
+        AttackPath? path = _paths?.Observe(_tenants?.TenantId ?? TenantIds.Default, processed, sigmaMatches);
+        if (path != null)
+        {
+            _ = InCallerTenant(() => ReportPathAsync(path, processed));
+        }
+
+        // 4c. Risk-based alerting per identity: many low signals about one account become one prioritized alert
+        // (unless the path of that same account was just reported).
+        if (_identityRisk?.Observe(processed, sigmaMatches, risk.Score) is { } identityRisk && path?.Kind != "user")
         {
             var rba = new AlertNotification
             {
@@ -546,6 +557,48 @@ public sealed class EventIngestionPipeline : IEventIngestionPipeline
             SampledOut = false,
             SampleWeight = sampling.SampleWeight
         };
+    }
+
+    /// <summary>Seals the path as an event of its own, so that the console shows it and it outlives a restart, then alerts.</summary>
+    private async Task ReportPathAsync(AttackPath path, TumLogEntry last)
+    {
+        string title = $"Attack path: {path.Steps.Select(s => s.Rule).Distinct().Count()} different signs on {path.Kind} {path.Name}";
+        try
+        {
+            var sealedPath = await _engine.LogAsync(new TumLogEntry
+            {
+                TimestampUtc = last.TimestampUtc,
+                EventName = "ATTACK.PATH",
+                Category = LogCategory.SecurityThreat,
+                Severity = "Critical",
+                ApplicationName = "tum-siem",
+                Environment = last.Environment,
+                ClientIp = last.ClientIp,
+                StandardAction = "ATTACK_PATH",
+                PayloadSanitized = title + "\n" + path.Describe(),
+                Attributes = last.Attributes != null && last.Attributes.TryGetValue(TumLogAttributes.Hostname, out string? host)
+                    ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [TumLogAttributes.Hostname] = host }
+                    : null
+            }).ConfigureAwait(false);
+            _analytics.RecordEvent(sealedPath,
+                [new SigmaMatchResult { RuleId = "attack-path", RuleTitle = title, Level = SigmaRuleLevel.Critical, LogId = sealedPath.LogId, MatchedAtUtc = last.TimestampUtc }]);
+            await _alertDispatcher.DispatchAlertAsync(new AlertNotification
+            {
+                Title = title,
+                Description = path.Describe(),
+                RiskScore = Math.Min(100, 70 + (path.Points - AttackPathTracker.Threshold) / 3),
+                SeverityBand = RiskSeverityBand.Critical,
+                ClientIp = last.ClientIp,
+                Environment = last.Environment,
+                StandardAction = "ATTACK_PATH",
+                TimestampUtc = last.TimestampUtc,
+                LogEntry = sealedPath
+            }).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to report an attack path for EventId: {EventId}", LogText.Sanitize(last.LogId));
+        }
     }
 
     /// <summary>
