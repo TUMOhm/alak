@@ -47,6 +47,7 @@ STEPS = {
  "web downloads": ("curl -fsS https://example.com -o /dev/null; wget -qO- https://example.com | wc -c", U, 2), "certificate": ("openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/t.key -out /tmp/t.crt -days 1 -subj /CN=x; openssl x509 -in /tmp/t.crt -noout -text >/dev/null; rm -f /tmp/t.*", None, 6),
  "snap and cloud-init": ("snap list; timeout 60 snap refresh --list; cloud-init status; true", None, 12), "php mail": (lambda: s.request("mail.php"), None, 1),
  "cron job that uses ssh with a key": (cron_ssh, None, 8),
+ "KNOWN security audit (lynis) by its daily service": ("systemctl start lynis.service; true", None, 60),
  "KNOWN security audit (lynis)": ("timeout 600 lynis audit system --quick --quiet --no-colors; true", None, 60),
  # Named in the rule as known false alarms: shown apart.
  "KNOWN backup of /etc": ("tar czf /var/tmp/e.tgz /etc; rm -f /var/tmp/e.tgz", None, 40), "KNOWN backup with rsync of /etc": ("rsync -a /etc/ /var/tmp/etc/; rm -rf /var/tmp/etc", None, 40),
@@ -55,7 +56,7 @@ if os.environ.get("DAY_ONLY"): STEPS = {k: v for k, v in STEPS.items() if re.sea
 def entropy(t):
     n = collections.Counter(t); return -sum(v / len(t) * math.log2(v / len(t)) for v in n.values())
 def prepare():
-    sh("apt-get install -yqq --no-install-recommends rsync lynis wget python3-venv sysstat; command -v npm || apt-get install -yqq npm; docker pull -q alpine")
+    sh("apt-get install -yqq --no-install-recommends rsync lynis wget python3-venv sysstat; command -v npm || apt-get install -yqq npm; docker pull -q alpine; systemctl disable --now lynis.timer; true")
     shutil.copy(W / "keys/user", KEY); shutil.chown(KEY, U); os.chmod(KEY, 0o600)
     pathlib.Path(f"{HOME}/proj").mkdir(exist_ok=True); pathlib.Path(f"{HOME}/proj/app.env").write_text("DB_PASSWORD=made-up\n"); sh(f"chown -R {U}: {HOME}/proj")
     (W / "dk").mkdir(exist_ok=True); (W / "dk/Dockerfile").write_text("FROM alpine\nRUN adduser -D app && echo ok >/ok\nCMD [\"cat\",\"/ok\"]\n")
@@ -78,8 +79,10 @@ def part_day():
             gone = {re.sub(r"\d+", "N", x.f.get("exe", "")) for x in s.ledger.update()[mark0:] if x.name == "NET.CONNECT" and "exe_deleted=true" in x.text}
             if gone == {"/tmp/provjobdN"}: new = [x for x in new if "File Was Deleted" not in str(x)]
             if new:
-                hits[name] += new
-                if len(hits[name]) <= 12:
+                # What is known is the alert about the password files only; anything else during these steps counts.
+                for x in new: hits[name if name.startswith("KNOWN") and "File With Passwords" in str(x) else name.replace("KNOWN ", "")].append(x)
+                for x in [x for x in s.ledger.update()[mark:] if x.name.startswith("JOURNALD") and re.search(r"/etc/(passwd|shadow)|bits/char|\S{40,}", x.text)][:25]: s.say(f"    JOURNAL {x.name} {x.text[:300]}")
+                if sum(map(len, hits.values())) <= 30:
                     s.say(f"[{int(time.monotonic() - start)} s] ALERT during '{name}': {s.describe(new)}")
                     for e in [x for x in s.ledger.update()[mark:] if x.name != "AGENT.KERNEL_EVENTS_LOST" and not x.name.startswith("JOURNALD")][:400]:
                         if re.search(r"shadow|id_(rsa|ed)|\.env|passwd|rm -rf", e.text) or e.severity not in ("Information", ""): s.say(f"    {e.time} {e.name} {e.text[:300]}")
@@ -88,7 +91,7 @@ def part_day():
     hours = (time.monotonic() - start) / 3600
     s.say(f"steps run: {sum(ran.values())} {dict(ran)}"); s.say(f"steps that ended with an error: {dict(bad)}")
     known = {k: v for k, v in hits.items() if k.startswith("KNOWN")}; other = {k: v for k, v in hits.items() if k not in known}
-    s.check(f"{hours:.2f} h of ordinary work raise no alert", not other, "; ".join(f"{k} ({ran[k]} runs): {s.describe(v)}" for k, v in other.items()) or f"{sum(ran.values())} steps, {n} rounds")
+    s.check(f"{hours:.2f} h of ordinary work raise no alert", not other, "; ".join(f"{k} ({ran[k] or ran['KNOWN ' + k]} runs): {s.describe(v)}" for k, v in other.items()) or f"{sum(ran.values())} steps, {n} rounds")
     s.measured("known false alarms (backup of /etc, lynis)", "; ".join(f"{k} ({ran[k]} runs): {s.describe(v)}" for k, v in known.items()) or "no alert")
     ev = s.ledger.update()[mark0:]; c = collections.Counter(e.name for e in ev); s.measured("events", dict(c.most_common(14))); s.measured("lost events", s.ledger.lost(mark0))
     opens = collections.Counter((e.f.get("exe", ""), e.f.get("path", "")) for e in ev if e.name == "FILE.OPEN"); s.measured("who opened credential files", {f"{a} {b}": v for (a, b), v in opens.most_common(40)})
