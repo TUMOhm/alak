@@ -53,6 +53,30 @@ detection:
         audit_action:
             - 'view'
             - 'login'
-    condition: (slack or bitwarden or onepassword or zoom or gitlab or cloudflare) and not cf_read
+    clouds:
+        logsource.product:
+            - 'alibaba'
+            - 'oraclecloud'
+            - 'huaweicloud'
+            - 'tencentcloud'
+        audit_action|re: '(?i)^(?:Create|Update|Delete)(?:SAMLProvider|IdentityProvider|OIDCProvider)$'
+    databricks:
+        logsource.product: 'databricks'
+        service_name: 'ssoConfigBackend'
+        audit_action:
+            - 'create'
+            - 'update'
+            - 'delete'
+    terraform:
+        logsource.product: 'terraform'
+        object_type: 'saml_configuration'
+        audit_action:
+            - 'disable'
+            - 'destroy'
+            - 'update'
+    devops:
+        logsource.product: 'azuredevops'
+        audit_action|startswith: 'Organization.UnlinkFromAAD'
+    condition: ((slack or bitwarden or onepassword or zoom or gitlab or cloudflare) and not cf_read) or clouds or databricks or terraform or devops
 falsepositives:
     - A new certificate or a planned change of the identity provider

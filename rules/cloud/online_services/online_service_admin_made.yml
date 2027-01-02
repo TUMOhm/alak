@@ -5,7 +5,7 @@
 title: Administrator Or Owner Made In An Online Service
 id: 267357f6-8a04-5749-8fec-5c47e3502b32
 status: stable
-description: Somebody received the rights of an administrator, an owner or a privileged group at Slack, Zoom, Netskope, Cloudflare, 1Password, Snowflake, JumpCloud, GitLab or Atlassian.
+description: Somebody received the rights of an administrator, an owner or a privileged group at Slack, Zoom, Netskope, Cloudflare, 1Password, Snowflake, JumpCloud, GitLab, Atlassian, Databricks or Azure DevOps.
 level: medium
 tags:
     - attack.persistence
@@ -87,6 +87,27 @@ detection:
     zendesk:
         logsource.product: 'zendesk'
         changes|re: '(?i)^(?:owner changed|role changed from .{1,40} to (?:admin|owner))'
-    condition: slack or zoom or netskope or cloudflare or onepassword or snowflake or jumpcloud or gitlab or salesforce or onelogin or atlassian or asana or mongo or notion or auth0 or zendesk
+    databricks:
+        logsource.product: 'databricks'
+        audit_action:
+            - 'setAccountAdmin'
+            - 'setAdmin'
+            - 'addUserToAdminGroup'
+    databricks_group:
+        logsource.product: 'databricks'
+        audit_action: 'addPrincipalToGroup'
+        target_group|contains: 'admin'
+    databricks_owner:
+        logsource.product: 'databricks'
+        audit_action: 'updateMetastore'
+        PayloadSanitized|re: '"owner"\s*:\s*"'
+    devops:
+        logsource.product: 'azuredevops'
+        audit_action: 'Group.UpdateGroupMembership.Add'
+        details|re: '(?i)member of group .*\\(?:Project Collection (?:Administrators|Service Accounts)|Project Administrators|Build Administrators)'
+    devops_owner:
+        logsource.product: 'azuredevops'
+        audit_action: 'Organization.Update.Owner'
+    condition: slack or zoom or netskope or cloudflare or onepassword or snowflake or jumpcloud or gitlab or salesforce or onelogin or atlassian or asana or mongo or notion or auth0 or zendesk or databricks or databricks_group or databricks_owner or devops or devops_owner
 falsepositives:
     - A new member of the administration

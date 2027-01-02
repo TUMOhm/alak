@@ -1,0 +1,25 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Another Cloud Refused Many Calls Of One Identity
+id: 611ea76c-745f-514f-971a-6ee6219898ed
+status: stable
+description: One identity was refused 30 times within five minutes at Alibaba Cloud, Tencent Cloud or Oracle Cloud. A stolen key is often tried against everything.
+level: high
+tags:
+    - attack.discovery
+    - attack.t1580
+correlation:
+    type: event_count
+    rules:
+        - 77e4412d-ee3c-5c0d-8928-cba4823aef7c # other_cloud_call_refused
+    group-by:
+        - UserId
+        - ClientIp
+    timespan: 5m
+    condition:
+        gte: 30
+    generate: true
+falsepositives:
+    - A tool that lists the whole account with too few permissions

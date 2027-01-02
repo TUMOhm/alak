@@ -5,7 +5,7 @@
 title: Administrator Works As Another User Of An Online Service
 id: b81abab4-e333-54e9-b465-2b71d98f0b84
 status: stable
-description: An administrator signed in as another person at OneLogin, Atlassian, Salesforce, GitLab or Bitwarden. What follows is written down under the name of that person.
+description: An administrator signed in as another person at OneLogin, Atlassian, Salesforce, GitLab or Bitwarden, or the support of the maker entered Databricks. What follows is written down under the name of that person.
 level: medium
 tags:
     - attack.defense_evasion
@@ -38,6 +38,10 @@ detection:
     zendesk:
         logsource.product: 'zendesk'
         source_label: 'Account Assumption'
-    condition: onelogin or atlassian or salesforce or gitlab or bitwarden or dropbox or zendesk
+    databricks:
+        logsource.product: 'databricks'
+        audit_action: 'login'
+        PayloadSanitized|contains: '"GENIE_AUTH"'
+    condition: onelogin or atlassian or salesforce or gitlab or bitwarden or dropbox or zendesk or databricks
 falsepositives:
     - Support that looks at a problem of a user

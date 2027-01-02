@@ -5,7 +5,7 @@
 title: Something Deleted At An Online Service
 id: 9b4bf507-c3bb-51d7-a9ce-88cb0d170a96
 status: stable
-description: An account, project, vault, secret or table was deleted at OneLogin, GitLab, JumpCloud, 1Password, Bitwarden or Snowflake. One is ordinary work; online_service_mass_deletion_correlation counts them.
+description: An account, project, vault, secret or table was deleted at OneLogin, GitLab, JumpCloud, 1Password, Bitwarden, Snowflake, Databricks, Azure DevOps, HCP Terraform, CircleCI or another cloud. One is ordinary work; online_service_mass_deletion_correlation counts them.
 level: low
 tags:
     - attack.impact
@@ -60,6 +60,44 @@ detection:
     auth0:
         logsource.product: 'auth0'
         operation: 'Delete tenant member'
-    condition: ol or gl or jc or op or bw or snow or notion or dropbox or auth0
+    clouds:
+        logsource.product:
+            - 'alibaba'
+            - 'oraclecloud'
+            - 'huaweicloud'
+            - 'tencentcloud'
+        audit_action|re: '(?i)^(?:Delete|Terminate)(?:Instances?|Bucket|DBInstance|Disks?|Snapshots?|Volume|Servers?|Cloud-?Server|LogGroup|User|Cluster|AutonomousDatabase|DbSystem|BootVolume)$'
+    databricks:
+        logsource.product: 'databricks'
+        audit_action:
+            - 'deleteTable'
+            - 'deleteSchema'
+            - 'deleteCatalog'
+            - 'deleteMetastore'
+            - 'deleteVolume'
+            - 'deleteWorkspace'
+            - 'delete'
+            - 'removeGroup'
+    devops:
+        logsource.product: 'azuredevops'
+        audit_action:
+            - 'Git.RepositoryDeleted'
+            - 'Git.RepositoryDestroyed'
+            - 'Project.SoftDeleteCompleted'
+            - 'Project.HardDeleteCompleted'
+            - 'Pipelines.PipelineDeleted'
+    terraform:
+        logsource.product: 'terraform'
+        object_type:
+            - 'project'
+            - 'workspace'
+            - 'state_version'
+        audit_action:
+            - 'destroy'
+            - 'permanently_delete_backing_data'
+    circleci:
+        logsource.product: 'circleci'
+        audit_action: 'project.delete'
+    condition: ol or gl or jc or op or bw or snow or notion or dropbox or auth0 or clouds or databricks or devops or terraform or circleci
 falsepositives:
     - Ordinary work

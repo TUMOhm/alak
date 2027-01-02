@@ -1,0 +1,34 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Code Put On All Build Or Data Machines
+id: 2ac65699-af2f-50c7-bef7-1f544a8fc934
+status: stable
+description: A start script or library for all clusters of Databricks, or a machine or extension that runs the builds of Azure DevOps, was added. It runs with the rights of everybody who works there.
+level: medium
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1072
+    - attack.t1195.002
+logsource:
+    product: tumlog
+detection:
+    databricks:
+        logsource.product: 'databricks'
+        service_name: 'globalInitScripts'
+        audit_action:
+            - 'create'
+            - 'update'
+    library:
+        logsource.product: 'databricks'
+        audit_action: 'installLibraryOnAllClusters'
+    devops:
+        logsource.product: 'azuredevops'
+        audit_action:
+            - 'Library.AgentAdded'
+            - 'Extension.Installed'
+    condition: databricks or library or devops
+falsepositives:
+    - Planned work of the administrators

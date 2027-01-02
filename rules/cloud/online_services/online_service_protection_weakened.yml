@@ -5,7 +5,7 @@
 title: Protection Of An Online Service Changed
 id: 5867e4d1-6aca-566c-97d0-a9b919164ec2
 status: stable
-description: A protection of Slack, Zoom, Bitwarden, Netskope, Cloudflare, Zscaler Private Access, 1Password or Atlassian was switched off, loosened or changed: data protection, meeting or password rules, filters or access policies.
+description: A protection of Slack, Zoom, Bitwarden, Netskope, Cloudflare, Zscaler Private Access, 1Password, Atlassian, Databricks, Azure DevOps, HCP Terraform, CircleCI or another cloud was switched off, loosened or changed: data protection, meeting or password rules, filters or access policies.
 level: medium
 tags:
     - attack.defense_evasion
@@ -75,6 +75,51 @@ detection:
             - 'auth_policy'
             - 'authentication_policy'
             - 'ip_allow'
-    condition: slack or zoom or bitwarden or bw_code or netskope or (cloudflare and cf_change) or (zpa and zpa_change) or onepassword or atlassian
+    clouds:
+        logsource.product:
+            - 'alibaba'
+            - 'oraclecloud'
+            - 'huaweicloud'
+            - 'tencentcloud'
+        audit_action|re: '(?i)^(?:SetSafeAuthFlag|modifySecurityPolicy|modifyLoginProtect|SetSecurityPreference|SetPasswordPolicy|DeleteDetectorRecipe|DeleteResponderRecipe|DeleteTarget)$'
+    databricks:
+        logsource.product: 'databricks'
+        audit_action: 'workspaceConfEdit'
+        setting|re: '(?i)^(?:enableIpAccessLists|maxTokenLifetimeDays|enableDeprecatedGlobalInitScripts|enforceUserIsolation)'
+        setting_value|re: '(?i)^(?:false|0|true)?$'
+    devops:
+        logsource.product: 'azuredevops'
+        audit_action:
+            - 'OrganizationPolicy.EnforcePolicyRemoved'
+            - 'Policy.PolicyConfigRemoved'
+            - 'CheckConfiguration.Disabled'
+            - 'CheckConfiguration.Deleted'
+            - 'Security.RemoveAllAccessControlLists'
+    devops_policy:
+        logsource.product: 'azuredevops'
+        audit_action: 'OrganizationPolicy.PolicyValueUpdated'
+        details|re: '(?i)(?:Policy\.Disallow\w+|Policy\.Enforce\w+|Policy\.LogAuditEvents) (?:policy )?was changed (?:from \S+ )?to OFF|Policy\.Allow\w+ (?:policy )?was changed (?:from \S+ )?to ON'
+    devops_setting:
+        logsource.product: 'azuredevops'
+        audit_action|endswith: 'ProjectSettings'
+        details|re: '(?i)"(?:Enforce|Status|Disable)\w+" changed from "True" to "False"'
+    devops_rights:
+        logsource.product: 'azuredevops'
+        audit_action: 'Security.ModifyPermission'
+        details|re: '(?i)(?:BypassPolic|Bypass polic|ManagePermissions|AdministerBuildPermissions).* was set to Allow'
+    terraform:
+        logsource.product: 'terraform'
+        object_type:
+            - 'policy_check'
+            - 'task_stage'
+            - 'policy_set'
+        audit_action:
+            - 'override'
+            - 'destroy'
+    circleci:
+        logsource.product: 'circleci'
+        audit_action:
+            - 'context.restriction.delete'
+    condition: (slack or zoom or bitwarden or bw_code or netskope or (cloudflare and cf_change) or (zpa and zpa_change) or onepassword or atlassian) or clouds or databricks or devops or devops_policy or devops_setting or devops_rights or terraform or circleci
 falsepositives:
     - Planned changes by an administrator

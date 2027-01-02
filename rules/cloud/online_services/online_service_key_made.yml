@@ -5,7 +5,7 @@
 title: New Key, Token Or Machine Account At An Online Service
 id: 765d7362-fa15-561e-83cf-61989855cab5
 status: stable
-description: A new access key, token or account for a program was made at Snowflake, 1Password, GitLab, Cloudflare, JumpCloud, Bitwarden or Atlassian. It keeps working when the password is changed.
+description: A new access key, token or account for a program was made at Snowflake, 1Password, GitLab, Cloudflare, JumpCloud, Bitwarden, Atlassian, Databricks, Azure DevOps, HCP Terraform, CircleCI or another cloud. It keeps working when the password is changed.
 level: low
 tags:
     - attack.persistence
@@ -62,6 +62,41 @@ detection:
         logsource.product: 'zendesk'
         source_type: 'api_token'
         audit_action: 'create'
-    condition: snow or typ or onep or gitlab or cf or jc or bw or atl or notion or asana or mongo or zendesk
+    clouds:
+        logsource.product:
+            - 'alibaba'
+            - 'oraclecloud'
+            - 'huaweicloud'
+            - 'tencentcloud'
+        audit_action|re: '(?i)^(?:CreateAccessKey|CreateCollApiKey|CreateApiKey|createCredential|createAccessKeyV5|CreateCustomerSecretKey|CreateSmtpCredential|UploadApiKey|CreateUser|createUserV5|AddUser|AddSubAccount|CreateLoginProfile|UpdateUserCapabilities)$'
+    databricks:
+        logsource.product: 'databricks'
+        audit_action:
+            - 'generateDbToken'
+            - 'createUser'
+            - 'createServicePrincipal'
+            - 'createOAuth2Secret'
+            - 'mfaAddKey'
+    devops:
+        logsource.product: 'azuredevops'
+        audit_action:
+            - 'Token.PatCreateEvent'
+            - 'Token.SshCreateEvent'
+            - 'Library.ServiceConnectionCreated'
+    terraform:
+        logsource.product: 'terraform'
+        object_type:
+            - 'authentication_token'
+            - 'organization_user'
+            - 'oauth_client'
+            - 'ssh_key'
+        audit_action: 'create'
+    circleci:
+        logsource.product: 'circleci'
+        audit_action:
+            - 'project.api_token.create'
+            - 'project.ssh_key.create'
+            - 'checkout-key.create'
+    condition: snow or typ or onep or gitlab or cf or jc or bw or atl or notion or asana or mongo or zendesk or clouds or databricks or devops or terraform or circleci
 falsepositives:
     - Ordinary work of developers and administrators

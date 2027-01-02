@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: azure-devops-audit
+version: "1.0.0"
+vendor: Microsoft
+name: Azure DevOps Audit Log
+description: Decodes the audit log of an Azure DevOps organisation.
+priority: 32
+format: azure-devops-audit
+category: AuditTrail
+
+logsource:
+  product: azuredevops
+  service: audit
+  category: audit
+
+match:
+  literals:
+    - '"actionId"'
+    - '"actorCUID"'
+    - '"scopeDisplayName"'
+  condition: all
+
+parse:
+  primitive: json
+
+# No message on purpose: the payload stays the whole record, which the rules read.
+mappings:
+  timestamp: timestamp
+  client_ip: ipAddress
+  user_id: [actorDisplayName, actorUPN]
+  event_name: actionId
+  attributes:
+    audit_action: actionId
+    details: details
+    area: area
+    authentication_mechanism: authenticationMechanism

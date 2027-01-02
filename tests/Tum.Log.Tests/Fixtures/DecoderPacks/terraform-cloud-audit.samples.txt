@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"id":"7d1c2b6e-1111-2222-3333-000000000014","version":"0","type":"Resource","timestamp":"2026-04-12T17:52:46.000Z","auth":{"accessor_id":"user-example1","description":"dana","type":"Client","impersonator_id":null,"organization_id":"org-example1"},"request":{"id":"7d1c2b6e-1111-2222-3333-000000000015"},"resource":{"id":"at-example1","type":"policy_set","action":"destroy","meta":null}}

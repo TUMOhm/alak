@@ -5,7 +5,7 @@
 title: Sign-in Refused By An Online Service
 id: aa42a128-c708-5e96-a9d7-d5158c8768fe
 status: stable
-description: One refused sign-in at JumpCloud, Salesforce, OneLogin, Netskope, Snowflake, 1Password, Bitwarden, Slack or Cloudflare. Low on its own, since people mistype; the burst and spraying rules count it.
+description: One refused sign-in at JumpCloud, Salesforce, OneLogin, Netskope, Snowflake, 1Password, Bitwarden, Slack, Cloudflare, Alibaba Cloud, Huawei Cloud or Databricks. Low on its own, since people mistype; the burst and spraying rules count it.
 level: low
 tags:
     - attack.credential_access
@@ -49,6 +49,25 @@ detection:
         logsource.product: 'cloudflare'
         audit_action: 'login'
         action_result: 'false'
-    condition: jumpcloud or salesforce or onelogin or netskope or snowflake or onepassword or bitwarden or slack or cloudflare
+    alibaba:
+        logsource.product: 'alibaba'
+        audit_action: 'ConsoleSignin'
+        errorCode|re: '\S'
+    huawei:
+        logsource.product: 'huaweicloud'
+        audit_action|re: '(?i)LoginFailed$'
+    databricks:
+        logsource.product: 'databricks'
+        audit_action:
+            - 'login'
+            - 'tokenLogin'
+            - 'samlLogin'
+            - 'aadBrowserLogin'
+            - 'aadTokenLogin'
+            - 'oidcBrowserLogin'
+            - 'mfaLogin'
+            - 'IpAccessDenied'
+        status|re: '^4'
+    condition: jumpcloud or salesforce or onelogin or netskope or snowflake or onepassword or bitwarden or slack or cloudflare or alibaba or huawei or databricks
 falsepositives:
     - Mistyped passwords

@@ -279,6 +279,14 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "notion",
             "tailscale",
             "zendesk",
+            "alibaba",
+            "oraclecloud",
+            "huaweicloud",
+            "tencentcloud",
+            "databricks",
+            "azuredevops",
+            "terraform",
+            "circleci",
         };
 
         private static readonly HashSet<string> ServiceSet = new(StringComparer.OrdinalIgnoreCase)
@@ -570,6 +578,8 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
             "defender_table",
             "intune",
             "atlas",
+            "actiontrail",
+            "cts",
         };
 
         private static readonly HashSet<string> CategorySet = new(StringComparer.OrdinalIgnoreCase)

@@ -1,0 +1,28 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+title: Another Cloud Refused A Call
+id: 77e4412d-ee3c-5c0d-8928-cba4823aef7c
+status: stable
+description: One call without permission at Alibaba Cloud, Tencent Cloud, Huawei Cloud or Oracle Cloud. Low on its own; other_cloud_many_calls_refused_correlation counts it.
+level: low
+tags:
+    - attack.discovery
+    - attack.t1580
+logsource:
+    product: tumlog
+detection:
+    code:
+        logsource.product:
+            - 'alibaba'
+            - 'tencentcloud'
+        errorCode|re: '(?i)(?:UnauthorizedOperation|Forbidden|NoPermission|AccessDenied|NotAuthorized|AuthFailure)'
+    oracle:
+        logsource.product: 'oraclecloud'
+        status:
+            - '401'
+            - '403'
+    condition: code or oracle
+falsepositives:
+    - Applications with too few permissions
