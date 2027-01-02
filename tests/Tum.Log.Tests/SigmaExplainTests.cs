@@ -242,32 +242,33 @@ public sealed class SigmaExplainTests
         while (!Directory.Exists(Path.Combine(dir, "rules"))) dir = Directory.GetParent(dir)!.FullName;
         var rules = Directory.GetFiles(Path.Combine(dir, "rules"), "*.yml", SearchOption.AllDirectories)
             .Select(f => SigmaRuleParser.ParseYaml(File.ReadAllText(f))).Where(r => r.Correlation == null).ToArray();
-        // One event per shipped contains value, so the comparison exercises real positives and negatives.
-        var needles = rules.SelectMany(r => r.Selections.Values).SelectMany(s => s.Values).SelectMany(v => v).Distinct().ToList();
-        var engine = new SigmaRuleEngine(new SigmaEngineOptions { Mode = SigmaEvaluationMode.Linear });
-        engine.RegisterRules(rules);
-
         int positives = 0;
-        // Every rule against every value: side by side, because the work grows with the square of the number of rules.
-        System.Threading.Tasks.Parallel.ForEach(needles, needle =>
+        // One event per shipped contains value, so the comparison exercises real positives and negatives. A hundred rules at a time:
+        // all rules against all values grows with the square of their number and kept every processor from the other tests for minutes.
+        foreach (SigmaRule[] some in rules.Chunk(100))
         {
-            var entry = new TumLogEntry
+            var engine = new SigmaRuleEngine(new SigmaEngineOptions { Mode = SigmaEvaluationMode.Linear });
+            engine.RegisterRules(some);
+            foreach (string needle in some.SelectMany(r => r.Selections.Values).SelectMany(s => s.Values).SelectMany(v => v).Distinct())
             {
-                EventName = needle,
-                PayloadSanitized = needle,
-                RequestPath = needle,
-                UserId = needle,
-                Severity = "HIGH",
-                HttpMethod = "POST",
-                StatusCode = 200,
-                ClientIp = "10.0.0.1"
-            };
-            var expected = engine.Evaluate(entry).Select(m => m.RuleId).Order(StringComparer.Ordinal).ToArray();
-            var actual = Trace(engine, entry, maxRules: SigmaExplainTracer.HardMaxRules, timeout: TimeSpan.FromMinutes(1)).RuleTraces
-                .Where(t => t.Matched).Select(t => t.RuleId).Order(StringComparer.Ordinal).ToArray();
-            Assert.Equal(expected, actual);
-            System.Threading.Interlocked.Add(ref positives, expected.Length);
-        });
+                var entry = new TumLogEntry
+                {
+                    EventName = needle,
+                    PayloadSanitized = needle,
+                    RequestPath = needle,
+                    UserId = needle,
+                    Severity = "HIGH",
+                    HttpMethod = "POST",
+                    StatusCode = 200,
+                    ClientIp = "10.0.0.1"
+                };
+                var expected = engine.Evaluate(entry).Select(m => m.RuleId).Order(StringComparer.Ordinal).ToArray();
+                var actual = Trace(engine, entry, maxRules: SigmaExplainTracer.HardMaxRules, timeout: TimeSpan.FromMinutes(1)).RuleTraces
+                    .Where(t => t.Matched).Select(t => t.RuleId).Order(StringComparer.Ordinal).ToArray();
+                Assert.Equal(expected, actual);
+                positives += expected.Length;
+            }
+        }
 
         Assert.True(positives > 0);
     }
