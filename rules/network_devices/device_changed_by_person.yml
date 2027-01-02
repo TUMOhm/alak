@@ -38,7 +38,11 @@ detection:
     # A refused sign-in that says the account is disabled changes nothing.
     ise_signin:
         PayloadSanitized|contains: ' Administrator-Login: '
-    condition: product and text and not routeros and not aruba_client and not ise_signin
+    # The rule for new administrators names these.
+    new_account:
+        EventName: 'DEVICE.MESSAGE'
+        PayloadSanitized|re: '(?i)\b(?:admin\w*|(?:local )?user|user account|account) \S{1,60} (?:was |has been )?(?:successfully )?(?:added|created) by \S'
+    condition: product and text and not routeros and not aruba_client and not ise_signin and not new_account
 
 falsepositives:
     - Every planned change

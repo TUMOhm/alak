@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: fortiddos-attack
+version: "1.0.0"
+vendor: Fortinet
+name: FortiDDoS Attack
+description: Decodes the attacks that FortiDDoS counted and dropped.
+priority: 40
+format: fortiddos-attack
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: fortinet
+  service: attack
+  category: ids
+
+match:
+  literals:
+    - 'type=attack '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)??devid=FI-\w+[ ,]type=attack[ ,](?:\w+=\S+[ ,])*?description="?(?<name>[^"=]*?)"?[ ,]dir=(?<dir>\w+)[ ,](?:proto(?:col)?=(?<proto>\w+)[ ,])?(?:sip=(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])[ ,])?(?:dip=(?<dst>[0-9a-fA-F:.]*[0-9a-fA-F])[ ,])?(?:dport=(?<dpt>\d+)[ ,])?(?:(?<act>drop)count=(?<cnt>\d+))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  destination_port: dpt
+  action: act
+  hostname: host
+  attributes:
+    attack_name: name
+    device_action: act
+    count: cnt
+    client_address: src

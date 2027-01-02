@@ -43,6 +43,12 @@ detection:
     # Filled once the decoder packs keep the action of the device.
     vendor_report:
         logsource.product:
+            - 'a10'
+            - 'aviatrix'
+            - 'forescout'
+            - 'kemp'
+            - 'mcafee'
+            - 'radware'
             - 'fortigate'
             - 'paloalto'
             - 'checkpoint'

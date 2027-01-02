@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: cambium-event
+version: "1.0.0"
+vendor: Cambium
+name: Cambium Access Point Event
+description: 'Decodes the messages of Cambium access points: stations, changes, foreign access points and the agent of cnMaestro.'
+priority: 40
+format: cambium-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: cambium
+  service: event
+  category: network
+
+match:
+  literals:
+    - 'WIFI-'
+    - 'ids_event="'
+    - 'DEVICE-AGENT'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?(?:(?<mn>[A-Z]{2,12}-\d-[A-Z]+(?:-[A-Z]+)+) (?<text>.*)|: (?<lvl>\w+) : (?<text>ids_event="(?<name>[^"]*)".*)|(?<mn>DEVICE-AGENT)(?:\[\d+\])?: (?<text>.*))$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    message_text: text
+    message_name: mn
+    message_level: lvl
+    finding_title: name

@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: netscreen-traffic
+version: "1.0.0"
+vendor: Juniper
+name: NetScreen Traffic
+description: Decodes the traffic lines of Juniper NetScreen firewalls.
+priority: 40
+format: netscreen-traffic
+event_name: FIREWALL.TRAFFIC
+category: AuditTrail
+
+logsource:
+  product: juniper
+  service: firewall
+  category: firewall
+
+match:
+  literals:
+    - 'NetScreen device_id='
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?)?(?:\d )?(?:(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.,+Z -]+ )?(?:(?<host>[\w./-]+) )?(?:\w+: )?NetScreen device_id=(?<dev>\S+) +\[(?<vsys>\w+)\]system-notification-00257\(traffic\): .*?policy_id=(?<rule>\d+) .*?proto=(?<proto>\d+) .*?action=(?<act>\w+) .*?src=(?<src>[\d.]+) dst=(?<dst>[\d.]+)(?: src_port=(?<spt>\d+) dst_port=(?<dpt>\d+))?'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  destination_ip: dst
+  source_port: spt
+  destination_port: dpt
+  protocol: proto
+  action: act
+  hostname: host
+  attributes:
+    device_action: act
+    rule_name: rule
+    client_address: src

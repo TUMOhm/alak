@@ -1,0 +1,5 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<165>Jan  2 10:01:01 nac1 forescout-syslog[2895]: Log: Login success by admin@203.0.113.9. Details: User admin logged in from 203.0.113.9. Severity: 6
+<165>Jan  2 10:01:02 nac1 forescout-syslog[2895]: Log: Login success by somchai@10.0.0.4. Details: User somchai logged in from 10.0.0.4. Severity: 6
+<165>Jan  2 10:01:02 nac1 forescout-syslog[2895]: Log: Login success by somchai@10.0.0.5. Details: User somchai logged in from 10.0.0.5. Severity: 6
+<165>Jan  2 10:01:02 nac1 forescout-syslog[2895]: Log: Login success by somchai@10.0.0.6. Details: User somchai logged in from 10.0.0.6. Severity: 6

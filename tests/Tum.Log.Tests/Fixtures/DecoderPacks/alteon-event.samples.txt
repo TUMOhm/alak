@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<189>2027-01-02T10:02:01Z lb1 INFO system <mgmt>: somchai(oper) logout from host 10.0.0.4 via SSH
+<189>2027-01-02T10:02:02Z lb1 NOTICE system <config>: Configuration updated by somchai from CLI:10.0.0.4
+<189>2027-01-02T10:02:03Z lb1 WARNING system <ntp>: System watchdog timer reset executed successfully

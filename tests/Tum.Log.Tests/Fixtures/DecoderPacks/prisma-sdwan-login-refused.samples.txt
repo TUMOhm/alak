@@ -1,0 +1,2 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>1 2027-01-02T10:00:01Z ion1 log - - -  ION_HOST="ion1" DEVICE_TIME="2027-01-02T10:00:01.882Z" MSG="sshd-all:error: Received disconnect from 203.0.113.9 port 51711:14: Unable to authenticate user using any of the configured authentication methods. [preauth]" SEVERITY="minor" PROCESS_NAME="sshd" FACILITY="auth"

@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<150>Jan  2 10:01:01 fc1 raslogd: AUDIT, 2027/01/02-10:01:01 (GMT), [HAM-1015], INFO, RAS, NONE/root/NONE/None/CLI, ad_0/fc1/CHASSIS, 7.4.1e, , , , , , , Software Component weblinker (pid:22479) restarted.
+<148>Jan  2 10:01:02 fc1 raslogd: 2027/01/02-10:01:02, [KSWD-1002], 363869, FFDC | CHASSIS, WARNING, fc1, Detected termination of process 0.weblinker.fcg:22479.
+<150>Jan  2 10:01:03 fc1 raslogd: 2027/01/02-10:01:03, [FW-1424], 310, FID 128, INFO, fc1, Switch status changed from MARGINAL to HEALTHY.

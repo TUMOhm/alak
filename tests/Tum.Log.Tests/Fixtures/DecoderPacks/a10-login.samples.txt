@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<134>Jan  2 10:01:01 adc1 a10logd: [SYSTEM]<6> Local authentication successful (user: somchai).
+<134>Jan  2 10:01:02 adc1 a10logd: [SYSTEM]<6> Local authentication successful (user: somchai).
+<134>Jan  2 10:01:03 adc1 a10logd: [SYSTEM]<6> Local authentication successful (user: somchai).

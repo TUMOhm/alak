@@ -18,6 +18,21 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
     {
         private static readonly HashSet<string> ProductSet = new(StringComparer.OrdinalIgnoreCase)
         {
+            "a10",
+            "arbor",
+            "aviatrix",
+            "brocade",
+            "cambium",
+            "ciena",
+            "digi",
+            "edgeconnect",
+            "forescout",
+            "kemp",
+            "nokia",
+            "peplink",
+            "prisma_sdwan",
+            "sierra",
+            "tacacs",
             "vade",
             "nozomi",
             "neroswarm",

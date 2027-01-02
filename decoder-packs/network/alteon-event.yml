@@ -1,0 +1,38 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: alteon-event
+version: "1.0.0"
+vendor: Radware
+name: Radware Alteon Event
+description: Decodes the other system messages of Radware Alteon load balancers.
+priority: 47
+format: alteon-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: radware
+  service: event
+  category: network
+
+match:
+  literals:
+    - 'system <'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)??(?<lvl>[A-Z]+) +system +<(?<mod>\w*)>: (?<text>(?:.*? by (?<user>[^\s:]+) from \w+:(?<src>[\d.]+))?.*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    message_text: text
+    module: mod
+    message_level: lvl
+    client_address: src

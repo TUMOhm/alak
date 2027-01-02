@@ -1,0 +1,3 @@
+# Written by hand in the form of the product; names and addresses are made up.
+<187>Jan  2 10:00:01 sw1 USER_MGR[emWeb]: user_mgr.c(2176) 2079 %% ERR  Failed login attempt for user root from 203.0.113.9
+<187>Jan  2 10:00:02 sw1 USER_MGR[emWeb]: user_mgr.c(2176) 2080 %% ERR  Failed login attempt for user somchai from 10.0.0.4

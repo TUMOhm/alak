@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: prisma-sdwan-login-refused
+version: "1.0.0"
+vendor: Palo Alto Networks
+name: Prisma SD-WAN Device Sign-in Refused
+description: Decodes refused SSH sign-ins on Prisma SD-WAN (CloudGenix) devices.
+priority: 31
+format: prisma-sdwan-login-refused
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: prisma_sdwan
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - 'Unable to authenticate user'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)??(?:\d )?(?:[\w.-]+:? )?(?:- - -  ?)?ION_HOST="(?<dev>[^"]*)" DEVICE_TIME="[^"]*" MSG="[\w-]+(?::\w+)?: [^"]*? from (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) port (?<spt>\d+):\d+: (?<why>Unable to authenticate)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  hostname: host
+  attributes:
+    reason: why
+    device_name: dev
+    client_address: src

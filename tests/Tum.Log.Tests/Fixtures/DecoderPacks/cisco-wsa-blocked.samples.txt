@@ -1,0 +1,4 @@
+# Written by hand in the form of the product; names and addresses are made up.
+Sat Jan  2 10:00:01 2027 Info: Firewall blocked TCP data from 10.0.0.1 (pc1.example.com) to 198.51.100.4 (ads.example.net).
+Sat Jan  2 10:00:02 2027 Info: Firewall blocked TCP data from 10.0.0.2 (pc2.example.com) to 198.51.100.4 (ads.example.net).
+Sat Jan  2 10:00:03 2027 Info: Firewall blocked TCP data from 10.0.0.3 (pc3.example.com) to 198.51.100.4 (ads.example.net).

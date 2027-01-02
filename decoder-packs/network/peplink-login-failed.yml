@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: peplink-login-failed
+version: "1.0.0"
+vendor: Peplink
+name: Peplink Sign-in Failed
+description: Decodes refused sign-ins of administrators and of PPTP, L2TP and OpenVPN users on Peplink and Pepwave routers.
+priority: 31
+format: peplink-login-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: peplink
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - ') login failed'
+    - ' Authentication failed'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?(?:(?<how>Admin): (?<user>.*) \((?<src>[0-9a-fA-F:.]*[0-9a-fA-F])\) (?<why>login failed)(?: \[[^\]]*\])?|(?<how>PPTP|L2TP/IPsec|L2TP|OpenVPN|Remote User Access): (?<user>.*)/(?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) (?<why>Authentication failed))\|?$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  client_ip: src
+  hostname: host
+  attributes:
+    reason: why
+    access_method: how
+    client_address: src

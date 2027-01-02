@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: brocade-fos-event
+version: "1.0.0"
+vendor: Brocade
+name: Brocade Fabric OS Event
+description: Decodes the messages and the audit lines of Brocade storage network switches.
+priority: 47
+format: brocade-fos-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: brocade
+  service: event
+  category: network
+
+match:
+  literals:
+    - 'raslogd'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)?raslogd(?:\[\d+\])?: (?:(?<aud>AUDIT), )?[\d/]+-[\d:]+(?: \(\w+\))?, \[(?<id>[A-Z0-9]+-\d+)\], (?:(?<lvl>[A-Z]+), (?<mod>\w+), (?<user>[^/,]*)/(?<role>[^/,]*)/(?<src>[^/,]*)/[^,]*, .*?, , (?:, )*)?(?<text>.*)$'
+
+mappings:
+  keep_unmapped: false
+  user_id: user
+  hostname: host
+  attributes:
+    event_id: id
+    message_text: text
+    message_level: lvl
+    module: mod

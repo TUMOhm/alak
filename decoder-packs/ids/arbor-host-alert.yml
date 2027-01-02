@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: arbor-host-alert
+version: "1.0.0"
+vendor: NETSCOUT
+name: Arbor Sightline Host Alert
+description: Decodes the alerts of Arbor Sightline about floods against a host.
+priority: 40
+format: arbor-host-alert
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: arbor
+  service: attack
+  category: ids
+
+match:
+  literals:
+    - 'Host Detection alert #'
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)?arbor(?:-networks)?(?:\[\d+\])?: (?<name>Host Detection (?<act>alert)) #(?<id>\d+), start [^,]*, (?:(?:duration|stop) [^,]*, )?direction (?<dir>\w+), host (?<dst>[0-9a-fA-F:.]*[0-9a-fA-F]), signatures \((?<sig>[^)]*)\), impact (?<risk>[^,]*)'
+
+mappings:
+  keep_unmapped: false
+  destination_ip: dst
+  hostname: host
+  attributes:
+    attack_name: name
+    device_action: act
+    signature_id: sig
+    finding_severity: risk
+    alert_id: id

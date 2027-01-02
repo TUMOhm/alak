@@ -1,0 +1,41 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: peplink-event
+version: "1.0.0"
+vendor: Peplink
+name: Peplink Event
+description: Decodes the other lines of the event log of Peplink and Pepwave routers.
+priority: 45
+format: peplink-event
+event_name: DEVICE.MESSAGE
+category: AuditTrail
+
+logsource:
+  product: peplink
+  service: event
+  category: network
+
+match:
+  literals:
+    - 'SpeedFusion: '
+    - 'PepVPN: '
+    - 'System: '
+    - 'WAN: '
+    - 'Port: '
+    - 'Admin: '
+    - 'L2TP/IPsec: '
+    - 'PPTP: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:<\d+>)?(?:[A-Z][a-z]{2} +\d+ [\d:]{8}\s)?(?:(?<host>[\w.-]+) )?(?<mod>System|WAN|SpeedFusion|PepVPN|Port|Admin|L2TP/IPsec|PPTP): (?<text>(?:Changes|Started|Time sync|Firmware|Wi-Fi|\w+ changes|.*(?:connect|logout)).*)$'
+
+mappings:
+  keep_unmapped: false
+  hostname: host
+  attributes:
+    message_text: text
+    module: mod

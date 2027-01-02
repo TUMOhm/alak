@@ -1,0 +1,36 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: aviatrix-guardduty
+version: "1.0.0"
+vendor: Aviatrix
+name: Aviatrix Attack Seen
+description: Decodes the attacks that an Aviatrix controller passes on from the cloud provider.
+priority: 40
+format: aviatrix-guardduty
+event_name: IDS.NOTICE
+severity: Warning
+category: SecurityThreat
+
+logsource:
+  product: aviatrix
+  service: attack
+  category: ids
+
+match:
+  literals:
+    - 'AviatrixGuardDuty: '
+  condition: any
+
+parse:
+  primitive: regex
+  pattern: '^(?:(?:<\d+> ?(?:\d )?)?(?:(?:[A-Z][a-z]{2} |\d{4}[-/ ])[\dT:.,+Z\t -]+(?:(?<host>[\w.:/-]+) )?)?)?cloudx\w*(?:\[\d+\])?: AviatrixGuardDuty: .*? at \S+, (?<src>[0-9a-fA-F:.]*[0-9a-fA-F]) is performing (?<name>.*?)(?: against (?<target>\S+?))?\.?(?: |$)'
+
+mappings:
+  keep_unmapped: false
+  client_ip: src
+  hostname: host
+  attributes:
+    attack_name: name
+    client_address: src
