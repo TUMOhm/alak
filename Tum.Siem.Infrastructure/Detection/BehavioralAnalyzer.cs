@@ -116,6 +116,10 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
         bool windows = forwardedWindows || (isAgent && from?.StartsWith("winevt://", StringComparison.Ordinal) == true);
         bool paths = programs || windows || entry.EventName == "SYSLOG.EVENT" ||
                      (isAgent && from?.StartsWith("journald://", StringComparison.Ordinal) == true);
+        // A service that writes its report to the journal of its computer, such as the daily audit of lynis, writes as fast as it
+        // works. A line that a reader understood, such as a web server's, keeps its own name and the address of the visitor.
+        bool ownPace = programs || (isAgent && from?.StartsWith("journald://", StringComparison.Ordinal) == true &&
+                                    entry.EventName?.StartsWith("JOURNALD_", StringComparison.OrdinalIgnoreCase) == true);
         string? payload = entry.PayloadSanitized;
         if (windows && payload is not null)
         {
@@ -149,7 +153,7 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
             var state = StateFor(source, at);
             state.LastSeen = now;   // observation time: a backfilled event must not make an active source look idle to eviction
 
-            if (!programs)
+            if (!ownPace)
             {
                 state.Recent.Enqueue(at);
             }
@@ -159,7 +163,7 @@ public sealed class BehavioralAnalyzer : IBehavioralAnalyzer
                 state.Recent.Dequeue();
             }
 
-            if (!programs && state.Recent.Count == CadenceWindow &&
+            if (!ownPace && state.Recent.Count == CadenceWindow &&
                 (state.CadenceReportedUntil is null || at > state.CadenceReportedUntil) &&
                 Cadence(state.Recent) is { } cadence)
             {
