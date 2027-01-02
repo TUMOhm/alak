@@ -53,6 +53,21 @@ public sealed class BehavioralAnalyzerTests
         Assert.Contains(Feed(new BehavioralAnalyzer(Later), [Start(1, $"sh -c 'echo {blob} | base64 -d | sh'")]), f => f.Kind == BehavioralFindingKinds.HighEntropyPayload);
     }
 
+    /// <summary>The report that a service writes to its computer's journal comes as fast as the service works; requests in a journal still count.</summary>
+    [Theory]
+    [InlineData("JOURNALD_LYNIS.SERVICE", "agt-1", false)]
+    [InlineData("JOURNALD_LYNIS.SERVICE", null, true)]
+    [InlineData("HTTP.REQUEST", "agt-1", true)]
+    public void A_Service_That_Writes_Its_Report_To_The_Journal_Is_No_Machine_Cadence(string name, string? agent, bool found)
+    {
+        var lines = Enumerable.Range(0, 30).Select(i => new TumLogEntry
+        {
+            ClientIp = "10.0.0.5", AuthenticatedAgentId = agent, RequestPath = "journald://lynis.service", EventName = name,
+            TimestampUtc = T0.AddMilliseconds(i * 100), PayloadSanitized = $"- Checking item {i} [ OK ]"
+        });
+        Assert.Equal(found, Feed(new BehavioralAnalyzer(Later), lines).Any(f => f.Kind == BehavioralFindingKinds.MachineCadence));
+    }
+
     /// <summary>A Windows path is measured name by name too; an encoded command in the same event still counts.</summary>
     [Theory]
     [InlineData(@"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe", false)]

@@ -69,6 +69,12 @@ detection:
             - 'HTTP.REQUEST'
             - 'IDS.HTTP'
         PayloadSanitized|re: '(?is)^(?!.*(?:%|\.\.|@fs/|(?<![\w-])/etc/(?:passwd|shadow)|/etc/(?:passwd|shadow)(?!(?:\.\d)?(?:\.html?|\.md|-[a-z][\w-]{1,60}(?:\.html?)?)[\s"/?#])|id_rsa|id_ed25519|credentials\.json|service-account\.json|appsettings|\.env)).*/etc/(?:passwd|shadow)'
-    condition: (selection or selection_encoded or (selection_passwd and not filter_passwd_apparmor)) and not filter_agent_program and not filter_account_program and not filter_file_changed and not filter_audit_record and not filter_command and not filter_page_about_file
+    filter_journal_report:
+        # A program that checks the computer, such as the daily audit of lynis, writes the name of the file to the journal. Nothing in
+        # the line may look like a request: no address, no method, nothing encoded, nothing that climbs up, no folder or '=' in front.
+        logsource.product: 'linux'
+        logsource.service: 'systemd-journald'
+        PayloadSanitized|re: '(?is)^(?!.*(?:%[0-9a-f]{2}|\.\.|https?://|HTTP/\d|\b(?:GET|POST|PUT|HEAD|DELETE|PATCH|OPTIONS)\b|[=/?&\w]/etc/(?:passwd|shadow))).*/etc/(?:passwd|shadow)'
+    condition: (selection or selection_encoded or (selection_passwd and not filter_passwd_apparmor)) and not filter_agent_program and not filter_account_program and not filter_file_changed and not filter_audit_record and not filter_command and not filter_page_about_file and not filter_journal_report
 falsepositives:
     - Legitimate path queries in specialized file management tools
