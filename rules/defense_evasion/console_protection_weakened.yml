@@ -31,7 +31,11 @@ detection:
         audit_action|re: '(?i)triage|exclu|whitelist|allow.?list|safe.?list|exception|suppress|snooze'
     log:
         target_type|re: '(?i)siem|syslog|idp|sso|saml|mfa'
-    condition: event and ((gone and (guard_type or guard_action)) or (made and (exception_type or exception_action))) and not log
+    opened:
+        # The web guard of Fastly only writes down from now on, or sees nothing at all.
+        audit_action: 'loggingModeChanged'
+        result|re: '(?i)^(?:log|off)$'
+    condition: event and (opened or (gone and (guard_type or guard_action)) or (made and (exception_type or exception_action))) and not log
 
 falsepositives:
     - Upkeep of the policies

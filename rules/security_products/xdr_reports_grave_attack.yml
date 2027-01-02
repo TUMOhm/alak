@@ -28,11 +28,17 @@ detection:
     thor:
         logsource.product: 'thor'
         finding_severity: 'Alert'
+    sentinelone_identity:
+        logsource.product: 'sentinelone'
+        finding_title|re: '(?i)dcsync|dcshadow|(?:golden|silver) ticket|skeleton key|pass.the.(?:hash|ticket)'
+    stormshield:
+        logsource.product: 'stormshield'
+        finding_severity|re: '^[01]$'
     stopped:
-        device_action|re: '(?i)prevented|blocked|quarantined|terminated'
+        device_action|re: '(?i)prevented|blocked|quarantined|terminated|^protection$'
     closed:
         alert_status|re: '(?i)resolved|clos|remediated|rejected|false_positive'
-    condition: event and (grave or symantec or sysdig or thor) and not stopped and not closed
+    condition: event and (grave or symantec or sysdig or thor or sentinelone_identity or stormshield) and not stopped and not closed
 
 falsepositives:
     - A penetration test

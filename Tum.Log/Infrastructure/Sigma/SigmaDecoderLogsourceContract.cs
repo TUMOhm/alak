@@ -18,6 +18,20 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
     {
         private static readonly HashSet<string> ProductSet = new(StringComparer.OrdinalIgnoreCase)
         {
+            "ubika",
+            "ogo",
+            "fastly",
+            "datadome",
+            "systancia",
+            "jetdirect",
+            "retarus",
+            "seckiot",
+            "gatewatcher",
+            "stealthintercept",
+            "lockself",
+            "trellix",
+            "pradeo",
+            "daspren",
             "monit",
             "lighttpd",
             "openappsec",
@@ -329,6 +343,14 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
         private static readonly HashSet<string> ServiceSet = new(StringComparer.OrdinalIgnoreCase)
         {
+            "waap",
+            "cloudprotector",
+            "shield",
+            "score",
+            "analytics",
+            "endpoint",
+            "identity",
+            "parad",
             "guard",
             "account",
             "offense",
@@ -634,6 +656,7 @@ namespace Tum.Trust.Security.Infrastructure.Sigma
 
         private static readonly HashSet<string> CategorySet = new(StringComparer.OrdinalIgnoreCase)
         {
+            "identity",
             "cloud",
             "process_creation",
             "network_connection",

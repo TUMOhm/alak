@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"userEmail":"malee@example.com","organisationName":"bar","logType":"Connection","logMessage":"MFA","logObject":"Authentication failed","userIp":"192.0.2.6","userAgent":"Mozilla/5.0","time":"2026-12-31 10:00:00"}

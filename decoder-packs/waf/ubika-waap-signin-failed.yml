@@ -1,0 +1,37 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: ubika-waap-signin-failed
+version: "1.0.0"
+vendor: Ubika
+name: Ubika WAAP Sign-in Failed
+description: Decodes refused sign-ins at the gate that Ubika WAAP Gateway puts before a website.
+priority: 30
+format: ubika-waap-signin-failed
+event_name: AUTH.FAILED
+severity: Warning
+category: AuditTrail
+
+logsource:
+  product: ubika
+  service: auth
+  category: authentication
+
+match:
+  literals:
+    - '"logAlertUid"'
+    - '"Perimeter authentication failed"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: events.0.userId
+  client_ip: request.ipSrc
+  attributes:
+    reason: events.0.eventDetails
+    target: events.0.resource
+    client_address: request.ipSrc

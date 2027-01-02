@@ -31,13 +31,25 @@ detection:
     tanium:
         # Threat Response gives no weight; a match of one of its signals is always worth a look.
         logsource.product: 'tanium'
+    sentinelone_identity:
+        logsource.product: 'sentinelone'
+        finding_severity|re: '(?i)^malicious$'
+    sentinelone_sure:
+        finding_title|re: '(?i)dcsync|dcshadow|(?:golden|silver) ticket|skeleton key|pass.the.(?:hash|ticket)'
+    stormshield:
+        # 0 and 1 are its two gravest levels; an audit entry did not stop anything and is reported by the other rule.
+        logsource.product: 'stormshield'
+        finding_severity|re: '^[01]$'
+        device_action|re: '(?i)^protection$'
+    killed:
+        logsource.product: 'daspren'
     grave:
         finding_severity|re: '(?i)^(?:high|critical|s[45])$'
     stopped:
-        device_action|re: '(?i)prevented|blocked|quarantined|terminated'
+        device_action|re: '(?i)prevented|blocked|quarantined|terminated|^protection$'
     closed:
         alert_status|re: '(?i)resolved|clos|remediated|rejected|false_positive'
-    condition: event and (medium or symantec or sysdig or thor or tanium or (grave and stopped)) and not closed
+    condition: event and (medium or symantec or sysdig or thor or tanium or stormshield or killed or (sentinelone_identity and not sentinelone_sure) or (grave and stopped)) and not closed
 
 falsepositives:
     - Administration programs

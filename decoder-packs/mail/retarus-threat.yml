@@ -1,0 +1,39 @@
+# Copyright (c) 2026 TUM Trust Security. All rights reserved.
+# Copyright (c) 2026 Pasit Boonpanase and Patchanon Wongtangton. All rights reserved.
+# Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
+
+id: retarus-threat
+version: "1.0.0"
+vendor: Retarus
+name: Retarus Mail Threat
+description: Decodes mails in which an engine of Retarus Email Security found a virus, a forged manager or something the sandbox dislikes.
+priority: 30
+format: retarus-threat
+event_name: MAIL.FINDING
+category: AuditTrail
+
+logsource:
+  product: retarus
+  service: mail
+  category: email
+
+match:
+  literals:
+    - '"rmxId"'
+    - '"THREAT"'
+  condition: all
+
+parse:
+  primitive: json
+
+mappings:
+  keep_unmapped: false
+  user_id: recipient
+  client_ip: sourceIp
+  attributes:
+    finding_type: type
+    finding_title: metaData.details
+    verdict: status
+    mail_from: sender
+    mail_to: recipient
+    direction: direction

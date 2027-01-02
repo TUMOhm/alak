@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"application_id":"www.example.com","reason":"module_name == 'eaccess' and event.SECURITY_URL == '/phpinfo.php'","http_method":"GET","rule_id":"10527-0 ","attack_family":"Information Disclosure","ip_source":"192.0.2.6","traffic_id":"ZhVp","path":"/phpinfo.php","timestamp":1798711200}

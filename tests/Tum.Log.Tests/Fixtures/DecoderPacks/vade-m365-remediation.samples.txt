@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"id":"c7","date":"2026-12-31T10:00:00.000Z","reason":"The email contains a URL that is flagged as Phishing","status":{"status":"PHISHING"},"actions":[{"action":"MOVE"}],"nb_messages_remediated":1,"nb_messages_remediated_read":0,"nb_messages_remediated_unread":1}

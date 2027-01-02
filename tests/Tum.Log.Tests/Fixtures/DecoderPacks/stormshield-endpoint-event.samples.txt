@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"Type":43,"TypeComputedMap":"ProcessHollowing","Severity":0,"Attributes":2,"AttributesComputedBitMap":["Protection"],"EventGuid":"{AD0341EF}","Timestamp":"2026-12-31T10:00:00.000Z","GenerateIncident":false,"SpecificData":{"SourceProcess":{"PID":5,"ProcessImageName":"C:\\Users\\malee\\a.exe","ProcessCommandLine":"a.exe","UserNameLookup":"MALEE","UserDomainLookup":"EXAMPLE"}}}

@@ -3,7 +3,7 @@
 # Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See LICENSE in the project root for license information.
 
 id: hp-printer-message
-version: "1.0.0"
+version: "1.1.0"
 vendor: HP
 name: HP Printer Message
 description: Decodes the security messages of HP printers.
@@ -20,11 +20,12 @@ logsource:
 match:
   literals:
     - 'printer: '
+    - 'scanner: '
   condition: any
 
 parse:
   primitive: regex
-  pattern: '^(?:<\d+>)?(?: ?(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+))? ?printer: (?<text>[^;]+); time="[^"]*"(?: user="(?<user>[^"]*)")?(?:[^"]*? source_IP="(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])")?(?:[^"]*? outcome=(?<res>\w+))?'
+  pattern: '^(?:<\d+>)?(?: ?(?:[A-Z][a-z]{2} |\d{4}-)[\dT:.+Z -]+ (?<host>[\w.-]+))? ?(?:printer|scanner): (?<text>[^;]+); time="[^"]*"(?: user="(?<user>[^"]*)")?(?:[^"]*? source_IP="(?<src>[0-9a-fA-F:.]*[0-9a-fA-F])")?(?:[^"]*? outcome=(?<res>\w+))?'
 
 mappings:
   keep_unmapped: false

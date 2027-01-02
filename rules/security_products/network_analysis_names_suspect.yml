@@ -5,7 +5,7 @@
 title: Network Analysis Suspects An Attack
 id: e756b73c-0cf0-51fb-8d6c-cf0ed886d1d5
 status: stable
-description: Darktrace or Vectra rates what a device or account does as suspicious, below its highest class.
+description: Darktrace, Gatewatcher, Seckiot or Vectra rates what a device or account does as suspicious, below its highest class.
 level: high
 tags:
     - attack.command_and_control
@@ -33,7 +33,23 @@ detection:
         threat_score|re: '^(?:[5-9]\d|100)$'
         certainty|re: '^(?:[5-9]\d|100)$'
         incident_class|re: '(?i)command|lateral|exfil'
-    condition: (darktrace and not darktrace_sure) or model or (vectra and not vectra_sure)
+    vectra_entity:
+        EventName: 'VECTRA.SCORE'
+        finding_severity|re: '(?i)^high$'
+    sensor:
+        EventName: 'NDR.ALERT'
+        finding_severity|re: '^[12]$'
+    sensor_seen:
+        finding_type|re: '(?i)^(?:cartography|cve)$'
+    sensor_beacon:
+        EventName: 'NDR.ALERT'
+        finding_type|re: '(?i)^(?:ransomware|beacon|dga)_detect$'
+    sensor_sure:
+        finding_type|re: '(?i)^(?:ransomware|dga|beacon|malicious_powershell|shellcode)_detect$'
+        finding_severity: '1'
+    sensor_file:
+        finding_type|re: '(?i)^malcore$'
+    condition: vectra_entity or ((sensor or sensor_beacon) and not sensor_sure and not sensor_seen and not sensor_file) or (darktrace and not darktrace_sure) or model or (vectra and not vectra_sure)
 
 falsepositives:
     - Backup, scanning and administration programs

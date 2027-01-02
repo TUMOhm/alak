@@ -1,0 +1,2 @@
+# Rewritten from lines published by the maker or by users of the product; names and addresses are made up.
+{"id":"65cb","eventType":"loggingModeChanged","msgData":{"mode":"log","oldMode":"block"},"message":"Malee changed agent mode from \"block\" to \"log\"","attachments":null,"created":"2026-12-31T10:00:00.000Z"}

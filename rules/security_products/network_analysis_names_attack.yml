@@ -5,7 +5,7 @@
 title: Network Analysis Is Sure Of An Attack
 id: bfca7765-fc35-5785-9a30-efbdd1586b6d
 status: stable
-description: Darktrace or Vectra rates what a device or account does as an attack with the highest class. Lower classes are reported as a match.
+description: Darktrace, Gatewatcher or Vectra rates what a device or account does as an attack with the highest class. Lower classes are reported as a match.
 level: critical
 tags:
     - attack.command_and_control
@@ -29,7 +29,17 @@ detection:
         threat_score|re: '^(?:[5-9]\d|100)$'
         certainty|re: '^(?:[5-9]\d|100)$'
         incident_class|re: '(?i)command|lateral|exfil'
-    condition: darktrace or model or vectra
+    vectra_entity:
+        EventName: 'VECTRA.SCORE'
+        finding_severity|re: '(?i)^critical$'
+    gatewatcher:
+        EventName: 'NDR.ALERT'
+        finding_type|re: '(?i)^(?:ransomware|dga|beacon|malicious_powershell|shellcode)_detect$'
+        finding_severity: '1'
+    gatewatcher_file:
+        EventName: 'NDR.ALERT'
+        alert_status|re: '(?i)^infected$'
+    condition: darktrace or model or vectra or vectra_entity or gatewatcher or gatewatcher_file
 
 falsepositives:
     - A penetration test
